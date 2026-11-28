@@ -151,9 +151,11 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
           Slideshow("monks-counting-story", countingScenes.map(panel)))),
         container(key("cont-2-1"), List(
           prompt("c1"),
+          // Rebuilding the tower is not part of the algorithm: the tally marks alone carry the result, so
+          // "combine" is the distractor here.
           matching("c1",
-            List("abort", "simplify", "call", "combine"),
-            List("simplify", "call", "abort", "combine")),
+            List("abort", "simplify", "call", "combine", "none"),
+            List("simplify", "call", "abort", "none")),
           table("c2", List("c2-col0", "c2-col1", "c2-col2"), List(List("2", "1", "1"), List("1", "2", "2"), List("0", "3", "3")),
             "c2-rowheader"),
           singleColumn("c2b", List("4")),
