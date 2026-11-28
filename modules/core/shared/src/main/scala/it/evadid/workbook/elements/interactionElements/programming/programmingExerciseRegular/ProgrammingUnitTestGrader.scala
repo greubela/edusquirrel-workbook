@@ -12,6 +12,8 @@ import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseWith
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.elements.interactionElements.programming.state.ProgrammingState
+import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic, TurtleGraphic}
+import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
 import it.evadid.workbook.elements.interactionElements.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
 import it.evadid.workbook.meta.ExecutionContextInformation
 import upickle.default.*
@@ -23,6 +25,10 @@ import scala.util.control.NonFatal
 
 /** With `sharedProgramEnvironment`, tests can call `run_function("draw_side", [20])` using the
   * translated Python name. Each call initializes fresh module state. `run_program()` runs the entry point.
+  * For either call, `trace_calls=True` records the called functions during that entry point. Each
+  * record gives its name, its parent's record index (or None), and its half-open range of commands.
+  * Up to eight numeric arguments are available together in `arguments`, otherwise it is None.
+  * `recursiveCallCount` counts calls to a function already active in the same stack.
   */
 case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
                                      importance: GradingImportance = GradingImportance.REQUIRED_TEST,
@@ -30,11 +36,13 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
                                      override val publishProgramObservation: Boolean = false,
                                      publishInvocationArguments: Boolean = false,
                                      publishCommandComparison: Boolean = false,
-                                     sharedProgramEnvironment: Option[ProgrammingEnvironment] = None)
+                                     sharedProgramEnvironment: Option[ProgrammingEnvironment] = None,
+                                     drawingTest: Option[DrawingTest] = None)
   extends ProgrammingTestGrader {
 
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
   require(!publishCommandComparison || publishInvocationArguments, "A public command comparison requires its invocation arguments.")
+  require(drawingTest.isEmpty || sharedProgramEnvironment.nonEmpty, "A drawing test needs a shared program invocation.")
 
   override val runningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
@@ -62,16 +70,22 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
       case Right(program) => ProgrammingTestRunner.execute(program, pythonTestCode, clients,
         observeProgram = publishProgramObservation && importance != GradingImportance.HIDDEN_TEST,
         observeInvocation = publishInvocationArguments && importance != GradingImportance.HIDDEN_TEST,
-        observeComparison = publishCommandComparison && importance != GradingImportance.HIDDEN_TEST)
+        observeComparison = publishCommandComparison && importance != GradingImportance.HIDDEN_TEST,
+        collectDrawing = drawingTest.isDefined,
+        checkDrawingUsesRecursion = drawingTest.exists {
+          case DrawingTest.Matches(_, true) => true
+          case _ => false
+        },
+        drawingOwner = drawingTest.collect { case DrawingTest.DrawnBy(name) => name })
       case Left(error) => Future.successful(ProgrammingTestRunner.Result(BeTestResult.Error(error.message)))
     }
     evaluation.map { result =>
       val status = result.result match {
-        case BeTestResult.Passed => GradingStatus.Correct
+        case BeTestResult.Passed => drawingTest.fold[GradingStatus](GradingStatus.Correct)(_.grade(result))
         case BeTestResult.Failed => GradingStatus.Incorrect
         case BeTestResult.Error(message) => GradingStatus.TestError(SerializedException(message))
       }
-      val invocation = result.testInvocation.filter(_ => publishInvocationArguments && importance != GradingImportance.HIDDEN_TEST)
+      val invocation = result.testInvocation.filter(_ => publishInvocationArguments && !status.isCorrect && importance != GradingImportance.HIDDEN_TEST)
       val info = Option.when(result.programObservation.nonEmpty || invocation.nonEmpty)(
         AdditionalProgrammingTestInfo(LanguageMap.empty[HumanLanguage], result.programObservation, invocation))
       GradingResult[ProgrammingState, AdditionalProgrammingTestInfo](this, state, status, None, info, LocalDateTime.now())
@@ -98,6 +112,27 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
 }
 
 object ProgrammingUnitTestGrader {
+  enum DrawingTest derives ReadWriter {
+    case Matches(target: TurtleGraphic, requireRecursion: Boolean = false)
+    case DrawnBy(function: String)
+
+    private[programmingExerciseRegular] def grade(result: ProgrammingTestRunner.Result): GradingStatus =
+      result.drawing.fold[GradingStatus](GradingStatus.TestError("The test returned no drawing.")) { commands =>
+        this match {
+          case DrawnBy(_) =>
+            if TurtleGraphic.drawnOnlyWithin(commands, result.drawingOwnerRanges) then GradingStatus.Correct else GradingStatus.Incorrect
+          case Matches(target, requireRecursion) =>
+            def compare(graphic: TurtleGraphic) = TurtleGradingLogic.compare(graphic, target, TurtleDrawingPolicy.Coverage).gradingStatus
+            val status = compare(TurtleGraphic(commands))
+            if !status.isCorrect || !requireRecursion then status
+            else result.drawingWithoutRecursion match {
+              case Some(other) if compare(TurtleGraphic(other)).isCorrect => GradingStatus.Incorrect
+              case Some(_) => GradingStatus.Correct
+              case None => GradingStatus.NotFinished
+            }
+        }
+      }
+  }
   private[evadid] val SampleTestId = "python-assertions"
 
   private case class Payload(testId: String, pythonTestCode: String,
@@ -106,18 +141,21 @@ object ProgrammingUnitTestGrader {
                              publishProgramObservation: Boolean = false,
                              publishInvocationArguments: Boolean = false,
                              publishCommandComparison: Boolean = false,
-                             sharedProgramEnvironment: Option[ProgrammingEnvironment] = None) derives ReadWriter
+                             sharedProgramEnvironment: Option[ProgrammingEnvironment] = None,
+                             drawingTest: Option[DrawingTest] = None) derives ReadWriter
 
   given ReadWriter[ProgrammingUnitTestGrader] = readwriter[ujson.Value].bimap(
     grader => writeJs(Payload(grader.testId, grader.pythonTestCode, grader.importance, grader.publicDescription,
-      grader.publishProgramObservation, grader.publishInvocationArguments, grader.publishCommandComparison, grader.sharedProgramEnvironment)),
+      grader.publishProgramObservation, grader.publishInvocationArguments, grader.publishCommandComparison, grader.sharedProgramEnvironment,
+      grader.drawingTest)),
     value => {
       val fields = value.obj.toMap
       require(fields.get("serializedType").forall(_ == ujson.Str("ProgrammingUnitTestGrader")),
         "Unexpected programming grader type.")
       val payload = {
         require(fields.keySet.subsetOf(Set("testId", "pythonTestCode", "importance", "publicDescription",
-          "publishProgramObservation", "publishInvocationArguments", "publishCommandComparison", "sharedProgramEnvironment", "serializedType")),
+          "publishProgramObservation", "publishInvocationArguments", "publishCommandComparison", "sharedProgramEnvironment",
+          "drawingTest", "serializedType")),
           "Unexpected programming test fields.")
         require(fields.get("publishProgramObservation").forall(_.boolOpt.isDefined),
           "Publishing a program observation requires a boolean setting.")
@@ -128,6 +166,7 @@ object ProgrammingUnitTestGrader {
         read[Payload](ujson.Obj.from(fields - "serializedType"))
       }
       ProgrammingUnitTestGrader(payload.testId, payload.pythonTestCode, payload.importance, payload.publicDescription,
-        payload.publishProgramObservation, payload.publishInvocationArguments, payload.publishCommandComparison, payload.sharedProgramEnvironment)
+        payload.publishProgramObservation, payload.publishInvocationArguments, payload.publishCommandComparison, payload.sharedProgramEnvironment,
+        payload.drawingTest)
     })
 }

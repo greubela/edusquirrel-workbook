@@ -175,6 +175,86 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     }
   }
 
+  test("a drawing test checks one named call and shares only a failed public invocation") {
+    import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.TurtleGraphic
+    val source = ProgrammingStateRaw(Python, "def side(n):\n    forward(n / 2)\n    forward(n / 2)\n")
+    val testCode = """assert run_function("side", [12])["status"] == 'Completed'"""
+    def testFor(length: Double) = ProgrammingUnitTestGrader("side", testCode, publishInvocationArguments = true,
+      sharedProgramEnvironment = Some(ProgrammingEnvironment.all),
+      drawingTest = Some(ProgrammingUnitTestGrader.DrawingTest.Matches(TurtleGraphic(List(TurtleCommand.Forward(length))))))
+    for {
+      correct <- testFor(12).gradeState(source, python)
+      wrong <- testFor(40).gradeState(source, python)
+      hidden <- testFor(40).copy(importance = GradingImportance.HIDDEN_TEST).gradeState(source, python)
+      twice <- testFor(12).copy(pythonTestCode = testCode + "\n" + testCode).gradeState(source, python)
+    } yield {
+      assertEquals(correct.gradingStatus, GradingStatus.Correct)
+      assertEquals(correct.additionalData, None)
+      assert(!wrong.gradingStatus.isCorrect && !wrong.gradingStatus.isError)
+      assertEquals(wrong.additionalData.flatMap(_.testInvocation).flatMap(_.target), Some("side"))
+      assertEquals(hidden.gradingStatus, wrong.gradingStatus)
+      assertEquals(hidden.additionalData, None)
+      assert(twice.gradingStatus.isError)
+    }
+  }
+
+  test("a shared test can trace which function calls produced the drawing") {
+    val java = ProgrammingStateJavaStructured("""class Drawing {
+      |    static void side(double length) { branch(1, length); }
+      |    static void branch(int level, double length) {
+      |        if (level == 0) { Turtle.forward(length); return; }
+      |        branch(level - 1, length / 2); Turtle.turnRight(90); branch(level - 1, length / 2);
+      |    }
+      |    public static void main(String[] args) { Turtle.forward(1); side(12); side(4); }
+      |}""".stripMargin)
+    val testCode = """assert [(c["name"], c["parent"], c["arguments"], c["start"], c["end"])
+      |        for c in run_function("side", [12], trace_calls=True)["calls"]] == [
+      |    ("side", None, (12,), 0, 3), ("branch", 0, (1, 12), 0, 3),
+      |    ("branch", 1, (0, 6), 0, 1), ("branch", 1, (0, 6), 2, 3)]
+      |assert [(c["start"], c["end"]) for c in run_program(trace_calls=True)["calls"] if c["name"] == "side"] == [(1, 4), (4, 7)]
+      |assert run_function("side", [12], trace_calls=True)["recursiveCallCount"] == 2
+      |assert run_program(trace_calls=True)["recursiveCallCount"] == 4
+      |assert "calls" not in run_function("side", [12])
+      |assert "calls" not in run_program()""".stripMargin
+    val grader = ProgrammingUnitTestGrader("branches", testCode, sharedProgramEnvironment = Some(ProgrammingEnvironment.all))
+    for {
+      passed <- grader.gradeState(java, python)
+      hidden <- grader.copy(pythonTestCode = """assert run_program(trace_calls=True)["calls"] == []""",
+        importance = GradingImportance.HIDDEN_TEST, publishInvocationArguments = true).gradeState(java, python)
+    } yield {
+      assertEquals(passed.gradingStatus, GradingStatus.Correct)
+      assertEquals(hidden.gradingStatus, GradingStatus.Incorrect)
+      assertEquals(hidden.additionalData, None)
+    }
+  }
+
+  test("drawing checks distinguish an unused recursive result and ink outside the required method") {
+    import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseRegular.ProgrammingUnitTestGrader.DrawingTest
+    import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.TurtleGraphic
+    val source = """class Drawing {
+      |    static int count(int n) { if (n == 0) { return 1; } return 1 + count(n - 1); }
+      |    static void side(int n) { Turtle.forward(count(n)); }
+      |    public static void main(String[] args) { side(2); }
+      |}""".stripMargin
+    val recursive = ProgrammingUnitTestGrader("recursive", """assert run_function("side", [2])["status"] == 'Completed'""",
+      sharedProgramEnvironment = Some(ProgrammingEnvironment.all),
+      drawingTest = Some(DrawingTest.Matches(TurtleGraphic(List(TurtleCommand.Forward(3.0))), requireRecursion = true)))
+    val owner = recursive.copy(pythonTestCode = """assert run_program()["status"] == 'Completed'""",
+      drawingTest = Some(DrawingTest.DrawnBy("side")))
+    val student = ProgrammingStateJavaStructured(source)
+    for {
+      used <- recursive.gradeState(student, python)
+      ignored <- recursive.gradeState(ProgrammingStateJavaStructured(source.replace("Turtle.forward(count(n));", "count(n); Turtle.forward(3);")), python)
+      owned <- owner.gradeState(student, python)
+      extra <- owner.gradeState(ProgrammingStateJavaStructured(source.replace("side(2);", "Turtle.forward(1); side(2);")), python)
+    } yield {
+      assertEquals(used.gradingStatus, GradingStatus.Correct)
+      assertEquals(ignored.gradingStatus, GradingStatus.Incorrect)
+      assertEquals(owned.gradingStatus, GradingStatus.Correct)
+      assertEquals(extra.gradingStatus, GradingStatus.Incorrect)
+    }
+  }
+
   test("shared tests reject functions whose names coincide after conversion") {
     val java = ProgrammingStateJavaStructured("""class Drawing {
       |    static int sideLength() { return 1; }

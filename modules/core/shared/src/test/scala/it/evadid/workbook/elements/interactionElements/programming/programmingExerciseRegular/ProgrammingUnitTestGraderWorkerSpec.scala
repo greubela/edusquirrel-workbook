@@ -6,14 +6,17 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, German, Huma
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.distribution.clients.LocalExecutionClient
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.util.logging.Logger
+import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.test.ProgrammingTestSuite
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.elements.interactionElements.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 import upickle.default.{read, write}
@@ -99,6 +102,31 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     intercept[Exception](read[ProgrammingUnitTestGrader]("""{"testId":"a","pythonTestCode":"x","publishCommandComparison":null}"""))
     intercept[IllegalArgumentException](ProgrammingUnitTestGrader(" a", "x"))
     intercept[IllegalArgumentException](ProgrammingUnitTestGrader("a", "x", publishCommandComparison = true))
+  }
+
+  test("drawing checks round-trip and reject incomplete worker evidence") {
+    import ProgrammingUnitTestGrader.DrawingTest
+    val target = TurtleGraphic(List(TurtleCommand.Forward(10.0)))
+    val curve = ProgrammingUnitTestGrader("curve", "assert True", GradingImportance.HIDDEN_TEST,
+      sharedProgramEnvironment = Some(ProgrammingEnvironment.all), drawingTest = Some(DrawingTest.Matches(target, true)))
+    val owner = curve.copy(drawingTest = Some(DrawingTest.DrawnBy("side")))
+    for grader <- List(curve, owner) do assertEquals(read[ProgrammingUnitTestGrader](write(grader)), grader)
+
+    val line = ujson.Arr(ujson.Arr("forward", 10))
+    val reports = List(
+      curve -> report("passed", "", "drawing" -> line),
+      curve -> report("passed", "", "drawing" -> line, "drawingWithoutRecursion" -> ujson.Arr(ujson.Arr("forward", "ten"))),
+      owner -> report("passed", "", "drawing" -> line, "drawingOwnerRanges" -> ujson.Arr(ujson.Arr(0, 2))),
+      owner -> report("passed", "", "drawing" -> line, "drawingOwnerRanges" -> ujson.Arr(ujson.Arr(0, 1), ujson.Arr(0, 1))))
+    val source = ProgrammingStateRaw(Python, "forward(10)\n")
+    Future.traverse(reports) { (grader, payload) =>
+      val worker = new Worker(payload)
+      grader.gradeState(source, Seq(worker)).map { result =>
+        assertEquals(worker.requests.now().size, 1)
+        assert(result.gradingStatus.isInstanceOf[GradingStatus.TestError])
+        assertEquals(result.additionalData, None)
+      }
+    }.map(_ => ())
   }
 
   test("hints include the latest public check results of the current answer") {
