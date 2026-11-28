@@ -99,7 +99,7 @@
   "a3-opt2": "aufsteigend sortiert (2 4 5 7 9)",
   "a3-opt3": "in umgekehrter ursprünglicher Reihenfolge (5 4 9 2 7)",
   "schemaintro": "Die Lösung der Mönche folgt dem üblichen Schema der Rekursion:",
-  "schemacode": "```java\nLoesung loese(Problem problem) {\n    if (problem ist trivial) {            // Abbruchbedingung\n        return triviale Loesung;\n    }\n    teil, rest = zerlege(problem);        // Vereinfachung\n    teilloesung = loese(rest);            // Rekursiver Aufruf\n    return kombiniere(teil, teilloesung); // Zusammensetzen\n}\n```",
+  "schemacode": "```java\nLoesung loese(Problem problem) {\n    if (problem ist trivial) {            // Abbruchbedingung\n        return triviale Loesung;\n    }\n    teil, rest = zerlege(problem);        // Vereinfachung\n    teilloesung = loese(rest);            // Rekursiver Aufruf\n    return kombiniere(teil, teilloesung); // Lösung zusammensetzen\n}\n```",
   "a4pre": "Ordne die Handlungen der Mönche den strukturellen Elementen zu.",
   "a4-row0": "Ein Mönch nimmt die größte Karte vom Tablett.",
   "a4-row1": "Ein Mönch lässt das Tablett mit den übrigen Karten weitergeben.",
@@ -109,7 +109,7 @@
   "cat-abort": "Abbruchbedingung",
   "cat-simplify": "Vereinfachung",
   "cat-call": "Rekursiver Aufruf",
-  "cat-combine": "Zusammensetzen",
+  "cat-combine": "Lösung zusammensetzen",
   "cat-first": "Erster Aufruf",
   "cat-none": "Kein Teil des Algorithmus",
 

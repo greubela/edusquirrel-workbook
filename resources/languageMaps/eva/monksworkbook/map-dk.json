@@ -99,7 +99,7 @@
   "a3-opt2": "sorteret stigende (2 4 5 7 9)",
   "a3-opt3": "i omvendt oprindelig rækkefølge (5 4 9 2 7)",
   "schemaintro": "Munkenes løsning følger det sædvanlige skema for rekursion:",
-  "schemacode": "```java\nSolution solve(Problem problem) {\n    if (problem is trivial) {             // Basistilfælde\n        return trivial solution;\n    }\n    part, rest = split(problem);          // Forenkling\n    restSolution = solve(rest);           // Rekursivt kald\n    return combine(part, restSolution);   // Sammenføjning\n}\n```",
+  "schemacode": "```java\nSolution solve(Problem problem) {\n    if (problem is trivial) {             // Basistilfælde\n        return trivial solution;\n    }\n    part, rest = split(problem);          // Forenkling\n    restSolution = solve(rest);           // Rekursivt kald\n    return combine(part, restSolution);   // Sammenføjning af løsningen\n}\n```",
   "a4pre": "Knyt munkenes handlinger til de strukturelle elementer.",
   "a4-row0": "En munk tager det største kort fra bakken.",
   "a4-row1": "En munk lader bakken med de resterende kort sende videre.",
@@ -109,7 +109,7 @@
   "cat-abort": "Basistilfælde",
   "cat-simplify": "Forenkling",
   "cat-call": "Rekursivt kald",
-  "cat-combine": "Sammenføjning",
+  "cat-combine": "Sammenføjning af løsningen",
   "cat-first": "Første kald",
   "cat-none": "Ikke en del af algoritmen",
 

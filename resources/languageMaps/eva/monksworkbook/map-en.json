@@ -99,7 +99,7 @@
   "a3-opt2": "sorted in ascending order (2 4 5 7 9)",
   "a3-opt3": "in reverse original order (5 4 9 2 7)",
   "schemaintro": "The monks' solution follows the usual scheme of recursion:",
-  "schemacode": "```java\nSolution solve(Problem problem) {\n    if (problem is trivial) {             // Base case\n        return trivial solution;\n    }\n    part, rest = split(problem);          // Simplification\n    restSolution = solve(rest);           // Recursive call\n    return combine(part, restSolution);   // Combining\n}\n```",
+  "schemacode": "```java\nSolution solve(Problem problem) {\n    if (problem is trivial) {             // Base case\n        return trivial solution;\n    }\n    part, rest = split(problem);          // Simplification\n    restSolution = solve(rest);           // Recursive call\n    return combine(part, restSolution);   // Combining the solution\n}\n```",
   "a4pre": "Assign the monks' actions to the structural elements.",
   "a4-row0": "A monk takes the largest card from the tray.",
   "a4-row1": "A monk has the tray with the remaining cards passed on.",
@@ -109,7 +109,7 @@
   "cat-abort": "Base case",
   "cat-simplify": "Simplification",
   "cat-call": "Recursive call",
-  "cat-combine": "Combining",
+  "cat-combine": "Combining the solution",
   "cat-first": "First call",
   "cat-none": "Not part of the algorithm",
 
