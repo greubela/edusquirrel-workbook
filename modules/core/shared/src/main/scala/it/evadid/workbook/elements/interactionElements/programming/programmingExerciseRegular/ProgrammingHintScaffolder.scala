@@ -204,7 +204,7 @@ object ProgrammingHintScaffolder {
             case _ => None
           }
           val invocation = grader match {
-            case test: ProgrammingUnitTestGrader if test.publishInvocationArguments && status == "incorrect" =>
+            case test: ProgrammingUnitTestGrader if test.publishInvocationArguments && !result.gradingStatus.isCorrect =>
               info.flatMap(_.testInvocation).map(call => if test.publishCommandComparison then call else call.copy(commandComparison = None))
             case _ => None
           }

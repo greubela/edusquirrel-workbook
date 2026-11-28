@@ -188,6 +188,31 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     ProgrammingExerciseFullJava(s"hidden-${java.util.UUID.randomUUID()}",
       Some(ProgrammingTestSuite(List(publicCheck, hiddenCheck))), startingProgram = source, hintTask = Some(task))
 
+  test("a partially correct public check shares its call while passing and hidden checks keep theirs private") {
+    val partial = publicCheck.copy(publishInvocationArguments = true)
+    val passed = partial.copy(testId = "sum-passed")
+    val exercise = ProgrammingExerciseFullJava("partial-hint", Some(ProgrammingTestSuite(List(partial, passed, hiddenCheck))),
+      startingProgram = source, hintTask = Some(task))
+    val answer = exercise.defaultValue
+    def result(grader: ProgrammingUnitTestGrader, status: GradingStatus, argument: String) = {
+      val call = ProgrammingTestInvocation(Some("sum"), Vector(ProgrammingTestInvocation.Scalar.Integer(argument)))
+      GradingResult(grader, answer, status).copy(additionalData = Some(AdditionalProgrammingTestInfo(
+        LanguageMap.mapBasedLanguageMap(Map.empty[HumanLanguage, String]), testInvocation = Some(call))))
+    }
+    val backend = new LlmBackend("""{"hints":[]}""")
+    val ctx = context(backend)
+    exercise.interactionVariable.updateHistory(_.addGradings(List(result(partial, GradingStatus.PartiallyCorrect, "1"),
+      result(passed, GradingStatus.Correct, "2"), result(hiddenCheck, GradingStatus.PartiallyCorrect, "8021"))), ctx)
+    exercise.scaffoldingElement.get.handleFeedbackGeneration(answer, ctx).map { _ =>
+      val checks = backend.prompts.head("checks").arr.toList
+      assertEquals(checks.map(_("status").str), List("partially-correct", "correct"))
+      assertEquals(checks.head("testCall"), ujson.Obj("method" -> "sum",
+        "arguments" -> ujson.Arr(ujson.Obj("type" -> "integer", "value" -> "1"))))
+      assert(!checks.last.obj.contains("testCall"))
+      assert(!backend.requests.head.prompt.contains("8021"))
+    }
+  }
+
   test("the local fallback needs passing hidden checks for the current answer and does not expose them") {
     val answer = ProgrammingStateRaw(Java, source)
     val older = ProgrammingStateRaw(Java, source + "\n// another answer")
