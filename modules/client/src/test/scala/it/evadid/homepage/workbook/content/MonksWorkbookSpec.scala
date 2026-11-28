@@ -5,7 +5,9 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler
 import it.evadid.vm.simulation.java.JavaTurtleInterpreter
-import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction
+import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
+import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
+import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleRecreateShapeInteraction}
 import it.evadid.workbook.elements.interactionElements.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStateSnapScalaModel}
 import munit.FunSuite
 
@@ -95,6 +97,22 @@ class MonksWorkbookSpec extends FunSuite {
       assert(task.desiredResult.renderLines.nonEmpty, task.elementId)
       assert(task.initProgram.isInstanceOf[ProgrammingStateJavaStructured], task.elementId)
     }
+  }
+
+  test("the snowflake adds public method checks and a private drawing at a different depth") {
+    import ProgrammingUnitTestGrader.DrawingTest
+    val tasks = workbook.allChildrenFullSubtree.collect { case task: TurtleRecreateShapeInteraction => task }
+    val snowflake = tasks.find(_.elementId == "monks-k4").get
+    val checks = snowflake.gradingElements.collect { case test: ProgrammingUnitTestGrader => test }
+    val (hidden, visible) = checks.partition(_.importance == HIDDEN_TEST)
+    assertEquals(snowflake.comparisonPolicy, TurtleDrawingPolicy.Coverage)
+    assertEquals(visible.map(_.testId).toList, List("monks-k4-base", "monks-k4-curve", "monks-k4-startup", "monks-k4-recursion"))
+    assert(visible.forall(_.publicDescription.nonEmpty))
+    assertEquals(visible.flatMap(_.drawingTest).collect { case DrawingTest.Matches(target, false) => target.renderLines.size }.toList, List(1, 4))
+    assert(visible.flatMap(_.drawingTest).contains(DrawingTest.DrawnBy("koch")))
+    assertEquals(hidden.flatMap(_.drawingTest).collect { case DrawingTest.Matches(target, true) => target.renderLines.size }.toList, List(256))
+    assert(hidden.forall(_.publicDescription.isEmpty))
+    assert(tasks.filterNot(_ == snowflake).forall(task => task.testSuite.isEmpty && task.comparisonPolicy == TurtleDrawingPolicy.Strokes))
   }
 
   editorIds.foreach { id =>

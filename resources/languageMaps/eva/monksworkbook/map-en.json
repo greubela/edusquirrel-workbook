@@ -244,7 +244,11 @@
   "k1-rowheader": "Recursion depth",
 
   "sec4Ex2Title": "The Koch snowflake!",
-  "sec4Ex2Instr1": "Program the method `koch(double laenge, int tiefe)` (length, depth), which draws a Koch curve recursively, and use it to draw the Koch snowflake. The Koch snowflake consists of a triangle of Koch curves!",
+  "sec4Ex2Instr1": "Write the method `koch(double laenge, int tiefe)` to draw a Koch curve recursively for the given length and depth. You can use your own helper methods. In `main`, use `koch` to draw the snowflake shown, made up of three curves of length 270 at depth 2.",
+  "sec4KochBaseCheck": "Does koch(90, 0) draw a straight line of length 90?",
+  "sec4KochCurveCheck": "Does koch(135, 1) draw the expected curve?",
+  "sec4KochStartupCheck": "Does your main program use koch to draw the snowflake?",
+  "sec4KochRecursionCheck": "Does the curve use more recursive calls at greater depth?",
   "sec4Ex2Instr2": "With that, the hardest exercise is done. Happy holidays!",
 
   "finishTitle": "Submission",

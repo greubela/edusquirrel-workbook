@@ -69,8 +69,14 @@ test('the monk workbook can be solved section by section with every interaction 
     page.setDefaultTimeout(60000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.route('**/*', async route => {
+    await page.context().route('**/*', async route => {
       const url = new URL(route.request().url());
+      if (url.href.startsWith('https://cdn.jsdelivr.net/pyodide/v0.29.5/full/')) {
+        const file = path.basename(url.pathname);
+        const contentType = file.endsWith('.wasm') ? 'application/wasm' : mime[path.extname(file)] || 'application/octet-stream';
+        return route.fulfill({body: await readFile(path.join(root, 'node_modules/pyodide', file)), contentType,
+          headers: {'access-control-allow-origin': '*'}});
+      }
       if (url.origin !== origin) return route.abort();
       const file = path.resolve(root, '.' + decodeURIComponent(url.pathname) + (url.pathname.endsWith('/') ? 'index.html' : ''));
       if (!file.startsWith(root + path.sep)) return route.abort();
@@ -141,15 +147,29 @@ test('the monk workbook can be solved section by section with every interaction 
       await dialog.getByRole('tab', {name: editor.javaModeFull, exact: true}).click();
       // Wait for native CodeMirror; its temporary fallback can disappear during fill.
       const code = dialog.locator('.java-function-editor__source .cm-content:visible');
-      await code.fill(editorSolutions[task]);
-      await page.waitForFunction(source => {
-        const node = document.querySelector('dialog[open] .java-function-editor__source .cm-editor');
-        const view = node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node);
-        return view?.state.doc.toString() === source;
-      }, editorSolutions[task]);
-      // Finish the edit: the answer is buffered while typing and committed on blur.
-      await code.blur();
-      await dialog.locator('button.feedback-action--primary').first().click();
+      const submit = async source => {
+        await code.fill(source);
+        await page.waitForFunction(expected => {
+          const node = document.querySelector('dialog[open] .java-function-editor__source .cm-editor');
+          const view = node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node);
+          return view?.state.doc.toString() === expected;
+        }, source);
+        await code.blur();
+        await dialog.locator('button.feedback-action--primary').first().click();
+      };
+      if (task === 'k4') {
+        const unusedKoch = program(koch + koch.replaceAll('koch(', 'kurve('),
+          'for (int i = 0; i < 3; i++) { kurve(270, 2); Turtle.turnRight(120); }');
+        await submit(unusedKoch);
+        await dialog.locator('.feedback-entry.feedback-status--incorrect').first().waitFor();
+        await dialog.locator('.feedback-entry:not(.feedback-status--correct):not(.feedback-status--incorrect)').first().waitFor({state: 'hidden'});
+        await dialog.locator('.feedback-entry.feedback-status--correct').filter({hasText: basic.gradingShapeDescription}).waitFor();
+        const hidden = dialog.locator('.feedback-entry').filter({hasText: basic.gradingHiddenTest});
+        await hidden.first().waitFor();
+        assert.equal(await hidden.locator('time, .feedback-text').count(), 0);
+        assert.equal(await dialog.locator('.feedback-score-chip.feedback-status--correct').count(), 0);
+      }
+      await submit(editorSolutions[task]);
       await dialog.locator('.feedback-score-chip.feedback-status--correct').first().waitFor();
       await page.locator('.fullscreen-close-button').click();
       await solved(id);

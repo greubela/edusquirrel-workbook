@@ -244,7 +244,11 @@
   "k1-rowheader": "Rekursionstiefe",
 
   "sec4Ex2Title": "Die Koch'sche Schneeflocke!",
-  "sec4Ex2Instr1": "Programmiere die Methode `koch(double laenge, int tiefe)`, die eine Koch-Kurve rekursiv zeichnet, und zeichne damit die Koch'sche Schneeflocke. Die Koch'sche Schneeflocke besteht aus einem Dreieck aus Koch-Kurven!",
+  "sec4Ex2Instr1": "Schreibe die Methode `koch(double laenge, int tiefe)`. Sie soll eine Koch-Kurve der angegebenen Länge und Tiefe rekursiv zeichnen. Du kannst dafür eigene Hilfsmethoden verwenden. Zeichne in `main` mit `koch` die abgebildete Schneeflocke aus drei Kurven der Länge 270 und Tiefe 2.",
+  "sec4KochBaseCheck": "Zeichnet koch(90, 0) eine gerade Strecke der Länge 90?",
+  "sec4KochCurveCheck": "Zeichnet koch(135, 1) die passende Kurve?",
+  "sec4KochStartupCheck": "Zeichnet dein Hauptprogramm die Schneeflocke mit koch?",
+  "sec4KochRecursionCheck": "Nutzt deine Kurve bei größerer Tiefe weitere rekursive Aufrufe?",
   "sec4Ex2Instr2": "Die schwerste Aufgabe ist damit geschafft. Frohe Feiertage!",
 
   "finishTitle": "Abgabe",

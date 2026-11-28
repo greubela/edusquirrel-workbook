@@ -148,7 +148,8 @@ private[evadid] object ProgrammingTestRunner {
     import math
     import sys
 
-    budget = [250000, 4096, 10000]
+    runs = 2 if check_drawing_recursion else 1
+    budget = [250000 * runs, 4096 * runs, 10000]
     compiled = isinstance(entry_point, dict)
     shared = isinstance(shared_module, dict)
     observed = [None]

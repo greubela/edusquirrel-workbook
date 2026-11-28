@@ -5,13 +5,16 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId
 import it.evadid.core.datastructures.user.User
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.vm.test.ProgrammingTestSuite
 import it.evadid.workbook.abstractions.{TypeOfTextDisplay, WorkbookDisplayElement, WorkbookElement}
+import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.elements.displayElements.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.displayElements.WorkbookSubmissionElement
 import it.evadid.workbook.elements.interactionElements.basic.TextInteraction
 import it.evadid.workbook.elements.interactionElements.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.elements.interactionElements.matching.{LikertScaleInteraction, MatchingInteraction}
-import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.{RecreateTurtleDidacticConfig, TurtleGraphic, TurtleRecreateShapeInteraction}
+import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
+import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.{RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleGraphic, TurtleRecreateShapeInteraction}
 import it.evadid.workbook.elements.interactionElements.programming.state.ProgrammingStateJavaStructured
 import it.evadid.workbook.elements.interactionElements.programming.state.snap.ProgrammingEditorPalette
 import it.evadid.workbook.elements.interactionElements.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
@@ -106,9 +109,31 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
 
   /** Editor task: the `lead` text followed by a Java turtle editor whose drawing is compared with the sample
    * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
-  private def editorTask(id: String, lead: String): List[WorkbookElement] =
+  private def editorTask(id: String, lead: String, tests: Option[ProgrammingTestSuite] = None,
+                         policy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes): List[WorkbookElement] =
     List(text(lead), TurtleRecreateShapeInteraction("monks-" + id, ProgrammingStateJavaStructured(EditorCode(id)),
-      editorTarget(id), customExerciseConfig = Some(EditorConfig), instructionText = Some(lm(lead))))
+      editorTarget(id), comparisonPolicy = policy, customExerciseConfig = Some(EditorConfig), instructionText = Some(lm(lead)), testSuite = tests))
+
+  private def snowflakeTests: ProgrammingTestSuite = {
+    import ProgrammingUnitTestGrader.DrawingTest
+    val environment = Some(TurtleRecreateShapeInteraction.defaultEnvironment)
+    def curve(id: String, length: Double, depth: Int, requireRecursion: Boolean = false): ProgrammingUnitTestGrader =
+      ProgrammingUnitTestGrader(s"monks-k4-$id", s"""assert run_function("koch", [$length, $depth])["status"] == 'Completed'""",
+        sharedProgramEnvironment = environment,
+        drawingTest = Some(DrawingTest.Matches(TurtleGraphic(Sketch.koch(length, depth)), requireRecursion = requireRecursion)))
+
+    ProgrammingTestSuite(List(
+      curve("base", 90, 0).copy(publicDescription = Some(lm("sec4KochBaseCheck")), publishInvocationArguments = true),
+      curve("curve", 135, 1).copy(publicDescription = Some(lm("sec4KochCurveCheck")), publishInvocationArguments = true),
+      ProgrammingUnitTestGrader("monks-k4-startup", """assert run_program()["status"] == 'Completed'""",
+        publicDescription = Some(lm("sec4KochStartupCheck")), sharedProgramEnvironment = environment,
+        drawingTest = Some(DrawingTest.DrawnBy("koch"))),
+      ProgrammingUnitTestGrader("monks-k4-recursion",
+        """assert (run_function("koch", [135, 3], trace_calls=True)["recursiveCallCount"] >
+          |        run_function("koch", [135, 1], trace_calls=True)["recursiveCallCount"])""".stripMargin,
+        publicDescription = Some(lm("sec4KochRecursionCheck")), sharedProgramEnvironment = environment),
+      curve("transfer", 137.5, 4, requireRecursion = true).copy(importance = HIDDEN_TEST)))
+  }
 
   // Building once makes IDs and state references stable across createWorkbook/createEverything calls.
   override lazy val createWorkbook: Workbook = workbook(
@@ -175,7 +200,7 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
             table("k1", List("k1-col0", "k1-col1"),
               List(List("1", "270"), List("4", "90"), List("16", "30"), List("64", "10")), "k1-rowheader"))),
         container(key("sec4Ex2Title"),
-          editorTask("k4", "sec4Ex2Instr1") ++ List(text("sec4Ex2Instr2"))))),
+          editorTask("k4", "sec4Ex2Instr1", Some(snowflakeTests), TurtleDrawingPolicy.Coverage) ++ List(text("sec4Ex2Instr2"))))),
 
       section("finishTitle", key("finishTitle"), List[WorkbookElement](
         container(key("abschluss"), List(text("finish"))),

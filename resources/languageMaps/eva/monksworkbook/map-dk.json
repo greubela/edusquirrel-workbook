@@ -244,7 +244,11 @@
   "k1-rowheader": "Rekursionsdybde",
 
   "sec4Ex2Title": "Kochs snefnug!",
-  "sec4Ex2Instr1": "Programmér metoden `koch(double laenge, int tiefe)` (længde, dybde), som tegner en Koch-kurve rekursivt, og tegn dermed Kochs snefnug. Kochs snefnug består af en trekant af Koch-kurver!",
+  "sec4Ex2Instr1": "Skriv metoden `koch(double laenge, int tiefe)`, så den tegner en Koch-kurve rekursivt med den angivne længde og dybde. Du må gerne bruge dine egne hjælpemetoder. Brug `koch` i `main` til at tegne det viste snefnug af tre kurver med længden 270 og dybden 2.",
+  "sec4KochBaseCheck": "Tegner koch(90, 0) en lige linje med længden 90?",
+  "sec4KochCurveCheck": "Tegner koch(135, 1) den forventede kurve?",
+  "sec4KochStartupCheck": "Bruger dit hovedprogram koch til at tegne snefnugget?",
+  "sec4KochRecursionCheck": "Bruger kurven flere rekursive kald ved større dybde?",
   "sec4Ex2Instr2": "Dermed er den sværeste opgave klaret. Glædelig højtid!",
 
   "finishTitle": "Aflevering",
