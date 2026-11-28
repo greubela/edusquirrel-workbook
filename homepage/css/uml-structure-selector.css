@@ -70,9 +70,11 @@
 }
 
 .uml-class__compartment {
+    --uml-entry-inline: calc(var(--space-sm) * 2);
     min-height: var(--space-md);
     margin: 0;
-    padding: var(--space-xs) var(--space-sm);
+    /* No inline padding: a member's hover and selection band spans the whole line of its box. */
+    padding: var(--space-xs) 0;
     list-style: none;
 }
 
@@ -92,8 +94,9 @@
 .uml-structure-selector .uml-entry:focus {
     display: block;
     width: 100%;
-    padding: 1px var(--space-sm);
+    padding: 1px var(--uml-entry-inline, var(--space-sm));
     border: 1px solid transparent;
+    border-inline-width: 0;
     border-radius: 0;
     background: transparent;
     color: var(--uml-ink);
@@ -120,7 +123,7 @@
 .uml-structure-selector .uml-entry--selected,
 .uml-structure-selector .uml-entry--selected:hover,
 .uml-structure-selector .uml-entry--selected:focus {
-    border-color: var(--uml-accent);
+    border-block-color: var(--uml-accent);
     background: var(--uml-selected);
 }
 
@@ -134,8 +137,8 @@
 }
 
 .uml-structure-selector .uml-entry:is(:hover, :focus, :active) {
-    padding: 1px var(--space-sm);
-    border-width: 1px;
+    padding: 1px var(--uml-entry-inline, var(--space-sm));
+    border-block-width: 1px;
     font-weight: inherit;
     transform: none;
 }
