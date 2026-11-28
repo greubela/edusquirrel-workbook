@@ -5,7 +5,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.ModuleLayout
-import it.evadid.workbook.elements.interactionElements.programming.state.*
+import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler
 import it.evadid.vm.simulation.java.JavaTurtleInterpreter
 import munit.FunSuite
@@ -85,6 +85,22 @@ class DependencySpec extends FunSuite {
     assert(snap.contains("""<block s="reportURL">"""), snap)
     assert(snap.contains("""<block s="bubble">"""), snap)
     assertEquals(ProgrammingStateRaw(SnapLanguage, snap).toPython.code.linesIterator.count(_.contains("fetch_text(")), 2)
+  }
+
+  test("standard output and the error stream convert to Python and to Snap's say and think bubbles") {
+    val java = ProgrammingStateRaw(Java,
+      "public class Zeichnung {\n  public static void main(String[] args) {\n    System.out.println(\"hi!\");\n    System.err.println(\"oh!\");\n  }\n}")
+    assertEquals(intrinsics(java), Set(BeIntrinsic.Print, BeIntrinsic.PrintErr))
+    val python = java.toPython.code
+    assert(python.contains("print(\"hi!\")") && python.contains("print(\"oh!\", file=sys.stderr)"), python)
+    assertEquals(intrinsics(ProgrammingStateRaw(Python, python)), Set(BeIntrinsic.Print, BeIntrinsic.PrintErr))
+    val snap = java.toSnapXml.code
+    assert(snap.contains("""<block s="bubble"><l>hi!</l></block>"""), snap)
+    assert(snap.contains("""<block s="doThink"><l>oh!</l></block>"""), snap)
+    val back = ProgrammingStateRaw(SnapLanguage, snap)
+    assertEquals(intrinsics(back), Set(BeIntrinsic.Print, BeIntrinsic.PrintErr))
+    val printed = back.toJava.code
+    assert(printed.contains("System.out.println(\"hi!\");") && printed.contains("System.err.println(\"oh!\");"), printed)
   }
 
   test("an edited helper is an ordinary user function") {

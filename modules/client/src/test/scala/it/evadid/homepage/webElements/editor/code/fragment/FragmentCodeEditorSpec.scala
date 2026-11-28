@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.editor.code.PythonEditor.{PythonClassEdito
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.elements.interactionElements.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -137,6 +137,12 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
         widened(_ + "\n  int")
       }.flatMap { scope =>
         assertEquals(scope, Some(Scope.Owner), "unfinished code after the method switches at once")
+        widened(_ => "  \n")
+      }.flatMap { scope =>
+        assertEquals(scope, Some(Scope.Owner), "a removed method is shown by its class")
+        widened(_ => "// later")
+      }.flatMap { scope =>
+        assertEquals(scope, Some(Scope.Owner), "a method replaced by a comment is removed as well")
         val twoClasses = state()
         widenedBy(JavaClassEditor(logger, twoClasses, Val("loading")), helper, _ + "\n\nclass Extra {")
       }.flatMap { scope =>
@@ -147,7 +153,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
   }
 
   test("a statement typed inside the method of an answer view widens nothing and reaches the answer") {
-    import it.evadid.workbook.elements.interactionElements.programming.state.ProgrammingState
+    import it.evadid.workbook.interactions.programming.state.ProgrammingState
     // As in Eva: the editor's answer is a view of the central answer.
     val central = Var[ProgrammingState](ProgrammingStateJavaStructured(helperClass + "\n\n" + mainClass))
     val view = it.evadid.homepage.webElements.editor.code.ProgrammingStateView(central, ProgrammingStateJavaStructured(Map.empty)) {
@@ -246,6 +252,9 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
       widened(_ + "\n    pass")
     }.flatMap { scope =>
       assertEquals(scope, None, "the method's own body stays")
+      widened(_ => "")
+    }.flatMap { scope =>
+      assertEquals(scope, Some(Scope.Owner), "a removed method is shown by its class")
       widenedBy(PythonClassEditor(logger, python(), Val("loading")), box, _ + "\nc")
     }.map(scope => assertEquals(scope, Some(Scope.Program), "code outside the class needs the whole program"))
   }

@@ -3,8 +3,8 @@ package it.evadid.vm.conversion.snapexpression
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchProgramModel, TurtleStitchToBeExpressionParser}
-import it.evadid.workbook.elements.interactionElements.programming.state.snap.SnapCanvasLayout
-import it.evadid.workbook.elements.interactionElements.programming.state.snap.SnapTurtleCatalog
+import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
+import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
@@ -30,8 +30,8 @@ object SnapExpressionSupport {
       SnapControlFlow.ArithmeticSelectors +
       // `report` ends a reporter or predicate definition with its value.
       "doReport" + "doStopThis" +
-      // `say … for … secs` prints like `say`; `join` joins text.
-      "doSayFor" + "reportJoinWords" +
+      // `say/think … for … secs` print like `say/think`; `join` joins text.
+      "doSayFor" + "doThinkFor" + "reportJoinWords" +
       // `sqrt of` and `pick random 0 to 0.99…` (see SnapControlFlow.RandomUpperBound); other options stop the conversion.
       "reportMonadic" + "reportRandom"
 
@@ -89,7 +89,7 @@ object SnapExpressionSupport {
     SourceParsing.parse(xml, SourceLanguage.Snap).unsupportedSelectors.toTry.get
 
   /** Primitive blocks outside the supported set, and custom blocks Python cannot express. */
-  def unsupportedSnapSelectors(document: it.evadid.workbook.elements.interactionElements.programming.state.snap.SnapScalaModel.Document,
+  def unsupportedSnapSelectors(document: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document,
       project: TurtleStitchProgramModel.Project): List[String] = {
     // Predefined module blocks are implemented with list primitives; their calls are what the program uses.
     val fromBlocks = TurtleStitchToBeExpressionParser.withoutModuleLibraries(project).allBlocks.toList.collect {
@@ -127,6 +127,7 @@ object SnapExpressionSupport {
   /** Python / SnakeCase name used in printed code and allow-list checks. */
   def pythonName(call: BeFunctionCall): String =
     if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.Print) then "print"
+    else if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.PrintErr) then "print_to_err"
     else call.funcDef.functionTypeInfo.displayName
       .getNameIn(AppLanguage.English, NamingStyle.SnakeCase)
       .trim

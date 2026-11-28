@@ -6,19 +6,19 @@ This allows servers to exchange histories for workbooks they do not know.
 
 | Class | Responsibility |
 | --- | --- |
-| `SerializedWorkbook` (`workbook.jsonFactory`) | Root ID and serialized element definitions; collects children and section prerequisites, rejecting conflicting IDs |
-| `WorkbookElementFactory` | Encodes element definitions and resolves graph references when reconstructing elements |
+| `SerializedWorkbook` (`workbook.serialization`) | Root ID and serialized element definitions; collects children and section prerequisites, rejecting conflicting IDs |
+| `WorkbookElementFactory` | Encodes element definitions (`toSerializableElement`: fields beside the ID and persisted type) and resolves graph references when reconstructing elements |
 | `SessionData` (`workbook.session`, shared) | Save timestamp, user identity, public user configuration, workbook definition (`AllWorkbookInfo`) and `Map[SyncContext, InteractionHistoryJson]` |
 | `WorkbookUserDataAnalyzer` / `UserSessionControl` | Export/download and login/import orchestration |
 
-`Workbook` and `WorkbookSection` supply explicit companion `given ReadWriter`
-instances; they do not need `derives ReadWriter`. These delegate to the
+Element classes never derive their own codec. `Workbook`, `WorkbookSection` and
+`TwoColumnPanel` supply companion `given ReadWriter` instances that delegate to the
 `WorkbookElement` graph codec backed by `SerializedWorkbook`, so nested elements
 and section prerequisites travel with the root. The concrete reader checks the
 root kind.
 
 ```scala
-import it.evadid.workbook.elements.structureElements.Workbook
+import it.evadid.workbook.elements.structure.Workbook
 import upickle.default.*
 
 def workbookToString(workbook: Workbook): String = write[Workbook](workbook)
@@ -43,13 +43,13 @@ def exportSession(info: HomepageInfo): Option[String] =
   info.toSessionData.map(data => write(data))
 ```
 
-`HomepageInfo.toSessionData` returns `None` without a workbook or user. The UI imports through
+`HomepageInfo.toSessionData(answers)` returns `None` without a workbook or user. The UI imports through
 `UserSessionControl.tryContinueWithSessionFile`, which parses the file and calls
 `continueWithSession`: it signs in as the session's user if needed, opens the session's
 workbook (the open one when it has the same ID, else the definition stored in the file)
-and calls `Workbook.restoreHistories`. A workbook restores only histories whose context
-names its own ID, so element IDs reused across workbooks never mix. Each history passes
-`InteractionVariable.restoreHistory`, which discards and logs a record with another format,
+and calls `InteractionController.restoreHistories`. Only histories whose context names the
+open workbook's ID are restored, so element IDs reused across workbooks never mix. Each history
+passes `restoreHistory`, which discards and logs a record with another format,
 an unreadable payload or a state the exercise rejects. Invalid file JSON fails the import.
 Only the current saved schema is supported.
 
@@ -87,14 +87,15 @@ submissions stay out of the account and history tables.
 `SubmissionCommands.submitSessionCommand` (`submit-session-event`) carries
 `SubmitSessionEvent(sessionData)` and needs no account. The backend logs it in
 `submissionLog` ([database guide](database/README.md#logging-and-proxy-addresses)), then
-[SubmitSessionCommand](../modules/server/src/main/scala/it/evadid/server/SubmitSessionCommand.scala):
+[SessionSubmission](../modules/server/src/main/scala/it/evadid/server/events/submission/SessionSubmission.scala),
+which accepts each mail address once per minute ([backend contracts](backend-server.md#contracts)):
 
-1. derives a [SimpleSubmission](../modules/server/src/main/scala/it/evadid/server/SimpleSubmission.scala):
+1. derives a [SimpleSubmission](../modules/server/src/main/scala/it/evadid/server/events/submission/SimpleSubmission.scala):
    the claimed user and request address, plus the latest answer and combined authored-grader
    status of each answered interaction of the session's own workbook, in workbook order;
    unreadable histories are logged and left out;
 2. mails the full credential-free session (`.eva`, importable via session continuation once
-   unzipped) and the summary to the archive address; failure fails the command;
+   unzipped) and the summary to the archive address (`SUBMISSION_ARCHIVE_MAIL`); failure fails the command;
 3. mails the summary to the session's address, only if it is one plain address. The response
    reports the number of summarized interactions and whether this confirmation was sent.
 
@@ -103,4 +104,4 @@ Each attachment is deflated into its own ZIP named after the date and submitter 
 roughly tenfold. Commands may be up to 100 MB once decoded; logging a session larger than the
 database's `max_allowed_packet` only warns, and the mails are still sent.
 
-Coverage: `HtmlSubmissionFormSpec`, `SubmitSessionCommandSpec`, `BackendCommandHttpSpec` and `UserAccountMysqlSpec`.
+Coverage: `HtmlSubmissionFormSpec`, `SessionSubmissionSpec`, `BackendCommandHttpSpec` and `UserAccountMysqlSpec`.

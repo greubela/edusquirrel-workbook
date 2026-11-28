@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.util.logging.BasicLogger
 import java.lang.reflect.{InvocationHandler, Method, Proxy}
 import java.sql.{Connection, PreparedStatement, ResultSet, SQLException, Timestamp}
-import java.time.LocalDateTime
+import java.time.Instant
 import munit.FunSuite
 
 class SqlStatementsSpec extends FunSuite {
@@ -36,9 +36,11 @@ class SqlStatementsSpec extends FunSuite {
 
   test("updates bind typed values in order and close the statement") {
     val (db, calls) = connection(_ => Int.box(2))
-    val timestamp = Timestamp.valueOf(LocalDateTime.of(2026, 10, 13, 1, 40))
-    assertEquals(SqlStatements(db, BasicLogger()).update("UPDATE t SET a=?, b=?, c=?", "text", 7L, timestamp), 2)
-    assertEquals(calls.now(), Vector("setString 1 text", "setLong 2 7", s"setTimestamp 3 $timestamp", "executeUpdate", "close"))
+    val instant = java.time.Instant.parse("2026-10-13T01:40:00Z")
+    assertEquals(SqlStatements(db, BasicLogger()).update("UPDATE t SET a=?, b=?, c=?", "text", 7L, instant), 2)
+    // Instants are bound as nine-digit UTC text, whatever the server's zone.
+    assertEquals(calls.now(), Vector("setString 1 text", "setLong 2 7", "setString 3 2026-10-13T01:40:00.000000000Z", "executeUpdate", "close"))
+    assertEquals(SqlStatements.instant("2026-10-13T01:40:00.000000000Z"), instant)
   }
 
   test("queries read every row from the first and close the result set and statement") {
@@ -66,5 +68,20 @@ class SqlStatementsSpec extends FunSuite {
     val (db, calls) = connection(_ => Int.box(0))
     intercept[IllegalArgumentException](SqlStatements(db, BasicLogger()).update("SELECT ?", null.asInstanceOf[String]))
     assertEquals(calls.now(), Vector.empty)
+  }
+
+  test("duplicate unique keys are reported as unchanged; other failures stay sanitized SQL errors") {
+    val (duplicate, _) = connection(_ => throw java.sql.SQLIntegrityConstraintViolationException("Duplicate entry 'private'", "23000", 1062))
+    assert(!SqlStatements(duplicate, BasicLogger()).updateUnlessDuplicate("INSERT INTO t VALUES (?)", "private"))
+    val (inserted, _) = connection(_ => Int.box(1))
+    assert(SqlStatements(inserted, BasicLogger()).updateUnlessDuplicate("INSERT INTO t VALUES (?)", "value"))
+    val (rejected, _) = connection(_ => throw SQLException("private", "23000", 1452))
+    val error = intercept[SQLException](SqlStatements(rejected, BasicLogger()).updateUnlessDuplicate("INSERT INTO t VALUES (?)", "value"))
+    assert(error.getMessage.contains("constraint") && !error.getMessage.contains("private"))
+  }
+
+  test("optional filters bind a flag and a placeholder-safe value") {
+    assertEquals(SqlStatements.optionalFilter(Some("key")), Seq[SqlStatements.Value](1L, "key"))
+    assertEquals(SqlStatements.optionalFilter(None), Seq[SqlStatements.Value](0L, ""))
   }
 }

@@ -8,19 +8,19 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.vm.test.ProgrammingTestSuite
 import it.evadid.workbook.abstractions.{TypeOfTextDisplay, WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
-import it.evadid.workbook.elements.displayElements.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
-import it.evadid.workbook.elements.displayElements.WorkbookSubmissionElement
-import it.evadid.workbook.elements.interactionElements.basic.TextInteraction
-import it.evadid.workbook.elements.interactionElements.choice.WorkbookContentChoiceInteraction
-import it.evadid.workbook.elements.interactionElements.matching.{LikertScaleInteraction, MatchingInteraction}
-import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.{RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleGraphic, TurtleRecreateShapeInteraction}
-import it.evadid.workbook.elements.interactionElements.programming.state.ProgrammingStateJavaStructured
-import it.evadid.workbook.elements.interactionElements.programming.state.snap.ProgrammingEditorPalette
-import it.evadid.workbook.elements.interactionElements.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
-import it.evadid.workbook.elements.interactionElements.slideshow.*
-import it.evadid.workbook.elements.interactionElements.table.{AnswerTableInteraction, EditableTableCell}
-import it.evadid.workbook.elements.structureElements.{ExerciseGroup, Workbook}
+import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
+import it.evadid.workbook.elements.display.WorkbookSubmissionElement
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleGraphic, TurtleRecreateShapeInteraction}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
+import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
+import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
+import it.evadid.workbook.interactions.slideshow.*
+import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell}
+import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook}
 
 
 /** Recursion workbook "Die Mönche von Mons Komputarius".
@@ -176,9 +176,11 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
           Slideshow("monks-counting-story", countingScenes.map(panel)))),
         container(key("cont-2-1"), List(
           prompt("c1"),
+          // Rebuilding the tower is not part of the algorithm: the tally marks alone carry the result, so
+          // "combine" is the distractor here.
           matching("c1",
-            List("abort", "simplify", "call", "combine"),
-            List("simplify", "call", "abort", "combine")),
+            List("abort", "simplify", "call", "combine", "none"),
+            List("simplify", "call", "abort", "none")),
           table("c2", List("c2-col0", "c2-col1", "c2-col2"), List(List("2", "1", "1"), List("1", "2", "2"), List("0", "3", "3")),
             "c2-rowheader"),
           singleColumn("c2b", List("4")),

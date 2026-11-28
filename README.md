@@ -16,7 +16,7 @@ EduSquirrel builds interactive, multilingual student workbooks with Scala.js and
 | `tools/` | Site assembly, browser checks, fixture generators and optional LLM proxies |
 | `artifacts/` | Generated bundles and server assemblies; ignored by Git |
 | `project/` | sbt build definitions, plugins and artifact tasks |
-| `deployment/` | Deployment scripts per target (`database/` with the authoritative `setup.sql`, `server/`, `client/`), shared `lib/` and ignored `secrets/` with tracked `*.example` templates; `deploy.sh` in the root runs them all |
+| `deployment/` | Deployment scripts per target (`database/` with the authoritative `setup.sql`, `server/`, `client/`), shared `lib/` and ignored `secrets/` with tracked `*.example` templates; `deploy.sh` runs them all |
 | `docs/` | Maintained architecture, migration status, authoring and development guides |
 | `.github/` | CI workflows and repository tooling instructions |
 | `target/` | Generated Scala build output and reports; ignored by Git |
@@ -34,6 +34,8 @@ The [browser startup loading guide](docs/browser-startup-loading.md) describes t
 The [worker execution backend](docs/worker-execution-backend.md) documents background command execution, the shared transport protocol and the worker client in `HomepageDefaults`.
 
 The [authentication guide](docs/authentication.md) describes registration, email/token login, failure diagnosis and regression checks.
+
+The [backend server guide](docs/backend-server.md) describes the server packages, configuration, command access rules and SQL contracts.
 
 The [database guide](docs/database/README.md) links the authoritative SQL setup script and explains schema inspection, history formats and proxy-aware logging. The [interaction-history guide](docs/database/interaction-history.md) describes storage behavior. The [interaction-format guide](docs/interaction-format.md) describes the singleton formats, typed event histories and transport envelope.
 
@@ -63,9 +65,18 @@ The root sbt project aggregates client, server and worker. Client and worker dep
 
 Start with [MainApp.scala](modules/client/src/main/scala/MainApp.scala) and [HomepageStartupLogic.scala](modules/client/src/main/scala/it/evadid/homepage/control/startup/HomepageStartupLogic.scala) for page mounting.
 
-Shared workbook abstractions live in
-[WorkbookElement.scala](modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/WorkbookElement.scala).
-Their implementations are under `modules/core/shared/src/main/scala/it/evadid/workbook/elements/`.
+Shared workbook code lives under `modules/core/shared/src/main/scala/it/evadid/workbook/`:
+
+| Package | Contents |
+|---|---|
+| `abstractions` | General definitions: [WorkbookElement.scala](modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/WorkbookElement.scala), `InteractionFormat`, grader and scaffolder contracts |
+| `elements.structure`, `elements.display` | General elements: workbooks, sections, groups and display content |
+| `interactions.<kind>` | Specific interactions with their graders, scaffolders and domain models |
+| `model` | Central answer state: `InteractionInfo` with an entry per interaction |
+| `control` | `InteractionController`, its `InteractionSync` and feedback control, which change and synchronize that state |
+| `history`, `sync`, `serialization` | Immutable histories and events, sync destinations and strategies, definition codecs |
+| `reports`, `session` | Status reports, saved sessions |
+
 Interactions declare their `InteractionFormat` and grading/scaffolding definitions;
 the format owns saved-state and feedback codecs. Structure elements compose them
 into workbooks. See the
@@ -140,8 +151,8 @@ The [test workflow](.github/workflows/tests.yml) runs every check on pull reques
 publication from main.
 
 Standard sbt launchers read [.sbtopts](.sbtopts), so local builds and CI resolve
-sbt, plugins and Scala dependencies through Google's Maven Central mirror,
-falling back to Maven Central, as listed in [project/repositories](project/repositories);
+sbt, plugins and Scala dependencies through Maven Central first, with Google's
+mirror as a fallback, as listed in [project/repositories](project/repositories);
 Maven Central rate-limits bursts from shared runners. Dependency and compiler cache keys
 include that configuration. Only `scala-js`, which also resolves the JVM-only modules,
 saves the dependency cache, so a JVM-only job cannot publish an incomplete one.
@@ -154,7 +165,7 @@ repository. Keep dependency caches between runs rather than deleting them to ret
 
 ## Deployment
 
-[deploy.sh](deploy.sh) deploys the backend server (SSH/Docker Compose), checks the MySQL schema
+[deploy.sh](deployment/deploy.sh) deploys the backend server (SSH/Docker Compose), checks the MySQL schema
 (creating it in an empty database) and uploads changed website files over FTPS. Credentials live in
 ignored `deployment/secrets/*.env` files created from their `*.example` templates; see the
 [deployment guide](docs/deployment.md).

@@ -34,7 +34,7 @@ case class InteractionInfoPanel[F <: InteractionFormat](
       div(cls := "interaction-info__icons",
         div(cls := "grading-report-icon", child <-- gradingReporter.summary.map(iconGradingScaffolding.deriveGradingSymbol)),
         div(cls := "scaffolding-report-icon", child <-- gradingReporter.scaffolding.map(iconGradingScaffolding.deriveScaffoldingSymbol)),
-        div(cls := "sync-report-icon", child <-- iconSync.syncReport.map(iconSync.deriveSyncSymbol)),
+        div(cls := "sync-report-icon", iconSync.element),
         child.maybe <-- gradingReporter.report.map(report =>
           Option.when(report.checks.tracked && report.grading.status.isCorrect)(attemptsTracker(report.checks.failedChecks + 1))),
       )

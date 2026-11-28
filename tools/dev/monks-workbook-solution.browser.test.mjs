@@ -119,7 +119,7 @@ test('the monk workbook can be solved section by section with every interaction 
       const right = interaction(id).locator('.matching-item--right');
       for (const [row, category] of categories.entries()) {
         await left.nth(row).click();
-        await right.nth(category).click();
+        await right.getByText(labels['cat-' + category], {exact:true}).click();
       }
       assert.equal(await interaction(id).locator('.matching-line').count(), categories.length);
       await check(id);
@@ -182,7 +182,7 @@ test('the monk workbook can be solved section by section with every interaction 
         'monks-theater': slideshow(13),
         'monks-a1': reorder([...Array(8).keys()].map(i => `a1-item${i}`)),
         'monks-a3': choice(1),
-        'monks-a4-match': matching(1, 2, 0, 3, 4),
+        'monks-a4-match': matching('simplify', 'call', 'abort', 'combine', 'first'),
         'monks-a2': cells('3', '5', '5 4 2', '5'),
         'monks-an': choice(1),
         'monks-a8b': cells('6'), 'monks-a8c': choice(2),
@@ -190,7 +190,7 @@ test('the monk workbook can be solved section by section with every interaction 
         'monks-a6': choice(1, 3, 5)}},
       {title: 'partc', tasks: {
         'monks-counting-story': slideshow(4),
-        'monks-c1-match': matching(1, 2, 0, 3),
+        'monks-c1-match': matching('simplify', 'call', 'abort', 'none'),
         'monks-c2': cells('2', '1', '1', '1', '2', '2', '0', '3', '3'), 'monks-c2b': cells('4'),
         'monks-towerCode': choice(0),
         'monks-strichliste': choice(1, 2, 3, 5)}},
