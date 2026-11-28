@@ -137,6 +137,7 @@
 .uml-structure-selector .uml-entry:is(:hover, :focus, :active) {
     padding: 1px var(--uml-entry-inline, var(--space-sm));
     border-block-width: 1px;
+    border-inline-width: 0;
     font-weight: inherit;
     transform: none;
 }
