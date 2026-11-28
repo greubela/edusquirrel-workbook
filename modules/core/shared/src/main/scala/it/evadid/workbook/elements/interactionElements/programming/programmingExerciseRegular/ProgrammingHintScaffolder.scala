@@ -37,18 +37,18 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
           val context = prepare(currentState)
           resolver.languageFuture().zip(resolver.resolveMap(publicTaskId)).flatMap { (locale, translations) =>
             val task = publicTask(translations, locale)
-            verifyChecks(currentState, context, locale)
+            val verified = verifyChecks(currentState, context, locale)
 
             def noHint(entity: FeedbackEntity, info: Option[AdditionalInfoLlmScaffolding]) =
               resolver.resolveMap(LanguageMapContentId("basic/programmingHintNoChange")).map { messages =>
                 val text = messages.tryGetInLanguage(locale).orElse(messages.tryGetInLanguage(English))
                   .filter(_.trim.nonEmpty).getOrElse(throw IllegalArgumentException("Missing programming hint message."))
-                verifyChecks(currentState, context, locale)
+                verifyChecks(currentState, context, locale, requireHiddenChecksPassed = entity == FeedbackEntity.TestEntity)
                 hintResult(currentState, locale, text, entity, info)
               }
 
             val required = context.localizedChecks(locale).filter(_.required)
-            if required.exists(check => !check.drawingOnly) && required.forall(_.status == "correct") then
+            if verified.hiddenChecksPassed && required.exists(check => !check.drawingOnly) && required.forall(_.status == "correct") then
               noHint(FeedbackEntity.TestEntity, None)
             else {
               val request = context.request(locale, task, currentState).copy(llmConfiguration = contextInformation.llmConfiguration)
@@ -84,11 +84,14 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
                          info: Option[AdditionalInfoLlmScaffolding]): ScaffoldingResult[ProgrammingState, AdditionalInfoLlmScaffolding] =
     ScaffoldingResult(state, ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(locale -> text))), entity, info)
 
-  private def verifyChecks(state: ProgrammingState, context: Context, locale: HumanLanguage): Unit = {
+  private def verifyChecks(state: ProgrammingState, context: Context, locale: HumanLanguage,
+                           requireHiddenChecksPassed: Boolean = false): Context = {
     val current = prepare(state)
     require(current.answer == context.answer && current.checks.map(_.grader) == context.checks.map(_.grader) &&
-      current.localizedChecks(locale) == context.localizedChecks(locale),
-      "The answer or public check results changed while preparing this hint.")
+      current.localizedChecks(locale) == context.localizedChecks(locale) &&
+      (!requireHiddenChecksPassed || current.hiddenChecksPassed),
+      "The answer or check results changed while preparing this hint.")
+    current
   }
 
   private def prepare(state: ProgrammingState): Context = {
@@ -109,7 +112,11 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     val checks = graders.zipWithIndex.map { (grader, index) =>
       Check(s"check-${index + 1}", grader, grader.importance == GradingImportance.REQUIRED_TEST, latestResults(state, grader, results))
     }
-    Context(sourceLanguage, source, sourceLines, checks, latest)
+    val hiddenChecksPassed = exercise.graders.filter(_.importance == GradingImportance.HIDDEN_TEST).forall { grader =>
+      val matching = latestResults(state, grader, results)
+      matching.nonEmpty && matching.forall(_.gradingStatus == GradingStatus.Correct)
+    }
+    Context(sourceLanguage, source, sourceLines, checks, latest, hiddenChecksPassed)
   }
 
   /** The source language's name and the code it is discussed in. */
@@ -211,7 +218,8 @@ object ProgrammingHintScaffolder {
   }
 
   private case class Context(sourceLanguage: String, source: String, sourceLines: Vector[(String, String)],
-                             checks: Seq[Check], answer: Option[InteractionVariableState[ProgrammingState]]) {
+                             checks: Seq[Check], answer: Option[InteractionVariableState[ProgrammingState]],
+                             hiddenChecksPassed: Boolean) {
     def localizedChecks(language: HumanLanguage): Seq[PublicCheck] = checks.map(_.localized(language))
 
     def evidenceIds(language: HumanLanguage): Set[String] = sourceLines.map(_._1).toSet ++ localizedChecks(language).flatMap {
@@ -266,6 +274,7 @@ object ProgrammingHintScaffolder {
       |(null method means the program entry). firstDifference compares commands at a zero-based position;
       |a missing command is null. A mismatch alone does not establish its cause. Follow the
       |actual arguments and control flow before suggesting a learner inspect a particular line.
+      |A recorded check applies only to its tested inputs. Do not generalize its result to other calls.
       |
       |Return only {"hints":[{"text":"...","evidenceIds":["..."]}]} or {"hints":[]}. Cite one to three IDs
       |from the supplied source lines, task or public results. Keep IDs out of the text shown to the learner.

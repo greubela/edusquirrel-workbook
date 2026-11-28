@@ -9,16 +9,18 @@ import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.llm.LlmConfiguration
 import it.evadid.util.logging.Logger
-import it.evadid.vm.test.SampleBeTest
+import it.evadid.vm.test.{ProgrammingTestSuite, SampleBeTest}
+import it.evadid.workbook.abstractions.FeedbackEntity.{SystemEntity, TestEntity}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus
-import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseRegular.ProgrammingExerciseFullJava
+import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseRegular.{ProgrammingExerciseFullJava, ProgrammingUnitTestGrader}
 import it.evadid.workbook.elements.interactionElements.programming.state.*
 import it.evadid.workbook.interaction.sync.UpdateImportance
 import it.evadid.workbook.support.TestExecutionContext
 import java.time.LocalDateTime
 import munit.FunSuite
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.{ExecutionContext, Future, Promise}
 
 /** A hint request for a Java exercise reaches the LLM backend as one well-formed feedback command. */
 class ProgrammingHintScaffolderSpec extends FunSuite {
@@ -93,6 +95,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       val request = backend.requests.head
       assertEquals(request.llmConfiguration, configuration, "the session's own model configuration is forwarded")
       assert(request.systemPrompt.contains("\"evidenceIds\"") && request.systemPrompt.contains("{\"hints\":[]}"))
+      assert(request.systemPrompt.contains("A recorded check applies only to its tested inputs."))
       val prompt = backend.prompts.head
       assertEquals(prompt("feedbackLanguage").str, German.name)
       assertEquals(prompt("task"), ujson.Obj("id" -> "task", "text" -> "Gib die Summe zweier positiver Zahlen zurück."))
@@ -174,6 +177,74 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       assertEquals(passed.scaffoldingStatus, noEvidence.scaffoldingStatus)
       assertEquals(passed.scaffoldingEntity, it.evadid.workbook.abstractions.FeedbackEntity.TestEntity)
       assertEquals(noEvidence.scaffoldingEntity, it.evadid.workbook.abstractions.FeedbackEntity.SystemEntity)
+    }
+  }
+
+  private val publicCheck = ProgrammingUnitTestGrader("sum-public", "assert sum(1, 2) == 3")
+  private val hiddenCheck = ProgrammingUnitTestGrader("sum-private", "assert sum(8021, 2) == 8023", HIDDEN_TEST,
+    publishInvocationArguments = true)
+
+  private def exerciseWithHidden(): ProgrammingExerciseFullJava =
+    ProgrammingExerciseFullJava(s"hidden-${java.util.UUID.randomUUID()}",
+      Some(ProgrammingTestSuite(List(publicCheck, hiddenCheck))), startingProgram = source, hintTask = Some(task))
+
+  test("the local fallback needs passing hidden checks for the current answer and does not expose them") {
+    val answer = ProgrammingStateRaw(Java, source)
+    val older = ProgrammingStateRaw(Java, source + "\n// another answer")
+    val privateInfo = AdditionalProgrammingTestInfo(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](
+      English -> "Internal grading note")), testInvocation = Some(ProgrammingTestInvocation(Some("sum"),
+      Vector(ProgrammingTestInvocation.Scalar.Integer("8021")))))
+    val failing = GradingResult(hiddenCheck, answer, GradingStatus.Incorrect, None, Some(privateInfo), LocalDateTime.now())
+    val cases = List(None -> false, Some(failing) -> false, Some(GradingResult(hiddenCheck, older, GradingStatus.Correct)) -> false,
+      Some(GradingResult(hiddenCheck, answer, GradingStatus.Correct)) -> true)
+    Future.traverse(cases) { (hidden, solved) =>
+      val element = exerciseWithHidden()
+      val backend = new LlmBackend("""{"hints":[]}""")
+      val ctx = context(backend)
+      element.interactionVariable.updateHistory(history =>
+        (List(GradingResult(publicCheck, answer, GradingStatus.Correct)) ++ hidden.toList)
+          .foldLeft(history)((current, grade) => current.addGrading(grade)), ctx)
+      element.scaffoldingElement.get.handleFeedbackGeneration(answer, ctx).map { result =>
+        assertEquals(result.scaffoldingEntity, if solved then TestEntity else SystemEntity)
+        assertEquals(backend.requests.size, if solved then 0 else 1)
+        backend.requests.foreach { request =>
+          assertEquals(ujson.read(request.prompt)("checks").arr.toList,
+            List(ujson.Obj("id" -> "check-1", "required" -> true, "status" -> "correct")))
+          assert(!request.prompt.contains("sum-private"))
+          assert(!request.prompt.contains("Internal grading note"))
+          assert(!request.prompt.contains("8021"))
+        }
+      }
+    }.map(_ => ())
+  }
+
+  test("the local fallback rechecks results before returning its message") {
+    val element = exerciseWithHidden()
+    val answer = ProgrammingStateRaw(Java, source)
+    val backend = new LlmBackend()
+    val lookupStarted = Promise[Unit]()
+    val fallbackText = Promise[LanguageMap[HumanLanguage]]()
+    val maps = new LanguageMapIdResolver(State[HumanLanguage](German).observable) {
+      override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
+        if id == LanguageMapContentId("basic/programmingHintNoChange") then {
+          lookupStarted.success(())
+          fallbackText.future
+        } else resolver(German).resolveMap(id)
+    }
+    val ctx = TestExecutionContext(List(backend), languageMapIdResolver = Some(maps))
+    val hiddenPassed = GradingResult(hiddenCheck, answer, GradingStatus.Correct)
+    element.interactionVariable.updateHistory(_.addGrading(GradingResult(publicCheck, answer, GradingStatus.Correct))
+      .addGrading(hiddenPassed), ctx)
+    val hint = element.scaffoldingElement.get.handleFeedbackGeneration(answer, ctx)
+    for {
+      _ <- lookupStarted.future
+      _ = element.interactionVariable.updateHistory(_.addGrading(hiddenPassed.copy(gradingStatus = GradingStatus.Incorrect,
+        gradingTime = hiddenPassed.gradingTime.plusSeconds(1))), ctx)
+      _ = fallbackText.success(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](German -> "Kein Hinweis.")))
+      error <- hint.failed
+    } yield {
+      assertEquals(error.getMessage, "requirement failed: The answer or check results changed while preparing this hint.")
+      assertEquals(backend.requests.size, 0)
     }
   }
 
