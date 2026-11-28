@@ -282,9 +282,10 @@ object TurtleStitchToBeExpressionParser {
             case _ => throw ProgrammingConversionException.unsupported(
               "Only stop this block can be converted to a function return.")
           }
-          // `say … for … secs` prints like `say`; the bubble's duration has no counterpart in text output.
-          case "doSayFor" => block match {
-            case primitive: PrimitiveBlock => parseGenericBlock(primitive.copy(selector = Some("bubble"), inputs = primitive.inputs.take(1)), phaseOne)
+          // `say/think … for … secs` print like `say/think`; the bubble's duration has no counterpart in text output.
+          case selector @ ("doSayFor" | "doThinkFor") => block match {
+            case primitive: PrimitiveBlock => parseGenericBlock(primitive.copy(
+              selector = Some(if selector == "doSayFor" then "bubble" else "doThink"), inputs = primitive.inputs.take(1)), phaseOne)
             case _ => parseGenericBlock(block, phaseOne)
           }
           case "reportMonadic" => block.inputs.toList match {

@@ -30,8 +30,8 @@ object SnapExpressionSupport {
       SnapControlFlow.ArithmeticSelectors +
       // `report` ends a reporter or predicate definition with its value.
       "doReport" + "doStopThis" +
-      // `say … for … secs` prints like `say`; `join` joins text.
-      "doSayFor" + "reportJoinWords" +
+      // `say/think … for … secs` print like `say/think`; `join` joins text.
+      "doSayFor" + "doThinkFor" + "reportJoinWords" +
       // `sqrt of` and `pick random 0 to 0.99…` (see SnapControlFlow.RandomUpperBound); other options stop the conversion.
       "reportMonadic" + "reportRandom"
 
@@ -126,6 +126,7 @@ object SnapExpressionSupport {
   /** Python / SnakeCase name used in printed code and allow-list checks. */
   def pythonName(call: BeFunctionCall): String =
     if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.Print) then "print"
+    else if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.PrintErr) then "print_to_err"
     else call.funcDef.functionTypeInfo.displayName
       .getNameIn(AppLanguage.English, NamingStyle.SnakeCase)
       .trim
