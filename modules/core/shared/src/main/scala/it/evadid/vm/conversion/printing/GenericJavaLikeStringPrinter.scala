@@ -98,21 +98,14 @@ abstract class GenericJavaLikeStringPrinter(
     if down then s"for (int $varName = $start; $varName >= $end; $varName--) ${sepLogic.startBlockWith}"
     else s"for (int $varName = $start; $varName <= $end; $varName++) ${sepLogic.startBlockWith}"
 
-  /** Printed when a function or block body would otherwise be empty. Python overrides this with `pass`. */
-  protected def emptyBody: String = ""
-
-  /** A block's body; an empty one is printed as [[emptyBody]] where the language needs a statement. */
-  private def blockBody(body: BeExpression): String = {
-    val rendered = forExpression(body)
-    if rendered.trim.isEmpty && emptyBody.nonEmpty then emptyBody else rendered
-  }
+  protected def blockBody(rendered: String): String = rendered
 
   /** A header line, the indented [[blockBody]] and the closing line. */
   private def indentedBlock(headerLine: String, body: BeExpression): String =
     CodeStringBuilderMutable()
       .appendNextLine(headerLine)
       .changeIntLevel(1)
-      .appendAsLines(blockBody(body))
+      .appendAsLines(blockBody(forExpression(body)))
       .changeIntLevel(-1)
       .appendNextLine(sepLogic.endBlockWith)
       .toString
@@ -166,7 +159,7 @@ abstract class GenericJavaLikeStringPrinter(
         .appendNextLine(defineClassLine(className(name)))
         .changeIntLevel(1)
         .appendAllAsLines(attributes.map(forStatement))
-        .appendNextLine("")
+        .appendNextLine(if attributes.isEmpty && methods.isEmpty then blockBody("") else "")
         .appendAllAsLines(methods.map(forExpression))
         .appendNextLine(sepLogic.endBlockWith)
         .toString
@@ -177,15 +170,7 @@ abstract class GenericJavaLikeStringPrinter(
       else {
         val par = formatFunctionParameters(function)
         val outTypeStr = typeName(outputs.map(_.variableType).getOrElse(BeDataType.Unit))
-        val renderedBody = forExpression(body)
-        val bodyText = if renderedBody.trim.isEmpty then emptyBody else renderedBody
-        CodeStringBuilderMutable()
-          .appendNextLine(functionDeclaration(function, par, outTypeStr))
-          .changeIntLevel(1)
-          .appendAsLines(bodyText)
-          .changeIntLevel(-1)
-          .appendNextLine(sepLogic.endBlockWith)
-          .toString
+        indentedBlock(functionDeclaration(function, par, outTypeStr), body)
       }
     }
     case BeDefineVariable(name, variableType, initValueOp) =>
@@ -206,18 +191,18 @@ abstract class GenericJavaLikeStringPrinter(
       val res = CodeStringBuilderMutable()
         .appendNextLine(header("if", condition))
         .changeIntLevel(1)
-        .appendAsLines(blockBody(thenBody))
+        .appendAsLines(blockBody(forExpression(thenBody)))
         .changeIntLevel(-1)
       // An else branch holding only another if prints as an elif / else-if chain.
       @scala.annotation.tailrec def branches(otherwise: BeSequence): Unit = otherwise.body match {
         case Seq(BeIfElse(nextCondition, nextThen, nextElse)) =>
           res.appendNextLine(if isPython then header("elif", nextCondition) else sepLogic.endBlockWith + " " + header("else if", nextCondition))
-          res.changeIntLevel(1).appendAsLines(blockBody(nextThen)).changeIntLevel(-1)
+          res.changeIntLevel(1).appendAsLines(blockBody(forExpression(nextThen))).changeIntLevel(-1)
           branches(nextElse)
         case Seq() => res.appendNextLine(sepLogic.endBlockWith)
         case _ =>
           res.appendNextLine(if isPython then s"else${sepLogic.startBlockWith}" else s"${sepLogic.endBlockWith} else ${sepLogic.startBlockWith}")
-          res.changeIntLevel(1).appendAsLines(forExpression(otherwise)).changeIntLevel(-1).appendNextLine(sepLogic.endBlockWith)
+          res.changeIntLevel(1).appendAsLines(blockBody(forExpression(otherwise))).changeIntLevel(-1).appendNextLine(sepLogic.endBlockWith)
       }
       branches(elseBody)
       res.toString

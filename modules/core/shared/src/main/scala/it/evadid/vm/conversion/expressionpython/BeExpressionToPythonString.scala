@@ -168,7 +168,11 @@ case class BeExpressionToPythonString
     }
   }
 
-  override protected def emptyBody: String = "pass"
+  override protected def blockBody(rendered: String): String =
+    if rendered.trim.isEmpty then "pass"
+    else if rendered.linesIterator.map(_.trim).forall(line => line.isEmpty || line.startsWith("#")) then
+      rendered.stripLineEnd + "\npass"
+    else rendered
 
 }
 
