@@ -2,7 +2,7 @@ package it.evadid.workbook.elements.interactionElements.programming.programmingE
 
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison.{Segment, TurtleComparisonResult}
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison.Segment
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.TurtleGraphic.{Angle, Movement}
 
@@ -23,19 +23,17 @@ object TurtleGradingLogic {
     require(tolerance.isFinite && tolerance >= 0, "Turtle tolerance must be finite and nonnegative")
     lazy val linesOfActual: Seq[Movement] = actual.renderMovements
     lazy val linesOfExpected: Seq[Movement] = expected.renderMovements
-    lazy val coverageResult: Option[TurtleComparisonResult] = Option.when(coverage) {
+    lazy val difference: Seq[GradingLine] = if coverage then {
       def segments(movements: Seq[Movement]): Seq[Segment] = movements.filterNot(_.jump).map(m => Segment(m.start, m.end)).toList
-      TurtleDrawingComparison.compareSegments(segments(linesOfExpected), segments(linesOfActual), tolerance)
-    }
-    lazy val difference: Seq[GradingLine] = coverageResult match {
-      case None => compareLines(linesOfActual, linesOfExpected, tolerance, gradeJumps)
-      case Some(result) =>
-        val missing = result.missing.toSet
-        linesOfExpected.zipWithIndex.filterNot(_._1.jump).map { (movement, index) =>
-          GradingLine(movement.line, if missing.contains(Segment(movement.start, movement.end)) then
-            TurtleLineStatus.EXPECTED_BUT_MISSING else TurtleLineStatus.CORRECT, expectedIndex = Some(index))
-        }.toList ++ result.extra.map(segment => GradingLine(Line(segment.from, segment.to), TurtleLineStatus.EXISTING_BUT_UNEXPECTED))
-    }
+      val expectedSegments = segments(linesOfExpected)
+      val actualSegments = segments(linesOfActual)
+      val missing = TurtleDrawingComparison.uncoveredSegments(expectedSegments, actualSegments, tolerance).toSet
+      val extra = TurtleDrawingComparison.uncoveredSegments(actualSegments, expectedSegments, tolerance)
+      linesOfExpected.zipWithIndex.filterNot(_._1.jump).map { (movement, index) =>
+        GradingLine(movement.line, if missing.contains(Segment(movement.start, movement.end)) then
+          TurtleLineStatus.EXPECTED_BUT_MISSING else TurtleLineStatus.CORRECT, expectedIndex = Some(index))
+      }.toList ++ extra.map(segment => GradingLine(Line(segment.from, segment.to), TurtleLineStatus.EXISTING_BUT_UNEXPECTED))
+    } else compareLines(linesOfActual, linesOfExpected, tolerance, gradeJumps)
     lazy val gradingStatus: GradingStatus = {
       val graded = difference.filter(line => gradeJumps || !line.jump)
       if graded.forall(_.status == TurtleLineStatus.CORRECT) then GradingStatus.Correct
