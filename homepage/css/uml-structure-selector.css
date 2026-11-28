@@ -7,7 +7,9 @@
     --uml-surface: var(--editor-code-surface, var(--color-surface-base));
     --uml-line: var(--space-borders) solid var(--editor-ink, var(--color-ink));
     --uml-header: var(--editor-atmosphere-blue, var(--color-blue-0));
-    --uml-header-alt: var(--editor-atmosphere-pearl, var(--color-surface-subtle));
+    /* Libraries are neutral and implied (unknown) classes warn, so neither reads as one of the program's classes. */
+    --uml-header-library: var(--editor-border, var(--color-background-neutral));
+    --uml-header-implied: var(--editor-warning-surface, var(--color-yellow-1));
     --uml-hover: var(--editor-hover, var(--color-surface-subtle));
     --uml-selected: var(--editor-selected, var(--color-surface-muted));
     --uml-header-selected: color-mix(in srgb, var(--uml-accent) 30%, var(--uml-header));
@@ -53,10 +55,6 @@
     border-bottom: var(--uml-line);
 }
 
-.uml-class:nth-child(even) .uml-class__header {
-    background: var(--uml-header-alt);
-}
-
 /* A selected class shows in its whole header; the class name needs no frame of its own. */
 .uml-class.uml-class--selected .uml-class__header {
     background: var(--uml-header-selected);
@@ -70,9 +68,11 @@
 }
 
 .uml-class__compartment {
+    --uml-entry-inline: calc(var(--space-sm) * 2);
     min-height: var(--space-md);
     margin: 0;
-    padding: var(--space-xs) var(--space-sm);
+    /* No inline padding: a member's hover and selection band spans the whole line of its box. */
+    padding: var(--space-xs) 0;
     list-style: none;
 }
 
@@ -92,8 +92,9 @@
 .uml-structure-selector .uml-entry:focus {
     display: block;
     width: 100%;
-    padding: 1px var(--space-sm);
+    padding: 1px var(--uml-entry-inline, var(--space-sm));
     border: 1px solid transparent;
+    border-inline-width: 0;
     border-radius: 0;
     background: transparent;
     color: var(--uml-ink);
@@ -120,7 +121,7 @@
 .uml-structure-selector .uml-entry--selected,
 .uml-structure-selector .uml-entry--selected:hover,
 .uml-structure-selector .uml-entry--selected:focus {
-    border-color: var(--uml-accent);
+    border-block-color: var(--uml-accent);
     background: var(--uml-selected);
 }
 
@@ -134,8 +135,8 @@
 }
 
 .uml-structure-selector .uml-entry:is(:hover, :focus, :active) {
-    padding: 1px var(--space-sm);
-    border-width: 1px;
+    padding: 1px var(--uml-entry-inline, var(--space-sm));
+    border-block-width: 1px;
     font-weight: inherit;
     transform: none;
 }
@@ -160,11 +161,12 @@
 
 /* Recognized libraries: solid, muted boxes. What the program implies but nothing defines (unknown classes and
    implied members): dashed, in the warning color. */
-.uml-class--library .uml-class__header,
-.uml-class--library:nth-child(even) .uml-class__header,
-.uml-class--unknown .uml-class__header,
-.uml-class--unknown:nth-child(even) .uml-class__header {
-    background: var(--uml-header-alt);
+.uml-class--library .uml-class__header {
+    background: var(--uml-header-library);
+}
+
+.uml-class--unknown .uml-class__header {
+    background: var(--uml-header-implied);
 }
 
 .uml-class--library {

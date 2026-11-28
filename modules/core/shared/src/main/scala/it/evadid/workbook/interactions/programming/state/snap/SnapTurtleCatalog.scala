@@ -118,11 +118,12 @@ object SnapTurtleCatalog {
   )
 
   /** Library blocks with a shared intrinsic but no turtle semantics: printing becomes Snap's `say`
-    * bubble and `fetch_text` its `url` reporter. They map selectors and names like turtle primitives,
+    * bubble, printing to the error stream its `think` bubble and `fetch_text` its `url` reporter. They map selectors and names like turtle primitives,
     * but take no part in the turtle palette or in turtle command observation.
     */
   val LibraryPrimitives: Seq[Primitive] = List(
     Primitive("bubble", "print", List("println"), "print", "print(message)", PaletteTab.Other, inputKinds = List(SnapInputKind.String)),
+    Primitive("doThink", "print_to_err", Nil, "print_to_err", "print_to_err(message)", PaletteTab.Other, inputKinds = List(SnapInputKind.String)),
     Primitive("reportURL", "fetch_text", Nil, "fetch_text", "fetch_text(url)", PaletteTab.Other, inputKinds = List(SnapInputKind.String))
   )
 
