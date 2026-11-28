@@ -61,7 +61,16 @@ final class InteractionScaffoldingAndGradingControl[F <: InteractionFormat](val 
     val ec = contextInformation.futureExecutionContext
     if feedbackSessionEnded(contextInformation) then sessionEndedFailure
     else if (gradingCache.getCurrentElementStatus(forState) == STARTED()) {
-      gradingCache.loadAsFuture(forState)(using ec)
+      val pending = gradingCache.loadAsFuture(forState)(using ec)
+      if !forceGrading then pending else pending.flatMap { completed =>
+        if !completed.testsWithResults.exists(_.gradingStatus == NotRequested) then Future.successful(completed)
+        else interactionVariable.synchronized {
+          if feedbackSessionEnded(contextInformation) then sessionEndedFailure
+          else if gradingCache.getSyncIfInCache(forState, false).contains(completed) then
+            getOrCalculateGrading(contextInformation, true, forState)
+          else gradingCache.loadAsFuture(forState)(using ec)
+        }
+      }(using ec)
     } else if (interactionVariable.currentHistory.historyGrading.gradingsMap.contains(forState)) {
       val saved = interactionVariable.currentHistory.historyGrading.gradingsMap(forState)
       val storedKeys = saved.graderResultMap.keys.map(_.key).toSet

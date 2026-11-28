@@ -107,8 +107,7 @@ class InteractionScaffoldingAndGradingControlSpec extends FunSuite {
     }.flatMap { minor =>
       assertEquals(statuses(minor), List(true, true, false))
       value.setStateFromUserInteraction("half-typed again", UpdateImportance.TEMPORARY, context = context)
-      // A request joins a pending automatic grading; requesting afterwards grades the skipped graders.
-      value.control.getOrCalculateGrading(context).flatMap(_ => value.control.getOrCalculateGrading(context, forceGrading = true))
+      value.control.getOrCalculateGrading(context, forceGrading = true)
     }.map(requested => assertEquals(statuses(requested), List(true, true, true)))
   }
 
@@ -146,26 +145,26 @@ class InteractionScaffoldingAndGradingControlSpec extends FunSuite {
     }
   }
 
-  test("forced requests join pending automatic grading without scheduling another execution") {
+  test("requests during automatic grading run skipped graders once for the requested answer") {
     val gate = Promise[Unit]()
     val automatic = new CountingGrader(gate = Some(gate))
-    val manual = new CountingGrader() {
-      override val runningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
-    }
+    val manual = new CountingGrader(behavior = GraderRunningBehavior.RUN_ONLY_MANUALLY)
     val value = variable(List(automatic, manual))
+    value.setStateFromUserInteraction("draft", UpdateImportance.MAJOR, context = context)
     val first = value.control.getOrCalculateGrading(context)
+    val requested = value.control.getOrCalculateGrading(context, forceGrading = true)
     val joined = value.control.getOrCalculateGrading(context, forceGrading = true)
+    value.setStateFromUserInteraction("revision", UpdateImportance.MAJOR, context = context)
+    val revised = value.control.getOrCalculateGrading(context)
     gate.success(())
-    first.zip(joined).flatMap { (original, shared) =>
-      assertEquals(shared, original)
-      assertEquals(shared.graderResultMap(manual).gradingStatus, GradingStatus.NotRequested)
-      assertEquals(automatic.calls.now(), 1)
-      assertEquals(manual.calls.now(), 0)
-      value.control.getOrCalculateGrading(context, forceGrading = true).map { explicit =>
-        assertEquals(explicit.graderResultMap(manual).gradingStatus, GradingStatus.Correct)
-        assertEquals(automatic.calls.now(), 1)
-        assertEquals(manual.calls.now(), 1)
-      }
+    for original <- first; explicit <- requested; shared <- joined; latest <- revised yield {
+      assertEquals(original.graderResultMap(manual).gradingStatus, GradingStatus.NotRequested)
+      assertEquals(explicit.graderResultMap(manual).gradingStatus, GradingStatus.Correct)
+      assertEquals(shared, explicit)
+      assertEquals(explicit.state, "draft")
+      assertEquals(latest.graderResultMap(manual).gradingStatus, GradingStatus.NotRequested)
+      assertEquals(automatic.calls.now(), 2)
+      assertEquals(manual.calls.now(), 1)
     }
   }
 
