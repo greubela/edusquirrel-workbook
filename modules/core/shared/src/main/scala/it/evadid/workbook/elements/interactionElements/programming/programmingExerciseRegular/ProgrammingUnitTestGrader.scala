@@ -21,12 +21,16 @@ import scala.concurrent.Future
 import scala.util.Try
 import scala.util.control.NonFatal
 
+/** With `sharedProgramEnvironment`, tests can call `run_function("draw_side", [20])` using the
+  * translated Python name. Each call initializes fresh module state. `run_program()` runs the entry point.
+  */
 case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
                                      importance: GradingImportance = GradingImportance.REQUIRED_TEST,
                                      publicDescription: Option[LanguageMapContentId] = None,
                                      override val publishProgramObservation: Boolean = false,
                                      publishInvocationArguments: Boolean = false,
-                                     publishCommandComparison: Boolean = false)
+                                     publishCommandComparison: Boolean = false,
+                                     sharedProgramEnvironment: Option[ProgrammingEnvironment] = None)
   extends ProgrammingTestGrader {
 
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
@@ -35,8 +39,8 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
   override val runningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
-  /** The program runs as written in Pyodide (dynamic execution), so the exercise environment does not apply. */
-  override def inEnvironment(environment: ProgrammingEnvironment): ProgrammingUnitTestGrader = this
+  override def inEnvironment(environment: ProgrammingEnvironment): ProgrammingUnitTestGrader =
+    if sharedProgramEnvironment.isDefined then copy(sharedProgramEnvironment = Some(environment)) else this
 
   override protected def handleGrading(state: ProgrammingState, contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
 
@@ -49,7 +53,12 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
   }
 
   def gradeState(state: ProgrammingState, clients: Seq[ExecutionClient]): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
-    val evaluation = Future(ProgramForUnitTestExecution.fromState(state)).flatMap {
+    val evaluation = Future {
+      sharedProgramEnvironment match {
+        case Some(environment) => ProgramForUnitTestExecution.fromSharedExpression(state, environment)
+        case None => ProgramForUnitTestExecution.fromState(state)
+      }
+    }.flatMap {
       case Right(program) => ProgrammingTestRunner.execute(program, pythonTestCode, clients,
         observeProgram = publishProgramObservation && importance != GradingImportance.HIDDEN_TEST,
         observeInvocation = publishInvocationArguments && importance != GradingImportance.HIDDEN_TEST,
@@ -96,18 +105,19 @@ object ProgrammingUnitTestGrader {
                              publicDescription: Option[LanguageMapContentId] = None,
                              publishProgramObservation: Boolean = false,
                              publishInvocationArguments: Boolean = false,
-                             publishCommandComparison: Boolean = false) derives ReadWriter
+                             publishCommandComparison: Boolean = false,
+                             sharedProgramEnvironment: Option[ProgrammingEnvironment] = None) derives ReadWriter
 
   given ReadWriter[ProgrammingUnitTestGrader] = readwriter[ujson.Value].bimap(
     grader => writeJs(Payload(grader.testId, grader.pythonTestCode, grader.importance, grader.publicDescription,
-      grader.publishProgramObservation, grader.publishInvocationArguments, grader.publishCommandComparison)),
+      grader.publishProgramObservation, grader.publishInvocationArguments, grader.publishCommandComparison, grader.sharedProgramEnvironment)),
     value => {
       val fields = value.obj.toMap
       require(fields.get("serializedType").forall(_ == ujson.Str("ProgrammingUnitTestGrader")),
         "Unexpected programming grader type.")
       val payload = {
         require(fields.keySet.subsetOf(Set("testId", "pythonTestCode", "importance", "publicDescription",
-          "publishProgramObservation", "publishInvocationArguments", "publishCommandComparison", "serializedType")),
+          "publishProgramObservation", "publishInvocationArguments", "publishCommandComparison", "sharedProgramEnvironment", "serializedType")),
           "Unexpected programming test fields.")
         require(fields.get("publishProgramObservation").forall(_.boolOpt.isDefined),
           "Publishing a program observation requires a boolean setting.")
@@ -118,6 +128,6 @@ object ProgrammingUnitTestGrader {
         read[Payload](ujson.Obj.from(fields - "serializedType"))
       }
       ProgrammingUnitTestGrader(payload.testId, payload.pythonTestCode, payload.importance, payload.publicDescription,
-        payload.publishProgramObservation, payload.publishInvocationArguments, payload.publishCommandComparison)
+        payload.publishProgramObservation, payload.publishInvocationArguments, payload.publishCommandComparison, payload.sharedProgramEnvironment)
     })
 }

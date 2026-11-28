@@ -40,7 +40,8 @@ private[evadid] object ProgrammingTestRunner {
         "_eva_observe_program" -> ujson.Bool(observeProgram),
         "_eva_publish_invocation" -> ujson.Bool(observeInvocation),
         "_eva_publish_command_comparison" -> ujson.Bool(observeComparison && observeInvocation),
-        "_eva_turtle_primitives" -> turtlePrimitives),
+        "_eva_turtle_primitives" -> turtlePrimitives) ++ program.sharedModule.map(module =>
+          "_eva_shared_module" -> ujson.Obj("startup" -> module.startup, "functions" -> writeJs(module.functions.toSeq.sorted))),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython
       val command = ExecutionCommand(factory.name, writeJs(request))
@@ -91,19 +92,21 @@ private[evadid] object ProgrammingTestRunner {
     }
     val invocation = Option.when(observeInvocation && status == "failed" && reason == "assertion") {
       value.obj.get("testInvocation").flatMap(ProgrammingTestInvocation.fromReport(_, observeComparison)).filter { invocation =>
-        invocation.target.forall(name => program.commandEntryPoint.exists(_.methodIdsByName.contains(name)))
+        invocation.target.forall(name => program.commandEntryPoint.exists(_.methodIdsByName.contains(name)) ||
+          program.sharedModule.exists(_.functions(name)))
       }
     }.flatten
     Result(result, observation, invocation)
   }.getOrElse(invalidResult)
 
-  private val script = """def _eva_evaluate(source, tests, entry_point, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False):
+  private val script = """def _eva_evaluate(source, tests, entry_point, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None):
     import ast
     import math
     import sys
 
     budget = [250000, 4096, 10000]
     compiled = isinstance(entry_point, dict)
+    shared = isinstance(shared_module, dict)
     observed = [None]
     observation_allowed = [True]
 
@@ -162,7 +165,7 @@ private[evadid] object ProgrammingTestRunner {
 
     def invocation_arm(namespace, name):
         function = namespace.get(name)
-        if function is run_program or compiled and function is invoke:
+        if function is run_program or compiled and function is invoke or shared and function is run_function:
             invocation_capture["expected"] = function.__code__
 
     def invocation_scalar(value):
@@ -357,7 +360,8 @@ private[evadid] object ProgrammingTestRunner {
     try:
         sys.stdout = Output()
         sys.stderr = Output()
-        student = {name: primitive(specification) for name, specification in turtle_primitives.items()}
+        primitives = {name: primitive(specification) for name, specification in turtle_primitives.items()}
+        student = dict(primitives)
         # `import turtle` and `from turtle import *` resolve to the same recorded primitives as bare calls.
         turtle_module = type(sys)("turtle")
         turtle_module.__dict__.update(student)
@@ -366,7 +370,8 @@ private[evadid] object ProgrammingTestRunner {
         sys.settrace(trace)
         student["__name__"] = "__main__"
         try:
-            exec(student_code, student, student)
+            if not shared:
+                exec(student_code, student, student)
         except (BudgetExceeded, MemoryError, RecursionError):
             return result("error", "execution-limit")
         except BaseException:
@@ -376,6 +381,36 @@ private[evadid] object ProgrammingTestRunner {
             return result("error", "execution-limit")
         snapshot = tuple(tuple(command) for command in commands)
         invocations = [0]
+
+        def shared_call(name, arguments, captured):
+            if type(arguments) not in (list, tuple):
+                raise ProgramExecutionError()
+            if name is not None and name not in shared_module["functions"]:
+                raise AssertionError()
+            if name is not None:
+                suppress_observation()
+            namespace = dict(primitives, __name__="__main__")
+            commands.clear()
+            exec(student_code, namespace, namespace)
+            if name is not None:
+                commands.clear()
+            function = namespace.get(shared_module["startup"] if name is None else name)
+            if not callable(function) or len(arguments) != function.__code__.co_argcount:
+                if name is not None:
+                    raise AssertionError()
+                raise ProgramExecutionError()
+            invocations[0] += 1
+            value = function(*arguments)
+            if name is None:
+                observe(commands)
+            invocation_complete(captured, commands)
+            return {"status": "Completed", "commands": [list(command) for command in commands], "value": value}
+
+        def run_function(name, arguments=()):
+            captured = invocation_begin(name, arguments) if publish_invocation is True else None
+            if type(name) is not str:
+                raise ProgramExecutionError()
+            return shared_call(name, arguments, captured)
 
         def invoke(methodName=None, arguments=()):
             captured_call = invocation_begin(methodName, arguments) if publish_invocation is True else None
@@ -398,6 +433,8 @@ private[evadid] object ProgrammingTestRunner {
 
         def run_program():
             captured_call = invocation_begin(None, ()) if publish_invocation is True else None
+            if shared:
+                return shared_call(None, (), captured_call)
             recorded = invoke()["commands"] if compiled else snapshot
             if not compiled:
                 observe(recorded)
@@ -405,7 +442,7 @@ private[evadid] object ProgrammingTestRunner {
                 invocation_complete(captured_call, recorded)
             return {"status": "Completed", "commands": [list(command) for command in recorded]}
 
-        namespace = {"run_java": invoke} if compiled else student
+        namespace = {"run_function": run_function} if shared else {"run_java": invoke} if compiled else student
         namespace["run_program"] = run_program
         if publish_invocation is True:
             invocation_arm(namespace, invocation_name)
@@ -426,7 +463,7 @@ private[evadid] object ProgrammingTestRunner {
                     return result("failed", "student-runtime")
                 cursor = cursor.tb_next
             return result("error", "test-runtime")
-        if compiled and invocations[0] == 0:
+        if (compiled or shared) and invocations[0] == 0:
             return result("error", "invalid-tests")
         return result("passed")
     finally:
@@ -437,6 +474,6 @@ private[evadid] object ProgrammingTestRunner {
         else:
             sys.modules["turtle"] = previous[3]
 
-_eva_evaluate(_eva_source, _eva_tests, _eva_entry_point, _eva_turtle_primitives, _eva_observe_program, globals().get("_eva_publish_invocation", False), globals().get("_eva_publish_command_comparison", False))
+_eva_evaluate(_eva_source, _eva_tests, _eva_entry_point, _eva_turtle_primitives, _eva_observe_program, globals().get("_eva_publish_invocation", False), globals().get("_eva_publish_command_comparison", False), globals().get("_eva_shared_module"))
 """
 }
