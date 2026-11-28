@@ -137,6 +137,12 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
         widened(_ + "\n  int")
       }.flatMap { scope =>
         assertEquals(scope, Some(Scope.Owner), "unfinished code after the method switches at once")
+        widened(_ => "  \n")
+      }.flatMap { scope =>
+        assertEquals(scope, Some(Scope.Owner), "a removed method is shown by its class")
+        widened(_ => "// later")
+      }.flatMap { scope =>
+        assertEquals(scope, Some(Scope.Owner), "a method replaced by a comment is removed as well")
         val twoClasses = state()
         widenedBy(JavaClassEditor(logger, twoClasses, Val("loading")), helper, _ + "\n\nclass Extra {")
       }.flatMap { scope =>
@@ -246,6 +252,9 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
       widened(_ + "\n    pass")
     }.flatMap { scope =>
       assertEquals(scope, None, "the method's own body stays")
+      widened(_ => "")
+    }.flatMap { scope =>
+      assertEquals(scope, Some(Scope.Owner), "a removed method is shown by its class")
       widenedBy(PythonClassEditor(logger, python(), Val("loading")), box, _ + "\nc")
     }.map(scope => assertEquals(scope, Some(Scope.Program), "code outside the class needs the whole program"))
   }

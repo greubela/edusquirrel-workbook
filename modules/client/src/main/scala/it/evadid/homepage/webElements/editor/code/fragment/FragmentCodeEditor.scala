@@ -70,10 +70,11 @@ abstract class FragmentCodeEditor[S, I](
   private def closed(source: S, range: FragmentRange): Boolean = sources.source(source, range.owner).exists(sources.balanced)
 
   /** For an editor of one member (a method): its owner's view as soon as the draft holds code besides the one
-    * complete member in `members`, finished or not. A member that is itself unfinished is not in `members`.
+    * complete member in `members`, finished or not, or nothing but whitespace and comments (the member was removed).
+    * A member that is itself unfinished is not in `members`.
     */
   protected final def memberWidening(source: S, range: FragmentRange, members: Seq[SourceSpan]): Option[Scope] =
-    Option.when(closed(source, range) && (members.size > 1 || members.nonEmpty && !onlyTriviaAround(source, range, members)))(Scope.Owner)
+    Option.when(closed(source, range) && (members.size > 1 || onlyTriviaAround(source, range, members) == members.isEmpty))(Scope.Owner)
 
   /** For an editor of a whole owner (a class): the program's view as soon as the draft holds code besides `declaration`. */
   protected final def ownerWidening(source: S, range: FragmentRange, declaration: Seq[SourceSpan]): Option[Scope] =

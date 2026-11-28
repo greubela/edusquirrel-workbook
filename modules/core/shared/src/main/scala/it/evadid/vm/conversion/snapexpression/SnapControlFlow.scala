@@ -457,7 +457,7 @@ object SnapControlFlow {
     else if SnapModuleBlocks.of(call.funcDef).nonEmpty then moduleCallProblems(call, userFunctions)
     else if !call.target.isInstanceOf[BeCallTarget.Function] &&
         !TurtleCommand.isTurtleMethod(call.funcDef) &&
-        !call.funcDef.intrinsic.contains(BeIntrinsic.Print) then
+        !call.funcDef.intrinsic.exists(value => value == BeIntrinsic.Print || value == BeIntrinsic.PrintErr) then
       Some("object methods and constructors have no Snap block representation")
     else if call.isOperator then Some(s"$name(...)")
     else
