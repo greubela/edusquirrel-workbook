@@ -1,7 +1,7 @@
 /* Color policy: use only semantic color variables from colors.css (no hardcoded color values). */
 
-@import url("../generic/colors.css");
-@import url("../generic/dimensions.css");
+@import url("generic/colors.css");
+@import url("generic/dimensions.css");
 /* Container styling */
 
 .messenger-editor {
