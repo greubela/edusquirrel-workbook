@@ -66,7 +66,11 @@ tabs that start with the task's `EditorGradingSideTab` and continue with the edi
 `SimpleWebEditor.sideTabs`. Every tabbed component uses
 [`HtmlTabbedElement`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlTabbedElement.scala)
 with `HtmlTabElement`s (styled by `homepage/css/generic/controls.css`), so tabs share
-their look, keyboard behavior and lifetime: only the selected tab's content exists.
+their look, keyboard behavior and lifetime: only the selected tab's content exists. Every
+tab has an icon, drawn inline by `UiIcons` (language logos are workbook assets). The side
+panel is an editor shell: in the dark editor theme `colors.css` maps the page's semantic
+tokens to the editor's, so task, previews and feedback follow it. Panels and cards use
+`--radius-md`, the controls inside them `--radius-sm`.
 Decide explicitly which incomplete drafts are saved: QR keeps invalid text local,
 whereas answer tables save entered strings.
 

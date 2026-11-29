@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.download
 
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaActionIcons
+import it.evadid.homepage.webElements.basic.UiIcons
 import it.evadid.homepage.webElements.editor.code.program.ProgrammingExecutionLabels
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
@@ -22,7 +22,7 @@ object ProjectDownloadButton {
       source.changes --> (_ => failure.set(None)),
       button(typ := "button", title <-- labels.download,
         disabled <-- source.map(state => !ProjectDownload.supports(state.associatedLanguage)),
-        EvaActionIcons.download, span(child.text <-- labels.download),
+        UiIcons.download, span(child.text <-- labels.download),
         onClick.compose(_.sample(source)) --> { state =>
           val time = now()
           failure.set(ProjectDownload.download(state, state.associatedLanguage, InfoUtil.downloadName(projectName, time), saver = saver,

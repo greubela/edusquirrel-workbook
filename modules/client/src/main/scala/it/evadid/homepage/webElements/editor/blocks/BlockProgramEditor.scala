@@ -260,6 +260,7 @@ object BlockProgramEditor {
   /** The Eva tab editing the expression representation; other representations are converted by Eva first. */
   def forEvaTab(library: BeBlockLibrary = BeBlockLibrary.turtle): EvaEditorTab = new EvaEditorTab {
     override val language: ProgrammingLanguage = BlockDisplay
+    override def icon: it.evadid.homepage.webElements.basic.UiIcons.Icon = it.evadid.homepage.webElements.basic.UiIcons.blocks
     override def caption(binding: EvaEditorTab.Binding): Signal[String] = binding.context.labels.blocks.tab
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val program = ProgrammingStateView(binding.answer, inactive = BeProgram.empty) {

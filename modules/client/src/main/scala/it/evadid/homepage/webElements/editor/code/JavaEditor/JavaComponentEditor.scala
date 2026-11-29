@@ -7,9 +7,9 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.program.ProgramAnalyzer
 import it.evadid.vm.analysis.SourceWarning
-import com.raquo.laminar.nodes.ReactiveSvgElement
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.UiIcons
 import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.EditorAppearance
 import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor
@@ -24,7 +24,6 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.*
-import org.scalajs.dom.SVGSVGElement
 
 import java.util.UUID
 
@@ -178,10 +177,16 @@ final class JavaComponentEditor(
 
   private val navigationId = s"java-navigation-${UUID.randomUUID()}"
 
+  private def modeIcon(mode: Mode): UiIcons.Icon = mode match {
+    case Mode.Function => UiIcons.function
+    case Mode.Class => UiIcons.classes
+    case Mode.Full => UiIcons.source
+  }
+
   /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.segments(labels(Key.javaModes), "tablist", Mode.values.toSeq.map { choice =>
-      button(typ := "button", role := "tab", child.text <-- labels(choice.label),
+      button(typ := "button", role := "tab", modeIcon(choice), span(child.text <-- labels(choice.label)),
         aria.selected <-- navigation.mode.map(_ == choice),
         disabled <-- structureReady.map(ready => !ready && choice != Mode.Full),
         onClick --> (_ => navigation.switchTo(choice))) }))
@@ -241,10 +246,7 @@ object JavaComponentEditor {
   def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = Java
     override val css = " eva-editor--java"
-    override def icon: Option[ReactiveSvgElement[SVGSVGElement]] = Some(svg.svg(svg.cls := "eva-editor__language-icon", svg.viewBox := "0 0 24 24",
-      svg.fill := "none", svg.stroke := "currentColor", svg.strokeWidth := "1.6",
-      svg.strokeLineCap := "round", svg.strokeLineJoin := "round",
-      svg.path(svg.d := "M5 11h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Zm11 1h2a3 3 0 0 1 0 6h-3M4 23h14M8 8c-3-3 3-3 0-6M12 8c-3-3 3-3 0-6")))
+    override def icon: UiIcons.Icon = UiIcons.java
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val context = binding.context
       val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStateJavaStructured(Map.empty)) {

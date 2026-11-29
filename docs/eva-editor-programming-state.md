@@ -35,7 +35,7 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab` and `EditorProgramOutputSideTab` |
-| `EvaSideTab` | Base of Eva's side tabs: their content shares Eva's shell and light/dark theme (`EditorAppearance`) |
+| `EvaSideTab` | Base of Eva's side tabs (settings, program output); the side panel supplies Eva's shell and theme |
 | `ProgrammingExecutionPanel` | Program output tab: Run, Stop and `ProjectDownloadButton`, then an always-shown read-only console with stdout and stderr, observing the committed answer |
 
 Panels receive the central answer and task configuration directly. They do not read

@@ -56,7 +56,7 @@ final case class EvaEditor(
     tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo)
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
-    Seq(EditorConfigSideTab(editor, environment.labels, appearance), EditorProgramOutputSideTab(underlyingVar.signal, environment, appearance))
+    Seq(EditorConfigSideTab(editor, environment.labels), EditorProgramOutputSideTab(underlyingVar.signal, environment))
 
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {

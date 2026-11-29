@@ -4,6 +4,7 @@ import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.*
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.UiIcons
 import it.evadid.homepage.webElements.basic.PageScrollLock
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaEditorContext, EvaEditorTab, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.uml.UmlStructureSelector
@@ -156,7 +157,7 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
   /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.segments(labels("pythonModes"), "tablist", Seq("function", "class", "full").map(value =>
-      button(typ := "button", role := "tab", child.text <-- labels("pythonMode" + value.capitalize),
+      button(typ := "button", role := "tab", PythonComponentEditor.modeIcon(value), span(child.text <-- labels("pythonMode" + value.capitalize)),
         aria.selected <-- mode.signal.map(_ == value), onClick --> (_ => mode.set(value))))))
 
   /** Showing or hiding the class diagram. */
@@ -185,9 +186,15 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
 }
 
 object PythonComponentEditor {
+  private def modeIcon(mode: String): UiIcons.Icon = mode match {
+    case "function" => UiIcons.function
+    case "class" => UiIcons.classes
+    case _ => UiIcons.source
+  }
+
   def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = Python
-    override def icon = Some(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaLanguageIcons.python)
+    override def icon: UiIcons.Icon = it.evadid.homepage.webElements.editor.code.EvaEditor.EvaLanguageIcons.python
     override def caption(binding: EvaEditorTab.Binding): Signal[String] = Val("Python")
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStatePythonStructured("")) {

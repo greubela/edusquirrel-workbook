@@ -3,17 +3,13 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.HtmlTabElement
-import it.evadid.homepage.webElements.editor.code.EditorAppearance
 
-/** A side tab Eva adds beside itself. Its content shares Eva's appearance (shell, colors, light or dark theme), so
-  * settings and console look like part of the editor.
+/** A side tab Eva adds beside itself; its controls stack in one `eva-side-tab` layout. The side panel supplies the
+  * editor's appearance and theme.
   */
 trait EvaSideTab extends HtmlTabElement[Any] {
-  def appearance: EditorAppearance
-
-  /** The tab's controls, placed in Eva's shell. */
+  /** The tab's controls. */
   protected def body: Modifier[HtmlElement]
 
-  final override def content(context: Any): HtmlAppElement =
-    HtmlAppElement(div(cls := "eva-side-tab editor-appearance", dataAttr("editor-theme") <-- appearance.theme, body))
+  final override def content(context: Any): HtmlAppElement = HtmlAppElement(div(cls := "eva-side-tab", body))
 }

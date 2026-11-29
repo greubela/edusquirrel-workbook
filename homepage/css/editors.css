@@ -21,7 +21,8 @@
        container, would size the column itself and could never shrink again. */
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    gap: var(--space-md);
+    /* The language tabs join the editor below them. */
+    gap: 0 var(--space-md);
     padding: var(--space-md);
 }
 
@@ -48,15 +49,17 @@
     grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     gap: var(--space-sm);
     /* Leave room for the dialog's close button. */
     padding-right: calc(var(--space-2xl) + var(--space-lg));
 }
 
 .eva-editor__controls { display: contents; }
-
-.eva-editor__action-icon { flex: 0 0 auto; width: 16px; height: 16px; }
+.eva-editor__toolbar > .eva-editor__segments,
+.eva-editor__controls > .eva-editor__segments { margin-bottom: var(--space-xs); }
+/* Conversion notices go above the tabs, which stay joined to the editor. */
+.eva-editor__toolbar > .eva-editor__error { order: -1; }
 .eva-editor__download { display: contents; }
 
 .eva-editor__content,
@@ -65,7 +68,7 @@
     min-height: 0;
     overflow: hidden;
     border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--color-surface-base);
 }
 
@@ -294,7 +297,6 @@
     min-width: 0;
     margin: 0;
 }
-.eva-side-tab { padding: var(--space-md); }
 .eva-side-tab fieldset { padding: 0; border: 0; }
 .eva-side-tab legend { padding: 0; font-weight: 600; }
 .eva-side-tab p { margin: 0; color: var(--editor-muted); }

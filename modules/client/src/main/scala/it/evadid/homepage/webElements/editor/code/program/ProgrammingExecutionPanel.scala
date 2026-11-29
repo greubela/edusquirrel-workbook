@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.program
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaActionIcons
+import it.evadid.homepage.webElements.basic.UiIcons
 import it.evadid.homepage.webElements.editor.code.program.ProgramAnalyzer.Status
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
@@ -71,10 +71,10 @@ final class ProgrammingExecutionPanel(
       },
       source.changes --> (_ => stop(Console.Idle)),
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
-        button(typ := "button", EvaActionIcons.run, span(child.text <-- labels.run),
+        button(typ := "button", UiIcons.run, span(child.text <-- labels.run),
           disabled <-- python.combineWith(console.signal).map((code, state) => state == Console.Running || !code.exists(_.isRight)),
           onClick.compose(_.sample(python)) --> (_.flatMap(_.toOption).foreach(code => queue.execute(() => run(code))))),
-        button(typ := "button", EvaActionIcons.stop, span(child.text <-- labels.stop),
+        button(typ := "button", UiIcons.stop, span(child.text <-- labels.stop),
           disabled <-- console.signal.map(_ != Console.Running),
           onClick --> (_ => stop(Console.Stopped))),
         actions),

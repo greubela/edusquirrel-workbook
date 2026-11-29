@@ -134,7 +134,7 @@ object SnapCodeEditor {
 
   def forEvaTab(config: SnapCodeEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = SnapLanguage
-    override def icon = Some(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaLanguageIcons.snap)
+    override def icon: it.evadid.homepage.webElements.basic.UiIcons.Icon = it.evadid.homepage.webElements.editor.code.EvaEditor.EvaLanguageIcons.snap
     override def caption(binding: EvaEditorTab.Binding): Signal[String] = Val("Snap!")
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val context = binding.context
