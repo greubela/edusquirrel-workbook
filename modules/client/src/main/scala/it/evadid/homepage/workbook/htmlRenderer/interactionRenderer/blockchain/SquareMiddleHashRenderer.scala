@@ -19,7 +19,7 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
   override protected def createRendering(fullInfo: FullInfo, e: SquareMiddleHashInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val disabledSignal = e.isDisabledState.toAirstreamVar.signal
-    def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"blockchainworkbook/$key"))
+    def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"blockchainWorkbook/$key"))
     def numberField(first: Boolean): Element = label(
       span(text <-- textFor(if first then "firstInput" else "secondInput")),
       input(typ := "text", maxLength := SquareMiddleHash.maxInputDigits,

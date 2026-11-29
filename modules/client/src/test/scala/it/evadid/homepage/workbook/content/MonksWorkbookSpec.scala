@@ -29,7 +29,7 @@ class MonksWorkbookSpec extends FunSuite {
   /** Keys of a monk language map in file order, lowercased like [[LanguageMapContentId]]. */
   private def mapKeys(language: String): List[String] = {
     val json = js.Dynamic.global.require("fs")
-      .readFileSync(s"resources/languageMaps/eva/monksworkbook/map-$language.json", "utf8").asInstanceOf[String]
+      .readFileSync(s"resources/languageMaps/eva/monksWorkbook/map-$language.json", "utf8").asInstanceOf[String]
     js.Object.keys(js.JSON.parse(json).asInstanceOf[js.Object]).toList.map(_.toLowerCase)
   }
 

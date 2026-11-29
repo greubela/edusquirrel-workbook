@@ -29,7 +29,7 @@ case class CreatePlantworkshopWorkbook(
     keys.map { key =>
       LabeledCheckboxInteraction(
         nextId(prefix),
-        LanguageMapContentId(s"PlantWorkshop/$key")
+        LanguageMapContentId(s"plantWorkshop/$key")
       )
     }
 
@@ -50,7 +50,7 @@ case class CreatePlantworkshopWorkbook(
       WorkbookMetadata(
         Set(User.YanneckDimitrov),
         Set(),
-        LanguageMapContentId("PlantWorkshop/workbookTitle"),
+        LanguageMapContentId("plantWorkshop/workbookTitle"),
         languages
       ),
       sections
@@ -60,24 +60,24 @@ case class CreatePlantworkshopWorkbook(
   override def createWorkbook: Workbook = workbook
 
   private def missingElementPlaceholder(contextKey: String): WorkbookElement = {
-    contentDisplay(s"PlantWorkshop/$contextKey")
+    contentDisplay(s"plantWorkshop/$contextKey")
   }
 
   def wiringSlideImage(slideIndex: Int): WorkbookImageElement = {
-    LanguageMapBasedWorkbookImageElement(nextId(), LanguageMapContentId(s"PlantWorkshop/fileWiringSlide${slideIndex}"), ResourceLocation.WorkbookResources)
+    LanguageMapBasedWorkbookImageElement(nextId(), LanguageMapContentId(s"plantWorkshop/fileWiringSlide${slideIndex}"), ResourceLocation.WorkbookResources)
   }
 
   private def buildWiringPanel(i: Int): WorkbookDisplayElement = {
     val image = wiringSlideImage(i)
     val description = if (Set(3, 4, 8).contains(i)) {
       TwoColumnPanel(nextId("wiring-columns"),
-        instructionLabeledPair("PlantWorkshop/LLabel", s"PlantWorkshop/wiringSlideTextL$i", HintLabel),
-        instructionLabeledPair("PlantWorkshop/RLabel", s"PlantWorkshop/wiringSlideTextR$i", HintLabel)
+        instructionLabeledPair("plantWorkshop/leftColumnLabel", s"plantWorkshop/wiringSlideTextL$i", HintLabel),
+        instructionLabeledPair("plantWorkshop/rightColumnLabel", s"plantWorkshop/wiringSlideTextR$i", HintLabel)
       )
     } else {
       instructionLabeledPair(
-        if (i == 5) "PlantWorkshop/wiringSlideCurrentStatus" else "PlantWorkshop/wiringSlideHelp",
-        s"PlantWorkshop/wiringSlideText$i", HintLabel
+        if (i == 5) "plantWorkshop/wiringSlideCurrentStatus" else "plantWorkshop/wiringSlideHelp",
+        s"plantWorkshop/wiringSlideText$i", HintLabel
       )
     }
     ExerciseGroup(nextId("wiring-panel"), List(image, description))
@@ -93,14 +93,14 @@ case class CreatePlantworkshopWorkbook(
 
   private lazy val motivationSection: WorkbookSection = {
     val intro = container(
-      "PlantWorkshop/section0Title",
+      "plantWorkshop/section0Title",
       List(
-        contentDisplay("PlantWorkshop/section0IntroMarkdown"),
-        contentDisplay("PlantWorkshop/section0SafetyMarkdown")
+        contentDisplay("plantWorkshop/section0IntroMarkdown"),
+        contentDisplay("plantWorkshop/section0SafetyMarkdown")
       )
     )
 
-    section("section0", "PlantWorkshop/section0Title", List(intro))
+    section("section0", "plantWorkshop/section0Title", List(intro))
   }
 
   private lazy val componentsSection: WorkbookSection = {
@@ -120,21 +120,21 @@ case class CreatePlantworkshopWorkbook(
     )
 
     val container1 = container(
-      "PlantWorkshop/section1Title",
+      "plantWorkshop/section1Title",
       List(
-        instructionLabeledPair("PlantWorkshop/section1ChecklistIntro", "PlantWorkshop/section1WiringHint", TaskLabel)
+        instructionLabeledPair("plantWorkshop/section1ChecklistIntro", "plantWorkshop/section1WiringHint", TaskLabel)
       ) ++ componentChecklist
     )
 
     val container2 = container(
-      "PlantWorkshop/section1Subtitle1",
+      "plantWorkshop/section1Subtitle1",
       List(
-        instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section1SafetyText", SafetyLabel),
+        instructionLabeledPair("plantWorkshop/safetyTitle", "plantWorkshop/section1SafetyText", SafetyLabel),
         wiringSlideshowPhaseA
       )
     )
 
-    section("section1", "PlantWorkshop/section1Title", List(container1, container2))
+    section("section1", "plantWorkshop/section1Title", List(container1, container2))
   }
 
   private val sensorReadAdvancedCodeTemplate: String =
@@ -342,15 +342,15 @@ case class CreatePlantworkshopWorkbook(
         "Serial.print(\"Analoger Wert: \");",
         "Serial.println(messwert);"
       ),
-      "PlantWorkshop/sensorReadCodeEditorTodo",
+      "plantWorkshop/sensorReadCodeEditorTodo",
       sensorReadAdvancedCodeTemplate,
       List(
-        LanguageMapContentId("PlantWorkshop/reorderHintSensorPowerHigh"),
-        LanguageMapContentId("PlantWorkshop/reorderHintDelay10"),
-        LanguageMapContentId("PlantWorkshop/reorderHintAnalogRead"),
-        LanguageMapContentId("PlantWorkshop/reorderHintSensorPowerLow"),
-        LanguageMapContentId("PlantWorkshop/reorderHintSerialPrint"),
-        LanguageMapContentId("PlantWorkshop/reorderHintSerialPrintln")
+        LanguageMapContentId("plantWorkshop/reorderHintSensorPowerHigh"),
+        LanguageMapContentId("plantWorkshop/reorderHintDelay10"),
+        LanguageMapContentId("plantWorkshop/reorderHintAnalogRead"),
+        LanguageMapContentId("plantWorkshop/reorderHintSensorPowerLow"),
+        LanguageMapContentId("plantWorkshop/reorderHintSerialPrint"),
+        LanguageMapContentId("plantWorkshop/reorderHintSerialPrintln")
       ),
       orderConstraints = List(
         0 -> 1,
@@ -362,25 +362,25 @@ case class CreatePlantworkshopWorkbook(
       advancedRequirements = List(
         AdvancedCodeRequirement(
           List("digitalWrite(SENSOR_POWER_PIN, HIGH)", "digitalWrite(SENSOR_POWER_PIN, LOW)"),
-          LanguageMapContentId("PlantWorkshop/advHintSensorPower")
+          LanguageMapContentId("plantWorkshop/advHintSensorPower")
         ),
-        AdvancedCodeRequirement("delay(", LanguageMapContentId("PlantWorkshop/advHintDelay")),
-        AdvancedCodeRequirement("analogRead", LanguageMapContentId("PlantWorkshop/advHintAnalogRead")),
+        AdvancedCodeRequirement("delay(", LanguageMapContentId("plantWorkshop/advHintDelay")),
+        AdvancedCodeRequirement("analogRead", LanguageMapContentId("plantWorkshop/advHintAnalogRead")),
         AdvancedCodeRequirement(
           List("Serial.print", "Serial.println"),
-          LanguageMapContentId("PlantWorkshop/advHintSerial")
+          LanguageMapContentId("plantWorkshop/advHintSerial")
         )
       ),
-      advancedSuccessMessage = "PlantWorkshop/advSuccessSensorRead"
+      advancedSuccessMessage = "plantWorkshop/advSuccessSensorRead"
     )
 
     val downloadContainer = container(
-      "PlantWorkshop/section2Subtitle3",
+      "plantWorkshop/section2Subtitle3",
       List(
-        instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        contentDisplay("PlantWorkshop/section2DownloadSteps"),
+        instructionLabeledPair("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        contentDisplay("plantWorkshop/section2DownloadSteps"),
         sketchDownload(
-          "PlantWorkshop/section2DownloadButton",
+          "plantWorkshop/section2DownloadButton",
           sensorExploreSketch,
           "sensor-auslesen.ino",
           "download-sensor",
@@ -390,28 +390,28 @@ case class CreatePlantworkshopWorkbook(
     )
 
     val measurementContainer = container(
-      "PlantWorkshop/section2Subtitle4",
+      "plantWorkshop/section2Subtitle4",
       List(
-        instructionLabeledPair("PlantWorkshop/section2MeasurementTitle", "PlantWorkshop/section2MeasurementText", TaskLabel)
+        instructionLabeledPair("plantWorkshop/section2MeasurementTitle", "plantWorkshop/section2MeasurementText", TaskLabel)
       )
     )
 
-    val selfCheckContainer2 = container("PlantWorkshop/section2Subtitle5", exploreChecklistItems)
+    val selfCheckContainer2 = container("plantWorkshop/section2Subtitle5", exploreChecklistItems)
 
     section(
       "section2",
-      "PlantWorkshop/section2Title",
+      "plantWorkshop/section2Title",
       List(
         container(
-          "PlantWorkshop/section2Subtitle1",
+          "plantWorkshop/section2Subtitle1",
           List(
-            instructionLabeledPair("PlantWorkshop/goalTitle", "PlantWorkshop/section2GoalText", GoalLabel),
-            instructionLabeledPair("PlantWorkshop/instructionTitle", "PlantWorkshop/section2InstructionText", TaskLabel),
-            instructionLabeledPair("PlantWorkshop/hintTitle", "PlantWorkshop/section2HintText", HintLabel)
+            instructionLabeledPair("plantWorkshop/goalTitle", "plantWorkshop/section2GoalText", GoalLabel),
+            instructionLabeledPair("plantWorkshop/instructionTitle", "plantWorkshop/section2InstructionText", TaskLabel),
+            instructionLabeledPair("plantWorkshop/hintTitle", "plantWorkshop/section2HintText", HintLabel)
           )
         ),
-        container("PlantWorkshop/section2Subtitle2", List(
-          instructionCollapsibleHint("PlantWorkshop/ReorderHintTitle", "PlantWorkshop/section2ReorderHintBody"),
+        container("plantWorkshop/section2Subtitle2", List(
+          instructionCollapsibleHint("plantWorkshop/reorderHintTitle", "plantWorkshop/section2ReorderHintBody"),
           codeTask
         )),
         downloadContainer,
@@ -434,36 +434,36 @@ case class CreatePlantworkshopWorkbook(
         "delay(2000);",
         "digitalWrite(PUMP_PIN, LOW);"
       ),
-      "PlantWorkshop/pumpCodeEditorTodo",
+      "plantWorkshop/pumpCodeEditorTodo",
       pumpAdvancedCodeTemplate,
       List(
-        LanguageMapContentId("PlantWorkshop/reorderHintPumpHigh"),
-        LanguageMapContentId("PlantWorkshop/reorderHintDelay2000"),
-        LanguageMapContentId("PlantWorkshop/reorderHintPumpLow")
+        LanguageMapContentId("plantWorkshop/reorderHintPumpHigh"),
+        LanguageMapContentId("plantWorkshop/reorderHintDelay2000"),
+        LanguageMapContentId("plantWorkshop/reorderHintPumpLow")
       ),
       advancedRequirements = List(
-        AdvancedCodeRequirement("digitalWrite(PUMP_PIN, HIGH)", LanguageMapContentId("PlantWorkshop/advHintPumpOn")),
-        AdvancedCodeRequirement("delay(2000)", LanguageMapContentId("PlantWorkshop/advHintPumpDelay")),
-        AdvancedCodeRequirement("digitalWrite(PUMP_PIN, LOW)", LanguageMapContentId("PlantWorkshop/advHintPumpOff"))
+        AdvancedCodeRequirement("digitalWrite(PUMP_PIN, HIGH)", LanguageMapContentId("plantWorkshop/advHintPumpOn")),
+        AdvancedCodeRequirement("delay(2000)", LanguageMapContentId("plantWorkshop/advHintPumpDelay")),
+        AdvancedCodeRequirement("digitalWrite(PUMP_PIN, LOW)", LanguageMapContentId("plantWorkshop/advHintPumpOff"))
       ),
-      advancedSuccessMessage = "PlantWorkshop/advSuccessPump"
+      advancedSuccessMessage = "plantWorkshop/advSuccessPump"
     )
 
     val wiringPhaseBContainer = container(
-      "PlantWorkshop/section4WiringPhaseBTitle",
+      "plantWorkshop/section4WiringPhaseBTitle",
       List(
-        instructionLabeledPair("PlantWorkshop/instructionTitle", "PlantWorkshop/section4WiringPhaseBHint", TaskLabel),
+        instructionLabeledPair("plantWorkshop/instructionTitle", "plantWorkshop/section4WiringPhaseBHint", TaskLabel),
         wiringSlideshowPhaseB
       )
     )
 
     val downloadContainer = container(
-      "PlantWorkshop/section4DownloadTitle",
+      "plantWorkshop/section4DownloadTitle",
       List(
-        instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        contentDisplay("PlantWorkshop/section4DownloadSteps"),
+        instructionLabeledPair("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        contentDisplay("plantWorkshop/section4DownloadSteps"),
         sketchDownload(
-          "PlantWorkshop/section4DownloadButton",
+          "plantWorkshop/section4DownloadButton",
           pumpTestSketch,
           "pumpe-test.ino",
           "download-pump",
@@ -474,23 +474,23 @@ case class CreatePlantworkshopWorkbook(
 
     section(
       "section4",
-      "PlantWorkshop/section4Title",
+      "plantWorkshop/section4Title",
       List(
         wiringPhaseBContainer,
         container(
-          "PlantWorkshop/section4Subtitle1",
+          "plantWorkshop/section4Subtitle1",
           List(
-            instructionLabeledPair("PlantWorkshop/goalTitle", "PlantWorkshop/section4GoalText", GoalLabel),
-            instructionLabeledPair("PlantWorkshop/instructionTitle", "PlantWorkshop/section4InstructionText", TaskLabel),
-            instructionLabeledPair("PlantWorkshop/hintTitle", "PlantWorkshop/section4HintText", HintLabel)
+            instructionLabeledPair("plantWorkshop/goalTitle", "plantWorkshop/section4GoalText", GoalLabel),
+            instructionLabeledPair("plantWorkshop/instructionTitle", "plantWorkshop/section4InstructionText", TaskLabel),
+            instructionLabeledPair("plantWorkshop/hintTitle", "plantWorkshop/section4HintText", HintLabel)
           )
         ),
-        container("PlantWorkshop/section4Subtitle2", List(
-          instructionCollapsibleHint("PlantWorkshop/ReorderHintTitle", "PlantWorkshop/section4ReorderHintBody"),
+        container("plantWorkshop/section4Subtitle2", List(
+          instructionCollapsibleHint("plantWorkshop/reorderHintTitle", "plantWorkshop/section4ReorderHintBody"),
           codeTask
         )),
         downloadContainer,
-        container("PlantWorkshop/section4Subtitle3", checklistItems)
+        container("plantWorkshop/section4Subtitle3", checklistItems)
       )
     )
   }
@@ -515,19 +515,19 @@ case class CreatePlantworkshopWorkbook(
         "  Serial.println(\"Boden ist FEUCHT\");",
         "}"
       ),
-      "PlantWorkshop/moistureCodeEditorTodo",
+      "plantWorkshop/moistureCodeEditorTodo",
       moistureAdvancedCodeTemplate,
       List(
-        LanguageMapContentId("PlantWorkshop/reorderHintFeuchtigkeitsGrenze"),
-        LanguageMapContentId("PlantWorkshop/reorderHintSensorPowerHigh"),
-        LanguageMapContentId("PlantWorkshop/reorderHintDelay10"),
-        LanguageMapContentId("PlantWorkshop/reorderHintAnalogRead"),
-        LanguageMapContentId("PlantWorkshop/reorderHintSensorPowerLow"),
-        LanguageMapContentId("PlantWorkshop/reorderHintMesswertCheck"),
-        LanguageMapContentId("PlantWorkshop/reorderHintSerialPrintln"),
-        LanguageMapContentId("PlantWorkshop/reorderHintElseBlock"),
-        LanguageMapContentId("PlantWorkshop/reorderHintSerialPrintln"),
-        LanguageMapContentId("PlantWorkshop/reorderHintCloseBrace")
+        LanguageMapContentId("plantWorkshop/reorderHintFeuchtigkeitsGrenze"),
+        LanguageMapContentId("plantWorkshop/reorderHintSensorPowerHigh"),
+        LanguageMapContentId("plantWorkshop/reorderHintDelay10"),
+        LanguageMapContentId("plantWorkshop/reorderHintAnalogRead"),
+        LanguageMapContentId("plantWorkshop/reorderHintSensorPowerLow"),
+        LanguageMapContentId("plantWorkshop/reorderHintMesswertCheck"),
+        LanguageMapContentId("plantWorkshop/reorderHintSerialPrintln"),
+        LanguageMapContentId("plantWorkshop/reorderHintElseBlock"),
+        LanguageMapContentId("plantWorkshop/reorderHintSerialPrintln"),
+        LanguageMapContentId("plantWorkshop/reorderHintCloseBrace")
       ),
       orderConstraints = List(
         1 -> 2,
@@ -541,26 +541,26 @@ case class CreatePlantworkshopWorkbook(
         8 -> 9
       ),
       advancedRequirements = List(
-        AdvancedCodeRequirement("feuchtigkeitsGrenze", LanguageMapContentId("PlantWorkshop/advHintThreshold")),
-        AdvancedCodeRequirement("delay(", LanguageMapContentId("PlantWorkshop/advHintDelay")),
-        AdvancedCodeRequirement("analogRead", LanguageMapContentId("PlantWorkshop/advHintAnalogRead")),
+        AdvancedCodeRequirement("feuchtigkeitsGrenze", LanguageMapContentId("plantWorkshop/advHintThreshold")),
+        AdvancedCodeRequirement("delay(", LanguageMapContentId("plantWorkshop/advHintDelay")),
+        AdvancedCodeRequirement("analogRead", LanguageMapContentId("plantWorkshop/advHintAnalogRead")),
         AdvancedCodeRequirement(
           List("digitalWrite(SENSOR_POWER_PIN, HIGH)", "digitalWrite(SENSOR_POWER_PIN, LOW)"),
-          LanguageMapContentId("PlantWorkshop/advHintSensorPower")
+          LanguageMapContentId("plantWorkshop/advHintSensorPower")
         ),
-        AdvancedCodeRequirement("if", LanguageMapContentId("PlantWorkshop/advHintIf")),
-        AdvancedCodeRequirement("Serial.println", LanguageMapContentId("PlantWorkshop/advHintSerial"))
+        AdvancedCodeRequirement("if", LanguageMapContentId("plantWorkshop/advHintIf")),
+        AdvancedCodeRequirement("Serial.println", LanguageMapContentId("plantWorkshop/advHintSerial"))
       ),
-      advancedSuccessMessage = "PlantWorkshop/advSuccessMoisture"
+      advancedSuccessMessage = "plantWorkshop/advSuccessMoisture"
     )
 
     val moistureDownloadContainer = container(
-      "PlantWorkshop/section3Subtitle4",
+      "plantWorkshop/section3Subtitle4",
       List(
-        instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        contentDisplay("PlantWorkshop/section3DownloadSteps"),
+        instructionLabeledPair("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        contentDisplay("plantWorkshop/section3DownloadSteps"),
         sketchDownload(
-          "PlantWorkshop/section3DownloadButton",
+          "plantWorkshop/section3DownloadButton",
           moistureTestSketch,
           "feuchtigkeit-messen.ino",
           "download-moisture",
@@ -571,22 +571,22 @@ case class CreatePlantworkshopWorkbook(
 
     section(
       "section3",
-      "PlantWorkshop/section3Title",
+      "plantWorkshop/section3Title",
       List(
         container(
-          "PlantWorkshop/section3Subtitle1",
+          "plantWorkshop/section3Subtitle1",
           List(
-            instructionLabeledPair("PlantWorkshop/goalTitle", "PlantWorkshop/section3GoalText", GoalLabel),
-            instructionLabeledPair("PlantWorkshop/instructionTitle", "PlantWorkshop/section3InstructionText", TaskLabel),
-            instructionLabeledPair("PlantWorkshop/hintTitle", "PlantWorkshop/section3HintText", HintLabel)
+            instructionLabeledPair("plantWorkshop/goalTitle", "plantWorkshop/section3GoalText", GoalLabel),
+            instructionLabeledPair("plantWorkshop/instructionTitle", "plantWorkshop/section3InstructionText", TaskLabel),
+            instructionLabeledPair("plantWorkshop/hintTitle", "plantWorkshop/section3HintText", HintLabel)
           )
         ),
-        container("PlantWorkshop/section3Subtitle2", List(
-          instructionCollapsibleHint("PlantWorkshop/ReorderHintTitle", "PlantWorkshop/section3ReorderHintBody"),
+        container("plantWorkshop/section3Subtitle2", List(
+          instructionCollapsibleHint("plantWorkshop/reorderHintTitle", "plantWorkshop/section3ReorderHintBody"),
           codeTask
         )),
         moistureDownloadContainer,
-        container("PlantWorkshop/section3Subtitle3", checklistItems)
+        container("plantWorkshop/section3Subtitle3", checklistItems)
       )
     )
   }
@@ -614,22 +614,22 @@ case class CreatePlantworkshopWorkbook(
         "}",
         "delay(10000);"
       ),
-      "PlantWorkshop/combinedCodeEditorTodo",
+      "plantWorkshop/combinedCodeEditorTodo",
       combinedAdvancedCodeTemplate,
       List(
-        LanguageMapContentId("PlantWorkshop/reorderHintFeuchtigkeitsGrenze"),
-        LanguageMapContentId("PlantWorkshop/reorderHintSensorPowerHigh"),
-        LanguageMapContentId("PlantWorkshop/reorderHintDelay10"),
-        LanguageMapContentId("PlantWorkshop/reorderHintAnalogRead"),
-        LanguageMapContentId("PlantWorkshop/reorderHintSensorPowerLow"),
-        LanguageMapContentId("PlantWorkshop/reorderHintMesswertCheck"),
-        LanguageMapContentId("PlantWorkshop/reorderHintPumpHigh"),
-        LanguageMapContentId("PlantWorkshop/reorderHintDelay2000"),
-        LanguageMapContentId("PlantWorkshop/reorderHintPumpLow"),
-        LanguageMapContentId("PlantWorkshop/reorderHintElseBlock"),
-        LanguageMapContentId("PlantWorkshop/reorderHintSerialPrintln"),
-        LanguageMapContentId("PlantWorkshop/reorderHintCloseBrace"),
-        LanguageMapContentId("PlantWorkshop/reorderHintDelay10000")
+        LanguageMapContentId("plantWorkshop/reorderHintFeuchtigkeitsGrenze"),
+        LanguageMapContentId("plantWorkshop/reorderHintSensorPowerHigh"),
+        LanguageMapContentId("plantWorkshop/reorderHintDelay10"),
+        LanguageMapContentId("plantWorkshop/reorderHintAnalogRead"),
+        LanguageMapContentId("plantWorkshop/reorderHintSensorPowerLow"),
+        LanguageMapContentId("plantWorkshop/reorderHintMesswertCheck"),
+        LanguageMapContentId("plantWorkshop/reorderHintPumpHigh"),
+        LanguageMapContentId("plantWorkshop/reorderHintDelay2000"),
+        LanguageMapContentId("plantWorkshop/reorderHintPumpLow"),
+        LanguageMapContentId("plantWorkshop/reorderHintElseBlock"),
+        LanguageMapContentId("plantWorkshop/reorderHintSerialPrintln"),
+        LanguageMapContentId("plantWorkshop/reorderHintCloseBrace"),
+        LanguageMapContentId("plantWorkshop/reorderHintDelay10000")
       ),
       orderConstraints = List(
         1 -> 2,
@@ -646,33 +646,33 @@ case class CreatePlantworkshopWorkbook(
         11 -> 12
       ),
       advancedRequirements = List(
-        AdvancedCodeRequirement("feuchtigkeitsGrenze", LanguageMapContentId("PlantWorkshop/advHintThreshold")),
-        AdvancedCodeRequirement("analogRead", LanguageMapContentId("PlantWorkshop/advHintAnalogRead")),
+        AdvancedCodeRequirement("feuchtigkeitsGrenze", LanguageMapContentId("plantWorkshop/advHintThreshold")),
+        AdvancedCodeRequirement("analogRead", LanguageMapContentId("plantWorkshop/advHintAnalogRead")),
         AdvancedCodeRequirement(
           List("digitalWrite(SENSOR_POWER_PIN, HIGH)", "digitalWrite(SENSOR_POWER_PIN, LOW)"),
-          LanguageMapContentId("PlantWorkshop/advHintSensorPower")
+          LanguageMapContentId("plantWorkshop/advHintSensorPower")
         ),
         AdvancedCodeRequirement(
           List("if", "messwert < feuchtigkeitsGrenze"),
-          LanguageMapContentId("PlantWorkshop/advHintCondition")
+          LanguageMapContentId("plantWorkshop/advHintCondition")
         ),
         AdvancedCodeRequirement(
           List("digitalWrite(PUMP_PIN, HIGH)", "digitalWrite(PUMP_PIN, LOW)"),
-          LanguageMapContentId("PlantWorkshop/advHintPumpControl")
+          LanguageMapContentId("plantWorkshop/advHintPumpControl")
         ),
-        AdvancedCodeRequirement("Serial.", LanguageMapContentId("PlantWorkshop/advHintSerial")),
-        AdvancedCodeRequirement("delay(10000)", LanguageMapContentId("PlantWorkshop/advHintLoopDelay"))
+        AdvancedCodeRequirement("Serial.", LanguageMapContentId("plantWorkshop/advHintSerial")),
+        AdvancedCodeRequirement("delay(10000)", LanguageMapContentId("plantWorkshop/advHintLoopDelay"))
       ),
-      advancedSuccessMessage = "PlantWorkshop/advSuccessCombined"
+      advancedSuccessMessage = "plantWorkshop/advSuccessCombined"
     )
 
     val combinedDownloadContainer = container(
-      "PlantWorkshop/section5Subtitle4",
+      "plantWorkshop/section5Subtitle4",
       List(
-        instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        contentDisplay("PlantWorkshop/section6DownloadSteps"),
+        instructionLabeledPair("plantWorkshop/safetyTitle", "plantWorkshop/section6SafetyWarningText", SafetyLabel),
+        contentDisplay("plantWorkshop/section6DownloadSteps"),
         sketchDownload(
-          "PlantWorkshop/section6DownloadButton",
+          "plantWorkshop/section6DownloadButton",
           combinedSketch,
           "plantworkshop.ino",
           "download-combined",
@@ -683,22 +683,22 @@ case class CreatePlantworkshopWorkbook(
 
     section(
       "section5",
-      "PlantWorkshop/section5Title",
+      "plantWorkshop/section5Title",
       List(
         container(
-          "PlantWorkshop/section5Subtitle1",
+          "plantWorkshop/section5Subtitle1",
           List(
-            instructionLabeledPair("PlantWorkshop/goalTitle", "PlantWorkshop/section5GoalText", GoalLabel),
-            instructionLabeledPair("PlantWorkshop/instructionTitle", "PlantWorkshop/section5InstructionText", TaskLabel),
-            instructionLabeledPair("PlantWorkshop/hintTitle", "PlantWorkshop/section5HintText", HintLabel)
+            instructionLabeledPair("plantWorkshop/goalTitle", "plantWorkshop/section5GoalText", GoalLabel),
+            instructionLabeledPair("plantWorkshop/instructionTitle", "plantWorkshop/section5InstructionText", TaskLabel),
+            instructionLabeledPair("plantWorkshop/hintTitle", "plantWorkshop/section5HintText", HintLabel)
           )
         ),
-        container("PlantWorkshop/section5Subtitle2", List(
-          instructionCollapsibleHint("PlantWorkshop/ReorderHintTitle", "PlantWorkshop/section5ReorderHintBody"),
+        container("plantWorkshop/section5Subtitle2", List(
+          instructionCollapsibleHint("plantWorkshop/reorderHintTitle", "plantWorkshop/section5ReorderHintBody"),
           codeTask
         )),
         combinedDownloadContainer,
-        container("PlantWorkshop/section5Subtitle3", checklistItems)
+        container("plantWorkshop/section5Subtitle3", checklistItems)
       )
     )
   }
@@ -716,30 +716,30 @@ case class CreatePlantworkshopWorkbook(
     )
 
     val testChecklistContainer = container(
-      "PlantWorkshop/section6TestChecklistTitle",
+      "plantWorkshop/section6TestChecklistTitle",
       testChecklistItems
     )
 
     val troubleshootingContainer = container(
-      "PlantWorkshop/section6TroubleshootingTitle",
+      "plantWorkshop/section6TroubleshootingTitle",
       List(
-        contentDisplay("PlantWorkshop/section6TroubleshootingText")
+        contentDisplay("plantWorkshop/section6TroubleshootingText")
       )
     )
 
     val bonusContainer = container(
-      "PlantWorkshop/section6BonusTitle",
+      "plantWorkshop/section6BonusTitle",
       List(
-        contentDisplay("PlantWorkshop/section6BonusText")
+        contentDisplay("plantWorkshop/section6BonusText")
       )
     )
 
     val congratulationsContainer = container(
-      "PlantWorkshop/section6Congratulations",
+      "plantWorkshop/section6Congratulations",
       List.empty[WorkbookElement]
     )
 
-    section("section6", "PlantWorkshop/section6Title", List(
+    section("section6", "plantWorkshop/section6Title", List(
       testChecklistContainer,
       troubleshootingContainer,
       bonusContainer,

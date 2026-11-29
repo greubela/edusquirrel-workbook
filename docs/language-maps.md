@@ -34,6 +34,12 @@ editors, step panels, QR, sorting, matching, mail, …) are entries
 (`InteractionEditorLabel.MailEditor("Send")`); labels several editors share use
 `Editor-…`. Workbook content stays in the workbook's group.
 
+Group directories and workbook keys are camelCase (`monksWorkbook/cardStoryOrderItem0`); lookup ignores case,
+so this is for readability. Keys say what they hold (`sec2Ex1Instr3`, `towerTallyColumn0`) and, where a
+factory builds them, follow one rule there: Monks derives a task's keys from a descriptive stem while its
+element ID stays, and texts of the original compression edition are `source<DottedPath>`
+(`CompressionExperimentView.sourceKey`).
+
 The workbook chrome (navigation, jump rail, user menu, the shared feedback panel
 and status icons) has its labels in `basic`, grouped the same way by component:
 `basic/JumpRail-ToNextOpen`, named through

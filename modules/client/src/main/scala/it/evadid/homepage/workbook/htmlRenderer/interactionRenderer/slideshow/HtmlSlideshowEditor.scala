@@ -47,7 +47,7 @@ object HtmlSlideshowEditor extends LineBasedRenderingFactory[Slideshow] {
       div(
         cls := "slide-deck-navigation",
         button(
-          child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("PlantWorkshop/slideshowBack")),
+          child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("plantWorkshop/slideshowBack")),
           disabled <-- currentIndex.map(_ == 0),
           onClick.mapTo(-1) --> navigateBy
         ),
@@ -56,7 +56,7 @@ object HtmlSlideshowEditor extends LineBasedRenderingFactory[Slideshow] {
           child.text <-- currentIndex.map(i => s"${i + 1}/$totalSlides")
         ),
         button(
-          child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("PlantWorkshop/slideshowNext")),
+          child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("plantWorkshop/slideshowNext")),
           disabled <-- currentIndex.map(_ >= totalSlides - 1),
           onClick.mapTo(1) --> navigateBy
         )

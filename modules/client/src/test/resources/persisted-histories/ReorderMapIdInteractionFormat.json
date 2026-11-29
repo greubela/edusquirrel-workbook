@@ -7,14 +7,14 @@
           "$type": "AnswerChangedEvent",
           "newState": {
             "elements": [
-              "LangMapId(monksworkbook/a1-item0)",
-              "LangMapId(monksworkbook/a1-item1)",
-              "LangMapId(monksworkbook/a1-item2)",
-              "LangMapId(monksworkbook/a1-item3)",
-              "LangMapId(monksworkbook/a1-item4)",
-              "LangMapId(monksworkbook/a1-item5)",
-              "LangMapId(monksworkbook/a1-item6)",
-              "LangMapId(monksworkbook/a1-item7)"
+              "LangMapId(monksworkbook/cardstoryorderitem0)",
+              "LangMapId(monksworkbook/cardstoryorderitem1)",
+              "LangMapId(monksworkbook/cardstoryorderitem2)",
+              "LangMapId(monksworkbook/cardstoryorderitem3)",
+              "LangMapId(monksworkbook/cardstoryorderitem4)",
+              "LangMapId(monksworkbook/cardstoryorderitem5)",
+              "LangMapId(monksworkbook/cardstoryorderitem6)",
+              "LangMapId(monksworkbook/cardstoryorderitem7)"
             ],
             "currentOrder": [
               3,
@@ -44,16 +44,16 @@
         },
         {
           "$type": "GradingStartedEvent",
-          "state": "StateReference(sha256:eb3d5ed1d48ffe38370d405ff6ed4627e6fbafb867fafe5e2c32a6654f894dd0)",
+          "state": "StateReference(sha256:3c51a8a077e70b659e4b69911eda604bc9b2db67bb68535beaa0b593fdf3718f)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
-          "grader": "GraderReference(sha256:41ae5f0d0d1e43c11fb3a4edb6ca3041bcbed8a8a271ba1d05282683ee65bc70)",
+          "grader": "GraderReference(sha256:1f4e892fe8984c20177fdbc42ae5eded5188e5379778808fce372c46d650467d)",
           "eventId": "00000000-0000-4000-8000-000000000002"
         },
         {
           "$type": "GradingCompletedEvent",
           "record": {
-            "grader": "GraderReference(sha256:41ae5f0d0d1e43c11fb3a4edb6ca3041bcbed8a8a271ba1d05282683ee65bc70)",
-            "state": "StateReference(sha256:eb3d5ed1d48ffe38370d405ff6ed4627e6fbafb867fafe5e2c32a6654f894dd0)",
+            "grader": "GraderReference(sha256:1f4e892fe8984c20177fdbc42ae5eded5188e5379778808fce372c46d650467d)",
+            "state": "StateReference(sha256:3c51a8a077e70b659e4b69911eda604bc9b2db67bb68535beaa0b593fdf3718f)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
               "$type": "LanguageMapBasedContent",

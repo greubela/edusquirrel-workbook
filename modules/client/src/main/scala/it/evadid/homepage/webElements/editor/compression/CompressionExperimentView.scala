@@ -10,7 +10,10 @@ import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.interactions.compression.*
 
 object CompressionExperimentView {
-  def localized(fullInfo: FullInfo, key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"CompressionWorkbook/$key"))
+  /** The language-map key of a text of the original edition, named by its dotted path there:
+    * `widget.rle.challenges.save50` is `sourceWidgetRleChallengesSave50` (as `sync-compression-source.mjs` writes it). */
+  def sourceKey(path: String): String = "source" + path.split('.').map(_.capitalize).mkString
+  def localized(fullInfo: FullInfo, key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"compressionWorkbook/$key"))
   def format(fullInfo: FullInfo, key: String, fields: (String, String)*): Signal[String] = localized(fullInfo, key).map(LabelSelection.fill(_, fields))
 
   private val summaryKeys = Seq("photoSummary", "videoSummary", "rleSummary", "dictionarySummary", "bitsSummary", "imageSummary",

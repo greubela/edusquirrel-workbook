@@ -115,16 +115,16 @@ class CompressionExperimentSpec extends munit.FunSuite {
       TextBits(flippedBit = Some(2)), ImageBlocks("programs/photo.jpg", 2, 4), ArchiveBudget(),
       WrittenAnswer("def encode(text):",true), EthicalReflection(Some(2),"Unsicher"),PhotoBudget(),BitComparison(),FileInspection("Sample text",expanded = List("docProps/core.xml")),TransferSimulation(List("a.txt" -> "ä"),2),
       FileSimulation("test",List(SimulationFile("a.txt",1000,"text"))), PreviousAnswer("answer-intro"),
-      StorageStudy(List(StoragePackage(LanguageMapContentId("CompressionWorkbook/label"),
-        List(StorageFile("name", 40000, LanguageMapContentId("CompressionWorkbook/info")))))))
+      StorageStudy(List(StoragePackage(LanguageMapContentId("compressionWorkbook/label"),
+        List(StorageFile("name", 40000, LanguageMapContentId("compressionWorkbook/info")))))))
     for (value <- examples) {
-      val exercise = CompressionExperimentInteraction("experiment", LanguageMapContentId("CompressionWorkbook/title"), value)
+      val exercise = CompressionExperimentInteraction("experiment", LanguageMapContentId("compressionWorkbook/title"), value)
       for (serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))
         assertEquals(serializer.deserialize(serializer.serialize(exercise)), exercise)
       val saved = exercise.interactionFormat.stateSerializer
       assertEquals(saved.deserialize(saved.serialize(value)), value)
     }
-    val rle = CompressionExperimentInteraction("rle", LanguageMapContentId("CompressionWorkbook/title"), RunLengthText())
+    val rle = CompressionExperimentInteraction("rle", LanguageMapContentId("compressionWorkbook/title"), RunLengthText())
     intercept[IllegalArgumentException](rle.validateState(rle.interactionFormat.stateSerializer.deserialize(write[CompressionExperiment](VideoBudget()))))
   }
 }

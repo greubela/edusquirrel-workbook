@@ -30,7 +30,7 @@ test('monk stories and revised tasks work with the current editor and interactio
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
     assert.equal(await page.locator('.section-block').count(), 6);
-    const labels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/monksworkbook/map-de.json'), 'utf8'));
+    const labels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/monksWorkbook/map-de.json'), 'utf8'));
     const basic = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/basic/map-de.json'), 'utf8'));
     const section = key => page.locator('.section-block').filter({hasText: labels[key]});
     assert.equal(await section('welcomeTitle').count(), 1);
@@ -164,7 +164,7 @@ test('monk stories and revised tasks work with the current editor and interactio
     const agree = rows.first().locator('input[type=radio]').nth(4);
     await agree.check();
     assert(await agree.isChecked());
-    const consent = page.locator('.interaction-element').filter({hasText: labels['survey-consent']}).locator('input[type=checkbox]');
+    const consent = page.locator('.interaction-element').filter({hasText: labels['surveyConsent']}).locator('input[type=checkbox]');
     assert.equal(await consent.isChecked(), false);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

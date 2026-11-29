@@ -10,7 +10,7 @@ import scala.concurrent.ExecutionContext
 /** The fullscreen compression models: numeric drafts, text encodings, bit flips, image blocks and storage maps. */
 class CompressionEditorSpec extends UiDomSuite {
   private given ExecutionContext = ExecutionContext.global
-  private def text(key: String) = loadingText(s"CompressionWorkbook/$key")
+  private def text(key: String) = loadingText(s"compressionWorkbook/$key")
   private def editor(initial: CompressionExperiment, locked: Signal[Boolean] = Val(false)): (Var[CompressionExperiment], Element) = {
     val answer = Var(initial)
     val created = CompressionEditor(pageInfo, answer, initial, locked)
@@ -167,7 +167,7 @@ class CompressionEditorSpec extends UiDomSuite {
     val canvas = FakeCanvas(2, 2, pixels)
     canvas.install()
     val (answer, element) = editor(ImageBlocks("pic.png", separateChannels = false, imageWidth = 2, imageHeight = 2,
-      comparison = Some(ImageFileComparison(100, 2000, Some(LanguageMapContentId("CompressionWorkbook/compareNote"))))))
+      comparison = Some(ImageFileComparison(100, 2000, Some(LanguageMapContentId("compressionWorkbook/compareNote"))))))
     val (_, missing) = editor(ImageBlocks("missing.png", imageWidth = 2, imageHeight = 2))
     mountedAsync(div(element, missing)) { root =>
       val List(first, second) = all(root, ".compression-editor"): @unchecked
@@ -187,10 +187,10 @@ class CompressionEditorSpec extends UiDomSuite {
   }
 
   test("a storage study switches between packages and maps each file proportionally") {
-    val info = LanguageMapContentId("CompressionWorkbook/info")
+    val info = LanguageMapContentId("compressionWorkbook/info")
     val study = StorageStudy(Seq(
-      StoragePackage(LanguageMapContentId("CompressionWorkbook/holiday"), Seq(StorageFile("a.jpg", 300, info), StorageFile("b.mp4", 700, info))),
-      StoragePackage(LanguageMapContentId("CompressionWorkbook/school"), Seq(StorageFile("notes.txt", 5, info)))))
+      StoragePackage(LanguageMapContentId("compressionWorkbook/holiday"), Seq(StorageFile("a.jpg", 300, info), StorageFile("b.mp4", 700, info))),
+      StoragePackage(LanguageMapContentId("compressionWorkbook/school"), Seq(StorageFile("notes.txt", 5, info)))))
     val (answer, element) = editor(study)
     mounted(element) { root =>
       assertEquals(all(root, "rect").map(_.getAttribute("width")), List("300", "700"))

@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.content.wip
 
+import it.evadid.homepage.webElements.editor.compression.CompressionExperimentView
 import it.evadid.workbook.elements.display.ResourceLocation
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -23,9 +24,9 @@ case class CreateCompressionWorkbook(override val fullInfo: FullInfo) extends Wo
   override val languages: LanguageConfig = LanguageConfig(List(German, English))
   override val workbookId = "CompressionWorkbook"
 
-  private def t(key: String): String = s"CompressionWorkbook/$key"
+  private def t(key: String): String = s"compressionWorkbook/$key"
 
-  private def source(key: String): String = t("src_" + key.replace('.', '_'))
+  private def source(key: String): String = t(CompressionExperimentView.sourceKey(key))
 
   private def id(key: String): LanguageMapContentId = LanguageMapContentId(source(key))
 

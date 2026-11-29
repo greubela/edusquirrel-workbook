@@ -61,7 +61,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       pre(cls := "compression-output", text <-- answer.signal.map(a => CompressionAlgorithms.runs(a.asInstanceOf[RunLengthText].text)
         .map(r => s"(${r.symbol},${r.count})").mkString(" "))),
       p(text <-- localized(fullInfo, "rleCostNote")),
-      child <-- answer.signal.map(a => { val v=a.asInstanceOf[RunLengthText]; ul(List("save50","negativeSaving","longRun").zipWithIndex.map((key,i) => li(if v.achieved.contains(i) then "✓ " else "○ ", text <-- localized(fullInfo, s"src_widget_rle_challenges_$key")))) }),
+      child <-- answer.signal.map(a => { val v=a.asInstanceOf[RunLengthText]; ul(List("save50","negativeSaving","longRun").zipWithIndex.map((key,i) => li(if v.achieved.contains(i) then "✓ " else "○ ", text <-- localized(fullInfo, CompressionExperimentView.sourceKey(s"widget.rle.challenges.$key"))))) }),
       h3(text <-- localized(fullInfo, "decodedText")), pre(cls := "compression-output", text <-- answer.signal.map(a =>
         CompressionAlgorithms.decodeRuns(CompressionAlgorithms.runs(a.asInstanceOf[RunLengthText].text)))))
     case _: DictionaryText => div(
@@ -111,7 +111,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
       if v.comparison.nonEmpty then div(
         p(s"test.txt: ${v.comparison.get.textBytes} Bytes · Screenshot.jpg: ${v.comparison.get.imageBytes} Bytes"),
         v.comparison.get.note.fold[Element](span())(note => p(text <-- fullInfo.signals.textSignal(note))),
-        numberControl("src_widget_textVsJpeg_zoomLabel", _.asInstanceOf[ImageBlocks].zoom, (a,z) => a.asInstanceOf[ImageBlocks].copy(zoom = z.toInt),100,400)) else span(),
+        numberControl(CompressionExperimentView.sourceKey("widget.textVsJpeg.zoomLabel"), _.asInstanceOf[ImageBlocks].zoom, (a,z) => a.asInstanceOf[ImageBlocks].copy(zoom = z.toInt),100,400)) else span(),
       div(cls := "compression-controls", blockControl("brightnessBlocks", _.asInstanceOf[ImageBlocks].luminanceBlock, (a, b) => {
         val v = a.asInstanceOf[ImageBlocks]; v.copy(luminanceBlock = b, chromaBlock = if v.separateChannels then v.chromaBlock else b)
       }), if v.separateChannels then blockControl("colorBlocks", _.asInstanceOf[ImageBlocks].chromaBlock, (a, b) => a.asInstanceOf[ImageBlocks].copy(chromaBlock = b)) else span()),
@@ -123,7 +123,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
         LabelSelection.fill(template, Seq("size" -> bytes.toString, "textSize" -> textBytes.toString, "difference" -> (bytes-textBytes).toString))
       }) else span(),
       p(text <-- localized(fullInfo, "jpegModelNote")),
-      child <-- answer.signal.map(a => { val v=a.asInstanceOf[ImageBlocks]; if v.comparison.nonEmpty then p(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString)) else if v.separateChannels then ul(v.challenges.zipWithIndex.map((done,i) => li(if done then "✓ " else "○ ", text <-- localized(fullInfo, s"src_lossy_task3_challenge${i+1}"))),li(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString))) else p(text <-- format(fullInfo, "blockSizeSummary", "original" -> (v.imageWidth*v.imageHeight*24).toString, "encoded" -> (v.sampleBytes*8).toString, "saving" -> ((v.imageWidth*v.imageHeight*3-v.sampleBytes)*8).toString)) }))
+      child <-- answer.signal.map(a => { val v=a.asInstanceOf[ImageBlocks]; if v.comparison.nonEmpty then p(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString)) else if v.separateChannels then ul(v.challenges.zipWithIndex.map((done,i) => li(if done then "✓ " else "○ ", text <-- localized(fullInfo, CompressionExperimentView.sourceKey(s"lossy.task3.challenge${i+1}")))),li(text <-- format(fullInfo, "estimatedSize", "percent" -> v.estimatePercent.toString))) else p(text <-- format(fullInfo, "blockSizeSummary", "original" -> (v.imageWidth*v.imageHeight*24).toString, "encoded" -> (v.sampleBytes*8).toString, "saving" -> ((v.imageWidth*v.imageHeight*3-v.sampleBytes)*8).toString)) }))
     case _: ArchiveBudget => div(cls := "compression-controls",
       numberControl("fileCount", _.asInstanceOf[ArchiveBudget].fileCount, (a, v) => a.asInstanceOf[ArchiveBudget].copy(fileCount = v.toInt), 1, 10000),
       numberControl("fileSize", _.asInstanceOf[ArchiveBudget].bytesPerFile, (a, v) => a.asInstanceOf[ArchiveBudget].copy(bytesPerFile = v.toInt), 1, 10000000),
