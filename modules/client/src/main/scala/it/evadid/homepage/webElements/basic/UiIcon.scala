@@ -28,6 +28,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Blocks extends UiIcon("blocks")
   case Function extends UiIcon("function")
   case Classes extends UiIcon("classes")
+  /** An empty UML class: the class diagram. */
+  case ClassDiagram extends UiIcon("class-diagram")
   case Source extends UiIcon("source")
 
   /** The icon's file, served with the workbook. */

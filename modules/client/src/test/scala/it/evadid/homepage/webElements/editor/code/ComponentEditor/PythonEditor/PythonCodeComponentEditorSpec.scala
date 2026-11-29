@@ -29,7 +29,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   }
 
   /** The editor below the toolbar controls Eva shows above it. */
-  private def view(component: CodeComponentEditor[?]) = div(component.toolbarControls, component.configControls, component.getDomElement())
+  private def view(component: CodeComponentEditor[?]) = div(component.toolbarControls, component.configControls, component.classDiagram, component.getDomElement())
   private lazy val english = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
     .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap

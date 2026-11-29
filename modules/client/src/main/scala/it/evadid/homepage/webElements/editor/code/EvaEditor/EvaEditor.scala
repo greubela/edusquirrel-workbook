@@ -11,7 +11,8 @@ import scala.concurrent.Future
 
 /** One language editor bound to the answer, in an [[HtmlTabbedElement]] of the configured languages: the language
   * tabs, then the editor's [[EvaToolbarControls]], form one toolbar line above it. Beside it, Eva adds its settings
-  * ([[EditorConfigSideTab]]) and the console with the project download ([[EditorProgramOutputSideTab]]).
+  * ([[EditorConfigSideTab]]), the class diagram ([[EditorClassDiagramSideTab]]) and the console with the project
+  * download ([[EditorProgramOutputSideTab]]).
   *
   * Each typing editor publishes after a pause, focus loss, page hiding or unmount. The selected tab follows the
   * answer's representation; choosing another one is [[EvaConversionController]]'s conversion. The configured
@@ -66,7 +67,8 @@ final case class EvaEditor(
   private def choose(tab: EvaEditorTab): Unit = language.fold(conversion.switchTo(tab))(_.set(tab.language))
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
-    EditorConfigSideTab(editor, environment.labels) +: environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _)).toSeq
+    Seq(EditorConfigSideTab(editor, environment.labels), EditorClassDiagramSideTab(editor, environment.labels)) ++
+      environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _))
 
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {

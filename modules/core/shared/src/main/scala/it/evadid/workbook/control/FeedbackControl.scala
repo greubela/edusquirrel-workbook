@@ -170,12 +170,15 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     annotatorOf(format).flatMap(_._2.running(forState)).map(running => AnnotationState.Running(running.value, running.since))
       .orElse(history.annotationForState(format, forState))
 
-  /** Joins a running annotation of `format` for the current answer, returns its recorded one unless `force`d, or
-    * generates it: the request is recorded, parts are buffered while it runs, and the result is recorded.
+  /** Joins a running annotation of `format` for the current answer, returns its recorded one, or generates it: the
+    * request is recorded, parts are buffered while it runs, and the result is recorded. Like a forced grading, `force`
+    * generates anew only a recorded annotation whose status asks for it ([[AnnotationStatus.shouldRetry]]), so the
+    * unchanged answer's completed annotation is not computed again.
     */
   def getOrCalculateAnnotation[A](format: AnnotationFormat[InteractionStateType, A], force: Boolean = false): Future[AnnotationRecord[A]] =
     currentAnswer.fold(noAnswer)(forState => shared(pendingAnnotations, (forState, format)) { () =>
-      history.completedAnnotation(format, forState).filterNot(_ => force).fold(annotate(format, forState))(Future.successful)
+      history.completedAnnotation(format, forState).filterNot(record => force && record.status.shouldRetry)
+        .fold(annotate(format, forState))(Future.successful)
     }.map(_.asInstanceOf[AnnotationRecord[A]])(using ExecutionContext.parasitic))
 
   private def annotate[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType): Future[AnnotationRecord[A]] =

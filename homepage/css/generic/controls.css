@@ -114,12 +114,13 @@
     font-weight: 600;
 }
 
-/* Narrow tab lists name only the selected tab; the others keep their icon, title and accessible name. */
-.html-tabs__header { container-type: inline-size; }
-
-@container (max-width: 24rem) {
-    .html-tabs__list button:not([aria-selected="true"]) > .html-tabs__caption { display: none; }
-}
+/* Every tab shows its icon and caption; where the captions do not fit (HtmlTabbedElement measures it), only the
+   selected tab keeps its caption and the others their icon, title and accessible name. */
+.html-tabs__list--compact button:not([aria-selected="true"]) > .html-tabs__caption { display: none; }
+/* Where even that is too wide, the tabs wrap rather than hide behind a scroll, and the selected caption shortens. */
+.html-tabs__list--compact[role] { flex-wrap: wrap; }
+.html-tabs__list--compact[role] button[aria-selected="true"] { flex-shrink: 1; min-width: 0; }
+.html-tabs__list--compact button[aria-selected="true"] > .html-tabs__caption { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 @media (pointer: coarse) {
     :is(.html-tabs__list, .eva-editor__segments)[role] button { min-height: 44px; }

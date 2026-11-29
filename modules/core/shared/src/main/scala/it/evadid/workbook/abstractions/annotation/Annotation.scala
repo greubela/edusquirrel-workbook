@@ -17,6 +17,11 @@ enum AnnotationStatus derives ReadWriter {
   /** The value holds what arrived before the failure. */
   @upickle.implicits.key("Failed")
   case Failed(message: String)
+
+  /** Whether a forced request generates the annotation again: a completed one is the answer's result and is kept,
+    * as a completed grading is; a stopped or failed one is generated anew.
+    */
+  def shouldRetry: Boolean = this != Completed
 }
 
 /** A generated annotation as saved in a history. It refers to its answer instead of copying it. */

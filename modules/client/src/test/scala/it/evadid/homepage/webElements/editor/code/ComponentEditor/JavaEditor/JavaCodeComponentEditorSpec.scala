@@ -55,8 +55,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private def allShown = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
   private def editor(state: Var[ProgrammingStateJavaStructured], reference: Option[() => Element] = None) =
     CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown, reference = reference)
-  /** The editor below the toolbar controls Eva shows above it. */
-  private def view(component: CodeComponentEditor[?]) = div(component.toolbarControls, component.configControls, component.getDomElement())
+  /** The editor below the toolbar controls Eva shows above it, with what Eva's settings and class diagram tabs show. */
+  private def view(component: CodeComponentEditor[?]) = div(component.toolbarControls, component.configControls, component.classDiagram, component.getDomElement())
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
   private def heading(root: dom.Element) = one(root, ".java-function-editor__workspace-heading h3").textContent
   private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
@@ -120,16 +120,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(status(root), "Class view", "choosing in the diagram leaves the full source")
       typeInto(field(root), mainClass.replace("x * 2", "x + x"))
       eventually(classCode(state, "Main").contains("x + x"), "class edit written").map { _ =>
-        val toggle = buttonNamed(root, "Hide classes")
-        click(toggle)
-        assertEquals(toggle.getAttribute("aria-pressed"), "true")
-        assertEquals(buttonNamed(root, "Show classes").getAttribute("aria-pressed"), "false")
-        val header = one(root, ".java-function-editor__diagram-section > .collapsible__header")
-        assertEquals(header.getAttribute("aria-expanded"), "false", "the header shows the setting's state")
-        assert(one(root, ".java-function-editor__diagram-section > .collapsible__body").hasAttribute("hidden"))
-        click(header)
-        assertEquals(buttonNamed(root, "Show classes").getAttribute("aria-pressed"), "true", "the header expands it again")
-        assert(!one(root, ".java-function-editor__diagram-section > .collapsible__body").hasAttribute("hidden"))
+        // The diagram is Eva's class diagram tab: always shown there, nothing to collapse.
+        assertEquals(all(root, ".class-diagram-tab .uml-class").map(_.getAttribute("data-uml-class")), List("Main", "Helper", "Turtle"))
+        assert(root.querySelector(".collapsible__header") == null)
       }
     }
   }
@@ -310,8 +303,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(status(root), "Class view")
       config.update(_.copy(mode = FractionalEditorMode.Program))
       assertEquals(status(root), "Full source")
-      click(buttonNamed(root, "Hide classes"))
-      assert(!config.now().umlConfig.isShowing)
+      assert(all(root, "button").forall(_.textContent != "Hide classes"), "the class diagram is its own tab, not a setting")
     }
   }
 
@@ -341,16 +333,19 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = Var[ProgrammingState](ProgrammingState.fromRaw(mainClass, Java))
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), () => (), () => ())
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels).copy(trace = Some(trace)))
-    assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 1,
+    assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 2,
       "without a way to run the answer, Eva has no program output tab")
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
     Future.unit.flatMap { _ =>
       val toolbar = one(dom.document.body, ".eva-editor__toolbar")
       assertEquals(all(toolbar, "[role=tablist]").map(_.getAttribute("aria-label")), List("Java editing mode"), "a single language offers no language tabs")
-      assert(withText(toolbar, "button", "Show classes").isEmpty, "the diagram's display is a setting")
-      assertEquals(buttonNamed(one(dom.document.body, ".eva-side-tab"), "Show classes").getAttribute("aria-pressed"), "true")
+      assert(dom.document.querySelector(".uml-class") == null, "the class diagram is a side tab, not part of the editor")
       assert(dom.document.querySelector(".programming-execution") == null, "only the selected side tab exists")
+      click(one(dom.document.body, "[role=tab][aria-label='Class diagram']"))
+      assertEquals(all(dom.document.body, ".eva-side-tab .uml-class").map(_.getAttribute("data-uml-class")), List("Main", "Turtle"))
+      click(withText(dom.document.body, ".eva-side-tab .uml-entry", "Main").head)
+      assertEquals(one(dom.document.body, ".java-function-editor__sync").textContent, "Class view", "choosing in the tab opens the entry")
       click(one(dom.document.body, "[role=tab][aria-label='Program output']"))
       assertEquals(all(dom.document.body, ".programming-execution button").map(_.textContent), List("Run", "Stop", "Download project"))
       assert(dom.document.querySelector("legend") == null, "the settings left with their tab")

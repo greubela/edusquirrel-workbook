@@ -9,13 +9,11 @@ enum FractionalEditorMode {
   case Function, Class, Program
 }
 
-/** The class diagram above a fractional code editor: whether it is expanded, whether it lists private members
-  * (attributes and methods) and
-  * whether its classes offer buttons that add classes and members. The diagram starts compact: public members only,
-  * without adding buttons; the editor's settings show the rest.
+/** The class diagram of a fractional code editor (Eva's class diagram tab): whether it lists private members
+  * (attributes and methods) and whether its classes offer buttons that add classes and members. The diagram starts
+  * compact: public members only, without adding buttons; the editor's settings show the rest.
   */
 final case class UmlDisplayConfig(
-    isShowing: Boolean = true,
     shouldShowPrivateMembers: Boolean = false,
     showStructureButtons: Boolean = false
 )
@@ -36,8 +34,6 @@ object FractionalCodeEditorConfig {
   /** Views of one part of the configuration; writing them updates `config`. */
   extension (config: Var[FractionalCodeEditorConfig]) {
     def modeVar: Var[FractionalEditorMode] = config.zoomLazy(_.mode)((current, mode) => current.copy(mode = mode))
-    def diagramShownVar: Var[Boolean] = config.zoomLazy(_.umlConfig.isShowing)((current, shown) =>
-      current.copy(umlConfig = current.umlConfig.copy(isShowing = shown)))
     def privateMembersShownVar: Var[Boolean] = config.zoomLazy(_.umlConfig.shouldShowPrivateMembers)((current, shown) =>
       current.copy(umlConfig = current.umlConfig.copy(shouldShowPrivateMembers = shown)))
     def structureButtonsShownVar: Var[Boolean] = config.zoomLazy(_.umlConfig.showStructureButtons)((current, shown) =>

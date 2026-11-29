@@ -31,7 +31,9 @@ which converts and runs the program on a worker of its own (`ExecutionContextInf
 that Stop or the annotator's `timeout` (default two minutes) terminates; a run past its limit is
 recorded as failed with a reason saying so. Pyodide blocks its worker, so only terminating the worker can stop a
 program. Programs run on request and, by default, after every change of at least MINOR importance; runs of earlier
-answers continue and are recorded for them. At most three run at once per exercise; another stops the oldest. The exercise's `FeedbackControl` owns the run; Eva's
+answers continue and are recorded for them. Like gradings, an answer's completed run is recorded once: Run shows it
+again for the unchanged answer and runs anew only after a stop or failure. At most three run at once per exercise;
+another stops the oldest. The exercise's `FeedbackControl` owns the run; Eva's
 program output tab ([`ProgrammingExecutionPanel`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgrammingExecutionPanel.scala))
 only requests, stops and shows it through a
 [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramTraceSource.scala):
@@ -41,7 +43,7 @@ import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceF
 import it.evadid.workbook.control.InteractionSignals.*
 
 val feedback = fullInfo.interactions.feedback(exercise)
-feedback.getOrCalculateAnnotation(ProgramTraceFormat, force = true) // Run
+feedback.getOrCalculateAnnotation(ProgramTraceFormat, force = true) // Run: reuses a completed run of the same answer
 feedback.stopAnnotation(ProgramTraceFormat)                         // Stop
 val trace = fullInfo.interactions.annotationSignal(exercise, ProgramTraceFormat) // running parts, else recorded
 ```
