@@ -3,7 +3,6 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.workbook.support.OfflineController
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.vm.conversion.pythonsnap.PythonToSnap
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic, TurtleRecreateShapeInteraction}
@@ -55,32 +54,5 @@ class ReporterExerciseSpec extends FunSuite {
     }
   }
 
-  test("editing a reporter's body in Python keeps the authored Snap definition, its labels and its calls") {
-    val authored = ProgrammingState.fromRaw(
-      """<project name="authored" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><scenes select="1"><scene name="authored">""" +
-        """<blocks><block-definition s="side length of %'n'" type="reporter" category="operators"><header></header><code></code>""" +
-        """<translations></translations><inputs><input type="%n"></input></inputs><script><block s="doReport"><block s="reportVariadicProduct">""" +
-        """<list><block var="n"/><l>2</l></list></block></block></script></block-definition></blocks><stage name="Stage"><sprites select="1">""" +
-        """<sprite name="Turtle"><scripts><script x="10" y="10"><block s="receiveGo"></block><block s="forward"><custom-block s="side length of %n">""" +
-        """<l>5</l></custom-block></block></script></scripts></sprite></sprites></stage></scene></scenes></project>""", SnapLanguage)
-    val python = authored.convertToLanguage(Python).finalState.get.toString
-    assert(python.contains("def side_length_of(n: float) -> float:"), python)
-    val edited = ProgrammingStateSnapScalaModel.fromXml(
-      PythonToSnap.replacing(authored.toSnapXml, python.replace("n * 2", "n * 4")).fold(fail(_), identity))
-    val model = edited.model
-    val definitions = (model.root +: model.root.descendants).collect { case d: BlockDefinition => (d.spec, d.blockType, d.category.map(_.xml)) }
-    assertEquals(definitions, Vector((Some("side length of %'n'"), Some(BlockType.Reporter), Some("operators"))),
-      "the authored label words, quoted slot name, type and category survive")
-    assertEquals(SnapCustomBlockRules.obsoleteCalls(edited.toSnapXml), Nil)
-    assertEquals(edited.toBeExpression.turtleCommandExecutionInfo.completedCommands,
-      ProgrammingState.fromRaw("forward(20)\n", Python).toBeExpression.turtleCommandExecutionInfo.completedCommands)
-  }
 
-  test("turning a command into a reporter in Python changes the Snap block type") {
-    val command = PythonToSnap.applyPython("def go(n: float) -> None:\n    forward(n)\n\ngo(5)\n").fold(fail(_), identity)
-    val reporter = PythonToSnap.replacing(command, "def go(n: float) -> float:\n    return n\n\nforward(go(5))\n").fold(fail(_), identity)
-    val types = (xml: String) => ProgrammingStateSnapScalaModel.fromXml(xml).model.root.descendants.collect { case d: BlockDefinition => d.blockType }
-    assertEquals((types(command), types(reporter)), (Vector(Some(BlockType.Command)), Vector(Some(BlockType.Reporter))))
-    assertEquals(SnapCustomBlockRules.obsoleteCalls(reporter), Nil)
-  }
 }

@@ -107,7 +107,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       |    }
       |}
       |""".stripMargin
-    assertRoundTrips(ProgrammingStateJavaStructured(java), all, Some(calculationCommands))
+    assertRoundTrips(ProgrammingStateJavaStructured.fromRaw(java), all, Some(calculationCommands))
   }
 
   test("shared variables and nested calculations survive every language pair, starting in Snap") {
@@ -125,7 +125,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     variants.foreach(variant => assertRoundTrips(ProgrammingState.fromRaw(variant, Python), all, Some(calculationCommands)))
     val java = ProgrammingState.fromRaw(calculationPython, Python).toJavaStructured.toString
     val compactJava = java.linesIterator.map(line => line + (if line.contains("//") then "\n" else " ")).mkString.replaceAll(" +", " ").trim
-    assertEquals(ProgrammingStateJavaStructured(compactJava).toBeExpression.toJavaStructured.toString, java)
+    assertEquals(ProgrammingStateJavaStructured.fromRaw(compactJava).toBeExpression.toJavaStructured.toString, java)
   }
 
   test("scenario A: the basic turtle script with a helper survives every language pair") {
@@ -238,7 +238,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       |}
       |""".stripMargin
     val expected = Seq(forward(10), forward(7), forward(4), forward(1))
-    assertRoundTripsFromEachLanguage(ProgrammingStateJavaStructured(java), Some(expected))
+    assertRoundTripsFromEachLanguage(ProgrammingStateJavaStructured.fromRaw(java), Some(expected))
   }
 
   test("Python ranges with a step count with that step in every language") {

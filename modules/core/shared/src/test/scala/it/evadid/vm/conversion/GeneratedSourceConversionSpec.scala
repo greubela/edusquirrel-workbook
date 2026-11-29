@@ -20,7 +20,7 @@ class GeneratedSourceConversionSpec extends FunSuite {
       val variants = (0 to program.length).map(program.take) ++ program.indices.map(i => program.take(i) + program.drop(i + 1))
       variants.distinct.foreach { text =>
         val raw = ProgrammingState.fromRaw(text, language)
-        val structured: ProgrammingState = if language == Java then ProgrammingStateJavaStructured(text) else ProgrammingStatePythonStructured(text)
+        val structured: ProgrammingState = if language == Java then ProgrammingStateJavaStructured.fromRaw(text) else ProgrammingStatePythonStructured.fromRaw(text)
         Seq[ProgrammingState](raw, structured).foreach { state =>
           val before = ProgrammingState.serializer.serialize(state)
           val placeholders = Try(state.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder])).getOrElse(false)

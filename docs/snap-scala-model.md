@@ -1,6 +1,6 @@
 # Full Snap project model in shared core
 
-`ProgrammingStateSnapScalaModel` represents the complete **saved Snap project**, independently of the smaller executable Turtle subset. XML enters through `ProgrammingState.fromRaw(xml, SnapLanguage)` (or `ProgrammingStateSnapScalaModel.fromXml`) in [ProgrammingState.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/ProgrammingState.scala) and leaves through `toSnapXml`.
+`ProgrammingStateSnapScalaModel` represents the complete **saved Snap project**, independently of the smaller executable Turtle subset. XML enters through `ProgrammingState.fromRaw(xml, SnapLanguage)` (or `ProgrammingStateSnapScalaModel.fromRaw`) in [ProgrammingState.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/ProgrammingState.scala) and leaves through `toSnapXml`.
 
 All project node types live in
 [SnapScalaModel.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapScalaModel.scala).
@@ -27,7 +27,7 @@ import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
 
-val typed = ProgrammingStateSnapScalaModel.fromXml(
+val typed = ProgrammingStateSnapScalaModel.fromRaw(
   "<project name='Example'><scenes><scene><stage><sprites>" +
     "<sprite name='Turtle' x='0'><scripts/></sprite>" +
     "</sprites></stage></scene></scenes></project>"

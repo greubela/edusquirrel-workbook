@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.JavaEditor
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.editing.JavaMethodEditing
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.structure.JavaUmlDiagram
@@ -49,9 +51,13 @@ final class JavaComponentEditor(
 
   private val classDiagram = state.signal.map(JavaUmlDiagram(_))
   private val analysis = analyzer.statusOf(state.signal, environment)
-  /** What the program uses without defining it, from the worker's analysis; the last result stays while the next is pending. */
-  private val externalClasses = ProgramAnalyzer.latest(analysis, UmlClassDiagram(Nil))(result =>
-    JavaUmlDiagram.external(result.libraryDependencies, result.unknownDependency))
+  /** What the program uses without defining it: the libraries are the state's own dependencies, so they stay shown while
+    * the program does not compile; its unknown dependency comes from the worker's analysis, whose last result stays while
+    * the next is pending.
+    */
+  private val externalClasses = state.signal.map(current => KnownDependencies.providedIn(current.getDependencies, environment)).distinct
+    .combineWith(ProgramAnalyzer.latest(analysis, Option.empty[BeUnknownDependency])(_.unknownDependency))
+    .map(JavaUmlDiagram.external)
   /** Located warnings (unknown dependencies, unreadable statements), only while the analysis describes the current source. */
   private[JavaEditor] val warnings = analysis.combineWith(labels.warnings.all).map {
     case (ProgramAnalyzer.Status.Ready(result), texts) => result.warnings.map(warning =>
@@ -72,7 +78,7 @@ final class JavaComponentEditor(
             for code <- state.now().definedClasses.get(clazz.sourceKey); entity <- JavaUmlDiagram(state.now()).entity(key);
               owner <- SourceParsing.parse(code, SourceLanguage.Java).structured.programClasses.headOption;
               method <- owner.functions.find(_.code.trim == entity.fullCode.trim) do {
-              state.update(current => ProgrammingStateJavaStructured(current.definedClasses.updated(clazz.sourceKey,
+              state.update(current => current.withClasses(current.definedClasses.updated(clazz.sourceKey,
                 code.substring(0, method.span.start) + code.substring(method.span.end))))
               navigation.reveal(clazz.sourceKey, None)
             }
@@ -90,12 +96,12 @@ final class JavaComponentEditor(
   private val dialog = JavaStructureDialog(state, labels, navigation.reveal)
   private val functionEditor = JavaFunctionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = JavaClassEditor(logger, state, loadingLabel, editorConfig, marks)
-  private val source = state.bimap(_.toString)(ProgrammingStateJavaStructured(_)).distinct
+  private val source = state.zoomLazy(_.toString)((current, text) => ProgrammingStateJavaStructured.fromRaw(text, current.usesDependencies)).distinct
   /** Where the full source continues after a draft widened into it. */
   private val sourceCaret = Var(Option.empty[Int])
   private lazy val sourceEditor = CodeMirrorEditor(logger, source, language = Java, config = Var(editorConfig),
     diagnostics = marks, loadingLabel = loadingLabel, caret = sourceCaret,
-    sameSource = (left, right) => left == right || ProgrammingStateJavaStructured(left) == ProgrammingStateJavaStructured(right))
+    sameSource = (left, right) => left == right || ProgrammingStateJavaStructured.fromRaw(left) == ProgrammingStateJavaStructured.fromRaw(right))
 
   private val structure = EvaConfigControls.DiagramDisplay()
   /** On a small screen the diagram covers the editor; it then closes when an entry is chosen. */
@@ -242,9 +248,9 @@ object JavaComponentEditor {
     override val css = " eva-editor--java"
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val context = binding.context
-      val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStateJavaStructured(Map.empty)) {
+      val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStateJavaStructured(Map.empty, Set.empty)) {
         case value: ProgrammingStateJavaStructured => value
-      }(identity)
+      }((_, value) => value)
       new JavaComponentEditor(context.logger, structured, context.labels.java, context.loading,
         appearance = Some(context.appearance), editorConfig = config, diagnostics = context.conversionDiagnostics,
         environment = context.environment.programming)

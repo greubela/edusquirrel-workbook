@@ -35,7 +35,7 @@ class PythonMethodEditingSpec extends FunSuite {
   }
 
   test("Python classes and module functions populate the shared UML model") {
-    val state = ProgrammingStatePythonStructured("def main():\n    pass\nmain()\nclass Box:\n    count: int = 2\n    def __init__(self, value: float):\n        self.value = value\n    @staticmethod\n    def f(n: float) -> float:\n        return n\n")
+    val state = ProgrammingStatePythonStructured.fromRaw("def main():\n    pass\nmain()\nclass Box:\n    count: int = 2\n    def __init__(self, value: float):\n        self.value = value\n    @staticmethod\n    def f(n: float) -> float:\n        return n\n")
     val diagram = PythonUmlDiagram(state)
     assertEquals(diagram.classes.head.functions.map(_.name), Seq("main"))
     val box = diagram.classes.find(_.name == "Box").get

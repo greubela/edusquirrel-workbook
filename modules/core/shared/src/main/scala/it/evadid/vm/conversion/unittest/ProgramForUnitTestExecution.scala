@@ -16,7 +16,6 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.conversion.expressionpython.JavaTurtlePythonExport
 import it.evadid.vm.conversion.printing.ModuleLayout
 import it.evadid.vm.naming.BeEntityName
 import scala.util.control.NonFatal
@@ -73,14 +72,10 @@ private[evadid] object ProgramForUnitTestExecution {
   private def convertedFromState(state: ProgrammingState): Either[String, ProgramForUnitTestExecution] =
     try state match {
       case value: ProgrammingStatePythonStructured => Right(ProgramForUnitTestExecution(value.toString))
-      case value: ProgrammingStateJavaStructured =>
-        value.compileForExecution.left.map(_.message).map { program =>
-          val exported = JavaTurtlePythonExport.render(program)
-          ProgramForUnitTestExecution(exported.source, Some(CommandEntryPoint(JavaTurtlePythonExport.EntryPoint,
-            exported.methods.view.mapValues(_.index).toMap)))
-        }
+      // Java runs as the Python printed from its BeExpression, the shared semantics of every language.
+      case value: ProgrammingStateJavaStructured => fromSharedExpression(value, ProgrammingEnvironment.all).left.map(_.message)
       case value: ProgrammingStateSnapScalaModel => SnapStateConversion.expressionForExecution(value.model).flatMap(fromExpression)
-      case ProgrammingStateBeExpression(expression) => fromExpression(expression)
+      case ProgrammingStateBeExpression(expression, _) => fromExpression(expression)
     } catch {
       case NonFatal(_) => Left("This program cannot be converted for unit-test execution.")
     }

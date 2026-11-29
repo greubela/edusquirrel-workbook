@@ -10,7 +10,7 @@ import munit.FunSuite
 
 /** The navigation transitions of the Java component editor, without any DOM. */
 class JavaEditorNavigationSpec extends FunSuite {
-  private val program = ProgrammingStateJavaStructured(
+  private val program = ProgrammingStateJavaStructured.fromRaw(
     "class Main {\n  static void main(String[] args) {\n    draw();\n  }\n\n  static void draw() {}\n}\n\nclass Helper {\n  int size = 3;\n}")
   private val diagram = JavaUmlDiagram(program)
   private def key(className: String, function: Option[String] = None) =
@@ -20,7 +20,7 @@ class JavaEditorNavigationSpec extends FunSuite {
 
   test("a single main function opens in Function Mode, otherwise the main class".tag(DesignDecision)) {
     assertEquals(Position.initial(program), Position(Mode.Function, Some(main)))
-    val single = ProgrammingStateJavaStructured("class A { void f() {} }")
+    val single = ProgrammingStateJavaStructured.fromRaw("class A { void f() {} }")
     assertEquals(Position.initial(single), Position(Mode.Class, JavaUmlDiagram(single).key(BeEntityName.fromCodeString("A"))))
   }
 
@@ -47,7 +47,7 @@ class JavaEditorNavigationSpec extends FunSuite {
 
   test("an added entry is revealed; an edited function stays selected only in Function Mode") {
     assertEquals(Position(Mode.Full, None).reveal(diagram, BeEntityName.fromCodeString("Helper"), None), Position(Mode.Class, Some(helper)))
-    val edited = ProgrammingStateJavaStructured(program.toString.replace("static void draw() {}", "static void draw() { forward(1); }"))
+    val edited = ProgrammingStateJavaStructured.fromRaw(program.toString.replace("static void draw() {}", "static void draw() { forward(1); }"))
     val function = JavaFunctionEditor.find(edited, BeEntityName.fromCodeString("Main"), "static void draw() { forward(1); }").get
     val followed = Position(Mode.Function, Some(main)).follow(function, edited)
     assertEquals(followed.selection.flatMap(_.member).map(_.name), Some("draw"))

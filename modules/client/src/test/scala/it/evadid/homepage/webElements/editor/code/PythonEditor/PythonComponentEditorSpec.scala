@@ -32,7 +32,7 @@ class PythonComponentEditorSpec extends UiDomSuite {
   private lazy val labels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
   test("Python opens main, retains unfinished method edits, and full mode keeps the classes") {
-    val state = Var(ProgrammingStatePythonStructured("def helper():\n    return 2\ndef main():\n    forward(10)\nmain()\nclass Box:\n    pass\n"))
+    val state = Var(ProgrammingStatePythonStructured.fromRaw("def helper():\n    return 2\ndef main():\n    forward(10)\nmain()\nclass Box:\n    pass\n"))
     val component = PythonComponentEditor(state, EvaTestContext(labels), CodeMirrorEditorConfig.Default)
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
@@ -47,7 +47,7 @@ class PythonComponentEditorSpec extends UiDomSuite {
     }
   }
   test("code typed next to a function opens its module or class; code next to a class the full program") {
-    val state = Var(ProgrammingStatePythonStructured("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n"))
+    val state = Var(ProgrammingStatePythonStructured.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n"))
     mountedAsync(view(PythonComponentEditor(state, EvaTestContext(labels), CodeMirrorEditorConfig.Default))) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
       def selected(mode: String) = buttonNamed(root, mode).getAttribute("aria-selected") == "true"
@@ -67,7 +67,7 @@ class PythonComponentEditorSpec extends UiDomSuite {
   }
 
   test("the modules a program uses are read-only boxes; implied members and unknown modules are marked") {
-    val state = Var(ProgrammingStatePythonStructured("import turtle\nturtle.forward(10)\nturtle.spin(2)\nfoo.bar(3)\n"))
+    val state = Var(ProgrammingStatePythonStructured.fromRaw("import turtle\nturtle.forward(10)\nturtle.spin(2)\nfoo.bar(3)\n"))
     val component = PythonComponentEditor(state, EvaTestContext(labels), CodeMirrorEditorConfig.Default,
       analyzer = it.evadid.homepage.webElements.editor.code.worker.LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
@@ -87,7 +87,7 @@ class PythonComponentEditorSpec extends UiDomSuite {
   }
 
   test("member dialogs validate names, add static functions and generate constructor assignments") {
-    val state = Var(ProgrammingStatePythonStructured("print(1)"))
+    val state = Var(ProgrammingStatePythonStructured.fromRaw("print(1)"))
     mountedAsync(view(PythonComponentEditor(state, EvaTestContext(labels), CodeMirrorEditorConfig.Default))) { root =>
       def dialog = one(root, "dialog")
       def field(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head

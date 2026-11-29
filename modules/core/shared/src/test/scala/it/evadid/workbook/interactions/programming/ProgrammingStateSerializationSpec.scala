@@ -14,7 +14,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     val states: List[ProgrammingState] = List(
       ProgrammingState.fromRaw("\tdef unfinished(\r\n  ", Python),
       ProgrammingState.fromRaw("\r\npublic class Drawing {\t", Java), xml,
-      xml.toSnapScalaModel, ProgrammingStateBeExpression(BeExpression.pass))
+      xml.toSnapScalaModel, ProgrammingStateBeExpression.of(BeExpression.pass))
     val interaction = ProgrammingExercise("current-codec")
     states.foreach { state =>
       assertEquals(read[ProgrammingState](write(state)), state)

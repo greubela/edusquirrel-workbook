@@ -35,7 +35,7 @@ class SnapDetachedRoundTripSpec extends FunSuite {
   }
 
   test("custom calls nested in branches and their reporter arguments are not replayed as startup") {
-    val python = ProgrammingStatePythonStructured(
+    val python = ProgrammingStatePythonStructured.fromRaw(
       "def step(distance):\n    forward(distance)\nfor i in range(2):\n    if i == 0:\n        step(-10)\n    else:\n        step(20)\n")
     val snap = python.toSnapScalaModel
     val expected = python.toBeExpression.turtleCommandExecutionInfo.completedCommands

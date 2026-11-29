@@ -20,7 +20,7 @@ import upickle.default.{read, write}
   */
 class NativeSnapFormatSpec extends FunSuite {
   private def model(name: String): Document =
-    ProgrammingStateSnapScalaModel.fromXml(NativeSnapFixtures.read(name)).model
+    ProgrammingStateSnapScalaModel.fromRaw(NativeSnapFixtures.read(name)).model
   private def nodes(document: Document): Vector[SnapElement] = document.root +: document.root.descendants
   private def python(state: ProgrammingState): String = state.toPythonStructured.toString
 
@@ -30,7 +30,7 @@ class NativeSnapFormatSpec extends FunSuite {
       val document = model(name)
       assertEquals(document.toXml, xml, "the model writes back exactly what the editor saved")
       assertEquals(read[Document](write(document)), document)
-      val state = ProgrammingStateSnapScalaModel(document)
+      val state = ProgrammingStateSnapScalaModel(document, Set.empty)
       assertEquals(read[ProgrammingStateSnapScalaModel](write(state)).toSnapXml, it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages.remove(xml))
       assert(document.project.exists(_.app.exists(_.startsWith("Snap!"))), "saved by the bundled editor")
     }

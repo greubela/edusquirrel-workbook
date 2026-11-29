@@ -30,11 +30,15 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   /** The Python text this state converts from: classes hoisted before module code. */
   lazy val pythonSource: PythonSource = SourceParsing.parse(preparedSource.code, SourceLanguage.Python)
 
+  /** Converter 2, state to BeExpression: each language's one parser. The expression keeps the state's dependencies. */
   lazy val expression: ProgrammingStateBeExpression = source match {
     case value: ProgrammingStateBeExpression => value
-    case _: ProgrammingStateJavaStructured => javaSource.parsed(environment).fold(error => throw error, _.expression)
-    case _: ProgrammingStatePythonStructured => ProgrammingStateBeExpression(pythonSource.parsed(environment).program.fullProgram)
-    case ProgrammingStateSnapScalaModel(model) => ProgrammingStateBeExpression(SnapToExpression.convert(model).expression)
+    case _: ProgrammingStateJavaStructured =>
+      ProgrammingStateBeExpression.of(javaSource.parsed(environment).fold(error => throw error, _.expression.expression), source.usesDependencies)
+    case _: ProgrammingStatePythonStructured =>
+      ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.usesDependencies)
+    case ProgrammingStateSnapScalaModel(model, dependencies) =>
+      ProgrammingStateBeExpression.of(SnapToExpression.convert(model).expression, dependencies)
   }
   /** Python source text: a Python state's own text, otherwise printed from [[expression]]. */
   lazy val pythonCode: String = source match {
@@ -48,22 +52,25 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   }
   /** Snap project XML: a Snap state's own project, otherwise generated from [[expression]]. */
   lazy val snapXml: String = source match {
-    case ProgrammingStateSnapScalaModel(model) => model.toXml
+    case ProgrammingStateSnapScalaModel(model, _) => model.toXml
     case _ => ExpressionToSnap.convert(expression.expression)
   }
+  /** Converter 3, BeExpression to a language: the printed text read by that language's raw-to-state converter. */
   lazy val javaStructured: ProgrammingStateJavaStructured = source match {
     case value: ProgrammingStateJavaStructured => value
-    case _ => ProgrammingStateJavaStructured(javaCode)
+    case _ => ProgrammingStateJavaStructured.fromRaw(javaCode, expression.usesDependencies)
   }
   lazy val pythonStructured: ProgrammingStatePythonStructured = source match {
     case value: ProgrammingStatePythonStructured => value
-    case _ => ProgrammingStatePythonStructured(pythonCode)
+    case _ => ProgrammingStatePythonStructured.fromRaw(pythonCode, expression.usesDependencies)
   }
-  lazy val snapModel: Either[SyntaxFailure, ProgrammingStateSnapScalaModel] = source match {
+  lazy val snapModel: Either[ProgrammingConversionException, ProgrammingStateSnapScalaModel] = source match {
     case value: ProgrammingStateSnapScalaModel => Right(value)
-    case _ => SourceParsing.parse(snapXml, SourceLanguage.Snap).syntax.map(ProgrammingStateSnapScalaModel(_))
+    case _ => scala.util.Try(ProgrammingStateSnapScalaModel.fromRaw(snapXml, expression.usesDependencies)).toEither.left.map {
+      case conversion: ProgrammingConversionException => conversion
+      case other => throw other
+    }
   }
-  lazy val javaExecutionProgram = it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(javaSource.source)
 
   def convertToLanguage(language: ProgrammingLanguage): ConversionResult = {
     try {
@@ -125,7 +132,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   private def inLanguage(language: ProgrammingLanguage): ProgrammingState = language match {
     case Python => pythonStructured
     case Java => javaStructured
-    case SnapLanguage => snapModel.fold(failure => throw failure.unparsable(), _.persistent)
+    case SnapLanguage => snapModel.fold(failure => throw failure, _.persistent)
     case EvaLanguage => expression
     case _ => throw UnsupportedOperationException(s"Programming language '$language' cannot be converted.")
   }

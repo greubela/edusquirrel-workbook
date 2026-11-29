@@ -9,11 +9,10 @@ import it.evadid.vm.code.controlStructures.{BeIfElse, BeSequence}
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeReturn
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
-import it.evadid.vm.conversion.expressionpython.JavaTurtlePythonExport as Y
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.parsing.java.clean.JavaSourceMap
 import it.evadid.vm.compilation.java.turtle.{JavaTurtleSymbolResolver as R, JavaTurtleSemanticValidator, JavaTurtleSourceParser, JavaTurtleStructureValidator, JavaTurtleExecutionBindings as V, JavaTurtleExpressionCompiler as X, JavaTurtleProgram as P}
-import it.evadid.vm.simulation.java.{JavaInt32, JavaTurtleEvaluation as E, JavaTurtleExecutionEvidence as Evidence, JavaTurtleExecutionReport as Report, JavaTurtleInterpreter as T, JavaTurtleTrace as J}
+import it.evadid.vm.simulation.java.{JavaInt32, JavaTurtleEvaluation as E, JavaTurtleExecutionReport as Report, JavaTurtleInterpreter as T, JavaTurtleTrace as J}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import munit.FunSuite
 
@@ -1312,32 +1311,6 @@ class BeExpressionLanguageSupportTest extends FunSuite {
       forward(6), forward(7), forward(12), right(0), forward(99)))
   }
 
-  test("single statement bodies preserve execution traces and Python export") {
-    val cases = Vector(
-      ("draw(0); draw(7);", "static void draw(int n) { if (n <= 0) return; Turtle.forward(n); }",
-        "static void draw(int n) { if (n <= 0) { return; } Turtle.forward(n); }", Vector(7)),
-      ("draw(3); Turtle.forward(9);", "static void draw(int n) { if (n == 0) return; draw(n - 1); Turtle.forward(n); }",
-        "static void draw(int n) { if (n == 0) { return; } draw(n - 1); Turtle.forward(n); }", Vector(1, 2, 3, 9)),
-      ("draw(); Turtle.forward(7);", "static void draw() { for (int i = 0; i < 3; Turtle.forward(99)) return; }",
-        "static void draw() { for (int i = 0; i < 3; Turtle.forward(99)) { return; } }", Vector(7))
-    )
-    cases.foreach { (main, single, braced, expected) =>
-      val source = javaProgram(main, single)
-      val actual = compiledJava(source)
-      val explicit = compiledJava(javaProgram(main, braced))
-      val recorded = T.executeTraced(actual)
-      val reference = T.executeTraced(explicit)
-      assertEquals(recorded.execution.status, T.Status.Completed)
-      assertEquals(recorded.execution.commands, expected.map(forward))
-      assertEquals(recorded.execution, reference.execution)
-      assertEquals(recorded.trace.events, reference.trace.events)
-      val returns = locatedEvents(recorded, source.typedSource.structure.parsedSource.source)
-        .filter(_.event.kind == J.Kind.Return(true))
-      assert(returns.nonEmpty)
-      assert(returns.forall(_.text == "return;"))
-      assertEquals(Y.renderObserved(actual).source, Y.renderObserved(explicit).source)
-    }
-  }
 
   test("Java returns unwind only the current recursive frame and its pending loops") {
     val source = javaProgram("draw(2); draw(0); Turtle.forward(9);", """
@@ -1867,125 +1840,13 @@ class BeExpressionLanguageSupportTest extends FunSuite {
     assertEquals(variantLocations.size, originalLocations.size)
   }
 
-  test("Java Python export is deterministic and keeps execution behind one entry point") {
-    val program = compiledJava(javaProgram("draw(5);", "static void draw(int size) { Turtle.forward(size); }"))
-    val exported = Y.render(program)
-    assertEquals(Y.render(program), exported)
-    assert(exported.source.startsWith(s"def ${Y.EntryPoint}(method=None, arguments=(), *,"))
-    assert(exported.source.endsWith("        return _result(problem.status, problem.problem)\n"))
-    assert(exported.source.linesIterator.forall(line => line.isEmpty || line.startsWith("    ") || line.startsWith("def ")))
-    assertEquals(exported.methods, Map("draw" -> R.MethodId(0)))
-    assertEquals(T.execute(program).commands, Vector(forward(5)))
-    assertEquals(Y.render(compiledJava(javaProgram(""))).methods, Map.empty[String, R.MethodId])
-  }
 
-  test("Java Python export uses source-local ids instead of Python names") {
-    val program = compiledJava(javaProgram("drawSquare(10); draw_square(20);", """
-      static void drawSquare(int lambda) { if (true) { int match = lambda; Turtle.forward(match); } }
-      static void draw_square(int lambda) { if (true) { int match = lambda; Turtle.turnRight(match); } }
-    """))
-    val exported = Y.render(program)
-    assertEquals(exported.methods, Map("drawSquare" -> R.MethodId(0), "draw_square" -> R.MethodId(1)))
-    assert(exported.source.contains("def _method_0(_variable_0_0):"))
-    assert(exported.source.contains("def _method_1(_variable_1_0):"))
-    assert(exported.source.contains("_variable_0_0 = [_variable_0_0]"))
-    assert(exported.source.contains("_variable_1_0 = [_variable_1_0]"))
-    assert(exported.source.contains("_variable_0_1 = [_value(lambda: _variable_0_0[0])]"))
-    assert(exported.source.contains("_variable_1_1 = [_value(lambda: _variable_1_0[0])]"))
-    assert(!exported.source.contains("drawSquare"))
-    assert(!exported.source.contains("draw_square"))
-    assert(!exported.source.contains("match" + " ="))
-  }
 
-  test("Java Python export wraps arithmetic and uses truncating division and signed remainder") {
-    val source = Y.render(compiledJava(javaProgram("""
-      int n = 2147483647; n += 1; n -= 1; n *= 3; n /= -2; n %= 2;
-      Turtle.forward(+n + -n - n * (n / 2) % 3);
-    """))).source
-    for operation <- Seq("_int32(_variable_0_1[0] +", "_int32(_variable_0_1[0] -", "_int32(_variable_0_1[0] *",
-      "_divide(_variable_0_1[0],", "_remainder(_variable_0_1[0],", "_int32(-_value(") do assert(source.contains(operation))
-    assert(source.contains("quotient = abs(left) // abs(right)"))
-    assert(source.contains("return _int32(left - _divide(left, right) * right)"))
-    val integerRuntime = source.substring(source.indexOf("def _divide("), source.indexOf("def _double_divide("))
-    assert(!integerRuntime.contains("left / right"))
-    assert(!integerRuntime.contains("left % right"))
-    assert(source.contains("raise _Stop(\"Failed\", \"DivisionByZero\")"))
-  }
 
-  test("Java Python export keeps lazy boolean operands inside gated expressions") {
-    val source = Y.render(compiledJava(javaProgram("""
-      boolean b = false && 1 / 0 > 0;
-      if (!b || 1 / 0 > 0) { Turtle.forward(1); }
-      b = b == true; if (b != false && 1 < 2 && 2 <= 2 && 3 > 2 && 3 >= 3) {}
-    """))).source
-    assert(source.contains("_value(lambda: (_value(lambda: False) and _value(lambda:"))
-    assert(source.contains(" or _value(lambda:"))
-    assert(source.contains("_value(lambda: (not _value(lambda:"))
-    for operator <- Seq(" == ", " != ", " < ", " <= ", " > ", " >= ") do assert(source.contains(operator))
-  }
 
-  test("Java Python export lowers for loops without running updates after return") {
-    val source = Y.render(compiledJava(javaProgram("""
-      for (int i = 0; i < 4; i += 1, Turtle.turnRight(i)) { Turtle.forward(i); return; }
-    """))).source
-    assert(source.contains("_block(2)\n            _gate()\n            _variable_0_1 = [_value(lambda: 0)]"))
-    assert(source.contains("while _loop() and _value(lambda:"))
-    assert(source.contains("                _block(3)"))
-    val returned = source.indexOf("                return\n")
-    val updated = source.indexOf("                _variable_0_1[0] = _int32(_variable_0_1[0] +")
-    assert(returned >= 0 && updated > returned)
-    assertEquals(source.linesIterator.count(_.trim == "_block(2)"), 1)
-    val endless = Y.render(compiledJava(javaProgram("for (;;) { ; }"))).source
-    assert(endless.contains("while _loop():\n                _block(3)\n                _gate()"))
-  }
 
-  test("Java Python export preserves branches empty bodies and declaration identities") {
-    val source = Y.render(compiledJava(javaProgram("""
-      int n; n = 1;
-      if (true) { int x = n; Turtle.forward(x); } else {}
-      if (true) { int x = 2; Turtle.forward(x); }
-      while (n < 0) {}
-    """))).source
-    assert(source.contains("_variable_0_1 = [None]"))
-    assert(source.contains("_variable_0_2 = [_value(lambda: _variable_0_1[0])]"))
-    assert(source.contains("_variable_0_3 = [_value(lambda: 2)]"))
-    assert(source.contains("            else:\n                _block(2)"))
-    assert(source.contains("while _loop() and _value(lambda: (_value(lambda: _variable_0_1[0]) < _value(lambda: 0))):\n                _block(2)"))
-  }
 
-  test("Java Python export uses the actual main and exact helper parameter types") {
-    val text = """class Drawing {
-      static void draw(int n, boolean b) { if (b) { Turtle.forward(n); } }
-      public static void main(String[] argv) { draw(5, true); }
-      static void empty() {}
-    }"""
-    val program = compiledJava(resolvedJava(text))
-    val exported = Y.render(program)
-    assertEquals(exported.methods, Map("draw" -> R.MethodId(0), "empty" -> R.MethodId(2)))
-    assert(exported.source.contains("_target = _method_1"))
-    assert(exported.source.contains("0: (_method_0, (\"int\", \"boolean\",)),"))
-    assert(exported.source.contains("2: (_method_2, ()),"))
-    assert(!exported.source.contains("1: (_method_1,"))
-    assert(!exported.source.contains("argv"))
-    assert(exported.source.contains("type(value) is bool"))
-    assert(exported.source.contains("type(value) is int and -2147483648 <= value <= 2147483647"))
-  }
 
-  test("Java Python export isolates run state and validates limits before invocation") {
-    val source = Y.render(compiledJava(javaProgram("Turtle.forward(1);"))).source
-    assert(source.contains("    _commands = []\n    _steps = 0\n    _call_depth = 0\n"))
-    assert(source.contains("finally:\n            _leave("))
-    assert(source.contains("    def _leave():\n        nonlocal _call_depth\n        _call_depth -= 1"))
-    assert(source.contains(s"(max_steps, 1, ${T.Limits.MaxSteps})"))
-    assert(source.contains(s"(max_commands, 0, ${T.Limits.MaxCommands})"))
-    assert(source.contains(s"(max_call_depth, 1, ${T.Limits.MaxCallDepth})"))
-    assert(source.contains(s"(max_block_depth, 1, ${T.Limits.MaxBlockDepth})"))
-    assert(source.indexOf("return _result(\"Failed\", \"InvalidLimits\")") < source.indexOf("if method is None:"))
-    assert(source.indexOf("if is_cancelled():") < source.indexOf("if _steps >= max_steps:"))
-    assert(source.contains("if len(_commands) >= max_commands:"))
-    assert(source.contains("if _call_depth >= max_call_depth:"))
-    assert(source.contains("if depth > max_block_depth:"))
-  }
 
   test("Java execution reports preserve object and text outcomes and exact double values") {
     val commands = """[["forward",0.0],["forward",-0.0],["forward",5e-324],["forward",-5e-324],["right",1.7976931348623157e308],["right",-1.7976931348623157e308]]"""
@@ -2050,18 +1911,6 @@ class BeExpressionLanguageSupportTest extends FunSuite {
     assert(error.getMessage.contains("unknown turtle command"))
   }
 
-  test("Java invocation builders serialize both export modes with typed arguments and limits") {
-    val program = compiledJava(javaProgram("", "static void draw(double size, boolean turn){if(turn){Turtle.forward(size);}}"))
-    val method = program.root.methods.find(_.binding.originalName == "draw").get.binding.id
-    val arguments = Vector(E.Value.DoubleValue(-0.0), E.Value.BooleanValue(true))
-    val limits = T.Limits(maxSteps = 63, maxCommands = 3, maxCallDepth = 4, maxBlockDepth = 5)
-    Vector(Y.invocationSource(Y.render(program), Some(method), arguments, limits),
-      Y.invocationSource(Y.renderObserved(program), Some(method), arguments, limits)).foreach { code =>
-      assert(code.contains("method=" + method.index + ", arguments=[-0.0, True]"))
-      assert(code.contains("max_steps=63, max_commands=3, max_call_depth=4, max_block_depth=5"))
-      assert(code.trim.endsWith("__import__(\"json\").dumps(_java_result, allow_nan=False)"))
-    }
-  }
 
   test("Java expression observations distinguish real reads from update and assignment bookkeeping") {
     val program = compiledJava(javaProgram("int x=1; x += x++; Turtle.forward(x);"))
@@ -2098,34 +1947,6 @@ class BeExpressionLanguageSupportTest extends FunSuite {
     assertEquals(T.executeTraced(compiledJava(javaProgram(""))).trace.completedExpressions, Some(Vector.empty))
   }
 
-  test("Java observed Python export is opt in and keeps the normal execution contract") {
-    val program = compiledJava(javaProgram("int x=1; for(int i=0;i<2;i++){draw(x++);}",
-      "static void draw(double length){Turtle.forward(length);}"))
-    val normal = Y.render(program)
-    val observed = Y.renderObserved(program, 12)
-    assertEquals(observed.methods, normal.methods)
-    assert(!normal.source.contains("_observations"))
-    assert(!normal.source.contains("_invocation"))
-    assert(!normal.source.contains("import struct"))
-    assert(observed.source.contains("_observations = []"))
-    assert(observed.source.contains("_next_invocation = 0"))
-    assert(observed.source.contains("if len(_observations) >= 12:"))
-    assert(observed.source.contains("\"execution\": {\"status\": status"))
-    assert(observed.source.contains("\"truncated\": _observation_truncated"))
-    assert(observed.source.contains("_invocation = _enter()"))
-    assertEquals(normal.source.linesIterator.count(_.trim == "_gate()"),
-      observed.source.linesIterator.count(_.trim == "_gate()"))
-    val observations = T.executeTraced(program).trace.completedExpressions.get
-    observations.foreach { observedValue =>
-      val path = observedValue.node.path.map(part => ujson.write(ujson.Str(part))).mkString("(", ", ", ",)")
-      val label = s"(${observedValue.node.method.index}, $path)"
-      assert(observed.source.contains(s"_value(_invocation, $label, lambda:"), clue = label)
-    }
-    assert(Y.renderObserved(program, 0).source.contains("if len(_observations) >= 0:"))
-    assert(Y.renderObserved(program, 10000).source.contains("if len(_observations) >= 10000:"))
-    Vector(Int.MinValue, -1, 10001, Int.MaxValue).foreach(limit =>
-      intercept[IllegalArgumentException](Y.renderObserved(program, limit)))
-  }
 
   private def evidenceReport(steps: Int = 5, commands: ujson.Value = ujson.Arr(ujson.Arr("forward", 1)),
       observations: ujson.Value = ujson.Arr(ujson.Obj("invocation" -> 0, "method" -> 0,
@@ -2137,86 +1958,8 @@ class BeExpressionLanguageSupportTest extends FunSuite {
   private def evidenceField(value: ujson.Value, field: String, replacement: ujson.Value): ujson.Value =
     ujson.Obj.from(value.obj.iterator.map((key, old) => key -> (if key == field then replacement else old)))
 
-  test("Java execution evidence exposes source locations only for the exact invocation context") {
-    val program = compiledJava(javaProgram("Turtle.forward(1);"))
-    val prepared = Evidence.prepare(program)
-    val report = evidenceReport()
-    val verified = prepared.verify(report.render(), prepared.context)
-    assertEquals(verified.execution, T.execute(program))
-    assertEquals(verified.events, T.executeTraced(program).trace.events)
-    verified.events.foreach { event =>
-      assert(verified.locate(event.id, prepared.context).isDefined)
-      assert(verified.locatedSlice(event.id, prepared.context).isDefined)
-    }
-    assertEquals(verified.locate(-1, prepared.context), None)
-    val changed = Vector(prepared.context.copy(source = prepared.context.source + " "),
-      prepared.context.copy(method = Some(R.MethodId(999))),
-      prepared.context.copy(arguments = Vector(E.Value.IntValue(1))),
-      prepared.context.copy(limits = T.Limits(maxSteps = 50)),
-      prepared.context.copy(budget = J.Budget(maxEvents = 50)),
-      prepared.context.copy(budget = prepared.context.budget.copy(maxDependencies = 50)))
-    changed.foreach { context =>
-      intercept[IllegalArgumentException](prepared.verify(report.render(), context))
-      assertEquals(verified.locate(0, context), None)
-      assertEquals(verified.locatedSlice(0, context), None)
-    }
-    assertEquals(prepared.code, Y.invocationSource(Y.renderObserved(program), None, Vector.empty, T.Limits()))
-    intercept[IllegalArgumentException](Evidence.prepare(program, arguments = Vector(E.Value.IntValue(1))))
-  }
 
-  test("Java execution evidence rejects malformed or altered observation transcripts") {
-    val prepared = Evidence.prepare(compiledJava(javaProgram("Turtle.forward(1);")))
-    val report = evidenceReport()
-    val observed = report("observations")(0)
-    val changedObservations = Vector(
-      evidenceField(observed, "invocation", ujson.Num(1)),
-      evidenceField(observed, "method", ujson.Num(1)),
-      evidenceField(observed, "path", ujson.Arr("body", "0", "argument", "1")),
-      evidenceField(observed, "value", ujson.Obj("kind" -> "int", "value" -> "2")),
-      evidenceField(observed, "value", ujson.Obj("kind" -> "int", "value" -> 1)),
-      evidenceField(observed, "value", ujson.Obj("kind" -> "double", "value" -> "3ff0000000000000")),
-      evidenceField(observed, "value", ujson.Obj("kind" -> "bool", "value" -> true)),
-      ujson.Obj.from(observed.obj.iterator.toVector :+ ("unexpected" -> ujson.Null)))
-    val malformed = Vector[ujson.Value](ujson.Null, ujson.Arr(),
-      ujson.Obj.from(report.obj.iterator.filterNot(_._1 == "truncated")),
-      ujson.Obj.from(report.obj.iterator.toVector :+ ("unexpected" -> ujson.Null)),
-      evidenceField(report, "truncated", ujson.Bool(true)),
-      evidenceField(report, "truncated", ujson.Str("false")),
-      evidenceField(report, "execution", ujson.Str(report("execution").render())),
-      evidenceField(report, "observations", ujson.Obj()),
-      evidenceField(report, "observations", ujson.Arr()),
-      evidenceField(report, "observations", ujson.Arr(observed, observed)),
-      evidenceReport(steps = 6), evidenceReport(commands = ujson.Arr(ujson.Arr("forward", 2)))) ++
-      changedObservations.map(observed => evidenceField(report, "observations", ujson.Arr(observed)))
-    malformed.foreach(value => intercept[IllegalArgumentException](prepared.verify(value.render(), prepared.context)))
-    val oversized = evidenceField(report, "observations", ujson.Arr("x" * 4194305))
-    intercept[IllegalArgumentException](prepared.verify(oversized.render(), prepared.context))
-    Vector(null, "[" * 10000 + "]" * 10000, "{", "\"\\", "{\"execution\":undefined}").foreach(raw =>
-      intercept[IllegalArgumentException](prepared.verify(raw, prepared.context)))
-    assertEquals(prepared.verify(report.render(), prepared.context).execution.status, T.Status.Completed)
-  }
 
-  test("Java evidence comparison preserves signed zero in commands and typed invocation arguments") {
-    val program = compiledJava(javaProgram("", "static void draw(double x){Turtle.forward(-0.0);}"))
-    val method = Some(Y.render(program).methods("draw"))
-    val raw = """{"execution":{"status":"Completed","problem":null,"commands":[["forward",-0.0]],"steps":6},"observations":[{"invocation":0,"method":0,"path":["body","0","argument","0","0"],"value":{"kind":"double","value":"0000000000000000"}},{"invocation":0,"method":0,"path":["body","0","argument","0"],"value":{"kind":"double","value":"8000000000000000"}}],"truncated":false}"""
-    val report = ujson.read(raw)
-    val prepared = Evidence.prepare(program, method, Vector(E.Value.DoubleValue(-0.0)))
-    val verified = prepared.verify(raw, prepared.context)
-    assertEquals(1.0 / verified.execution.commands.head.value, Double.NegativeInfinity)
-    intercept[IllegalArgumentException](prepared.verify(
-      evidenceField(report, "execution", evidenceField(report("execution"), "commands", ujson.Arr(ujson.Arr("forward", 0.0)))).render(), prepared.context))
-    Vector(E.Value.DoubleValue(0.0), E.Value.IntValue(0), E.Value.BooleanValue(false)).foreach { argument =>
-      intercept[IllegalArgumentException](prepared.verify(raw, prepared.context.copy(arguments = Vector(argument))))
-    }
-    val nan = Evidence.prepare(program, method, Vector(E.Value.DoubleValue(Double.NaN)))
-    assertEquals(nan.verify(raw, nan.context.copy(arguments = Vector(E.Value.DoubleValue(Double.NaN)))).execution.status,
-      T.Status.Completed)
-    val anotherNaN = java.lang.Double.longBitsToDouble(0x7ff8000000000042L)
-    assertEquals(nan.verify(raw, nan.context.copy(arguments = Vector(E.Value.DoubleValue(anotherNaN)))).execution.status,
-      T.Status.Completed)
-    intercept[IllegalArgumentException](nan.verify(raw, nan.context.copy(arguments = Vector(E.Value.DoubleValue(0.0)))))
-  }
 
   private def evidenceFrom(recorded: J.RecordedExecution): ujson.Value = {
     assert(!recorded.trace.truncated)
@@ -2244,49 +1987,8 @@ class BeExpressionLanguageSupportTest extends FunSuite {
       "observations" -> ujson.Arr.from(observations), "truncated" -> false)
   }
 
-  test("Java evidence preserves ordered repeated observations rather than their set") {
-    val program = compiledJava(javaProgram("int n=0;while(n<2){Turtle.forward(1);n++;}"))
-    val prepared = Evidence.prepare(program)
-    val report = evidenceFrom(T.executeTraced(program))
-    val observations = report("observations").arr.toVector
-    assert(observations.distinct.size < observations.size)
-    assertEquals(prepared.verify(report.render(), prepared.context).execution, T.execute(program))
-    val repeated = observations.indexWhere(value => observations.count(_ == value) > 1)
-    val alterations = Vector(observations.reverse, observations.patch(repeated, Nil, 1),
-      observations.patch(repeated, Vector(observations(repeated)), 0))
-    alterations.foreach(values => intercept[IllegalArgumentException](prepared.verify(
-      evidenceField(report, "observations", ujson.Arr.from(values)).render(), prepared.context)))
-    val reorderedFields = ujson.Obj.from(report.obj.toVector.reverse)
-    assertEquals(prepared.verify(reorderedFields.render(), prepared.context).execution, T.execute(program))
-  }
 
-  test("Java evidence verifies failed and limited prefixes without accepting a cancelled transcript") {
-    val programs = Vector(
-      compiledJava(javaProgram("Turtle.forward(1);int bad=1+(4/0);")) -> T.Limits(),
-      compiledJava(javaProgram("Turtle.forward(1);Turtle.forward(1.0/0.0);")) -> T.Limits(),
-      compiledJava(javaProgram("while(true){Turtle.forward(1);}")) -> T.Limits(maxSteps = 30))
-    programs.foreach { (program, limits) =>
-      val recorded = T.executeTraced(program, limits = limits)
-      assert(recorded.execution.status != T.Status.Completed)
-      val report = evidenceFrom(recorded)
-      val prepared = Evidence.prepare(program, limits = limits)
-      assertEquals(prepared.verify(report.render(), prepared.context).execution, recorded.execution)
-      val cancelled = evidenceField(report, "execution", evidenceField(
-        evidenceField(report("execution"), "status", ujson.Str("Cancelled")), "problem", ujson.Null))
-      intercept[IllegalArgumentException](prepared.verify(cancelled.render(), prepared.context))
-    }
-  }
 
-  test("Java execution evidence never accepts a truncated VM prefix as a full observation stream") {
-    val program = compiledJava(javaProgram("Turtle.forward(1);"))
-    Vector(J.Budget(maxEvents = 2), J.Budget(maxDependencies = 0)).foreach { budget =>
-      val prepared = Evidence.prepare(program, budget = budget)
-      intercept[IllegalArgumentException](prepared.verify(evidenceReport().render(), prepared.context))
-    }
-    val empty = Evidence.prepare(compiledJava(javaProgram("")))
-    assertEquals(empty.verify(evidenceReport(steps = 2, commands = ujson.Arr(), observations = ujson.Arr()).render(),
-      empty.context).execution.status, T.Status.Completed)
-  }
 
   test("Java execution reports reject malformed deep structures before serializing them") {
     val nested = (1 to 10000).foldLeft[ujson.Value](ujson.Null)((previous, _) => ujson.Arr(previous))
@@ -2297,109 +1999,7 @@ class BeExpressionLanguageSupportTest extends FunSuite {
     assertEquals(Report.decode(report, T.Limits()), T.Execution(T.Status.Completed, Vector(forward(1)), 5))
   }
 
-  test("Java evidence snapshots retain exact source ranges and typed expression values") {
-    val source = "class Drawing {\r\n// Maße 🐢\r\npublic static void main(String[] args) {\r\n" +
-      "int x=2; double ratio=1.5; boolean ok=true; if(ok){Turtle.forward(x);}\r\n} }"
-    val program = JavaTurtleCompiler.compile(source).fold(error => fail(error.message), identity)
-    val recorded = T.executeTraced(program)
-    val prepared = Evidence.prepare(program)
-    val snapshot = prepared.verify(evidenceFrom(recorded).render(), prepared.context).snapshot
-    val starts = Vector(source.indexOf("2"), source.indexOf("1.5"), source.indexOf("true"),
-      source.indexOf("if(ok)") + 3, source.indexOf("forward(x)") + "forward(".length)
-    val texts = Vector("2", "1.5", "true", "ok", "x")
-    val values = Vector(Evidence.Scalar.Int32(2), Evidence.Scalar.Float64("3ff8000000000000"),
-      Evidence.Scalar.Bool(true), Evidence.Scalar.Bool(true), Evidence.Scalar.Int32(2))
-    val expected = starts.indices.map(index => Evidence.LocatedExpression(0, "main", starts(index),
-      starts(index) + texts(index).length, values(index))).toVector
-    assertEquals(snapshot.outcome, Evidence.Outcome.Completed)
-    assertEquals(snapshot.steps, recorded.execution.steps)
-    assertEquals(snapshot.commandCount, 1)
-    assertEquals(snapshot.expressions, expected)
-    assertEquals(snapshot.expressions.map(value => source.substring(value.start, value.end)), texts)
-    assertEquals(upickle.default.read[Evidence.Snapshot](upickle.default.write(snapshot)), snapshot)
-    assertEquals(upickle.default.readBinary[Evidence.Snapshot](upickle.default.writeBinary(snapshot)), snapshot)
-  }
 
-  test("Java named invocation snapshots omit update bookkeeping and retain ordinary reads") {
-    val program = compiledJava(javaProgram("Turtle.forward(99);",
-      "static void draw(int x){x += x++; Turtle.forward(x);}"))
-    val method = Y.render(program).methods("draw")
-    val arguments = Vector(E.Value.IntValue(1))
-    val recorded = T.executeTraced(program, T.Entry.Method(method, arguments))
-    val prepared = Evidence.prepare(program, Some(method), arguments)
-    val snapshot = prepared.verify(evidenceFrom(recorded).render(), prepared.context).snapshot
-    assertEquals(snapshot.outcome, Evidence.Outcome.Completed)
-    assertEquals(snapshot.commandCount, 1)
-    assertEquals(recorded.execution.commands, Vector(forward(2)))
-    assertEquals(snapshot.expressions.map(_.method), Vector("draw", "draw"))
-    assertEquals(snapshot.expressions.map(_.invocation), Vector(0, 0))
-    assertEquals(snapshot.expressions.map(value => prepared.context.source.substring(value.start, value.end)),
-      Vector("x++", "x"))
-    assertEquals(snapshot.expressions.map(_.value), Vector(Evidence.Scalar.Int32(1), Evidence.Scalar.Int32(2)))
-    assertEquals(snapshot.expressions.size, recorded.trace.completedExpressions.get.size)
-  }
 
-  test("Java snapshots keep complete expression sequences and distinguish execution outcomes") {
-    val repeated = compiledJava(javaProgram("int n=0;while(n<40){Turtle.forward(n);n++;}"))
-    val recorded = T.executeTraced(repeated)
-    val prepared = Evidence.prepare(repeated)
-    val snapshot = prepared.verify(evidenceFrom(recorded).render(), prepared.context).snapshot
-    assert(snapshot.expressions.size > 64)
-    assertEquals(snapshot.expressions.size, recorded.trace.completedExpressions.get.size)
-    assertEquals(snapshot.commandCount, 40)
-    assert(snapshot.expressions.distinct.size < snapshot.expressions.size)
-    val cases = Vector(
-      ("", T.Limits(), Evidence.Outcome.Completed),
-      ("Turtle.forward(1);int bad=4/0;", T.Limits(), Evidence.Outcome.DivisionByZero),
-      ("Turtle.forward(1);Turtle.forward(1.0/0.0);", T.Limits(), Evidence.Outcome.NonFiniteCommand),
-      ("while(true){Turtle.forward(1);}", T.Limits(maxSteps = 30), Evidence.Outcome.LimitExceeded))
-    cases.foreach { (body, limits, outcome) =>
-      val program = compiledJava(javaProgram(body))
-      val recorded = T.executeTraced(program, limits = limits)
-      val prepared = Evidence.prepare(program, limits = limits)
-      val snapshot = prepared.verify(evidenceFrom(recorded).render(), prepared.context).snapshot
-      assertEquals(snapshot.outcome, outcome)
-      assertEquals(snapshot.steps, recorded.execution.steps)
-      assertEquals(snapshot.commandCount, recorded.execution.commands.size)
-      assertEquals(snapshot.expressions.size, recorded.trace.completedExpressions.get.size)
-      if body.isEmpty then assertEquals(snapshot.expressions, Vector.empty)
-    }
-    val program = compiledJava(javaProgram("Turtle.forward(1);"))
-    val invalidLimits = T.Limits(maxSteps = 0)
-    val invalid = Evidence.prepare(program, limits = invalidLimits)
-    val invalidReport = evidenceFrom(T.executeTraced(program, limits = invalidLimits)).render()
-    intercept[IllegalArgumentException](invalid.verify(invalidReport, invalid.context).snapshot)
-    val missingMethod = R.MethodId(999)
-    val missing = Evidence.prepare(program, Some(missingMethod))
-    val missingReport = evidenceFrom(T.executeTraced(program, T.Entry.Method(missingMethod, Vector.empty))).render()
-    intercept[IllegalArgumentException](missing.verify(missingReport, missing.context).snapshot)
-  }
 
-  test("Java evidence scalar codecs retain canonical numeric bits and reject malformed doubles") {
-    val doubles = Vector(0.0, -0.0, java.lang.Double.longBitsToDouble(1L),
-      java.lang.Double.longBitsToDouble(0x8000000000000001L), Double.MaxValue, -Double.MaxValue,
-      Double.PositiveInfinity, Double.NegativeInfinity, Double.NaN,
-      java.lang.Double.longBitsToDouble(0x7ff8000000000042L))
-    val values = Vector[E.Value](E.Value.IntValue(Int.MinValue), E.Value.IntValue(Int.MaxValue),
-      E.Value.BooleanValue(false), E.Value.BooleanValue(true)) ++ doubles.map(E.Value.DoubleValue(_))
-    values.foreach { value =>
-      val scalar = Evidence.Scalar.fromValue(value)
-      val restored = Vector(scalar, upickle.default.read[Evidence.Scalar](upickle.default.write(scalar)),
-        upickle.default.readBinary[Evidence.Scalar](upickle.default.writeBinary(scalar)))
-      restored.foreach { encoded =>
-        assertEquals(encoded, scalar)
-        (value, encoded.toValue) match {
-          case (E.Value.DoubleValue(expected), E.Value.DoubleValue(actual)) =>
-            if expected.isNaN then assert(actual.isNaN)
-            else assertEquals(java.lang.Double.doubleToRawLongBits(actual), java.lang.Double.doubleToRawLongBits(expected))
-          case (expected, actual) => assertEquals(actual, expected)
-        }
-      }
-    }
-    assertEquals(Evidence.Scalar.fromValue(E.Value.DoubleValue(Double.NaN)), Evidence.Scalar.Float64("nan"))
-    Vector(null, "", "0", "3ff000000000000", "3ff00000000000000", "3FF0000000000000",
-      "NaN", "nan ", "7ff0000000000001", "fff8000000000000", "0x3ff0000000000000", "gggggggggggggggg").foreach { bits =>
-      intercept[IllegalArgumentException](Evidence.Scalar.Float64(bits).toValue)
-    }
-  }
 }

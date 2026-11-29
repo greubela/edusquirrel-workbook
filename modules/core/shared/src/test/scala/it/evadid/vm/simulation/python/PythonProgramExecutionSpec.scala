@@ -10,7 +10,7 @@ class PythonProgramExecutionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   test("Python state sends its complete source to the worker and returns captured console output") {
-    val state = ProgrammingStatePythonStructured("from turtle import *\nforward(100)\nprintln(\"hai\")\n")
+    val state = ProgrammingStatePythonStructured.fromRaw("from turtle import *\nforward(100)\nprintln(\"hai\")\n")
     val expected = RunPythonResult(ujson.Null, "forward(100)\nhai\n", "", Nil)
     given ExecutionClient = runPython.toLocalExecutionClient((request, _) => {
       assertEquals(request.code, state.toString)
@@ -24,7 +24,7 @@ class PythonProgramExecutionSpec extends FunSuite {
   test("Python execution failures remain failed futures") {
     given ExecutionClient = runPython.toLocalExecutionClient((_, _) =>
       Future.failed(IllegalArgumentException("Python execution failed")))
-    ProgrammingStatePythonStructured("raise ValueError('bad')").startExecution().transform {
+    ProgrammingStatePythonStructured.fromRaw("raise ValueError('bad')").startExecution().transform {
       case scala.util.Failure(error) => scala.util.Try(assert(error.getMessage.contains("Python execution failed")))
       case scala.util.Success(_) => scala.util.Failure(new AssertionError("The failed execution must not succeed."))
     }

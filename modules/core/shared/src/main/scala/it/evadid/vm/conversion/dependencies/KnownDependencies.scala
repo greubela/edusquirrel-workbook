@@ -134,6 +134,42 @@ object KnownDependencies {
 
   def named(name: BeEntityName): Option[BeDependency] = all.find(_.structureName == name)
 
+  /** Every dependency a state can use, by its persisted name (an explicit literal, not derived from code). */
+  private val byKey: Seq[(String, BeDependency)] = Seq("Turtle" -> turtle, "FetchText" -> fetchText, "System" -> system,
+    "SystemErrors" -> systemErrors, "SquareRoot" -> squareRoot, "Random" -> random, "WorkbookMath" -> modulo,
+    "IeeeDivide" -> ieeeDivide, "SignedRemainder" -> signedRemainderImport)
+
+  /** `dependencies` that `environment` provides, in registry order: the libraries a program's views show. */
+  def providedIn(dependencies: Set[BeDependency], environment: ProgrammingEnvironment): Seq[BeDependency] =
+    byKey.map(_._2).filter(dependency => dependencies.exists(_ eq dependency) &&
+      byIntrinsic.collect { case (intrinsic, `dependency`) => intrinsic }.forall(environment.provides))
+
+  /** Dependencies persist by name; an unknown name fails. */
+  given upickle.default.ReadWriter[BeDependency] = upickle.default.readwriter[String].bimap(
+    dependency => byKey.collectFirst { case (key, known) if known eq dependency => key }
+      .getOrElse(throw IllegalArgumentException(s"Dependency ${dependency.structureName.universalInterpretation()} has no persisted name.")),
+    key => byKey.collectFirst { case (`key`, known) => known }.getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'.")))
+
+  /** The dependencies `source` calls into, also when it does not compile: each written call binds as the parser binds
+    * it in `environment` ([[it.evadid.vm.conversion.parsed.SymbolTable.ParseContext.resolveFunction]]); Python imports
+    * of a library's module count as well.
+    */
+  def detectedIn(source: String, language: ProgrammingLanguage, environment: ProgrammingEnvironment): Set[BeDependency] = {
+    import it.evadid.vm.conversion.parsed.SymbolTable.{CurrentlyKnownStructures, ParseContext}
+    import it.evadid.vm.parsing.source.SourceCalls
+    val context = ParseContext.initial(CurrentlyKnownStructures.fromKnown(environment.knownStructures), environment)
+    val calls = SourceCalls.of(source, python = language == Python).map { call =>
+      val written = if language == Java then
+        it.evadid.vm.conversion.expressionjava.JavaSpelling.calls.get(call.path).orElse(functionForJavaCall(call.path))
+          .getOrElse(call.path.mkString("."))
+      else call.path.mkString(".")
+      context.resolveFunction(written, call.arity)._1
+    }
+    val called = calls.flatMap(_.intrinsic).flatMap(intrinsic => byIntrinsic.collectFirst { case (`intrinsic`, dependency) => dependency })
+    val imported = if language == Python then SourceCalls.pythonImports(source).flatMap(providedByPythonModule) else Nil
+    (called ++ imported).toSet
+  }
+
   /** Whether `classSource` is a dependency's Java definition verbatim, ignoring layout. */
   def isJavaDefinition(classSource: String): Boolean = javaDefinitions(it.evadid.vm.parsing.source.SourceText.compact(classSource))
 

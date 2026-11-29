@@ -58,9 +58,9 @@ class EvaEditorSpec extends EditorDomSuite {
   test("startup follows each state representation independently of tab order") {
     val sources = Seq[ProgrammingState](
       ProgrammingState.fromRaw("unfinished(", Python),
-      ProgrammingStatePythonStructured("forward(1)"),
+      ProgrammingStatePythonStructured.fromRaw("forward(1)"),
       ProgrammingState.fromRaw("class Unfinished {", Java),
-      ProgrammingStateJavaStructured("class Drawing {}"),
+      ProgrammingStateJavaStructured.fromRaw("class Drawing {}"),
       ProgrammingStateSnapScalaModel.mini,
       ProgrammingState.fromRaw("forward(1)", Python).toBeExpression)
     sources.foreach { source =>
@@ -83,7 +83,7 @@ class EvaEditorSpec extends EditorDomSuite {
           override lazy val toolbarControls: Element = div(dataAttr("spec-controls") := lang.name)
         } else HtmlAppElement(div("plain"))
     }
-    val state = Var[ProgrammingState](ProgrammingStateJavaStructured("class Drawing {}"))
+    val state = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw("class Drawing {}"))
     val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(SnapLanguage, Java))), EvaTestContext.environment(specLabels),
       Some(List(tab(SnapLanguage, controls = false), tab(Java, controls = true))))
     val close = mount(editor.getDomElement())
@@ -96,7 +96,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("a missing native tab leaves the answer intact until an external entity selects one") {
-    val source = ProgrammingStatePythonStructured("forward(1)")
+    val source = ProgrammingStatePythonStructured.fromRaw("forward(1)")
     val f = new Fixture(source, List(Java))
     assertEquals(f.state.now(), source)
     assertEquals(f.created.now(), Vector.empty)

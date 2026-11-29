@@ -15,7 +15,7 @@ import munit.FunSuite
 class BeProgramEditingSpec extends FunSuite {
   private val main = BeNodePath.root / BodySequence(0)
   private def statement(index: Int) = main / ExpressionInSequence(index)
-  private def python(program: BeProgram): String = ProgrammingStateBeExpression(program.fullProgram).toPythonCode
+  private def python(program: BeProgram): String = ProgrammingStateBeExpression.of(program.fullProgram).toPythonCode
   private def template(name: String) = BeBlockLibrary.turtle.templates.map(_.statement).find {
     case call: BeFunctionCall => call.funcDef.functionTypeInfo.displayName.universalInterpretation() == name
     case _ => false

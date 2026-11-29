@@ -16,6 +16,13 @@ Read the repository layout and content-placement guide in [README.md](README.md)
 
 - Keep documentation concise: focus on architectural decisions, contracts, key code locations and a few useful examples. Link to source or focused guides for implementation details; avoid method-by-method explanations, extensive prose and repetition.
 
+Programming conversions (hard rule): there are only three converter kinds — raw text → language state
+(`ProgrammingState.fromRaw`), language state → `ProgrammingStateBeExpression`, and `ProgrammingStateBeExpression` →
+language state — with exactly one implementation of each per language; never add direct language-to-language converters.
+`BeExpression` is the single source of truth: behavior is consistent across languages, what it cannot represent is not
+supported, and everything in a `ProgrammingStateBeExpression` must survive all round trips to any other language. States
+carry their dependencies (`usesDependencies`). See [programming conversions](docs/programming-conversions.md).
+
 Follow the workbook element/interaction → renderer → optional editor structure described in [docs/workbook-interaction-architecture.md](docs/workbook-interaction-architecture.md).
 
 State rule: keep changing application, editor and lifecycle state either in `val`-bound Airstream `Var[T]` values in the client or, wherever it need not depend on the UI, in a core `State[T]` (for example the answers in `InteractionController`). Both are transactional and encapsulated: change them only through transitions on their owner and observe their signals or observables, in a functional, event-based style. Do not introduce Scala `var` fields, captured mutable locals or mutable collection holders for this state. Derive values with signals and immutable transformations; keep temporary calculations immutable as well. This applies to tab adapters, optional modules and asynchronous request/lifecycle guards. Shared core remains independent of Laminar/Airstream; client views adapt core State through `StateHelper`/`InteractionSignals`. See [state and serialization](docs/state-and-serialization.md).

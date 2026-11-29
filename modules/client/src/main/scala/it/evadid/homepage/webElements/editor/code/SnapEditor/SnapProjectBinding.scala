@@ -64,5 +64,5 @@ private[SnapEditor] object SnapProjectBinding {
 
   /** Snap XML without regenerated images, as the answer stores it. */
   def typed(xml: String): ProgrammingStateSnapScalaModel =
-    ProgrammingStateSnapScalaModel.fromXml(SnapGeneratedImages.remove(xml)).persistent
+    ProgrammingStateSnapScalaModel.fromRaw(SnapGeneratedImages.remove(xml)).persistent
 }

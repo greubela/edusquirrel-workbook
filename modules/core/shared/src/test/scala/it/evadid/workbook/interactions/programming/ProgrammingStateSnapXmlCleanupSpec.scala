@@ -41,7 +41,7 @@ class ProgrammingStateSnapXmlCleanupSpec extends FunSuite {
 
   test("large regenerated image payloads are excluded from the serialized state") {
     val payload = "A" * (1024 * 1024)
-    val clean = ProgrammingStateSnapScalaModel.fromXml(
+    val clean = ProgrammingStateSnapScalaModel.fromRaw(
       SnapGeneratedImages.remove(s"<project><thumbnail>$payload</thumbnail><stage><pentrails>$payload</pentrails><scripts/></stage></project>"))
     assertEquals(clean.toSnapXml, "<project><stage><scripts/></stage></project>")
     val serialized = ProgrammingState.serializer.serialize(clean)

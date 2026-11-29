@@ -4,7 +4,6 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.conversion.pythonsnap.PythonToSnap
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.state.snap.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
@@ -16,6 +15,9 @@ import it.evadid.vm.types.BeDataType
 import munit.FunSuite
 
 class PythonTypeHintConversionSpec extends FunSuite {
+  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
+  private def snapOf(python: String): Either[String, String] =
+    scala.util.Try(ProgrammingState.fromRaw(python, Python).toSnapXml).toEither.left.map(_.toString)
   private def converted(source: String): ProgrammingState =
     ProgrammingState.fromRaw(source, Python).toBeExpression.toPythonStructured
 
@@ -118,9 +120,9 @@ class PythonTypeHintConversionSpec extends FunSuite {
 
   test("annotation imports are accepted by Snap but unrelated imports remain unsupported") {
     val python = converted("def line(length):\n    forward(length)\nline(10)")
-    assert(PythonToSnap.applyPython(python.toPythonCode).isRight, clue = python.toPythonCode)
-    assert(PythonToSnap.applyPython("from typing import cast\nforward(10)").isLeft)
-    assert(PythonToSnap.applyPython("import os\nforward(10)").isLeft)
+    assert(snapOf(python.toPythonCode).isRight, clue = python.toPythonCode)
+    assert(snapOf("from typing import cast\nforward(10)").isLeft)
+    assert(snapOf("import os\nforward(10)").isLeft)
   }
 
   test("printer comments do not select a different Java conversion mode") {
@@ -134,7 +136,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
 
   test("Java runtime validation is independent of shared class conversion") {
     val source = ProgrammingState.fromRaw("class Line { void draw() { forward(12); } }", Java)
-    assert(source.toJavaStructured.compileForExecution.isLeft)
+    assert(it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(source.toJavaCode).isLeft)
     assert(source.toPythonCode.contains("def draw(self)"))
     assertEquals(source.toJavaCode, "class Line { void draw() { forward(12); } }")
   }
@@ -152,7 +154,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
       |}
       |""".stripMargin
     val java = ProgrammingState.fromRaw(source, Java)
-    assert(java.toJavaStructured.compileForExecution.isLeft)
+    assert(it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(java.toJavaCode).isLeft)
     intercept[IllegalArgumentException](java.toBeExpression)
     intercept[IllegalArgumentException](java.toPythonStructured)
     intercept[IllegalArgumentException](java.toSnapXml)
@@ -163,7 +165,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
     val original = ProgrammingState.fromRaw("class Calculator:\n    def main(self, value: float) -> float:\n        return value\n", Python).toBeExpression
     val java = original.toJavaStructured
     assert(!java.toJavaCode.contains("//EvaEntityName("), clue = java.toJavaCode)
-    assert(java.toJavaStructured.compileForExecution.isLeft)
+    assert(it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(java.toJavaCode).isLeft)
     assertEquals(java.toPythonCode.trim, original.toPythonCode.trim)
     intercept[IllegalArgumentException](java.toSnapXml)
   }
@@ -188,7 +190,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
     assert(java.toJavaCode.contains("double twice("), clue = java.toJavaCode)
     assert(java.toJavaCode.contains("String label("), clue = java.toJavaCode)
     assert(!java.toJavaCode.contains("//EvaEntityName("), clue = java.toJavaCode)
-    assert(java.toJavaStructured.compileForExecution.isLeft)
+    assert(it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(java.toJavaCode).isLeft)
     intercept[IllegalArgumentException](java.toSnapXml)
     assertEquals(roundTripped, original.toPythonStructured, clue = java.toJavaCode)
 

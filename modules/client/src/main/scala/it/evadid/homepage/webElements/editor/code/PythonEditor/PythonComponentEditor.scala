@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.PythonEditor
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.editing.ProgramEntryPoint
 
 import com.raquo.laminar.api.L.{label as labelTag, *}
@@ -43,10 +45,13 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
   private val initializer = Var("")
   private val static = Var(false)
   private val error = Var(false)
-  /** The program's modules and classes, then the read-only modules it uses without defining them (worker analysis). */
-  private val diagram = state.signal.map(PythonUmlDiagram(_)).combineWith(ProgramAnalyzer.latest(
-    analyzer.statusOf(state.signal, context.environment.programming), UmlClassDiagram(Nil))(result =>
-      PythonUmlDiagram.external(result.libraryDependencies, result.unknownDependency))).map(_.including(_))
+  /** The program's modules and classes, then the read-only modules it uses without defining them: the state's own
+    * dependencies, shown also while the program does not compile, and the unknown dependency of the worker's analysis.
+    */
+  private val external = state.signal.map(current => KnownDependencies.providedIn(current.getDependencies, context.environment.programming))
+    .distinct.combineWith(ProgramAnalyzer.latest(analyzer.statusOf(state.signal, context.environment.programming),
+      Option.empty[BeUnknownDependency])(_.unknownDependency)).map(PythonUmlDiagram.external)
+  private val diagram = state.signal.map(PythonUmlDiagram(_)).combineWith(external).map(_.including(_))
 
   private def choose(key: UmlEntityKey): Unit = {
     selection.set(Some(key))
@@ -74,7 +79,7 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
     val result = if kind == "pythonAddClass" then {
       val key = BeEntityName.fromCodeString(identifier)
       Option.when(validName && !current.definedClasses.contains(key) && PythonMethodEditing.valid(s"class $identifier:\n    pass\n"))(
-        current.copy(definedClasses = current.definedClasses.updated(key, s"class $identifier:\n    pass\n")))
+        current.withSource(current.definedClasses.updated(key, s"class $identifier:\n    pass\n"), current.mainScript))
     } else PythonMethodEditing.source(current, className).flatMap { code =>
       val functionName = if kind == "pythonAddConstructor" then "__init__" else identifier
       val ownParameters = parameters.now().trim
@@ -145,8 +150,8 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
     }
     (view, key.flatMap(_.member)) match {
       case ("full", _) => div(cls := "java-function-editor__source", onMountCallback(_ => pendingCursor.set(None)), CodeMirrorEditor(context.logger,
-        state.bimap(_.toString)(ProgrammingStatePythonStructured(_)).distinct, Python, Var(config), context.loading, diagnostics = marks,
-        sameSource = (left, right) => left == right || ProgrammingStatePythonStructured(left) == ProgrammingStatePythonStructured(right),
+        state.zoomLazy(_.toString)((current, text) => ProgrammingStatePythonStructured.fromRaw(text, current.usesDependencies)).distinct, Python, Var(config), context.loading, diagnostics = marks,
+        sameSource = (left, right) => left == right || ProgrammingStatePythonStructured.fromRaw(left) == ProgrammingStatePythonStructured.fromRaw(right),
         caret = Var(pendingCursor.now())).getDomElement())
       case ("function", Some(member)) if member.kind == UmlEntityKind.Function =>
         selected(PythonFunctionEditor(context.logger, state, context.loading, config, marks),
@@ -204,9 +209,9 @@ object PythonComponentEditor {
   def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = Python
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
-      val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStatePythonStructured("")) {
+      val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStatePythonStructured.fromRaw("")) {
         case value: ProgrammingStatePythonStructured => value
-      }(identity)
+      }((_, value) => value)
       PythonComponentEditor(structured, binding.context, config)
     }
   }

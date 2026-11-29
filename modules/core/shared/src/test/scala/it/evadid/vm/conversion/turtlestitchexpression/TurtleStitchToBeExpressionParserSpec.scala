@@ -4,12 +4,10 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.conversion.expressionpython.ExpressionToPython
-import it.evadid.vm.conversion.pythonsnap.PythonToSnap
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.vm.conversion.snappython.SnapProgramDerivation
 import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
 import it.evadid.vm.code.others.BeStartProgram
 import munit.FunSuite
@@ -27,6 +25,10 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
 
   private def assertSupported(project: ParseWithLayout): Unit =
     assert(SnapExpressionSupport.hasSupportedStatements(project.expression), clue = project.expression)
+
+  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
+  private def snapOf(python: String): Either[String, String] =
+    scala.util.Try(ProgrammingState.fromRaw(python, Python).toSnapXml).toEither.left.map(_.toString)
 
   private def appliedXml(applied: Either[String, String]): String = {
     assert(applied.isRight, clue = applied)
@@ -130,7 +132,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
     assertContainsNone(python, "do_if", "report_variadic_equals")
     val xmlOut = written(parsed, "equals-var")
     assertContainsAll(xmlOut, """s="reportVariadicEquals"""", """<block var="test"/>""")
-    val reXml = appliedXml(PythonToSnap.applyPython(python))
+    val reXml = appliedXml(snapOf(python))
     assertContainsAll(reXml, """s="reportVariadicEquals"""", """<block var="test"/>""")
   }
 
@@ -142,31 +144,6 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
     assert(!python.contains("<("), clue = python)
   }
 
-  test("valued test = 0 roundtrip does not append a bare test line") {
-    val program = SourceParsing.parse("test = 0\n", SourceLanguage.Python).parsed().program
-    val xml = SnapProjectXml.toXml(program.fullProgram)
-    val derived = SnapProgramDerivation.fromXml(xml)
-    val lines = nonEmptyLines(derived.python)
-    assert(!lines.contains("test"), clue = derived.python + "\n" + xml)
-    assert(derived.pythonCompatible, clue = (derived.unsupportedSelectors, derived.python))
-
-    val nested =
-      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><block var="test"/><l>0</l></block></script></scripts></sprite></sprites></stage><variables><variable name="test"><l>0</l></variable></variables></scene></scenes></project>"""
-    val nestedDerived = SnapProgramDerivation.fromXml(nested)
-    val nestedLines = nonEmptyLines(nestedDerived.python)
-    assert(nestedLines.contains("test: Any = 0"), clue = nestedDerived.python)
-    assert(!nestedLines.contains("test"), clue = nestedDerived.python)
-    assert(!nestedLines.exists(_.contains("0 = test")), clue = nestedDerived.python)
-    assert(nestedDerived.pythonCompatible, clue = (nestedDerived.unsupportedSelectors, nestedDerived.python))
-
-    val sibling =
-      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>test</l><l>0</l></block><block var="test"/></script></scripts></sprite></sprites></stage><variables><variable name="test"><l>0</l></variable></variables></scene></scenes></project>"""
-    val siblingDerived = SnapProgramDerivation.fromXml(sibling)
-    val siblingLines = nonEmptyLines(siblingDerived.python)
-    assert(siblingLines.contains("test: Any = 0"), clue = siblingDerived.python)
-    assert(!siblingLines.contains("test"), clue = siblingDerived.python)
-    assert(siblingDerived.pythonCompatible, clue = (siblingDerived.unsupportedSelectors, siblingDerived.python))
-  }
 
   test("doSetVar XML roundtrips to python assignment and back to Snap") {
     val xml =
@@ -176,7 +153,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
     assert(python.contains("steps: Any = 10"), clue = python)
     val xmlOut = written(parsed, "vars")
     assertContainsAll(xmlOut, """s="doSetVar"""", """<l>steps</l>""", """<variable name="steps">""")
-    appliedXml(PythonToSnap.applyPython(python))
+    appliedXml(snapOf(python))
   }
 
   test("doChangeVar and nested variable reporter roundtrip") {
@@ -187,7 +164,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
     assertContainsAll(python, "steps: Any = 1", "steps = steps + 2", "if steps < 10:", "forward(steps)")
     val xmlOut = written(parsed, "vars")
     assertContainsAll(xmlOut, """s="doChangeVar"""", """<block var="steps"/>""")
-    val reXml = appliedXml(PythonToSnap.applyPython(python))
+    val reXml = appliedXml(snapOf(python))
     assertContainsAll(reXml, """s="doChangeVar"""", """<variable name="steps">""")
   }
 
@@ -211,7 +188,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
       "up()",
       "clear()")
 
-    val reXml = appliedXml(PythonToSnap.applyPython(python))
+    val reXml = appliedXml(snapOf(python))
     assertContainsAll(reXml,
       """s="doRepeat"""",
       """s="doIfElse"""",
@@ -222,24 +199,6 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
       """s="clear"""")
   }
 
-  test("doWait block roundtrips Snap XML to python and back to Snap") {
-    val xml =
-      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script x="70" y="80"><block s="receiveGo"></block><block s="doWait"><l>1</l></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
-    val stored = ProgrammingState.serializer.serialize(ProgrammingState.fromRaw(xml, SnapLanguage))
-    val restored = ProgrammingState.serializer.deserialize(stored)
-    assert(restored.toSnapXml.contains("""s="doWait""""), clue = restored.toSnapXml)
-
-    val parsed = parse(xml)
-    assertSupported(parsed)
-    val python = printed(parsed)
-    assert(python.contains("do_wait(1)"), clue = python)
-
-    val derived = SnapProgramDerivation.fromXml(xml)
-    assert(derived.pythonCompatible, clue = derived)
-    assert(!derived.unsupportedSelectors.contains("doWait"), clue = derived.unsupportedSelectors)
-
-    assertContainsAll(appliedXml(PythonToSnap.applyPython(python)), """s="doWait"""")
-  }
 
   test("doFor XML roundtrips to python for-range and back to Snap") {
     val xml =
@@ -250,7 +209,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
     assertContainsAll(python, "for i in range(1, 5):", "forward(i * 10)")
     val xmlOut = written(parsed, "dofor")
     assertContainsAll(xmlOut, """s="doFor"""", """s="reportVariadicProduct"""")
-    assertContainsAll(appliedXml(PythonToSnap.applyPython(python)), """s="doFor"""")
+    assertContainsAll(appliedXml(snapOf(python)), """s="doFor"""")
   }
 
   test("custom block-definition XML roundtrips with body and call") {
@@ -261,7 +220,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
     assertContainsAll(python, "def square", "forward(n)", "square(50)")
     val xmlOut = written(parsed, "square")
     assertContainsAll(xmlOut, """<block-definition s="square %n"""", """<custom-block s="square %n">""")
-    val reXml = appliedXml(PythonToSnap.applyPython(python))
+    val reXml = appliedXml(snapOf(python))
     assertContainsAll(reXml, """<block-definition s="square %n"""", """<custom-block s="square %n">""")
   }
 
@@ -279,7 +238,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
     assertContainsAll(python, "def square(size: float):", "forward(size)", "square(50)")
     assertEquals(python.split("def square").length - 1, 1, clue = python)
     assert(SnapExpressionSupport.isPythonCompatibleXml(xml), clue = xml)
-    val reXml = appliedXml(PythonToSnap.applyPython(python))
+    val reXml = appliedXml(snapOf(python))
     assertContainsAll(reXml, """<block-definition s="square %size"""", """<custom-block s="square %n">""")
   }
 
@@ -289,7 +248,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
     val python = printed(parse(xml))
     assertContainsAll(python, "color(", "turtle.setx(10)", "turtle.sety(20)", "pensize(3)")
     assertContainsNone(python, "set_color", "set_x_position", "set_y_position", "set_size")
-    val reXml = appliedXml(PythonToSnap.applyPython(python))
+    val reXml = appliedXml(snapOf(python))
     assertContainsAll(reXml, """s="setColor"""", "<color>", """s="setXPosition"""", """s="setYPosition"""", """s="setSize"""")
   }
 
@@ -298,7 +257,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="turn"><l>90</l></block><block s="turnLeft"><l>15</l></block><block s="gotoXY"><l>1</l><l>2</l></block><block s="up"></block><block s="down"></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
     val python = printed(parse(xml))
     assertContainsAll(python, "turtle.right(90)", "turtle.left(15)", "turtle.goto(1, 2)")
-    val reXml = appliedXml(PythonToSnap.applyPython(
+    val reXml = appliedXml(snapOf(
       """right(90)
         |left(15)
         |goto(1, 2)
@@ -312,39 +271,66 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
   private def projectWith(definitions: String, scriptBlocks: String): String =
     s"""<project name="t" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="t"><notes></notes><palette><category name="Pen" color="0,161,120,1"/></palette><hidden></hidden><headers></headers><code></code><blocks>$definitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360"><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1"><blocks></blocks><variables></variables><scripts><script x="70" y="80">$scriptBlocks</script></scripts></sprite></sprites></stage><variables></variables></scene></scenes></project>"""
 
-  test("a snap-built custom block keeps its definition head through a python roundtrip") {
-    val definition =
-      """<block-definition s="draw square %size" type="command" category="Pen" helper="true"><comment w="90" collapsed="false">draws a square</comment><header></header><code></code><translations></translations><inputs><input type="%s" readonly="true">10</input></inputs><script><block s="forward"><block var="size"/></block></script></block-definition>"""
-    val xml = projectWith(
-      definition,
-      """<block s="receiveGo"></block><custom-block s="draw square %s"><l>10</l></custom-block>"""
-    )
-    assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = xml)
+
+
+
+  test("custom block extra arguments are dropped on python apply") {
+    val xml =
+      """<project><scenes select="1"><scene><blocks><block-definition s="square %n" type="command" category="other"><inputs><input type="%n" name="n">n</input></inputs><scripts><script><block s="forward"><block var="n"/></block></script></scripts></block-definition></blocks><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><custom-block s="square %n"><l>50</l></custom-block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
+    val python = printed(parse(xml))
+    assert(python.contains("def square"), clue = python)
+    val mismatched = python.stripSuffix("\n") + "\nsquare(1, 2)\n"
+    val nextXml = appliedXml(snapOf(mismatched))
+    assert(nextXml.contains("""<custom-block s="square %n"><l>1</l></custom-block>"""), clue = nextXml)
+    assert(!nextXml.contains("<l>2</l>"), clue = nextXml)
+  }
+
+  test("boolean literals read the same in every Snap input slot") {
+    val xml =
+      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>flag</l><l><bool>true</bool></l></block><block s="doIf"><block var="flag"/><script><block s="forward"><l>10</l></block></script><list></list></block></script></scripts></sprite></sprites></stage><variables><variable name="flag"><l>0</l></variable></variables></scene></scenes></project>"""
+    val python = printed(parse(xml))
+    assert(python.contains("flag: Any = True"), clue = python)
+    assert(!python.contains("= true"), clue = python)
+  }
+
+  test("valued test = 0 roundtrip does not append a bare test line") {
+    val program = SourceParsing.parse("test = 0\n", SourceLanguage.Python).parsed().program
+    val xml = SnapProjectXml.toXml(program.fullProgram)
+    val derived = parse(xml)
+    val lines = nonEmptyLines(printed(derived))
+    assert(!lines.contains("test"), clue = printed(derived) + "\n" + xml)
+
+    val nested =
+      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><block var="test"/><l>0</l></block></script></scripts></sprite></sprites></stage><variables><variable name="test"><l>0</l></variable></variables></scene></scenes></project>"""
+    val nestedDerived = parse(nested)
+    val nestedLines = nonEmptyLines(printed(nestedDerived))
+    assert(nestedLines.contains("test: Any = 0"), clue = printed(nestedDerived))
+    assert(!nestedLines.contains("test"), clue = printed(nestedDerived))
+    assert(!nestedLines.exists(_.contains("0 = test")), clue = printed(nestedDerived))
+
+    val sibling =
+      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>test</l><l>0</l></block><block var="test"/></script></scripts></sprite></sprites></stage><variables><variable name="test"><l>0</l></variable></variables></scene></scenes></project>"""
+    val siblingDerived = parse(sibling)
+    val siblingLines = nonEmptyLines(printed(siblingDerived))
+    assert(siblingLines.contains("test: Any = 0"), clue = printed(siblingDerived))
+    assert(!siblingLines.contains("test"), clue = printed(siblingDerived))
+  }
+
+  test("doWait block roundtrips Snap XML to python and back to Snap") {
+    val xml =
+      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script x="70" y="80"><block s="receiveGo"></block><block s="doWait"><l>1</l></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
+    val stored = ProgrammingState.serializer.serialize(ProgrammingState.fromRaw(xml, SnapLanguage))
+    val restored = ProgrammingState.serializer.deserialize(stored)
+    assert(restored.toSnapXml.contains("""s="doWait""""), clue = restored.toSnapXml)
 
     val parsed = parse(xml)
+    assertSupported(parsed)
     val python = printed(parsed)
-    assertContainsAll(python, "def draw_square(size: Any):", "forward(size)", "draw_square(10)")
+    assert(python.contains("do_wait(1)"), clue = python)
 
-    val reXml = appliedXml(PythonToSnap.applyPython(python.replace("forward(size)", "turn(size)"), parsed.canvasLayout, xml))
-    assertEquals(SnapCustomBlockRules.obsoleteCalls(reXml), Nil, clue = reXml)
+    val derived = parse(xml)
 
-    val before = SnapCustomBlockRules.globalDefinitions(xml).head
-    val after = SnapCustomBlockRules.globalDefinitions(reXml).head
-    assertEquals(after.spec, before.spec)
-    assertEquals(after.blockType, before.blockType)
-    assertEquals(after.category, before.category)
-    Seq("inputs", "comment").foreach { child =>
-      assertEquals(
-        after.element.element.named(child).headOption.map(_.element.toXml),
-        before.element.element.named(child).headOption.map(_.element.toXml),
-        clue = child
-      )
-    }
-    assert(reXml.contains("""helper="true""""), clue = reXml)
-
-    val body = after.bodyScript.map(_.element.toXml).getOrElse("")
-    assertContainsAll(body, """s="turn"""", """<block var="size"/>""")
-    assertContainsNone(body, """s="forward"""")
+    assertContainsAll(appliedXml(snapOf(python)), """s="doWait"""")
   }
 
   test("two snap blocks sharing a first label word stay two python functions") {
@@ -365,7 +351,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
       "draw_square(10)",
       "draw_circle(20)")
 
-    val reXml = appliedXml(PythonToSnap.applyPython(python, parsed.canvasLayout, xml))
+    val reXml = appliedXml(snapOf(python))
     assertEquals(SnapCustomBlockRules.obsoleteCalls(reXml), Nil, clue = reXml)
     assertEquals(
       SnapCustomBlockRules.globalDefinitions(reXml).map(_.spec).sorted,
@@ -378,29 +364,9 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
       """<block-definition s="area %size" type="reporter" category="Pen"><inputs><input type="%n"></input></inputs><script><block s="doReport"><block s="reportVariadicProduct"><list><block var="size"/><block var="size"/></list></block></block></script></block-definition>""",
       """<block s="receiveGo"></block>"""
     )
-    val derived = SnapProgramDerivation.fromXml(xml)
-    assert(derived.pythonCompatible, clue = derived)
-    assert(derived.python.contains("def area(size: float) -> float:"), derived.python)
-    assert(derived.python.contains("return size * size"), derived.python)
-    assertEquals(derived.unsupportedSelectors, Nil)
-  }
-
-  test("custom block extra arguments are dropped on python apply") {
-    val xml =
-      """<project><scenes select="1"><scene><blocks><block-definition s="square %n" type="command" category="other"><inputs><input type="%n" name="n">n</input></inputs><scripts><script><block s="forward"><block var="n"/></block></script></scripts></block-definition></blocks><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><custom-block s="square %n"><l>50</l></custom-block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
-    val python = printed(parse(xml))
-    assert(python.contains("def square"), clue = python)
-    val mismatched = python.stripSuffix("\n") + "\nsquare(1, 2)\n"
-    val nextXml = appliedXml(PythonToSnap.applyPython(mismatched))
-    assert(nextXml.contains("""<custom-block s="square %n"><l>1</l></custom-block>"""), clue = nextXml)
-    assert(!nextXml.contains("<l>2</l>"), clue = nextXml)
-  }
-
-  test("boolean literals read the same in every Snap input slot") {
-    val xml =
-      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>flag</l><l><bool>true</bool></l></block><block s="doIf"><block var="flag"/><script><block s="forward"><l>10</l></block></script><list></list></block></script></scripts></sprite></sprites></stage><variables><variable name="flag"><l>0</l></variable></variables></scene></scenes></project>"""
-    val python = printed(parse(xml))
-    assert(python.contains("flag: Any = True"), clue = python)
-    assert(!python.contains("= true"), clue = python)
+    val derived = parse(xml)
+    assert(printed(derived).contains("def area(size: float) -> float:"), printed(derived))
+    assert(printed(derived).contains("return size * size"), printed(derived))
+    assertSupported(derived)
   }
 }

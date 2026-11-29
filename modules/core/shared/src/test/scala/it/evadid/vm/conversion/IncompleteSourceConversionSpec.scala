@@ -26,7 +26,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
     Case("Python call without closing parenthesis", ProgrammingState.fromRaw("forward(10)\nright(90\nforward(5)\n", Python), "right(90", unparsable, 2, 1),
     Case("Python half-typed expression", ProgrammingState.fromRaw("x = 3 +\nforward(x)\n", Python), "x = 3 +", unparsable, 1, 1),
     Case("Python open string", ProgrammingState.fromRaw("print(\"hello)\nforward(3)\n", Python), "print(\"hello)", unparsable, 1, 1),
-    Case("Python unfinished method body", ProgrammingStatePythonStructured("class A:\n    def m(self):\n        forward(\nforward(1)\n"),
+    Case("Python unfinished method body", ProgrammingStatePythonStructured.fromRaw("class A:\n    def m(self):\n        forward(\nforward(1)\n"),
       "forward(", unparsable, 3, 9),
     Case("Python import", ProgrammingState.fromRaw("forward(1)\nimport os\n", Python), "import os", unsupported, 2, 1),
     Case("Python try statement", ProgrammingState.fromRaw("try:\n    forward(1)\nexcept ValueError:\n    pass\n", Python), "try:", unsupported, 1, 1),
@@ -39,7 +39,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
     Case("Java missing semicolon", ProgrammingState.fromRaw(java("        Turtle.forward(10)\n        Turtle.turnRight(90);"), Java),
       "Turtle.forward(10)", unparsable, 3, 9),
     Case("Java half-typed expression", ProgrammingState.fromRaw(java("        double x = 3 + ;"), Java), "double x = 3 + ;", unparsable, 3, 9),
-    Case("Java unfinished helper", ProgrammingStateJavaStructured(
+    Case("Java unfinished helper", ProgrammingStateJavaStructured.fromRaw(
       "class Main {\n    static void draw() {\n        Turtle.forward(\n    }\n    public static void main(String[] args) {\n        draw();\n    }\n}\n"),
       "Turtle.forward(", unparsable, 3, 9),
     Case("Java unclosed class", ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n", Java),

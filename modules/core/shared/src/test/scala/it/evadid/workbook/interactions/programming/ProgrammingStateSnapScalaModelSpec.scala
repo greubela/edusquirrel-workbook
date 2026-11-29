@@ -51,7 +51,7 @@ two</options></input></inputs>
 """
 
   private def converted(xml: String): ProgrammingStateSnapScalaModel =
-    ProgrammingStateSnapScalaModel.fromXml(xml)
+    ProgrammingStateSnapScalaModel.fromRaw(xml)
 
   private def assertRoundTrip(xml: String): Unit = {
     val source = ProgrammingState.fromRaw(xml, SnapLanguage)
@@ -151,12 +151,12 @@ two</options></input></inputs>
       "<project name='a' name='b'/>", "<project><!-- unclosed</project>", "<project><![CDATA[unclosed</project>",
       "<project a='<'/>", "<project>&#x110000;</project>", "<project>&#0;</project>",
       "<project>" + "<list>" * 260 + "</list>" * 260 + "</project>")
-      .foreach(xml => intercept[Exception](ProgrammingStateSnapScalaModel.fromXml(xml)))
+      .foreach(xml => intercept[Exception](ProgrammingStateSnapScalaModel.fromRaw(xml)))
   }
   test("newly authored typed trees serialize, and editing a self-closing node creates a closing tag") {
     val empty = Project(Element("project", selfClosing = true))
     val withNotes = Project(empty.element.copy(children = Vector(Notes(Element("notes", children = Vector(Text("new story")))))))
-    val state = ProgrammingStateSnapScalaModel(Document(Vector(withNotes)))
+    val state = ProgrammingStateSnapScalaModel(Document(Vector(withNotes)), Set.empty)
     assertEquals(state.toSnapXml, "<project><notes>new story</notes></project>")
     assertRoundTrip(state.toSnapXml)
   }

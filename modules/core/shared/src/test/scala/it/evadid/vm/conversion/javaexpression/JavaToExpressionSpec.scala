@@ -120,9 +120,9 @@ class JavaToExpressionSpec extends FunSuite {
 
   test("full class programs and loose statements both compile for the checked runner") {
     val classProgram = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(5); } }", Java)
-    assert(classProgram.toJavaStructured.compileForExecution.isRight)
+    assert(it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(classProgram.toJavaCode).isRight)
     val fragment = ProgrammingState.fromRaw("Turtle.forward(5);\nTurtle.turnLeft(90);", Java)
-    assert(fragment.toJavaStructured.compileForExecution.isRight)
+    assert(it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(fragment.toJavaCode).isRight)
     assertEquals(fragment.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 2)
   }
 

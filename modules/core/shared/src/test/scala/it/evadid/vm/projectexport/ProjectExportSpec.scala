@@ -117,7 +117,7 @@ class ProjectExportSpec extends FunSuite {
   }
 
   test("library classes are added for the libraries a program calls, with the exercise's data") {
-    val sudoku = ProgrammingStateJavaStructured("public class Main {\n    public static void main(String[] args) {\n        Sudoku.set(0, 2, 4);\n    }\n}")
+    val sudoku = ProgrammingStateJavaStructured.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Sudoku.set(0, 2, 4);\n    }\n}")
     val grid = SudokuGrid.parse("53.......", ".........", ".........", ".........", ".........", ".........", ".........", ".........", "........9")
     val withSudoku = files(JavaProjectExport.blueJ(sudoku, "s", DataWorld(sudoku = grid)).toOption.get)
     assert(withSudoku("Sudoku.java").contains("public class Sudoku {"))
@@ -140,7 +140,7 @@ class ProjectExportSpec extends FunSuite {
     assertEquals(exported.keySet.count(_.endsWith(".java")), 2)
   }
 
-  private val pythonSort = ProgrammingStatePythonStructured(
+  private val pythonSort = ProgrammingStatePythonStructured.fromRaw(
     "def sortiere():\n    n = NumberList.length()\n    for i in range(n):\n        for j in range(n - 1 - i):\n            if NumberList.get(j) > NumberList.get(j + 1):\n                NumberList.swap(j, j + 1)\n\nsortiere()\n")
 
   test("Python programs export as main.py with their library classes, and convert to BlueJ projects") {

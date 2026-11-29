@@ -8,7 +8,7 @@ import munit.FunSuite
 class ProgrammingStateViewSpec extends FunSuite {
   private def pythonText(answer: Var[ProgrammingState]) = ProgrammingStateView(answer, inactive = "") {
     case value: ProgrammingStatePythonStructured => value.toString
-  }(ProgrammingState.fromRaw(_, Python))
+  }((_, text) => ProgrammingState.fromRaw(text, Python))
 
   test("an active view reads and writes the answer in its representation") {
     val answer = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)", Python))

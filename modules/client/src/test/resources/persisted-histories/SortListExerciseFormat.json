@@ -10,7 +10,8 @@
             "value": {
               "$type": "ProgrammingStatePythonStructured",
               "definedClasses": [],
-              "mainScript": "def sortiere():\n    # NumberList.length(), NumberList.get(i) und NumberList.swap(i, j) stehen zur Verfügung.\n    pass\n\nsortiere()"
+              "mainScript": "def sortiere():\n    # NumberList.length(), NumberList.get(i) und NumberList.swap(i, j) stehen zur Verfügung.\n    pass\n\nsortiere()",
+              "usesDependencies": []
             }
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",

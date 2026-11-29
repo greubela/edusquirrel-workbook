@@ -8,7 +8,7 @@ class ProgramAnalysisSpec extends FunSuite {
   test("Python runs as written; other languages are converted to Python for dynamic execution") {
     val python = "forward(10)\nprint('x', end='')\n"
     assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw(python, Python)).python, Right(python.trim))
-    val java = ProgramAnalysis.of(ProgrammingStateJavaStructured("class Main { static void main(String[] a) { System.out.println(1); } }"))
+    val java = ProgramAnalysis.of(ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }"))
     assert(java.python.exists(_.contains("print(1)")), java.python)
     assert(ProgramAnalysis.of(ProgrammingState.fromRaw("class {", Java)).python.isLeft)
   }
@@ -33,7 +33,7 @@ class ProgramAnalysisSpec extends FunSuite {
       |    System.out.println("#done");
       |  }
       |}""".stripMargin
-    val python = ProgramAnalysis.of(ProgrammingStateJavaStructured(source)).python.fold(fail(_), identity)
+    val python = ProgramAnalysis.of(ProgrammingStateJavaStructured.fromRaw(source)).python.fold(fail(_), identity)
     assert(python.contains("class Marker:\n    pass"), python)
     assert(python.contains("def later():\n    # TODO\n    # keep both comments\n    pass"), python)
     Seq("then", "next", "otherwise", "loop", "waiting").foreach { comment =>
@@ -68,7 +68,7 @@ class ProgramAnalysisSpec extends FunSuite {
     val expected = Seq(("System.out2.println", 3, 5, 3, 24), ("Config.screen.limit", 4, 16, 4, 35),
       ("Config.screen.limit", 5, 5, 5, 24), ("helper", 6, 5, 6, 11))
     assertEquals(located(ProgrammingState.fromRaw(source, Java)), expected)
-    assertEquals(located(ProgrammingStateJavaStructured(source)), expected)
+    assertEquals(located(ProgrammingStateJavaStructured.fromRaw(source)), expected)
     assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw("helper(3)\n", Python)).warnings.map(w => (w.subject, w.startLine, w.startColumn, w.endColumn)), Seq(("helper", 1, 1, 7)))
     val unreadable = ProgramAnalysis.of(ProgrammingState.fromRaw("class Main {\n  static void main(String[] a) {\n    int x = 1;\n" +
       "    assert x > 0;\n  }\n}", Java)).warnings

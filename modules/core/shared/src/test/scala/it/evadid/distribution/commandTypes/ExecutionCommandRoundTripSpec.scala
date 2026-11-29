@@ -16,7 +16,6 @@ import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.simulation.python.PythonTurtleCalls
-import it.evadid.vm.simulation.java.JavaTurtleExecutionEvidence as Evidence
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
@@ -112,9 +111,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(WorkerCommands.calculateQrCode, WorkerCommands.CalculateQrCodeRequest("https://example.invalid/?q=1", QrErrorCorrection.Q),
       WorkerCommands.CalculateQrCodeResult(qr, qr.modules)),
     Sample(WorkerCommands.runPython, WorkerCommands.RunPythonRequest("forward(n)", Map("n" -> ujson.Num(10)), Map("turtle" -> Seq("forward")),
-      turtleCalls = PythonTurtleCalls.Logged), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), "ok\n", "", Seq(WorkerCommands.PythonCallback("turtle", "forward", Seq(ujson.Num(10)))))),
-    Sample(WorkerCommands.javaExecutionEvidence, WorkerCommands.JavaExecutionEvidenceRequest("class Main { static int f(int a) { return a; } }",
-      Some("f"), Vector(Evidence.Scalar.Int32(3))), Evidence.Snapshot(Evidence.Outcome.Completed, 2, 0, Vector.empty))
+      turtleCalls = PythonTurtleCalls.Logged), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), "ok\n", "", Seq(WorkerCommands.PythonCallback("turtle", "forward", Seq(ujson.Num(10))))))
   )
 
   test("every registered command has a sample, and names resolve to their own factory") {

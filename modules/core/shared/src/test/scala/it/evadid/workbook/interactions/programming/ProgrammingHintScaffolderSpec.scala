@@ -155,7 +155,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("the task falls back to English, and structured Java and Python answers are sent as their source text") {
     val backend = new LlmBackend(reply.replace("source-3", "source-1"), reply.replace("source-3", "source-1"))
-    val structured = ProgrammingStateJavaStructured(source)
+    val structured = ProgrammingStateJavaStructured.fromRaw(source)
     val python = ProgrammingState.fromRaw("def total(a, b):\n    return a - b\n", Python)
     val englishOnly = Map[HumanLanguage, String](English -> "Return the sum.")
     for {

@@ -13,12 +13,12 @@ object PythonMethodEditing {
     if owner == module then Some(state.mainScript) else state.definedClasses.get(owner)
 
   def updated(state: ProgrammingStatePythonStructured, owner: BeEntityName, code: String): ProgrammingStatePythonStructured =
-    if owner == module then state.copy(mainScript = code)
+    if owner == module then state.withSource(state.definedClasses, code)
     else {
       val key = ownerAfter(owner, code)
-      state.copy(definedClasses = scala.collection.immutable.VectorMap.from(state.definedClasses.map { (existing, value) =>
+      state.withSource(scala.collection.immutable.VectorMap.from(state.definedClasses.map { (existing, value) =>
         if existing == owner then key -> code else existing -> value
-      }))
+      }), state.mainScript)
     }
 
   /** The key of `owner`'s source once it is `code`: a class is stored under the name it declares. */

@@ -2,7 +2,6 @@ package it.evadid.vm.conversion
 
 import it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.vm.conversion.pythonsnap.PythonToSnap
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
 
@@ -12,6 +11,9 @@ import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import munit.FunSuite
 
 class ProgrammingStateConversionSpec extends FunSuite {
+  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
+  private def snapOf(python: String): Either[String, String] =
+    scala.util.Try(ProgrammingState.fromRaw(python, Python).toSnapXml).toEither.left.map(_.toString)
   private val python = "forward(10)\nturn_right(90)\nforward(5)\n"
 
   private def squareJava(side: Int = 25, forward: String = "side", turn: Int = 90): String =
@@ -71,7 +73,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state))
 
   private def compiled(state: ProgrammingState) =
-    state.toJavaStructured.compileForExecution.fold(diagnostic => fail(diagnostic.toString), identity)
+    it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(state.toJavaCode).fold(diagnostic => fail(diagnostic.toString), identity)
 
   /** Snap saves project variables as well as scripts, so compare execution across that boundary. */
   private def assertAllRoundTrips(source: String, includeJava: Boolean = true)(assertSnap: String => Unit = _ => ()): Unit = {
@@ -380,7 +382,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
       val state = ProgrammingState.fromRaw(source, Java)
       val serialized = ProgrammingState.serializer.serialize(state)
       val fingerprint = state.fingerprint()
-      state.toJavaStructured.compileForExecution match {
+      it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(state.toJavaCode) match {
         case Left(diagnostic) =>
           assertEquals(diagnostic.problem, expectedProblem, clue = source)
           assert(diagnostic.message.nonEmpty)
@@ -601,7 +603,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
   test("unannotated parameters take the type their uses agree on and round trip to Snap") {
     val converted = ProgrammingState.fromRaw("def line(length):\n    forward(length)\nline(10)", Python).toBeExpression.toPythonStructured
     assert(converted.toPythonCode.contains("def line(length: float):"), clue = converted.toPythonCode)
-    assert(PythonToSnap.applyPython(converted.toPythonCode).isRight, clue = converted.toPythonCode)
+    assert(snapOf(converted.toPythonCode).isRight, clue = converted.toPythonCode)
     assertEquals(normalized(converted.toBeExpression), converted.toPythonCode.trim)
   }
 

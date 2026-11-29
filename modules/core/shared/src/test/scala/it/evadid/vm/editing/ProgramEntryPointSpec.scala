@@ -10,7 +10,7 @@ class ProgramEntryPointSpec extends FunSuite {
   private val helper = "class Helper {\n  static void square() {}\n}"
 
   test("Java starts at the only main method, preferring class Main") {
-    val state = ProgrammingStateJavaStructured(helper + "\n\n" + main)
+    val state = ProgrammingStateJavaStructured.fromRaw(helper + "\n\n" + main)
     ProgramEntryPoint.java(state) match {
       case ProgramEntryPoint.Java.Method(name, function) =>
         assertEquals(name, BeEntityName.fromCodeString("Main"))
@@ -23,21 +23,21 @@ class ProgramEntryPointSpec extends FunSuite {
   }
 
   test("Java without a single main method starts at its main class") {
-    val noMain = ProgrammingStateJavaStructured("public class Main {\n  void draw() {}\n}\n\n" + helper)
+    val noMain = ProgrammingStateJavaStructured.fromRaw("public class Main {\n  void draw() {}\n}\n\n" + helper)
     assertEquals(ProgramEntryPoint.java(noMain), ProgramEntryPoint.Java.Class(BeEntityName.fromCodeString("Main")))
     assertEquals(ProgramEntryPoint.javaSource(noMain), noMain.definedClasses(BeEntityName.fromCodeString("Main")))
-    val declaring = ProgrammingStateJavaStructured(helper + "\n\nclass Runner {\n  void main() {}\n}")
+    val declaring = ProgrammingStateJavaStructured.fromRaw(helper + "\n\nclass Runner {\n  void main() {}\n}")
     assertEquals(ProgramEntryPoint.java(declaring), ProgramEntryPoint.Java.Class(BeEntityName.fromCodeString("Runner")))
   }
 
   test("Python starts at its module-level main function, else at its module code") {
-    val withMain = ProgrammingStatePythonStructured("class Shape:\n    def area(self):\n        return 1\n\ndef main():\n    forward(10)\n\nmain()\n")
+    val withMain = ProgrammingStatePythonStructured.fromRaw("class Shape:\n    def area(self):\n        return 1\n\ndef main():\n    forward(10)\n\nmain()\n")
     ProgramEntryPoint.python(withMain) match {
       case ProgramEntryPoint.Python.Function(function) => assertEquals(function.name, "main")
       case other => fail(s"expected main, got $other")
     }
     assert(!ProgramEntryPoint.pythonSource(withMain).contains("class Shape"))
-    val script = ProgrammingStatePythonStructured("class Shape:\n    pass\n\nforward(10)\n")
+    val script = ProgrammingStatePythonStructured.fromRaw("class Shape:\n    pass\n\nforward(10)\n")
     assertEquals(ProgramEntryPoint.python(script), ProgramEntryPoint.Python.Module)
     assertEquals(ProgramEntryPoint.pythonSource(script), script.mainScript)
   }

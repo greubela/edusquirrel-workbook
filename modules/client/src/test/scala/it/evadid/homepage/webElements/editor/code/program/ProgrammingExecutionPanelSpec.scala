@@ -45,7 +45,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private def text(root: dom.Element, selector: String) = root.querySelector(selector).textContent
 
   Seq[ProgrammingState](
-    ProgrammingStateJavaStructured("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }"),
+    ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }"),
     ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python)
   ).foreach { program =>
     test(s"${program.associatedLanguage} runs as Python in the worker with exact console newlines; turtle calls stay silent") {

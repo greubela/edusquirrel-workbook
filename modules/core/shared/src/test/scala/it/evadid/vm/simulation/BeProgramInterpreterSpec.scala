@@ -8,7 +8,7 @@ import it.evadid.vm.modules.BeModules
 import munit.FunSuite
 
 class BeProgramInterpreterSpec extends FunSuite {
-  private def java(body: String) = ProgrammingStateJavaStructured(s"public class Main {\n$body\n}")
+  private def java(body: String) = ProgrammingStateJavaStructured.fromRaw(s"public class Main {\n$body\n}")
   /** Helper methods called directly, with an empty startup. */
   private def withEmptyMain(methods: String) =
     java(methods + "\n    public static void main(String[] args) {\n    }").toBeExpression

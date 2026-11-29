@@ -192,7 +192,10 @@
                     "mustEvaluateTo": null
                   }
                 }
-              }
+              },
+              "usesDependencies": [
+                "Turtle"
+              ]
             }
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",
