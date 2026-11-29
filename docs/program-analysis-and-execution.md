@@ -49,5 +49,5 @@ def consoleOutput(answer: Signal[ProgrammingState]): Element = {
 ```
 
 `ProgrammingExecutionPanel` is this console in Eva's program output side tab, with Stop,
-localized states and the stderr stream. Specs replace `worker.js` with
+localized states and one read-only output area holding stdout, then stderr. Specs replace `worker.js` with
 `LocalWorker`, which answers the same protocol through local execution clients.

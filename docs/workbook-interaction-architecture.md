@@ -65,7 +65,7 @@ Fullscreen programming editors open as an `EditorWithSidePanel`: the editor besi
 tabs that start with the task's `EditorGradingSideTab` and continue with the editor's
 `SimpleWebEditor.sideTabs`. Every tabbed component uses
 [`HtmlTabbedElement`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlTabbedElement.scala)
-with `HtmlTabElement`s (styled by `homepage/css/generic/tabs.css`), so tabs share
+with `HtmlTabElement`s (styled by `homepage/css/generic/controls.css`), so tabs share
 their look, keyboard behavior and lifetime: only the selected tab's content exists.
 Decide explicitly which incomplete drafts are saved: QR keeps invalid text local,
 whereas answer tables save entered strings.

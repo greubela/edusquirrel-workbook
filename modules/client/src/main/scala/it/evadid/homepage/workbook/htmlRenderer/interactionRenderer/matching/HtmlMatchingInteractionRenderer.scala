@@ -165,7 +165,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
           InlineMarkdown.element(laminarHelper(fullInfo).plaintextStringSignal(content)),
           // Screen readers hear the current connection; sighted users see the line.
           child.maybe <-- connectionOf(index).map(_.map { rightIndex =>
-            span(cls := "matching-sr-only",
+            span(cls := "sr-only",
               text <-- laminarHelper(fullInfo).plaintextStringSignal(basicLabel("matchingConnectedTo"))
                 .combineWith(laminarHelper(fullInfo).plaintextStringSignal(e.right(rightIndex)))
                 .map((prefix, category) => s" ($prefix: $category)"))

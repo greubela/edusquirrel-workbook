@@ -59,7 +59,7 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
       aria.describedBy := reasonId,
       tabIndex <-- active.map(key => if key.contains(tab.tabKey) then 0 else -1),
       tab.icon, Option.when(tab.showCaption)(span(child.text <-- caption)),
-      span(idAttr := reasonId, cls := "html-tabs__sr-only", child.text <-- reason.map(_.getOrElse(""))),
+      span(idAttr := reasonId, cls := "sr-only", child.text <-- reason.map(_.getOrElse(""))),
       onKeyDown.compose(_.withCurrentValueOf(active)) --> { (event, key) =>
         val from = key.getOrElse(tab.tabKey)
         event.key match {

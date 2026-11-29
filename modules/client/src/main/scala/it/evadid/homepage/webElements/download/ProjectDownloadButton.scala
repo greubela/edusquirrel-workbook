@@ -20,7 +20,7 @@ object ProjectDownloadButton {
     val failure = Var(Option.empty[String])
     span(cls := "eva-editor__download",
       source.changes --> (_ => failure.set(None)),
-      button(typ := "button", cls := "programming-execution__download", title <-- labels.download,
+      button(typ := "button", title <-- labels.download,
         disabled <-- source.map(state => !ProjectDownload.supports(state.associatedLanguage)),
         EvaActionIcons.download, span(child.text <-- labels.download),
         onClick.compose(_.sample(source)) --> { state =>
@@ -28,7 +28,7 @@ object ProjectDownloadButton {
           failure.set(ProjectDownload.download(state, state.associatedLanguage, InfoUtil.downloadName(projectName, time), saver = saver,
             now = () => time).left.toOption)
         }),
-      span(cls := "programming-execution__errors", role := "alert", hidden <-- failure.signal.map(_.isEmpty),
+      span(cls := "eva-editor__error", role := "alert", hidden <-- failure.signal.map(_.isEmpty),
         child.text <-- failure.signal.map(_.getOrElse(""))))
   }
 }

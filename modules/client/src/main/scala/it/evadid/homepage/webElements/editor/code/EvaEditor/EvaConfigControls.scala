@@ -14,7 +14,7 @@ trait EvaConfigControls {
 object EvaConfigControls {
   /** One labelled setting of the configuration tab. */
   def setting(label: Signal[String], control: Element): Element =
-    div(cls := "eva-config__setting", span(cls := "eva-config__label", child.text <-- label), control)
+    fieldSet(legend(child.text <-- label), control)
 
   /** Whether an editor's class diagram is shown. On a small screen (narrow, or low like a laptop) it starts hidden
     * and hides again after each entry chosen in it, so the source keeps the space; elsewhere it stays as set.

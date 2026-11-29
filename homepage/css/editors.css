@@ -1,4 +1,4 @@
-@import url("generic/tabs.css");
+@import url("generic/controls.css");
 @import url("qr-editor.css");
 @import url("editor-appearance.css");
 @import url("block-editor.css");
@@ -30,18 +30,6 @@
     padding: var(--space-sm) var(--space-md);
     color: var(--color-text-primary);
     overflow-wrap: anywhere;
-}
-
-.eva-editor__sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
 }
 
 .code-editor__loading,
@@ -298,15 +286,34 @@
 
 [data-editor-theme="dark"] .cm-flowchart-row > svg { filter: invert(1) hue-rotate(180deg); }
 
-/* Eva's console in its program output side tab. */
-.programming-execution { display: grid; gap: var(--space-sm); min-width: 0; }
-.programming-execution pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.programming-execution__actions { width: fit-content; flex-wrap: wrap; }
-.programming-execution__run:not(:disabled) .eva-editor__action-icon { color: var(--color-accent-strong); fill: currentColor; }
+/* Eva's side tabs (settings, console) share its shell; their groups and texts stack. */
+.eva-side-tab,
+.eva-side-tab :is(.programming-execution, fieldset) {
+    display: grid;
+    gap: var(--space-sm);
+    min-width: 0;
+    margin: 0;
+}
+.eva-side-tab { padding: var(--space-md); }
+.eva-side-tab fieldset { padding: 0; border: 0; }
+.eva-side-tab legend { padding: 0; font-weight: 600; }
+.eva-side-tab p { margin: 0; color: var(--editor-muted); }
+.eva-side-tab .eva-editor__segments { width: fit-content; flex-wrap: wrap; }
 
-/* Eva's settings side tab: one labelled control per row. */
-.eva-config { display: grid; gap: var(--space-md); }
-.eva-config__setting { display: grid; gap: var(--space-xs); }
-.eva-config__label { font-weight: 600; }
-.eva-config__empty { margin: 0; color: var(--color-text-secondary); }
-.programming-execution__errors { color: var(--color-accent-error); }
+/* The read-only console: printed output, then the error stream. */
+.program-console {
+    min-height: 12rem;
+    max-height: 60vh;
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    overflow: auto;
+    border: 1px solid var(--editor-border);
+    border-radius: var(--radius-md);
+    background: var(--editor-console-surface);
+    color: var(--editor-console-ink);
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.program-console:focus-visible { outline: 2px solid var(--editor-focus); outline-offset: 2px; }
+.program-console__error { color: var(--editor-console-error); }

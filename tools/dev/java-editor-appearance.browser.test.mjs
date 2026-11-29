@@ -284,7 +284,7 @@ test('Java method editing and theme changes preserve source and undo history', a
     async function addMethod(name, parameters, isStatic) {
       const sidePanel = page.locator('dialog[open] .editor-side-panel');
       await sidePanel.getByRole('tab', {name: 'Settings', exact: true}).click();
-      await sidePanel.locator('.eva-config').getByRole('button', {name: 'Show classes', exact: true}).click();
+      await sidePanel.locator('.eva-side-tab').getByRole('button', {name: 'Show classes', exact: true}).click();
       await editor.locator('.uml-class').filter({has: page.getByRole('button', {name:'Drawing',exact:true})}).getByRole('button', {name: 'Add function', exact: true}).click();
       const dialog = page.getByRole('dialog', {name: 'Add function', exact: true});
       const staticOption = dialog.getByRole('checkbox', {name: 'Static method', exact: true});

@@ -56,14 +56,14 @@ final case class EvaEditor(
     tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo)
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
-    Seq(EditorConfigSideTab(editor, environment.labels), EditorProgramOutputSideTab(underlyingVar.signal, environment))
+    Seq(EditorConfigSideTab(editor, environment.labels, appearance), EditorProgramOutputSideTab(underlyingVar.signal, environment, appearance))
 
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {
       case (Some(result), prefix, texts) => EvaConversionFailure.of(result) match {
         case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", s"$prefix: ${texts.describe(failure)}"))
         // A successful switch may lose functionality; the details are technical, the heading localized.
-        case None => Option.when(result.conversionInfo.nonEmpty)(div(cls := "instruction-callout instruction-callout--warning",
+        case None => Option.when(result.conversionInfo.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
           role := "status", strong(texts.warnings), result.conversionInfo.map(info => div(info.warningMsg))))
       }
       case _ => None

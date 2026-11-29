@@ -35,7 +35,8 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab` and `EditorProgramOutputSideTab` |
-| `ProgrammingExecutionPanel` | Console of the program output tab, observing the committed answer; its action bar holds Run, Stop and `ProjectDownloadButton` |
+| `EvaSideTab` | Base of Eva's side tabs: their content shares Eva's shell and light/dark theme (`EditorAppearance`) |
+| `ProgrammingExecutionPanel` | Program output tab: Run, Stop and `ProjectDownloadButton`, then an always-shown read-only console with stdout and stderr, observing the committed answer |
 
 Panels receive the central answer and task configuration directly. They do not read
 state back from editors or use an activation protocol; drawings and the console follow
@@ -61,7 +62,9 @@ Both languages share one UML model (`core.datastructures.uml`), derived by `Java
 `ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
 
 Labels come from `blockeditor` language maps. Use `LabelSelection` or
-`JavaEditorLabels.select` for reactive text selection. Styles belong in dedicated CSS.
+`JavaEditorLabels.select` for reactive text selection. Styles belong in dedicated CSS:
+tabs, segmented groups and `sr-only` share `generic/controls.css`, whose colors come from the
+`--editor-*` theme tokens in `colors.css` inside an editor shell and from page tokens elsewhere.
 
 Current codecs preserve structured answers and lossless Snap models; no historical
 schema aliases are supported. Scala tests cover state/conversion/lifetime contracts;

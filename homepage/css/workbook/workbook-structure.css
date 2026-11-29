@@ -1265,15 +1265,6 @@ textarea.workbook-interaction {
     pointer-events: none;
 }
 
-.matching-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-}
-
 /* ---- Likert scale survey matrix (HtmlLikertScaleRenderer) ---- */
 .likert-interaction {
     --likert-columns: minmax(0, 2.2fr) repeat(var(--likert-points), minmax(0, 1fr)) 7em;

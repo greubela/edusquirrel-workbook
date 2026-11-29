@@ -161,7 +161,7 @@ final class JavaComponentEditor(
         div(h3(cls := "java-function-editor__section-title",
             child.text <-- panel.combineWith(navigation.selection, labels.all).map(heading)),
           p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.javaEditsKept))),
-        span(cls := "java-function-editor__sync eva-editor__sr-only", role := "status", aria.live := "polite",
+        span(cls := "java-function-editor__sync sr-only", role := "status", aria.live := "polite",
           child.text <-- labels.select(panel)(_.status))),
       div(cls := "java-function-editor__editor-panel",
         child <-- panel.map {
