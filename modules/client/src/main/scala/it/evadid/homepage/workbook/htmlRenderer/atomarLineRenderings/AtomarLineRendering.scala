@@ -31,7 +31,7 @@ trait AtomarLineRendering extends HtmlAppElement {
 object AtomarLineRendering {
 
   def exerciseContainerTitleLine(fullInfo: FullInfo, content: LanguageMapContentId): AtomarLineRendering = {
-    RenderingAsContainerTitle(LaminarRenderHelper(fullInfo).plaintextStringSignal(content), 1)
+    RenderingAsContainerTitle(fullInfo.signals.textSignal(content), 1)
   }
 
   def cardLineContent(workbookElement: WorkbookElement, cards: Seq[ElementCard]): Element = {

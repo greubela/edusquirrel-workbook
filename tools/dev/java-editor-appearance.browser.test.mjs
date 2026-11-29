@@ -1,5 +1,5 @@
 import {readCommandRequest} from './command-request.mjs';
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -62,7 +62,7 @@ test('Java hints retain in-flight feedback across editor close and display-langu
       try { await route.fulfill({body: await readFile(file), contentType: mime[path.extname(file)] || 'application/octet-stream'}); }
       catch { await route.fulfill({status: 404, body: 'Not found'}); }
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + prefix + 'homepage/workbookDesign/');
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.section-block').first().click();
@@ -182,7 +182,7 @@ test('Java method editing and theme changes preserve source and undo history', a
       try { await route.fulfill({body: await readFile(file), contentType: mime[path.extname(file)] || 'application/octet-stream'}); }
       catch { await route.fulfill({status: 404, body: 'Not found'}); }
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + prefix + 'homepage/workbookDesign/');
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.section-block').first().click();
@@ -344,7 +344,6 @@ test('language tabs follow the current draft and commit converted representation
     page.setDefaultTimeout(60000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    assert(process.env.CODEMIRROR_TEST_BUNDLE, 'run via npm run test:workbooks to use pinned offline modules');
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.origin !== origin || !url.pathname.startsWith(prefix)) return route.abort();
@@ -354,7 +353,7 @@ test('language tabs follow the current draft and commit converted representation
       try { await route.fulfill({body: await readFile(file), contentType: mime[path.extname(file)] || 'application/octet-stream'}); }
       catch { await route.fulfill({status: 404, body: 'Not found'}); }
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + prefix + 'homepage/workbookDesign/');
     await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
     await page.locator('.section-register .login-area').nth(1).locator('button').click();

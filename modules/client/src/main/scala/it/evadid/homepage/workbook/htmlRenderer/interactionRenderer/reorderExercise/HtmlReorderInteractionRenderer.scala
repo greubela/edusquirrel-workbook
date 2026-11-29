@@ -22,11 +22,11 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
       case exercise: ReorderInteraction.ReorderCodeInteraction =>
         renderReorder(fullInfo.interactions.boundVar(exercise, MAJOR), disabled, wrong,
           (state, index) => div(cls := "reorder-item-content", pre(code(state.elements(index))),
-            exercise.hints.lift(index).map(id => span(cls := "reorder-item-hint", text <-- laminarHelper(fullInfo).plaintextStringSignal(id)))),
+            exercise.hints.lift(index).map(id => span(cls := "reorder-item-hint", text <-- fullInfo.signals.textSignal(id)))),
           "reorder-item--code")
       case exercise: ReorderInteraction.ReorderMapIdInteraction =>
         renderReorder(fullInfo.interactions.boundVar(exercise, MAJOR), disabled, wrong,
-          (state, index) => span(text <-- laminarHelper(fullInfo).plaintextStringSignal(state.elements(index))), "")
+          (state, index) => span(text <-- fullInfo.signals.textSignal(state.elements(index))), "")
     }
     AtomarLineRendering.basicLine(fullInfo, reorder, dom)
   }

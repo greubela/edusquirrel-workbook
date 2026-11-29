@@ -1,0 +1,54 @@
+package it.evadid.vm.editing
+
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import munit.FunSuite
+
+class ProgramEntryPointSpec extends FunSuite {
+  private val main = "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}"
+  private val helper = "class Helper {\n  static void square() {}\n}"
+
+  test("Java starts at the only main method, preferring class Main") {
+    val state = ProgrammingStateJavaStructured(helper + "\n\n" + main)
+    ProgramEntryPoint.java(state) match {
+      case ProgramEntryPoint.Java.Method(name, function) =>
+        assertEquals(name, BeEntityName.fromCodeString("Main"))
+        assertEquals(function.name, "main")
+      case other => fail(s"expected the main method, got $other")
+    }
+    val preview = ProgramEntryPoint.javaSource(state)
+    assert(preview.startsWith("public static void main"), preview)
+    assert(!preview.contains("Helper"), "a preview never shows the other classes")
+  }
+
+  test("Java without a single main method starts at its main class") {
+    val noMain = ProgrammingStateJavaStructured("public class Main {\n  void draw() {}\n}\n\n" + helper)
+    assertEquals(ProgramEntryPoint.java(noMain), ProgramEntryPoint.Java.Class(BeEntityName.fromCodeString("Main")))
+    assertEquals(ProgramEntryPoint.javaSource(noMain), noMain.definedClasses(BeEntityName.fromCodeString("Main")))
+    val declaring = ProgrammingStateJavaStructured(helper + "\n\nclass Runner {\n  void main() {}\n}")
+    assertEquals(ProgramEntryPoint.java(declaring), ProgramEntryPoint.Java.Class(BeEntityName.fromCodeString("Runner")))
+  }
+
+  test("Python starts at its module-level main function, else at its module code") {
+    val withMain = ProgrammingStatePythonStructured("class Shape:\n    def area(self):\n        return 1\n\ndef main():\n    forward(10)\n\nmain()\n")
+    ProgramEntryPoint.python(withMain) match {
+      case ProgramEntryPoint.Python.Function(function) => assertEquals(function.name, "main")
+      case other => fail(s"expected main, got $other")
+    }
+    assert(!ProgramEntryPoint.pythonSource(withMain).contains("class Shape"))
+    val script = ProgrammingStatePythonStructured("class Shape:\n    pass\n\nforward(10)\n")
+    assertEquals(ProgramEntryPoint.python(script), ProgramEntryPoint.Python.Module)
+    assertEquals(ProgramEntryPoint.pythonSource(script), script.mainScript)
+  }
+
+  test("Snap! keeps only the green-flag scripts when there are any") {
+    def script(selectors: String*) = classify(Element("script", children = selectors.toVector.map(selector =>
+      classify(Element("block", Vector(Attribute("s", selector)))))))
+    def project(scripts: SnapElement*) = Document(Vector(classify(Element("project", children = Vector(
+      classify(Element("scripts", children = scripts.toVector)))))))
+    def kept(document: Document) = document.root.element.named("scripts").head.element.elements.size
+    assertEquals(kept(ProgramEntryPoint.snap(project(script("receiveGo", "forward"), script("forward"), script("turn")))), 1)
+    assertEquals(kept(ProgramEntryPoint.snap(project(script("forward"), script("turn")))), 2, "without a green flag every script stays")
+  }
+}

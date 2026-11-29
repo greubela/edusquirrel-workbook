@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, SavedUserPreferences, UserConfig, UserCredentials}
@@ -14,7 +16,7 @@ import upickle.default.write
 /** The saved login in browser storage holds the user and public settings only, and is discarded when unusable. */
 class SavedLoginSpec extends EditorDomSuite {
   private val key = "edusquirrel-alluserinfo"
-  private def control = FullInfo(HomepageInfo(AppLanguage.English, None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty)).userSessionControl
+  private def control = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty)).userSessionControl
   override def beforeEach(context: BeforeEach): Unit = dom.window.localStorage.clear()
 
   private val credentials = DatabaseConfigWithCredentials("mysql", "db.example", "3306", "school", "private-user", "private-password")

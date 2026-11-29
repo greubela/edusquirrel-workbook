@@ -108,7 +108,7 @@ See [catalogue and cache startup](docs/laminar-workbook-catalog-and-cache.md) fo
 
 ## Language maps and styles
 
-Default language maps live under `resources/languageMaps/eva/<group>/map-<language>.json`, with `map-universal.json` where needed. IDs such as `PlantWorkshop/workbookTitle` are resolved through the language sources. [LanguageMapStorageControl.scala](modules/client/src/main/scala/it/evadid/homepage/control/change/LanguageMapStorageControl.scala) registers the default EVA directories and Snap locale sources. Add a new default group there; adding translations to an existing group uses its existing source registration.
+Default language maps live under `resources/languageMaps/eva/<group>/map-<language>.json`, with `map-universal.json` for language-independent entries. IDs such as `PlantWorkshop/workbookTitle` are resolved through the language sources; each entry declares whether it is plain text, Markdown, HTML, a template or code per programming language (see the [language-map guide](docs/language-maps.md)). [LanguageMapStorageControl.scala](modules/client/src/main/scala/it/evadid/homepage/control/change/LanguageMapStorageControl.scala) registers the default EVA directories and Snap locale sources. Add a new default group there; adding translations to an existing group uses its existing source registration.
 
 Static presentation belongs in dedicated files under `homepage/css/`, using `generic/colors.css` (every color, including shadow ink) and `generic/dimensions.css` (sizes, typography, shadows). Laminar binds semantic state and classes. Every workbook entry page explicitly links the mail simulator CSS. CSS imports supply other shared components and editors. Canvas rendering reads styles at the DOM boundary; computed drawing geometry and self-contained SVG/image exports still require values in code.
 
@@ -123,7 +123,7 @@ npm run assemble
 npm run preview
 ```
 
-This builds `artifacts/newest/client.js` and `worker.js`, assembles a local `_site/`, and serves it at `http://localhost:4173`. The npm `assemble` script uses [assemble-site.mjs](tools/dev/assemble-site.mjs), whose local preview layout differs from the deployment layout described below. The npm `build` command runs `sbt buildJS`, updating both published browser artifacts.
+This builds `artifacts/newest/client.js` and `worker.js`, assembles a local `_site/`, and serves it at `http://localhost:4173`. The npm `assemble` script uses [assemble-site.mjs](tools/dev/assemble-site.mjs), whose local preview layout differs from the deployment layout described below. The npm `build` command runs `sbt buildJS` and builds `artifacts/newest/codemirror.mjs` from the locked CodeMirror packages ([build-codemirror.mjs](tools/dev/build-codemirror.mjs)); the client imports that bundle, and site assembly and deployment require it.
 
 Useful artifact tasks:
 
@@ -134,7 +134,7 @@ Useful artifact tasks:
 | `sbt buildServerDev` | Server assembly in `artifacts/newest/server.jar` |
 | `sbt buildAllDev` | All development artifacts, built sequentially |
 | `sbt buildClientDeploy buildWorkerDeploy` | Optimized JS artifacts in newest/stable/history |
-| `sbt buildAllDeploy` | All deployment artifacts |
+| `sbt deployAll` | All deployment artifacts |
 
 Task definitions are in [BuildCommands.scala](project/BuildCommands.scala). The server depends on core JVM. After `sbt buildServerDev`, run `node tools/dev/check-server-assembly.mjs` to verify standalone startup, health and logging.
 

@@ -14,7 +14,7 @@ case class ElementCard(fullInfo: FullInfo, headline: LanguageMapContentId, conte
 
   private lazy val section: Option[Collapsible] = Option.when(collapsible)(Collapsible())
 
-  private def headlineText: Modifier[HtmlElement] = text <-- laminarHelper(fullInfo).plaintextStringSignal(headline)
+  private def headlineText: Modifier[HtmlElement] = text <-- fullInfo.signals.textSignal(headline)
 
   lazy val labelElement: Element = h3(cls := "element-card-label",
     section.fold[Modifier[HtmlElement]](headlineText)(_.header(span(headlineText))))

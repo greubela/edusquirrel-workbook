@@ -30,24 +30,19 @@ object AppLanguage {
 
   given rwH: ReadWriter[HumanLanguage] = narrowed[HumanLanguage]("human")
   given rwP: ReadWriter[ProgrammingLanguage] = narrowed[ProgrammingLanguage]("programming")
-  given rwS: ReadWriter[SpecialLanguage] = narrowed[SpecialLanguage]("special")
-  
+
   sealed trait HumanLanguage(val name: String, val nameAbbr: String) extends AppLanguage
 
   /** `fileEnding` (without the dot) names the files of downloaded projects in this language. */
   sealed trait ProgrammingLanguage(val name: String, val fileEnding: String, val asJsLanguage: Option[String]) extends AppLanguage
 
-  sealed trait SpecialLanguage(val name: String) extends AppLanguage
-
-  case object UniversalLanguage extends SpecialLanguage("Universal")
-
   def default(): HumanLanguage = English
 
-  def allLanguages: Set[AppLanguage] = humanLanguages ++ programmingLanguages ++ List(UniversalLanguage)
+  /** Every language, in display order. */
+  def allLanguages: Seq[AppLanguage] = humanLanguages ++ programmingLanguages
 
-  val humanLanguages: Set[HumanLanguage] = Set(English, German, French, Ukrainian, Russian, Turkish, Danish, Spanish)
-  val programmingLanguages: Set[ProgrammingLanguage] = Set(SnapLanguage, Python, Java, JavaScript, Rust, Lisp, Cpp, C, SQL, EvaLanguage)
-
+  val humanLanguages: Seq[HumanLanguage] = Seq(English, German, French, Ukrainian, Russian, Turkish, Danish, Spanish)
+  val programmingLanguages: Seq[ProgrammingLanguage] = Seq(Python, Java, JavaScript, SnapLanguage, Cpp, C, SQL, Rust, Lisp, EvaLanguage)
 
 
   case object English extends HumanLanguage("English", "EN")
@@ -73,7 +68,7 @@ object AppLanguage {
 
   case object Java extends ProgrammingLanguage("Java", "java", Some("java"))
 
-  case object JavaScript extends ProgrammingLanguage("JavaScript", "js", None)
+  case object JavaScript extends ProgrammingLanguage("JavaScript", "js", Some("javascript"))
 
   case object Rust extends ProgrammingLanguage("Rust", "rs", None)
 

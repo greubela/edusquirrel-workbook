@@ -22,10 +22,12 @@
                             {
                               "name": {
                                 "$type": "BeEntityNamePartsBased",
-                                "languageMapWithPartsString": {
-                                  "$type": "LanguageMapUniversal",
-                                  "returnString": "arg1"
-                                }
+                                "languageMapWithPartsString": [
+                                  [
+                                    "AllLanguages",
+                                    "arg1"
+                                  ]
+                                ]
                               },
                               "variableType": "AnyType"
                             }
@@ -49,20 +51,24 @@
                             "isMethodInClass": {
                               "name": {
                                 "$type": "BeEntityNamePartsBased",
-                                "languageMapWithPartsString": {
-                                  "$type": "LanguageMapUniversal",
-                                  "returnString": "turtle"
-                                }
+                                "languageMapWithPartsString": [
+                                  [
+                                    "AllLanguages",
+                                    "turtle"
+                                  ]
+                                ]
                               },
                               "attributes": [],
                               "methods": []
                             },
                             "isNamed": {
                               "$type": "BeEntityNamePartsBased",
-                              "languageMapWithPartsString": {
-                                "$type": "LanguageMapUniversal",
-                                "returnString": "forward"
-                              }
+                              "languageMapWithPartsString": [
+                                [
+                                  "AllLanguages",
+                                  "forward"
+                                ]
+                              ]
                             },
                             "funcType": "StaticMethod"
                           },
@@ -74,10 +80,12 @@
                           {
                             "name": {
                               "$type": "BeEntityNamePartsBased",
-                              "languageMapWithPartsString": {
-                                "$type": "LanguageMapUniversal",
-                                "returnString": "arg1"
-                              }
+                              "languageMapWithPartsString": [
+                                [
+                                  "AllLanguages",
+                                  "arg1"
+                                ]
+                              ]
                             },
                             "variableType": "AnyType"
                           },
@@ -101,10 +109,12 @@
                             {
                               "name": {
                                 "$type": "BeEntityNamePartsBased",
-                                "languageMapWithPartsString": {
-                                  "$type": "LanguageMapUniversal",
-                                  "returnString": "arg1"
-                                }
+                                "languageMapWithPartsString": [
+                                  [
+                                    "AllLanguages",
+                                    "arg1"
+                                  ]
+                                ]
                               },
                               "variableType": "AnyType"
                             }
@@ -128,20 +138,24 @@
                             "isMethodInClass": {
                               "name": {
                                 "$type": "BeEntityNamePartsBased",
-                                "languageMapWithPartsString": {
-                                  "$type": "LanguageMapUniversal",
-                                  "returnString": "turtle"
-                                }
+                                "languageMapWithPartsString": [
+                                  [
+                                    "AllLanguages",
+                                    "turtle"
+                                  ]
+                                ]
                               },
                               "attributes": [],
                               "methods": []
                             },
                             "isNamed": {
                               "$type": "BeEntityNamePartsBased",
-                              "languageMapWithPartsString": {
-                                "$type": "LanguageMapUniversal",
-                                "returnString": "forward"
-                              }
+                              "languageMapWithPartsString": [
+                                [
+                                  "AllLanguages",
+                                  "forward"
+                                ]
+                              ]
                             },
                             "funcType": "StaticMethod"
                           },
@@ -153,10 +167,12 @@
                           {
                             "name": {
                               "$type": "BeEntityNamePartsBased",
-                              "languageMapWithPartsString": {
-                                "$type": "LanguageMapUniversal",
-                                "returnString": "arg1"
-                              }
+                              "languageMapWithPartsString": [
+                                [
+                                  "AllLanguages",
+                                  "arg1"
+                                ]
+                              ]
                             },
                             "variableType": "AnyType"
                           },
@@ -185,7 +201,7 @@
         },
         {
           "$type": "GradingStartedEvent",
-          "state": "StateReference(sha256:e1b1db07252102b68b9c50f3c6ef85fbd115bef48c11483b44a5e457a3531363)",
+          "state": "StateReference(sha256:2d865e606850b825f6fd9625fd279ec312a242dec7ada23c4ed076c5ca250313)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
           "grader": "GraderReference(sha256:9a1916388ddc5bd5796c266ce29951394570cfbee707955c667841f76b4f38c5)",
           "eventId": "00000000-0000-4000-8000-000000000002"
@@ -194,19 +210,16 @@
           "$type": "GradingCompletedEvent",
           "record": {
             "grader": "GraderReference(sha256:9a1916388ddc5bd5796c266ce29951394570cfbee707955c667841f76b4f38c5)",
-            "state": "StateReference(sha256:e1b1db07252102b68b9c50f3c6ef85fbd115bef48c11483b44a5e457a3531363)",
+            "state": "StateReference(sha256:2d865e606850b825f6fd9625fd279ec312a242dec7ada23c4ed076c5ca250313)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
               "$type": "LanguageMapBasedContent",
-              "languageMap": {
-                "$type": "LanguageMapMapBased",
-                "pMap": [
-                  [
-                    "English",
-                    "Feedback"
-                  ]
+              "languageMap": [
+                [
+                  "English",
+                  "Feedback"
                 ]
-              }
+              ]
             },
             "additionalData": null,
             "gradingTime": "2026-11-28T12:00:00.123456791Z"

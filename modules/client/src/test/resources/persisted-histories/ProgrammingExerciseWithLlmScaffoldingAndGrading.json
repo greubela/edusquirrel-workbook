@@ -23,15 +23,12 @@
             "state": "StateReference(sha256:5199ed3477179a4a44f0c9280b2d4a23c2ff180ca289ab5911ee1d31e8c5d0c7)",
             "scaffoldingStatus": {
               "$type": "ScaffoldingFeedback",
-              "feedback": {
-                "$type": "LanguageMapMapBased",
-                "pMap": [
-                  [
-                    "English",
-                    "Hint"
-                  ]
+              "feedback": [
+                [
+                  "English",
+                  "Hint"
                 ]
-              }
+              ]
             },
             "scaffoldingEntity": "LlmEntity",
             "additionalInformation": null,

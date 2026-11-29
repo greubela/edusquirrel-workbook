@@ -3,18 +3,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "sbt -batch buildJS",
+    "build": "sbt -batch buildJS && node tools/dev/build-codemirror.mjs",
     "assemble": "node tools/dev/assemble-site.mjs",
     "dev": "npm run build && npm run assemble && npx --yes http-server _site -p 4173 -c-1",
     "preview": "npx --yes http-server _site -p 4173 -c-1",
     "test:static": "node tools/dev/run-static-tests.mjs",
-    "test:workbooks": "node tools/dev/run-workbook-browser-tests.mjs"
+    "test:workbooks": "node tools/dev/run-workbook-browser-tests.mjs",
+    "build:codemirror": "node tools/dev/build-codemirror.mjs"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "6.20.4",
     "@codemirror/commands": "6.11.1",
     "@codemirror/lang-cpp": "6.0.3",
     "@codemirror/lang-java": "6.0.2",
+    "@codemirror/lang-javascript": "6.2.5",
     "@codemirror/lang-python": "6.2.1",
     "@codemirror/lang-sql": "6.10.0",
     "@codemirror/language": "6.13.1",

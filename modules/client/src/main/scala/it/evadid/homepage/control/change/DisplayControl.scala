@@ -14,6 +14,6 @@ case class DisplayControl(fullInfo: FullInfo) {
   def updateDisplay(func: AllDisplayInfo => AllDisplayInfo): Unit =
     fullInfo.homepage.updateDisplay(func)
 
-  def changeLanguage(language: HumanLanguage): Unit =
-    fullInfo.homepage.setLanguage(language)
+  def changeHumanLanguage(language: HumanLanguage): Unit =
+    fullInfo.homepage.updateLanguageSelection(_.withHuman(language))
 }

@@ -1,5 +1,5 @@
 {
-  "instructionRecreateShape": "Recreate the shape with a program!",
+  "instructionRecreateShape": {"markdown": "Recreate the shape with a program!"},
   "providedProjectLabel": "Prepared Project",
   "showUploadedProgramText": "Uploaded Project (Code Preview)",
   "showEmptyPreview": "Uploaded Project (missing)",

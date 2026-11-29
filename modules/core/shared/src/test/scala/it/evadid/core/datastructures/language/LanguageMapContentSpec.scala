@@ -1,0 +1,48 @@
+package it.evadid.core.datastructures.language
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, JavaScript, Python}
+import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Text, TextFormat}
+import it.evadid.distribution.command.SerializedException
+import munit.FunSuite
+import upickle.default.*
+
+class LanguageMapContentSpec extends FunSuite {
+  private def authored(json: String) = LanguageMapContent.readAuthored(ujson.read(json))
+
+  test("a string is plain text and an object names its format") {
+    assertEquals(authored("\"Hi\""), Seq(Text("Hi", TextFormat.Plain)))
+    assertEquals(authored("""{"markdown": "**Hi**"}"""), Seq(Text("**Hi**", TextFormat.Markdown)))
+    assertEquals(authored("""{"Html": "<b>Hi</b>"}"""), Seq(Text("<b>Hi</b>", TextFormat.Html)))
+    assertEquals(authored("""{"template": "_ of _"}"""), Seq(Text("_ of _", TextFormat.Template)))
+  }
+
+  test("code holds one variant per programming language, as a string or as lines") {
+    assertEquals(authored("""{"code": {"python": "print(1)", "Java": ["class A {", "}"]}}"""),
+      Seq(Code(Python, "print(1)"), Code(Java, "class A {\n}")))
+  }
+
+  test("malformed values explain what is expected") {
+    def message(json: String) = intercept[SerializedException](authored(json)).getMessage
+    assert(message("""{"markdown": "a", "html": "b"}""").contains("one key"))
+    assert(message("""{"bold": "a"}""").contains("Unknown content kind 'bold'"))
+    assert(message("""{"code": {"Klingon": "x"}}""").contains("Unknown programming language 'Klingon'"))
+    assert(message("""{"code": {"Python": 3}}""").contains("string or an array of lines"))
+    assert(message("""{"markdown": 3}""").contains("needs a string"))
+    assert(message("3").contains("string or an object"))
+  }
+
+  test("templates fill each run of underscores in order") {
+    val template = Text("Saved __ of _ (_)", TextFormat.Template)
+    assertEquals(template.filledIn(Seq("2", "5", "ok")), "Saved 2 of 5 (ok)")
+    assertEquals(template.filledIn(Seq("2")), "Saved 2 of [?] ([?])")
+    assertEquals(Text("snake_case", TextFormat.Plain).filledIn(Seq("x")), "snake_case")
+  }
+
+  test("contents are saved in the authored vocabulary") {
+    for content <- Seq(Text("plain", TextFormat.Plain), Text("_", TextFormat.Template), Text("*", TextFormat.Markdown),
+      Text("<p>", TextFormat.Html), Code(JavaScript, "let a = 1;")) do
+      assertEquals(read[LanguageMapContent](write[LanguageMapContent](content)), content)
+    assertEquals(write[LanguageMapContent](Code(Java, "x")), """{"code":{"Java":"x"}}""")
+    intercept[Exception](read[LanguageMapContent]("""{"code": {"Java": "x", "Python": "y"}}"""))
+  }
+}

@@ -27,7 +27,7 @@ object SnapPreviewEditor {
 }
 
 case class SnapPreviewEditor(
-                              stateSignal: StrictSignal[ProgrammingState],
+                              stateSignal: Signal[ProgrammingState],
                               config: SnapCodeEditorConfig,
                               impl: SnapCodeEditorImpl,
                               humanLanguage: Signal[HumanLanguage] = Val(English)

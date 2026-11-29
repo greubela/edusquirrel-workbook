@@ -40,8 +40,12 @@ object HtmlGptTextfieldInteractionRenderer extends LineBasedRenderingFactory[Gpt
   }
 
   private def requestCompletion(fullInfo: FullInfo, messageState: MessengerModel, mmState: Var[MessengerModel]): Unit = {
-    val systemPromptFuture = fullInfo.workbookContextInformation.languageMapIdResolver.get.resolveMap(systemPromptId)
-    val requestFuture = systemPromptFuture.map { systemPrompt => MessengerChatCompletionRequest(systemPrompt.getWithLanguagePreference(langPreferences), messageState, fullInfo.workbookContextInformation.llmConfiguration) }(using ExecutionContext.global)
+    val systemPromptFuture = fullInfo.workbookContextInformation.languageMapIdResolver.get.resolveTranslations(systemPromptId)
+    val requestFuture = systemPromptFuture.map { systemPrompt =>
+      val prompt = langPreferences.iterator.flatMap(language => systemPrompt.contentIn(language).map(_.asString)).nextOption()
+        .getOrElse(throw IllegalStateException(s"No system prompt for ${systemPromptId.fullId}"))
+      MessengerChatCompletionRequest(prompt, messageState, fullInfo.workbookContextInformation.llmConfiguration)
+    }(using ExecutionContext.global)
     LLMCommands.completeLLMCommandFactory.waitAndSendCommandTo(fullInfo.backendExecutor, requestFuture, None).onComplete {
       case Success(result) => mmState.update(_.addMessage(result.result))
       case Failure(err) => sendError(fullInfo, err, mmState)

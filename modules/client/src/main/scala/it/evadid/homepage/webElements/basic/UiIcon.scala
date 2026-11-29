@@ -21,6 +21,7 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Java extends UiIcon("java")
   case Python extends UiIcon("python", logo = true)
   case Snap extends UiIcon("snap", logo = true)
+  case JavaScript extends UiIcon("javascript")
   case Blocks extends UiIcon("blocks")
   case Function extends UiIcon("function")
   case Classes extends UiIcon("classes")

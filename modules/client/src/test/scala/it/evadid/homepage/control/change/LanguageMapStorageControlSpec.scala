@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource
@@ -17,16 +19,16 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
   private val site = FakeStaticSite()
   override def beforeEach(context: BeforeEach): Unit = site.install()
   override def afterEach(context: AfterEach): Unit = site.uninstall()
-  private def page() = FullInfo(HomepageInfo(AppLanguage.English, None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty))
+  private def page() = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty))
   private def text(info: FullInfo, id: String): String =
-    info.signals.stringFromLanguageMapId(LanguageMapContentId(id)).observe(using com.raquo.airstream.ownership.ManualOwner()).now()
+    info.signals.textSignal(LanguageMapContentId(id)).observe(using com.raquo.airstream.ownership.ManualOwner()).now()
 
   test("a full startup loads the default EVA maps and Snap translations, in every language they provide") {
     val info = page()
     assert(text(info, "emailSimulator/title").contains("Language data loading"))
     info.contentControl.languageStorage.ensureStartup(STARTUP_STRATEGY.CONTINUE_AFTER_FULL_LOAD).map { _ =>
       assertEquals(text(info, "emailSimulator/title"), "Mail Simulator")
-      info.displayControl.changeLanguage(AppLanguage.German)
+      info.displayControl.changeHumanLanguage(AppLanguage.German)
       assertEquals(text(info, "emailSimulator/title"), "Mail-Simulator")
       val requested = site.requested.now()
       assert(requested.contains("/resources/languageMaps/eva/emailSimulator/map-de.json"), requested.take(5).toString)

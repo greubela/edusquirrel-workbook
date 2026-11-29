@@ -1,4 +1,4 @@
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -48,7 +48,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
       });
       const workerRequest=page.waitForRequest(request=>
         request.url()===origin+prefix+'artifacts/newest/worker.js');
-      await installCodeMirrorModules(page, {gate:libraries});
+      await routeCodeMirrorBundle(page, {gate:libraries});
       await page.goto(origin+prefix+'homepage/workbookDesign/',{waitUntil:'domcontentloaded'});
       await page.locator('.workbook-header').waitFor();
       await page.locator('.section-register').waitFor();
@@ -104,7 +104,7 @@ test('a failed Snap dependency leaves the shell usable and a later editor open r
       catch {await route.fulfill({status:404,body:'Not found'});}
     });
     const workerRequest=page.waitForRequest(request=>request.url()===origin+'/artifacts/newest/worker.js');
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin+'/homepage/workbookDesign/',{waitUntil:'domcontentloaded'});
     await workerRequest;
     await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();

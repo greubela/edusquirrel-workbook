@@ -28,25 +28,25 @@ object HtmlCodeTaskToggleRenderer extends LineBasedRenderingFactory[CodeTaskTogg
       fullInfo.loggerSystemInfo.uiAndDomLogger,
       codeState = advancedCodeVar,
       resetTemplate = interaction.advancedCodeTemplate,
-      title = laminarHelper(fullInfo).plaintextStringSignal(interaction.codeEditorTitle),
-      loadingLabel = laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId("blockeditor/loading")),
-      todoLegend = laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId("basic/codeTodoLegend")),
-      checkButtonLabel = laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId("basic/checkCode")),
-      resetButtonLabel = laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId("basic/resetCode")),
-      resetConfirmMessage = laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId("basic/resetCodeConfirm")),
-      resetConfirmYes = laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId("basic/resetCodeConfirmYes")),
-      resetConfirmNo = laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId("basic/resetCodeConfirmNo")),
+      title = fullInfo.signals.textSignal(interaction.codeEditorTitle),
+      loadingLabel = fullInfo.signals.textSignal(LanguageMapContentId("blockeditor/loading")),
+      todoLegend = fullInfo.signals.textSignal(LanguageMapContentId("basic/codeTodoLegend")),
+      checkButtonLabel = fullInfo.signals.textSignal(LanguageMapContentId("basic/checkCode")),
+      resetButtonLabel = fullInfo.signals.textSignal(LanguageMapContentId("basic/resetCode")),
+      resetConfirmMessage = fullInfo.signals.textSignal(LanguageMapContentId("basic/resetCodeConfirm")),
+      resetConfirmYes = fullInfo.signals.textSignal(LanguageMapContentId("basic/resetCodeConfirmYes")),
+      resetConfirmNo = fullInfo.signals.textSignal(LanguageMapContentId("basic/resetCodeConfirmNo")),
       incompleteIntroId = LanguageMapContentId("basic/advancedCodeFeedbackIncomplete"),
       successMessageId = interaction.advancedSuccessMessage,
       requirements = interaction.advancedRequirements,
-      resolveText = laminarHelper(fullInfo).plaintextStringSignal,
+      resolveText = fullInfo.signals.textSignal,
       language = interaction.reorder.programmingLanguage
     )
 
     def modeButton(labelId: String, beginner: Boolean): Element = button(
       cls := "mode-toggle__btn",
       cls("mode-toggle__btn--active") <-- stateVar.signal.map(_.isBeginnerMode == beginner),
-      text <-- laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId(labelId)),
+      text <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId)),
       onClick --> { _ => stateVar.update(_.copy(isBeginnerMode = beginner)) }
     )
 

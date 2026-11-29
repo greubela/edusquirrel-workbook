@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+
 import it.evadid.homepage.workbook.content.test.CreateTestWorkbook
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.elements.structure.Workbook
@@ -19,7 +21,7 @@ class WorkbookDefinitionsSpec extends EditorDomSuite {
   private def submit[F <: it.evadid.workbook.abstractions.InteractionFormat](page: FullInfo, interaction: it.evadid.workbook.abstractions.WorkbookInteractionElement[F]): Unit =
     page.interactions.setStateFromUserInteraction(interaction, interaction.defaultValue, UpdateImportance.MAJOR)
   private def page(workbook: AllWorkbookInfo, user: AllUserInfo): FullInfo =
-    FullInfo(HomepageInfo(AppLanguage.English, Some(workbook), Some(user), AllDisplayInfo(false, None), LanguageMapStorage.empty))
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(workbook), Some(user), AllDisplayInfo(false, None), LanguageMapStorage.empty))
   private val factories = DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory)) :+
     ("design" -> CreateTestWorkbook.apply)
 

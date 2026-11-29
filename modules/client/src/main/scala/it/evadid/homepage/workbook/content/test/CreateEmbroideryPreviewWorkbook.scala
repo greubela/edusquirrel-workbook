@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content.test
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -18,7 +20,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 /** Separate digital edition: preserves the original workbook and its saved responses. */
 case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) extends WorkbookFactory {
 
-  override val availableLanguages: Seq[HumanLanguage] = List(German, English)
+  override val languages: LanguageConfig = LanguageConfig(List(German, English))
 
   override val workbookId: String = "EmbroideryPreviewWorkbook"
 
@@ -62,34 +64,34 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
       "embroiderypreviewworkbook/section1Title",
       List(
         container("embroiderypreviewworkbook/Ex1Title", List(
-          instructionHtml("embroiderypreviewworkbook/Ex1Instr1"),
+          contentDisplay("embroiderypreviewworkbook/Ex1Instr1"),
           createExploreExerciseDownloadInteraction("simple_forward"),
-          instructionHtml("embroiderypreviewworkbook/Ex1Instr2"),
+          contentDisplay("embroiderypreviewworkbook/Ex1Instr2"),
           textInputGpt1,
           GptInteractionElement("gpt-ex1instr2", textInputGpt1, LanguageMapContentId("embroiderypreviewworkbook/Ex1Instr1"), List(LanguageMapContentId("embroiderypreviewworkbook/Ex1Instr1Scaff")), List()),
-          instructionHtml("embroiderypreviewworkbook/Ex1Instr3"),
+          contentDisplay("embroiderypreviewworkbook/Ex1Instr3"),
           checklist("embroiderypreviewworkbook/ConfirmSteps"),
-          instructionHtml("embroiderypreviewworkbook/Ex1Instr4"),
+          contentDisplay("embroiderypreviewworkbook/Ex1Instr4"),
           createTextInput(),
-          instructionHtml("embroiderypreviewworkbook/Ex1Instr5"),
+          contentDisplay("embroiderypreviewworkbook/Ex1Instr5"),
           createTextInput(),
         )),
         container("embroiderypreviewworkbook/Ex2Title", List(
-          instructionHtml("embroiderypreviewworkbook/Ex2Instr1"),
+          contentDisplay("embroiderypreviewworkbook/Ex2Instr1"),
           createExploreExerciseDownloadInteraction("reset_forward"),
-          instructionHtml("embroiderypreviewworkbook/Ex2Instr2"),
+          contentDisplay("embroiderypreviewworkbook/Ex2Instr2"),
           createTextInput(),
-          instructionHtml("embroiderypreviewworkbook/Ex2Instr3"),
+          contentDisplay("embroiderypreviewworkbook/Ex2Instr3"),
           createTextInput(),
-          instructionHtml("embroiderypreviewworkbook/Ex2Instr4"),
+          contentDisplay("embroiderypreviewworkbook/Ex2Instr4"),
           createTextInput(),
         )),
         container("embroiderypreviewworkbook/Ex3Title", List(
-          instructionHtml("embroiderypreviewworkbook/Ex3Instr1"),
+          contentDisplay("embroiderypreviewworkbook/Ex3Instr1"),
           createExploreExerciseDownloadInteraction("updown_forward"),
-          instructionHtml("embroiderypreviewworkbook/Ex3Instr2"),
+          contentDisplay("embroiderypreviewworkbook/Ex3Instr2"),
           createTextInput(),
-          instructionHtml("embroiderypreviewworkbook/Ex3Instr3"),
+          contentDisplay("embroiderypreviewworkbook/Ex3Instr3"),
           createTextInput()
         )),
       )
@@ -105,55 +107,55 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
       "embroiderypreviewworkbook/section2Title",
       List(
         container("embroiderypreviewworkbook/S2E1Title", List(
-          instructionHtml("embroiderypreviewworkbook/RecreateShape"),
+          contentDisplay("embroiderypreviewworkbook/RecreateShape"),
           createRecreateShapeInteraction("square"),
 
-          instructionHtml("embroiderypreviewworkbook/S2E1I0"),
+          contentDisplay("embroiderypreviewworkbook/S2E1I0"),
           gptText1,
           GptInteractionElement("gpt-s2i1", gptText1, LanguageMapContentId("embroiderypreviewworkbook/S2E1I0"), List(LanguageMapContentId("embroiderypreviewworkbook/S2E1I0Scaff")), List()),
 
-          instructionHtml("embroiderypreviewworkbook/AnalyzeProgram"),
+          contentDisplay("embroiderypreviewworkbook/AnalyzeProgram"),
           createExploreExerciseDownloadInteraction("simple_repeat"),
 
-          instructionHtml("embroiderypreviewworkbook/S2E1I1"),
+          contentDisplay("embroiderypreviewworkbook/S2E1I1"),
           createTextInput(),
-          instructionHtml("embroiderypreviewworkbook/S2E1I2"),
+          contentDisplay("embroiderypreviewworkbook/S2E1I2"),
           createTextInput(),
-          instructionHtml("embroiderypreviewworkbook/S2E1I3"),
+          contentDisplay("embroiderypreviewworkbook/S2E1I3"),
           createTextInput(),
-          instructionHtml("embroiderypreviewworkbook/S2E1I4"),
+          contentDisplay("embroiderypreviewworkbook/S2E1I4"),
           createTextInput(),
         )),
         container("embroiderypreviewworkbook/S2E2Title", List(
-          instructionHtml("embroiderypreviewworkbook/AnalyzeProgram"),
+          contentDisplay("embroiderypreviewworkbook/AnalyzeProgram"),
           createExploreExerciseDownloadInteraction("complex_repeat"),
 
-          instructionHtml("embroiderypreviewworkbook/S2E2I1"),
+          contentDisplay("embroiderypreviewworkbook/S2E2I1"),
           createTextInput(),
-          instructionHtml("embroiderypreviewworkbook/S2E2I2"),
+          contentDisplay("embroiderypreviewworkbook/S2E2I2"),
           createTextInput(),
-          instructionHtml("embroiderypreviewworkbook/S2E2I3"),
+          contentDisplay("embroiderypreviewworkbook/S2E2I3"),
           createTextInput(),
-          instructionHtml("embroiderypreviewworkbook/S2E2I4"),
+          contentDisplay("embroiderypreviewworkbook/S2E2I4"),
           createTextInput(),
         )),
         container("embroiderypreviewworkbook/S2E3Title", List(
-          instructionHtml("embroiderypreviewworkbook/RecreateShape"),
+          contentDisplay("embroiderypreviewworkbook/RecreateShape"),
           createRecreateShapeInteraction("two_squares"),
-          instructionHtml("embroiderypreviewworkbook/RecreateShape"),
+          contentDisplay("embroiderypreviewworkbook/RecreateShape"),
           createRecreateShapeInteraction("four_squares"),
-          instructionHtml("embroiderypreviewworkbook/RecreateShape"),
+          contentDisplay("embroiderypreviewworkbook/RecreateShape"),
           createRecreateShapeInteraction("five_triangles"),
-          instructionHtml("embroiderypreviewworkbook/RecreateShape"),
+          contentDisplay("embroiderypreviewworkbook/RecreateShape"),
           createRecreateShapeInteraction("pinwheel"),
         )),
         container("embroiderypreviewworkbook/S2E4Title", List(
-          instructionHtml("embroiderypreviewworkbook/S2E4I1"),
-          instructionHtml("embroiderypreviewworkbook/RecreateShape"),
+          contentDisplay("embroiderypreviewworkbook/S2E4I1"),
+          contentDisplay("embroiderypreviewworkbook/RecreateShape"),
           createRecreateShapeInteraction("squarewheel"),
-          instructionHtml("embroiderypreviewworkbook/RecreateShape"),
+          contentDisplay("embroiderypreviewworkbook/RecreateShape"),
           createRecreateShapeInteraction("blocky_eight"),
-          instructionHtml("embroiderypreviewworkbook/RecreateShape"),
+          contentDisplay("embroiderypreviewworkbook/RecreateShape"),
           createRecreateShapeInteraction("repeat_large"),
         )),
       )
@@ -165,41 +167,41 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
     "embroiderypreviewworkbook/section3Title",
     List(
       container("embroiderypreviewworkbook/S3E1Title", List(
-        instructionHtml("embroiderypreviewworkbook/S3E1I1"),
+        contentDisplay("embroiderypreviewworkbook/S3E1I1"),
         checklist("embroiderypreviewworkbook/ConfirmSteps"),
 
-        instructionHtml("embroiderypreviewworkbook/S3E1I2"),
+        contentDisplay("embroiderypreviewworkbook/S3E1I2"),
         imageResources(LanguageMapContentId("embroiderypreviewworkbook/fileBlockSquare")),
         checklist("embroiderypreviewworkbook/ConfirmSteps"),
 
-        instructionHtml("embroiderypreviewworkbook/S3E1I3"),
+        contentDisplay("embroiderypreviewworkbook/S3E1I3"),
         imageResources(LanguageMapContentId("embroiderypreviewworkbook/fileBlockUseSquare")),
         checklist("embroiderypreviewworkbook/ConfirmSteps"),
 
-        instructionHtml("embroiderypreviewworkbook/S3E1I4"),
+        contentDisplay("embroiderypreviewworkbook/S3E1I4"),
         createTextInput(),
       )),
       container("embroiderypreviewworkbook/S3E2Title", List(
 
-        instructionHtml("embroiderypreviewworkbook/RecreateShapeWithBlocks"),
+        contentDisplay("embroiderypreviewworkbook/RecreateShapeWithBlocks"),
         createRecreateShapeInteraction("five_triangles"),
-        instructionHtml("embroiderypreviewworkbook/RecreateShapeWithBlocks"),
+        contentDisplay("embroiderypreviewworkbook/RecreateShapeWithBlocks"),
         createRecreateShapeInteraction("repeat_large"),
-        instructionHtml("embroiderypreviewworkbook/S3E2I1"),
+        contentDisplay("embroiderypreviewworkbook/S3E2I1"),
         createTextInput()
       )),
       container("embroiderypreviewworkbook/S3E3Title", List(
 
-        instructionHtml("embroiderypreviewworkbook/S3E3I1"),
+        contentDisplay("embroiderypreviewworkbook/S3E3I1"),
         imageResources(LanguageMapContentId("embroiderypreviewworkbook/fileParameterCreate")),
 
-        instructionHtml("embroiderypreviewworkbook/S3E3I2"),
+        contentDisplay("embroiderypreviewworkbook/S3E3I2"),
         imageResources(LanguageMapContentId("embroiderypreviewworkbook/fileParameterName")),
 
-        instructionHtml("embroiderypreviewworkbook/S3E3I3"),
+        contentDisplay("embroiderypreviewworkbook/S3E3I3"),
         createTextInput(),
 
-        instructionHtml("embroiderypreviewworkbook/RecreateShapeWithBlocks"),
+        contentDisplay("embroiderypreviewworkbook/RecreateShapeWithBlocks"),
         createRecreateShapeInteraction("houses_larger"),
       ))
     ))
@@ -211,32 +213,32 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
       List(
         container("embroiderypreviewworkbook/S4E1Title", List(
 
-          instructionHtml("embroiderypreviewworkbook/S4E1I1"),
+          contentDisplay("embroiderypreviewworkbook/S4E1I1"),
 
-          instructionHtml("embroiderypreviewworkbook/AnalyzeProgram"),
+          contentDisplay("embroiderypreviewworkbook/AnalyzeProgram"),
           createExploreExerciseDownloadInteraction("parameter_error"),
 
-          instructionHtml("embroiderypreviewworkbook/S4E1I2"),
+          contentDisplay("embroiderypreviewworkbook/S4E1I2"),
           createTextInput(),
 
-          instructionHtml("embroiderypreviewworkbook/S4E1I3"),
+          contentDisplay("embroiderypreviewworkbook/S4E1I3"),
           createTextInput(),
 
-          instructionHtml("embroiderypreviewworkbook/S4E1I4"),
+          contentDisplay("embroiderypreviewworkbook/S4E1I4"),
           checklist("embroiderypreviewworkbook/ConfirmSteps"),
 
-          instructionHtml("embroiderypreviewworkbook/S4E1I5"),
+          contentDisplay("embroiderypreviewworkbook/S4E1I5"),
           createTextInput(),
 
-          instructionHtml("embroiderypreviewworkbook/S4E1I6"),
+          contentDisplay("embroiderypreviewworkbook/S4E1I6"),
           createTextInput(),
         )),
         container("embroiderypreviewworkbook/S4E2Title", List(
 
-          instructionHtml("embroiderypreviewworkbook/RecreateShapeWithCounting"),
+          contentDisplay("embroiderypreviewworkbook/RecreateShapeWithCounting"),
           createRecreateShapeInteraction("houses_larger"),
 
-          instructionHtml("embroiderypreviewworkbook/RecreateShapeWithCounting"),
+          contentDisplay("embroiderypreviewworkbook/RecreateShapeWithCounting"),
           createRecreateShapeInteraction("circles_larger"),
         ))
       )
@@ -248,13 +250,13 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
       "embroiderypreviewworkbook/section0Title",
       List(
         container("embroiderypreviewworkbook/S0E1Title", List(
-          instructionHtml("embroiderypreviewworkbook/S0E1I1"),
-          instructionHtml("embroiderypreviewworkbook/S0E1I2"),
-          instructionHtml("embroiderypreviewworkbook/S0E1I3"),
+          contentDisplay("embroiderypreviewworkbook/S0E1I1"),
+          contentDisplay("embroiderypreviewworkbook/S0E1I2"),
+          contentDisplay("embroiderypreviewworkbook/S0E1I3"),
         ))
       ))
 
-  private def prompt(name: String): WorkbookElement = instructionMarkdown("embroiderypreviewworkbook/" + name)
+  private def prompt(name: String): WorkbookElement = contentDisplay("embroiderypreviewworkbook/" + name)
   private def answer(id: String): WorkbookElement = createTextInput("embroidery-preview-" + id)
 
   private lazy val fifthSection: WorkbookSection = section("Section5", "embroiderypreviewworkbook/section5Title", List(
@@ -305,10 +307,10 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
       List(
         container("embroiderypreviewworkbook/S7E1Title",
           List(
-            instructionHtml("embroiderypreviewworkbook/S7E1I1"),
-            instructionHtml("embroiderypreviewworkbook/S7E1I2"),
-            instructionHtml("embroiderypreviewworkbook/S7E1I3"),
-            instructionHtml("embroiderypreviewworkbook/S7E1I4"),
+            contentDisplay("embroiderypreviewworkbook/S7E1I1"),
+            contentDisplay("embroiderypreviewworkbook/S7E1I2"),
+            contentDisplay("embroiderypreviewworkbook/S7E1I3"),
+            contentDisplay("embroiderypreviewworkbook/S7E1I4"),
             ProgrammingExercise("embroidery-preview-masterpiece", editorPalette = ProgrammingEditorPalette.Embroidery),
             prompt("S7DesignReflection"), answer("masterpiece-reflection"),
             checklist("embroiderypreviewworkbook/S7Ready", "embroidery-preview-ready-to-stitch"),

@@ -1,3 +1,4 @@
+import {entryTexts} from './language-map-text.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +9,7 @@ const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const maps = 'resources/languageMaps/eva';
 const load = (directory, language) => {
   const file = `${maps}/${directory}/map-${language}.json`;
-  return fs.existsSync(path.join(root, file)) ? JSON.parse(read(file)) : {};
+  return fs.existsSync(path.join(root, file)) ? entryTexts(JSON.parse(read(file))) : {};
 };
 const normalized = entries => new Map(Object.entries(entries).map(([key, value]) => [key.toLowerCase(), value]));
 
@@ -42,8 +43,8 @@ test('every German language-map entry has an explicit nonempty Danish translatio
   for (const germanFile of files) {
     const danishFile = germanFile.replace(/-de\.json$/, '-dk.json');
     assert(fs.existsSync(danishFile), `Missing Danish map: ${path.relative(root, danishFile)}`);
-    const german = JSON.parse(fs.readFileSync(germanFile, 'utf8'));
-    const danish = JSON.parse(fs.readFileSync(danishFile, 'utf8'));
+    const german = entryTexts(JSON.parse(fs.readFileSync(germanFile, 'utf8')));
+    const danish = entryTexts(JSON.parse(fs.readFileSync(danishFile, 'utf8')));
     for (const [key, value] of Object.entries(german)) {
       assert.equal(typeof danish[key], 'string', `${danishFile}/${key}: missing Danish entry`);
       if (value.trim()) assert(danish[key].trim().length > 0, `${danishFile}/${key}: empty Danish entry`);

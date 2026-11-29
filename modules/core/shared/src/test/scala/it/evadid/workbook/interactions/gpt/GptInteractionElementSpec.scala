@@ -1,5 +1,9 @@
 package it.evadid.workbook.interactions.gpt
 
+import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
+import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
+import scala.concurrent.ExecutionContext
+
 import java.time.Instant
 
 
@@ -29,8 +33,10 @@ class GptInteractionElementSpec extends FunSuite {
   private val hint = LanguageMapContentId("test/gptHint")
   private val context = TestExecutionContext()
 
-  private def resolver(fail: Boolean = false) = new LanguageMapIdResolver(State[HumanLanguage](English).observable) {
-    override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
+  private def resolver(fail: Boolean = false) = new LanguageMapIdResolver(State[HumanLanguage](English).observable.deriveValue(LanguageSelection(_, Python))) {
+    override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
+      humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+    def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
       Future.successful(LanguageMap.universalMap(s"text of ${id.fullId}"))
     override def languageFuture(): Future[HumanLanguage] =
       if fail then Future.failed(IllegalStateException("offline")) else super.languageFuture()

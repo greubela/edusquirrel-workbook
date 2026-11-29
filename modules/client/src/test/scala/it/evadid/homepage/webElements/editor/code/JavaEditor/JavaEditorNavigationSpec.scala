@@ -5,6 +5,7 @@ import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor.Sc
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.structure.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
+import it.evadid.homepage.support.DesignDecision
 import munit.FunSuite
 
 /** The navigation transitions of the Java component editor, without any DOM. */
@@ -17,9 +18,10 @@ class JavaEditorNavigationSpec extends FunSuite {
   private val main = key("Main", Some("static void main(String[] args) {\n    draw();\n  }"))
   private val helper = key("Helper")
 
-  test("a single main function opens in Function Mode, otherwise the full source") {
+  test("a single main function opens in Function Mode, otherwise the main class".tag(DesignDecision)) {
     assertEquals(Position.initial(program), Position(Mode.Function, Some(main)))
-    assertEquals(Position.initial(ProgrammingStateJavaStructured("class A { void f() {} }")), Position(Mode.Full, None))
+    val single = ProgrammingStateJavaStructured("class A { void f() {} }")
+    assertEquals(Position.initial(single), Position(Mode.Class, JavaUmlDiagram(single).key(BeEntityName.fromCodeString("A"))))
   }
 
   test("choosing an entry picks its mode; switching modes picks a matching entry") {

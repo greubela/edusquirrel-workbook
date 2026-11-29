@@ -3,7 +3,7 @@ package it.evadid.homepage.control.info
 import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.*
-import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.AllUserInfo
 import it.evadid.homepage.control.model.*
@@ -22,36 +22,44 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
 
   lazy val user: StrictSignal[Option[AllUserInfo]] = baseSignal.mapLazy(_.userInfo)
 
-  lazy val availableLanguages: StrictSignal[Seq[HumanLanguage]] =
-    baseSignal.mapLazy(_.workbookInfo.map(_.loadedWorkbook.metadata.availableLanguages).getOrElse(fullInfo.defaults.defaultLanguagesAvailable))
+  /** The languages the open workbook offers; the default human languages without a workbook. */
+  lazy val languageConfig: StrictSignal[LanguageConfig] = baseSignal.mapLazy(_.workbookInfo.fold(
+    LanguageConfig(fullInfo.defaults.defaultLanguagesAvailable))(_.loadedWorkbook.metadata.languages))
 
-  lazy val currentLanguage: StrictSignal[HumanLanguage] = baseSignal.mapLazy(_.currentLanguage)
+  lazy val availableLanguages: StrictSignal[Seq[HumanLanguage]] = languageConfig.mapLazy(_.availableHumanLanguages)
 
-  /** The language map, or its loading placeholder; owned by whoever observes it, so mounts release it. */
-  def ensuredLanguageMapSignal(languageMapId: LanguageMapContentId): Signal[LanguageMap[HumanLanguage]] =
-    baseSignal.map(_.languageMapStore.languageMaps.getOrElse(languageMapId, LanguageMapStorage.languageMapLoading(languageMapId))).distinct
+  /** Empty without an open workbook, so no programming language can be chosen there. */
+  lazy val availableProgrammingLanguages: StrictSignal[Seq[ProgrammingLanguage]] =
+    baseSignal.mapLazy(_.workbookInfo.fold(Nil)(_.loadedWorkbook.metadata.languages.availableProgrammingLanguages))
 
-  /** `content` in `language`, else English, else any language it has. */
-  def localizedText(content: LanguageMap[HumanLanguage], language: HumanLanguage): String =
-    if content.availableLanguages.isEmpty then content.getInLanguage(language)
-    else content.getWithLanguagePreference(Seq(language, English))
+  lazy val languageSelection: StrictSignal[LanguageSelection] = baseSignal.mapLazy(_.languageSelection)
 
-  def stringFromLanguageMap(languageMap: LanguageMap[HumanLanguage]): StrictSignal[String] = {
-    currentLanguage.mapLazy(curLang => localizedText(languageMap, curLang))
+  /** Changes only with the human language, not with the programming language. */
+  lazy val currentLanguage: Signal[HumanLanguage] = languageSelection.map(_.human).distinct
+
+  /** The content of `id` for the current languages: the entry's text or code, a placeholder while its map loads. */
+  def contentSignal(id: LanguageMapContentId): Signal[LanguageMapContent] =
+    Signal.combine(languageMapSignal(id), languageSelection)
+      .map((map, selection) => map.resolve(selection).getOrElse(LanguageMapContent.plain(s"[${id.fullId}]"))).distinct
+
+  /** All languages' entries of `id`, a placeholder while its map loads; see [[contentSignal]] for the current one. */
+  def languageMapSignal(id: LanguageMapContentId): Signal[LanguageMap[HumanAndProgrammingLanguage]] =
+    baseSignal.map(_.languageMapStore.languageMaps.getOrElse(id, LanguageMapStorage.languageMapLoading(id))).distinct
+
+  /** The text of `id`; see [[contentSignal]]. */
+  def textSignal(id: LanguageMapContentId): Signal[String] = contentSignal(id).map(_.asString)
+
+  /** The text of `id` with a template's underscores filled in with `values` in order. */
+  def textSignal(id: LanguageMapContentId, values: Seq[String]): Signal[String] = contentSignal(id).map {
+    case text: LanguageMapContent.Text => text.filledIn(values)
+    case other => other.asString
   }
 
-  def stringFromLanguageMapId(languageMapId: LanguageMapContentId): Signal[String] = {
-    Signal.combine(currentLanguage, ensuredLanguageMapSignal(languageMapId)).map(tup => {
-      localizedText(tup._2, tup._1)
-    })
-  }
-
-  def stringFromMapWithFallback(base: Signal[Option[LanguageMap[HumanLanguage]]], fallback: Signal[LanguageMap[HumanLanguage]]): Signal[String] = {
-    Signal.combine(base, fallback, currentLanguage).map(trip => {
-      val baseOp = trip._1.map(myMap => localizedText(myMap, trip._3))
-      val other = localizedText(trip._2, trip._3)
-      baseOp.getOrElse(other)
-    })
+  /** The text of workbook content, which names a language-map entry or holds its own translations. */
+  def textSignal(content: WorkbookContent): Signal[String] = content match {
+    case WorkbookContent.IdBasedContent(id) => textSignal(id)
+    case WorkbookContent.LanguageMapBasedContent(map) => languageSelection.map(map.resolveText)
+    case WorkbookContent.HardcodedContent(text) => Val(text)
   }
 
 }

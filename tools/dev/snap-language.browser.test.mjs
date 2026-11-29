@@ -1,4 +1,4 @@
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -88,12 +88,14 @@ test('test workbook preserves edits across human languages, programming language
         await route.fulfill({body,contentType:mime[path.extname(file)] || 'application/octet-stream'});
       } catch {await route.fulfill({status:404,body:'Not found'});}
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + '/homepage/workbookDesign/index.html');
     await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
     // Start local usage explicitly: there is no default user.
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.section-block').first().click();
+    // Previews follow the shared programming language; Snap! shows them as blocks.
+    await page.locator('.workbook-body .code-view').first().getByRole('tab', {name:'Snap!',exact:true}).click();
     await page.waitForFunction(() => window.snapLanguagePreviews?.some(p => p.language === 'en' && p.specs.includes('move %n steps')));
     const preview = page.locator('.be-program-snap-renderer__canvas:not(dialog *)').first();
     await preview.evaluate(canvas => { window.englishPreview = canvas; });

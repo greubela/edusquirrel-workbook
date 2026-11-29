@@ -1,5 +1,7 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.workbook.support.OfflineController
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -23,7 +25,7 @@ class WorkbookSerializerSpec extends FunSuite {
       author = Set(User("Test Author", "test-author", "author@example.test")),
       contributors = Set.empty,
       workbookTitle = LanguageMapContentId("serializer/title"),
-      availableLanguages = List(English)
+      languages = LanguageConfig(List(English))
     ),
     sections = List.empty
   )

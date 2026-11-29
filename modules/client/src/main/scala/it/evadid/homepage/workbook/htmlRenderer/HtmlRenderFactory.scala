@@ -116,7 +116,7 @@ object HtmlRenderFactory {
     anyElement match {
       case p: TwoColumnPanel => HtmlTwoColumnPanelRenderer.renderWorkbookElement(fullInfo, p)
       case g: ExerciseGroup => HtmlExerciseGroupRenderer.renderWorkbookElement(fullInfo, g)
-      case c: DisplayLangMapContent => HtmlDisplayLangMapContentRenderer.renderWorkbookElement(fullInfo, c)
+      case c: ContentDisplay => HtmlContentDisplayRenderer.renderWorkbookElement(fullInfo, c)
       case b: LabeledWorkbookElement[?] => HtmlLabeledWorkbookElementRenderer(b).renderWorkbookElement(fullInfo, b)
       case c: CollapsibleInstructionElement => HtmlCollapsibleInstructionRenderer.renderWorkbookElement(fullInfo, c)
       case s: WorkbookSubmissionElement => HtmlWorkbookSubmissionRenderer.renderWorkbookElement(fullInfo, s)

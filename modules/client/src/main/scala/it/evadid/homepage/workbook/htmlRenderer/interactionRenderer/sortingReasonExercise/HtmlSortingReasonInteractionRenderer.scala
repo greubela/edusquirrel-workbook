@@ -19,7 +19,7 @@ object HtmlSortingReasonInteractionRenderer extends LineBasedRenderingFactory[So
   override protected def createRendering(fullInfo: FullInfo, interaction: SortingReasonInteraction): AtomarLineRendering = {
     val errorCountSignal =
       fullInfo.interactions.answerSignal(interaction)
-        .combineWith(fullInfo.signals.stringFromLanguageMapId(errorCountLabelId))
+        .combineWith(fullInfo.signals.textSignal(errorCountLabelId))
         .map { case (state, template) =>
           val totalErrors = state.lastSessionErrorCount + state.sessionErrorCount
           template.replace("{count}", totalErrors.toString)

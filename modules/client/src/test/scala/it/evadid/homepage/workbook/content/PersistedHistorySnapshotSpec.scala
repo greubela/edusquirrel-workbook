@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.content
 
-import it.evadid.core.datastructures.language.AppLanguage.English
+import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.content.test.CreateTestWorkbook
@@ -48,7 +48,7 @@ class PersistedHistorySnapshotSpec extends EditorDomSuite {
     val graded = interaction.gradingElements.headOption.fold(base) { grader =>
       base.addEvent(GradingStartedEvent[F](reference, time.plusNanos(1), grader.reference, eventId = id(2)))
         .addEvent(GradingCompletedEvent[F](GradingResult(grader, answer, GradingStatus.Incorrect,
-          Some(WorkbookContent(LanguageMap.mapBasedLanguageMap(Map(English -> "Feedback")))), None, time.plusNanos(2)).record(reference),
+          Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Feedback")))), None, time.plusNanos(2)).record(reference),
           eventId = id(3)))
     }
     val hinted = interaction.scaffoldingElement.fold(graded) { scaffolder =>

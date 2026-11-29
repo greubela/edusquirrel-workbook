@@ -1,4 +1,4 @@
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import {mkdir, readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -42,7 +42,7 @@ test('2026GdP1 opens from the catalogue, localizes its tasks and exposes the pro
         await route.fulfill({body,contentType:mime[path.extname(file)] || 'application/octet-stream'});
       } catch {await route.fulfill({status:404,body:'Not found'});}
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + '/homepage/workbooks/');
     const link = page.locator('a[href="../2026GdP1/"]');
     await link.waitFor();

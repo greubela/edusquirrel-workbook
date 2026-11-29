@@ -1,4 +1,4 @@
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -31,13 +31,15 @@ test('Snap previews and editor wait for the runtime and ignore closed mounts', a
       try {await route.fulfill({body:await fs.readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'});}
       catch {await route.fulfill({status:404,body:'Not found'});}
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + '/homepage/workbookDesign/index.html', {waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => document.querySelector('script[src$="adjusted/adjustedMorphic.js"]'));
     assert.equal(await page.locator('dialog[open]').count(), 0, 'Snap loading starts before an editor opens');
     assert.equal(await page.locator('script[src$="adjusted/adjustedMorphic.js"]').getAttribute('fetchpriority'), 'low');
     await page.locator('.section-register .login-area').nth(1).locator('button').click({timeout:60000});
     await page.locator('.section-block').first().click();
+    // Previews follow the shared programming language; Snap! shows them as blocks.
+    await page.locator('.workbook-body .code-view').first().getByRole('tab', {name:'Snap!',exact:true}).click();
     const previews = page.locator('.be-program-snap-renderer__canvas:not(dialog *)');
     await previews.first().waitFor();
     assert.equal(await page.evaluate(() => typeof window.WorldMorph), 'undefined', 'runtime is deliberately incomplete');
@@ -103,7 +105,7 @@ test('Snap finishes startup preheating without creating a Morphic world or openi
         await route.fulfill({body,contentType:mime[path.extname(file)] || 'application/octet-stream'});
       } catch {await route.fulfill({status:404,body:'Not found'});}
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + '/homepage/workbookDesign/index.html', {waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => typeof window.SnapSerializer?.prototype.eduSquirrelOriginalLoadProjectModel === 'function');
     assert.equal(await page.evaluate(() => window.snapWorldCreations), 0, 'warmup loads code without allocating GUI sessions');
@@ -112,7 +114,7 @@ test('Snap finishes startup preheating without creating a Morphic world or openi
   } finally {await browser.close();}
 });
 
-test('editing Java updates block previews, retaining equivalent sources and replacing changed or unfinished drafts', async () => {
+test('Java edits appear as blocks when Snap! is chosen, including changed, unfinished and restored drafts', async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || chromium.executablePath(),chromiumSandbox:true});
   try {
     const page = await browser.newPage();
@@ -147,80 +149,76 @@ test('editing Java updates block previews, retaining equivalent sources and repl
             const open = IDE_Morph.prototype.rawOpenProjectString;
             IDE_Morph.prototype.rawOpenProjectString = function(xml,...args) {
               window.snapPreviewLoadedXml = xml;
+              (window.snapPreviewLoadedXmls ??= []).push(xml);
               return open.call(this,xml,...args);
             };
           })();`);
         await route.fulfill({body,contentType:mime[path.extname(file)] || 'application/octet-stream'});
       } catch {await route.fulfill({status:404,body:'Not found'});}
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + prefix + 'homepage/workbookDesign/');
     await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.section-block').first().click();
-    await page.getByRole('button',{name:/Editor.*öffnen|Open editor/i}).first().click();
+    // The editor and the previews share one programming language: Java is edited with the shared choice on Java,
+    // and the preview's Snap! tab then converts the answer to blocks.
+    const preview = page.locator('.workbook-body .code-view').first();
+    const openEditor = page.getByRole('button',{name:/Editor.*öffnen|Open editor/i}).first();
     const editor = page.locator('dialog[open] .eva-editor');
-    await editor.getByRole('tab',{name:'Java',exact:true}).click();
-    await editor.getByRole('tab', {name: 'Full Mode',exact:true}).click();
-    await editor.locator('.cm-content').waitFor();
-    const preview = page.locator('.be-program-snap-renderer:not(dialog *)').first();
     const source = 'public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(20);\n  }\n}\n';
-    async function writeSource(code) {
+    async function editJava(code, committed) {
+      await preview.getByRole('tab',{name:'Java',exact:true}).click();
+      await openEditor.click();
+      await page.waitForFunction(() => document.querySelector('dialog[open] [role=tab][aria-selected=true]')?.textContent === 'Java');
+      await editor.getByRole('tab', {name: 'Full Mode',exact:true}).click();
+      await editor.locator('.cm-content').waitFor();
       await page.evaluate(code => {
         const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
         view.focus();
         view.dispatch({changes:{from:0,to:view.state.doc.length,insert:code}});
       }, code);
       await editor.getByRole('tab', {name:'Full Mode',exact:true}).focus();
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
         .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), code);
+      // The preview behind the editor shows the committed answer in Java once the edit is published.
+      await page.waitForFunction(({marker, raw}) => {
+        const text = document.querySelector('.workbook-body .code-view .code-mirror-display__fallback')?.textContent ?? '';
+        const balanced = text.split('{').length === text.split('}').length;
+        return raw ? text.includes(marker) : text.includes(marker) && balanced;
+      }, committed);
+      await page.locator('.fullscreen-close-button').click();
+      await preview.getByRole('tab',{name:'Snap!',exact:true}).click();
     }
-    async function rememberPreview() {
+    // Every preview of the section turns into blocks; the first exercise's program is one of those loaded since `mark`.
+    const loadedCount = () => page.evaluate(() => (window.snapPreviewLoadedXmls ?? []).length);
+    const forwardValues = mark => page.evaluate(mark => (window.snapPreviewLoadedXmls ?? []).slice(mark).map(xml =>
+      new DOMParser().parseFromString(xml,'application/xml').querySelector('script > block[s="receiveGo"] + block[s="forward"] > l')?.textContent), mark);
+    async function drawnWith(mark, value) {
+      await page.waitForFunction(({mark, value}) => (window.snapPreviewLoadedXmls ?? []).slice(mark).some(xml =>
+        new DOMParser().parseFromString(xml,'application/xml').querySelector('script > block[s="receiveGo"] + block[s="forward"] > l')?.textContent === value),
+        {mark, value});
       await page.waitForFunction(() => {
         const canvas = document.querySelector('.be-program-snap-renderer__canvas:not(dialog *)');
         return canvas && canvas.width > 1 && canvas.height > 1;
       });
-      await page.evaluate(() => {
-        globalThis.previewReuseProbe = {
-          canvas:document.querySelector('.be-program-snap-renderer__canvas:not(dialog *)'),
-          worlds:snapPreviewWorlds,pictures:snapPreviewPictures
-        };
-        previewReuseProbe.xml = snapPreviewLoadedXml;
-      });
     }
-    await writeSource(source);
-    await page.waitForFunction(() => new DOMParser().parseFromString(snapPreviewLoadedXml,'application/xml')
-      .querySelector('script > block[s="receiveGo"] + block[s="forward"] > l')?.textContent === '20');
-    await rememberPreview();
-    for (const suffix of [' ', '\n\t', '\n\n']) {
-      await writeSource(source + suffix);
-      assert.deepEqual(await page.evaluate(() => ({
-        retained:previewReuseProbe.canvas === document.querySelector('.be-program-snap-renderer__canvas:not(dialog *)'),
-        worlds:snapPreviewWorlds - previewReuseProbe.worlds,pictures:snapPreviewPictures - previewReuseProbe.pictures
-      })), {retained:true,worlds:0,pictures:0});
-    }
+    let mark = await loadedCount();
+    await editJava(source, {marker:'forward(20)', raw:false});
+    await drawnWith(mark, '20');
     const changed = source.replace('forward(20)', 'forward(30)');
-    await writeSource(changed);
-    await page.waitForFunction(() => previewReuseProbe.canvas !== document.querySelector('.be-program-snap-renderer__canvas:not(dialog *)') &&
-      snapPreviewWorlds > previewReuseProbe.worlds && snapPreviewPictures > previewReuseProbe.pictures);
-    assert(await page.evaluate(() => previewReuseProbe.xml !== snapPreviewLoadedXml &&
-      new DOMParser().parseFromString(snapPreviewLoadedXml,'application/xml')
-        .querySelector('script > block[s="receiveGo"] + block[s="forward"] > l')?.textContent === '30'),
-      'the regenerated preview loads the changed startup command');
-    await rememberPreview();
-    await writeSource(changed.slice(0, changed.lastIndexOf('}')));
+    mark = await loadedCount();
+    await editJava(changed, {marker:'forward(30)', raw:false});
+    await drawnWith(mark, '30');
+    const unfinished = changed.slice(0, changed.lastIndexOf('}'));
+    await editJava(unfinished, {marker:unfinished.trim(), raw:true});
     await preview.getByText(/Preview unavailable for this draft/).waitFor();
     assert.equal(await preview.locator('canvas').count(), 0);
-    assert.match(await preview.textContent(), /Preview unavailable for this draft/);
-    await writeSource(changed);
-    await page.waitForFunction(() => previewReuseProbe.canvas !== document.querySelector('.be-program-snap-renderer__canvas:not(dialog *)') &&
-      snapPreviewWorlds > previewReuseProbe.worlds && snapPreviewPictures > previewReuseProbe.pictures);
-    assert(await page.evaluate(() => previewReuseProbe.xml === snapPreviewLoadedXml),
-      'restoring the same valid source reloads its complete block program');
-    await rememberPreview();
+    mark = await loadedCount();
+    await editJava(changed, {marker:'forward(30)', raw:false});
+    await drawnWith(mark, '30');
+    assert(!(await forwardValues(mark)).includes('20'), 'the restored program is the changed one');
     assert.equal(await preview.locator('[role=alert]').count(), 0);
-    await page.locator('.fullscreen-close-button').click();
     assert.deepEqual(errors, []);
   } finally {await browser.close();}
 });

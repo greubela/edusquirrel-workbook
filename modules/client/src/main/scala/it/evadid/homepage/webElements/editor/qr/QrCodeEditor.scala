@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.qr
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import it.evadid.homepage.control.model.FullInfo
 
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
@@ -14,7 +16,7 @@ case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: Qr
   private val editorState = new QrCodeEditorState(state)
   import editorState.*
 
-  private def labelText(id: String): Signal[String] = laminarHelper(fullInfo).plaintextStringSignal(s"basic/$id")
+  private def labelText(id: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$id"))
   private def choice(labelId: String, current: Var[Option[Int]], choices: Range): Element = label(
     span(text <-- labelText(labelId)),
     select(
@@ -82,12 +84,11 @@ object QrCodeView {
       svg.path(svg.cls := regionClass(region), svg.d := pathData(code, Some(region))))
   )
   def preview(fullInfo: FullInfo, code: Signal[QrCode], requirements: QrCodeRequirements): Element = {
-    val helper = LaminarRenderHelper(fullInfo)
     div(cls := "qr-preview",
       child <-- code.map(symbol),
       ul(cls := "qr-legend",
         children <-- code.map(q => QrCodeRegion.values.toList.filter(region => region != QrCodeRegion.Separator && q.regions.flatten.contains(region)).map(region =>
-          li(cls := regionClass(region), text <-- helper.plaintextStringSignal(s"basic/qrRegion${region.toString}"))
+          li(cls := regionClass(region), text <-- fullInfo.signals.textSignal(LanguageMapContentId(s"basic/qrRegion${region.toString}")))
         ))
       ),
       p(text <-- code.map(q => s"${q.byteCount} bytes · v${q.config.version} · ${q.config.errorCorrection} · mask ${q.config.mask}")),
@@ -95,7 +96,7 @@ object QrCodeView {
         children <-- code.map(q => requirements.evaluate(q).map(result =>
           p(cls := (if result.passed then "qr-requirement is-passed" else "qr-requirement"),
             span(if result.passed then "✓ " else "○ "),
-            span(text <-- helper.plaintextStringSignal(result.labelId)),
+            span(text <-- fullInfo.signals.textSignal(LanguageMapContentId(result.labelId))),
             s": ${result.expected}"
           )
         ).toList)

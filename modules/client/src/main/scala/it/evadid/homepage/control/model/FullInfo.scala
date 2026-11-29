@@ -10,9 +10,8 @@ import it.evadid.core.datastructures.user.User
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.homepage.control.info.interaction.InteractionReporterRegistry
-import it.evadid.core.datastructures.language.AppLanguage.German
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}
+import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.state.StateHelper.RichSignal
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.homepage.control.change.*
@@ -51,7 +50,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo) {
 
   val current: HomepageCurrentInfo = HomepageCurrentInfo(this)
 
-  private val currentLanguageObservable = signals.currentLanguage.toObservableValue(using owner)
+  private val languageSelectionObservable = signals.languageSelection.toObservableValue(using owner)
 
   private def backendToken = homepageInfoNow().userInfo.flatMap(_.credentials.signedBackendToken)
 
@@ -101,7 +100,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo) {
   /** Feedback execution for the current user. */
   def workbookContextInformation: ExecutionContextInformation = executionContextFor(homepageInfoNow())
 
-  /** Feedback execution with `info`'s credentials; the language is read when feedback runs. */
+  /** Feedback execution with `info`'s credentials; the language selection is read when feedback runs. */
   def executionContextFor(info: HomepageInfo): ExecutionContextInformation = {
     val token = info.userInfo.flatMap(_.credentials.signedBackendToken)
     new ExecutionContextInformation() {
@@ -111,10 +110,8 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo) {
 
       override lazy val availableExecutionClients: Seq[ExecutionClient] = List(defaults.workerExecuter, defaults.backendExecutorWithCredentials(token))
 
-      override def getCurrentLanguage: AppLanguage.HumanLanguage = currentLanguageObservable.now().getOrElse(German)
-
-      override lazy val languageMapIdResolver: Option[LanguageMapIdResolver] = Some(new LanguageMapIdResolver(currentLanguageObservable) {
-        override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[AppLanguage.HumanLanguage]] = Future {
+      override lazy val languageMapIdResolver: Option[LanguageMapIdResolver] = Some(new LanguageMapIdResolver(languageSelectionObservable) {
+        override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] = Future {
           homepage.now().languageMapStore.languageMaps(id)
         }(using ExecutionContext.global)
       })

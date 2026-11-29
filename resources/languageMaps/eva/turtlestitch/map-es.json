@@ -1,5 +1,5 @@
 {
-  "instructionRecreateShape": "¡Reproduce la figura con un programa!",
+  "instructionRecreateShape": {"markdown": "¡Reproduce la figura con un programa!"},
   "providedProjectLabel": "Proyecto proporcionado",
   "showUploadedProgramText": "Proyecto subido (vista previa del código)",
   "showEmptyPreview": "Proyecto subido (faltante)",

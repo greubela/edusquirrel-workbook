@@ -33,7 +33,7 @@ final class SortingBoard[S <: SortingAttempt[S]](
   private val errorPopupContentId: Var[Option[LanguageMapContentId]] = Var(None)
 
   private def text(id: String): Signal[String] = contentIdSignal(LanguageMapContentId(id))
-  private def contentIdSignal(contentId: LanguageMapContentId): Signal[String] = fullInfo.signals.stringFromLanguageMapId(contentId)
+  private def contentIdSignal(contentId: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(contentId)
   private def current: Signal[S] = stateVar.signal.map(_.sanitized(itemCount, fieldCount))
 
   /** A wrong drop stays visible for a second; a newer wrong drop restarts that second. */

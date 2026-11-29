@@ -1,4 +1,4 @@
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -33,7 +33,7 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
       return route.abort();
     });
     const page = await context.newPage();
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto('http://localhost:9000/edusquirrel-workbook/worker-test');
     await page.evaluate(() => {
       const worker = new Worker('/edusquirrel-workbook/artifacts/newest/worker.js');

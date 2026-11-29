@@ -1,5 +1,9 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+
+import it.evadid.core.datastructures.language.LanguageConfig
+
 
 import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
@@ -25,7 +29,7 @@ class UserSessionControlSpec extends EditorDomSuite {
   override def beforeEach(context: BeforeEach): Unit = { dom.window.localStorage.clear(); backend.install() }
   override def afterEach(context: AfterEach): Unit = backend.uninstall()
 
-  private def page() = FullInfo(HomepageInfo(AppLanguage.German, None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty))
+  private def page() = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.German, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty))
   private val localConfig = UserConfig(Nil, isOnlineAccount = false)
   private val student = AllUserInfo.createNewUser("Ada Student", "ada@school.example", UserConfig(Nil, isOnlineAccount = true))
   private def signed(user: User) = SignedToken(UserTokenInfo(user, Instant.now(), Instant.now().plus(java.time.Duration.ofDays(1))), "signature")
@@ -164,8 +168,8 @@ class UserSessionControlSpec extends EditorDomSuite {
     val section = it.evadid.workbook.elements.structure.WorkbookSection("section",
       it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("spec/section")), Seq(element))
     val workbook = it.evadid.workbook.elements.structure.Workbook("workbook", it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata(
-      Set.empty, Set.empty, LanguageMapContentId("spec/title"), Seq(AppLanguage.English)), Seq(section))
-    val info = FullInfo(HomepageInfo(AppLanguage.German, Some(it.evadid.workbook.session.AllWorkbookInfo(workbook,
+      Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
+    val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.German, AppLanguage.Python), Some(it.evadid.workbook.session.AllWorkbookInfo(workbook,
       it.evadid.workbook.session.WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty))
     val control = info.userSessionControl
     val first = AllUserInfo.createNewUser("First", "first@school.example", localConfig)
@@ -189,8 +193,9 @@ class UserSessionControlSpec extends EditorDomSuite {
     }
   }
 
-  test("the page starts in German") {
-    assertEquals(it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo.homepageInfoNow().currentLanguage, AppLanguage.German)
+  test("the page starts with the global default languages".tag(it.evadid.homepage.support.DesignDecision)) {
+    assertEquals(it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.initialHomepageInfo.languageSelection,
+      LanguageSelection.default)
   }
 
   test("credentials, display, language and workbook settings change only the page's state") {
@@ -199,8 +204,8 @@ class UserSessionControlSpec extends EditorDomSuite {
     val user = AllUserInfo.createNewUser("Cred", "cred@school.example", localConfig)
     info.displayControl.updateDisplay(_.copy(collapsedNavigation = true))
     assert(info.homepageInfoNow().displayInfo.collapsedNavigation)
-    info.displayControl.changeLanguage(AppLanguage.English)
-    assertEquals(info.homepageInfoNow().currentLanguage, AppLanguage.English)
+    info.displayControl.changeHumanLanguage(AppLanguage.English)
+    assertEquals(info.homepageInfoNow().languageSelection.human, AppLanguage.English)
     info.workbookNavigationControl.updateWorkbookConfig(identity)
     assertEquals(info.homepageInfoNow().workbookInfo, None, "no workbook, nothing to configure")
     val llm = it.evadid.llm.LlmConfiguration("http://localhost:1234/v1/chat/completions", "local-model", None, Some(100))

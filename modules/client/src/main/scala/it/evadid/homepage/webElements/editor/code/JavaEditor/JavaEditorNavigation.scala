@@ -4,6 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey, UmlEntityKind}
 import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor.Scope
+import it.evadid.vm.editing.ProgramEntryPoint
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.structure.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
@@ -84,11 +85,15 @@ object JavaEditorNavigation {
   }
 
   object Position {
-    /** The single entry point `main`, if there is one, else the full source. */
-    def initial(state: ProgrammingStateJavaStructured): Position =
-      JavaComponentEditor.entryFunction(state).flatMap { function =>
-        JavaUmlDiagram(state).key(function.className,
-          Some(state.definedClasses(function.className).substring(function.method.span.start, function.method.span.end)))
-      }.fold(Position(Mode.Full, None))(key => Position(Mode.Function, Some(key)))
+    /** Where the program starts ([[ProgramEntryPoint.java]]): its `main` method, else its main class. */
+    def initial(state: ProgrammingStateJavaStructured): Position = {
+      def at(mode: Mode, key: Option[UmlEntityKey]) = key.fold(Position(Mode.Full, None))(found => Position(mode, Some(found)))
+      ProgramEntryPoint.java(state) match {
+        case ProgramEntryPoint.Java.Method(className, function) => at(Mode.Function,
+          JavaUmlDiagram(state).key(className, Some(state.definedClasses(className).substring(function.span.start, function.span.end))))
+        case ProgramEntryPoint.Java.Class(className) => at(Mode.Class, JavaUmlDiagram(state).key(className))
+        case ProgramEntryPoint.Java.Whole => Position(Mode.Full, None)
+      }
+    }
   }
 }

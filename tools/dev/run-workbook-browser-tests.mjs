@@ -1,7 +1,7 @@
-import {access, readFile, mkdir, readdir} from 'node:fs/promises';
+import {access, readFile, readdir} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import path from 'node:path';
-import {build} from 'esbuild';
+import {buildCodeMirror} from './build-codemirror.mjs';
 import {chromium} from 'playwright';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -16,24 +16,7 @@ const probe = await chromium.launch({
 try { await probe.newPage(); }
 finally { await probe.close(); }
 console.log('Chromium sandbox startup verified.');
-const scratch = path.join(root, 'tmp/work/browser-tests');
-await mkdir(scratch, {recursive: true});
-const bundle = path.join(scratch, 'codemirror-native.mjs');
-const packages = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).devDependencies;
-const exports = {
-  '@codemirror/autocomplete': 'closeBrackets closeBracketsKeymap',
-  '@codemirror/state': 'Compartment EditorState MapMode StateEffect StateField Text Transaction',
-  '@codemirror/view': 'EditorView Decoration keymap drawSelection highlightActiveLine lineNumbers highlightActiveLineGutter ViewPlugin GutterMarker gutter',
-  '@codemirror/commands': 'defaultKeymap history historyKeymap indentLess indentMore invertedEffects',
-  '@codemirror/language': 'bracketMatching foldGutter foldKeymap indentUnit indentOnInput syntaxHighlighting defaultHighlightStyle syntaxTree',
-  '@codemirror/search': 'highlightSelectionMatches searchKeymap',
-  '@codemirror/autocomplete': 'closeBrackets closeBracketsKeymap', '@codemirror/lang-python': 'python',
-  '@codemirror/lang-sql': 'sql MySQL', '@codemirror/lang-cpp': 'cpp', '@codemirror/lang-java': 'java',
-  '@codemirror/theme-one-dark': 'oneDark', '@replit/codemirror-indentation-markers': 'indentationMarkers'
-};
-await build({stdin: {contents: Object.entries(exports).map(([name, names]) =>
-  `export {${names.split(' ').join(',')}} from '${name}';`).join('\n'), resolveDir: root},
-  outfile: bundle, bundle: true, format: 'esm', platform: 'browser'});
+await buildCodeMirror();
 const files = [];
 const selected = process.argv.slice(2);
 for (const name of (await readdir(path.join(root, 'tools/dev'))).filter(name => name.endsWith('.test.mjs')).sort()) {
@@ -51,7 +34,7 @@ async function run(file) {
   const result = await new Promise(resolve => {
     const child = spawn(process.execPath, ['--test', '--experimental-test-isolation=none', file], {
       cwd: root, stdio: 'inherit', timeout: 120_000,
-      env: {...process.env, CODEMIRROR_TEST_BUNDLE: bundle,
+      env: {...process.env,
         CHROMIUM_PATH: process.env.CHROMIUM_PATH || chromium.executablePath()}
     });
     child.once('error', error => resolve({error}));
