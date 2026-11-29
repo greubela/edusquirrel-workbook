@@ -8,7 +8,8 @@ import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
@@ -379,12 +380,36 @@ object TurtleStitchToBeExpressionParser {
             case _ => throw ProgrammingConversionException.unsupported(
               s"Snap's 'pick random' translates only as random(), from 0 to ${SnapControlFlow.RandomUpperBound}.")
           }
+          case selector if ListBlocks.contains(selector) => Some(listBlock(selector, expandModelInputsToExpressions(block.inputs.toList, phaseOne)))
           case "reportJoinWords" => Some(SnapControlFlow.textJoin(expandModelInputsToExpressions(block.inputs.toList, phaseOne)))
           case "doReport" => Some(BeReturn(Some(block.inputs.headOption.map(parseInputValue(_, None, phaseOne)).getOrElse(BeExpression.pass))))
           case name if SnapControlFlow.isSnapValueReporter(name) =>
             Some(reporterExpressionFromModel(block, phaseOne))
           case _ => parseGenericBlock(block, phaseOne)
         }
+
+  /** Snap's list blocks, read as the shared list objects; Snap's positions count from 1. */
+  private val ListBlocks = Set("reportNewList", "reportReshape", "reportListItem", "doReplaceInList", "doAddToList", "reportListAttribute")
+
+  private def listBlock(selector: String, inputs: List[BeExpression]): BeExpression = {
+    def index(position: BeExpression) = position match {
+      case BeUseValue(BeDataValueLiteral(raw), _) if raw.trim.toIntOption.isEmpty => throw ProgrammingConversionException.unsupported(
+        s"Snap's list position '${raw.trim}' has no translation; only numbers have.")
+      case other => SnapControlFlow.listIndex(other)
+    }
+    (selector, inputs) match {
+      case ("reportNewList", items) => ListFunctionality.of(items, ListFunctionality.commonType(items))
+      case ("reportReshape", List(value, length)) => ListFunctionality.filled(length, value, ListFunctionality.commonType(List(value)))
+      case ("reportListItem", List(position, list)) => ListFunctionality.call(BeIntrinsic.ListGet, list, List(index(position)))
+      case ("doReplaceInList", List(position, list, value)) => ListFunctionality.call(BeIntrinsic.ListSet, list, List(index(position), value))
+      case ("doAddToList", List(value, list)) => ListFunctionality.call(BeIntrinsic.ListAppend, list, List(value))
+      case ("reportListAttribute", List(BeUseValue(BeDataValueLiteral(attribute), _), list)) if StringLiteral.content(attribute).trim == "length" =>
+        ListFunctionality.call(BeIntrinsic.ListLength, list, Nil)
+      case ("reportListAttribute", _) => throw ProgrammingConversionException.unsupported("Of Snap's list attributes only 'length' has a translation.")
+      case ("reportReshape", _) => throw ProgrammingConversionException.unsupported("Snap's reshape translates only to one dimension.")
+      case _ => throw ProgrammingConversionException.unsupported(s"Snap's $selector block needs all its inputs.")
+    }
+  }
 
   private def blockSelector(block: BlockLike): Option[String] = block match
     case PrimitiveBlock(selector, _, _, _) => selector

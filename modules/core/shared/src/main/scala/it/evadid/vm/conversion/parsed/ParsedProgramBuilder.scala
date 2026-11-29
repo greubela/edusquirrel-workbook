@@ -16,7 +16,9 @@ import it.evadid.vm.conversion.parsed.SymbolTable.{CurrentlyKnownStructures, Par
 import it.evadid.vm.parsing.source.{SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
-import it.evadid.vm.types.BeDataType.BeUnionAllowedTypes
+import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, ListType}
+import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.modules.ListFunctionality
 
 /** Second front-end step: binds a [[ParsedProgram]] to definitions and builds the shared tree.
   *
@@ -68,14 +70,14 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case definition: S.FunctionDef => buildFunction(definition)
     case S.Declare(name, typeHint, initial) => for {
       variable <- defineVariable(name, dataType(typeHint))
-      value <- ParseStep.traverse(initial.toList)(expression)
+      value <- ParseStep.traverse(initial.toList)(typedExpression(_, dataType(typeHint)))
     } yield variable.copy(initValue = value.headOption)
     // Assignments bind to module variables already; `global` makes sure the module variable exists.
     case S.Global(names) =>
       ParseStep.traverse(names)(name => ParseStep(_.moduleVariable(name, BeDataType.AnyType))).map(_ => BeExpression.pass)
     case S.Assign(name, Some(typeHint), value) => for {
       variable <- defineVariable(name, dataType(typeHint))
-      built <- expression(value)
+      built <- typedExpression(value, variable.variableType)
     } yield BeAssignVariable(variable, built)
     case S.Assign(name, None, value) => for {
       built <- expression(value)
@@ -86,6 +88,11 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         case BeMemberAccess(instance, field) => expression(value).map(BeAssignMember(instance, field, _))
         case _ => expression(value).map(unknownAssignment(s"${describe(receiver)}.$member", _))
       }
+    case S.AssignIndex(receiver, index, value) => for {
+      list <- expression(receiver)
+      position <- expression(index)
+      built <- expression(value)
+    } yield listOperation(list, BeIntrinsic.ListSet, List(position, built), s"${describe(receiver)}[...] = ...")
     case S.If(condition, thenBody, elseBody) => for {
       test <- expression(condition)
       thenBranch <- body(thenBody)
@@ -190,7 +197,56 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   private def arguments(parsed: Seq[ParsedExpression]): ParseStep[List[BeExpression]] = ParseStep.traverse(parsed)(expression)
 
+  /** `parsed` where a value of `expected` type is wanted: a new list takes its item type from there. */
+  private def typedExpression(parsed: ParsedExpression, expected: BeDataType): ParseStep[BeExpression] = (parsed, expected) match {
+    case (list: E.ListOf, ListType(element)) if list.element.isEmpty => expression(list.copy(element = Some(ParsedType.AnyValue))).map {
+      case built: BeFunctionCall => ListFunctionality.of(built.arguments, element)
+      case other => other
+    }
+    case (list: E.ListFilled, ListType(element)) if list.element.isEmpty => for {
+      length <- expression(list.length)
+      value <- expression(list.value)
+    } yield ListFunctionality.filled(length, value, element)
+    case _ => expression(parsed)
+  }
+
+  /** `intrinsic` on a value that is a list, or the unsupported `source` when it is not known to be one. */
+  private def listOperation(list: BeExpression, intrinsic: BeIntrinsic, arguments: List[BeExpression], source: String): BeExpression =
+    list.staticInformationExpression.staticType match {
+      case _: ListType => ListFunctionality.call(intrinsic, list, arguments)
+      case _ => BeExpressionUnsupported(source, Some(language), "Only values known to be lists can be indexed.")
+    }
+
+  /** The list method `name` of the source language with `arity` arguments: Java `get`, `set`, `add`, `size`, Python `append`. */
+  private def listMethod(name: String, arity: Int): Option[BeIntrinsic] = (language.name, name, arity) match {
+    case ("Java", "get", 1) => Some(BeIntrinsic.ListGet)
+    case ("Java", "set", 2) => Some(BeIntrinsic.ListSet)
+    case ("Java", "add", 1) | ("Python", "append", 1) => Some(BeIntrinsic.ListAppend)
+    case ("Java", "size", 0) => Some(BeIntrinsic.ListLength)
+    case _ => None
+  }
+
   private def expression(parsed: ParsedExpression): ParseStep[BeExpression] = parsed match {
+    case E.ListOf(items, element) => arguments(items).map(built =>
+      ListFunctionality.of(built, element.map(dataType).getOrElse(ListFunctionality.commonType(built))))
+    case E.ListFilled(length, value, element) => for {
+      size <- expression(length)
+      item <- expression(value)
+    } yield ListFunctionality.filled(size, item, element.map(dataType).getOrElse(ListFunctionality.commonType(List(item))))
+    case E.Index(receiver, index, origin) => for {
+      list <- expression(receiver)
+      position <- expression(index)
+      built <- listOperation(list, BeIntrinsic.ListGet, List(position), s"${describe(receiver)}[...]") match {
+        case unsupported: BeExpressionUnsupported => located(unsupported, origin)
+        case call => ParseStep.pure(call)
+      }
+    } yield built
+    // Java arrays count their items with `length`.
+    case E.Member(receiver, "length") if language.name == "Java" => expression(receiver).flatMap {
+      case list if list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
+        ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListLength, list, Nil))
+      case _ => memberAccess(receiver, "length")
+    }
     case E.Literal(raw) => ParseStep.pure(BeUseValue(BeDataValueLiteral(raw), None))
     case E.NoneValue => ParseStep.pure(BeUseValue(BeDataValueUnit(), None))
     case E.Self => ParseStep.inspect(_.currentClass.map(owner => BeCurrentInstance(owner.name))
@@ -212,13 +268,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       bound <- arguments(values)
       call <- ParseStep.inspect(instanceCall(instance, name, name, bound, _))
     } yield call
-    case E.Member(receiver, name) => for {
-      instance <- expression(receiver)
-      access <- ParseStep.inspect(_.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
-        owner.attributes.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
-          .map(member => BeMemberAccess(instance, member))
-      }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language))))
-    } yield access
+    case E.Member(receiver, name) => memberAccess(receiver, name)
     case E.Construct(className, values) => for {
       owner <- ParseStep.inspect(_.lookupClass(className)
         .getOrElse(throw IllegalArgumentException(s"Cannot convert construction of unknown class '$className'.")))
@@ -226,6 +276,14 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     } yield bind(className, BeCallTarget.Constructor(constructor(owner)), bound)
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language)), value.origin)
   }
+
+  private def memberAccess(receiver: ParsedExpression, name: String): ParseStep[BeExpression] = for {
+      instance <- expression(receiver)
+      access <- ParseStep.inspect(_.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
+        owner.attributes.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
+          .map(member => BeMemberAccess(instance, member))
+      }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language))))
+    } yield access
 
   /** An assignment to an attribute nothing defines (`Config.limit = 3`) keeps its source, like a read of one;
     * [[it.evadid.vm.conversion.dependencies.UnknownDependencies]] collects its target.
@@ -271,7 +329,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
             require(method.functionTypeInfo.funcType == StaticMethod, s"Instance method '$name' needs an object.")
             ParseStep.pure(bind(name, BeCallTarget.StaticMethod(method), arguments))
           case None if path.head == "self" || path.head == "this" ||
-              context.lookupVariable(path.head).exists(variable => context.classForType(variable.variableType).nonEmpty) =>
+              context.lookupVariable(path.head).exists(variable =>
+                context.classForType(variable.variableType).nonEmpty || variable.variableType.isInstanceOf[ListType]) =>
             val receiverPath = path.init
             val receiver = receiverPath.tail.foldLeft[ParsedExpression](
               if receiverPath.head == "self" || receiverPath.head == "this" then E.Self else E.Name(receiverPath.head))(E.Member(_, _))
@@ -282,7 +341,15 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     }
   }
 
-  private def instanceCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeFunctionCall = {
+  private def instanceCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeExpression =
+    instance.staticInformationExpression.staticType match {
+      case _: ListType => listMethod(methodName, arguments.size).fold[BeExpression](
+        BeExpressionUnsupported(name, Some(language), s"Lists have no method '$methodName' with ${arguments.size} arguments."))(
+        ListFunctionality.call(_, instance, arguments))
+      case _ => objectCall(instance, name, methodName, arguments, context)
+    }
+
+  private def objectCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeFunctionCall = {
     val owner = context.classForType(instance.staticInformationExpression.staticType)
       .getOrElse(throw IllegalArgumentException(s"Cannot resolve the receiver of '$name'."))
     val method = findMethod(owner, methodName)
@@ -290,7 +357,15 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     bind(name, BeCallTarget.InstanceMethod(instance, method), arguments)
   }
 
-  private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeFunctionCall] = for {
+  private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
+    // Python counts a list's items with `len`, unless the program defines its own `len`.
+    case List(list) if name == "len" && language.name == "Python" && list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
+      ParseStep.inspect(_.declaredCallableNames("len")).flatMap(own =>
+        if own then functionCall(name, arguments) else ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListLength, list, Nil)))
+    case _ => functionCall(name, arguments)
+  }
+
+  private def functionCall(name: String, arguments: List[BeExpression]): ParseStep[BeFunctionCall] = for {
     resolved <- ParseStep(_.resolveFunction(name, arguments.length))
     function <- ParseStep(_.ensureFunctionArity(name, resolved, arguments.length))
   } yield BeFunctionCall.fromDefinition(function, function.inputs.zip(arguments).toMap)
@@ -310,6 +385,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case ParsedType.Unit => BeDataType.Unit
     case ParsedType.Named(name) => BeDataType.ClassType(BeEntityName.fromCodeString(name))
     case ParsedType.Union(options) => BeUnionAllowedTypes(options.map(dataType).toSet)
+    case ParsedType.ListOf(element) => ListType(dataType(element))
   }
 
   private def dataType(parsed: Option[ParsedType]): BeDataType = parsed.map(dataType).getOrElse(BeDataType.AnyType)

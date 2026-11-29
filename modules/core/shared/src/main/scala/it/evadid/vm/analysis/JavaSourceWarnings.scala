@@ -34,7 +34,8 @@ object JavaSourceWarnings {
       ParsedSourceWarnings.at(source.source, SourceWarning.Kind.Unreadable, failure.message,
         it.evadid.vm.parsing.source.SourceLines(source.source).span(failure.offset, (failure.offset + 1).min(source.source.length)))
     }
-    (syntaxWarnings ++ adapterWarnings ++ failures).distinct
+    val known = (syntaxWarnings ++ adapterWarnings ++ failures).distinct
+    known ++ source.parsed().toOption.toSeq.flatMap(parsed => ParsedSourceWarnings.bound(source.source, parsed.sourceOrigins, known))
   }
 
   /** The used path of a call (its callee), an assignment (its target) or an attribute read, with the rest to visit. */

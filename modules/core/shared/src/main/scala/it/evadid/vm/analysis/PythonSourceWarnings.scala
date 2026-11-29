@@ -30,6 +30,7 @@ object PythonSourceWarnings {
       }
       visit(syntax.program)
     }
-    (uses ++ ParsedSourceWarnings.of(source.source, source.neutral)).distinct
+    val known = (uses ++ ParsedSourceWarnings.of(source.source, source.neutral)).distinct
+    known ++ ParsedSourceWarnings.bound(source.source, source.parsed().details.sourceOrigins, known)
   }
 }

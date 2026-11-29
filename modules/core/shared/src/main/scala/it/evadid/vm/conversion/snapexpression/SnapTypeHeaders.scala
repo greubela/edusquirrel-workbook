@@ -23,12 +23,23 @@ object SnapTypeHeaders {
   private val spellings: Seq[(BeDataType, String)] =
     Seq(BeDataType.Int -> "int", BeDataType.Numeric -> "float", BeDataType.Boolean -> "bool", BeDataType.String -> "str")
 
-  def spelling(dataType: BeDataType): Option[String] = spellings.collectFirst { case (`dataType`, name) => name }
-  def dataType(spelling: String): Option[BeDataType] = spellings.collectFirst { case (dataType, name) if name == spelling.trim => dataType }
+  /** A list of items of a kept type is `list[int]`, `list[list[str]]`, …, as in Python. */
+  def spelling(dataType: BeDataType): Option[String] = dataType match {
+    case BeDataType.ListType(element) => spelling(element).map(item => s"list[$item]")
+    case _ => spellings.collectFirst { case (`dataType`, name) => name }
+  }
+  def dataType(spelling: String): Option[BeDataType] = spelling.trim match {
+    case ListSpelling(item) => dataType(item).map(BeDataType.ListType(_))
+    case name => spellings.collectFirst { case (dataType, `name`) => dataType }
+  }
+
+  private val ListSpelling = "list\\[(.+)\\]".r
 
   private val identifier = "[A-Za-z_][A-Za-z0-9_]*"
-  private val Signature = (s"\\s*def\\s+($identifier)\\s*\\((.*)\\)\\s*(?:->\\s*($identifier)\\s*)?:\\s*").r
-  private val Typed = (s"\\s*($identifier)\\s*:\\s*($identifier)\\s*").r
+  /** A type's spelling: a name, possibly with (nested) item types in brackets. */
+  private val typeSpelling = "[A-Za-z_][A-Za-z0-9_\\[\\]]*"
+  private val Signature = (s"\\s*def\\s+($identifier)\\s*\\((.*)\\)\\s*(?:->\\s*($typeSpelling)\\s*)?:\\s*").r
+  private val Typed = (s"\\s*($identifier)\\s*:\\s*($typeSpelling)\\s*").r
 
   /** A function's signature with the types Snap can keep, or "" when it has none. */
   def functionHeader(definition: BeDefineFunction): String = {

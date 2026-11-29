@@ -9,6 +9,8 @@ import it.evadid.vm.conversion.printing.{GenericJavaLikeStringPrinter, ModuleLay
 import it.evadid.vm.conversion.printing.GenericJavaLikeStringPrinter.PythonSeparation
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.BeDataValueUnit
+import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.modules.ListFunctionality
 
 case class BeExpressionToPythonString
 (language: HumanLanguage, skipUnparsable: Boolean)
@@ -62,6 +64,7 @@ case class BeExpressionToPythonString
   }
 
   override def forOther(other: BeExpression): String = other match {
+    case call: BeFunctionCall if ListFunctionality.isListOperation(call.funcDef) => listOperation(call)
     case BeUseValue(BeDataValueUnit(), _) => "None"
     // Strings print double-quoted whatever their source spelling, so '…' and "…" convert alike.
     case BeUseValue(it.evadid.vm.types.BeDataValueLiteral(raw), _) if raw.startsWith("'") && it.evadid.vm.types.StringLiteral.isQuoted(raw) =>
@@ -72,6 +75,21 @@ case class BeExpressionToPythonString
       formatOperatorCall(call)
     case _ =>
       super.forOther(other)
+  }
+
+  /** Python lists: `[a, b]`, `[v] * n`, `xs[i]`, `xs[i] = v`, `xs.append(v)` and `len(xs)`. */
+  private def listOperation(call: BeFunctionCall): String = {
+    val arguments = call.arguments.map(forValue)
+    def list = forOperand(call.target.receiver.get)
+    call.funcDef.intrinsic.get match {
+      case BeIntrinsic.ListOf => arguments.mkString("[", ", ", "]")
+      case BeIntrinsic.ListFilled => s"[${arguments(1)}] * ${forOperand(call.arguments.head)}"
+      case BeIntrinsic.ListGet => s"$list[${arguments.head}]"
+      case BeIntrinsic.ListSet => s"$list[${arguments.head}] = ${arguments(1)}"
+      case BeIntrinsic.ListAppend => s"$list.append(${arguments.head})"
+      case BeIntrinsic.ListLength => s"len($list)"
+      case other => throw IllegalArgumentException(s"$other is not a list operation")
+    }
   }
 
   private def formatOperatorCall(call: BeFunctionCall): String = {

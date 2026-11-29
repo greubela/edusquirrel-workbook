@@ -101,6 +101,9 @@ object ParsedTypeInference {
           case (Some(ParsedType.Text), _) | (_, Some(ParsedType.Text)) if operator == "+" => Some(ParsedType.Text)
           case _ => None
         }
+      case E.ListOf(_, Some(element)) => Some(ParsedType.ListOf(element))
+      case E.ListOf(items, None) if items.nonEmpty => agreed(items.map(typeOf(_, locals, functions))).map(ParsedType.ListOf(_))
+      case E.ListFilled(_, value, element) => element.orElse(typeOf(value, locals, functions)).map(ParsedType.ListOf(_))
       case E.Call(Seq(callee), _) =>
         functions.get(callee).flatMap(_.returnType).filterNot(_ == ParsedType.AnyValue).map(asEvidence)
           .orElse(known(callee).flatMap(_.outputs).flatMap(output => parsedType(output.variableType)))
@@ -141,6 +144,7 @@ object ParsedTypeInference {
     case S.Declare(_, _, initial) => initial.toSeq.flatMap(subexpressions)
     case S.Assign(_, _, value) => subexpressions(value)
     case S.AssignMember(receiver, _, value) => subexpressions(receiver) ++ subexpressions(value)
+    case S.AssignIndex(receiver, index, value) => Seq(receiver, index, value).flatMap(subexpressions)
     case S.If(condition, thenBody, elseBody) => subexpressions(condition) ++ expressionsIn(thenBody, nested) ++ expressionsIn(elseBody, nested)
     case S.While(condition, body) => subexpressions(condition) ++ expressionsIn(body, nested)
     case S.Repeat(times, body) => subexpressions(times) ++ expressionsIn(body, nested)
@@ -159,6 +163,9 @@ object ParsedTypeInference {
     case E.MethodCall(receiver, _, arguments) => subexpressions(receiver) ++ arguments.flatMap(subexpressions)
     case E.Member(receiver, _) => subexpressions(receiver)
     case E.Construct(_, arguments) => arguments.flatMap(subexpressions)
+    case E.ListOf(items, _) => items.flatMap(subexpressions)
+    case E.ListFilled(length, value, _) => subexpressions(length) ++ subexpressions(value)
+    case E.Index(receiver, index, _) => subexpressions(receiver) ++ subexpressions(index)
     case _ => Nil
   })
 

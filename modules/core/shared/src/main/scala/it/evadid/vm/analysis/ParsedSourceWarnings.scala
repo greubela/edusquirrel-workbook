@@ -24,4 +24,16 @@ private[analysis] object ParsedSourceWarnings {
     }
     visit(program).distinct
   }
+
+  /** Placeholders that binding made where the neutral model had a supported form, such as indexing a value that is
+    * not known to be a list, at the source spans binding recorded for them; spans `known` already marks are skipped.
+    */
+  def bound(source: String, origins: Map[it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], SourceSpan],
+      known: Seq[SourceWarning]): Seq[SourceWarning] = {
+    def place(warning: SourceWarning) = (warning.startLine, warning.startColumn, warning.endLine, warning.endColumn)
+    val marked = known.map(place).toSet
+    origins.toSeq.collect { case (identity, span) if identity.value.isInstanceOf[it.evadid.vm.code.errors.BeExpressionUnsupported] =>
+      at(source, SourceWarning.Kind.Unsupported, identity.value.asInstanceOf[it.evadid.vm.code.errors.BeExpressionUnsupported].originalSource, span)
+    }.filterNot(warning => marked(place(warning))).sortBy(warning => (warning.startLine, warning.startColumn))
+  }
 }

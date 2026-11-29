@@ -93,9 +93,9 @@ class PythonToParsedSpec extends FunSuite {
     assert(evaluated.exists { case E.Unsupported(_, _) => true; case _ => false }, evaluated)
   }
 
-  test("subscript assignments and try statements are unsupported") {
+  test("subscript assignments replace list items and try statements are unsupported") {
     parse("items[0] = 1\n") match {
-      case Seq(S.Unsupported(_, reason, false, _)) => assertEquals(reason, "Subscript assignment is not supported")
+      case Seq(S.AssignIndex(E.Name("items"), E.Literal("0"), E.Literal("1"))) => ()
       case other => fail(s"Unexpected $other")
     }
     parse("try:\n    x = 1\nexcept ValueError:\n    pass\n") match {
@@ -145,10 +145,10 @@ class PythonToParsedSpec extends FunSuite {
     intercept[IllegalArgumentException](parse("class Box:\n    def grow(size):\n        pass\n"))
   }
 
-  test("subscripts, chained calls and walrus expressions stay explicit unsupported expressions") {
+  test("subscripts read items; chained calls and walrus expressions stay explicit") {
     val evaluated = parse("forward(items[0])\nmake().draw(1)\nprint((n := 3))\nwalker.legs[0].move()\n").collect { case S.Evaluate(e) => e }
     evaluated.head match {
-      case E.Call(Seq("forward"), Seq(unsupported: E.Unsupported)) => assertEquals(unsupported.source, "[...]")
+      case E.Call(Seq("forward"), Seq(E.Index(E.Name("items"), E.Literal("0"), _))) => ()
       case other => fail(s"Unexpected $other")
     }
     assert(evaluated.exists {

@@ -24,8 +24,7 @@ class Python313ParserTest extends FunSuite {
 
   test("parses list and tuple literals") {
     val listAssignment = parseOne("values = [1, 2, int('3')]").asInstanceOf[PySimpleAssignment]
-    assert(listAssignment.value.exists(_.isInstanceOf[PythonLiteral[?]]), "expected list literal")
-    assertEquals(listAssignment.value.get.asInstanceOf[PythonLiteral[?]].literalType.typenameInCode, "list[Any]")
+    assertEquals(listAssignment.value.collect { case PyListDisplay(items) => items.size }, Some(3), "expected a list display")
 
     val tupleAssignment = parseOne("point = (1, 2)").asInstanceOf[PySimpleAssignment]
     assert(tupleAssignment.value.exists(_.isInstanceOf[PythonLiteral[?]]), "expected tuple literal")
@@ -83,9 +82,8 @@ class Python313ParserTest extends FunSuite {
 
   test("infers collection literal types") {
     val listAssignment = parseOne("values = [1, 2, 3]").asInstanceOf[PySimpleAssignment]
-    val listLiteral = listAssignment.value.get.asInstanceOf[PythonLiteral[?]]
-    assertEquals(listLiteral.literalType.typenameInCode, "list[int]")
-    assert(!listLiteral.literalType.typenameInCode.contains("Any"), "homogeneous int lists should not infer Any")
+    val listDisplay = listAssignment.value.get.asInstanceOf[PyListDisplay]
+    assertEquals(listDisplay.items.map(_.asInstanceOf[PythonLiteral[?]].literalType.typenameInCode), List("int", "int", "int"))
 
     val setAssignment = parseOne("unique = {1, 2, 3}").asInstanceOf[PySimpleAssignment]
     val setLiteral = setAssignment.value.get.asInstanceOf[PythonLiteral[?]]
@@ -97,10 +95,10 @@ class Python313ParserTest extends FunSuite {
     assert(!dictLiteral.literalType.typenameInCode.contains("Any"), "homogeneous dict keys and values should not infer Any")
 
     val nestedAssignment = parseOne("grid = [[1, 2], [3, 4]]").asInstanceOf[PySimpleAssignment]
-    assertEquals(nestedAssignment.value.get.asInstanceOf[PythonLiteral[?]].literalType.typenameInCode, "list[list[int]]")
+    assertEquals(nestedAssignment.value.get.asInstanceOf[PyListDisplay].items.map(_.asInstanceOf[PyListDisplay].items.size), List(2, 2))
 
     val mixedAssignment = parseOne("mixed = [1, 'two']").asInstanceOf[PySimpleAssignment]
-    assertEquals(mixedAssignment.value.get.asInstanceOf[PythonLiteral[?]].literalType.typenameInCode, "list[Any]")
+    assertEquals(mixedAssignment.value.get.asInstanceOf[PyListDisplay].items.size, 2)
 
     val intListType: PythonType[List[BigInt]] = PythonType.PYTHON_LIST(PythonType.PYTHON_INTEGER)
     assert(intListType.isInstanceOf[PythonType[?]], "expected list type to be a PythonType")

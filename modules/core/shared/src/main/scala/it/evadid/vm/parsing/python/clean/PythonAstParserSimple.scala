@@ -386,6 +386,7 @@ private final class PythonGrammar(original: String, input: PythonSourceText) {
 
   private def expressionLiteralValue(expr: PyExpression): String = expr match {
     case literal: PythonLiteral[?] => literal.literalValue
+    case PyListDisplay(items) => collectionLiteralValue("[", items, "]")
     case target: PyTarget => target.name
     case other => other.toString
   }
@@ -396,12 +397,8 @@ private final class PythonGrammar(original: String, input: PythonSourceText) {
   private def dictLiteralValue(entries: List[(PyExpression, PyExpression)]): String =
     entries.map { case (key, value) => s"${expressionLiteralValue(key)}: ${expressionLiteralValue(value)}" }.mkString("{", ", ", "}")
 
-  def listLiteral[ctx: P]: P[PythonLiteral[?]] =
-    P(LSQB ~~ SPACES.? ~~ expressionList.? ~~ SPACES.? ~~ RSQB)
-      .map { elements =>
-        val values = elements.getOrElse(List()).toList
-        PythonLiteral(collectionLiteralValue("[", values, "]"), PYTHON_LIST(commonExpressionType(values)))
-      }
+  def listLiteral[ctx: P]: P[PyListDisplay] =
+    P(LSQB ~~ SPACES.? ~~ expressionList.? ~~ SPACES.? ~~ RSQB).map(elements => PyListDisplay(elements.getOrElse(List()).toList))
 
   def tupleLiteral[ctx: P]: P[PythonLiteral[?]] =
     P(LPAR ~~ SPACES.? ~~ expression ~~ SPACES.? ~~ COMMA ~~ SPACES.? ~~ expressionList.? ~~ SPACES.? ~~ RPAR)
@@ -435,9 +432,13 @@ private final class PythonGrammar(original: String, input: PythonSourceText) {
 
   private def expressionType(expr: PyExpression): Option[PythonType[?]] = expr match {
     case literal: PythonLiteral[?] => Some(literal.literalType)
+    case PyListDisplay(items) => Some(listType(items))
     case target: PyTarget => target.typeHint
     case _ => None
   }
+
+  /** The type of a list display with these items, e.g. `list[int]`. */
+  private def listType(items: List[PyExpression]): PythonType[?] = PYTHON_LIST(commonExpressionType(items))
 
   private def commonExpressionType(expressions: List[PyExpression]): PythonType[Any] = {
     val expressionTypes = expressions.flatMap(expressionType)

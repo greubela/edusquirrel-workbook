@@ -141,9 +141,29 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     names.tail.foldLeft[ParsedExpression](if names.head == "self" then E.Self else E.Name(names.head))(E.Member(_, _))
 
   private def assign(target: PyTarget, value: ParsedExpression): ParsedStatement =
-    if target.sliceExpr.nonEmpty then S.Unsupported(s"${target.name}[...] = ...", "Subscript assignment is not supported", unparsable = false)
+    if target.sliceExpr.nonEmpty then {
+      val list = targetExpression(target.copy(sliceExpr = None, typeHint = None))
+      S.AssignIndex(list, fromEnd(E.Index(list, expression(target.sliceExpr.get))).index, value)
+    }
     else if target.locationString.isEmpty then S.Assign(target.identifier, target.typeHint.map(parsedType), value)
     else S.AssignMember(path(target.locationString), target.identifier, value)
+
+  /** Python counts a negative index from the end: `xs[-1]` is `xs[len(xs) - 1]`, the form the shared lists, Java
+    * and Snap share. A computed negative index keeps the shared meaning, as does one on a receiver that would have to
+    * be computed twice.
+    */
+  private def fromEnd(index: E.Index): E.Index = {
+    def repeatable(value: ParsedExpression): Boolean = value match {
+      case E.Name(_) | E.Self => true
+      case E.Member(receiver, _) => repeatable(receiver)
+      case _ => false
+    }
+    E.wholeNumber(index.index) match {
+      case Some(position) if position < 0 && repeatable(index.receiver) =>
+        index.copy(index = E.Binary("-", E.Call(Seq("len"), Seq(index.receiver)), E.Literal((-position).toString)))
+      case _ => index
+    }
+  }
 
   private def parameters(values: Seq[PyAssignment]): Seq[ParsedParameter] = values.collect {
     case PySimpleAssignment(target, _) => ParsedParameter(target.identifier, target.typeHint.map(parsedType))
@@ -306,6 +326,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
 
   private def expression(value: PyExpression): ParsedExpression = expressionValue(value) match {
     case unsupported: E.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
+    case index: E.Index => fromEnd(index.copy(origin = index.origin.orElse(origin(value))))
     case other => other
   }
 
@@ -313,7 +334,11 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case PythonLiteral(_, PYTHON_NONE) => E.NoneValue
     case PythonLiteral(raw, _: (PYTHON_LIST[?] | PYTHON_SET[?] | PYTHON_DICT[?, ?] | PYTHON_ARRAY[?])) => E.Unsupported(raw)
     case PythonLiteral(raw, _) => E.Literal(raw)
-    case target: PyTarget if target.sliceExpr.nonEmpty => E.Unsupported(s"${target.name}[...]")
+    case PyListDisplay(items) => E.ListOf(items.map(expression))
+    // `[value] * length` repeats one item; longer lists repeated have no shared form.
+    case PyOperationBinary(PyListDisplay(List(item)), "*", length) => E.ListFilled(expression(length), expression(item))
+    case PyOperationBinary(length, "*", PyListDisplay(List(item))) => E.ListFilled(expression(length), expression(item))
+    case target: PyTarget if target.sliceExpr.nonEmpty => E.Index(targetExpression(target.copy(sliceExpr = None)), expression(target.sliceExpr.get))
     case target: PyTarget => targetExpression(target)
     case PyOperationUnary(operator, operand) => E.Unary(operator, expression(operand))
     case PyOperationBinary(left, operator, right) => E.Binary(operator, expression(left), expression(right))
@@ -331,6 +356,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case PyAttributeAccess(receiver, name) => E.Member(expression(receiver), name)
     case PyRawExpression(source) => E.Unsupported(source)
     case NamedExpression(name, _) => E.Unsupported(s"$name := ...")
+    case PySubscript(receiver, List(index)) => E.Index(expression(receiver), expression(index))
     case PySubscript(_, _) => E.Unsupported("[...]")
     case other => E.Unsupported(other.getClass.getSimpleName)
   }
@@ -375,6 +401,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case PYTHON_STRING => ParsedType.Text
     case PYTHON_NONE => ParsedType.Unit
     case PYTHON_UNION_TYPE(a, b) => ParsedType.Union(Seq(parsedType(a), parsedType(b)))
+    case PYTHON_LIST(element) => ParsedType.ListOf(parsedType(element))
     case named: PYTHON_UNPARSABLE_TYPE => named.str.toLowerCase match {
       case "number" | "double" => ParsedType.Numeric
       case "boolean" => ParsedType.Boolean

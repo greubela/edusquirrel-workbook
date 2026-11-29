@@ -37,11 +37,13 @@ object BeDataType {
       case atomic: BeDataTypeAtomic => writeJs(atomic)(using rwAtom)
       case named: ClassType => writeJs(named)
       case union: BeUnionAllowedTypes => writeJs(union)
+      case list: ListType => ujson.Obj("listOf" -> writeJs[BeDataType](list.element)(using rw))
     },
     {
       case ujson.Str("AnyType") => AnyType
       case json: ujson.Str => read[BeDataTypeAtomic](json)(using rwAtom)
       case json: ujson.Obj if json.obj.contains("className") => read[ClassType](json)
+      case json: ujson.Obj if json.obj.contains("listOf") => ListType(read[BeDataType](json("listOf"))(using rw))
       case json: ujson.Obj => read[BeUnionAllowedTypes](json)
       case _ => throw new IllegalArgumentException("Invalid data type representation")
     }
@@ -70,6 +72,34 @@ object BeDataType {
       case value if value == this => AssigningPossibleWithSameType(this)
       case BeUnionAllowedTypes(types) if types.contains(this) => AssigningPossibleWithImplicitCast(this)
       case _ => AssigningNotPossible()
+    }
+  }
+
+  /** A mutable, ordered list whose items are `element`s; Python `list[T]`, Java `List<T>` (also for arrays). Values
+    * of this type are references: assigning a list shares it.
+    */
+  case class ListType(element: BeDataType) extends BeUnionType {
+    def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
+      Map(Python -> s"list[${element.formatTypeForDisplay.getInLanguage(Python)}]", Java -> s"List<${ListType.javaReference(element)}>"), "list")
+    def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
+    def isValidLiteral(value: String): Boolean = false
+    def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
+      case value if value == this => AssigningPossibleWithSameType(this)
+      // An empty or untyped list fits any list.
+      case AnyType | ListType(AnyType) => AssigningPossibleWithImplicitCast(this)
+      case ListType(_) if element == AnyType => AssigningPossibleWithImplicitCast(this)
+      case BeUnionAllowedTypes(types) if types.contains(this) => AssigningPossibleWithImplicitCast(this)
+      case _ => AssigningNotPossible()
+    }
+  }
+
+  object ListType {
+    /** Java generics take reference types: `int` items are `Integer`s. */
+    def javaReference(element: BeDataType): String = element match {
+      case Int => "Integer"
+      case Numeric => "Double"
+      case Boolean => "Boolean"
+      case other => other.formatTypeForDisplay.getInLanguage(Java)
     }
   }
 
@@ -113,6 +143,7 @@ object BeDataType {
           else AssigningPossibleWithImplicitCast(typeIntersection.get)
         }
         case named: ClassType => if dataTypes.contains(named) then AssigningPossibleWithImplicitCast(named) else AssigningNotPossible()
+        case list: ListType => if dataTypes.contains(list) then AssigningPossibleWithImplicitCast(list) else AssigningNotPossible()
         case BeDataTypeAtomic(_, _, _, otherAllowedImplicitCasts) => {
           if (dataTypes.contains(other)) AssigningPossibleWithImplicitCast(other)
           else AssigningNotPossible()
@@ -173,7 +204,7 @@ object BeDataType {
         else AssigningNotPossible()
       }
       case AnyType => AssigningPossibleWithImplicitCast(this)
-      case _: ClassType => AssigningNotPossible()
+      case _: ClassType | _: ListType => AssigningNotPossible()
       case BeDataTypeAtomic(_, _, _, otherAllowedImplicitCasts) => {
         if (other == this) AssigningPossibleWithSameType(this)
         else if (otherAllowedImplicitCasts.contains(this)) AssigningPossibleWithImplicitCast(this)

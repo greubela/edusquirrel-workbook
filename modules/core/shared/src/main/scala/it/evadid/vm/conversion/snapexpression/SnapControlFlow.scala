@@ -11,6 +11,7 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrins
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
+import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.conversion.parsed.DefaultDefinitions
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
@@ -276,7 +277,7 @@ object SnapControlFlow {
             supportedOperator(call) &&
               call.arguments.forall(arg => isSupportedCondition(arg, userFunctions) || isSupportedValue(arg, userFunctions))
           case _ =>
-            isUserReporterCall(call, userFunctions)
+            isUserReporterCall(call, userFunctions) || ListFunctionality.isListOperation(call.funcDef) && isSupportedValue(call, userFunctions)
       case _ => false
 
   /** @param userFunctions the program's own functions (name -> arity); those returning a value are Snap reporters */
@@ -291,6 +292,8 @@ object SnapControlFlow {
               call.arguments.forall(isSupportedValue(_, userFunctions))
           // Library reporters such as `url` produce a value in Snap as well.
           case _ if isToText(call) || isMathReporter(call) => call.arguments.forall(isSupportedValue(_, userFunctions))
+          case _ if ListFunctionality.isListOperation(call.funcDef) =>
+            !call.funcDef.intrinsic.exists(listCommands) && listInputs(call).forall(isSupportedValue(_, userFunctions))
           case _ =>
             SnapModuleBlocks.of(call.funcDef).exists(_.blockType == SnapVocabulary.BlockType.Reporter) &&
               call.arguments.forall(isSupportedValue(_, userFunctions)) ||
@@ -469,12 +472,38 @@ object SnapControlFlow {
     else Some(s"$name(...)")
   }
 
+  /** List operations that are Snap commands (`replace item`, `add`); the others are reporters. */
+  private val listCommands: Set[BeIntrinsic] = Set(BeIntrinsic.ListSet, BeIntrinsic.ListAppend)
+
+  /** The list a list method is called on, then its arguments. */
+  private def listInputs(call: BeFunctionCall): List[BeExpression] = call.target.receiver.toList ++ call.arguments
+
+  /** Snap's position of the item at `index` (counted from 0): `index + 1`, folding literals and a trailing `- 1`. */
+  def listPosition(index: BeExpression): BeExpression = shiftedIndex(index, 1)
+
+  /** The index (counted from 0) of Snap's `position`: `position - 1`, folding literals and a trailing `+ 1`. */
+  def listIndex(position: BeExpression): BeExpression = shiftedIndex(position, -1)
+
+  private def shiftedIndex(value: BeExpression, amount: Int): BeExpression = value match {
+    case BeUseValue(BeDataValueLiteral(raw), _) if raw.trim.toIntOption.nonEmpty =>
+      BeUseValue(BeDataValueLiteral((raw.trim.toInt + amount).toString), None)
+    case call: BeFunctionCall if call.isOperator && call.arguments.size == 2 &&
+        operatorSymbol(call) == (if amount > 0 then "-" else "+") && (call.arguments(1) match {
+          case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim == amount.abs.toString
+          case _ => false
+        }) => call.arguments.head
+    case other => operatorCall(if amount > 0 then "+" else "-", List(other, BeUseValue(BeDataValueLiteral(amount.abs.toString), None)))
+  }
+
   /** Problems of a call that stands alone as a command; inputs are checked by [[isSupportedValue]]. */
   private def callProblems(call: BeFunctionCall, userFunctions: Map[String, Int]): Option[String] = {
     val name = SnapExpressionSupport.pythonName(call)
     if BeProgram.isUnusedCodeName(name) then
       Some("unusedCode is reserved for detached scripts and cannot be called")
     else if SnapModuleBlocks.of(call.funcDef).nonEmpty then moduleCallProblems(call, userFunctions)
+    else if ListFunctionality.isListOperation(call.funcDef) then
+      if !call.funcDef.intrinsic.exists(listCommands) then Some(s"$name(...) reports a value; Snap has no command block for a reporter")
+      else Option.when(!listInputs(call).forall(isSupportedValue(_, userFunctions)))(s"list $name(...)")
     else if !call.target.isInstanceOf[BeCallTarget.Function] &&
         !TurtleCommand.isTurtleMethod(call.funcDef) &&
         !call.funcDef.intrinsic.exists(value => value == BeIntrinsic.Print || value == BeIntrinsic.PrintErr) then

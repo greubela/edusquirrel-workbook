@@ -231,6 +231,11 @@ object PyAST {
   }
 
 
+  /** A list display `[a, b]`: a new list of these items. */
+  case class PyListDisplay(items: List[PyExpression]) extends PyAtomar {
+    override def getChildren(): Seq[GenericAST] = items
+  }
+
   /** A literal expression with an explicit Python type, e.g. `123`, `"Ada"`, `[1, 2]`, or `{"name": "Ada"}`. */
   case class PythonLiteral[ScalaType](val literalValue: String, literalType: PythonType[ScalaType]) extends GenericAstLiteral[ScalaType, PythonType[ScalaType], PythonLiteral[ScalaType]] with PyAtomar {
 

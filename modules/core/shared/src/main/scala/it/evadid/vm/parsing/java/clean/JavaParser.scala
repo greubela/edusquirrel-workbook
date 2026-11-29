@@ -440,8 +440,10 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
 
   private def parameterizedOrBaseType[$: P]: P[JavaType[?]] = P(listType | baseJavaType)
 
+  /** `List<T>` and `ArrayList<T>`; the diamond `ArrayList<>` of a construction leaves the item type to the declaration. */
   private def listType[$: P]: P[JavaType[?]] =
-    P(("List" | "java.util.List") ~ ws ~ LESS ~ ws ~ javaType ~ ws ~ GREATER).map(elementType => JAVA_LIST(elementType.asInstanceOf[JavaType[Any]]))
+    P(("java.util.ArrayList" | "java.util.List" | "ArrayList" | "List") ~ ws ~ LESS ~ ws ~ javaType.? ~ ws ~ GREATER)
+      .map(elementType => JAVA_LIST(elementType.getOrElse(JAVA_ANY).asInstanceOf[JavaType[Any]]))
 
   private def baseJavaType[$: P]: P[JavaType[?]] = P(
     primitiveJavaType |

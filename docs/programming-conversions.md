@@ -92,6 +92,28 @@ Language operators/built-ins always exist; unavailable library calls bind as unk
 code. Snap's palette controls available blocks. See `ProgrammingLibrary` and
 `ProgrammingExerciseEnvironment` for library names and exercise defaults.
 
+## Lists and arrays
+
+Lists are objects of the built-in class `List` ([`ListFunctionality`](../modules/core/shared/src/main/scala/it/evadid/vm/modules/ListFunctionality.scala)):
+two constructors (`BeIntrinsic.ListOf` from items, `ListFilled` with *n* copies of a value) and the methods `get`, `set`,
+`append` and `length`, typed per call by `BeDataType.ListType(element)`. Each language's existing converters read and
+print them; Java arrays are lists too:
+
+| | Python | Java | Snap |
+| --- | --- | --- | --- |
+| type | `list[int]` | `List<Integer>`, `ArrayList<Integer>`, `int[]` | `list[int]` in the `variables` header |
+| new | `[1, 2]`, `[0] * n` | `new ArrayList<>(List.of(1, 2))`, `{1, 2}`, `new int[n]`, `Collections.nCopies(n, 0)` | `list`, `reshape 0 to n` |
+| read, replace | `xs[i]`, `xs[i] = v` | `xs.get(i)`, `xs.set(i, v)`, `xs[i]`, `xs[i] = v` | `item (i + 1) of`, `replace item` |
+| append, count | `xs.append(v)`, `len(xs)` | `xs.add(v)`, `xs.size()`, `xs.length` | `add … to`, `length of` |
+
+Indices count from 0; Snap's positions are shifted where Snap is read and written. `new int[n]` holds the type's
+default (`0`, `False`); `new ArrayList<>(n)` only reserves room, so it is empty, as in Java. Whole-number literals make
+`int` lists; Java prints casts only where a `double` meets an `int` item or index. Indexing a value not known to be a
+list stays unsupported (and is marked in the source). The interpreter keeps lists in a per-run store, so assigned and
+passed lists are shared and changes show everywhere. Python's literal negative indices count from the end
+(`xs[-1]` is `xs[len(xs) - 1]`, Java `xs.get(xs.size() - 1)`); computed indices keep the shared meaning. Not yet
+supported: arrays of arrays, slices, removing items and iterating with `for x in xs`. `ListConversionSpec` and `CrossLanguageRoundTripSpec` cover lists.
+
 ## Loops
 
 `ParsedStatement.countingLoop` lowers both languages consistently: unused literal

@@ -77,6 +77,48 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   private def left(angle: Double) = "Left" -> Seq(angle)
   private val all = Seq(SnapLanguage, Python, Java)
 
+  test("a Java list survives Java -> Python -> Java and Java -> Snap -> Java") {
+    val java = ProgrammingState.fromRaw(
+      """class Main {
+        |  public static void main(String[] args) {
+        |    List<Integer> myList = new ArrayList(5);
+        |    myList.add(1);
+        |    myList.add(2);
+        |    myList.add(7);
+        |    myList.set(2, 3);
+        |    System.out.println("myList: " + myList + ", size: " + myList.size());
+        |  }
+        |}""".stripMargin, Java)
+    assertRoundTrips(java, Seq(Python, SnapLanguage), None)
+    // `new ArrayList(5)` is an empty list with room for five items, as in Java; the items are added.
+    val printed = converted(java.toBeExpression, Java).toString
+    assert(printed.contains("myList = new ArrayList<>();"), printed)
+    assert(printed.contains("myList.set(2, 3);"), printed)
+    val expected = "myList: [1, 2, 3], size: 3\n"
+    assertEquals(java.toBeExpression.programExecution.stdout, expected)
+    for target <- Seq(Python, SnapLanguage) do
+      assertEquals(through(java, target, Java).toBeExpression.programExecution.stdout, expected, target.toString)
+  }
+
+  test("lists with items run alike after Java -> Python -> Java and Java -> Snap -> Java") {
+    val java = ProgrammingState.fromRaw(
+      """class Main {
+        |  public static void main(String[] args) {
+        |    List<Integer> myList = new ArrayList<>(Collections.nCopies(5, 0));
+        |    myList.set(2, 3);
+        |    int[] other = {4, 5};
+        |    other[other.length - 1] = myList.get(2);
+        |    myList.add(other[1]);
+        |    System.out.println("myList: " + myList + ", size: " + myList.size());
+        |  }
+        |}""".stripMargin, Java)
+    assertRoundTrips(java, Seq(Python, SnapLanguage), None)
+    val expected = "myList: [0, 0, 3, 0, 0, 3], size: 6\n"
+    assertEquals(java.toBeExpression.programExecution.stdout, expected)
+    for target <- Seq(Python, SnapLanguage) do
+      assertEquals(through(java, target, Java).toBeExpression.programExecution.stdout, expected, target.toString)
+  }
+
   /** Shared module variables, their reassignment, and nested arithmetic used by main and a helper. */
   private val calculationPython =
     """side = 40
