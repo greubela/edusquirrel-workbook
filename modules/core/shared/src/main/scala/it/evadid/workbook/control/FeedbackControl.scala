@@ -183,7 +183,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
       case None => Future.failed(SerializedException(s"The interaction has no annotator of ${format.name}"))
       case Some((annotator, buffer)) =>
         // Making room: the oldest runs beyond the annotator's limit stop and are recorded as such.
-        buffer.keys.toSeq.flatMap(buffer.running(_)).sortBy(_.since).dropRight(annotator.maxConcurrentRuns - 1)
+        buffer.keys.toSeq.flatMap(buffer.running(_)).sortBy(_.order).dropRight(annotator.maxConcurrentRuns - 1)
           .flatMap(running => annotationStops.now().get(running.request)).foreach(_())
         val requested = Instant.now()
         publishFor(forState)(_.addAnnotationRequest(forState, format, requested))

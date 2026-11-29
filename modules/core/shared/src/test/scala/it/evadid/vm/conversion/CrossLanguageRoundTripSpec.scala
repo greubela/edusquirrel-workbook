@@ -251,6 +251,79 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertRoundTripsFromEachLanguage(ProgrammingState.fromRaw(python, Python), Some(expected))
   }
 
+  test("whole-number and floating-point types keep their kind in every round trip: Java int is Python int, double is float") {
+    val java = """class Main {
+      |    static void koch(double laenge, int tiefe) {
+      |        Turtle.forward(laenge);
+      |    }
+      |}
+      |""".stripMargin
+    val state = ProgrammingStateJavaStructured.fromRaw(java)
+    assertRoundTrips(state, Seq(Python, Java), None)
+    assertRoundTrips(state.toPythonStructured, Seq(Python, Java), None)
+    val python = state.toPythonStructured.toString
+    assert(!python.contains("def main"), "a class Main leaves no room for a main function: " + python)
+    assert(python.contains("def koch(laenge: float, tiefe: int):"), python)
+    val back = state.toPythonStructured.toJavaStructured.toString
+    assert(back.contains("static void koch(double laenge, int tiefe)"), back)
+    val annotated = ProgrammingState.fromRaw("def koch(laenge: float, tiefe: int):\n    forward(laenge)\n", Python)
+    assert(annotated.toJavaStructured.toString.contains("koch(double laenge, int tiefe)"), annotated.toJavaStructured.toString)
+  }
+
+  test("whole-number parameters stay whole through recursion and true division, also through Snap") {
+    val java = """class Main {
+      |    static void koch(double laenge, int tiefe) {
+      |        if (tiefe == 0) {
+      |            Turtle.forward(laenge);
+      |        } else {
+      |            koch(laenge / 3, tiefe - 1);
+      |            Turtle.turnLeft(60);
+      |            koch(laenge / 3, tiefe - 1);
+      |        }
+      |    }
+      |
+      |    static double ratio(int a, int b) {
+      |        return (double) a / b;
+      |    }
+      |
+      |    public static void main(String[] args) {
+      |        koch(90, 1);
+      |        Turtle.forward(ratio(7, 2) * 10);
+      |    }
+      |}
+      |""".stripMargin
+    val state = ProgrammingStateJavaStructured.fromRaw(java)
+    val expected = Seq(forward(30), left(60), forward(30), forward(35))
+    // Snap has no types: routes through it keep the behaviour, including whole-number and true division.
+    assertRoundTripsFromEachLanguage(state, Some(expected))
+    val python = state.toPythonStructured.toString
+    assert(python.contains("tiefe: int") && python.contains("a: int, b: int"), python)
+    val back = state.toPythonStructured.toJavaStructured.toString
+    assert(back.contains("int tiefe") && back.contains("(double) a / b"), back)
+  }
+
+  test("whole-number division keeps its meaning in every language; Snap truncates with sign, floor and abs") {
+    val java = """class Main {
+      |    static int half(int value) {
+      |        return value / 2;
+      |    }
+      |
+      |    public static void main(String[] args) {
+      |        Turtle.forward(half(7) * 10);
+      |        Turtle.forward((double) 7 / 2 * 10);
+      |        Turtle.forward(half(-7) * -10);
+      |    }
+      |}
+      |""".stripMargin
+    val state = ProgrammingStateJavaStructured.fromRaw(java)
+    // 7 / 2 is 3 as whole-number division and 3.5 as true division; -7 / 2 truncates towards zero to -3, not -4.
+    val expected = Seq(forward(30), forward(35), forward(30))
+    assertRoundTripsFromEachLanguage(state, Some(expected))
+    assert(state.toPythonStructured.toString.contains("def half(value: int) -> int:"), state.toPythonStructured.toString)
+    val snap = state.toSnapXml
+    assert(snap.contains("<option>sign</option>") && snap.contains("<option>floor</option>") && snap.contains("<option>abs</option>"), snap)
+  }
+
   test("conversion built-ins keep their meaning between Python and Java") {
     val python = """size = 7.5
       |forward(int(size) * 2)

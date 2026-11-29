@@ -30,7 +30,7 @@ class ParsedTypeInferenceSpec extends FunSuite {
 
   test("conflicting evidence leaves a parameter untyped, and annotations are kept") {
     assertEquals(signatures("def show(v):\n    print(v)\n\nshow(1)\nshow(\"one\")\n"), List("static void show(Object v) {"))
-    assertEquals(signatures("def half(v: int) -> float:\n    return v / 2\n\nforward(half(4))\n"), List("static double half(double v) {"))
+    assertEquals(signatures("def half(v: int) -> float:\n    return v / 2\n\nforward(half(4))\n"), List("static double half(int v) {"))
   }
 
   test("types flow through chains of helper functions") {

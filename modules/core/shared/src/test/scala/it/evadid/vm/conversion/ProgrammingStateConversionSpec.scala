@@ -336,7 +336,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
         |draw(2);
         |""".stripMargin
     val python = ProgrammingState.fromRaw(java, Java).toPythonCode
-    assert(python.contains("def draw(count: float):"), clue = python)
+    assert(python.contains("def draw(count: int):"), clue = python)
     assert(python.contains("while (i < count) and True:"), clue = python)
     assert(python.contains("i = i + 1"), clue = python)
     assert(python.contains("print(\"!;{}\")"), clue = python)

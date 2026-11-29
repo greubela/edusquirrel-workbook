@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.expressionpython
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.printing.ModuleLayout
@@ -48,12 +48,13 @@ object PythonEntryPoint {
   }
 
   /** Move the main sequence into `def main():`, called at the end of the module; see [[ModuleLayout]].
-    * A program that defines a `main` of its own keeps its main sequence at module level, so the entry
-    * point cannot replace that function.
+    * A program that defines a function or class named `main` of its own (names are compared by their parts, so a
+    * class `Main` counts) keeps its main sequence at module level, so the entry point cannot replace or shadow it.
     */
   def wrap(program: BeStartProgram): BeStartProgram =
     if program.startSequence.exists(_.body.exists {
       case definition: BeDefineFunction => definition.functionTypeInfo.displayName.universalInterpretation() == mainName.universalInterpretation()
+      case definition: BeDefineClass => definition.name.universalInterpretation() == mainName.universalInterpretation()
       case _ => false
     }) then program
     else wrapped(program)

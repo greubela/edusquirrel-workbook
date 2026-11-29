@@ -304,8 +304,32 @@ object TurtleStitchToBeExpressionParser {
     }
   }
 
+  /** `sign of x × floor of (abs of x)`: the truncation `int(x)` as Snap shows it. */
+  private object Truncation {
+    def unapply(block: BlockLike): Option[InputValue] = {
+      def monadic(input: InputValue, name: String) = input match {
+        case NestedBlock(PrimitiveBlock(Some("reportMonadic"), _, Vector(Literal(`name`), operand), _)) => Some(operand)
+        case _ => None
+      }
+      block match {
+        case PrimitiveBlock(Some("reportVariadicProduct"), _, Vector(ListLiteral(Vector(sign, floor))), _) =>
+          for {
+            value <- monadic(sign, "sign")
+            magnitude <- monadic(floor, "floor")
+            same <- monadic(magnitude, "abs") if same == value
+          } yield value
+        case _ => None
+      }
+    }
+  }
+
   private def parseBlock(block: BlockLike, phaseOne: PhaseOneResult): Option[BeExpression] =
     block match
+      case Truncation(value) =>
+        val operand = parseInputValue(value, None, phaseOne)
+        if !SnapControlFlow.passiveOperand(operand) then
+          throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported("A truncation needs a repeatable number.")
+        Some(SnapControlFlow.mathCall("int", List(operand)))
       case SignedRemainder(left, right) =>
         val operands = List(left, right).map(parseInputValue(_, None, phaseOne))
         val call = SnapControlFlow.operatorCall("fmod", operands)

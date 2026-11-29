@@ -120,10 +120,10 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
     assert.deepEqual(await page.evaluate(() => progress.python.flat().map(entry => [entry.kind, entry.message])),
       [['Output','Grüße\n'],['Error','warning\n']], 'the log streams as progress before the response');
     const traced = result(await page.evaluate(() => request('traced','worker.runPython',{
-      code:'import turtle\nprint("a", end="")\nturtle.forward(100)\nturtle.left(90)\nprint("b")\n',turtleCalls:'Traced'
+      code:'import turtle\ndef side(length):\n    turtle.forward(length)\nprint("a", end="")\nside(100)\nturtle.left(90)\nprint("b")\n',turtleCalls:'Traced'
     })));
     assert.deepEqual(traced.log.map(entry => [entry.kind, entry.message]),
-      [['Output','a'],['Call','Turtle -> forward(100)'],['Call','Turtle -> left(90)'],['Output','b\n']]);
+      [['Output','a'],['Call','side(100)'],['Call','Turtle -> forward(100)'],['Call','Turtle -> left(90)'],['Output','b\n']]);
     assert(traced.log.every(entry => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{9}Z$/.test(entry.at)), 'entries carry their creation time');
     assert.deepEqual(await page.evaluate(() => progress.traced.flat()), traced.log, 'the streamed entries are the final log');
     const tracedAgain = await page.evaluate(() => request('traced-again','worker.runPython',{code:'import turtle\nturtle.forward(1)\n',turtleCalls:'Traced'}));

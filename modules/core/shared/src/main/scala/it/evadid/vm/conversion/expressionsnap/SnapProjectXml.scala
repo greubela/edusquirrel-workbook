@@ -393,9 +393,16 @@ object SnapProjectXml {
     case _ => """<block s="reportTrue"></block>"""
   }
 
-  /** `sqrt of value`, or `pick random` over [0, 1) for `random()`. */
+  /** `sqrt of value`, `pick random` over [0, 1) for `random()`, or `int(x)` as `sign of x × floor of (abs of x)`,
+    * which truncates towards zero like `int`.
+    */
   private def renderMath(call: BeFunctionCall)(using RenderContext): String =
-    if call.funcDef.intrinsic.contains(BeIntrinsic.Random) then
+    if SnapControlFlow.isTruncation(call) then {
+      def monadic(name: String, inner: String) = s"""<block s="reportMonadic"><l><option>$name</option></l>$inner</block>"""
+      val value = renderConditionValue(call.arguments.head)
+      s"""<block s="reportVariadicProduct"><list>${monadic("sign", value)}${monadic("floor", monadic("abs", value))}</list></block>"""
+    }
+    else if call.funcDef.intrinsic.contains(BeIntrinsic.Random) then
       s"""<block s="reportRandom"><l>0</l><l>${SnapControlFlow.RandomUpperBound}</l></block>"""
     else s"""<block s="reportMonadic"><l><option>sqrt</option></l>${call.arguments.map(renderConditionValue).mkString}</block>"""
 

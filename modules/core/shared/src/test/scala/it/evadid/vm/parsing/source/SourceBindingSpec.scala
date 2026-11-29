@@ -9,7 +9,7 @@ class SourceBindingSpec extends FunSuite {
     val functions = source.parsed().toOption.get.functions
     assertEquals(functions.map(_.definition.get.inputs.head.name.spelling()), Vector("n", "text"))
     assertEquals(functions.map(_.definition.get.inputs.head.variableType),
-      Vector(it.evadid.vm.types.BeDataType.Numeric, it.evadid.vm.types.BeDataType.String))
+      Vector(it.evadid.vm.types.BeDataType.Int, it.evadid.vm.types.BeDataType.String))
   }
 
   test("shadowed Python functions bind by source occurrence, not name and arity") {

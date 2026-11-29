@@ -429,8 +429,15 @@ object SnapControlFlow {
   val RandomUpperBound: String = "0.9999999999999999"
 
   /** `sqrt(value)` and `random()`, which Snap writes as `sqrt of` and `pick random`. */
+  /** `sqrt`, `random` and a whole-number truncation `int(x)` of a repeatable number: Snap shows the truncation as
+    * `sign of x × floor of (abs of x)`, which [[it.evadid.vm.conversion.turtlestitchexpression]] reads back.
+    */
   def isMathReporter(call: BeFunctionCall): Boolean =
-    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random))
+    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random)) || isTruncation(call)
+
+  def isTruncation(call: BeFunctionCall): Boolean =
+    call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&
+      call.arguments.head.staticInformationExpression.staticType != BeDataType.String
 
   /** `sqrt(value)` or `random()` as the program's built-in call. */
   def mathCall(name: String, arguments: List[BeExpression]): BeFunctionCall = {
