@@ -52,7 +52,7 @@ test('2026GdP1 sorting offers Snap number-list blocks that run in Snap and read 
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
     await page.locator('.section-block').nth(3).click();
-    await page.getByText('Aufgabe 11', {exact:false}).first().waitFor();
+    await page.getByRole('heading', {name:/^Aufgabe 11\b/}).waitFor();
     await page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).nth(3).click();
     const listBlocks = ['item %\'index\' of number list', 'set item %\'index\' of number list to %\'value\'',
       'swap items %\'first\' and %\'second\' of number list', 'length of number list'];
