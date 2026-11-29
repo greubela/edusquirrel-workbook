@@ -21,6 +21,24 @@ class LocatedSourceWarningsSpec extends FunSuite {
     assertEquals(unsupported.warnings.filter(_.kind == SourceWarning.Kind.Unsupported).map(_.startLine), Seq(2, 3))
   }
 
+  test("valid Java the model cannot represent is unsupported, malformed Java is unreadable") {
+    def kinds(statement: String) = ProgramAnalysis.of(ProgrammingState.fromRaw(
+      s"class Main {\n    public static void main(String[] args) {\n        $statement\n    }\n}\n", Java)).warnings.map(_.kind).filterNot(_ == SourceWarning.Kind.UnknownDependency).distinct
+    Seq("int[] values = new int[3];", "int[] values = {1, 2};", "String[] names = new String[] {\"a\"};", "int[][] grid = new int[2][3];",
+      "int sign = 1 > 0 ? 1 : -1;", "do { tick(); } while (running);", "for (int value : values) { tick(); }",
+      "switch (day) { case 1, 2: tick(); break; default: tick(); }", "switch (day) { case 1 -> tick(); default -> { tick(); } }",
+      "Runnable task = () -> tick();", "apply((a, b) -> { return a; });", "String text = (String) value;",
+      "Object items = (int[]) value;", "char letter = (char) 65;", "apply(System.out::println);", "apply(this::tick);",
+      "apply(int[]::new);", "int size = switch (day) { case 1, 2 -> 5; default -> { yield 3; } };",
+      "int size = switch (day) { case 1: yield 5; default: yield 3; };").foreach { statement =>
+      assertEquals(kinds(statement), Seq(SourceWarning.Kind.Unsupported), statement)
+    }
+    Seq("int[[]] values;", "int value = ;", "int value = 1 +* 2;", "int[] values = new int[3] {1};", "switch (day) { case: tick(); }", "task -> tick();", "int value = (int) ;", "apply(System.out::);",
+      "int size = switch (day) { case 1 -> ; };").foreach { statement =>
+      assertEquals(kinds(statement), Seq(SourceWarning.Kind.Unreadable), statement)
+    }
+  }
+
   test("Java adapter rejections carry the exact class span, including repeated class headers") {
     val state = ProgrammingState.fromRaw("class Good {}\nclass Bad extends Good { }\n", Java)
     val result = ProgramAnalysis.of(state)

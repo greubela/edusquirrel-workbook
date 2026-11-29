@@ -222,6 +222,10 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case loop: JavaForStatement => forLoop(loop, scope)
     case JavaReturnStatement(value) => Seq(S.Return(value.map(expression(_, scope))))
     case JavaUnparsableStatement(source) => Seq(S.Unsupported(source, "This Java source contains unsupported or unfinished syntax.", unparsable = true))
+    case _: JavaDoWhileStatement => Seq(S.Unsupported("do ... while", "do-while loops are not supported", unparsable = false))
+    case _: JavaYieldStatement => Seq(S.Unsupported("yield ...", "yield is not supported", unparsable = false))
+    case _: JavaSwitchStatement => Seq(S.Unsupported("switch (...)", "switch statements are not supported", unparsable = false))
+    case _: JavaForEachStatement => Seq(S.Unsupported("for (... : ...)", "Enhanced for loops are not supported", unparsable = false))
     case value: JavaExpression => Seq(S.Evaluate(expression(value, scope)))
     case other => Seq(S.Unsupported(other.getClass.getSimpleName.stripPrefix("Java"), "Unsupported Java statement", unparsable = false))
   }
@@ -441,6 +445,12 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       qualified(JavaTarget(name, Seq(owner)), scope)
     case JavaAttributeAccess(receiver, name) => E.Member(expression(receiver, scope), name)
     case JavaNewExpression(javaType, arguments) => E.Construct(javaType.typenameInCode, arguments.map(expression(_, scope)))
+    case JavaArrayCreation(elementType, _, _) => E.Unsupported(s"new ${elementType.typenameInCode}[...]")
+    case _: JavaArrayInitializer => E.Unsupported("{...}")
+    case _: JavaConditionalExpression => E.Unsupported("... ? ... : ...")
+    case _: JavaLambdaExpression => E.Unsupported("(...) -> ...")
+    case _: JavaSwitchExpression => E.Unsupported("switch (...) { ... }")
+    case JavaMethodReference(_, name) => E.Unsupported(s"...::$name")
     case other => E.Unsupported(other.getClass.getSimpleName.stripPrefix("Java"))
   }
 
