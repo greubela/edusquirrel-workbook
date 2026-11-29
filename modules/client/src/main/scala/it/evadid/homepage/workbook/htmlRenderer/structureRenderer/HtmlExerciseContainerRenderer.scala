@@ -37,6 +37,7 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
     //L.cls := "container-exercise style-vbox",
     // L.cls := s"container-level-$normalizedLevel",
     cls := clsStringContainer,
+    dataAttr("element-id") := workbookElement.elementId,
     children <-- Var(renderAllChildren(fullInfo, workbookElement)).signal
   )
 

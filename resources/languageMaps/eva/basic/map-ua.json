@@ -37,5 +37,10 @@
   "gradingAiAssessment": "Оцінка ШІ",
   "gradingAiCriterion": "Оцінка ШІ {number}",
   "SidepanelTabs": "Бічна панель",
-  "SidepanelGradingTab": "Завдання та відгук"
+  "SidepanelGradingTab": "Завдання та відгук",
+  "jumpNavigation": "Навігація вправами",
+  "jumpToExercise": "Перейти до вправи в цьому розділі",
+  "jumpNoExercises": "У цьому розділі немає вправ.",
+  "jumpToNextOpen": "Перейти до наступної незавершеної вправи",
+  "jumpAllFinished": "Усі вправи завершено"
 }

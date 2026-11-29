@@ -1,6 +1,7 @@
 
 @import url("../generic/colors.css");
 @import url("../generic/dimensions.css");
+@import url("workbook-jump-rail.css");
 
 .workbook-header {
     background: var(--color-background-colored);

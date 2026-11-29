@@ -37,5 +37,10 @@
   "gradingAiAssessment": "Yapay zekâ değerlendirmesi",
   "gradingAiCriterion": "Yapay zekâ değerlendirmesi {number}",
   "SidepanelTabs": "Yan panel",
-  "SidepanelGradingTab": "Görev ve geri bildirim"
+  "SidepanelGradingTab": "Görev ve geri bildirim",
+  "jumpNavigation": "Alıştırma gezintisi",
+  "jumpToExercise": "Bu bölümdeki bir alıştırmaya git",
+  "jumpNoExercises": "Bu bölümde alıştırma yok.",
+  "jumpToNextOpen": "Bitmemiş sonraki alıştırmaya git",
+  "jumpAllFinished": "Tüm alıştırmalar tamamlandı"
 }

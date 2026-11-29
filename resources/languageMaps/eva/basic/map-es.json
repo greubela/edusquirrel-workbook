@@ -37,5 +37,10 @@
   "gradingAiAssessment": "Valoración de la IA",
   "gradingAiCriterion": "Valoración de la IA {number}",
   "SidepanelTabs": "Panel lateral",
-  "SidepanelGradingTab": "Tarea y comentarios"
+  "SidepanelGradingTab": "Tarea y comentarios",
+  "jumpNavigation": "Navegación de ejercicios",
+  "jumpToExercise": "Ir a un ejercicio de esta sección",
+  "jumpNoExercises": "Esta sección no tiene ejercicios.",
+  "jumpToNextOpen": "Ir al siguiente ejercicio sin terminar",
+  "jumpAllFinished": "Todos los ejercicios están terminados"
 }

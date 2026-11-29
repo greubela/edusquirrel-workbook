@@ -151,5 +151,10 @@
   "gradingAttempts": "Versuche",
   "gradingAttemptsTooltip": "Gelöst. Geprüfte Antworten bis zur richtigen Lösung: {count}",
   "SidepanelTabs": "Seitenleiste",
-  "SidepanelGradingTab": "Aufgabe & Feedback"
+  "SidepanelGradingTab": "Aufgabe & Feedback",
+  "jumpNavigation": "Aufgabennavigation",
+  "jumpToExercise": "Zu einer Aufgabe dieses Abschnitts springen",
+  "jumpNoExercises": "Dieser Abschnitt enthält keine Aufgaben.",
+  "jumpToNextOpen": "Zur nächsten offenen Aufgabe",
+  "jumpAllFinished": "Alle Aufgaben sind erledigt"
 }

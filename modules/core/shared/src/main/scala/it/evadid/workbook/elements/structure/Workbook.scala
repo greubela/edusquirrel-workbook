@@ -32,6 +32,10 @@ case class Workbook(
   lazy val allContainedInteractionsById: Map[String, WorkbookInteractionElement[? <: InteractionFormat]] =
     allInteractionsInThisInstance.map(interaction => interaction.elementId -> interaction).toMap
 
+  /** Every interaction with its section, in reading order across all sections. */
+  lazy val interactionsInReadingOrder: Seq[(WorkbookSection, WorkbookInteractionElement[? <: InteractionFormat])] =
+    sections.flatMap(section => section.allInteractionsInThisInstance.map(section -> _))
+
   override val associatedFactory: WorkbookElementFactory[? <: WorkbookElement] = Workbook.factory
 
 

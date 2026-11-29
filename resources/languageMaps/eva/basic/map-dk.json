@@ -152,5 +152,10 @@
   "gradingAttempts": "forsøg",
   "gradingAttemptsTooltip": "Løst. Kontrollerede svar indtil den korrekte løsning: {count}",
   "SidepanelTabs": "Sidepanel",
-  "SidepanelGradingTab": "Opgave & feedback"
+  "SidepanelGradingTab": "Opgave & feedback",
+  "jumpNavigation": "Opgavenavigation",
+  "jumpToExercise": "Gå til en opgave i dette afsnit",
+  "jumpNoExercises": "Dette afsnit har ingen opgaver.",
+  "jumpToNextOpen": "Gå til den næste ufærdige opgave",
+  "jumpAllFinished": "Alle opgaver er færdige"
 }
