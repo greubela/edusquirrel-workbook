@@ -78,7 +78,9 @@ test('Java hints retain in-flight feedback across editor close and display-langu
     assert.equal(requests.length, 1, 'completed feedback is cached');
     await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
     const editor = page.locator('dialog[open] .eva-editor');
-    await editor.getByRole('tab', {name:'Java',exact:true}).click();
+    // A Java-only exercise offers no language choice.
+    await editor.getByRole('tab', {name: germanEditorLabels['CodeComponentEditor-ModeFull'], exact: true}).waitFor();
+    assert.equal(await editor.getByRole('tab', {name:'Java',exact:true}).count(), 0);
     await editor.getByRole('tab', {name: germanEditorLabels['CodeComponentEditor-ModeFull'], exact: true}).click();
     const code = editor.locator('.cm-content');
     const draft = 'class Drawing {\n  static void square(int side) {';
@@ -190,7 +192,6 @@ test('Java method editing and theme changes preserve source and undo history', a
     const open = page.getByRole('button', {name: /Editor.*öffnen|Open editor/i});
     await open.last().click();
     const editor = page.locator('dialog[open] .eva-editor');
-    await editor.getByRole('tab', {name:'Java',exact:true}).click();
     await editor.locator('.cm-content').waitFor();
     await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
     await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
@@ -255,7 +256,8 @@ test('Java method editing and theme changes preserve source and undo history', a
     const beforeHover = await classEntry.boundingBox();
     await classEntry.hover();
     assert.deepEqual(await classEntry.boundingBox(), beforeHover, 'UML hover preserves element geometry');
-    assert.equal(await editor.getByRole('tab', {name:'Java',exact:true}).innerText(), 'Java');
+    assert.equal(await editor.locator('[role=tablist]').filter({has: editor.getByRole('tab', {name:'Java',exact:true})}).count(), 0,
+      'a Java-only editor shows no language tabs');
     await diagramEntry('square(side: int)').click();
     await waitForDocumentPrefix('static void square(int side)');
     const square = await page.evaluate(() => {

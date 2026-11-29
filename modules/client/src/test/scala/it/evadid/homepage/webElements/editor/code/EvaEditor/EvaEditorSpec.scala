@@ -75,6 +75,15 @@ class EvaEditorSpec extends EditorDomSuite {
     }
   }
 
+  test("language tabs appear only when there is more than one language") {
+    def tabCount(languages: List[ProgrammingLanguage]): Int = {
+      val f = new Fixture(ProgrammingStateJavaStructured.fromRaw("class Drawing {}"), languages)
+      try dom.document.querySelectorAll(".eva-editor [role=tab]").length finally f.close()
+    }
+    assertEquals(tabCount(List(Java)), 0)
+    assertEquals(tabCount(List(Java, Python)), 2)
+  }
+
   test("one toolbar line: the languages, then only the selected editor's controls; Snap adds none") {
     def tab(lang: ProgrammingLanguage, controls: Boolean): EvaEditorTab = new EvaEditorTab {
       override val language = lang

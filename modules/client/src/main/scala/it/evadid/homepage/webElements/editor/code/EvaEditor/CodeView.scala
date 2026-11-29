@@ -83,7 +83,8 @@ object CodeView {
     apply(shown, languages, choice, label, humanLanguage, snapConfig)
   }
 
-  /** The view of `shown` (nothing until it is known) with tabs for `languages`, named `label`, that set `choice`.
+  /** The view of `shown` (nothing until it is known) with tabs for `languages`, named `label`, that set `choice`;
+    * a single language has no tabs.
     * The tab of the shown language is selected; its view is created once per language, so edits update it in place.
     * Code follows the workbook's light style.
     */
@@ -93,7 +94,7 @@ object CodeView {
       Panel(shown.map(_.getOrElse(Shown.Source(Python, ""))), humanLanguage, snapConfig),
       shown.map(_.map(value => LanguageTab(value.language))), tab => choice.set(tab.language), label)
     div(cls := "code-view editor-appearance", dataAttr("editor-theme") := "light",
-      child.maybe <-- languages.map(_.nonEmpty).distinct.map(Option.when(_)(tabs.tabList)),
+      tabs.tabListIfChoice,
       tabs.panel())
   }
 

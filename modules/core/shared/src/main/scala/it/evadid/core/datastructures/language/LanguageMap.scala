@@ -45,8 +45,11 @@ object LanguageMap {
   def empty[K: LanguageKey]: LanguageMap[K] = LanguageMap(Nil)
 
   /** `text` for every language. */
-  def universalMap[K](text: String)(using keys: LanguageKey[K]): LanguageMap[K] =
-    LanguageMap(Seq(Entry[K](keys.everyLanguage, LanguageMapContent.plain(text))))
+  /** `content` for every language. */
+  def universal[K](content: LanguageMapContent)(using keys: LanguageKey[K]): LanguageMap[K] =
+    LanguageMap(Seq(Entry[K](keys.everyLanguage, content)))
+
+  def universalMap[K](text: String)(using keys: LanguageKey[K]): LanguageMap[K] = universal(LanguageMapContent.plain(text))
 
   def mapBasedLanguageMap[K](translations: Map[K, String])(using keys: LanguageKey[K]): LanguageMap[K] =
     tabulate(translations.view.mapValues(LanguageMapContent.plain).toMap)
