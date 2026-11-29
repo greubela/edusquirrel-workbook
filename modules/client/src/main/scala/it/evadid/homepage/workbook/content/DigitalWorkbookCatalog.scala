@@ -11,8 +11,10 @@ object DigitalWorkbookCatalog {
   case class NativeWorkbook(containerId: String, page: String, factory: FullInfo => WorkbookFactory)
   case class Entry(id: String, author: String, image: String, target: String,
                    native: Option[NativeWorkbook] = None, inProgress: Boolean = false) {
-    def titleKey: String = s"workbookSelection/$id-title"
-    def descriptionKey: String = s"workbookSelection/$id-description"
+    /** The entry's language-map keys are its ID in camelCase: `compression-lab` names `compressionLabTitle`. */
+    private def keyStem: String = id.split('-').toList match { case first :: rest => (first :: rest.map(_.capitalize)).mkString; case Nil => id }
+    def titleKey: String = s"workbookSelection/${keyStem}Title"
+    def descriptionKey: String = s"workbookSelection/${keyStem}Description"
     def isExternal: Boolean = target.startsWith("https://")
   }
 

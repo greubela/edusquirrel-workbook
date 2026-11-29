@@ -30,7 +30,7 @@ object HtmlGptTextfieldInteractionRenderer extends LineBasedRenderingFactory[Gpt
 
   private val langPreferences: Seq[HumanLanguage] = List(English, German, Danish)
 
-  private val systemPromptId: LanguageMapContentId = LanguageMapContentId("prompts/scaffolding-system-prompt")
+  private val systemPromptId: LanguageMapContentId = LanguageMapContentId("prompts/scaffoldingSystemPrompt")
 
   private def sendError(fullInfo: FullInfo, err: Throwable, mmState: Var[MessengerModel]): Unit = {
     laminarHelper(fullInfo).uiAndDomLogger.logExceptionWarn(s"error while sending message to LLM, a error message will appear in the chat", err)

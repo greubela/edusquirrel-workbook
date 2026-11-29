@@ -229,9 +229,7 @@
   "MailEditor-LinkCheckGraderDescription": "Link destinations checked before clicking",
   "MailEditor-LinkCheckGraderPassed": "You checked the destination before every click.",
   "MailEditor-LinkCheckGraderFailed": "Links clicked without checking their destination first: {count}. Hover over a link before clicking it.",
-  "TurtleStitch-RecreateShapeInstruction": {
-    "markdown": "Recreate the shape with a program!"
-  },
+  "TurtleStitch-RecreateShapeInstruction": {"markdown": "Recreate the shape with a program!"},
   "TurtleStitch-ProvidedProject": "Prepared Project",
   "TurtleStitch-UploadedProject": "Uploaded Project (Code Preview)",
   "TurtleStitch-MissingUpload": "Uploaded Project (missing)",

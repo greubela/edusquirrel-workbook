@@ -229,9 +229,7 @@
   "MailEditor-LinkCheckGraderDescription": "Linkmål kontrolleret før klik",
   "MailEditor-LinkCheckGraderPassed": "Du kontrollerede målet før hvert klik.",
   "MailEditor-LinkCheckGraderFailed": "Links klikket uden først at kontrollere målet: {count}. Hold musen over et link, før du klikker.",
-  "TurtleStitch-RecreateShapeInstruction": {
-    "markdown": "Genskab figuren med et program!"
-  },
+  "TurtleStitch-RecreateShapeInstruction": {"markdown": "Genskab figuren med et program!"},
   "TurtleStitch-ProvidedProject": "Forberedt projekt",
   "TurtleStitch-UploadedProject": "Uploadet projekt (kodeforhåndsvisning)",
   "TurtleStitch-MissingUpload": "Uploadet projekt (mangler)",

@@ -30,7 +30,7 @@ test('the jump rail lists the section\'s exercises and finds the next unfinished
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
     const basic = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/basic/map-de.json'), 'utf8'));
-    const labels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/monksworkbook/map-de.json'), 'utf8'));
+    const labels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/monksWorkbook/map-de.json'), 'utf8'));
     const rail = page.getByRole('navigation', {name: basic['JumpRail-Navigation']});
     const activeSection = () => page.locator('.section-block.active .section-block-description').textContent();
     // The revealed element lies in the viewport, below the sticky header.

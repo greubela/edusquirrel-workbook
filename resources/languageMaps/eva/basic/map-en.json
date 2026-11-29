@@ -51,29 +51,15 @@
   "ScaffoldingStatus-RequestHint": "Click for a hint (based on your current solution)",
   "ScaffoldingStatus-Ready": "Ready",
   "GradingIcon-Label": "Tests",
-  "GradingIcon-TooltipStart": {
-    "template": "Click to execute _ tests!"
-  },
-  "GradingIcon-TooltipUnfinished": {
-    "template": "Waiting for  _ results (currently _ / _ correct)"
-  },
-  "GradingIcon-TooltipError": {
-    "template": "Error while executing _ Tests (currently _ / _ correct))"
-  },
-  "GradingIcon-TooltipNrCorrect": {
-    "template": "Passed _ / _ tests"
-  },
+  "GradingIcon-TooltipStart": {"template": "Click to execute _ tests!"},
+  "GradingIcon-TooltipUnfinished": {"template": "Waiting for  _ results (currently _ / _ correct)"},
+  "GradingIcon-TooltipError": {"template": "Error while executing _ Tests (currently _ / _ correct))"},
+  "GradingIcon-TooltipNrCorrect": {"template": "Passed _ / _ tests"},
   "SyncIcon-Label": "Sync",
-  "SyncIcon-TooltipPartial": {
-    "template": "Synced to  _ / _ Sources"
-  },
-  "SyncIcon-TooltipFull": {
-    "template": "Synced to all _ Sources"
-  },
+  "SyncIcon-TooltipPartial": {"template": "Synced to  _ / _ Sources"},
+  "SyncIcon-TooltipFull": {"template": "Synced to all _ Sources"},
   "SyncIcon-TooltipDisabled": "No Sync configured",
-  "SyncIcon-TooltipWarning": {
-    "template": "Synced to none of the _ sources"
-  },
+  "SyncIcon-TooltipWarning": {"template": "Synced to none of the _ sources"},
   "InteractionInfo-Attempt": "attempt",
   "InteractionInfo-Attempts": "attempts",
   "InteractionInfo-AttemptsTooltip": "Solved. Checked answers until the correct solution: {count}"

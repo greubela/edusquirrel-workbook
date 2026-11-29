@@ -84,7 +84,7 @@ test('the monk workbook can be solved section by section with every interaction 
       catch { await route.fulfill({status:404,body:'Not found'}); }
     });
     await routeCodeMirrorBundle(page);
-    const [labels, basic, editor] = await Promise.all(['monksworkbook/map-de.json', 'basic/map-de.json', 'interactionEditor/map-de.json'].map(readMap));
+    const [labels, basic, editor] = await Promise.all(['monksWorkbook/map-de.json', 'basic/map-de.json', 'interactionEditor/map-de.json'].map(readMap));
 
     const body = page.locator('.workbook-body');
     const interaction = id => body.locator(`.interaction-element[data-element-id="${id}"]`);
@@ -180,7 +180,7 @@ test('the monk workbook can be solved section by section with every interaction 
       {title: 'welcomeTitle', tasks: {}},
       {title: 'sec1title', tasks: {
         'monks-theater': slideshow(13),
-        'monks-a1': reorder([...Array(8).keys()].map(i => `a1-item${i}`)),
+        'monks-a1': reorder([...Array(8).keys()].map(i => `cardStoryOrderItem${i}`)),
         'monks-a3': choice(1),
         'monks-a4-match': matching('simplify', 'call', 'abort', 'combine', 'first'),
         'monks-a2': cells('3', '5', '5 4 2', '5'),
@@ -231,7 +231,7 @@ test('the monk workbook can be solved section by section with every interaction 
     const rows = page.locator('.likert-interaction .likert-row');
     assert.equal(await rows.count(), 11);
     for (let row = 0; row < 11; row++) await rows.nth(row).locator('input[type=radio]').nth(3).check();
-    const consent = page.locator('.interaction-element').filter({hasText: labels['survey-consent']}).locator('input[type=checkbox]');
+    const consent = page.locator('.interaction-element').filter({hasText: labels['surveyConsent']}).locator('input[type=checkbox]');
     assert.equal(await consent.isChecked(), false);
     await consent.check();
     assert.deepEqual(errors, []);

@@ -39,7 +39,6 @@
   "effectThreshold": "The threshold determines when the output is active.",
   "effectAlwaysRight": "Matching five examples guarantees correct decisions in every new situation.",
   "reflection": "Explain your solution. What can five matching examples tell us, and what can they not tell us?",
-  "unanswered": "Choose an answer.",
   "correct": "Correct.",
   "tryAgain": "Reconsider your selection.",
   "binaryTableTitle": "Encode the week as binary inputs",
@@ -252,9 +251,7 @@
   "evacuationSimulationPreview": "{people} people · {exits} exits · {runs} recorded runs",
   "evacuationWorkbookTitle": "Evacuation with grid automata · Digital workbook",
   "evacuationIntroduction": "The model and your prediction",
-  "evacuationScope": {
-    "markdown": "This partial adaptation follows the [original PDF](../../resources/workbookpdfs/20211110EvakuierungGitterautomat.pdf). Both versions intentionally remain available until content equivalence is reviewed. The corridor and comparison rooms are new teaching examples, not the original sports-hall layouts. Exact source layouts, diagrams and newspaper material remain to be adapted."
-  },
+  "evacuationScope": {"markdown": "This partial adaptation follows the [original PDF](../../resources/workbookpdfs/20211110EvakuierungGitterautomat.pdf). Both versions intentionally remain available until content equivalence is reviewed. The corridor and comparison rooms are new teaching examples, not the original sports-hall layouts. Exact source layouts, diagrams and newspaper material remain to be adapted."},
   "evacuationPrediction": "Predict where congestion will occur in a narrow corridor with one exit. What assumptions does a grid automaton make about people?",
   "evacuationExperimentTask": "Prepare the corridor simulation. Use individual macro steps to observe movement, then play to the end and record a named run. Edit the floor to add an exit at the other end and record a second run. Keep the same number of people and speed so the comparison changes only the exits.",
   "evacuationComparison": "Compare your recorded runs. Describe congestion, the number of movement steps and people remaining. Explain which variable you changed and whether the result supports your prediction.",
@@ -280,9 +277,7 @@
   "evacuationDoorPrediction": "Two explanations compete (PDF pp. 13–14): doubling door width doubles throughput and halves the time; or travel to the door limits the improvement. Predict which relationship you expect: linear, quadratic, exponential, inversely proportional, directly proportional or another shape. Describe a predicted curve of time against width and explain your reasoning before simulating. Plot several points in the prediction graph below before running the simulation.",
   "evacuationDoorResults": "Record the one-cell door (row 5, column 11: 0.5 m). Widen it by painting Exit in row 6, column 11 (1.0 m total), then row 4, column 11 (1.5 m total), recording each run with its width in the label. Keep people, lockers, speed and neighbourhood unchanged. List width, steps and model time as a table in your answer; describe the observed relationship and compare it with your prediction. Explain why width zero has no finite evacuation time in a room without another exit. The PDF’s 1.2 m reference cannot be represented exactly by 0.5 m cells. Enter your measured door widths and model times in the observation graph below. Keep predictions unchanged so you can compare them with evidence. Do not enter a finite time for a blocked run; explain it in your answer instead.",
   "evacuationBudgetTitle": "Your €20,000 master plan",
-  "evacuationBudgetTask": {
-    "markdown": "The fictional quotation in PDF p. 16 gives you **€20,000**. Select proposed measures below. These selections record your proposal; they do not automatically alter the simulation. The source’s “Thanos snap” is a fictional way to halve occupancy, not a recommendation. Consider the question “faster is always better?” using evidence beyond this fixed-speed grid model."
-  },
+  "evacuationBudgetTask": {"markdown": "The fictional quotation in PDF p. 16 gives you **€20,000**. Select proposed measures below. These selections record your proposal; they do not automatically alter the simulation. The source’s “Thanos snap” is a fictional way to halve occupancy, not a recommendation. Consider the question “faster is always better?” using evidence beyond this fixed-speed grid model."},
   "evacuationBudgetJustification": "Calculate and state the total cost and money left over. Stay within €20,000 and justify your choices with recorded experiments and their limitations. Distinguish measures you actually tested from those this model cannot test. Describe any custom measure. A checked box alone does not establish a safety benefit.",
   "evacuationAuditTitle": "Question the simulation",
   "evacuationOrderTask": "Does this model simulate an orderly or chaotic evacuation (PDF p. 18)? Observe movement and explain your classification. The workbook uses stable person and route ordering so runs are repeatable. Does repeatability imply realistic behaviour?",
@@ -320,8 +315,6 @@
   "phishingMailboxSectionTitle": "Inspect emails",
   "phishingMailboxExerciseTitle": "Grandpa’s inbox",
   "phishingMailboxPracticeTitle": "Write emails – simulation",
-  "phishingMailboxInstructions": {
-    "html": "<p>Help Grandpa Jürgen inspect his 15 emails. Check the actual sender, message, link destinations and attachment names.</p><ul><li>Suspicious emails: <strong>Trash</strong>.</li><li>Genuine emails requiring action: <strong>Marked</strong>.</li><li>Genuine emails requiring no action: <strong>Archive</strong>.</li></ul><p>Hover or focus links to see their destination below. Check your sorting when finished. You can move messages back to the inbox. All messages, links and attachments are simulated.</p>"
-  },
+  "phishingMailboxInstructions": {"html": "<p>Help Grandpa Jürgen inspect his 15 emails. Check the actual sender, message, link destinations and attachment names.</p><ul><li>Suspicious emails: <strong>Trash</strong>.</li><li>Genuine emails requiring action: <strong>Marked</strong>.</li><li>Genuine emails requiring no action: <strong>Archive</strong>.</li></ul><p>Hover or focus links to see their destination below. Check your sorting when finished. You can move messages back to the inbox. All messages, links and attachments are simulated.</p>"},
   "phishingMailboxPracticeInstructions": "Compose, reply and forward here. Sending only stores a message in the local Sent folder. No real email is sent."
 }

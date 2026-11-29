@@ -51,29 +51,15 @@
   "ScaffoldingStatus-RequestHint": "Klicke für einen Tipp (auf Basis deiner aktuellen Lösung)",
   "ScaffoldingStatus-Ready": "Bereit",
   "GradingIcon-Label": "Tests",
-  "GradingIcon-TooltipStart": {
-    "template": "Klicken um _ Tests zu starten!"
-  },
-  "GradingIcon-TooltipUnfinished": {
-    "template": "Warte auf _ Ergebnisse (bisher _ / _ bestanden)"
-  },
-  "GradingIcon-TooltipError": {
-    "template": "Fehler bei der Ausführung von _ Tests (insgesamt _ / _ bestanden)"
-  },
-  "GradingIcon-TooltipNrCorrect": {
-    "template": "Aktuell _ / _ Tests bestanden"
-  },
+  "GradingIcon-TooltipStart": {"template": "Klicken um _ Tests zu starten!"},
+  "GradingIcon-TooltipUnfinished": {"template": "Warte auf _ Ergebnisse (bisher _ / _ bestanden)"},
+  "GradingIcon-TooltipError": {"template": "Fehler bei der Ausführung von _ Tests (insgesamt _ / _ bestanden)"},
+  "GradingIcon-TooltipNrCorrect": {"template": "Aktuell _ / _ Tests bestanden"},
   "SyncIcon-Label": "Sync",
-  "SyncIcon-TooltipPartial": {
-    "template": "Synchronisiert zu _ / _ Quellen"
-  },
-  "SyncIcon-TooltipFull": {
-    "template": "Synchronisiert zu allen _ Quellen"
-  },
+  "SyncIcon-TooltipPartial": {"template": "Synchronisiert zu _ / _ Quellen"},
+  "SyncIcon-TooltipFull": {"template": "Synchronisiert zu allen _ Quellen"},
   "SyncIcon-TooltipDisabled": "Synchronisation deaktiviert",
-  "SyncIcon-TooltipWarning": {
-    "template": "Synchronisiert zu keiner der_ Quellen"
-  },
+  "SyncIcon-TooltipWarning": {"template": "Synchronisiert zu keiner der_ Quellen"},
   "InteractionInfo-Attempt": "Versuch",
   "InteractionInfo-Attempts": "Versuche",
   "InteractionInfo-AttemptsTooltip": "Gelöst. Geprüfte Antworten bis zur richtigen Lösung: {count}"
