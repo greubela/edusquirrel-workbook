@@ -68,26 +68,23 @@ class TurtleProgramAnalysisSpec extends FunSuite {
     }
   }
 
-  test("boolean stitch arguments stay separate from numeric arguments") {
-    assertEquals(
-      commandsOf("jump_stitch(True)\njump_stitch(False)\ncross_stitch(8, 13, False)"),
-      List(
-        TurtleCommand.fromText[Double]("jump_stitch", stringArgs = List("True")),
-        TurtleCommand.fromText[Double]("jump_stitch", stringArgs = List("False")),
-        TurtleCommand.fromText[Double]("cross_stitch", List(8.0, 13.0), List("False"))
-      )
-    )
+  test("stitch functions are not offered as executable turtle methods") {
+    val program = parse("jump_stitch(True)\ncross_stitch(8, 13, False)")
+    val result = TurtleProgramAnalysis(program.fullProgram)
+    intercept[IllegalArgumentException](result.completedCommands)
+    assertEquals(TurtleCommand.resolveTurtleMethod("jump_stitch"), None)
+    assertEquals(TurtleCommand.resolveTurtleMethod("cross_stitch"), None)
   }
 
-  test("color, running stitch, and arithmetic for-loop produce a path") {
-    val program = parse("""running_stitch(10)
+  test("color, pen width, and arithmetic for-loop produce a path") {
+    val program = parse("""pensize(2)
         |color("red")
         |for i in range(1, 4 + 1):
         |    forward(i * 10)
         |    turn(90)
         |""".stripMargin)
     val commands = TurtleProgramAnalysis(program.fullProgram).completedCommands
-    assert(commands.exists(_.name.universalInterpretation() == "running_stitch"), clue = commands.map(_.name.universalInterpretation()))
+    assert(commands.exists(_.name.universalInterpretation() == "pensize"), clue = commands.map(_.name.universalInterpretation()))
     assert(commands.exists(_.name.universalInterpretation() == "color"), clue = commands.map(_.name.universalInterpretation()))
     assertEquals(commands.count(_.name.universalInterpretation() == "forward"), 4)
     val builder = TurtleProgramAnalysis.toPathBuilder(program.fullProgram)

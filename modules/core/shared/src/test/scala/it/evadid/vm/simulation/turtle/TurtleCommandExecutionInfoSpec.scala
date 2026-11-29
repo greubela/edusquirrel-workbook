@@ -73,14 +73,14 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
     assertEquals(result.nrOfLiteralCommandInCode(TurtleCommand.Right(90.0)), 1)
   }
 
-  test("arc aliases and name-only queries use the typed command identity") {
-    val result = analyze("arc_right(10, 90)\narc_left(10, 90)")
-    val arc: TurtleCommand[Double] = TurtleCommand.ArcRight(10.0, 90.0)
+  test("circle and name-only queries use the typed command identity") {
+    val result = analyze("circle(10, 90)\ncircle(20)")
+    val arc: TurtleCommand[Double] = TurtleCommand.Circle(10.0, Some(90.0))
     assertEquals(result.nrOfCommandExecuted(arc), 1)
     assertEquals(result.nrOfLiteralCommandInCode(arc), 1)
-    assertEquals(result.nrOfCommandInCodeIgnoreParameter(arc), 1)
-    assertEquals(result.nrOfCommandExecutedIgnoreParameter(BeEntityName.fromCodeString("arcright")), 1)
-    assertEquals(result.nrOfCommandInCodeIgnoreParameter(BeEntityName.fromCodeString("arcright")), 1)
+    assertEquals(result.nrOfCommandInCodeIgnoreParameter(arc), 2)
+    assertEquals(result.nrOfCommandExecutedIgnoreParameter(BeEntityName.fromCodeString("circle")), 2)
+    assertEquals(result.nrOfCommandInCodeIgnoreParameter(BeEntityName.fromCodeString("circle")), 2)
   }
 
   test("canonical alias values retain entity-name formatting and language-map transformations") {
@@ -93,14 +93,12 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
     assertEquals(TurtleCommand.canonicalName(unknown), unknown)
   }
 
-  test("textual parameters and stitch payloads retain exact matching") {
-    val result = analyze("color('red')\ncolor('blue')\ncolor('red')\ncross_stitch(8, 13, False)")
+  test("textual parameters retain exact matching") {
+    val result = analyze("color('red')\ncolor('blue')\ncolor('red')")
     val red: TurtleCommand[Double] = TurtleCommand.Color("red")
     assertEquals(result.nrOfCommandExecuted(red), 2)
     assertEquals(result.nrOfLiteralCommandInCode(red), 2)
     assertEquals(result.nrOfCommandExecutedIgnoreParameter(red), 3)
-    val stitch = result.completedCommands.last
-    assertEquals(result.nrOfLiteralCommandInCode(stitch), 1)
   }
 
   test("arithmetic source expressions are not silently treated as literal arguments") {

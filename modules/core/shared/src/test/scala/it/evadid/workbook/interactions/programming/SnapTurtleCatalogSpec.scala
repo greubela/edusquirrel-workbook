@@ -49,7 +49,6 @@ class SnapTurtleCatalogSpec extends FunSuite {
     assertEquals(SnapTurtleCatalog.primitiveBySnapSelector("gotoXY").arity, 2)
     assertEquals(SnapTurtleCatalog.primitiveBySnapSelector("forward").arity, 1)
     assertEquals(SnapTurtleCatalog.primitiveBySnapSelector("receiveGo").arity, 0)
-    assertEquals(SnapTurtleCatalog.primitiveBySnapSelector("jumpStitch").inputKinds, List(SnapInputKind.Bool))
     SnapTurtleCatalog.Primitives.foreach { primitive =>
       assertEquals(primitive.inputKinds.size, primitive.arity, clue = primitive.snapSelector)
     }
@@ -62,6 +61,17 @@ class SnapTurtleCatalogSpec extends FunSuite {
       SnapTurtleCatalog.primitiveByPythonName.get(name).foreach { primitive =>
         assertEquals(primitive.arity, method.inputs.size, clue = name)
       }
+    }
+  }
+
+  test("palette catalogs and custom palette validation exclude embroidery entirely") {
+    import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette}
+    val removed = List("runningStitch", "crossStitch", "beanStitch", "zigzagStitch", "ZStitch", "satinStitch",
+      "tatamiStitch", "jumpStitch", "tieStitch", "trimStitch", "stopRunning")
+    assert(!SnapTurtleCatalog.PaletteTab.values.exists(_.toString == "Embroidery"))
+    removed.foreach { selector =>
+      assert(!SnapTurtleCatalog.primitiveBySnapSelector.contains(selector), selector)
+      intercept[IllegalArgumentException](ProgrammingEditorPalette.Custom(PaletteLayout.Mixed(List(selector))))
     }
   }
 }

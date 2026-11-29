@@ -15,7 +15,6 @@ object SnapTurtleCatalog {
   enum PaletteTab derives ReadWriter:
     @upickle.implicits.key("Motion") case Motion
     @upickle.implicits.key("Pen") case Pen
-    @upickle.implicits.key("Embroidery") case Embroidery
     @upickle.implicits.key("Control") case Control
     @upickle.implicits.key("Operators") case Operators
     @upickle.implicits.key("Variables") case Variables
@@ -41,7 +40,7 @@ object SnapTurtleCatalog {
 
   /**
    * @param extraPrimitive true when vanilla Snap has no `SpriteMorph.blocks` entry
-   *                       (embroidery, circle, home, backward) and the editor must inject one.
+   *                       (circle, home, backward) and the editor must inject one.
    */
   final case class Primitive(
       snapSelector: String,
@@ -65,19 +64,11 @@ object SnapTurtleCatalog {
     Primitive(snapSelector, pythonName, aliases, turtleCommand, example, tab, extraPrimitive = true,
       extraSpec = Some(ExtraBlockSpec(spec, category, defaults)), inputKinds = inputKinds)
 
-  /** An injected embroidery primitive whose Python name is also its turtle command. */
-  private def embroidery(snapSelector: String, pythonName: String, example: String, spec: String,
-      defaults: Seq[ujson.Value], inputKinds: Seq[SnapInputKind]): Primitive =
-    injected(snapSelector, pythonName, Nil, pythonName, example, PaletteTab.Embroidery, spec, "embroidery", defaults, inputKinds)
-
-  import SnapInputKind.{Bool, Color, Numeric}
+  import SnapInputKind.{Color, Numeric}
 
   private val none: Seq[SnapInputKind] = Nil
   private val n: Seq[SnapInputKind] = List(Numeric)
   private val nn: Seq[SnapInputKind] = List(Numeric, Numeric)
-  private val nnb: Seq[SnapInputKind] = List(Numeric, Numeric, Bool)
-  private val nb: Seq[SnapInputKind] = List(Numeric, Bool)
-  private val b: Seq[SnapInputKind] = List(Bool)
   private val c: Seq[SnapInputKind] = List(Color)
 
   val Primitives: Seq[Primitive] = List(
@@ -98,23 +89,7 @@ object SnapTurtleCatalog {
     Primitive("down", "down", List("pendown", "pd", "pen_down"), "pendown", "down()", PaletteTab.Pen, inputKinds = none),
     Primitive("up", "up", List("penup", "pu", "pen_up"), "penup", "up()", PaletteTab.Pen, inputKinds = none),
     Primitive("setColor", "color", List("pencolor"), "color", "color(value)", PaletteTab.Pen, inputKinds = c),
-    Primitive("setSize", "pensize", Nil, "pensize", "pensize(width)", PaletteTab.Pen, inputKinds = n),
-    embroidery("runningStitch", "running_stitch", "running_stitch(steps)", "running stitch by %n steps", List(10), n),
-    embroidery("crossStitch", "cross_stitch", "cross_stitch(size, size, center)",
-      "cross stitch in %n by %n center %b", List(10, 10, true), nnb),
-    embroidery("beanStitch", "bean_stitch", "bean_stitch(length)", "triple run by %n", List(10), n),
-    embroidery("zigzagStitch", "zigzag_stitch", "zigzag_stitch(density, width, center)",
-      "zigzag with density %n width %n center %b", List(20, 20, true), nnb),
-    embroidery("ZStitch", "z_stitch", "z_stitch(density, width, center)",
-      "Z-stitch with density %n width %n center %b", List(20, 10, true), nnb),
-    embroidery("satinStitch", "satin_stitch", "satin_stitch(width, center)",
-      "satin stitch with width %n center %b", List(20, true), nb),
-    embroidery("tatamiStitch", "tatami_stitch", "tatami_stitch(width, interval, center)",
-      "tatami stitch width %n interval %n center %b", List(100, 40, true), nnb),
-    embroidery("jumpStitch", "jump_stitch", "jump_stitch(enabled)", "jump stitch %b", List(true), b),
-    embroidery("tieStitch", "tie_stitch", "tie_stitch()", "tie stitch", Nil, none),
-    injected("trimStitch", "trim_stitch", List("trim"), "trim", "trim_stitch()", PaletteTab.Embroidery, "trim", "embroidery", Nil, none),
-    embroidery("stopRunning", "stop_running", "stop_running()", "stop running", Nil, none)
+    Primitive("setSize", "pensize", Nil, "pensize", "pensize(width)", PaletteTab.Pen, inputKinds = n)
   )
 
   /** Library blocks with a shared intrinsic but no turtle semantics: printing becomes Snap's `say`
