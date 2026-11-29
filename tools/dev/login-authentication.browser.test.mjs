@@ -152,7 +152,7 @@ test('login validates accounts, restores cached credentials after reload and cle
     assert.equal(storedUser.user.mail, 'first.last@example.org', 'successful login persists the backend user');
     assert.equal(storedUser.credentials, undefined, 'credentials stay out of localStorage preferences');
     assert(!JSON.stringify(storedUser).includes('mock-token'));
-    await page.locator('.workbook-user-menu-button').click();
+    await page.locator('.workbook-user-menu-button').click({modifiers:['Shift']});
     await page.getByRole('menuitem', {name:'Session connections', exact:true}).click();
     const connections = page.getByRole('dialog', {name:'Session connections'});
     await connections.getByLabel('Use my MySQL database').check();
@@ -183,7 +183,7 @@ test('login validates accounts, restores cached credentials after reload and cle
     await page.waitForFunction(() => document.querySelector('.workbook-user-menu-button') && !document.querySelector('.container-login'));
     assert.equal(requests.filter(command => command.name === 'login-command').length, loginsBeforeReload + 1, 'reload validates the cached signed token');
     assert.deepEqual(requests.filter(command => command.name === 'login-command').at(-1).json.accessToken[0], 1);
-    await page.locator('.workbook-user-menu-button').click();
+    await page.locator('.workbook-user-menu-button').click({modifiers:['Shift']});
     await page.getByRole('menuitem', {name:'Session connections', exact:true}).click();
     assert.equal(await connections.getByLabel('API key').inputValue(), 'ephemeral-browser-key', 'LLM credentials survive a reload');
     assert.equal(await connections.getByLabel('Password', {exact:true}).inputValue(), 'ephemeral-database-password');
