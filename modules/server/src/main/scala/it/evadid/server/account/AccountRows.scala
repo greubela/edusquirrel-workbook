@@ -102,7 +102,7 @@ object AccountRows {
   private val updateUserSql =
     "UPDATE `user` SET `mailVerified` = `mailVerified` AND `mail` = ?, `name` = ?, `mail` = ?, `config` = ? WHERE `id` = ?"
   private val selectMailVerified = "SELECT `mailVerified` FROM `user` WHERE `id` = ?"
-  private val markMailVerifiedSql = "UPDATE `user` SET `mailVerified` = 1 WHERE `id` = ?"
+  private val markMailVerifiedSql = "UPDATE `user` SET `mailVerified` = TRUE WHERE `id` = ?"
   private val selectToken = "SELECT `token`, `tokenExpires` FROM `loginTokens` WHERE `userId` = ?"
   private val upsertTokenSql =
     """INSERT INTO `loginTokens` (`userId`, `token`, `tokenExpires`)

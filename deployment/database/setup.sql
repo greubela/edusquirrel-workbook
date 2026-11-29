@@ -21,9 +21,8 @@ CREATE TABLE `user` (
   `name` VARCHAR(255) NOT NULL,
   `mail` VARCHAR(255) NOT NULL,
   `config` LONGTEXT NOT NULL,
-  -- 1 only once the account proved access to `mail` (logging in with a mailed login code); a mail change resets it to 0.
-  -- Plain TINYINT, not BOOLEAN (TINYINT(1)), which JDBC metadata reports as BIT.
-  `mailVerified` TINYINT NOT NULL DEFAULT 0,
+  -- TRUE only once the account proved access to `mail` (logging in with a mailed login code); a mail change resets it.
+  `mailVerified` BOOLEAN NOT NULL DEFAULT FALSE,
   UNIQUE KEY `user_mail` (`mail`)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
 CREATE TABLE `loginTokens` (

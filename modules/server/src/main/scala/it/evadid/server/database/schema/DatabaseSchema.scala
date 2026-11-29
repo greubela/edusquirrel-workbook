@@ -22,6 +22,11 @@ private[database] object DatabaseSchema {
   val textTypes: Set[String] = Set("VARCHAR", "CHAR", "TEXT", "LONGTEXT", "ENUM")
   val timestampTypes: Set[String] = Set("DATETIME", "TIMESTAMP")
 
+  /** The canonical data type of `BOOL`/`BOOLEAN` columns, which MySQL stores as `tinyint(1)`: JDBC metadata reports
+    * them as `BIT`, so both the script and the live schema name them by this type and other integer types stay distinct.
+    */
+  val booleanType = "BOOLEAN"
+
   def normalizeEnum(sqlType: String): String = {
     val table = CCJSqlParserUtil.parse(s"CREATE TABLE enum_type_check (value $sqlType)") match {
       case table: CreateTable => table
@@ -48,7 +53,11 @@ private[database] object DatabaseSchema {
       val specs = tokens.mkString(" ").toUpperCase
       val renderedType = column.getColDataType.toString.toUpperCase
       val baseType = renderedType.takeWhile(character => character.isLetterOrDigit || character == '_')
-      val dataType = if baseType == "INTEGER" then "INT" else baseType
+      val dataType = baseType match {
+        case "INTEGER" => "INT"
+        case "BOOL" => booleanType
+        case other => other
+      }
       def typeArgument: String = renderedType.substring(renderedType.indexOf('(') + 1, renderedType.indexOf(')')).trim
       Column(identifier(column.getColumnName), dataType, renderedType,
         Option.when(Set("VARCHAR", "CHAR")(dataType))(typeArgument.toInt),
