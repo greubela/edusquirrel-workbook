@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.sqlEditor
+package it.evadid.homepage.webElements.editor.sql
 
 import it.evadid.vm.conversion.sqlblocks.SqlBlocks
 

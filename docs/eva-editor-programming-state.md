@@ -14,8 +14,8 @@ it, and unmount releases its native handles, workers and subscriptions.
 | `SnapEditor` | The Snap! editor, previews and runtime |
 | `BlockEditor` | Eva's block editor |
 
-These are the reference programming editors. `FillInCodeEditor` (C fill-in tasks, in the code-task-toggle
-renderer) and `SqlEditor` remain outside them.
+These are the reference programming editors. `FillInCodeEditor` (C fill-in tasks of the code-task
+toggle) is the only other code editor; SQL has its own `editor/sql` package.
 
 ## State and conversion
 

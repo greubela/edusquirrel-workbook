@@ -1,4 +1,4 @@
-package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.codeTaskToggle
+package it.evadid.homepage.webElements.editor.code
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage

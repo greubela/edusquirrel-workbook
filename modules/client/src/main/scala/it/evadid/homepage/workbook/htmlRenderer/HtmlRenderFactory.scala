@@ -10,7 +10,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation.E
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.homepage.control.model.*
-import it.evadid.homepage.webElements.sqlEditor.HtmlSqlCommandExerciseRenderer
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sql.HtmlSqlCommandExerciseRenderer
 import it.evadid.workbook.interactions.sql.SqlCommandExercise
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.HtmlImageElement

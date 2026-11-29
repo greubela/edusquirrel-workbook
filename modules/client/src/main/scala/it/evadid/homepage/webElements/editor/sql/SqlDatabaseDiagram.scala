@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.sqlEditor
+package it.evadid.homepage.webElements.editor.sql
 
 import com.raquo.laminar.api.L.*
 import it.evadid.distribution.commandTypes.SqlEditorCommands.Table
