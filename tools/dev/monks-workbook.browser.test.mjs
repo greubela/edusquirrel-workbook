@@ -35,7 +35,7 @@ test('monk stories and revised tasks work with the current editor and interactio
     const section = key => page.locator('.section-block').filter({hasText: labels[key]});
     assert.equal(await section('welcomeTitle').count(), 1);
     assert.equal(await section('finishTitle').count(), 1);
-    await section('sec1title').click();
+    await section('sec1Title').click();
     const counter = page.locator('.slide-deck-counter');
     await counter.getByText('1/13', {exact:true}).waitFor();
     const next = page.locator('.slide-deck-navigation button').last();
@@ -111,7 +111,7 @@ test('monk stories and revised tasks work with the current editor and interactio
       [img.getBoundingClientRect().width, img.closest('.workbook-element').getBoundingClientRect().width]);
     console.log(`call stack figure: ${figureWidth}px of ${columnWidth}px`);
     assert(figureWidth > 720, `figure grows beyond its natural width: ${figureWidth}`);
-    await section('partc').click();
+    await section('sec2Title').click();
     await counter.getByText('1/4', {exact:true}).waitFor();
     await page.locator('.answer-table thead th').getByText('Zeitpunkt', {exact:true}).waitFor();
     await section('sec3Title').click();
