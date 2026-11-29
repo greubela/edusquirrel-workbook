@@ -20,7 +20,8 @@ import it.evadid.homepage.control.singletons.HomepageDefaults
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.sync.SyncConnection
-import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.WorkbookWorker
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -117,6 +118,12 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo) {
       })
 
       override def futureExecutionContext: ExecutionContext = ExecutionContext.global
+
+      /** A new workbook worker; programs may run as long as two minutes. */
+      override def isolatedExecution(): Option[IsolatedExecution] = {
+        val worker = WorkbookWorker.create(120000)
+        Some(IsolatedExecution(worker, () => worker.close()))
+      }
     }
   }
 }

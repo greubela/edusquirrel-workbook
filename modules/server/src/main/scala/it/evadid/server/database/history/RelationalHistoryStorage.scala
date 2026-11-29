@@ -38,7 +38,8 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
     val eventId = event.eventId.value
     val existing = statements.query(table.selectEvent, sync, eventId)(_.getString(1)).headOption
     existing.foreach(saved => require(codec.deserialize(saved) == event, s"Event $eventId is immutable but was sent with different content"))
-    if existing.isEmpty then statements.update(table.insertEvent, sync, eventId, timestampText(event.timestamp), codec.serialize(event))
+    if existing.isEmpty then statements.update(table.insertEvent,
+      (Seq[SqlStatements.Value](sync, eventId, timestampText(event.timestamp), codec.serialize(event)) ++ annotationFormatOf(event))*)
     SyncSuccess.immutable(Set(event.eventId), existing.map(_ => event.eventId).toSet, Set(event.eventId))
   }
 
@@ -57,6 +58,8 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
           require(row.getString("timestamp_nano") == timestampText(event.timestamp),
             "timestamp_nano must match the serialized event as canonical nine-digit ISO 8601 UTC text")
           require(table == EventTable.of(event), "Event stored in the wrong table")
+          require(annotationFormatOf(event).forall(_ == row.getString("annotation_format")),
+            "annotation_format must name the serialized annotation's format")
           event
         }.fold(error => { logger.logExceptionWarn(s"Discarded the unreadable ${table.name} row $eventId", error); None }, Some(_))
       }.flatten
@@ -78,6 +81,12 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
 }
 
 object RelationalHistoryStorage {
+  /** The `annotation_format` column of an annotation event; other events have none. */
+  private def annotationFormatOf(event: InteractionEvent[?]): Option[String] = event match {
+    case annotation: AnnotationEvent[?] => Some(annotation.format.name)
+    case _ => None
+  }
+
   // The canonical nine-digit text keeps ordinary dates lexicographically sortable.
   private def timestampText(value: Instant): String = DefaultSerializer.instantText(value)
   private val yearZero = Instant.parse("0000-01-01T00:00:00Z")
@@ -122,6 +131,12 @@ object RelationalHistoryStorage {
       "SELECT event_id,serialized_data,timestamp_nano FROM scaffolding_event WHERE sync_id=? " +
         "AND (?=0 OR timestamp_nano>=? OR timestamp_nano LIKE '+%') AND (?=0 OR (timestamp_nano<=? AND timestamp_nano NOT LIKE '+%'))",
       "DELETE FROM scaffolding_event WHERE sync_id=?")
+    case Annotation extends EventTable("annotation_event",
+      "SELECT serialized_data FROM annotation_event WHERE sync_id=? AND event_id=?",
+      "INSERT INTO annotation_event (sync_id,event_id,timestamp_nano,serialized_data,annotation_format) VALUES (?,?,?,?,?)",
+      "SELECT event_id,serialized_data,timestamp_nano,annotation_format FROM annotation_event WHERE sync_id=? " +
+        "AND (?=0 OR timestamp_nano>=? OR timestamp_nano LIKE '+%') AND (?=0 OR (timestamp_nano<=? AND timestamp_nano NOT LIKE '+%'))",
+      "DELETE FROM annotation_event WHERE sync_id=?")
   }
 
   private object EventTable {
@@ -129,6 +144,7 @@ object RelationalHistoryStorage {
       case _: AnswerChangedEvent[F] => Answer
       case _: GradingEvent[F] => Grading
       case _: ScaffoldingEvent[F] => Scaffolding
+      case _: AnnotationEvent[F] => Annotation
     }
   }
 }

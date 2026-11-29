@@ -83,8 +83,9 @@ class SqlSchemaSpec extends FunSuite {
     assertEquals(RelationalFormat.tables.head.columns.map(_.columnName).tail, identity)
     assertEquals(BlobFormat.tables.head.columns.map(_.columnName), ("id" +: identity) :+ "history_json")
     val events = RelationalFormat.tables.tail
-    assertEquals(events.map(_.name), List("answer_event", "scaffolding_event", "grading_event"))
-    assertEquals(events.map(_.columns).distinct.size, 1, "every event table has the same columns")
+    assertEquals(events.map(_.name), List("answer_event", "scaffolding_event", "grading_event", "annotation_event"))
+    assertEquals(events.init.map(_.columns).distinct.size, 1, "every event table has the same columns")
+    assertEquals(events.last.columns, events.head.columns :+ DatabaseColumn("annotation_format", VarChar(128)), "annotations add their format")
     assertEquals(events.head.columns.find(_.columnName == "serialized_data").map(_.mySqlType), Some(Json))
   }
 

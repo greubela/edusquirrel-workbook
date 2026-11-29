@@ -23,13 +23,13 @@ object ProgrammingExerciseLine {
 
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: Exercise[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil,
-      sideCards: () => Seq[ElementCard] = () => Nil): AtomarLineRendering =
+      sideCards: () => Seq[ElementCard] = () => Nil)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
     AtomarLineRendering.cardLine(fullInfo, exercise, programCard(fullInfo, exercise, answer, config,
       () => editor(fullInfo, exercise, answer, config, task, sideCards())) +: overviewCards)
 
   /** Eva on `answer` beside the grading side panel with `task` and `sideCards`. */
   def editor[F <: InteractionFormat](fullInfo: FullInfo, exercise: Exercise[F], answer: Var[ProgrammingState],
-      config: EvaEditorConfig, task: Option[LanguageMapContentId], sideCards: Seq[ElementCard]): EditorWithSidePanel =
+      config: EvaEditorConfig, task: Option[LanguageMapContentId], sideCards: Seq[ElementCard])(using InteractionFormat.State[F] =:= ProgrammingState): EditorWithSidePanel =
     EditorWithSidePanel(WorkbookEvaEditor(fullInfo, exercise, answer, config),
       GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(exercise.elementId, _)),
         fullInfo.reporters.reportersFor(exercise).grading, sideCards))

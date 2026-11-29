@@ -363,6 +363,10 @@ test('Java method editing and theme changes preserve source and undo history', a
     await execution.getByRole('button', {name:'Stop',exact:true}).click();
     await page.waitForFunction(() => document.querySelector('dialog[open] .programming-execution button:disabled')?.textContent.includes('Stop'));
     assert.equal(await sidePanel.locator('[role=log]').textContent(), 'tick\nTurtle -> forward(5)\n', 'Stop keeps the streamed log');
+    // The run is an annotation of the answer, not of the tab: leaving the tab and returning shows it again.
+    await sidePanel.getByRole('tab').first().click();
+    await sidePanel.getByRole('tab', {name: 'Program output', exact: true}).click();
+    assert.equal(await sidePanel.locator('[role=log]').textContent(), 'tick\nTurtle -> forward(5)\n', 'the recorded trace returns with the tab');
     assert(!await editor.innerText().then(text => text.includes('This drawing uses commands that cannot be compared yet.')));
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

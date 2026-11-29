@@ -70,7 +70,8 @@ type resolution; [storage](database/interaction-history.md) defines how malforme
 ## Event contract
 
 `InteractionHistory[F]` stores one `InteractionEvents[F]` set. Its events
-are answer changes, grading starts/completions and scaffolding starts/completions.
+are answer changes, grading starts/completions, scaffolding starts/completions and annotation
+requests/results.
 Every event has a client-generated [`EventId`](../modules/core/shared/src/main/scala/it/evadid/workbook/history/events/EventId.scala)
 (a canonical UUID), an `Instant` and an importance; answer events hold the answer, feedback
 events a reference to it. Completed feedback takes its timestamp from its record.
@@ -95,10 +96,32 @@ canonical JSON of the state codec, for programs their source text). Each history
 format to resolve them; readers pass the current graders and the answer they ask about
 (`gradingForState`, `completedScaffolding`), so results of removed graders are not shown.
 
-Starts default to `TEMPORARY`, completions to `MAJOR`. `cleanedHistory()` is the one
+Requests (grading and scaffolding starts, annotation requests) and completions default to `MAJOR`, so a history
+keeps what was asked for even when no result arrived. Codecs omit fields at their default, so an event's importance
+is saved only where it differs. `cleanedHistory()` is the one
 history cleanup: it drops DEFAULT answers once another answer exists and TEMPORARY answers
 once a later one exists, with feedback tied only to them; the current answer always stays.
 Transmission strategies are described with [storage](database/interaction-history.md).
+
+## Annotations
+
+An annotation is feedback that describes an answer rather than judging it, such as the console log of a program
+run. An [`AnnotationFormat`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/AnnotationFormat.scala)`[S, A]`
+is a sealed singleton like an interaction format: a stable name (`ProgramTrace`), the codec of its value `A` and how
+parts build it (`empty`, `append`). It is typed by the state it annotates, so one format serves every interaction
+format with that state. An interaction configures at most one
+[`WorkbookInteractionAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/Annotation.scala)
+per format in `annotationElements`; it generates the value with the execution context, reports parts and can be
+cancelled.
+
+`FeedbackControl` handles annotations like grading and hints: `getOrCalculateAnnotation(format, force)` joins a
+running request or reuses the recorded result unless forced, records `AnnotationRequestedEvent`, keeps parts in a
+[`StreamedResults`](../modules/core/shared/src/main/scala/it/evadid/workbook/control/StreamedResults.scala) buffer
+and records `AnnotationGeneratedEvent` with an `AnnotationRecord` (`Completed`, `Stopped` with the parts so far, or
+`Failed` with its reason). Parts never enter the history. `getCurrentStateOfAnnotation` and
+`InteractionSignals.annotationSignal` show the buffer while a request runs in this session and the history
+otherwise (`Requested`, `Running`, `Generated`). `stopAnnotation` stops a run; a changed answer or a new session
+stops runs of the earlier one. `StreamedResults` is generic, so hints can adopt it once they stream.
 
 ## Verification
 

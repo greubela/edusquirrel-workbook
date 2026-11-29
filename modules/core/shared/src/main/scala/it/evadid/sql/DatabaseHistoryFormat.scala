@@ -21,7 +21,9 @@ object DatabaseHistoryFormat {
   @upickle.implicits.key("RelationalFormat")
   case object RelationalFormat extends DatabaseHistoryFormat {
     val tables: Seq[DatabaseTable] = Seq(DatabaseTable("sync_context_id", columns = id +: identity)) ++
-      Seq("answer_event", "scaffolding_event", "grading_event").map(name => DatabaseTable(name, columns = eventColumns))
+      Seq("answer_event", "scaffolding_event", "grading_event").map(name => DatabaseTable(name, columns = eventColumns)) :+
+      // Annotations also name their format, so they can be selected by it.
+      DatabaseTable("annotation_event", columns = eventColumns :+ DatabaseColumn("annotation_format", VarChar(128)))
   }
   @upickle.implicits.key("BlobFormat")
   case object BlobFormat extends DatabaseHistoryFormat {

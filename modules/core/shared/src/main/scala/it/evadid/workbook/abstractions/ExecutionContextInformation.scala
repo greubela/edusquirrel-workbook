@@ -20,7 +20,15 @@ trait ExecutionContextInformation {
 
   def futureExecutionContext: ExecutionContext
 
+  /** A new client of its own for work that may not end, such as running a program; closing it stops that work.
+    * `None` where only shared clients exist.
+    */
+  def isolatedExecution(): Option[IsolatedExecution] = None
+
 }
+
+/** A client used by one piece of work only, and how to stop it. */
+final case class IsolatedExecution(client: ExecutionClient, close: () => Unit)
 
 object ExecutionContextInformation {
 

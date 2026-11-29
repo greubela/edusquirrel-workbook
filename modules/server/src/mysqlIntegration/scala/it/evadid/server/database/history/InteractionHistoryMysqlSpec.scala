@@ -338,6 +338,42 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     }
   }
 
+  Seq(BlobFormat, RelationalFormat).foreach { storage =>
+    test(s"$storage stores annotation requests and results with their typed values and reads them back") {
+      import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+      import it.evadid.workbook.abstractions.annotation.{AnnotationRecord, AnnotationStatus}
+      import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
+      val programs = InteractionFormat.ProgrammingExerciseFormat
+      val program = ProgrammingState.fromRaw("print('学校')\n", it.evadid.core.datastructures.language.AppLanguage.Python)
+      val trace = ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "学校\n"),
+        ProgramLogEvent(time.plusNanos(1), ProgramLogKind.Call, "Turtle -> forward(100)")), 2)
+      val stored = InteractionHistory.empty(programs).addState(InteractionState(program, UpdateImportance.MAJOR, time))
+        .addAnnotationRequest(program, ProgramTraceFormat, time.plusSeconds(1))
+        .addAnnotation(AnnotationRecord(InteractionFormat.referenceOf(programs, program), ProgramTraceFormat,
+          AnnotationStatus.Stopped, trace, time.plusSeconds(2)))
+      val annotated = context.toSyncContext("annotated")
+      def save(): Unit = storeVia(StoreToDbRequest(annotated, InteractionHistoryJson.fromHistory(programs, stored), config, storage), logger)
+      def load() = fetchVia(fetchRequest(storage, keys = Seq("annotated")), logger).fetchedElements(annotated).typedAs(programs)
+      save()
+      save() // A retry stores nothing twice.
+      assertEquals(load(), stored)
+      assertEquals(load().annotationForState(ProgramTraceFormat, program).map(_.isInstanceOf[it.evadid.workbook.abstractions.annotation.AnnotationState.Generated[?]]), Some(true))
+      if storage == RelationalFormat then {
+        assertEquals(scalar("SELECT COUNT(*) FROM annotation_event"), 2L)
+        assertEquals(scalar("SELECT COUNT(*) FROM annotation_event WHERE annotation_format = 'ProgramTrace'"), 2L)
+        assertEquals(scalar("SELECT COUNT(*) FROM answer_event"), 1L)
+        // A row whose format column disagrees with its event is discarded; the other events still load.
+        MysqlTestDatabase.withConnection(connection => Using.resource(connection.createStatement())(
+          _.executeUpdate("UPDATE annotation_event SET annotation_format = 'Other' WHERE serialized_data->>'$.\"$type\"' = 'AnnotationRequestedEvent'")))
+        val partial = load()
+        assertEquals(partial.annotationEvents.size, 1)
+        assertEquals(partial.answerEvents, stored.answerEvents)
+        deleteVia(DeleteInDbRequest(context, Some("annotated"), config, storage), logger)
+        assertEquals(scalar("SELECT COUNT(*) FROM annotation_event"), 0L, "annotations follow their context")
+      }
+    }
+  }
+
   test("HTTP command logs persist trusted client IPv4 and IPv6 and reject untrusted forwarded addresses") {
     def latestAddress(table: String): Option[(String, String)] = MysqlTestDatabase.withConnection { connection =>
       Using.resource(connection.createStatement()) { statement =>
