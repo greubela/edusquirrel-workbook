@@ -56,6 +56,53 @@
     border-bottom: var(--uml-line);
 }
 
+.uml-class__title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    width: 100%;
+}
+
+.uml-class__title > .uml-entry {
+    flex: 1;
+    min-width: 0;
+}
+
+.uml-structure-selector .uml-class__toggle {
+    flex: none;
+    padding: 0 var(--space-xs);
+    border: var(--uml-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--uml-ink);
+    font: inherit;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.uml-structure-selector .uml-class__toggle:hover {
+    background: var(--uml-hover);
+}
+
+.uml-structure-selector .uml-class__toggle:focus-visible {
+    outline: var(--space-borders) solid var(--uml-focus);
+    outline-offset: var(--space-borders);
+}
+
+.uml-class--collapsed {
+    min-width: 0;
+}
+
+.uml-class--collapsed .uml-class__header {
+    border-bottom: 0;
+}
+
+.uml-class--collapsed .uml-class__compartment,
+.uml-class--collapsed .uml-class__actions,
+.uml-class--collapsed .uml-class__stereotype {
+    display: none;
+}
+
 /* A selected class shows in its whole header; the class name needs no frame of its own. */
 .uml-class.uml-class--selected .uml-class__header {
     background: var(--uml-header-selected);

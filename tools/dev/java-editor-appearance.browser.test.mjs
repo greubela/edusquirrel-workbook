@@ -261,6 +261,17 @@ test('Java method editing and theme changes preserve source and undo history', a
     const diagramEntry = label => editor.locator('.uml-entry').filter({hasText: label});
     const box = editor.locator('.uml-class').first();
     const classEntry = box.locator('.uml-class__header .uml-entry');
+    const collapseClass = box.locator('.uml-class__toggle');
+    if (await collapseClass.getAttribute('aria-expanded') !== 'true') await collapseClass.click();
+    const expandedBox = await box.boundingBox();
+    await collapseClass.click();
+    assert.equal(await collapseClass.getAttribute('aria-expanded'), 'false');
+    assert(await classEntry.isVisible(), 'collapsed UML retains its class title');
+    assert.equal(await box.locator('.uml-class__compartment').first().isVisible(), false);
+    assert((await box.boundingBox()).height < expandedBox.height, 'collapsing a class saves diagram space');
+    await collapseClass.click();
+    assert.equal(await collapseClass.getAttribute('aria-expanded'), 'true');
+    assert(await box.locator('.uml-class__compartment').first().isVisible());
     const beforeHover = await classEntry.boundingBox();
     await classEntry.hover();
     assert.deepEqual(await classEntry.boundingBox(), beforeHover, 'UML hover preserves element geometry');

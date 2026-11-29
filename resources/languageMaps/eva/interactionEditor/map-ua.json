@@ -47,5 +47,7 @@
   "TurtleStitch-Expected": "Очікуваний результат",
   "TurtleStitch-UploadTitle": "Завантажити проєкт",
   "TurtleStitch-UploadButton": "Завантажити проєкт TurtleStitch (XML)",
-  "TurtleStitch-DownloadButton": "Завантажити показаний проєкт"
+  "TurtleStitch-DownloadButton": "Завантажити показаний проєкт",
+  "ClassDiagram-ExpandClass": "Розгорнути клас",
+  "ClassDiagram-CollapseClass": "Згорнути клас"
 }
