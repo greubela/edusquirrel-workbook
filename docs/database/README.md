@@ -100,15 +100,17 @@ used as-is, including an absent API key or token limit. `None` selects server de
 `OPENAI_API_URL` (default `https://api.openai.com/v1/chat/completions`), `OPENAI_MODEL`
 (default `gpt-4o-mini`), `OPENAI_API_KEY` and optional `OPENAI_MAX_TOKENS`. Programming
 hints use `OPENAI_PROGRAMMING_HINT_MODEL` (default `gpt-5`). Redirects
-are not followed. Local services may omit an API key; provider error bodies, API keys
-and prompts are excluded from command logs.
+are not followed. Local services may omit an API key; provider error bodies and API keys
+are excluded from command logs, and prompts from text logs.
 
 ## Logging and proxy addresses
 
 `ExecutionCommandFactory.storeLogIntoTable` takes a [`CommandLog`](../../modules/core/shared/src/main/scala/it/evadid/sql/CommandLog.scala),
 whose case fixes the written columns. `Audit` tables (default `commandLog`; history commands
-select `syncedLog`) store the privacy-filtered command; custom audit tables need the same
-writable columns. `SessionSubmission` (`submissionLog`) stores `timestamp`, `ipAddress`,
+select `syncedLog`) store the command's `commandLogFilter` copy, else the privacy-filtered
+command, and the verified account's ID, else `user-unknown` (Anonymous), as `userid`; custom
+audit tables need the same writable columns. `feedback-llm-request` rows store the full
+request without the LLM API key; text logs keep only its prompt lengths. `SessionSubmission` (`submissionLog`) stores `timestamp`, `ipAddress`,
 `userid` and the submitted `SessionData` without credentials as `sessionDataSerialized` JSON.
 `None` disables database logging. Logging failure warns without preventing commands from
 executing. Anonymous logging grants no authorization.

@@ -27,10 +27,13 @@ object ExecutionCommandFactory {
 
 /** `requiresLogin`: the backend runs the command only for a verified signed token, so a remote client
   * without a valid token fails it locally instead of sending it.
+  * `commandLogFilter` derives the payload stored in the `storeLogIntoTable` audit row; without one the row stores the
+  * `privacyFilter` copy. Text logs always use `privacyFilter`.
   */
 case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
                                                                   name: String,
                                                                   private val privacyFilter: Option[ujson.Value => ujson.Value] = None,
+                                                                  private val commandLogFilter: Option[ujson.Value => ujson.Value] = None,
                                                                   storeLogIntoTable: Option[CommandLog] = Some(CommandLog.CommandAudit),
                                                                   requiresLogin: Boolean = false
                                                                 ) {
@@ -41,6 +44,9 @@ case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
 
   private[distribution] def stripPrivacySensitiveInformation(command: ExecutionCommand): ExecutionCommand =
     privacyFilter.fold(command)(filter => command.copy(json = filter(command.json)))
+
+  private[distribution] def forCommandLog(command: ExecutionCommand): ExecutionCommand =
+    commandLogFilter.fold(stripPrivacySensitiveInformation(command))(filter => command.copy(json = filter(command.json)))
 
   def toLocalExecutionClient(handler: (I, Logger) => Future[O], mayExecuteCommand: (I, Logger) => Boolean = (i, l) => true): ExecutionClient = new LocalExecutionClient[I, O] {
 

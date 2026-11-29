@@ -145,4 +145,17 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       assertEquals(write(command), before, s"${sample.name}: stripping a log copy never changes the command itself")
     }
   }
+
+  test("audit copies of every command are valid JSON and leave the command unchanged; feedback audits keep the request without its API key") {
+    samples.foreach { sample =>
+      val before = write(sample.command)
+      val audited = sample.command.forCommandLog()
+      assertEquals(read[ExecutionCommand](write(audited)), audited, sample.name)
+      assertEquals(write(sample.command), before, sample.name)
+    }
+    val feedback = LLMCommands.FeedbackLlmRequest("{\"task\":\"t\"}", "system", Some(LlmConfiguration("https://llm.example", "model", Some("private-key"))))
+    val audited = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(feedback)).forCommandLog().json
+    assertEquals(read[LLMCommands.FeedbackLlmRequest](audited), feedback.copy(llmConfiguration = feedback.llmConfiguration.map(_.copy(apiKey = None))))
+    assert(!write(audited).contains("private-key"))
+  }
 }
