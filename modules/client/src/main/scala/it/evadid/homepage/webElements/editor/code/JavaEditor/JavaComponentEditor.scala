@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaEditorLabels.Ke
 import it.evadid.homepage.webElements.editor.code.EditorAppearance
 import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor
 import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor.Scope
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorTab, EvaToolbarControls}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaEditorTab, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.uml.UmlStructureSelector
 import it.evadid.core.datastructures.uml.*
 import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
@@ -30,8 +30,8 @@ import java.util.UUID
 
 /** Edits a structured Java answer: its classes as a UML diagram on top and, below, the selection in a
   * [[JavaFunctionEditor]] (a function) or a [[JavaClassEditor]] (a class or one of its attributes), or the
-  * full source. Both editors and the diagram observe the same answer Var. Its modes and the diagram's display are
-  * Eva toolbar controls.
+  * full source. Both editors and the diagram observe the same answer Var. Its modes are Eva toolbar controls, the
+  * diagram's display an Eva setting.
   */
 final class JavaComponentEditor(
     logger: Logger,
@@ -44,7 +44,7 @@ final class JavaComponentEditor(
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     environment: ProgrammingEnvironment = ProgrammingEnvironment.all,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
-) extends HtmlAppElement with EvaToolbarControls {
+) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls {
   import JavaComponentEditor.*
   import JavaEditorNavigation.{Mode, isFunction}
 
@@ -98,7 +98,7 @@ final class JavaComponentEditor(
     diagnostics = marks, loadingLabel = loadingLabel, caret = sourceCaret,
     sameSource = (left, right) => left == right || ProgrammingStateJavaStructured(left) == ProgrammingStateJavaStructured(right))
 
-  private val structure = EvaToolbarControls.DiagramDisplay()
+  private val structure = EvaConfigControls.DiagramDisplay()
   /** On a small screen the diagram covers the editor; it then closes when an entry is chosen. */
   private val presentation = appearance.getOrElse(new EditorAppearance)
 
@@ -178,15 +178,17 @@ final class JavaComponentEditor(
 
   private val navigationId = s"java-navigation-${UUID.randomUUID()}"
 
-  /** Mode tabs, then showing or hiding the class diagram. */
+  /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.segments(labels(Key.javaModes), "tablist", Mode.values.toSeq.map { choice =>
       button(typ := "button", role := "tab", child.text <-- labels(choice.label),
         aria.selected <-- navigation.mode.map(_ == choice),
         disabled <-- structureReady.map(ready => !ready && choice != Mode.Full),
-        onClick --> (_ => navigation.switchTo(choice))) }),
-    structure.toggle(labels(Key.classDiagram), labels(Key.javaShowClasses),
-      labels(Key.javaHideClasses), navigationId))
+        onClick --> (_ => navigation.switchTo(choice))) }))
+
+  /** Showing or hiding the class diagram. */
+  override def configControls: Element =
+    structure.setting(labels(Key.classDiagram), labels(Key.javaShowClasses), labels(Key.javaHideClasses), navigationId)
 
   /** The editors follow the selection; the selection follows the function edited in Function Mode, and the mode
     * widens to show a draft that holds several declarations.
@@ -243,8 +245,9 @@ object JavaComponentEditor {
       svg.fill := "none", svg.stroke := "currentColor", svg.strokeWidth := "1.6",
       svg.strokeLineCap := "round", svg.strokeLineJoin := "round",
       svg.path(svg.d := "M5 11h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Zm11 1h2a3 3 0 0 1 0 6h-3M4 23h14M8 8c-3-3 3-3 0-6M12 8c-3-3 3-3 0-6")))
-    override def create(state: Var[ProgrammingState], context: EvaEditorContext): HtmlAppElement = {
-      val structured = ProgrammingStateView(state, inactive = ProgrammingStateJavaStructured(Map.empty)) {
+    override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+      val context = binding.context
+      val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStateJavaStructured(Map.empty)) {
         case value: ProgrammingStateJavaStructured => value
         case value @ ProgrammingStateRaw(Java, _) => value.toJavaStructured
       }(identity)

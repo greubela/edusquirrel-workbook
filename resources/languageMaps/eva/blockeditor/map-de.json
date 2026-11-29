@@ -98,5 +98,8 @@
   "pythonType": "Typ (optional)",
   "pythonInitializer": "Anfangswert",
   "pythonStatic": "Statische Methode",
-  "pythonInvalidDeclaration": "Die Deklaration ist ungültig oder ihr Name wird bereits verwendet."
+  "pythonInvalidDeclaration": "Die Deklaration ist ungültig oder ihr Name wird bereits verwendet.",
+  "configTab": "Einstellungen",
+  "noSettings": "Dieser Editor hat keine Einstellungen.",
+  "outputTab": "Programmausgabe"
 }

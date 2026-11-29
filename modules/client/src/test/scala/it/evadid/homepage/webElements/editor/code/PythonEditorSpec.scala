@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.code
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.facades.CodeMirror
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
@@ -236,7 +237,7 @@ class PythonEditorSpec extends EditorDomSuite {
     val tab = it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentEditor.forEvaTab(CodeMirrorEditorConfig.Default)
     assertEquals(tab.language, Python)
     val answer = Var[ProgrammingState](ProgrammingStateRaw(Python, "print('raw')"))
-    val close = mount(tab.create(answer, EvaTestContext()).getDomElement())
+    val close = mount(tab.content(EvaEditorTab.Binding(answer, EvaTestContext())).getDomElement())
     finish(close) {
       assertEquals(fallback.value, "print('raw')")
       typeInFallback("print('edited')")

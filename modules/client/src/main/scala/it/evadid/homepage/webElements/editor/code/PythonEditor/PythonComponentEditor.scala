@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.PageScrollLock
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorTab, EvaToolbarControls}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaEditorContext, EvaEditorTab, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.uml.UmlStructureSelector
 import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor
@@ -21,16 +21,16 @@ import it.evadid.vm.structure.PythonUmlDiagram
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
 
-/** Python's class/function/full views share source parsing, UML rendering and CodeMirror with Java. Its modes and
-  * the class diagram's display are Eva toolbar controls.
+/** Python's class/function/full views share source parsing, UML rendering and CodeMirror with Java. Its modes are
+  * Eva toolbar controls, the class diagram's display an Eva setting.
   */
 final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], context: EvaEditorContext,
-    config: CodeMirrorEditorConfig, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) extends HtmlAppElement with EvaToolbarControls {
+    config: CodeMirrorEditorConfig, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls {
   private val labels = context.labels.python
   private val mode = Var("function")
   private val selection = Var(Option.empty[UmlEntityKey])
   private val dialog = Var(Option.empty[String])
-  private val structure = EvaToolbarControls.DiagramDisplay()
+  private val structure = EvaConfigControls.DiagramDisplay()
   /** The printed-program offset to continue at in the editor created after a draft widened. */
   private val pendingCursor = Var(Option.empty[Int])
   private val diagramId = s"python-diagram-${java.util.UUID.randomUUID()}"
@@ -153,12 +153,15 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
     }
   }
 
-  /** Mode tabs, then showing or hiding the class diagram. */
+  /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.segments(labels("pythonModes"), "tablist", Seq("function", "class", "full").map(value =>
       button(typ := "button", role := "tab", child.text <-- labels("pythonMode" + value.capitalize),
-        aria.selected <-- mode.signal.map(_ == value), onClick --> (_ => mode.set(value))))),
-    structure.toggle(labels("classDiagram"), labels("javaShowClasses"), labels("javaHideClasses"), diagramId))
+        aria.selected <-- mode.signal.map(_ == value), onClick --> (_ => mode.set(value))))))
+
+  /** Showing or hiding the class diagram. */
+  override def configControls: Element =
+    structure.setting(labels("classDiagram"), labels("javaShowClasses"), labels("javaHideClasses"), diagramId)
 
   override def getDomElement(): Element = div(cls := "java-function-based-editor python-component-editor",
     structure.binders(selection.signal.changes),
@@ -185,13 +188,13 @@ object PythonComponentEditor {
   def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = Python
     override def icon = Some(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaLanguageIcons.python)
-    override def label(labels: it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels): Signal[String] = Val("Python")
-    override def create(state: Var[ProgrammingState], context: EvaEditorContext): HtmlAppElement = {
-      val structured = ProgrammingStateView(state, inactive = ProgrammingStatePythonStructured("")) {
+    override def caption(binding: EvaEditorTab.Binding): Signal[String] = Val("Python")
+    override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+      val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStatePythonStructured("")) {
         case value: ProgrammingStatePythonStructured => value
         case value @ ProgrammingStateRaw(Python, _) => value.toPythonStructured
       }(identity)
-      PythonComponentEditor(structured, context, config)
+      PythonComponentEditor(structured, binding.context, config)
     }
   }
 }

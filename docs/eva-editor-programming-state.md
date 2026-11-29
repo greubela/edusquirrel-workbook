@@ -27,14 +27,15 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 
 | Component | Responsibility |
 | --- | --- |
-| `EvaEditorTab`, `EvaEditorConfig` | Language metadata and factories; only the selected editor is created |
+| `EvaEditorTab`, `EvaEditorConfig` | Language tabs (`HtmlTabElement`s) and their factories; only the selected editor is created |
 | `EvaConversionController` | Availability checks, requested switches and outcomes; no DOM |
-| `EvaLanguageTabs` | Accessible, localized tab list |
-| `EvaToolbarControls` | Selected editor's modes and class-diagram toggle, shown after the language tabs in Eva's single toolbar line (Snap adds none); `DiagramDisplay` hides the diagram on small screens |
+| `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click requests the conversion |
+| `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
+| `EvaConfigControls` | Selected editor's settings, such as the class diagram's display (`DiagramDisplay` hides it on small screens) |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
-| `EditorWithWorkbookPanel` | Task instructions, grading, hints and drawing previews |
-| `ProgrammingExecutionPanel` | Console below Eva, observing the committed answer; its action bar holds Run, Stop and `ProjectDownloadButton` |
+| `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab` and `EditorProgramOutputSideTab` |
+| `ProgrammingExecutionPanel` | Console of the program output tab, observing the committed answer; its action bar holds Run, Stop and `ProjectDownloadButton` |
 
 Panels receive the central answer and task configuration directly. They do not read
 state back from editors or use an activation protocol; drawings and the console follow

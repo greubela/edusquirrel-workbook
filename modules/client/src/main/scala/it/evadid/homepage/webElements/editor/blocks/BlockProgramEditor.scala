@@ -13,9 +13,9 @@ import it.evadid.core.datastructures.vectorShapes.blocks.*
 import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EditorAppearance
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorLabels, EvaEditorTab}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.vm.code.errors.ProgrammingConversionError
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
 import it.evadid.vm.editing.{BeBlockLibrary, BeValueInput, BeNodePath, BeProgramEditing, BeSequenceSlot}
@@ -260,12 +260,12 @@ object BlockProgramEditor {
   /** The Eva tab editing the expression representation; other representations are converted by Eva first. */
   def forEvaTab(library: BeBlockLibrary = BeBlockLibrary.turtle): EvaEditorTab = new EvaEditorTab {
     override val language: ProgrammingLanguage = BlockDisplay
-    override def label(labels: EvaEditorLabels): Signal[String] = labels.blocks.tab
-    override def create(state: Var[ProgrammingState], context: EvaEditorContext): HtmlAppElement = {
-      val program = ProgrammingStateView(state, inactive = BeProgram.empty) {
+    override def caption(binding: EvaEditorTab.Binding): Signal[String] = binding.context.labels.blocks.tab
+    override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+      val program = ProgrammingStateView(binding.answer, inactive = BeProgram.empty) {
         case ProgrammingStateBeExpression(expression) => BeProgram(expression)
       }(edited => ProgrammingStateBeExpression(edited.fullProgram))
-      BlockProgramEditor(program, library, context.labels.blocks, context.environment.humanLanguage)
+      BlockProgramEditor(program, library, binding.context.labels.blocks, binding.context.environment.humanLanguage)
     }
   }
 }

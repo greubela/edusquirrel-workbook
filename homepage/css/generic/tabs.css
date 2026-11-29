@@ -1,0 +1,92 @@
+/* Every HtmlTabbedElement (Eva's languages, the editor side panel) and Eva's segmented controls share one look:
+   a tab list or segment group on one row (scrolling instead of stacking on narrow screens), then the panel.
+   Editor shells restyle the same classes with their appearance tokens (editor-appearance.css). */
+.html-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-width: 0;
+    min-height: 0;
+}
+
+.html-tabs__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    min-width: 0;
+}
+
+.html-tabs__panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+:is(.html-tabs__list, .eva-editor__segments) {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-xs);
+    max-width: 100%;
+    padding: var(--space-xs);
+    overflow-x: auto;
+    scrollbar-width: none;
+    border: 1px solid var(--color-border-soft);
+    border-radius: 26px;
+    background: var(--color-surface-muted);
+}
+
+/* The states are listed so that the page's general button rules (colors.css) do not restyle hovered or focused tabs. */
+:is(.html-tabs__list, .eva-editor__segments) :is(button, button:hover, button:focus) {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-height: 32px;
+    padding: 5px 12px;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+:is(.html-tabs__list, .eva-editor__segments) button:hover:not([aria-disabled="true"], :disabled) {
+    background: var(--color-background-colored);
+    border-color: var(--color-border-soft);
+}
+
+:is(.html-tabs__list, .eva-editor__segments) button:is([aria-selected="true"], [aria-pressed="true"]) {
+    background: var(--color-surface-base);
+    border-color: var(--color-border-soft);
+    color: var(--color-accent-strong);
+    font-weight: 600;
+}
+
+:is(.html-tabs__list, .eva-editor__segments) button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+:is(.html-tabs__list, .eva-editor__segments) button:is([aria-disabled="true"], :disabled) {
+    color: var(--color-text-muted-light);
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.html-tabs__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

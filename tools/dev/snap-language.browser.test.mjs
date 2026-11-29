@@ -112,9 +112,9 @@ test('test workbook preserves edits across human languages, programming language
     const originalViewport = page.viewportSize();
     for (const width of [1280, 760]) {
       await page.setViewportSize({width, height: 900});
-      const panes = await page.locator('dialog[open] .editor-with-panel').evaluate(container => {
+      const panes = await page.locator('dialog[open] .editor-with-side-panel').evaluate(container => {
         const editor = container.querySelector('.fullscreen-editor').getBoundingClientRect();
-        const sidebar = container.querySelector('.fullscreen-sidepanel').getBoundingClientRect();
+        const sidebar = container.querySelector('.editor-side-panel').getBoundingClientRect();
         return {ratio: editor.width / sidebar.width, editorRight: editor.right, sidebarLeft: sidebar.left,
           overlap: Math.min(editor.bottom, sidebar.bottom) - Math.max(editor.top, sidebar.top)};
       });

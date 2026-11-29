@@ -35,5 +35,7 @@
   "aiBadge": "IA",
   "scaffoldingRetry": "Volver a pedir una pista",
   "gradingAiAssessment": "Valoración de la IA",
-  "gradingAiCriterion": "Valoración de la IA {number}"
+  "gradingAiCriterion": "Valoración de la IA {number}",
+  "SidepanelTabs": "Panel lateral",
+  "SidepanelGradingTab": "Tarea y comentarios"
 }

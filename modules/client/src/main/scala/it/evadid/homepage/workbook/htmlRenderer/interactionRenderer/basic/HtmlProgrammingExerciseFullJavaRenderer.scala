@@ -6,7 +6,6 @@ import it.evadid.homepage.control.model.FullInfo
 
 import it.evadid.workbook.sync.UpdateImportance
 
-import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseWithLlmScaffoldingAndGrading
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
@@ -16,7 +15,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementSingle
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
-import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithWorkbookPanel, WorkbookEvaEditor}
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, GradingSidePanel, WorkbookEvaEditor}
 import it.evadid.workbook.abstractions.scaffolding.AdditionalInfoLlmScaffolding
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExerciseFullJava
@@ -36,7 +35,7 @@ case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFa
                                          boundVar: Var[ProgrammingState],
                                          gradingReporter: GradingReporter
                                        ):
-  EditorWithWorkbookPanel[ProgrammingExerciseWithLlmScaffoldingAndGrading.type, EvaEditorConfig] = {
+  EditorWithSidePanel = {
 
     val previewCards = element.dataView.toSeq.map { view =>
       ElementCard(fullInfo, LanguageMapContentId("basic/programDataTitle"),
@@ -49,7 +48,7 @@ case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFa
     }
     val instruction = element.instructionText.map(WorkbookEvaEditor.instruction(element.elementId, _))
     val evaEditor = WorkbookEvaEditor(fullInfo, element, boundVar, EvaEditorConfig(enabledLanguages = List(AppLanguage.Java)))
-    EditorWithWorkbookPanel(fullInfo, element, instruction, gradingReporter, previewCards, evaEditor)
+    EditorWithSidePanel(evaEditor, GradingSidePanel(fullInfo, element, instruction, gradingReporter, previewCards))
   }
 
   override protected def createRendering(fullInfo: FullInfo, workbookElement: ProgrammingExerciseFullJava): AtomarLineRendering = {

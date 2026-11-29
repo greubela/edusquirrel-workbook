@@ -8,7 +8,7 @@ import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.homepage.control.info.interaction.GradingReporter
 
-/** Feedback of the interaction edited in a fullscreen editor; the task is shown by [[InteractionSidePanelForEditor]]. */
+/** Feedback of the interaction edited in a fullscreen editor; shown below the task in [[it.evadid.homepage.workbook.htmlRenderer.workbookEditors.GradingSidePanel]]. */
 case class InteractionInfoSidebar[F <: InteractionFormat](
     fullInfo: FullInfo,
     underlyingInteraction: WorkbookInteractionElement[F],

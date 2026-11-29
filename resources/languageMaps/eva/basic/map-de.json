@@ -149,5 +149,7 @@
   "likertClear": "Auswahl entfernen",
   "gradingAttempt": "Versuch",
   "gradingAttempts": "Versuche",
-  "gradingAttemptsTooltip": "Gelöst. Geprüfte Antworten bis zur richtigen Lösung: {count}"
+  "gradingAttemptsTooltip": "Gelöst. Geprüfte Antworten bis zur richtigen Lösung: {count}",
+  "SidepanelTabs": "Seitenleiste",
+  "SidepanelGradingTab": "Aufgabe & Feedback"
 }

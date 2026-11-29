@@ -10,8 +10,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.{Failure, Success}
 
-/** The console below Eva's editor: runs the committed program dynamically in Pyodide ([[ProgramRunner]]) and
-  * shows what it printed. Whether it can run, and why not, comes from the [[ProgramAnalyzer]]; it depends only on
+/** Eva's console, shown in its program output side tab: runs the committed program dynamically in Pyodide
+  * ([[ProgramRunner]]) and shows what it printed. Whether it can run, and why not, comes from the [[ProgramAnalyzer]]; it depends only on
   * the programming state, not on the editor's language. Each mount owns its runner, whose worker starts on Run.
   * Further `actions` (such as the project download) join Run and Stop in its action bar.
   */

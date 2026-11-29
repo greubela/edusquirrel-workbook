@@ -150,5 +150,7 @@
   "likertClear": "Clear selection",
   "gradingAttempt": "attempt",
   "gradingAttempts": "attempts",
-  "gradingAttemptsTooltip": "Solved. Checked answers until the correct solution: {count}"
+  "gradingAttemptsTooltip": "Solved. Checked answers until the correct solution: {count}",
+  "SidepanelTabs": "Side panel",
+  "SidepanelGradingTab": "Task & feedback"
 }

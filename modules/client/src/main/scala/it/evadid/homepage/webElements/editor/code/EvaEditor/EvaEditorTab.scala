@@ -2,22 +2,25 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
-import com.raquo.laminar.nodes.ReactiveSvgElement
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.HtmlTabElement
 import it.evadid.vm.conversion.ConversionResult
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import org.scalajs.dom.SVGSVGElement
 
-/** A language choice, not a retained editor. Only create the selected editor. */
-trait EvaEditorTab {
+/** A language choice of Eva's [[it.evadid.homepage.webElements.basic.HtmlTabbedElement]], not a retained editor:
+  * its content, the language editor, is created only while the answer is in this language.
+  */
+trait EvaEditorTab extends HtmlTabElement[EvaEditorTab.Binding] {
   def language: ProgrammingLanguage
-  /** The tab's caption; language names stay untranslated, descriptive captions come from `labels`. */
-  def label(labels: EvaEditorLabels): Signal[String] = Val(language.name)
-  def showLabel: Boolean = true
-  def icon: Option[ReactiveSvgElement[SVGSVGElement]] = None
+  override def tabKey: String = language.name
+  /** Language names stay untranslated; descriptive captions come from the context's labels. */
+  override def caption(binding: EvaEditorTab.Binding): Signal[String] = Val(language.name)
   def css: String = ""
   def convert(source: ProgrammingState, environment: ProgrammingEnvironment): ConversionResult =
     source.inEnvironment(environment).convertToLanguage(language)
-  def create(state: Var[ProgrammingState], context: EvaEditorContext): HtmlAppElement
+}
+
+object EvaEditorTab {
+  /** What Eva supplies to the selected tab's editor: the central answer and the editor context. */
+  final case class Binding(answer: Var[ProgrammingState], context: EvaEditorContext)
 }
