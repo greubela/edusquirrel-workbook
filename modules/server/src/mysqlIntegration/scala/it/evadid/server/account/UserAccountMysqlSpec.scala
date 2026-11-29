@@ -260,14 +260,17 @@ class UserAccountMysqlSpec extends FunSuite {
     assertEquals(logRows("syncedLog").map(_.take(3)), List(List(sync.name, User.Anonymous.id, "192.0.2.12")))
   }
 
-  test("logging preserves privacy filtering") {
-    val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name,
-      ujson.Obj("prompt" -> "private learner answer", "systemPrompt" -> "private instructions"))
-    logged(command, Instant.now(), None, InetAddress.getLoopbackAddress)
-    val payload = logRows("commandLog").head(3)
-    assert(ujson.read(payload)("json")("redacted").bool)
-    assert(!payload.contains("private"))
-    assertEquals(logRows("commandLog").size, 1)
+  test("feedback requests are logged with the requesting account and without the API key") {
+    val token = register().token.get
+    val request = LLMCommands.FeedbackLlmRequest("learner answer", "instructions",
+      Some(it.evadid.llm.LlmConfiguration("https://llm.example", "model", Some("private-api-key"))))
+    val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request))
+    logged(command, Instant.now(), Some(token.info.user), InetAddress.getLoopbackAddress)
+    val List(List(name, userId, _, payload)) = logRows("commandLog")
+    assertEquals((name, userId), (command.name, alice.id))
+    assertEquals(read[LLMCommands.FeedbackLlmRequest](ujson.read(payload)("json")),
+      request.copy(llmConfiguration = request.llmConfiguration.map(_.copy(apiKey = None))))
+    assert(!payload.contains("private-api-key"))
     assertEquals(logRows("syncedLog"), Nil)
   }
 

@@ -46,6 +46,9 @@ class LlmConfigurationSpec extends FunSuite {
       val logged = it.evadid.distribution.command.ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).stripPrivacySensitiveInformation().json.toString
       assert(!logged.contains("session-secret"))
       assert(!logged.contains("question"))
+      val audited = it.evadid.distribution.command.ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).forCommandLog().json.toString
+      assert(audited.contains("question"))
+      assert(!audited.contains("session-secret"))
       val hint = request.copy(llmConfiguration = Some(config.copy(model = "gpt-5")), programmingHint = true)
       assertEquals(Await.result(completion.handleFeedbackLlmRequest(hint), 10.seconds), "fixture response")
       val hintBody = ujson.read(captured.poll(1, java.util.concurrent.TimeUnit.SECONDS)._2)

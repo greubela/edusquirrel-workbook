@@ -13,6 +13,10 @@ case class ExecutionCommand(name: String, json: ujson.Value) derives ReadWriter{
     ExecutionCommandFactory.forName(name)
       .fold(this)(_.stripPrivacySensitiveInformation(this))
 
+  /** The copy stored in the command's audit table (see `ExecutionCommandFactory.commandLogFilter`). */
+  def forCommandLog(): ExecutionCommand =
+    ExecutionCommandFactory.forName(name).fold(this)(_.forCommandLog(this))
+
   def requiresLogin: Boolean = ExecutionCommandFactory.forName(name).exists(_.requiresLogin)
 
   // Routing is server-owned metadata, never supplied in the wire payload.

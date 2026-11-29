@@ -1,13 +1,17 @@
 package it.evadid.server.commands
 
 import it.evadid.core.datastructures.state.State
+import it.evadid.core.datastructures.user.User
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.LLMCommands
+import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
+import it.evadid.llm.LlmConfiguration
 import it.evadid.util.logging.BasicLogger
 import java.lang.reflect.{InvocationHandler, Method, Proxy}
 import java.net.InetAddress
 import java.sql.{Connection, PreparedStatement}
 import java.time.Instant
+import upickle.default.{read, writeJs}
 
 class CommandLogWriterSpec extends munit.FunSuite {
   private def fake[T](kind: Class[T])(handle: (String, Array[AnyRef]) => AnyRef): T =
@@ -34,39 +38,60 @@ class CommandLogWriterSpec extends munit.FunSuite {
     connection -> writes
   }
 
-  /** Logs `command` through a connection whose update reports `rows` changed rows; returns the writes and the logger. */
-  private def logged(command: ExecutionCommand, rows: Int): (Vector[Map[Int, String]], BasicLogger) = {
+  /** Logs `command` for `user` through a connection whose update reports `rows` changed rows; returns the writes and the logger. */
+  private def logged(command: ExecutionCommand, rows: Int, user: Option[User] = None): (Vector[Map[Int, String]], BasicLogger) = {
     val (connection, writes) = logConnection(rows)
     val logger = BasicLogger()
     val log = command.storeLogIntoTable.getOrElse(fail("the command has no log"))
     CommandLogWriter.insert(log, command,
-      CommandAccess.RequestContext(Instant.parse("2026-10-17T10:00:00Z"), InetAddress.getLoopbackAddress, None), logger, connection)
+      CommandAccess.RequestContext(Instant.parse("2026-10-17T10:00:00Z"), InetAddress.getLoopbackAddress, user), logger, connection)
     writes.now() -> logger
   }
 
-  test("feedback command logs store only allowlisted metadata without changing the request") {
-    val prompt = "private learner source Grüße\nreturn a + b;"
-    val system = "private feedback instructions"
+  private val learner = User("Learner", "user-learner", "learner@example.invalid")
+
+  test("feedback command logs store the request and the requesting account, without the API key") {
+    val prompt = "learner source Grüße\nreturn a + b;"
+    val system = "feedback instructions"
+    val configuration = LlmConfiguration("https://llm.example", "model", Some("private-api-key"), Some(256))
+    val request = FeedbackLlmRequest(prompt, system, Some(configuration), programmingHint = true)
     val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name,
-      ujson.Obj("prompt" -> prompt, "systemPrompt" -> system, "private-unknown-key" -> "private-extra-value"))
+      writeJs(request).obj.addOne("private-unknown-key" -> ujson.Str("private-extra-value")))
     val original = ujson.write(command.json)
-    val expected = ujson.Obj("name" -> command.name, "json" -> ujson.Obj("redacted" -> true,
-      "promptLength" -> prompt.length, "systemPromptLength" -> system.length))
-    val (writes, logger) = logged(command, 1)
+    val (writes, logger) = logged(command, 1, Some(learner))
     val stored = writes.head
-    assertEquals(ujson.read(stored(4)), expected)
+    val payload = ujson.read(stored(4))
+    assertEquals(payload("name").str, command.name)
+    assertEquals(read[FeedbackLlmRequest](payload("json")), request.copy(llmConfiguration = Some(configuration.copy(apiKey = None))))
     assertEquals(stored(3), command.name)
-    assertEquals(stored(5), "user-unknown")
+    assertEquals(stored(5), learner.id)
     assertEquals(stored(6), InetAddress.getLoopbackAddress.getHostAddress)
     assertEquals(ujson.write(command.json), original)
-    List(prompt, system, "private-unknown-key", "private-extra-value").foreach { secret =>
-      assert(!stored(4).contains(secret))
+    List("private-api-key", "private-unknown-key", "private-extra-value").foreach(secret => assert(!stored(4).contains(secret)))
+    List(prompt, system, "private").foreach { secret =>
       assert(!logger.getOut().contains(secret))
       assert(!logger.getErr().contains(secret))
     }
   }
 
-  test("failed feedback logging also redacts malformed and unexpected request fields") {
+  test("feedback command logs without a verified account name the Anonymous user") {
+    val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(FeedbackLlmRequest("prompt", "system")))
+    val (writes, _) = logged(command, 1)
+    assertEquals(writes.head(5), User.Anonymous.id)
+    assertEquals(read[FeedbackLlmRequest](ujson.read(writes.head(4))("json")), FeedbackLlmRequest("prompt", "system"))
+  }
+
+  test("a failed feedback log warns with prompt lengths only") {
+    val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name,
+      writeJs(FeedbackLlmRequest("private learner answer", "private instructions")))
+    val (_, logger) = logged(command, 0)
+    assert(logger.getOut().contains("Failed db logging for command:"))
+    assert(logger.getOut().contains("\"promptLength\":22"))
+    assert(!logger.getOut().contains("private"))
+    assert(!logger.getErr().contains("private"))
+  }
+
+  test("malformed feedback requests store and warn with redacted metadata only") {
     val payloads = List(
       ujson.Str("private raw request"), ujson.Arr("private array item"), ujson.Null,
       ujson.Obj("prompt" -> ujson.Obj("private nested key" -> "private nested value"),

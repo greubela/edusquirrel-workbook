@@ -31,8 +31,9 @@ final class CommandLogWriter(database: Option[DatabaseConfigWithCredentials]) {
 }
 
 object CommandLogWriter {
+  /** The payload column: the command's audit copy (see `ExecutionCommandFactory.commandLogFilter`). */
   private[server] def payloadForLog(command: ExecutionCommand): String =
-    command.stripPrivacySensitiveInformation().toJson
+    command.forCommandLog().toJson
 
   /** The submitted session as typed JSON without destination credentials; an unreadable submission is not logged. */
   private[server] def submittedSessionForLog(command: ExecutionCommand): String =
@@ -53,7 +54,7 @@ object CommandLogWriter {
       case CommandLog.SessionSubmission => statements.update(insertSessionSubmission,
         timestamp, address, userId, submittedSessionForLog(command))
     }
-    if written <= 0 then logger.logWarn("Failed db logging for command: " + command.name + " (" + payloadForLog(command) + ")")
+    if written <= 0 then logger.logWarn("Failed db logging for command: " + command.name + " (" + command.stripPrivacySensitiveInformation().toJson + ")")
   }
 
   private val insertCommandAudit =
