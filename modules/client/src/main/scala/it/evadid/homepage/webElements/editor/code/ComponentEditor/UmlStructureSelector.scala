@@ -16,14 +16,14 @@ import it.evadid.core.datastructures.uml.*
   * It shows the `selection` it is given and reports clicks to `choose`; the owner decides what is selected.
   * Only the program's own classes are clickable and get the `classFooter`. Library and unknown classes are
   * read-only boxes under a stereotype; implied members (used, but defined nowhere) are marked in any box. Private
-  * methods are listed while `showPrivateMethods` holds.
+  * members, attributes and methods alike, are listed only while `showPrivateMembers` holds.
   */
 case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     selection: Signal[Option[UmlEntityKey]],
     choose: Observer[UmlEntityKey],
     classFooter: UmlClass => Modifier[HtmlElement] = _ => emptyMod,
     trailing: Modifier[HtmlElement] = emptyMod,
-    showPrivateMethods: Signal[Boolean] = Val(true),
+    showPrivateMembers: Signal[Boolean] = Val(true),
     labels: UmlStructureSelector.OriginLabels) extends HtmlAppElement {
   import it.evadid.core.datastructures.uml.UmlSelectedEntity
   import UmlRelationLayout.*
@@ -106,11 +106,14 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
         child.maybe <-- umlClass.map(value => Option.when(value.isInterface)(span(cls := "uml-class__stereotype", "«interface»"))),
         texts.fold(emptyMod)((name, _) => span(cls := "uml-class__stereotype", child.text <-- name.map(value => s"«$value»"))),
         entry(origin, umlClass.map(_.key), umlClass.map(_.name), cls("uml-entry--abstract") <-- umlClass.map(_.isAbstract))),
-      compartment(origin, "uml-class__attributes", umlClass.map(_.attributes)),
-      compartment(origin, "uml-class__functions", umlClass.map(_.functions).combineWith(showPrivateMethods).map((functions, showPrivate) =>
-        if showPrivate then functions else functions.filterNot(_.visibility == UmlVisibility.Private))),
+      compartment(origin, "uml-class__attributes", visible(umlClass.map(_.attributes))),
+      compartment(origin, "uml-class__functions", visible(umlClass.map(_.functions))),
       Option.when(origin.editable)(child <-- umlClass.map(value => div(cls := "uml-class__actions", classFooter(value)))))
   }
+
+  /** `members` without the private ones, unless they are shown. */
+  private def visible(members: Signal[Seq[UmlMember]]): Signal[Seq[UmlMember]] =
+    members.combineWith(showPrivateMembers).map((all, showPrivate) => if showPrivate then all else all.filterNot(_.visibility == UmlVisibility.Private))
 
   private def compartment(origin: UmlClassOrigin, className: String, members: Signal[Seq[UmlMember]]): Element = ul(
     cls := s"uml-class__compartment $className",
