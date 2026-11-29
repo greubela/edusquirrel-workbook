@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.emailSimulator
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.UiDomSuite
@@ -17,7 +17,7 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
   private def whileOpen[T](exercise: MailboxInteraction)(body: => scala.concurrent.Future[T]): scala.concurrent.Future[T] = {
     val section = WorkbookSection("mailbox", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), Seq(exercise))
     val workbook = Workbook("mailbox", Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"),
-      Seq(AppLanguage.English)), Seq(section))
+      LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val control = fullInfo.workbookNavigationControl
     control.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
     body.andThen(_ => control.changeWorkbook(None))

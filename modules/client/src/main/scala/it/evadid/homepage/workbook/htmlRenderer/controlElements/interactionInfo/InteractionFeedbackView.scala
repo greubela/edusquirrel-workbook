@@ -40,8 +40,8 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       .map(fullInfo.signals.textSignal).getOrElse(Val(grader.testId))
     case _: RecreateShapeGrader => label("gradingShapeDescription")
     case _: MatchingGrader => label("gradingMatchingDescription")
-    case _: MailSortingGrader => helper.plaintextStringSignal(MailboxLabel("gradingSortingDescription"))
-    case _: MailLinkCheckGrader => helper.plaintextStringSignal(MailboxLabel("gradingLinkCheckDescription"))
+    case _: MailSortingGrader => fullInfo.signals.textSignal(MailboxLabel("gradingSortingDescription"))
+    case _: MailLinkCheckGrader => fullInfo.signals.textSignal(MailboxLabel("gradingLinkCheckDescription"))
     case grader: TurtleCommandUsageGrader =>
       val measure = if grader.measure == CommandUsageMeasure.OccurrencesInCode then "gradingUsageCode" else "gradingUsageExecution"
       label(measure).map(template => template.replace("{command}", grader.command.universalInterpretation())

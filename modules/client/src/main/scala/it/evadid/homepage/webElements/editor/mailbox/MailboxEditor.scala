@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.LabelSelection
-import it.evadid.workbook.abstractions.TypeOfTextDisplay
+import it.evadid.workbook.elements.display.ResourceLocation
 import it.evadid.workbook.interactions.emailSimulator.*
 
 /** The simulated mailbox of a [[MailboxInteraction]], bound to its central answer state. Grading is not its concern:
@@ -16,11 +16,10 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, st
   private val controller = new MailboxEditorController(state, interaction.allowCompose)
   import controller.*
 
-  private def labelText(label: LanguageMapContentId): Signal[String] = laminarHelper(fullInfo).plaintextStringSignal(label)
+  private def labelText(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
   private def labelText(key: String): Signal[String] = labelText(MailboxLabel(key))
   private def imageUrl(src: String): Option[String] = interaction.imageDirectory.map(directory =>
-    fullInfo.contentControl.fileFactory.resolveFromTypeAndLanguageMapContent(
-      TypeOfTextDisplay.URL_RELATIVE_TO_WORKBOOK_RESOURCES, directory + src).asUrlString)
+    fullInfo.contentControl.fileFactory.resolve(ResourceLocation.WorkbookResources, directory + src).asUrlString)
 
   override def getDomElement(): Element = div(cls := "mail-simulator",
     onUnmountCallback(_ => { leaveLink(); cancelDraft() }), completedHovers --> recordHover,
