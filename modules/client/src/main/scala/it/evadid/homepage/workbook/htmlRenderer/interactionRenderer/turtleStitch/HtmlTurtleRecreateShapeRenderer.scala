@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import com.raquo.laminar.api.L.{Element, Val}
+import it.evadid.homepage.webElements.editor.code.CodeView
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -54,10 +56,8 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
         shapeGradingPreview.getDomElement())
     }
 
-    def createCodePreview(): HtmlAppElement = {
-      val defaultConfig: SnapCodeEditorConfig = SnapCodeEditorConfig()
-      SnapPreviewEditor(boundVar.signal, SnapCodeEditorConfig(), it.evadid.homepage.webElements.editor.code.SnapEditor.SnapMorphicSession(), fullInfo.signals.currentLanguage)
-    }
+    def createCodePreview(): Element = CodeView.selectedProgram(boundVar.signal, fullInfo.signals.programmingLanguage,
+      Val(workbookElement.exerciseConfig.allowedEditorLanguages), workbookElement.environment, fullInfo.signals.currentLanguage)
 
     def createEditor(): HtmlAppElement = {
 
@@ -79,7 +79,7 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
       val buttonContent = HtmlButtonElement.withTextLabel(fullInfo, "basic/OpenEditor", event => openEditorButtonPressed())
       List(
         ElementCard(fullInfo, LanguageMapContentId("basic/openEditor"), buttonContent.getDomElement()),
-        ElementCard(fullInfo, LanguageMapContentId("basic/canvas"), createCodePreview().getDomElement()),
+        ElementCard(fullInfo, LanguageMapContentId("basic/canvas"), createCodePreview()),
         createShapeGradingCard
       )
     }

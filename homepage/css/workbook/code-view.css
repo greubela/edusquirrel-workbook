@@ -1,0 +1,37 @@
+@import url("../generic/colors.css");
+@import url("../generic/dimensions.css");
+
+/* Read-only code in the selected programming language (CodeView, CodeDisplay). */
+
+.code-view {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-width: 0;
+}
+
+.code-view__language {
+    align-self: flex-end;
+    padding: 0 var(--space-md);
+    border: var(--space-borders) solid var(--color-border-soft);
+    border-radius: var(--space-lg);
+    color: var(--color-text-secondary);
+}
+
+.code-display {
+    padding: var(--space-md);
+    border: var(--space-borders) solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+}
+
+.code-mirror-display {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.code-mirror-display__fallback {
+    margin: 0;
+    font-family: var(--font-code-family);
+    font-size: var(--font-code-size);
+    white-space: pre;
+}

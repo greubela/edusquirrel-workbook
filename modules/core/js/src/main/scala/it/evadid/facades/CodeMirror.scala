@@ -233,6 +233,8 @@ object CodeMirror {
 
       def cpp(): Extension = js.native
 
+      def javascript(): Extension = js.native
+
       def sql(config: js.Object): Extension = js.native
 
       def gutter(config: js.Object): Extension = js.native
@@ -242,6 +244,8 @@ object CodeMirror {
       def create(config: js.Object): State = js.native
 
       val tabSize: Facet[Int] = js.native
+
+      val readOnly: Facet[Boolean] = js.native
     }
 
     @js.native trait ViewFactory extends js.Object {
@@ -249,6 +253,7 @@ object CodeMirror {
       val editorAttributes: Facet[js.Object] = js.native
       val updateListener: Facet[js.Function1[ViewUpdate, Unit]] = js.native
       val inputHandler: Facet[js.Function4[View, Int, Int, String, Boolean]] = js.native
+      val editable: Facet[Boolean] = js.native
     }
 
     @js.native trait DecorationsFacet extends js.Object {
@@ -330,7 +335,9 @@ object CodeMirror {
     onDocChange: String => Unit = _ => (),
     language: String = "python",
     flowchart: Option[String => Future[Flowchart]] = None,
-    firstLineNumber: Int = 1
+    firstLineNumber: Int = 1,
+    /** Shows the document without letting the reader change it. */
+    readOnly: Boolean = false
   )
 
   /** Only the external browser API crosses this JavaScript boundary. */
@@ -354,6 +361,7 @@ object CodeMirror {
     "https://esm.sh/@codemirror/lang-python@6.2.1?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1,@codemirror/autocomplete@6.20.4",
     "https://esm.sh/@codemirror/lang-sql@6.10.0?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1,@codemirror/autocomplete@6.20.4",
     "https://esm.sh/@codemirror/lang-cpp@6.0.3?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1",
+    "https://esm.sh/@codemirror/lang-javascript@6.2.5?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1,@codemirror/autocomplete@6.20.4",
     "https://esm.sh/@codemirror/theme-one-dark@6.1.3?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1",
     "https://esm.sh/@replit/codemirror-indentation-markers@6.5.3?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1"
   )

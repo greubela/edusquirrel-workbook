@@ -29,6 +29,7 @@ const exports = {
   '@codemirror/search': 'highlightSelectionMatches searchKeymap',
   '@codemirror/autocomplete': 'closeBrackets closeBracketsKeymap', '@codemirror/lang-python': 'python',
   '@codemirror/lang-sql': 'sql MySQL', '@codemirror/lang-cpp': 'cpp', '@codemirror/lang-java': 'java',
+  '@codemirror/lang-javascript': 'javascript',
   '@codemirror/theme-one-dark': 'oneDark', '@replit/codemirror-indentation-markers': 'indentationMarkers'
 };
 await build({stdin: {contents: Object.entries(exports).map(([name, names]) =>

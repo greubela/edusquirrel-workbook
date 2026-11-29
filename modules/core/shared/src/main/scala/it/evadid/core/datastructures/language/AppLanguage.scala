@@ -67,7 +67,7 @@ object AppLanguage {
 
   case object Java extends ProgrammingLanguage("Java", "java", Some("java"))
 
-  case object JavaScript extends ProgrammingLanguage("JavaScript", "js", None)
+  case object JavaScript extends ProgrammingLanguage("JavaScript", "js", Some("javascript"))
 
   case object Rust extends ProgrammingLanguage("Rust", "rs", None)
 

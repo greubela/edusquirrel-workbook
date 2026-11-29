@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
+import it.evadid.homepage.webElements.editor.code.CodeView
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -45,8 +47,8 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     val button: HtmlButtonElement = HtmlButtonElement.withTextLabel(fullInfo, "basic/OpenEditor", event => buttonPressed())
     val buttonCard = ElementCard(fullInfo, LanguageMapContentId("basic/openEditor"), button.getDomElement())
 
-    val previewEditor = SnapPreviewEditor(boundVar, editorConfig, fullInfo.signals.currentLanguage)
-    val canvasCard = ElementCard(fullInfo, LanguageMapContentId("basic/canvas"), previewEditor.getDomElement())
+    val canvasCard = ElementCard(fullInfo, LanguageMapContentId("basic/canvas"), CodeView.selectedProgram(boundVar.signal,
+      fullInfo.signals.programmingLanguage, Val(Seq(SnapLanguage, Python, Java)), workbookElement.environment, fullInfo.signals.currentLanguage, editorConfig))
 
     // static preview based on the custom display engine (not working yet, for test purposes)
     val shapeLogger = Logger.withNameAndPrefixes(

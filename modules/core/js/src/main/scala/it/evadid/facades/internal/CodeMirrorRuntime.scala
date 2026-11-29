@@ -93,11 +93,12 @@ private[evadid] object CodeMirrorRuntime {
     case "java" => js.Array[Extension]()
     case "sql" => Libraries.sql(js.Dynamic.literal(dialect = Libraries.MySQL))
     case "cpp" | "c" | "c++" => Libraries.cpp()
+    case "javascript" => Libraries.javascript()
     // Python's tree is reliable enough to re-indent `else:` and the like as they are typed.
     case _ => js.Array[Extension](Libraries.python(), Libraries.indentOnInput())
   }
 
-  private def isPython(language: String): Boolean = !Set("java", "sql", "cpp", "c", "c++")(language)
+  private def isPython(language: String): Boolean = !Set("java", "sql", "cpp", "c", "c++", "javascript")(language)
 
   def createEditor(config: EditorConfig): CodeMirrorHandle = {
     if !CodeMirrorApi.available then throw IllegalStateException("CodeMirror libraries are not loaded.")
@@ -143,6 +144,8 @@ private[evadid] object CodeMirrorRuntime {
         else undoHistory.of(Libraries.history()),
         theme.of(currentTheme()), editorLanguage.of(languageExtension(language)),
         lineNumbers.of(numberGutter(config.firstLineNumber)),
+        if config.readOnly then js.Array[Extension](Libraries.EditorState.readOnly.of(true), Libraries.EditorView.editable.of(false))
+        else js.Array[Extension](),
         Libraries.EditorView.updateListener.of((update: ViewUpdate) => {
           val metadataChanged = isJava &&
             (update.startState.field(CodeMirrorJavaLineEndings.field) ne update.state.field(CodeMirrorJavaLineEndings.field))

@@ -117,6 +117,7 @@ object HtmlRenderFactory {
       case p: TwoColumnPanel => HtmlTwoColumnPanelRenderer.renderWorkbookElement(fullInfo, p)
       case g: ExerciseGroup => HtmlExerciseGroupRenderer.renderWorkbookElement(fullInfo, g)
       case c: TextDisplay => HtmlTextDisplayRenderer.renderWorkbookElement(fullInfo, c)
+      case c: CodeDisplay => HtmlCodeDisplayRenderer.renderWorkbookElement(fullInfo, c)
       case b: LabeledWorkbookElement[?] => HtmlLabeledWorkbookElementRenderer(b).renderWorkbookElement(fullInfo, b)
       case c: CollapsibleInstructionElement => HtmlCollapsibleInstructionRenderer.renderWorkbookElement(fullInfo, c)
       case s: WorkbookSubmissionElement => HtmlWorkbookSubmissionRenderer.renderWorkbookElement(fullInfo, s)
