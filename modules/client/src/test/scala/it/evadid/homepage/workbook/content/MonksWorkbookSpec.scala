@@ -3,6 +3,8 @@ package it.evadid.homepage.workbook.content
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleDrawingGrading, TurtleJsxGraphRenderer}
+import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler
 import it.evadid.vm.simulation.java.JavaTurtleInterpreter
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
@@ -216,6 +218,25 @@ class MonksWorkbookSpec extends FunSuite {
                                 |Turtle.turnRight(120);
                                 |koch(270, 2);
                                 |Turtle.turnRight(120);""".stripMargin
+
+  test("the snowflake preview colors complete, subdivided and incomplete Java drawings") {
+    val target = CreateMonksWorkbook.editorTarget("k4")
+    def preview(curve: String) = {
+      val source = CreateMonksWorkbook.EditorCode("k4").replaceFirst("// TODO", curve).replaceFirst("// TODO", snowflakeMain)
+      val analysis = ProgramAnalysis.of(ProgrammingStateJavaStructured(source), TurtleRecreateShapeInteraction.defaultEnvironment)
+      val commands = analysis.completedCommands.fold(fail(_), identity)
+      TurtleDrawingGrading.assess(commands, target, TurtleDrawingPolicy.Coverage)
+    }
+    val split = kochBody.replace("Turtle.forward(laenge);", "Turtle.forward(laenge / 2); Turtle.forward(laenge / 2);")
+    for (curve <- List(kochBody, split)) {
+      val result = preview(curve)
+      assert(result.matches)
+      assertEquals(result.scene.lines.map(_.result).distinct, List(TurtleJsxGraphRenderer.LineResult.Correct))
+    }
+    val wrong = preview(kochBody.replace("Turtle.turnLeft(60);", "Turtle.turnLeft(45);"))
+    assert(!wrong.matches)
+    assert(wrong.scene.lines.exists(_.result == TurtleJsxGraphRenderer.LineResult.Missing))
+  }
 
   List("k4" -> List(kochBody, snowflakeMain)).foreach { (id, bodies) =>
     test(s"$id solved with the sample Koch method draws the target, also after switching through Snap") {

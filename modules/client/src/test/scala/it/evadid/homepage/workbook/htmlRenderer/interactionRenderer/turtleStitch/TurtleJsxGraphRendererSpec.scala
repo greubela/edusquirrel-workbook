@@ -362,8 +362,11 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
   }
 
   test("coverage bounds sample, comparison and command workloads") {
-    val expected = graphic(List(command("forward", 1250)))
-    intercept[IllegalArgumentException](coverage(List(command("forward", 1250)), expected))
+    val withinBudget = List(command("forward", 2499.875))
+    val overBudget = List(command("forward", 2500))
+    assert(coverage(withinBudget, graphic(withinBudget)).matches)
+    intercept[IllegalArgumentException](coverage(overBudget, graphic(withinBudget)))
+    intercept[IllegalArgumentException](coverage(withinBudget, graphic(overBudget)))
     val manySegments = List.fill(1001)(command("forward", 0.001))
     intercept[IllegalArgumentException](coverage(manySegments, graphic(manySegments)))
     intercept[IllegalArgumentException](TurtleDrawingGrading.validateDrawing(List.fill(10001)(command("forward", 0))))
