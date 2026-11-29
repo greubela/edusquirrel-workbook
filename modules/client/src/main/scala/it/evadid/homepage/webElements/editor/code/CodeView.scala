@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.homepage.webElements.editor.code.SnapEditor.{SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
 import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorDisplay
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.editing.ProgramEntryPoint
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
 
 import scala.concurrent.Future
@@ -29,10 +30,16 @@ object CodeView {
     }
   }
 
-  /** `state` in `language`; a draft without that form is shown in its own language. */
+  /** Where `state` starts ([[ProgramEntryPoint]]) in `language`: its `main` method or class, or its green-flag
+    * scripts, never a whole larger program. A draft without that form is shown in its own language.
+    */
   def program(state: ProgrammingState, language: ProgrammingLanguage, environment: ProgrammingEnvironment): Shown =
-    if language == SnapLanguage then Shown.Blocks(state)
+    if language == SnapLanguage then Shown.Blocks(greenFlag(state, environment))
     else sourceIn(state, language, environment).getOrElse(own(state, environment))
+
+  private def greenFlag(state: ProgrammingState, environment: ProgrammingEnvironment): ProgrammingState =
+    Try(state.inEnvironment(environment).snapModel).toOption.flatMap(_.toOption)
+      .fold(state)(snap => snap.copy(model = ProgramEntryPoint.snap(snap.model)))
 
   /** Code written for one language; Snap! code is a project shown as blocks. */
   def authored(code: LanguageMapContent.Code): Shown =
@@ -41,14 +48,14 @@ object CodeView {
 
   private def sourceIn(state: ProgrammingState, language: ProgrammingLanguage, environment: ProgrammingEnvironment): Option[Shown] =
     Try(language match {
-      case Python => state.inEnvironment(environment).python.code
-      case Java => state.inEnvironment(environment).java.code
+      case Python => ProgramEntryPoint.pythonSource(state.inEnvironment(environment).pythonStructured)
+      case Java => ProgramEntryPoint.javaSource(state.inEnvironment(environment).javaStructured)
       case other => throw UnsupportedOperationException(s"Programs are not converted to $other")
     }).toOption.map(Shown.Source(language, _))
 
   private def own(state: ProgrammingState, environment: ProgrammingEnvironment): Shown = state match {
     case ProgrammingStateRaw(language, code) if language != SnapLanguage => Shown.Source(language, code)
-    case other => sourceIn(other, other.associatedLanguage, environment).getOrElse(Shown.Blocks(other))
+    case other => sourceIn(other, other.associatedLanguage, environment).getOrElse(Shown.Blocks(greenFlag(other, environment)))
   }
 
   /** `state` in the chosen language when `offered` includes it, otherwise in the first offered language. The

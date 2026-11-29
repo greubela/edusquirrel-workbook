@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.JavaEditor
 
+import it.evadid.vm.editing.ProgramEntryPoint
+
 import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -262,16 +264,23 @@ class JavaComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("a program without a single entry point starts in the full source") {
+  test("a program without a single entry point starts in its main class".tag(it.evadid.homepage.support.DesignDecision)) {
     val state = answer("class Main {\n  void draw() {}\n}")
     mounted(view(editor(state))) { root =>
-      assertEquals(status(root), "Full source")
+      assertNotEquals(status(root), "Full source")
       click(entry(root, "~draw(): void"))
       assertEquals(heading(root), "Main.draw")
     }
-    assertEquals(JavaComponentEditor.entryFunction(answer().now()).map(_.method.name), Some("main"))
+    assertEquals(ProgramEntryPoint.java(state.now()), ProgramEntryPoint.Java.Class(main))
+    assert(ProgramEntryPoint.java(answer().now()) match {
+      case ProgramEntryPoint.Java.Method(_, function) => function.name == "main"
+      case _ => false
+    })
     val otherMain = answer("class Other { public static void main(String[] args) {} }\n" + mainClass)
-    assertEquals(JavaComponentEditor.entryFunction(otherMain.now()).map(_.className), Some(main), "class Main is preferred")
+    assert(ProgramEntryPoint.java(otherMain.now()) match {
+      case ProgramEntryPoint.Java.Method(name, _) => name == main
+      case _ => false
+    }, "class Main is preferred")
   }
 
   private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))

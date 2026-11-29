@@ -17,8 +17,22 @@ class CodeViewSpec extends EditorDomSuite {
       case Shown.Source(Java, code) => assert(code.contains("x"), code)
       case other => fail(s"expected Java source, got $other")
     }
-    assertEquals(CodeView.program(python, SnapLanguage, environment), Shown.Blocks(python))
+    CodeView.program(python, SnapLanguage, environment) match {
+      case Shown.Blocks(blocks) => assertEquals(blocks.associatedLanguage, SnapLanguage)
+      case other => fail(s"expected Snap! blocks, got $other")
+    }
     assertEquals(CodeView.program(python, Python, environment).language, Python)
+  }
+
+  test("previews show where a program starts, not its other classes") {
+    val program = ProgrammingStateRaw(Java, "class Helper {\n  static void square() {}\n}\n\npublic class Main {\n" +
+      "  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}\n")
+    CodeView.program(program, Java, environment) match {
+      case Shown.Source(Java, code) =>
+        assert(code.startsWith("public static void main"), code)
+        assert(!code.contains("Helper"), code)
+      case other => fail(s"expected Java source, got $other")
+    }
   }
 
   test("a draft without the requested form keeps its own language") {
