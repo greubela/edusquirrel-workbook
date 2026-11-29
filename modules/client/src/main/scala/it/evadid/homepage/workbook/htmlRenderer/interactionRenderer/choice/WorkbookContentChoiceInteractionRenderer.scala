@@ -4,7 +4,11 @@ import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
 
+import com.raquo.laminar.DomApi
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContent
+import it.evadid.core.datastructures.language.LanguageMapContent.TextFormat
+import it.evadid.core.util.MarkdownToHtml
 import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
@@ -25,8 +29,17 @@ case object WorkbookContentChoiceInteractionRenderer extends LineBasedRenderingF
           checked <-- state.signal.map(_.selectedOptions.contains(option)),
           disabled <-- e.isDisabledState.toAirstreamVar.signal,
           onChange.mapToChecked --> (selected => state.update(e.select(_, index, selected)))),
-        InlineMarkdown.element(fullInfo.signals.textSignal(option.content))) }
+        optionContent(fullInfo.signals.contentSignal(option.content))) }
     )
     AtomarLineRendering.basicLine(fullInfo, e, controls)
   }
+
+  /** Authored Markdown keeps its blocks, so fenced code (for example program variants) keeps its lines; other texts
+   * stay inline Markdown. */
+  private def optionContent(content: Signal[LanguageMapContent]): Element =
+    div(cls := "choice-option", child <-- content.map {
+      case LanguageMapContent.Text(text, TextFormat.Markdown) =>
+        foreignHtmlElement(DomApi.unsafeParseHtmlString(s"<div class=\"markdown-content\">${MarkdownToHtml.transform(text)}</div>"))
+      case other => InlineMarkdown.element(Val(other.asString))
+    })
 }

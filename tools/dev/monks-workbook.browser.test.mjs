@@ -86,7 +86,7 @@ test('monk stories and revised tasks work with the current editor and interactio
     await expand(reorder);
     await reorder.locator('button.feedback-action--primary').click();
     await reorder.locator('.feedback-entry.feedback-status--incorrect').waitFor();
-    assert(await page.locator('.choice-interaction code').count() > 0, 'code options render as inline code');
+    assert(await page.locator('.choice-interaction code').count() > 0, 'code options render as code');
     // The monks' actions as a matching: connections by clicking both items in either order, one by dragging from the right.
     const matching = page.locator('.interaction-element:has(.matching-interaction)').first();
     const left = matching.locator('.matching-item--left');
@@ -114,6 +114,9 @@ test('monk stories and revised tasks work with the current editor and interactio
     await section('sec2Title').click();
     await counter.getByText('1/4', {exact:true}).waitFor();
     await page.locator('.answer-table thead th').getByText('Zeitpunkt', {exact:true}).waitFor();
+    // The Java variants are fenced Markdown and keep their lines.
+    const program = page.locator('.choice-interaction pre code').first();
+    assert((await program.textContent()).split('\n').length > 3, 'program options keep their lines');
     await section('sec3Title').click();
     const open = () => page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first();
     await open().click();
