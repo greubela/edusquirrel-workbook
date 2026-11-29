@@ -2,54 +2,52 @@ package it.evadid.homepage.webElements.editor.code.JavaEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey, UmlEntityKind}
-import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor.Scope
+import it.evadid.homepage.webElements.editor.config.FractionalEditorMode as Mode
 import it.evadid.vm.editing.ProgramEntryPoint
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.structure.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 
-/** What [[JavaComponentEditor]] shows: its editing mode and the entry selected in the class diagram.
+/** What [[JavaComponentEditor]] shows: its editing mode, the configuration's `mode`, and the entry selected in the
+  * class diagram.
   *
-  * Both change together, only through the transitions below, as one immutable [[JavaEditorNavigation.Position]].
-  * Choosing a class or member picks the matching mode; switching to a mode picks a matching entry; a function
-  * renamed or rewritten in Function Mode stays selected; a draft that grew beyond its entry widens the mode.
+  * Both change together, in one transaction, only through the transitions of [[JavaEditorNavigation.Position]] below.
+  * The editor opens in the configured mode at the program's entry point. Choosing a class or member picks the
+  * matching mode; switching to a mode picks a matching entry; a function renamed or rewritten in Function Mode stays
+  * selected; a draft that grew beyond its entry widens the mode.
   */
-final class JavaEditorNavigation(state: Var[ProgrammingStateJavaStructured]) {
+final class JavaEditorNavigation(state: Var[ProgrammingStateJavaStructured], configuredMode: Var[Mode]) {
   import JavaEditorNavigation.*
 
-  private val position = Var(Position.initial(state.now()))
+  private val selected = Var(Position.initial(state.now(), configuredMode.now()).selection)
 
-  val mode: Signal[Mode] = position.signal.map(_.mode).distinct
-  val selection: Signal[Option[UmlEntityKey]] = position.signal.map(_.selection).distinct
+  val mode: Signal[Mode] = configuredMode.signal.distinct
+  val selection: Signal[Option[UmlEntityKey]] = selected.signal.distinct
 
-  def currentMode: Mode = position.now().mode
+  private def move(transition: Position => Position): Unit = {
+    val next = transition(Position(configuredMode.now(), selected.now()))
+    Var.set(configuredMode -> next.mode, selected -> next.selection)
+  }
 
   /** A click in the diagram. */
-  val choose: Observer[UmlEntityKey] = Observer(key => position.update(_.choose(key)))
+  val choose: Observer[UmlEntityKey] = Observer(key => move(_.choose(key)))
 
-  def switchTo(next: Mode): Unit = position.update(_.switchTo(next, JavaUmlDiagram(state.now()).editable))
+  def switchTo(next: Mode): Unit = move(_.switchTo(next, JavaUmlDiagram(state.now()).editable))
 
   /** Shows an entry that was just added: its class, or its function when `functionCode` names one. */
   def reveal(className: BeEntityName, functionCode: Option[String]): Unit =
-    position.update(_.reveal(JavaUmlDiagram(state.now()).editable, className, functionCode))
+    move(_.reveal(JavaUmlDiagram(state.now()).editable, className, functionCode))
 
   /** Shows the whole draft of the editor of mode `from` once it holds several declarations. */
-  def widen(from: Mode, scope: Scope): Unit = position.update(_.widen(from, scope, JavaUmlDiagram(state.now()).editable))
+  def widen(from: Mode, scope: Scope): Unit = move(_.widen(from, scope, JavaUmlDiagram(state.now()).editable))
 
   /** Keeps the edited function selected while its source changes in Function Mode. */
   def follow(function: JavaFunctionEditor.Function, program: ProgrammingStateJavaStructured): Unit =
-    position.update(_.follow(function, program))
+    move(_.follow(function, program))
 }
 
 object JavaEditorNavigation {
-  enum Mode(val label: Key) {
-    // From the smallest fragment to the whole program, as the tabs show them.
-    case Function extends Mode(Key.javaModeFunction)
-    case Class extends Mode(Key.javaModeClass)
-    case Full extends Mode(Key.javaModeFull)
-  }
-
   def isFunction(key: UmlEntityKey): Boolean = key.member.exists(_.kind == UmlEntityKind.Function)
 
   final case class Position(mode: Mode, selection: Option[UmlEntityKey]) {
@@ -72,7 +70,7 @@ object JavaEditorNavigation {
       else scope match {
         case Scope.Owner if mode == Mode.Function =>
           Position(Mode.Class, selection.flatMap(key => diagram.classes.find(_.name == key.className)).map(_.key).orElse(selection))
-        case _ => copy(mode = Mode.Full)
+        case _ => copy(mode = Mode.Program)
       }
 
     def follow(function: JavaFunctionEditor.Function, program: ProgrammingStateJavaStructured): Position =
@@ -85,14 +83,19 @@ object JavaEditorNavigation {
   }
 
   object Position {
-    /** Where the program starts ([[ProgramEntryPoint.java]]): its `main` method, else its main class. */
-    def initial(state: ProgrammingStateJavaStructured): Position = {
-      def at(mode: Mode, key: Option[UmlEntityKey]) = key.fold(Position(Mode.Full, None))(found => Position(mode, Some(found)))
+    /** The configured `mode` at the program's start ([[ProgramEntryPoint.java]]): its `main` method, else its main
+      * class, as far as the mode shows them (see [[Position.switchTo]]).
+      */
+    def initial(state: ProgrammingStateJavaStructured, mode: Mode): Position =
+      entryPoint(state).switchTo(mode, JavaUmlDiagram(state).editable)
+
+    private def entryPoint(state: ProgrammingStateJavaStructured): Position = {
+      def at(mode: Mode, key: Option[UmlEntityKey]) = key.fold(Position(Mode.Program, None))(found => Position(mode, Some(found)))
       ProgramEntryPoint.java(state) match {
         case ProgramEntryPoint.Java.Method(className, function) => at(Mode.Function,
           JavaUmlDiagram(state).key(className, Some(state.definedClasses(className).substring(function.span.start, function.span.end))))
         case ProgramEntryPoint.Java.Class(className) => at(Mode.Class, JavaUmlDiagram(state).key(className))
-        case ProgramEntryPoint.Java.Whole => Position(Mode.Full, None)
+        case ProgramEntryPoint.Java.Whole => Position(Mode.Program, None)
       }
     }
   }

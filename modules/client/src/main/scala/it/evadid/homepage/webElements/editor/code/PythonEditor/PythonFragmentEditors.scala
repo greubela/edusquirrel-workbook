@@ -19,7 +19,7 @@ final class PythonFunctionEditor(
     logger: Logger,
     state: Var[ProgrammingStatePythonStructured],
     loadingLabel: Signal[String],
-    editorConfig: CodeMirrorEditorConfig = CodeMirrorEditorConfig.Default,
+    editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
 ) extends FragmentCodeEditor[ProgrammingStatePythonStructured, PythonFunctionEditor.Function](logger, state, editorConfig, loadingLabel, diagnostics) {
   import PythonFunctionEditor.Function
@@ -63,7 +63,7 @@ final class PythonClassEditor(
     logger: Logger,
     state: Var[ProgrammingStatePythonStructured],
     loadingLabel: Signal[String],
-    editorConfig: CodeMirrorEditorConfig = CodeMirrorEditorConfig.Default,
+    editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
 ) extends FragmentCodeEditor[ProgrammingStatePythonStructured, BeEntityName](logger, state, editorConfig, loadingLabel, diagnostics) {
   override protected def locate(source: ProgrammingStatePythonStructured, owner: BeEntityName): Option[FragmentRange] =

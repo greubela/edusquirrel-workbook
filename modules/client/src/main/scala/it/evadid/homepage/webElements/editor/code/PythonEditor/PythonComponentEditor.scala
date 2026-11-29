@@ -15,7 +15,8 @@ import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor
 import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor.Scope
 import it.evadid.homepage.webElements.editor.code.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.program.ProgramAnalyzer
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
+import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{codeMirrorConfigVar, diagramShownVar, modeVar}
 import it.evadid.vm.editing.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.SourceParsing
@@ -25,15 +26,20 @@ import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
 
 /** Python's class/function/full views share source parsing, UML rendering and CodeMirror with Java. Its modes are
-  * Eva toolbar controls, the class diagram's display an Eva setting.
+  * Eva toolbar controls, the class diagram's display an Eva setting; both, the diagram's contents and the CodeMirror
+  * settings are `config`. It opens in the configured mode at the program's entry point.
   */
 final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], context: EvaEditorContext,
-    config: CodeMirrorEditorConfig, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls {
+    config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default), analyzer: ProgramAnalyzer = ProgramAnalyzer.shared)
+    extends HtmlAppElement with EvaToolbarControls with EvaConfigControls {
   private val labels = context.labels.python
-  private val mode = Var("function")
+  private val mode = config.modeVar
+  private val editorConfig = config.codeMirrorConfigVar
+  private val umlConfig = config.signal.map(_.umlConfig).distinct
+  private val addingShown = umlConfig.map(_.showButtonsForAdding).distinct
   private val selection = Var(Option.empty[UmlEntityKey])
   private val dialog = Var(Option.empty[String])
-  private val structure = EvaConfigControls.DiagramDisplay()
+  private val structure = EvaConfigControls.DiagramDisplay(config.diagramShownVar)
   /** The printed-program offset to continue at in the editor created after a draft widened. */
   private val pendingCursor = Var(Option.empty[Int])
   private val owner = Var(PythonMethodEditing.module)
@@ -48,16 +54,14 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
     analyzer.statusOf(state.signal, context.environment.programming), UmlClassDiagram(Nil))(result =>
       PythonUmlDiagram.external(result.libraryDependencies, result.unknownDependency))).map(_.including(_))
 
-  private def choose(key: UmlEntityKey): Unit = {
-    selection.set(Some(key))
-    mode.set(if key.member.exists(_.kind == UmlEntityKind.Function) then "function" else "class")
-  }
+  private def choose(key: UmlEntityKey): Unit =
+    Var.set(selection -> Some(key), mode -> (if key.member.exists(_.kind == UmlEntityKind.Function) then Mode.Function else Mode.Class))
 
   /** Shows a draft holding several declarations: its module or class in Class Mode, or the full program. */
   private def widen(scope: Scope, owner: BeEntityName): Unit = scope match {
-    case Scope.Owner => Var.set(mode -> "class",
+    case Scope.Owner => Var.set(mode -> Mode.Class,
       selection -> PythonUmlDiagram(state.now()).classes.find(_.sourceKey == owner).map(_.key).orElse(selection.now()))
-    case Scope.Program => mode.set("full")
+    case Scope.Program => mode.set(Mode.Program)
   }
 
   private def open(kind: String, className: BeEntityName): Unit = {
@@ -131,7 +135,7 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
       button(typ := "button", child.text <-- labels(kind), onClick --> (_ => submit(kind)))))
 
   /** The editor of the selected entry, created for this selection and released when another one is chosen. */
-  private def sourceEditor(key: Option[UmlEntityKey], view: String): Element = {
+  private def sourceEditor(key: Option[UmlEntityKey], view: Mode): Element = {
     val owner = key.map(entry => BeEntityName.fromCodeString(entry.className)).getOrElse(PythonMethodEditing.module)
     val marks = context.conversionDiagnostics.combineWith(context.sourceDiagnostics(state.signal)).map(_ ++ _)
     def selected[I](editor: FragmentCodeEditor[ProgrammingStatePythonStructured, I], identity: I): Element = {
@@ -144,21 +148,21 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
         })
     }
     (view, key.flatMap(_.member)) match {
-      case ("full", _) => div(cls := "java-function-editor__source", onMountCallback(_ => pendingCursor.set(None)), CodeMirrorEditor(context.logger,
-        state.bimap(_.toString)(ProgrammingStatePythonStructured(_)).distinct, Python, Var(config), context.loading, diagnostics = marks,
+      case (Mode.Program, _) => div(cls := "java-function-editor__source", onMountCallback(_ => pendingCursor.set(None)), CodeMirrorEditor(context.logger,
+        state.bimap(_.toString)(ProgrammingStatePythonStructured(_)).distinct, Python, editorConfig, context.loading, diagnostics = marks,
         sameSource = (left, right) => left == right || ProgrammingStatePythonStructured(left) == ProgrammingStatePythonStructured(right),
         caret = Var(pendingCursor.now())).getDomElement())
-      case ("function", Some(member)) if member.kind == UmlEntityKind.Function =>
-        selected(PythonFunctionEditor(context.logger, state, context.loading, config, marks),
+      case (Mode.Function, Some(member)) if member.kind == UmlEntityKind.Function =>
+        selected(PythonFunctionEditor(context.logger, state, context.loading, editorConfig, marks),
           PythonFunctionEditor.Function(owner, member.name, member.occurrence))
-      case _ => selected(PythonClassEditor(context.logger, state, context.loading, config, marks), owner)
+      case _ => selected(PythonClassEditor(context.logger, state, context.loading, editorConfig, marks), owner)
     }
   }
 
   /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
-    EvaToolbarControls.segments(labels("pythonModes"), "tablist", Seq("function", "class", "full").map(value =>
-      button(typ := "button", role := "tab", PythonComponentEditor.modeIcon(value).element, span(child.text <-- labels("pythonMode" + value.capitalize)),
+    EvaToolbarControls.segments(labels("pythonModes"), "tablist", Mode.values.toSeq.map(value =>
+      button(typ := "button", role := "tab", PythonComponentEditor.modeIcon(value).element, span(child.text <-- labels(PythonComponentEditor.modeLabel(value))),
         aria.selected <-- mode.signal.map(_ == value), onClick --> (_ => mode.set(value))))))
 
   /** Showing or hiding the class diagram. */
@@ -168,25 +172,26 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
   override def getDomElement(): Element = div(cls := "java-function-based-editor python-component-editor",
     structure.binders(selection.signal.changes),
     onMountCallback { _ =>
-      // Opens where the program starts (ProgramEntryPoint.python): its `main` function, else its module code.
+      // Selects where the program starts (ProgramEntryPoint.python): its `main` function, else its module code.
       val module = UmlEntityKey(PythonMethodEditing.module.spelling(), None)
-      ProgramEntryPoint.python(state.now()) match {
-        case ProgramEntryPoint.Python.Function(function) => selection.set(PythonUmlDiagram(state.now()).classes
-          .find(_.key == module).flatMap(_.functions.find(_.name == function.name)).map(_.key).orElse(Some(module)))
-        case ProgramEntryPoint.Python.Module =>
-          selection.set(Some(module))
-          mode.set("full")
-      }
+      selection.set(ProgramEntryPoint.python(state.now()) match {
+        case ProgramEntryPoint.Python.Function(function) => PythonUmlDiagram(state.now()).classes
+          .find(_.key == module).flatMap(_.functions.find(_.name == function.name)).map(_.key).orElse(Some(module))
+        case ProgramEntryPoint.Python.Module => Some(module)
+      })
     },
     navTag(cls := "java-function-editor__diagram-section", aria.label <-- labels("classDiagram"),
       structure.section.header(it.evadid.homepage.webElements.editor.code.JavaEditor.JavaComponentEditor.sectionTitle(
         labels("classDiagram"), labels("classDiagramHint"))),
       structure.section.body(new UmlStructureSelector(diagram, selection.signal, Observer(choose), classFooter = clazz => div(
-      button(typ := "button", child.text <-- labels("pythonAddFunction"), onClick --> (_ => open("pythonAddFunction", clazz.sourceKey))),
-      button(typ := "button", child.text <-- labels("pythonAddAttribute"), onClick --> (_ => open("pythonAddAttribute", clazz.sourceKey))),
-      Option.when(clazz.sourceKey != PythonMethodEditing.module)(button(typ := "button", child.text <-- labels("pythonAddConstructor"),
-        onClick --> (_ => open("pythonAddConstructor", clazz.sourceKey))))),
-      trailing = button(typ := "button", cls := "uml-add-class", child.text <-- labels("pythonAddClass"), onClick --> (_ => open("pythonAddClass", PythonMethodEditing.module))),
+      children <-- addingShown.map(shown => if !shown then Nil else Seq(
+        button(typ := "button", child.text <-- labels("pythonAddFunction"), onClick --> (_ => open("pythonAddFunction", clazz.sourceKey))),
+        button(typ := "button", child.text <-- labels("pythonAddAttribute"), onClick --> (_ => open("pythonAddAttribute", clazz.sourceKey)))) ++
+        Option.when(clazz.sourceKey != PythonMethodEditing.module)(button(typ := "button", child.text <-- labels("pythonAddConstructor"),
+          onClick --> (_ => open("pythonAddConstructor", clazz.sourceKey)))))),
+      trailing = child.maybe <-- addingShown.map(shown => Option.when(shown)(button(typ := "button", cls := "uml-add-class",
+        child.text <-- labels("pythonAddClass"), onClick --> (_ => open("pythonAddClass", PythonMethodEditing.module))))),
+      showPrivateMethods = umlConfig.map(_.shouldShowPrivateMethods),
       labels = UmlStructureSelector.OriginLabels(labels(_))).getDomElement())),
     div(cls := "java-function-editor__workspace", child <-- selection.signal.combineWith(mode.signal).distinct.map(sourceEditor)),
     child.maybe <-- dialog.signal.map(_.map(renderDialog)))
@@ -195,20 +200,27 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
 }
 
 object PythonComponentEditor {
-  private def modeIcon(mode: String): UiIcon = mode match {
-    case "function" => UiIcon.Function
-    case "class" => UiIcon.Classes
-    case _ => UiIcon.Source
+  private def modeIcon(mode: Mode): UiIcon = mode match {
+    case Mode.Function => UiIcon.Function
+    case Mode.Class => UiIcon.Classes
+    case Mode.Program => UiIcon.Source
   }
 
-  def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {
+  /** The mode's `blockeditor` map key. */
+  private def modeLabel(mode: Mode): String = mode match {
+    case Mode.Function => "pythonModeFunction"
+    case Mode.Class => "pythonModeClass"
+    case Mode.Program => "pythonModeFull"
+  }
+
+  val forEvaTab: EvaEditorTab = new EvaEditorTab {
     override val language = Python
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStatePythonStructured("")) {
         case value: ProgrammingStatePythonStructured => value
         case value @ ProgrammingStateRaw(Python, _) => value.toPythonStructured
       }(identity)
-      PythonComponentEditor(structured, binding.context, config)
+      PythonComponentEditor(structured, binding.context, binding.fractionalConfig)
     }
   }
 }

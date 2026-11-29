@@ -18,7 +18,8 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, 
 import it.evadid.homepage.webElements.editor.code.EvaEditor.uml.UmlStructureSelector
 import it.evadid.core.datastructures.uml.*
 import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
+import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{codeMirrorConfigVar, diagramShownVar, modeVar}
 import it.evadid.util.logging.Logger
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
@@ -30,7 +31,7 @@ import java.util.UUID
 /** Edits a structured Java answer: its classes as a UML diagram on top and, below, the selection in a
   * [[JavaFunctionEditor]] (a function) or a [[JavaClassEditor]] (a class or one of its attributes), or the
   * full source. Both editors and the diagram observe the same answer Var. Its modes are Eva toolbar controls, the
-  * diagram's display an Eva setting.
+  * diagram's display an Eva setting; both, the diagram's contents and the CodeMirror settings are `config`.
   */
 final class JavaComponentEditor(
     logger: Logger,
@@ -39,13 +40,13 @@ final class JavaComponentEditor(
     loadingLabel: Signal[String],
     reference: Option[() => Element] = None,
     appearance: Option[EditorAppearance] = None,
-    editorConfig: CodeMirrorEditorConfig = CodeMirrorEditorConfig.Default,
+    config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     environment: ProgrammingEnvironment = ProgrammingEnvironment.all,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
 ) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls {
   import JavaComponentEditor.*
-  import JavaEditorNavigation.{Mode, isFunction}
+  import JavaEditorNavigation.isFunction
 
   private val classDiagram = state.signal.map(JavaUmlDiagram(_))
   private val analysis = analyzer.statusOf(state.signal, environment)
@@ -63,7 +64,10 @@ final class JavaComponentEditor(
   private val structureReady = state.signal.map(_.definedClasses.values.forall(source =>
     SourceParsing.parse(source, SourceLanguage.Java).structured.balanced)).distinct
 
-  private val navigation = JavaEditorNavigation(state)
+  private val navigation = JavaEditorNavigation(state, config.modeVar)
+  private val umlConfig = config.signal.map(_.umlConfig).distinct
+  private val addingShown = umlConfig.map(_.showButtonsForAdding).distinct
+  private val editorConfig = config.codeMirrorConfigVar
   private val diagram = UmlStructureSelector(classDiagram.combineWith(externalClasses).map(_.including(_)), navigation.selection, navigation.choose,
     classFooter = clazz => div(
       child.maybe <-- navigation.selection.map(_.filter(key => key.className == clazz.name && isFunction(key))).map(_.map { key =>
@@ -78,14 +82,17 @@ final class JavaComponentEditor(
             }
           })
       }),
-      button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.javaAddAttribute),
-        disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addField(clazz.sourceKey))),
-      Option.when(!clazz.isInterface)(button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.javaAddConstructor),
-        disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addConstructor(clazz.sourceKey)))),
-      button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.javaAddFunction),
-      disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addFunction(clazz.sourceKey)))),
-    trailing = button(typ := "button", cls := "java-function-editor__button uml-add-class", child.text <-- labels(Key.javaAddClass),
-      disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addClass())),
+      children <-- addingShown.map(shown => if !shown then Nil else Seq(
+        button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.javaAddAttribute),
+          disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addField(clazz.sourceKey)))) ++
+        Option.when(!clazz.isInterface)(button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.javaAddConstructor),
+          disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addConstructor(clazz.sourceKey)))) :+
+        button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.javaAddFunction),
+          disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addFunction(clazz.sourceKey))))),
+    trailing = child.maybe <-- addingShown.map(shown => Option.when(shown)(
+      button(typ := "button", cls := "java-function-editor__button uml-add-class", child.text <-- labels(Key.javaAddClass),
+        disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addClass())))),
+    showPrivateMethods = umlConfig.map(_.shouldShowPrivateMethods),
     labels = labels.uml)
   private val dialog = JavaStructureDialog(state, labels, navigation.reveal)
   private val functionEditor = JavaFunctionEditor(logger, state, loadingLabel, editorConfig, marks)
@@ -93,17 +100,17 @@ final class JavaComponentEditor(
   private val source = state.bimap(_.toString)(ProgrammingStateJavaStructured(_)).distinct
   /** Where the full source continues after a draft widened into it. */
   private val sourceCaret = Var(Option.empty[Int])
-  private lazy val sourceEditor = CodeMirrorEditor(logger, source, language = Java, config = Var(editorConfig),
+  private lazy val sourceEditor = CodeMirrorEditor(logger, source, language = Java, config = editorConfig,
     diagnostics = marks, loadingLabel = loadingLabel, caret = sourceCaret,
     sameSource = (left, right) => left == right || ProgrammingStateJavaStructured(left) == ProgrammingStateJavaStructured(right))
 
-  private val structure = EvaConfigControls.DiagramDisplay()
+  private val structure = EvaConfigControls.DiagramDisplay(config.diagramShownVar)
   /** On a small screen the diagram covers the editor; it then closes when an entry is chosen. */
   private val presentation = appearance.getOrElse(new EditorAppearance)
 
   private val panel: Signal[Panel] =
     navigation.mode.combineWith(navigation.selection, functionEditor.located.combineWith(classEditor.located)).map {
-      case (Mode.Full, _, _) => Panel.Source
+      case (Mode.Program, _, _) => Panel.Source
       case (Mode.Function, Some(key), (true, _)) if isFunction(key) => Panel.Function
       case (Mode.Class, Some(_), (_, true)) => Panel.Class
       case _ => Panel.Empty
@@ -182,15 +189,21 @@ final class JavaComponentEditor(
   private def modeIcon(mode: Mode): UiIcon = mode match {
     case Mode.Function => UiIcon.Function
     case Mode.Class => UiIcon.Classes
-    case Mode.Full => UiIcon.Source
+    case Mode.Program => UiIcon.Source
+  }
+
+  private def modeLabel(mode: Mode): Key = mode match {
+    case Mode.Function => Key.javaModeFunction
+    case Mode.Class => Key.javaModeClass
+    case Mode.Program => Key.javaModeFull
   }
 
   /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.segments(labels(Key.javaModes), "tablist", Mode.values.toSeq.map { choice =>
-      button(typ := "button", role := "tab", modeIcon(choice).element, span(child.text <-- labels(choice.label)),
+      button(typ := "button", role := "tab", modeIcon(choice).element, span(child.text <-- labels(modeLabel(choice))),
         aria.selected <-- navigation.mode.map(_ == choice),
-        disabled <-- structureReady.map(ready => !ready && choice != Mode.Full),
+        disabled <-- structureReady.map(ready => !ready && choice != Mode.Program),
         onClick --> (_ => navigation.switchTo(choice))) }))
 
   /** Showing or hiding the class diagram. */
@@ -237,7 +250,7 @@ object JavaComponentEditor {
     case Empty extends Panel(Key.javaViewEmpty)
   }
 
-  def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {
+  val forEvaTab: EvaEditorTab = new EvaEditorTab {
     override val language = Java
     override val css = " eva-editor--java"
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
@@ -247,7 +260,7 @@ object JavaComponentEditor {
         case value @ ProgrammingStateRaw(Java, _) => value.toJavaStructured
       }(identity)
       new JavaComponentEditor(context.logger, structured, context.labels.java, context.loading,
-        appearance = Some(context.appearance), editorConfig = config, diagnostics = context.conversionDiagnostics,
+        appearance = Some(context.appearance), config = binding.fractionalConfig, diagnostics = context.conversionDiagnostics,
         environment = context.environment.programming)
     }
   }

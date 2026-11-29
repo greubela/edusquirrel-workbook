@@ -27,11 +27,11 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 
 | Component | Responsibility |
 | --- | --- |
-| `EvaEditorTab`, `EvaEditorConfig` | Language tabs (`HtmlTabElement`s) and their factories; only the selected editor is created |
+| `EvaEditorTab`, `EvaEditorConfig` | Language tabs (`HtmlTabElement`s) and their factories; only the selected editor is created. The config holds the languages, the Snap config and the `FractionalCodeEditorConfig` |
 | `EvaConversionController` | Availability checks, requested switches and outcomes; no DOM |
 | `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click requests the conversion |
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
-| `EvaConfigControls` | Selected editor's settings; `DiagramDisplay` is the class diagram's `Collapsible`, switched by its section header and the Show/Hide setting and collapsed on small screens |
+| `EvaConfigControls` | Selected editor's settings; `DiagramDisplay` is the class diagram's `Collapsible` over the configured `isShowing`, switched by its section header and the Show/Hide setting and collapsed on small screens |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab` and `EditorProgramOutputSideTab` |
@@ -50,7 +50,13 @@ Diagnostics and worker-generated flowcharts arrive through signals. The gutter r
 ## Structure editors
 
 `JavaComponentEditor` and `PythonComponentEditor` offer class, function and full-source views,
-creating only the selected one; `JavaMethodEditing`/`PythonMethodEditing` (core) locate and
+creating only the selected one. `FractionalCodeEditorConfig` (`editor/config`) holds everything they
+configure: the selected `FractionalEditorMode` (`Function`, `Class`, `Program`), the class diagram's
+`UmlDisplayConfig` (`isShowing`, `shouldShowPrivateMethods`, `showButtonsForAdding`) and the
+`CodeMirrorEditorConfig` of their CodeMirror editors. Eva passes a view of its configuration Var in
+`EvaEditorTab.Binding`, so the editors open in the configured mode at the program's entry point,
+write mode and diagram changes back, and keep them across language switches; only languages and the
+Snap config rebuild the tabs. `JavaMethodEditing`/`PythonMethodEditing` (core) locate and
 replace members on the parsed declarations. Class and function views are
 `FragmentCodeEditor[S, I]`s (`editor/code/fragment`) that splice a partial draft into a
 `FragmentRange` of the structured answer. A draft that grows beyond its declaration keeps its

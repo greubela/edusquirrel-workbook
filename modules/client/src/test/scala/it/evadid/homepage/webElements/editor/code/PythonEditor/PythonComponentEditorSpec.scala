@@ -3,8 +3,8 @@ package it.evadid.homepage.webElements.editor.code.PythonEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.EvaTestContext
+import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 import scala.scalajs.js
@@ -33,7 +33,7 @@ class PythonComponentEditorSpec extends UiDomSuite {
 
   test("Python opens main, retains unfinished method edits, and full mode keeps the classes") {
     val state = Var(ProgrammingStatePythonStructured("def helper():\n    return 2\ndef main():\n    forward(10)\nmain()\nclass Box:\n    pass\n"))
-    val component = PythonComponentEditor(state, EvaTestContext(labels), CodeMirrorEditorConfig.Default)
+    val component = PythonComponentEditor(state, EvaTestContext(labels))
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
       assert(valueOf(field).startsWith("def main():"))
@@ -48,7 +48,7 @@ class PythonComponentEditorSpec extends UiDomSuite {
   }
   test("code typed next to a function opens its module or class; code next to a class the full program") {
     val state = Var(ProgrammingStatePythonStructured("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n"))
-    mountedAsync(view(PythonComponentEditor(state, EvaTestContext(labels), CodeMirrorEditorConfig.Default))) { root =>
+    mountedAsync(view(PythonComponentEditor(state, EvaTestContext(labels)))) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
       def selected(mode: String) = buttonNamed(root, mode).getAttribute("aria-selected") == "true"
       typeInto(field, "def main():\n    forward(10)\n\ndef helper():\n    return 2")
@@ -66,9 +66,25 @@ class PythonComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("the configuration hides private methods and the adding buttons, and receives the chosen mode") {
+    val state = Var(ProgrammingStatePythonStructured("class Box:\n    def __secret(self):\n        return 1\n    def size(self):\n        return 2\n"))
+    val config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = false, showButtonsForAdding = false)))
+    mounted(view(PythonComponentEditor(state, EvaTestContext(labels), config))) { root =>
+      def entries = all(root, ".uml-entry").map(_.textContent)
+      assert(!entries.exists(_.contains("__secret")), entries)
+      assert(entries.exists(_.contains("size")), entries)
+      assert(withText(root, "button", "Add").isEmpty)
+      config.update(_.copy(umlConfig = UmlDisplayConfig()))
+      assert(entries.exists(_.contains("__secret")), entries)
+      assert(withText(root, "button", "Add class").nonEmpty)
+      click(buttonNamed(root, "Full Mode"))
+      assertEquals(config.now().mode, FractionalEditorMode.Program)
+    }
+  }
+
   test("the modules a program uses are read-only boxes; implied members and unknown modules are marked") {
     val state = Var(ProgrammingStatePythonStructured("import turtle\nturtle.forward(10)\nturtle.spin(2)\nfoo.bar(3)\n"))
-    val component = PythonComponentEditor(state, EvaTestContext(labels), CodeMirrorEditorConfig.Default,
+    val component = PythonComponentEditor(state, EvaTestContext(labels),
       analyzer = it.evadid.homepage.webElements.editor.code.worker.LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
       def box(name: String) = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == name)
@@ -88,7 +104,7 @@ class PythonComponentEditorSpec extends UiDomSuite {
 
   test("member dialogs validate names, add static functions and generate constructor assignments") {
     val state = Var(ProgrammingStatePythonStructured("print(1)"))
-    mountedAsync(view(PythonComponentEditor(state, EvaTestContext(labels), CodeMirrorEditorConfig.Default))) { root =>
+    mountedAsync(view(PythonComponentEditor(state, EvaTestContext(labels)))) { root =>
       def dialog = one(root, "dialog")
       def field(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
       def box = all(root, ".uml-class").find(_.querySelector(".uml-class__header").textContent == "Box").get

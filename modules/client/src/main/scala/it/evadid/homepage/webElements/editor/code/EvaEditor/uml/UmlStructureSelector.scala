@@ -11,13 +11,15 @@ import it.evadid.core.datastructures.uml.*
 /** A language-independent UML model rendered as class boxes: name, attributes and functions.
   * It shows the `selection` it is given and reports clicks to `choose`; the owner decides what is selected.
   * Only the program's own classes are clickable and get the `classFooter`. Library and unknown classes are
-  * read-only boxes under a stereotype; implied members (used, but defined nowhere) are marked in any box.
+  * read-only boxes under a stereotype; implied members (used, but defined nowhere) are marked in any box. Private
+  * methods are listed while `showPrivateMethods` holds.
   */
 case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     selection: Signal[Option[UmlEntityKey]],
     choose: Observer[UmlEntityKey],
     classFooter: UmlClass => Modifier[HtmlElement] = _ => emptyMod,
     trailing: Modifier[HtmlElement] = emptyMod,
+    showPrivateMethods: Signal[Boolean] = Val(true),
     labels: UmlStructureSelector.OriginLabels) extends HtmlAppElement {
   import it.evadid.core.datastructures.uml.UmlSelectedEntity
   import UmlRelationLayout.*
@@ -101,7 +103,8 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
         texts.fold(emptyMod)((name, _) => span(cls := "uml-class__stereotype", child.text <-- name.map(value => s"«$value»"))),
         entry(origin, umlClass.map(_.key), umlClass.map(_.name), cls("uml-entry--abstract") <-- umlClass.map(_.isAbstract))),
       compartment(origin, "uml-class__attributes", umlClass.map(_.attributes)),
-      compartment(origin, "uml-class__functions", umlClass.map(_.functions)),
+      compartment(origin, "uml-class__functions", umlClass.map(_.functions).combineWith(showPrivateMethods).map((functions, showPrivate) =>
+        if showPrivate then functions else functions.filterNot(_.visibility == UmlVisibility.Private))),
       Option.when(origin.editable)(child <-- umlClass.map(value => div(cls := "uml-class__actions", classFooter(value)))))
   }
 

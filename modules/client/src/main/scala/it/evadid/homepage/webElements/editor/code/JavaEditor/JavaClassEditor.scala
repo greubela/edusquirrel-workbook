@@ -18,7 +18,7 @@ final class JavaClassEditor(
     logger: Logger,
     state: Var[ProgrammingStateJavaStructured],
     loadingLabel: Signal[String],
-    editorConfig: CodeMirrorEditorConfig = CodeMirrorEditorConfig.Default,
+    editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
 ) extends FragmentCodeEditor[ProgrammingStateJavaStructured, BeEntityName](logger, state, editorConfig, loadingLabel, diagnostics) {
   override protected def locate(source: ProgrammingStateJavaStructured, name: BeEntityName): Option[FragmentRange] =

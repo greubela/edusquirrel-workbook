@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaTestContex
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorLabels}
 import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.worker.LocalWorker
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
+import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
@@ -270,7 +270,30 @@ class JavaComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("a program without a single entry point starts in its main class".tag(it.evadid.homepage.support.DesignDecision)) {
+  test("the configuration selects the mode and the diagram's contents; the editor writes its view back into it") {
+    val state = answer("public class Main {\n  public static void main(String[] args) {}\n\n  private void hidden() {}\n}")
+    val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Program,
+      umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = false, showButtonsForAdding = false)))
+    mounted(view(new JavaComponentEditor(logger, state, labels, Val("Loading"), config = config))) { root =>
+      def entries = all(root, ".uml-entry").map(_.textContent)
+      def addButtons = all(root, ".java-component-editor__diagram button").map(_.textContent).filter(_.startsWith("Add"))
+      assertEquals(status(root), "Full source")
+      assert(!entries.exists(_.contains("hidden")), entries)
+      assertEquals(addButtons, Nil)
+      config.update(_.copy(umlConfig = UmlDisplayConfig()))
+      assert(entries.contains("-hidden(): void"), entries)
+      assertEquals(addButtons, List("Add attribute", "Add constructor", "Add function", "Add class"))
+      click(buttonNamed(root, "Class Mode"))
+      assertEquals(config.now().mode, FractionalEditorMode.Class)
+      assertEquals(status(root), "Class view")
+      config.update(_.copy(mode = FractionalEditorMode.Program))
+      assertEquals(status(root), "Full source")
+      click(buttonNamed(root, "Hide classes"))
+      assert(!config.now().umlConfig.isShowing)
+    }
+  }
+
+  test("a program without a single entry point opens at its main class".tag(it.evadid.homepage.support.DesignDecision)) {
     val state = answer("class Main {\n  void draw() {}\n}")
     mounted(view(editor(state))) { root =>
       assertNotEquals(status(root), "Full source")
@@ -312,14 +335,30 @@ class JavaComponentEditorSpec extends UiDomSuite {
     }.map(_ => assert(state.now().isInstanceOf[ProgrammingStateJavaStructured])).andThen { case _ => close() }
   }
 
+  test("Eva keeps the structure editors' configuration across language switches without rebuilding the editor") {
+    val state = Var[ProgrammingState](ProgrammingStateJavaStructured("class Main { static void main(String[] args) { forward(10); } }"))
+    val config = Var(EvaEditorConfig(enabledLanguages = List(Java, Python)))
+    val eva = EvaEditor(state, config, EvaTestContext.environment(evaLabels))
+    val close = mount(eva.getDomElement())
+    Future.unit.flatMap { _ =>
+      val editor = one(dom.document.body, ".java-component-editor")
+      click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Full Mode"))
+      assertEquals(config.now().fractionalConfig.mode, FractionalEditorMode.Program)
+      assert(one(dom.document.body, ".java-component-editor") eq editor, "a mode switch keeps the editor")
+      eva.setActiveTab(Python)
+    }.map { _ =>
+      assert(state.now().isInstanceOf[ProgrammingStatePythonStructured])
+      assertEquals(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Full Mode").getAttribute("aria-selected"), "true")
+    }.andThen { case _ => close() }
+  }
+
   test("Eva switches between the Java component editor and the Python editor") {
     val errors = Var(Vector.empty[Throwable])
     val collectErrors: Throwable => Unit = error => errors.update(_ :+ error)
     AirstreamError.registerUnhandledErrorCallback(collectErrors)
     val state = Var[ProgrammingState](ProgrammingStateJavaStructured("class Main { static void main(String[] args) { forward(10); } }"))
-    val config = CodeMirrorEditorConfig.Default
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(evaLabels),
-      Some(List(JavaComponentEditor.forEvaTab(config), it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentEditor.forEvaTab(config))))
+      Some(List(JavaComponentEditor.forEvaTab, it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentEditor.forEvaTab)))
     val close = mount(eva.getDomElement())
     eva.setActiveTab(Python).flatMap { _ =>
       assert(state.now().isInstanceOf[ProgrammingStatePythonStructured])

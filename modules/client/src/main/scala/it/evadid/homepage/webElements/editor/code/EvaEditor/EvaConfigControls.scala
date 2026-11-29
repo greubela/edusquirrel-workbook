@@ -16,12 +16,12 @@ object EvaConfigControls {
   def setting(label: Signal[String], control: Element): Element =
     fieldSet(legend(child.text <-- label), control)
 
-  /** Whether an editor's class diagram is expanded: its section's header and the Show/Hide setting switch the same
-    * [[Collapsible]]. On a small screen (narrow, or low like a laptop) it starts collapsed and collapses again after
-    * each entry chosen in it, so the source keeps the space; elsewhere it stays as set.
+  /** Whether an editor's class diagram is expanded (`shown`, a view of the editor's configuration): its section's
+    * header and the Show/Hide setting switch the same [[Collapsible]]. On a small screen (narrow, or low like a
+    * laptop) it starts collapsed and collapses again after each entry chosen in it, so the source keeps the space;
+    * elsewhere it stays as set.
     */
-  final class DiagramDisplay(compactScreen: Signal[Boolean] = MediaQuery.matches(DiagramDisplay.smallScreen)) {
-    private val shown = Var(true)
+  final class DiagramDisplay(shown: Var[Boolean], compactScreen: Signal[Boolean] = MediaQuery.matches(DiagramDisplay.smallScreen)) {
     val section: Collapsible = new Collapsible(shown.signal, shown.set)
 
     /** Collapses the diagram on a small screen now and whenever `choices` emits there. */

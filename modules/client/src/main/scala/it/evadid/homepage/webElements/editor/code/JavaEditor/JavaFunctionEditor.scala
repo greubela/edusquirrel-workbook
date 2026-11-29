@@ -17,7 +17,7 @@ final class JavaFunctionEditor(
     logger: Logger,
     state: Var[ProgrammingStateJavaStructured],
     loadingLabel: Signal[String],
-    editorConfig: CodeMirrorEditorConfig = CodeMirrorEditorConfig.Default,
+    editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
 ) extends FragmentCodeEditor[ProgrammingStateJavaStructured, JavaFunctionEditor.Function](logger, state, editorConfig, loadingLabel, diagnostics) {
   import JavaFunctionEditor.Function

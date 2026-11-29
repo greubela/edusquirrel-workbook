@@ -23,7 +23,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 abstract class FragmentCodeEditor[S, I](
     logger: Logger,
     val state: Var[S],
-    editorConfig: CodeMirrorEditorConfig,
+    editorConfig: Var[CodeMirrorEditorConfig],
     loadingLabel: Signal[String],
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]
 )(using sources: FragmentSource[S]) extends HtmlAppElement {
@@ -151,7 +151,7 @@ abstract class FragmentCodeEditor[S, I](
       shown(selectedRange, next).filter(text => present(text) != present(draft)).foreach(local.set)
     }
 
-  private lazy val editor = CodeMirrorEditor(logger, local, language = sources.language, config = Var(editorConfig),
+  private lazy val editor = CodeMirrorEditor(logger, local, language = sources.language, config = editorConfig,
     loadingLabel = loadingLabel, caret = caret,
     // Diagnostics of the printed program, in the fragment's own lines.
     diagnostics = state.signal.combineWith(fragment.signal, diagnostics).map((source, current, all) =>
