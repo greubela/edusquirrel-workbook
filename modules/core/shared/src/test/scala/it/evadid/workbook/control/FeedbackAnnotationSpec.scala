@@ -59,7 +59,14 @@ class FeedbackAnnotationSpec extends FunSuite {
     def control: FeedbackControl[F] = controller.feedback(interaction)
     def history = controller.currentHistory(interaction)
     def state(of: ProgrammingState = first) = control.getCurrentStateOfAnnotation(ProgramTraceFormat, of)
-    def answer(value: ProgrammingState): Unit = controller.setStateFromUserInteraction(interaction, value, UpdateImportance.MAJOR)
+    /** Each answer is a millisecond after the previous one: Scala.js clocks tick in milliseconds, and answers with
+      * equal timestamps leave the latest one undetermined.
+      */
+    private val clock = State(Instant.now())
+    def answer(value: ProgrammingState, importance: UpdateImportance = UpdateImportance.MAJOR): Unit = {
+      clock.update(_.plusMillis(1))
+      controller.setStateFromUserInteraction(interaction, value, importance, clock.now())
+    }
   }
 
   private def exercise(annotator: DrivenTrace): Exercise = {
@@ -236,12 +243,12 @@ class FeedbackAnnotationSpec extends FunSuite {
     value.answer(second)
     assertEquals(annotator.runs.now().map(_.state), Vector(first, second), "a changed MAJOR answer is annotated")
     val earlier = annotator.last
-    value.controller.setStateFromUserInteraction(value.interaction, third, UpdateImportance.TEMPORARY)
+    value.answer(third, UpdateImportance.TEMPORARY)
     assertEquals(annotator.runs.now().size, 2, "typing (TEMPORARY) does not run")
     assert(!earlier.cancelled.now(), "a change does not stop the earlier answer's run")
-    value.controller.setStateFromUserInteraction(value.interaction, third, UpdateImportance.MINOR)
+    value.answer(third, UpdateImportance.MINOR)
     assertEquals(annotator.runs.now().map(_.state), Vector(first, second, third), "committing the typed answer runs it")
-    value.controller.setStateFromUserInteraction(value.interaction, third, UpdateImportance.MAJOR)
+    value.answer(third, UpdateImportance.MAJOR)
     assertEquals(annotator.runs.now().size, 3, "a running annotation of the answer is joined")
     value.answer(first)
     assertEquals(annotator.runs.now().size, 3, "the recorded annotation of an answer is reused")
