@@ -1,7 +1,7 @@
 package it.evadid.core.datastructures.language
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, JavaScript, Python}
-import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Text, TextFormat}
+import it.evadid.core.datastructures.language.LanguageMapContent.{Code, Image, Text, TextFormat}
 import it.evadid.distribution.command.SerializedException
 import munit.FunSuite
 import upickle.default.*
@@ -16,6 +16,12 @@ class LanguageMapContentSpec extends FunSuite {
     assertEquals(authored("""{"template": "_ of _"}"""), Seq(Text("_ of _", TextFormat.Template)))
   }
 
+  test("an image names an absolute URL or a workbook resource path") {
+    assertEquals(authored("""{"image": "monks/tower.png"}"""), Seq(Image("monks/tower.png")))
+    assert(!Image("monks/tower.png").isAbsolute)
+    assert(Image("https://example.org/a.png").isAbsolute && Image("data:image/png;base64,AA==").isAbsolute)
+  }
+
   test("code holds one variant per programming language, as a string or as lines") {
     assertEquals(authored("""{"code": {"python": "print(1)", "Java": ["class A {", "}"]}}"""),
       Seq(Code(Python, "print(1)"), Code(Java, "class A {\n}")))
@@ -28,6 +34,7 @@ class LanguageMapContentSpec extends FunSuite {
     assert(message("""{"code": {"Klingon": "x"}}""").contains("Unknown programming language 'Klingon'"))
     assert(message("""{"code": {"Python": 3}}""").contains("string or an array of lines"))
     assert(message("""{"markdown": 3}""").contains("needs a string"))
+    assert(message("""{"image": ""}""").contains("needs a URL or path"))
     assert(message("3").contains("string or an object"))
   }
 
@@ -40,7 +47,7 @@ class LanguageMapContentSpec extends FunSuite {
 
   test("contents are saved in the authored vocabulary") {
     for content <- Seq(Text("plain", TextFormat.Plain), Text("_", TextFormat.Template), Text("*", TextFormat.Markdown),
-      Text("<p>", TextFormat.Html), Code(JavaScript, "let a = 1;")) do
+      Text("<p>", TextFormat.Html), Code(JavaScript, "let a = 1;"), Image("a.png")) do
       assertEquals(read[LanguageMapContent](write[LanguageMapContent](content)), content)
     assertEquals(write[LanguageMapContent](Code(Java, "x")), """{"code":{"Java":"x"}}""")
     intercept[Exception](read[LanguageMapContent]("""{"code": {"Java": "x", "Python": "y"}}"""))

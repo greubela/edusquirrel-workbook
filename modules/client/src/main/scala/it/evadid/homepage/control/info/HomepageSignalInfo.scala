@@ -55,11 +55,15 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
     case other => other.asString
   }
 
-  /** The text of workbook content, which names a language-map entry or holds its own translations. */
-  def textSignal(content: WorkbookContent): Signal[String] = content match {
-    case WorkbookContent.IdBasedContent(id) => textSignal(id)
-    case WorkbookContent.LanguageMapBasedContent(map) => languageSelection.map(map.resolveText)
-    case WorkbookContent.HardcodedContent(text) => Val(text)
+  /** The content of workbook content, which names a language-map entry or holds its own translations. */
+  def contentSignal(content: WorkbookContent): Signal[LanguageMapContent] = content match {
+    case WorkbookContent.IdBasedContent(id) => contentSignal(id)
+    case WorkbookContent.LanguageMapBasedContent(map) =>
+      languageSelection.map(selection => map.resolve(selection).getOrElse(LanguageMapContent.plain(map.resolveText(selection)))).distinct
+    case WorkbookContent.HardcodedContent(text) => Val(LanguageMapContent.plain(text))
   }
+
+  /** The text of workbook content; see [[contentSignal]]. */
+  def textSignal(content: WorkbookContent): Signal[String] = contentSignal(content).map(_.asString)
 
 }

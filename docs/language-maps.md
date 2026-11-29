@@ -13,6 +13,7 @@ rejects malformed values.
   "intro": {"markdown": "Do **this** exercise"},
   "credits": {"html": "<a href=\"…\">Source</a>"},
   "progress": {"template": "Passed _ / _ tests"},
+  "tower": {"image": "monks/tower.png"},
   "caesar": {"code": {"Python": ["def shift(c, k):", "    …"], "JavaScript": "function shift(c, k) { … }"}}
 }
 ```
@@ -23,6 +24,10 @@ rejects malformed values.
   as code without comments. A language's own entry overrides them, also for a
   single programming language (a German Python variant with German comments).
 - A template's runs of underscores are filled in order by the caller's values.
+- An image is an absolute URL (`https:`, `data:`, …) or a path in the workbook
+  resources.
+- Plain text is shown literally; use `markdown` for emphasis, inline code or code
+  blocks, and `code` for programs (a Java-only program lists only `Java`).
 
 ## Interaction editor labels
 
@@ -51,7 +56,7 @@ is named.
 ## Model
 
 [LanguageMapContent](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageMapContent.scala)
-is text (`Plain`, `Template`, `Markdown`, `Html`) or code for one programming
+is text (`Plain`, `Template`, `Markdown`, `Html`), an image or code for one programming
 language; its JSON is the authored vocabulary above. Files are read into
 [ParsedTriples](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/serialization/abstractions/ParsedTriples.scala)
 of `LanguageMapEntry(contentId, LanguageScope, content)`; later sources replace
@@ -84,10 +89,15 @@ a selection field, a key type and its `LanguageKey`.
   `HtmlTabbedElement` with a `ProgrammingLanguageTab` (icon and untranslated name).
 - Read content with `HomepageSignalInfo.contentSignal(id)` or its text with
   `textSignal(id)` (`textSignal(id, values)` fills a template).
-- `ContentDisplay` renders through
-  [LanguageMapContentView](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/displayRenderer/LanguageMapContentView.scala):
-  text in its format, code in a `CodeView` whose tabs list the languages the
-  entry has code for.
+- [LanguageMapContentView](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/displayRenderer/LanguageMapContentView.scala)
+  is the **only** pipeline that renders content blocks (`ContentDisplay`, choice
+  options, …): text in its format, images as an `HtmlImageElement`, code in a
+  `CodeView` whose tabs list the languages the entry has code for. Renderers call
+  it with a content ID or `WorkbookContent` and never convert content themselves;
+  a new content kind is added there. Short labels inside controls (legends, table
+  cells) use `InlineMarkdown`.
+- Language tabs (`CodeView`, the Eva editor) appear only when there is a choice:
+  a single language shows no tab list (`HtmlTabbedElement.tabListIfChoice`).
 - `CodeView` shows Snap! as the block preview and other languages as read-only,
   light CodeMirror; `CodeView.selectedProgram` converts an exercise's answer
   asynchronously to the chosen language if the exercise offers it, else to its

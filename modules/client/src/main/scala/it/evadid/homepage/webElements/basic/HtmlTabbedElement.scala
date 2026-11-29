@@ -84,6 +84,9 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
       children <-- tabs.map(all => all.map(tabButton(_, all, active))))
   }
 
+  /** The tab list while there is a choice: a single tab (one language, say) has none to offer. */
+  def tabListIfChoice: Modifier[HtmlElement] = child.maybe <-- tabs.map(_.size > 1).distinct.map(Option.when(_)(tabList))
+
   /** The panel showing the selected tab's content, or `placeholder` while no tab is selected. */
   def panel(modifiers: Modifier[HtmlElement]*): Element =
     div(cls := "html-tabs__panel", role := "tabpanel", idAttr := panelId,
@@ -91,10 +94,13 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
       modifiers,
       child <-- selectedContent.map(_.fold(placeholder())(_.getDomElement())))
 
-  /** The header line (tab list, then `header` controls) above the panel; `root` styles the whole element. */
+  /** The header line (tab list, then `header` controls) above the panel; `root` styles the whole element.
+    * `onlyWithChoice` omits the tab list while there is a single tab ([[tabListIfChoice]]).
+    */
   def element(root: Seq[Modifier[HtmlElement]] = Nil, header: Seq[Modifier[HtmlElement]] = Nil,
-      panelModifiers: Seq[Modifier[HtmlElement]] = Nil): Element =
-    div(cls := "html-tabs", root, div(cls := "html-tabs__header", tabList, header), panel(panelModifiers*))
+      panelModifiers: Seq[Modifier[HtmlElement]] = Nil, onlyWithChoice: Boolean = false): Element =
+    div(cls := "html-tabs", root, div(cls := "html-tabs__header", if onlyWithChoice then tabListIfChoice else tabList, header),
+      panel(panelModifiers*))
 
   override def getDomElement(): Element = element()
 }
