@@ -55,7 +55,7 @@ export function stageWebspace(repo, out, clientEnv) {
     });
   }
   const warnings = [];
-  for (const [file, required] of [["artifacts/newest/client.js", true], ["artifacts/newest/worker.js", true],
+  for (const [file, required] of [["artifacts/newest/client.js", true], ["artifacts/newest/worker.js", true], ["artifacts/newest/codemirror.mjs", true],
     ["artifacts/stable/client.js", false], ["artifacts/stable/worker.js", false], ["favicon.ico", false]]) {
     if (!existsSync(join(repo, file))) {
       if (required) throw new Error(`Missing build output: ${file}`);

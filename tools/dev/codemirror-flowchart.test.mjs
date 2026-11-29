@@ -1,4 +1,4 @@
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -30,7 +30,7 @@ test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', asy
     const page = await browser.newPage({viewport: {width: 900, height: 600}});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(base + '/homepage/workbookDesign/');
     await page.waitForFunction(() => typeof globalThis.EduSquirrelCodeMirror?.createEditor === 'function');
     await page.evaluate(() => {

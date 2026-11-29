@@ -1,4 +1,4 @@
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import {mkdir, readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -35,7 +35,7 @@ test('the Eva block tab inserts, moves, removes and edits blocks of the central 
       try { await route.fulfill({body:await readFile(file), contentType:mime[path.extname(file)] || 'application/octet-stream'}); }
       catch { await route.fulfill({status:404, body:'Not found'}); }
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + '/homepage/workbookDesign/index.html');
     await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
     await page.locator('.section-register .login-area').nth(1).locator('button').click();

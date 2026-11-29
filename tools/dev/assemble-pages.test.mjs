@@ -21,6 +21,7 @@ function fixture(t) {
   put("resources/programs/20260907MathworldMain/dist/index.html", '<script src="./assets/app.js"></script>');
   put("artifacts/newest/client.js", 'const resource = "../../resources/keep.json";');
   put("artifacts/newest/worker.js", 'const resource = "../../resources/worker.json";');
+  put("artifacts/newest/codemirror.mjs", 'export const EditorView = {};');
   return { root, put };
 }
 
@@ -32,7 +33,7 @@ test("Pages keeps source files unchanged and publishes only current browser arti
   const out = assemblePages(root);
   for (const file of ["homepage/index.html", "homepage/feedback-demo/index.html", "homepage/css/main.css",
     "resources/programs/20260907MathworldMain/dist/index.html",
-    "artifacts/newest/client.js", "artifacts/newest/worker.js"]) {
+    "artifacts/newest/client.js", "artifacts/newest/worker.js", "artifacts/newest/codemirror.mjs"]) {
     assert.deepEqual(readFileSync(join(out, file)), readFileSync(join(root, file)), file);
   }
   assert.deepEqual(readFileSync(join(out, "artifacts/newest/backend-worker.js")),

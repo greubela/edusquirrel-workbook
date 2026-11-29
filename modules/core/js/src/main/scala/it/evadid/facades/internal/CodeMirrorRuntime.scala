@@ -90,7 +90,7 @@ private[evadid] object CodeMirrorRuntime {
   )
 
   private def languageExtension(language: String): Extension = language match {
-    case "java" => js.Array[Extension]()
+    case "java" => Libraries.java()
     case "sql" => Libraries.sql(js.Dynamic.literal(dialect = Libraries.MySQL))
     case "cpp" | "c" | "c++" => Libraries.cpp()
     case "javascript" => Libraries.javascript()
@@ -158,16 +158,6 @@ private[evadid] object CodeMirrorRuntime {
         }))))
     private val view = CodeMirror.view(
       js.Dynamic.literal(state = state, parent = config.parent)).createLoadedInstance()
-
-    if isJava then {
-      import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-      facades.CodeMirror.loadJava().map { module =>
-        if !destroyed then view.dispatch(js.Dynamic.literal(
-          effects = editorLanguage.reconfigure(module.java())))
-      }.recover { case error =>
-        if !destroyed then dom.console.warn("Java syntax support is unavailable; text editing remains available.", error.getMessage)
-      }
-    }
 
     private val themeObserver = if themeTarget.nonEmpty then Some(new dom.MutationObserver((_, _) =>
       if !destroyed then view.dispatch(js.Dynamic.literal(effects = theme.reconfigure(currentTheme()))))) else None

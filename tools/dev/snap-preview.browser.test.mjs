@@ -1,4 +1,4 @@
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -31,7 +31,7 @@ test('Snap previews and editor wait for the runtime and ignore closed mounts', a
       try {await route.fulfill({body:await fs.readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'});}
       catch {await route.fulfill({status:404,body:'Not found'});}
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + '/homepage/workbookDesign/index.html', {waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => document.querySelector('script[src$="adjusted/adjustedMorphic.js"]'));
     assert.equal(await page.locator('dialog[open]').count(), 0, 'Snap loading starts before an editor opens');
@@ -105,7 +105,7 @@ test('Snap finishes startup preheating without creating a Morphic world or openi
         await route.fulfill({body,contentType:mime[path.extname(file)] || 'application/octet-stream'});
       } catch {await route.fulfill({status:404,body:'Not found'});}
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + '/homepage/workbookDesign/index.html', {waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => typeof window.SnapSerializer?.prototype.eduSquirrelOriginalLoadProjectModel === 'function');
     assert.equal(await page.evaluate(() => window.snapWorldCreations), 0, 'warmup loads code without allocating GUI sessions');
@@ -156,7 +156,7 @@ test('Java edits appear as blocks when Snap! is chosen, including changed, unfin
         await route.fulfill({body,contentType:mime[path.extname(file)] || 'application/octet-stream'});
       } catch {await route.fulfill({status:404,body:'Not found'});}
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + prefix + 'homepage/workbookDesign/');
     await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
     await page.locator('.section-register .login-area').nth(1).locator('button').click();

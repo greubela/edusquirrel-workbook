@@ -1,4 +1,4 @@
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import {readCommandRequest} from './command-request.mjs';
 import {syncSuccess} from './sync-success-fixture.mjs';
 import assert from 'node:assert/strict';
@@ -130,7 +130,7 @@ test('automatic login restores answers; full reset clears every destination, pau
       try {await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)]||'application/octet-stream'});}
       catch {await route.fulfill({status:404,body:'Not found'});}
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin+'/seed');await seed(page);
     await page.goto(origin+'/homepage/workbookDesign/');
     await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();

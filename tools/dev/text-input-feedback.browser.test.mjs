@@ -1,5 +1,5 @@
 import {readCommandRequest} from './command-request.mjs';
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -54,7 +54,7 @@ test('text feedback preserves cached and in-flight grading across display langua
       try {await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'});}
       catch {await route.fulfill({status:404,body:'Not found'});}
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     await page.goto(origin + prefix + 'homepage/workbookDesign/');
     // Start local usage explicitly: there is no default user.
     await page.locator('.section-register .login-area').nth(1).locator('button').click();

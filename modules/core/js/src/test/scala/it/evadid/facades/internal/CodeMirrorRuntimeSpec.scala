@@ -243,10 +243,9 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         edit(view, 1, 1, "!")
         assertEquals(changes.toList.last, "a!\nb\r\n\tc")
         assertEquals(changes.length, 3)
-        waitUntil(warnings.nonEmpty).flatMap(_ => tick()).map { _ =>
-          assertEquals(warnings.toList, List("Java syntax support is unavailable; text editing remains available."),
-            "only the live editor reports the missing syntax module")
-          assertEquals(topNode(libs, view), "")
+        tick().map { _ =>
+          assertEquals(warnings.toList, Nil, "Java syntax comes with the bundle")
+          assertEquals(topNode(libs, view), "Program")
           handle.destroy()
         }
       }

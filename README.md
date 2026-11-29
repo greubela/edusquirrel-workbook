@@ -123,7 +123,7 @@ npm run assemble
 npm run preview
 ```
 
-This builds `artifacts/newest/client.js` and `worker.js`, assembles a local `_site/`, and serves it at `http://localhost:4173`. The npm `assemble` script uses [assemble-site.mjs](tools/dev/assemble-site.mjs), whose local preview layout differs from the deployment layout described below. The npm `build` command runs `sbt buildJS`, updating both published browser artifacts.
+This builds `artifacts/newest/client.js` and `worker.js`, assembles a local `_site/`, and serves it at `http://localhost:4173`. The npm `assemble` script uses [assemble-site.mjs](tools/dev/assemble-site.mjs), whose local preview layout differs from the deployment layout described below. The npm `build` command runs `sbt buildJS` and builds `artifacts/newest/codemirror.mjs` from the locked CodeMirror packages ([build-codemirror.mjs](tools/dev/build-codemirror.mjs)); the client imports that bundle, and site assembly and deployment require it.
 
 Useful artifact tasks:
 

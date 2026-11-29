@@ -83,7 +83,7 @@ Keep checks for domain behavior, saved-data compatibility, persistence,
 authentication and execution. Browser checks should exercise integration that
 unit tests cannot prove. The runner runs two isolated suites at a time, reports each
 suite's duration and uses Playwright's Chromium, or `CHROMIUM_PATH` when set. It serves
-CodeMirror from pinned local npm packages, so editor tests need no live CDN. Use its
+the CodeMirror bundle it builds from the locked npm packages, as the site does. Use its
 filename filter for focused runs, for example `npm run test:workbooks -- codemirror`;
 single files also run with `node --test`.
 
