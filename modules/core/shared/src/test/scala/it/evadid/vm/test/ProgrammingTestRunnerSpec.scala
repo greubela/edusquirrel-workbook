@@ -29,7 +29,7 @@ class ProgrammingTestRunnerSpec extends FunSuite {
     }
   }
   private def worker(value: ujson.Value, stdout: String = "", callbacks: Seq[PythonCallback] = Nil) =
-    new Worker(_ => Future.successful(RunPythonResult(value, stdout, "", callbacks)))
+    new Worker(_ => Future.successful(RunPythonResult(value, it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, stdout, ""), callbacks)))
   private def report(status: String, reason: String, extra: (String, ujson.Value)*): ujson.Value =
     ujson.Obj.from(Seq("status" -> ujson.Str(status), "reason" -> ujson.Str(reason)) ++ extra)
   private def run(client: Worker, observeProgram: Boolean = false, observeInvocation: Boolean = false, tests: String = "assert area(2, 3) == 6") =

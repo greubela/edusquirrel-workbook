@@ -1,7 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.worker
 
 import it.evadid.distribution.clients.{ExecutionClient, WebWorkerExecutionClient}
-import it.evadid.distribution.formats.WorkerExecutionProtocol
+import it.evadid.distribution.command.SerializedException
+import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}
+import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import org.scalajs.dom
@@ -22,7 +24,11 @@ final class LocalWorker(executor: ExecutionClient) {
     postMessage = ((message: String) => {
       received += received.size.toString
       val request = read[WorkerExecutionProtocol.Request](message)
-      executor.executeResponse(logger, request.command).foreach { response =>
+      // Like the worker's server, a failed execution is answered with its error.
+      val arrived = java.time.Instant.now()
+      executor.executeResponse(logger, request.command).recover { case error =>
+        ExecutionClientResponse.forError(ExecutionClientResponseTimestamps(arrived, arrived, java.time.Instant.now()), SerializedException(error), request.command)
+      }.foreach { response =>
         if !terminated then raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
           js.Dynamic.literal(data = write(WorkerExecutionProtocol.Response(request.requestId, response))).asInstanceOf[dom.MessageEvent])
       }

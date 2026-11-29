@@ -8,7 +8,9 @@ enum PythonTurtleCalls derives upickle.default.ReadWriter {
   /** Each call prints itself, e.g. `forward(100)`, for programs whose drawing is reported as text. */
   @upickle.implicits.key("Logged")
   case Logged
-  /** Calls do nothing: the console shows only what the program prints; drawings come from BeExpression. */
-  @upickle.implicits.key("Ignored")
-  case Ignored
+  /** Calls draw nothing but enter the run's log as [[ProgramLogKind.Call]] entries, e.g. `Turtle -> forward(100)`;
+    * drawings come from BeExpression.
+    */
+  @upickle.implicits.key("Traced")
+  case Traced
 }

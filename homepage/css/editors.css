@@ -301,11 +301,14 @@
 .eva-side-tab legend { padding: 0; font-weight: 600; }
 .eva-side-tab p { margin: 0; color: var(--editor-muted); }
 .eva-side-tab .eva-editor__segments { width: fit-content; flex-wrap: wrap; }
+/* The program output tab gives its console the side panel's remaining height. */
+.html-tabs__panel:has(> .eva-side-tab > .programming-execution) { grid-template-rows: minmax(0, 1fr); }
+.eva-side-tab:has(> .programming-execution) { grid-template-rows: minmax(0, 1fr); }
+.eva-side-tab > .programming-execution { min-height: 0; grid-template-rows: auto auto minmax(12rem, 1fr); }
 
-/* The read-only console: printed output, then the error stream. */
+/* The read-only console: printed output, the error stream and traced calls, in their order. */
 .program-console {
     min-height: 12rem;
-    max-height: 60vh;
     margin: 0;
     padding: var(--space-sm) var(--space-md);
     overflow: auto;
@@ -319,3 +322,4 @@
 }
 .program-console:focus-visible { outline: 2px solid var(--editor-focus); outline-offset: 2px; }
 .program-console__error { color: var(--editor-console-error); }
+.program-console__call { color: var(--editor-console-trace); }

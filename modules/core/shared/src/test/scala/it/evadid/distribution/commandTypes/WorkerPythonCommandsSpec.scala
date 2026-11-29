@@ -14,7 +14,7 @@ class WorkerPythonCommandsSpec extends FunSuite {
     assertEquals(read[RunPythonRequest]("{\"code\":\"6*7\"}"), RunPythonRequest("6*7"))
   }
   test("Python responses preserve output, structured results and ordered callback arguments") {
-    val response = RunPythonResult(ujson.Obj("answer" -> 42), "hello\n", "warning\n",
+    val response = RunPythonResult(ujson.Obj("answer" -> 42), it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, "hello\n", "warning\n"),
       List(PythonCallback("turtle", "forward", List(ujson.Num(10))),
         PythonCallback("turtle", "write", List(ujson.Str("学校")))))
     assertEquals(read[RunPythonResult](write(response)), response)

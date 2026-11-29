@@ -342,8 +342,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("without a Python worker, or with an unexpected reply, the test reports an error rather than a grade") {
-    val chatty = runPython.toLocalExecutionClient((request, _) => Future(CPythonRuntime.run(request)).map(_.copy(stdout = "noise")))
-    val broken = runPython.toLocalExecutionClient((_, _) => Future.successful(RunPythonResult(ujson.Obj("status" -> "maybe"), "", "", Nil)))
+    val chatty = runPython.toLocalExecutionClient((request, _) => Future(CPythonRuntime.run(request)).map(result => result.copy(log = it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, "noise", result.stderr))))
+    val broken = runPython.toLocalExecutionClient((_, _) => Future.successful(RunPythonResult(ujson.Obj("status" -> "maybe"), Nil, Nil)))
     for {
       missing <- status(squareTest, square, Nil)
       noisy <- status(squareTest, square, Seq(chatty))

@@ -5,8 +5,8 @@ Programs are handled in two ways, independently of the editor language:
 | | Static | Dynamic |
 | --- | --- | --- |
 | Engine | shared BeExpression (bounded interpreter, no side effects) | Pyodide in the workbook worker |
-| Provides | turtle run, called libraries, unknown dependencies and unsupported source (located Java/Python `warnings`), the Python form of the program | console output (stdout/stderr), network access, real Python semantics |
-| Entry point | [`ProgramAnalysis.of`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/ProgramAnalysis.scala)`(state, environment)` (core), `worker.programAnalysis` | `worker.runPython` with `PythonTurtleCalls.Ignored` |
+| Provides | turtle run, called libraries, unknown dependencies and unsupported source (located Java/Python `warnings`), the Python form of the program | console log (output, errors, traced turtle calls), network access, real Python semantics |
+| Entry point | [`ProgramAnalysis.of`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/ProgramAnalysis.scala)`(state, environment)` (core), `worker.programAnalysis` | `worker.runPython` with `PythonTurtleCalls.Traced` |
 | Client | [`ProgramAnalyzer`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramAnalyzer.scala) | [`ProgramRunner`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramRunner.scala) |
 
 Drawings are always static: previews, step panels, graders and
@@ -41,7 +41,7 @@ def consoleOutput(answer: Signal[ProgrammingState]): Element = {
     onUnmountCallback(_ => runner.close()),
     button("Run", onClick.compose(_.sample(analyzer.statusOf(answer))) --> {
       case ProgramAnalyzer.Status.Ready(analysis) =>
-        analysis.python.foreach(code => runner.run(code).foreach(result => output.set(result.stdout)))
+        analysis.python.foreach(code => runner.run(code).foreach(log => output.set(log.map(_.message).mkString)))
       case _ => ()
     }),
     pre(child.text <-- output.signal))
@@ -49,5 +49,17 @@ def consoleOutput(answer: Signal[ProgrammingState]): Element = {
 ```
 
 `ProgrammingExecutionPanel` is this console in Eva's program output side tab, with Stop,
-localized states and one read-only output area holding stdout, then stderr. Specs replace `worker.js` with
+localized states and one read-only console filling the tab. Specs replace `worker.js` with
 `LocalWorker`, which answers the same protocol through local execution clients.
+
+## Console log
+
+A run's result carries one ordered log of
+[`ProgramLogEvent`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramLogEvent.scala)s
+(`at`, `kind`, `message`); `RunPythonResult.stdout` and `stderr` are derived from it. The worker's
+`PyodideCommandRuntime` is the one writer: Pyodide's standard output and error stream add `Output` and `Error`
+entries as text arrives, and with `PythonTurtleCalls.Traced` the turtle stub of
+[`PythonConsoleProgram`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/PythonConsoleProgram.scala)
+adds a `Call` entry such as `Turtle -> forward(100)` through a JavaScript module, flushing both streams first so
+the order holds. Calls stop entering the log after `JobOutput.maxCalls`, marked once. The console shows output in
+its ink colour, errors in red and calls in light grey, each call on its own line.

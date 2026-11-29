@@ -38,7 +38,7 @@ class PythonWorkerProtocolSpec extends EditorDomSuite {
       val timestamps = ExecutionClientResponseTimestamps(now, now, now)
       val response = if failing.now() then ExecutionClientResponse.forError(timestamps, SerializedException("bad Python"),
         request.command, AdditionalLoggingOutput("before error", "traceback"))
-      else ExecutionClientResponse.forValue(timestamps, RunPythonResult(value.now(), "output", "",
+      else ExecutionClientResponse.forValue(timestamps, RunPythonResult(value.now(), it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, "output", ""),
         List(PythonCallback("turtle", "forward", List(ujson.Num(12), ujson.Str("label"))))), request.command)
       setTimeout(0) {
         message.now().get(js.Dynamic.literal(data = write(Response(request.requestId, response))).asInstanceOf[dom.MessageEvent])

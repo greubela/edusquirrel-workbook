@@ -207,7 +207,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val request = WorkerCommands.RunPythonRequest("private source", Map("private tests" -> ujson.Str("private assertions")),
       Map("private module" -> List("private callback")), List("private package"))
     val logger = BasicLogger()
-    val response = WorkerCommands.RunPythonResult(ujson.Null, "", "", Nil)
+    val response = WorkerCommands.RunPythonResult(ujson.Null, Nil, Nil)
     val client = factory.toLocalExecutionClient((input, _) => {
       assertEquals(input, request)
       Future.successful(response)

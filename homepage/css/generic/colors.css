@@ -346,6 +346,7 @@
     --editor-console-surface: #e8eee9;
     --editor-console-ink: #17502d;
     --editor-console-error: #b42337;
+    --editor-console-trace: #7b8780;
 }
 
 .editor-appearance[data-editor-theme="dark"] {
@@ -388,6 +389,7 @@
     --editor-console-surface: #07090c;
     --editor-console-ink: #7ee787;
     --editor-console-error: #ff8a8a;
+    --editor-console-trace: #7d8590;
 }
 
 /* Workbook content inside a dark editor shell (the editor side panel's task, previews and feedback) takes the

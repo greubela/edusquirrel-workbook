@@ -4,7 +4,8 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.commandTypes.WorkerCommands.*
 import it.evadid.util.logging.Logger
 import it.evadid.facades.{Pyodide, PyodideRuntime}
-import it.evadid.vm.simulation.python.{PythonConsoleProgram, PythonTurtleCalls}
+import it.evadid.vm.simulation.python.{ProgramLogKind, PythonConsoleProgram, PythonTurtleCalls}
+import java.time.Instant
 import it.evadid.worker.PyodideRuntimeState.{Interpreter, JobOutput}
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
@@ -95,8 +96,15 @@ object PyodideCommandRuntime {
 
   private def program(request: RunPythonRequest): String = request.turtleCalls match {
     case PythonTurtleCalls.Native => request.code
-    case PythonTurtleCalls.Logged => PythonConsoleProgram.wrap(request.code)
-    case PythonTurtleCalls.Ignored => PythonConsoleProgram.wrap(request.code, log = false)
+    case calls => PythonConsoleProgram.wrap(request.code, calls)
+  }
+
+  /** The module [[PythonConsoleProgram]] traces turtle calls through; each call enters the job's log. Python keeps
+    * the imported module across jobs, so its function writes into the current job's `output`.
+    */
+  private def registerTraceModule(pyodide: PyodideRuntime, output: State[JobOutput]): Unit = {
+    val call: js.Function2[String, String, Unit] = (receiver, text) => output.update(_.withCall(Instant.now(), receiver, text))
+    pyodide.registerJsModule(PythonConsoleProgram.traceModule, js.Dictionary[js.Any]("call" -> call))
   }
 
   /** The persistent globals, recreated when requested or before the first job. */
@@ -149,11 +157,12 @@ object PyodideCommandRuntime {
   private def captureOutput(pyodide: PyodideRuntime, request: RunPythonRequest, output: State[JobOutput]): () => Unit = {
     val stdoutDecoder = newDecoder()
     val stderrDecoder = newDecoder()
-    pyodide.setStdout(outputStream(request.captureStdout, stdoutDecoder)(text => output.update(_.withStdout(text))))
-    pyodide.setStderr(outputStream(request.captureStderr, stderrDecoder)(text => output.update(_.withStderr(text))))
+    pyodide.setStdout(outputStream(request.captureStdout, stdoutDecoder)(text => output.update(_.withStdout(Instant.now(), text))))
+    pyodide.setStderr(outputStream(request.captureStderr, stderrDecoder)(text => output.update(_.withStderr(Instant.now(), text))))
     () => {
       Try(pyodide.runPython("import sys; sys.stdout.flush(); sys.stderr.flush()"))
-      output.update(_.withStdout(stdoutDecoder.decode().asInstanceOf[String]).withStderr(stderrDecoder.decode().asInstanceOf[String]))
+      val at = Instant.now()
+      output.update(_.withStdout(at, stdoutDecoder.decode().asInstanceOf[String]).withStderr(at, stderrDecoder.decode().asInstanceOf[String]))
     }
   }
 
@@ -163,14 +172,14 @@ object PyodideCommandRuntime {
       val flushOutput = captureOutput(pyodide, request, output)
       val globals = globalsFor(pyodide, request)
       registerCallbacks(pyodide, request.callbacks, output)
+      if request.turtleCalls == PythonTurtleCalls.Traced then registerTraceModule(pyodide, output)
       evaluate(pyodide, request, globals)
         .map { value =>
           flushOutput()
           result(value, output.now())
         }.recoverWith { case error =>
           flushOutput()
-          output.now().stdout.foreach(logger.logInfo(_))
-          output.now().stderr.foreach(logger.logError(_))
+          output.now().log.foreach(event => if event.kind == ProgramLogKind.Error then logger.logError(event.message) else logger.logInfo(event.message))
           Future.failed(error)
         }
     }
@@ -187,7 +196,7 @@ object PyodideCommandRuntime {
     val isProxy = isPyProxy(value)
     try {
       val converted = if (isProxy) proxyToJs(value) else value
-      RunPythonResult(json(converted), output.stdout.mkString, output.stderr.mkString, output.callbacks.toList)
+      RunPythonResult(json(converted), output.log, output.callbacks.toList)
     } finally if (isProxy) value.asInstanceOf[js.Dynamic].destroy()
   }
 }

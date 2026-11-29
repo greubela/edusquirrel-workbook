@@ -330,7 +330,9 @@ test('Java method editing and theme changes preserve source and undo history', a
     const sidePanel = page.locator('dialog[open] .editor-side-panel');
     await sidePanel.getByRole('tab', {name: 'Program output', exact: true}).click();
     await sidePanel.locator('.programming-execution').getByRole('button', {name:'Run',exact:true}).click();
-    await page.waitForFunction(() => document.querySelector('dialog[open] [role=log]')?.textContent === 'first\nsecond\n\n');
+    // Printed lines and the traced turtle call share the log in their order; the call has its own colour.
+    await page.waitForFunction(() => document.querySelector('dialog[open] [role=log]')?.textContent === 'first\nsecond\n\nTurtle -> forward(20)\n');
+    assert.equal(await sidePanel.locator('[role=log] .program-console__call').textContent(), 'Turtle -> forward(20)\n');
     assert(!await editor.innerText().then(text => text.includes('This drawing uses commands that cannot be compared yet.')));
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

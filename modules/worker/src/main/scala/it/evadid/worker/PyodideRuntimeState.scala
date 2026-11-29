@@ -2,6 +2,8 @@ package it.evadid.worker
 
 import it.evadid.distribution.commandTypes.WorkerCommands.PythonCallback
 import it.evadid.facades.PyodideRuntime
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind}
+import java.time.Instant
 import it.evadid.worker.PyodideRuntimeState.*
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
@@ -61,13 +63,26 @@ private[worker] object PyodideRuntimeState {
     val empty: Session = Session(None, Set.empty)
   }
 
-  /** Output recorded by one Python job. */
-  final case class JobOutput(stdout: Vector[String], stderr: Vector[String], callbacks: Vector[PythonCallback]) {
-    def withStdout(text: String): JobOutput = copy(stdout = stdout :+ text)
-    def withStderr(text: String): JobOutput = copy(stderr = stderr :+ text)
+  /** The console log and callbacks recorded by one Python job, in arrival order. Traced calls stop entering the log
+    * after [[JobOutput.maxCalls]], marked by one final call entry, so an endless loop cannot exhaust the page.
+    */
+  final case class JobOutput(log: Vector[ProgramLogEvent], calls: Int, callbacks: Vector[PythonCallback]) {
+    def withStdout(at: Instant, text: String): JobOutput = withText(at, ProgramLogKind.Output, text)
+    def withStderr(at: Instant, text: String): JobOutput = withText(at, ProgramLogKind.Error, text)
+    def withCall(at: Instant, receiver: String, call: String): JobOutput =
+      if calls < JobOutput.maxCalls then
+        copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Call, ProgramLogEvent.callMessage(receiver, call)), calls = calls + 1)
+      else if calls == JobOutput.maxCalls then
+        copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Call, JobOutput.callsOmitted), calls = calls + 1)
+      else this
     def withCallback(callback: PythonCallback): JobOutput = copy(callbacks = callbacks :+ callback)
+
+    private def withText(at: Instant, kind: ProgramLogKind, text: String): JobOutput =
+      if text.isEmpty then this else copy(log = log :+ ProgramLogEvent(at, kind, text))
   }
   object JobOutput {
-    val empty: JobOutput = JobOutput(Vector.empty, Vector.empty, Vector.empty)
+    val empty: JobOutput = JobOutput(Vector.empty, 0, Vector.empty)
+    val maxCalls = 10000
+    val callsOmitted = s"… further calls are not shown (limit: $maxCalls)"
   }
 }

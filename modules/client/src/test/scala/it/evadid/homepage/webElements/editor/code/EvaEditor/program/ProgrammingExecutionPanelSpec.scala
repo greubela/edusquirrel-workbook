@@ -8,7 +8,7 @@ import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, Run
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{LocalWorker, SharedWorker}
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.simulation.python.PythonTurtleCalls
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, PythonTurtleCalls}
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
 
@@ -34,7 +34,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
     val execution = ProgrammingState.fromRaw(request.code, Python).toBeExpression.programExecution
-    RunPythonResult(ujson.Null, execution.stdout, execution.stderr, Nil)
+    RunPythonResult(ujson.Null, it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, execution.stdout, execution.stderr), Nil)
   }
 
   private def button(root: dom.Element, label: String) = {
@@ -48,7 +48,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }"),
     ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python)
   ).foreach { program =>
-    test(s"${program.associatedLanguage} runs as Python in the worker with exact console newlines; turtle calls stay silent") {
+    test(s"${program.associatedLanguage} runs as Python in the worker with exact console newlines; turtle calls are traced, not printed") {
       val fixture = Fixture(console)
       val source = Var(program)
       val panel = fixture.panel(source.signal)
@@ -57,7 +57,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         run(panel.ref).click()
         eventually(text(panel.ref, "[role=log]") == "hello\n\n", panel.ref.textContent)
       }.map { _ =>
-        assertEquals(fixture.requests.map(_.turtleCalls).toList, List(PythonTurtleCalls.Ignored))
+        assertEquals(fixture.requests.map(_.turtleCalls).toList, List(PythonTurtleCalls.Traced))
         program match { case python: ProgrammingStatePythonStructured => assertEquals(fixture.requests.head.code, python.toString, "Python runs as written"); case _ => () }
       }.andThen(_ => close())
     }
@@ -115,7 +115,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       stop.click()
       assert(fixture.runWorkers.created.head.terminated, "the endless loop's worker is terminated")
       assertEquals(text(panel.ref, "[role=status]"), "stopped")
-      pending.success(RunPythonResult(ujson.Null, "late", "", Nil))
+      pending.success(RunPythonResult(ujson.Null, it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, "late", ""), Nil))
       source.set(ProgrammingState.fromRaw("print(1)\n", Python))
       eventually(!run(panel.ref).disabled, "the edited program is analysed")
     }.map { _ =>
@@ -125,7 +125,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("the read-only console is shown before any run and adds the error stream after the output") {
-    val fixture = Fixture(_ => Future.successful(RunPythonResult(ujson.Null, "out\n", "Traceback: boom", Nil)))
+    val fixture = Fixture(_ => Future.successful(RunPythonResult(ujson.Null, it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, "out\n", "Traceback: boom"), Nil)))
     val panel = fixture.panel(Val(ProgrammingState.fromRaw("print(1)\n", Python)))
     val close = mount(panel)
     val log = panel.ref.querySelector("pre[role=log]")
@@ -137,6 +137,39 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(log.textContent == "out\nTraceback: boom", log.textContent)
     }.map { _ =>
       assertEquals(log.querySelector(".program-console__error").textContent, "Traceback: boom")
+    }.andThen(_ => close())
+  }
+
+  test("the console shows output, errors and traced calls in their order, each call on a line of its own") {
+    val at = java.time.Instant.EPOCH
+    val log = Seq(ProgramLogEvent(at, ProgramLogKind.Output, "a"), ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(100)"),
+      ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> left(90)"), ProgramLogEvent(at, ProgramLogKind.Output, "b\n"),
+      ProgramLogEvent(at, ProgramLogKind.Error, "warning\n"), ProgramLogEvent(at, ProgramLogKind.Output, "c\n"))
+    val fixture = Fixture(_ => Future.successful(RunPythonResult(ujson.Null, log, Nil)))
+    val panel = fixture.panel(Val(ProgrammingState.fromRaw("print(1)\n", Python)))
+    val close = mount(panel)
+    val console = panel.ref.querySelector("pre[role=log]")
+    eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
+      run(panel.ref).click()
+      eventually(console.textContent.nonEmpty, "the run finished")
+    }.map { _ =>
+      assertEquals(console.textContent, "a\nTurtle -> forward(100)\nTurtle -> left(90)\nb\nwarning\nc\n")
+      val spans = console.querySelectorAll("span")
+      assertEquals((0 until spans.length).map(i => spans(i).getAttribute("class") -> spans(i).textContent).toList, List(
+        "program-console__output" -> "a\n", "program-console__call" -> "Turtle -> forward(100)\nTurtle -> left(90)\n",
+        "program-console__output" -> "b\n", "program-console__error" -> "warning\n", "program-console__output" -> "c\n"))
+    }.andThen(_ => close())
+  }
+
+  test("a failed run shows its reason as an error") {
+    val fixture = Fixture(_ => Future.failed(RuntimeException("ZeroDivisionError: division by zero")))
+    val panel = fixture.panel(Val(ProgrammingState.fromRaw("print(1/0)\n", Python)))
+    val close = mount(panel)
+    eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
+      run(panel.ref).click()
+      eventually(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
+    }.map { _ =>
+      assert(panel.ref.querySelector(".program-console__error").textContent.contains("ZeroDivisionError"))
     }.andThen(_ => close())
   }
 }

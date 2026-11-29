@@ -2,6 +2,8 @@ package it.evadid.worker
 
 import it.evadid.distribution.commandTypes.WorkerCommands.PythonCallback
 import it.evadid.facades.PyodideRuntime
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind}
+import java.time.Instant
 import it.evadid.worker.PyodideRuntimeState.*
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
@@ -52,9 +54,22 @@ class PyodideRuntimeStateSpec extends FunSuite {
     }
   }
 
-  test("job output accumulates in order") {
+  test("job output keeps output, errors and traced calls in one log in arrival order") {
     val callback = PythonCallback("turtle", "forward", List(ujson.Num(1)))
-    val output = JobOutput.empty.withStdout("a").withStderr("e").withStdout("b").withCallback(callback)
-    assertEquals(output, JobOutput(Vector("a", "b"), Vector("e"), Vector(callback)))
+    val at = Instant.parse("2026-11-29T10:00:00Z")
+    val output = JobOutput.empty.withStdout(at, "a").withStderr(at, "e").withStdout(at, "").withCall(at, "Turtle", "forward(100)")
+      .withStdout(at, "b").withCallback(callback)
+    assertEquals(output.log, Vector(
+      ProgramLogEvent(at, ProgramLogKind.Output, "a"), ProgramLogEvent(at, ProgramLogKind.Error, "e"),
+      ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(at, ProgramLogKind.Output, "b")))
+    assertEquals(output.callbacks, Vector(callback))
+  }
+
+  test("traced calls stop entering the log after the limit, marked once; printed output continues") {
+    val at = Instant.EPOCH
+    val output = (0 to JobOutput.maxCalls + 5).foldLeft(JobOutput.empty)((current, i) => current.withCall(at, "Turtle", s"forward($i)"))
+      .withStdout(at, "done\n")
+    assertEquals(output.log.count(_.kind == ProgramLogKind.Call), JobOutput.maxCalls + 1)
+    assertEquals(output.log.takeRight(2).map(_.message), Vector(JobOutput.callsOmitted, "done\n"))
   }
 }
