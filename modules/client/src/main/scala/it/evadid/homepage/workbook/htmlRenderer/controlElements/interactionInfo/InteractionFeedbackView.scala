@@ -69,16 +69,16 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   def scaffoldingLabel(result: ScaffoldingReport): String = result.status.labelKey
 
   /** The hint of the current scaffolding result in the page language; empty without one. */
-  val hintText: Signal[String] = scaffolding.combineWith(fullInfo.signals.currentLanguage).map((result, language) =>
-    result.feedback.fold("")(fullInfo.signals.localizedText(_, language)))
+  val hintText: Signal[String] = scaffolding.combineWith(fullInfo.signals.languageSelection).map((result, selection) =>
+    result.feedback.fold("")(_.resolveText(selection)))
 
   /** The hint, or the status message while there is none. The hint is a function of the page language and the
     * status message one of four labels, so no signal is switched (see [[LabelSelection]]).
     */
   val scaffoldingText: Signal[String] =
     LabelSelection(scaffolding, ScaffoldingReport.Status.values.map(_.messageKey), label)(result => Some(result.status.messageKey))
-      .combineWith(scaffolding, fullInfo.signals.currentLanguage).map((status, result, language) =>
-        result.feedback.filter(_.availableLanguages.nonEmpty).fold(status)(fullInfo.signals.localizedText(_, language)))
+      .combineWith(scaffolding, fullInfo.signals.languageSelection).map((status, result, selection) =>
+        result.feedback.filter(_.availableLanguages.nonEmpty).fold(status)(_.resolveText(selection)))
 
   private def request(operation: => Future[?]): Unit = {
     val result = scala.util.Try(operation).fold(Future.failed, identity)

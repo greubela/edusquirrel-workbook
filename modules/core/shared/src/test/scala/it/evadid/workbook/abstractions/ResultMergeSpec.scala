@@ -26,7 +26,7 @@ class ResultMergeSpec extends FunSuite {
   private val t0 = java.time.LocalDateTime.of(2026, 1, 1, 10, 0).toInstant(java.time.ZoneOffset.UTC)
   private def grade(status: GradingStatus, time: Instant = t0, feedback: Option[WorkbookContent] = None) =
     GradingResult(Grader, "a", status, feedback, None, time)
-  private def text(pairs: (it.evadid.core.datastructures.language.AppLanguage.HumanLanguage, String)*) = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap(pairs.toMap)))
+  private def text(pairs: (it.evadid.core.datastructures.language.AppLanguage.HumanLanguage, String)*) = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[it.evadid.core.datastructures.language.AppLanguage.HumanLanguage](pairs.toMap)))
 
   test("grading merges prefer finished results, then newer ones, then the more informative status") {
     assertEquals(grade(GradingStatus.NotRequested).merge(grade(GradingStatus.Correct)).gradingStatus, GradingStatus.Correct)

@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.datastructures.language.LanguageScope
+
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, German, HumanLanguage}
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource.{EvaDirectorySource, LanguageMapFileBasedSourceInfo}
 import it.evadid.core.datastructures.language.serialization.abstractions.ParsedTriples
@@ -72,9 +74,9 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
 
   private def ensureDefaultLanguageSourcesLoaded(): Future[?] = {
     val snapFiles: Set[LanguageMapInputSource] = Set(
-      LanguageMapFileBasedSourceInfo[HumanLanguage](fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260704Snap/locale/lang-de.js"), "originalSnap", German, ec),
-      LanguageMapFileBasedSourceInfo[HumanLanguage](fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260704Snap/locale/lang-dk.js"), "originalSnap", Danish, ec)
-      //LanguageMapFileBasedSourceInfo[HumanLanguage](fileFactory.relativeToResourceFolder(s"programs/20260704Snap/locale/lang-en.js"), "originalSnap", English, ec),
+      LanguageMapFileBasedSourceInfo(fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260704Snap/locale/lang-de.js"), "originalSnap", LanguageScope.Only(German), ec),
+      LanguageMapFileBasedSourceInfo(fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260704Snap/locale/lang-dk.js"), "originalSnap", LanguageScope.Only(Danish), ec)
+      //LanguageMapFileBasedSourceInfo(fileFactory.relativeToResourceFolder(s"programs/20260704Snap/locale/lang-en.js"), "originalSnap", LanguageScope.Only(English), ec),
     ).flatMap(LanguageMapSourceFileBased.forSnapFile(_, str => str))
 
     def evaLangDir(dirName: String, suffixes: Set[String]): EvaDirectorySource =

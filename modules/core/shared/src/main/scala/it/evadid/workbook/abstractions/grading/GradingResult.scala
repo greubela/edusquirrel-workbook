@@ -96,7 +96,7 @@ object GradingResult {
       else first
     val remaining = if preferred == first then second else first
     withFeedback(preferred, (feedback(remaining), feedback(preferred)) match {
-      case (Some(old: WorkbookContent.LanguageMapBasedContent), Some(current: WorkbookContent.LanguageMapBasedContent)) => Some(old.merge(current))
+      case (Some(old: WorkbookContent.LanguageMapBasedContent), Some(current: WorkbookContent.LanguageMapBasedContent)) => Some(WorkbookContent(current.languageMap.withFallback(old.languageMap)))
       case (_, Some(current)) => Some(current)
       case (previous, None) => previous
     })

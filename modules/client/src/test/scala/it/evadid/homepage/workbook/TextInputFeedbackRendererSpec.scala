@@ -31,7 +31,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
 
   test("the below-exercise panel restores hints without grading and preserves a collapsed hint across language changes") {
     val previous = fullInfo.signals.currentLanguage.now()
-    fullInfo.displayControl.changeLanguage(English)
+    fullInfo.displayControl.changeHumanLanguage(English)
     val exercise = hintExercise("renderer-saved-hint")
     inOpenWorkbook(exercise) {
       val content = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "English hint\nSecond line", German -> "Deutscher Hinweis"))
@@ -47,11 +47,11 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
         val details = panel
         assert(details.hasAttribute("open"))
         details.removeAttribute("open")
-        fullInfo.displayControl.changeLanguage(German)
+        fullInfo.displayControl.changeHumanLanguage(German)
         assertEquals(panel.querySelector(".feedback-hint-text").textContent, "Deutscher Hinweis")
         assert(!details.hasAttribute("open"))
         assertEquals(element.ref.querySelectorAll(".feedback-entry").length, 0)
-      } finally { close(); fullInfo.displayControl.changeLanguage(previous) }
+      } finally { close(); fullInfo.displayControl.changeHumanLanguage(previous) }
     }
   }
 
@@ -125,7 +125,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     inOpenWorkbook(exercise) {
       val grader = exercise.gradingElements.head
       val otherLanguage = if fullInfo.signals.currentLanguage.now() == English then German else English
-      val wrongAnswer = GradingResult[String, MessengerModel](grader, "another answer", GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap("Wrong answer feedback"))), None, Instant.now())
+      val wrongAnswer = GradingResult[String, MessengerModel](grader, "another answer", GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("Wrong answer feedback"))), None, Instant.now())
       val wrongLanguage = wrongAnswer.copy(gradedState = "", feedbackInformation = Some(WorkbookContent(
         LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(otherLanguage -> "Wrong language feedback")))))
       val element = TextInputWithScaffoldingAndGradingRenderer.renderAppElement(fullInfo, exercise).getDomElement()

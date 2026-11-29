@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content.test
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -18,7 +20,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 /** Separate digital edition: preserves the original workbook and its saved responses. */
 case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) extends WorkbookFactory {
 
-  override val availableLanguages: Seq[HumanLanguage] = List(German, English)
+  override val languages: LanguageConfig = LanguageConfig(List(German, English))
 
   override val workbookId: String = "EmbroideryPreviewWorkbook"
 

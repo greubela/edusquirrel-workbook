@@ -2,7 +2,7 @@ package it.evadid.homepage.control.model
 
 
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
-import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, User, UserConfig}
 import it.evadid.homepage.workbook.syncDestination.{DatabaseSyncViaBackendServerHandler, LocalIndexedDbStorageSyncHandler, LocalStorageSyncHandler}
@@ -17,7 +17,7 @@ import java.time.Instant
 
 case class HomepageInfo(
                          //private[control] val homepageDefaults: HomepageDefaults,
-                         currentLanguage: HumanLanguage,
+                         languageSelection: LanguageSelection,
                          workbookInfo: Option[AllWorkbookInfo],
                          userInfo: Option[AllUserInfo],
                          displayInfo: AllDisplayInfo,

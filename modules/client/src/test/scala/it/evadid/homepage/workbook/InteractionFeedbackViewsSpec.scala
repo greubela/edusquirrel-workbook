@@ -59,7 +59,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       fullInfo.interactions.updateHistory(exercise)(_.addGradings(List(publicResult, hiddenResult)))
       val sidebar = InteractionInfoSidebar(fullInfo, exercise,GradingReporter(exercise, fullInfo.interactions)).getDomElement()
       val previous = fullInfo.signals.currentLanguage.now()
-      fullInfo.displayControl.changeLanguage(German)
+      fullInfo.displayControl.changeHumanLanguage(German)
       val close = mount(sidebar)
       try {
         val details = sidebar.ref.querySelector("details.feedback-grading")
@@ -74,7 +74,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assertEquals(rows.length, 2)
         assert(rows(1).textContent.toLowerCase.contains("gradinghiddentest"), clues(rows(1).textContent)) // the hidden-test label, not its description
         assertEquals(rows(1).querySelectorAll(".feedback-date, .feedback-text").length, 0)
-        fullInfo.displayControl.changeLanguage(English)
+        fullInfo.displayControl.changeHumanLanguage(English)
         assert(sidebar.ref.textContent.contains("Public feedback"))
         details.removeAttribute("open")
         val changed = publicResult.copy(gradingStatus = GradingStatus.Incorrect, gradingTime = date.plus(java.time.Duration.ofMinutes(1)))
@@ -83,7 +83,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assert(!details.hasAttribute("open"), "a result update keeps the reader's disclosure choice")
         assertEquals(sidebar.ref.querySelectorAll(".feedback-entry.feedback-status--incorrect").length, 1)
         assertEquals(sidebar.ref.querySelector(".feedback-score-chip").textContent, "1/2")
-      } finally { close(); fullInfo.displayControl.changeLanguage(previous) }
+      } finally { close(); fullInfo.displayControl.changeHumanLanguage(previous) }
     }
   }
 

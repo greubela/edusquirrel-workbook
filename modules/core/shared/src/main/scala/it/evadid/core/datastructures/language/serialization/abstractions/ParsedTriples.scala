@@ -1,111 +1,43 @@
 package it.evadid.core.datastructures.language.serialization.abstractions
 
-import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, SpecialLanguage}
-import it.evadid.core.datastructures.language.serialization.abstractions.*
-import it.evadid.core.datastructures.language.serialization.abstractions.LanguageMapEntry.LanguageTripel
-import it.evadid.core.datastructures.language.serialization.abstractions.ParsedTriples.ParsedTriplesSerialized
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.*
 import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
-import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
-import it.evadid.distribution.command.SerializedException
-import upickle.default
 import upickle.default.*
 
-import scala.util.Try
+/** Collected language-map entries, from which the language maps are built. */
+final case class ParsedTriples(entries: Set[LanguageMapEntry]) {
 
+  /** `other`'s entries replace these entries with the same [[LanguageMapEntry.overrideKey]]. */
+  def withOverrides(other: ParsedTriples): ParsedTriples = {
+    val replaced = other.entries.map(_.overrideKey)
+    ParsedTriples(entries.filterNot(entry => replaced.contains(entry.overrideKey)) ++ other.entries)
+  }
+
+  lazy val size: Int = entries.size
+
+  override lazy val toString: String = s"ParsedTriples($size entries)"
+
+  /** One map per content ID, its entries in a deterministic order. */
+  def createMapsFromTriples(): Map[LanguageMapContentId, LanguageMap[HumanAndProgrammingLanguage]] =
+    entries.groupBy(_.contentId).map((id, group) => id -> LanguageMap(group.toSeq.sortBy(_.toString).map(_.asMapEntry)))
+
+  /** Content IDs with both text and code entries, which no single display element can show. */
+  lazy val mixedKindIds: Set[LanguageMapContentId] =
+    entries.groupBy(_.contentId).collect {
+      case (id, group) if group.map(_.content.isInstanceOf[LanguageMapContent.Code]).size > 1 => id
+    }.toSet
+}
 
 object ParsedTriples {
 
-  private given ReadWriter[LanguageTripel] = LanguageMapEntry.tripSerializer.uPickleReadWrite
+  val empty: ParsedTriples = ParsedTriples(Set.empty)
 
-
-  private given ReadWriter[Seq[LanguageTripel]] = LanguageMapEntry.tripSerializer.safeSeqReadWriter
-
-  private given sub: ReadWriter[ParsedTriplesSerialized] = macroRW
-
-  /** Saved as the indexed [[ParsedTriplesSerialized]] JSON object. */
-  given rw: ReadWriter[ParsedTriples] = sub.bimap[ParsedTriples](_.serialized, _.toTriples)
+  /** Saved per content ID as `[id, [[language, content], …]]`, with content in the authored vocabulary. */
+  given rw: ReadWriter[ParsedTriples] =
+    readwriter[Seq[(LanguageMapContentId, Seq[(LanguageScope[HumanLanguage], LanguageMapContent)])]].bimap[ParsedTriples](
+      triples => triples.entries.groupBy(_.contentId).toSeq.map((id, group) => id -> group.toSeq.map(entry => entry.language -> entry.content)),
+      grouped => ParsedTriples(grouped.flatMap((id, contents) => contents.map((language, content) => LanguageMapEntry(id, language, content))).toSet))
 
   val serializer: Serializer[ParsedTriples] = Serializer.fromUpickleJson(using rw)
-
-  case class ParsedTriplesSerialized(
-                                      contentIds: Seq[LanguageMapContentId],
-                                      regularLanguages: Seq[HumanLanguage],
-                                      specialLanguages: Seq[SpecialLanguage],
-                                      regularTriples: Seq[LanguageTripel],
-                                      specialTriples: Seq[LanguageTripel]
-                                    ) {
-    lazy val toTriples: ParsedTriples = try {
-
-      val ids = contentIds.toVector
-      val regular = regularLanguages.toVector
-      val special = specialLanguages.toVector
-      val allRegular = regularTriples.flatMap(trip => Try {
-        trip.resolveRegular(ids, regular)
-      }.toOption).toSet
-      val allSpecial = specialTriples.flatMap(trip => Try {
-        trip.resolveSpecial(ids, special)
-      }.toOption).toSet
-      ParsedTriples(allRegular, allSpecial)
-    } catch case scala.util.control.NonFatal(err) =>
-      throw SerializedException(s"Saved language triples cannot be read: ${err.getMessage}", err)
-  }
-
-  object ParsedTriplesSerialized {
-    given ReadWriter[ParsedTriplesSerialized] = sub
-  }
-
-}
-
-case class ParsedTriples(regularTriples: Set[LanguageMapEntry[HumanLanguage]], universalTriples: Set[LanguageMapEntry[SpecialLanguage]]) {
-  def union(other: ParsedTriples) = ParsedTriples(regularTriples ++ other.regularTriples, universalTriples ++ other.universalTriples)
-
-  /** Fresh translations replace cached values for the same identifier/language. */
-  def withOverrides(other: ParsedTriples): ParsedTriples = {
-    val regularKeys = other.regularTriples.map(entry => entry.contentId -> entry.language)
-    val universalKeys = other.universalTriples.map(entry => entry.contentId -> entry.language)
-    ParsedTriples(
-      regularTriples.filterNot(entry => regularKeys.contains(entry.contentId -> entry.language)) ++ other.regularTriples,
-      universalTriples.filterNot(entry => universalKeys.contains(entry.contentId -> entry.language)) ++ other.universalTriples)
-  }
-
-  lazy val size = regularTriples.size + universalTriples.size
-
-  lazy override val toString: String = s"ParsedTriples($size triples: ${regularTriples.size} regular + ${universalTriples.size} universal)"
-
-  private def languageMapFor(regular: Set[LanguageMapEntry[HumanLanguage]], universal: Set[LanguageMapEntry[SpecialLanguage]]): LanguageMap[HumanLanguage] = {
-    val translations = regular.map(entry => entry.language -> entry.value).toMap
-    val map = LanguageMap.mapBasedLanguageMap(translations)
-    universal.headOption match {
-      case Some(entry) if translations.isEmpty => LanguageMap.universalMap(entry.value)
-      case Some(entry) => map.withFallback(LanguageMap.universalMap(entry.value))
-      case None => map
-    }
-  }
-
-  def createMapsFromTriples(): Set[LanguageMapWithId] = {
-    val regularById = regularTriples.groupBy(_.contentId)
-    val universalById = universalTriples.groupBy(_.contentId)
-    (regularById.keySet ++ universalById.keySet).map { id =>
-      LanguageMapWithId(id, languageMapFor(regularById.getOrElse(id, Set.empty), universalById.getOrElse(id, Set.empty)))
-    }
-  }
-
-  lazy val serialized: ParsedTriplesSerialized = {
-    val regLanguages = regularTriples.map(_.language).toSet.toList
-    val uniLanguages = universalTriples.map(_.language).toSet.toList
-    val ids = (regularTriples.map(_.contentId) ++ universalTriples.map(_.contentId)).toSet.toList
-    // Building these indices once avoids a linear scan of every content ID
-    // for each entry while retaining the existing IndexedDB wire format.
-    val idIndices = ids.zipWithIndex.toMap
-    val regularIndices = regLanguages.zipWithIndex.toMap
-    val universalIndices = uniLanguages.zipWithIndex.toMap
-    ParsedTriplesSerialized(
-      ids, regLanguages, uniLanguages,
-      regularTriples.map(entry => LanguageTripel(regularIndices(entry.language), idIndices(entry.contentId), entry.value)).toList,
-      universalTriples.map(entry => LanguageTripel(universalIndices(entry.language), idIndices(entry.contentId), entry.value)).toList
-    )
-
-  }
 }

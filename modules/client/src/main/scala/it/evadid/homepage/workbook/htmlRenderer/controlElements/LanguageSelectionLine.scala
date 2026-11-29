@@ -12,7 +12,7 @@ import it.evadid.workbook.elements.structure.Workbook
 private case class LanguageSelectionLine(fullInfo: FullInfo) extends HtmlAppElement {
 
   private def createDomForLanguageSelectionFlag(currentLanguage: HumanLanguage): Element = div(
-    onClick --> { _ => fullInfo.displayControl.changeLanguage(currentLanguage) },
+    onClick --> { _ => fullInfo.displayControl.changeHumanLanguage(currentLanguage) },
     LanguageSelectionLine.flagImgMap(fullInfo, 30)(currentLanguage)
   )
 

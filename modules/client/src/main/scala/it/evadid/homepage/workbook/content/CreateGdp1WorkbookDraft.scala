@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
@@ -19,7 +21,7 @@ import it.evadid.vm.simulation.data.{DataWorld, SudokuGrid}
 /** Progressive practice: explicit commands, loops, functions, then parameters. */
 case class CreateGdp1Workbook(override val fullInfo: FullInfo) extends WorkbookFactory {
   override val workbookId = "2026GdP1"
-  override val availableLanguages: Seq[HumanLanguage] = Seq(German, English)
+  override val languages: LanguageConfig = LanguageConfig(Seq(German, English), availableProgrammingLanguages = Seq(SnapLanguage, Python, Java))
   private def key(name: String) = s"2026gdp1/$name"
   private def content(name: String) = LanguageMapContentId(key(name))
   private val movement = Seq("receiveGo", "forward", "turn")

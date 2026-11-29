@@ -1,28 +1,27 @@
 package it.evadid.homepage.control
 
 import munit.FunSuite
-import it.evadid.core.datastructures.language.{LanguageMapContentId, AppLanguage}
-import it.evadid.core.datastructures.language.AppLanguage.{English, German, UniversalLanguage, HumanLanguage, SpecialLanguage}
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContent, LanguageMapContentId, LanguageScope, LanguageSelection}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Python}
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 
 class WorkbookContentStorageSpec extends FunSuite {
+  private def entry(id: LanguageMapContentId, language: LanguageScope[HumanLanguage], text: String) =
+    LanguageMapEntry(id, language, LanguageMapContent.plain(text))
+  private def in(language: HumanLanguage) = LanguageSelection(language, Python)
 
-  test("language map triples use universal entries as fallback for missing explicit languages") {
+  test("language-independent entries fill the languages without their own entry") {
     val id = LanguageMapContentId("test/fallback")
-    val triples = ParsedTriples(
-      Set(LanguageMapEntry[HumanLanguage](id, English, "English text")),
-      Set(LanguageMapEntry[SpecialLanguage](id, UniversalLanguage, "Universal text")))
+    val triples = ParsedTriples(Set(entry(id, LanguageScope.Only(English), "English text"), entry(id, LanguageScope.AllLanguages, "Universal text")))
     val map = LanguageMapStorage(triples, Set.empty).languageMaps(id)
-    assertEquals(map.getInLanguage(English), "English text")
-    assertEquals(map.getInLanguage(German), "Universal text")
+    assertEquals(map.resolveText(in(English)), "English text")
+    assertEquals(map.resolveText(in(German)), "Universal text")
   }
 
-  test("language map triples can be backed by only a universal entry") {
+  test("a language-independent entry alone covers every language") {
     val id = LanguageMapContentId("test/universal")
-    val triples = ParsedTriples(Set.empty,
-      Set(LanguageMapEntry[SpecialLanguage](id, UniversalLanguage, "All languages")))
-    val map = LanguageMapStorage(triples, Set.empty).languageMaps(id)
-    AppLanguage.humanLanguages.foreach(language => assertEquals(map.getInLanguage(language), "All languages"))
+    val map = LanguageMapStorage(ParsedTriples(Set(entry(id, LanguageScope.AllLanguages, "All languages"))), Set.empty).languageMaps(id)
+    AppLanguage.humanLanguages.foreach(language => assertEquals(map.resolveText(in(language)), "All languages"))
   }
 }

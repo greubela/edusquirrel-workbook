@@ -77,13 +77,13 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     val originalLanguage = fullInfo.signals.currentLanguage.now()
     val close = mount(element)
     try {
-      fullInfo.displayControl.changeLanguage(German)
+      fullInfo.displayControl.changeHumanLanguage(German)
       assertEquals(element.ref.getAttribute("data-tooltip"), "Hinweis")
-      fullInfo.displayControl.changeLanguage(English)
+      fullInfo.displayControl.changeHumanLanguage(English)
       assertEquals(element.ref.getAttribute("data-tooltip"), "Hint")
       assert(element.ref.querySelector(".scaffolding-info-svg-fully") != null, clues(element.ref.outerHTML))
       assertEquals(saved.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(feedback))
-    } finally { fullInfo.displayControl.changeLanguage(originalLanguage); close() }
+    } finally { fullInfo.displayControl.changeHumanLanguage(originalLanguage); close() }
   }
 
   test("a status icon keeps its element and click handler while its report changes") {

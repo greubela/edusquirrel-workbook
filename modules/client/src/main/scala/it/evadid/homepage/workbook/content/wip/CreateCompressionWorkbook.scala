@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content.wip
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
@@ -16,7 +18,7 @@ import it.evadid.workbook.interactions.compression.*
 
 /** Native reconstruction of every chapter and activity in the retained standalone workbook. */
 case class CreateCompressionWorkbook(override val fullInfo: FullInfo) extends WorkbookFactory {
-  override val availableLanguages: Seq[HumanLanguage] = List(German, English)
+  override val languages: LanguageConfig = LanguageConfig(List(German, English))
   override val workbookId = "CompressionWorkbook"
 
   private def t(key: String): String = s"CompressionWorkbook/$key"

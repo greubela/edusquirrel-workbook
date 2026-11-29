@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.file.CopyrightInfo
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.core.datastructures.user.User
@@ -43,7 +45,8 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
 
   override val workbookId: String = "MonksWorkbook"
 
-  override def availableLanguages: List[AppLanguage.HumanLanguage] = List(AppLanguage.German, AppLanguage.English)
+  override val languages: LanguageConfig = LanguageConfig(List(AppLanguage.German, AppLanguage.English), Some(AppLanguage.German),
+    CreateMonksWorkbook.EditorLanguages, Some(AppLanguage.Java))
 
   private def key(name: String): String = "monksworkbook/" + name
 

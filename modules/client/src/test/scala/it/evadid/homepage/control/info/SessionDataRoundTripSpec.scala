@@ -1,5 +1,9 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.datastructures.file.LoadedFile
@@ -25,11 +29,11 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
   /** A fresh instance of a workbook definition, as each page load creates. */
   private def workbook(id: String, interactions: String*): AllWorkbookInfo = {
     val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("spec/section")), interactions.map(TextInteraction(_)))
-    val book = Workbook(id, WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("spec/title"), Seq(AppLanguage.English)), Seq(section))
+    val book = Workbook(id, WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     AllWorkbookInfo(book, WorkbookConfig(Some(section)), Map.empty)
   }
   private def client(open: Option[AllWorkbookInfo]): FullInfo =
-    FullInfo(HomepageInfo(AppLanguage.English, open, Some(user), AllDisplayInfo(false, None), LanguageMapStorage.empty))
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), open, Some(user), AllDisplayInfo(false, None), LanguageMapStorage.empty))
   /** The answers of the page's open workbook. */
   private def answers(page: FullInfo): Map[String, String] =
     page.current.workbookInfo.get.loadedWorkbook.allContainedInteractionsById.map((id, interaction) =>

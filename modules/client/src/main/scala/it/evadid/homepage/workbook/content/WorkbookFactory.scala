@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInteractionFormat}
 
@@ -24,7 +26,7 @@ import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMeta
 
 trait WorkbookFactory {
 
-  def availableLanguages: Seq[HumanLanguage] = List(German, English) // todo remove default value
+  def languages: LanguageConfig = LanguageConfig(List(German, English)) // todo remove default value
 
   def defaultSectionActiveNr: Int = 0
 
@@ -68,7 +70,7 @@ trait WorkbookFactory {
         Set(user),
         Set(),
         LanguageMapContentId(langIdWorkbookTitle),
-        availableLanguages),
+        languages),
       sections)
   }
 

@@ -1,5 +1,9 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
+import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
+import scala.concurrent.ExecutionContext
+
 
 import it.evadid.workbook.support.OfflineController
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python, SnapLanguage}
@@ -73,8 +77,10 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     German -> "Gib die Summe zweier positiver Zahlen zurück.", English -> "Return the sum of two positive integers.")
 
   private def resolver(language: HumanLanguage, texts: Map[HumanLanguage, String] = taskTexts) =
-    new LanguageMapIdResolver(State[HumanLanguage](language).observable) {
-      override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
+    new LanguageMapIdResolver(State[HumanLanguage](language).observable.deriveValue(LanguageSelection(_, Python))) {
+      override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
+      humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+    def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
         if id == task then Future.successful(LanguageMap.mapBasedLanguageMap(texts))
         else if id == LanguageMapContentId("basic/programmingHintNoChange") then
           Future.successful(LanguageMap.mapBasedLanguageMap(Map(German -> "Zu diesem Stand habe ich keinen weiteren Hinweis.")))
@@ -265,12 +271,14 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val backend = new LlmBackend()
     val lookupStarted = Promise[Unit]()
     val fallbackText = Promise[LanguageMap[HumanLanguage]]()
-    val maps = new LanguageMapIdResolver(State[HumanLanguage](German).observable) {
-      override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
+    val maps = new LanguageMapIdResolver(State[HumanLanguage](German).observable.deriveValue(LanguageSelection(_, Python))) {
+      override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
+      humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+    def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
         if id == LanguageMapContentId("basic/programmingHintNoChange") then {
           lookupStarted.success(())
           fallbackText.future
-        } else resolver(German).resolveMap(id)
+        } else resolver(German).resolveTranslations(id)
     }
     val ctx = TestExecutionContext(List(backend), languageMapIdResolver = Some(maps))
     val hiddenPassed = GradingResult(hiddenCheck, answer, GradingStatus.Correct)

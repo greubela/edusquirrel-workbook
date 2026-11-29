@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.core.datastructures.user.{User, UserConfig}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
@@ -30,7 +32,7 @@ class PersistedRecordSnapshotSpec extends munit.FunSuite {
     val answer = TextInteraction("answer")
     val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("snapshot/section")), Seq(answer))
     val workbook = Workbook("snapshot-workbook", WorkbookMetadata(Set(User("Author", "author", "author@example.invalid")), Set.empty,
-      LanguageMapContentId("snapshot/title"), Seq(AppLanguage.English)), Seq(section))
+      LanguageMapContentId("snapshot/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val format = answer.interactionFormat
     val history = InteractionHistory.empty(format).addEvent(AnswerChangedEvent(answer.defaultValue, time, UpdateImportance.MAJOR,
       EventId("00000000-0000-4000-8000-000000000001")))

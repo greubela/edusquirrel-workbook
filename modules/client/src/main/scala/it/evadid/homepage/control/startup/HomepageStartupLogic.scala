@@ -57,12 +57,8 @@ object HomepageStartupLogic {
 
     preheat()
     val workbook: Option[AllWorkbookInfo] = canLoad.headOption.flatMap(loadWorkbookById)
+    // Opening the workbook also selects its default languages.
     fullInfo.workbookNavigationControl.changeWorkbook(workbook)
-    workbook.foreach { info =>
-      val languages = info.loadedWorkbook.metadata.availableLanguages
-      if (!languages.contains(fullInfo.homepageInfoNow().currentLanguage))
-        languages.headOption.foreach(fullInfo.displayControl.changeLanguage)
-    }
 
     // Mount first. Cache restoration and remote language refresh update its signals later.
     renderElementIntoApp(logger, HtmlFullWorkbookApp.getDomElement())

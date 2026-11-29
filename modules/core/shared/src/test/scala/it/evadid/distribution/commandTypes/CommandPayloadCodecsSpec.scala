@@ -1,5 +1,7 @@
 package it.evadid.distribution.commandTypes
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import java.time.Instant
 
 
@@ -368,7 +370,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val learner = User("private name", "private-id", "private@example.invalid")
     val history = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
       .addState(InteractionState("private answer", UpdateImportance.MAJOR, Instant.now())))
-    val workbook = Workbook("workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), List(AppLanguage.English)), Seq.empty)
+    val workbook = Workbook("workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty)
     val session = SessionData(Instant.now(), Map(UsageContext("p", "workbook", learner.id).toSyncContext("a") -> history),
       learner, None, AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty))
     val logged = ExecutionCommand(SubmissionCommands.submitSessionCommand.name, writeJs(SubmissionCommands.SubmitSessionEvent(session)))

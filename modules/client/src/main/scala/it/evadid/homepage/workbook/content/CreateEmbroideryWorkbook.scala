@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
@@ -11,7 +13,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 
 case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends WorkbookFactory {
 
-  override val availableLanguages: Seq[HumanLanguage] = List(German, English, Spanish, French, Ukrainian, Danish, Turkish)
+  override val languages: LanguageConfig = LanguageConfig(List(German, English, Spanish, French, Ukrainian, Danish, Turkish))
 
   override val workbookId: String = "EmbroideryWorkbook" // todo: Lang map should automatically prefix this
 

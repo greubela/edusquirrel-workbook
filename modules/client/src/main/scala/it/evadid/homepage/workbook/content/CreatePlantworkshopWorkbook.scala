@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.file.FileDescription
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
@@ -48,7 +50,7 @@ case class CreatePlantworkshopWorkbook(
         Set(User.YanneckDimitrov),
         Set(),
         LanguageMapContentId("PlantWorkshop/workbookTitle"),
-        availableLanguages
+        languages
       ),
       sections
     )

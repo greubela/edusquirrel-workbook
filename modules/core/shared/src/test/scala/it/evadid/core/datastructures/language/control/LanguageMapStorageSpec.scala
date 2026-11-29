@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.language.control
 
-import it.evadid.core.datastructures.language.{LanguageMapContentId, LanguageMap}
+import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource
@@ -13,11 +13,12 @@ class LanguageMapStorageSpec extends FunSuite {
   private val id = LanguageMapContentId("test", "message")
 
   test("storage reports triple counts and numeric language coverage without dumping translations") {
-    val entries = Set(LanguageMapEntry[HumanLanguage](id, English, "private English text"),
-      LanguageMapEntry[HumanLanguage](id, German, "private German text"),
-      LanguageMapEntry[HumanLanguage](LanguageMapContentId("test", "other"), English, "private other text"))
+    def text(contentId: LanguageMapContentId, language: HumanLanguage, value: String) =
+      LanguageMapEntry(contentId, LanguageScope.Only(language), LanguageMapContent.plain(value))
+    val entries = Set(text(id, English, "private English text"), text(id, German, "private German text"),
+      text(LanguageMapContentId("test", "other"), English, "private other text"))
     val logger = BasicLogger()
-    val storage = LanguageMapStorage.empty.withLoadedTriples(logger, Set.empty, ParsedTriples(entries, Set.empty))
+    val storage = LanguageMapStorage.empty.withLoadedTriples(logger, Set.empty, ParsedTriples(entries))
     assertEquals(storage.parsedTriples.size, 3)
     assertEquals(storage.languageMaps.size, 2)
     assert(logger.getOut().contains("from 0 to 3 triples"))
@@ -26,12 +27,12 @@ class LanguageMapStorageSpec extends FunSuite {
     assert(!logger.getOut().contains("private"))
     val restored = read[LanguageMapStorage](write(storage))
     assertEquals(restored.parsedTriples, storage.parsedTriples)
-    assertEquals(restored.languageMaps(id).getInLanguage(German), "private German text")
+    assertEquals(restored.languageMaps(id).resolveText(LanguageSelection(German, Python)), "private German text")
   }
 
   test("empty storage has a useful coverage summary") {
     val logger = BasicLogger()
-    val storage = LanguageMapStorage.empty.withLoadedTriples(logger, Set.empty, ParsedTriples(Set.empty, Set.empty))
+    val storage = LanguageMapStorage.empty.withLoadedTriples(logger, Set.empty, ParsedTriples.empty)
     assert(storage.languageMaps.isEmpty)
     assert(logger.getOut().contains("no maps are present"))
   }
@@ -42,18 +43,17 @@ class LanguageMapStorageSpec extends FunSuite {
     }
     val previous = source
     val additional = source
-    val storage = LanguageMapStorage(ParsedTriples(Set.empty, Set.empty), Set(previous))
-      .withLoadedTriples(BasicLogger(), Set(additional), ParsedTriples(Set.empty, Set.empty))
+    val storage = LanguageMapStorage(ParsedTriples.empty, Set(previous))
+      .withLoadedTriples(BasicLogger(), Set(additional), ParsedTriples.empty)
     assertEquals(storage.loadedSources, Set(previous, additional))
     assertEquals(read[LanguageMapStorage](write(storage)).loadedSources, Set.empty[LanguageMapInputSource])
   }
 
-  test("joined language maps preserve language intersections, empty input and trailing separators") {
-    val first = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "one", German -> "eins"))
-    val second = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "two"))
-    val joined = LanguageMap.mkLanguageMap[HumanLanguage]("[", ";", "]", List(first, second))
-    assertEquals(joined.availableLanguages, Set[HumanLanguage](English))
-    assertEquals(joined.getInLanguage(English), "[one;two;]")
-    assertEquals(LanguageMap.mkLanguageMap[HumanLanguage]("[", ";", "]", Nil).getInLanguage(German), "[]")
+  test("text and code under one ID are reported") {
+    val logger = BasicLogger()
+    val code = LanguageMapEntry(id, LanguageScope.AllLanguages, LanguageMapContent.Code(Java, "x"))
+    val text = LanguageMapEntry(id, LanguageScope.Only(English), LanguageMapContent.plain("x"))
+    LanguageMapStorage.empty.withLoadedTriples(logger, Set.empty, ParsedTriples(Set(code, text)))
+    assert(logger.getOut().contains("mixing text and code entries: test/message"))
   }
 }

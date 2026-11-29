@@ -1,7 +1,7 @@
 package it.evadid.homepage.control.singletons
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -11,7 +11,7 @@ import it.evadid.homepage.workbook.htmlRenderer.controlElements.HtmlWorkbookDomE
 object HtmlFullWorkbookApp {
 
   private lazy val defaultHomepageInfo = HomepageInfo(
-    currentLanguage = AppLanguage.German,
+    languageSelection = LanguageSelection.default,
     workbookInfo = None,
     userInfo = None,
     displayInfo = AllDisplayInfo(

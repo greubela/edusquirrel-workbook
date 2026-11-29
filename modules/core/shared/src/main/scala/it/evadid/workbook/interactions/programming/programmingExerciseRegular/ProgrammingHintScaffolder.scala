@@ -36,12 +36,12 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
         Try {
           given scala.concurrent.ExecutionContext = contextInformation.futureExecutionContext
           val context = prepare(currentState, evidence)
-          resolver.languageFuture().zip(resolver.resolveMap(publicTaskId)).flatMap { (locale, translations) =>
+          resolver.languageFuture().zip(resolver.resolveTranslations(publicTaskId)).flatMap { (locale, translations) =>
             val task = publicTask(translations, locale)
             val verified = verifyChecks(currentState, evidence, context, locale)
 
             def noHint(entity: FeedbackEntity, info: Option[AdditionalInfoLlmScaffolding]) =
-              resolver.resolveMap(LanguageMapContentId("basic/programmingHintNoChange")).map { messages =>
+              resolver.resolveTranslations(LanguageMapContentId("basic/programmingHintNoChange")).map { messages =>
                 val text = messages.tryGetInLanguage(locale).orElse(messages.tryGetInLanguage(English))
                   .filter(_.trim.nonEmpty).getOrElse(throw IllegalArgumentException("Missing programming hint message."))
                 verifyChecks(currentState, evidence, context, locale, requireHiddenChecksPassed = entity == FeedbackEntity.TestEntity)

@@ -1,5 +1,7 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.MaxCommandUsage
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -61,7 +63,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       Some(it.evadid.core.datastructures.file.CopyrightInfo.fromAi))
     val input = TextInteraction("gpt-input")
     val section = WorkbookSection("section", WorkbookSection.WorkbookSectionMetadata(content("section/title")), List(input))
-    val workbook = Workbook("workbook", Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), List(it.evadid.core.datastructures.language.AppLanguage.English)), List(section))
+    val workbook = Workbook("workbook", Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), LanguageConfig(List(it.evadid.core.datastructures.language.AppLanguage.English))), List(section))
     val special = " Quotes: \"hello\"; backslash: \\; newline:\nGrüße )({} "
     val inbox = InboxState.withMails(List(Mail("mail", "sender@example.test", special, special, special, MailFolder.Inbox, Some(special), "2026-10-08", expectedFolder = Some(MailFolder.Archive))))
     List(

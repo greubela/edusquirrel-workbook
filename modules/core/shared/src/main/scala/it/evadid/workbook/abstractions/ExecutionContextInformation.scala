@@ -1,7 +1,6 @@
 package it.evadid.workbook.abstractions
 
 import it.evadid.llm.LlmConfiguration
-import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.distribution.clients.ExecutionClient
 
@@ -12,8 +11,6 @@ trait ExecutionContextInformation {
   def llmConfiguration: Option[LlmConfiguration] = None
 
   def availableExecutionClients: Seq[ExecutionClient]
-
-  def getCurrentLanguage: HumanLanguage
 
   def languageMapIdResolver: Option[LanguageMapIdResolver]
 
@@ -27,8 +24,6 @@ object ExecutionContextInformation {
 
 
     override def availableExecutionClients: Seq[ExecutionClient] = List()
-
-    override def getCurrentLanguage: HumanLanguage = English
 
     override def languageMapIdResolver: Option[LanguageMapIdResolver] = None
 

@@ -1,34 +1,36 @@
 package it.evadid.core.datastructures.language.serialization
 
 import it.evadid.core.datastructures.file.{FileDescription, LoadedFile}
-import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource.LanguageMapFileBasedSourceInfo
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.core.util.io.serializer.DefaultSerializer
+import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
 import it.evadid.util.logging.Logger
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.*
 import scala.util.control.NonFatal
 
-trait LanguageMapSourceFileBased[T <: AppLanguage](
-                                                    fileDescription: FileDescription,
-                                                    val associatedLanguageMapName: String,
-                                                    val associatedLanguage: T,
-                                                    val ec: ExecutionContext
-                                                  ) extends LanguageMapInputSource {
+/** One language-map file of `associatedLanguageMapName` holding the entries for `language`. */
+trait LanguageMapSourceFileBased(
+                                  fileDescription: FileDescription,
+                                  val associatedLanguageMapName: String,
+                                  val language: LanguageScope[HumanLanguage],
+                                  val ec: ExecutionContext
+                                ) extends LanguageMapInputSource {
 
   given ExecutionContext = ec
 
-  private def transformTriple(logger: Logger, key: String, value: String): Option[LanguageMapEntry[T]] = try {
-    Some(LanguageMapEntry[T](LanguageMapContentId(associatedLanguageMapName, key), associatedLanguage, value))
-  } catch case NonFatal(e) => {
-    logger.logWarn(s"${logName} is ignoring triple: ${key} -> ${value} + (${e.getMessage})")
-    None
-  }
+  private lazy val logName = s"LanguageMapSourceFileBased(${fileDescription.filenameWithExtension}: $associatedLanguageMapName/$language)"
 
-  private lazy val logName = s"LanguageMapSourceFileBased(${fileDescription.filenameWithExtension}: ${associatedLanguageMapName}/${associatedLanguage})"
+  /** The entries of one authored value; a malformed value is reported and skipped. */
+  private def entriesOf(logger: Logger, key: String, value: ujson.Value): Seq[LanguageMapEntry] =
+    Try(LanguageMapContent.readAuthored(value).map(LanguageMapEntry(LanguageMapContentId(associatedLanguageMapName, key), language, _))) match {
+      case Success(entries) => entries
+      case Failure(error) =>
+        logger.logWarn(s"$logName is ignoring entry '$key': ${error.getMessage}")
+        Nil
+    }
 
   private def loadFile(logger: Logger): Future[Option[LoadedFile]] =
     Try(fileDescription.loadData()).fold(Future.failed, identity).map(file => Some(file)).recover {
@@ -39,77 +41,59 @@ trait LanguageMapSourceFileBased[T <: AppLanguage](
     }
 
   private def parseTriples(logger: Logger, file: LoadedFile): ParsedTriples = {
-    val pairs = if file.fileDataAsUtf8String.trim.isEmpty then Map.empty[String, String] else parseKeyValuePairs(logger, file)
-    val entries = pairs.toList.flatMap((key, value) => transformTriple(logger, key, value)).toSet
-    logger.logInfo(s"Read ${pairs.size} entries from $logName (${entries.size} valid)")
-    associatedLanguage match {
-      case _: HumanLanguage => ParsedTriples(entries.map(_.asInstanceOf[LanguageMapEntry[HumanLanguage]]), Set.empty)
-      case _: SpecialLanguage => ParsedTriples(Set.empty, entries.map(_.asInstanceOf[LanguageMapEntry[SpecialLanguage]]))
-      case _ => throw IllegalStateException(s"Language-map source requires a human or special language: $associatedLanguage")
-    }
+    val values = if file.fileDataAsUtf8String.trim.isEmpty then Nil else parseValues(logger, file)
+    val entries = values.flatMap((key, value) => entriesOf(logger, key, value)).toSet
+    logger.logInfo(s"Read ${values.size} values from $logName (${entries.size} entries)")
+    ParsedTriples(entries)
   }
 
   def loadAllTriples(logger: Logger): Future[ParsedTriples] = {
     logger.logInfo(s"Started loading triples for $logName")
     loadFile(logger).map {
       case Some(file) => parseTriples(logger, file)
-      case None => ParsedTriples(Set.empty, Set.empty)
+      case None => ParsedTriples.empty
     }.recover {
       case NonFatal(error) =>
         logger.logExceptionWarn(s"Could not parse language-map source $logName", error)
-        ParsedTriples(Set.empty, Set.empty)
-    }.map { triples =>
-      logger.logInfo(s"Successfully read ${triples.regularTriples.size} regular and ${triples.universalTriples.size} universal triples")
-      triples
+        ParsedTriples.empty
     }
   }
 
-  def parseKeyValuePairs(logger: Logger, file: LoadedFile): Map[String, String]
+  /** The file's authored values by key. */
+  def parseValues(logger: Logger, file: LoadedFile): Seq[(String, ujson.Value)]
 
 }
 
 object LanguageMapSourceFileBased {
 
+  def apply(info: LanguageMapFileBasedSourceInfo, parser: (Logger, LoadedFile) => Seq[(String, ujson.Value)]): LanguageMapSourceFileBased =
+    new LanguageMapSourceFileBased(info.fileDescription, info.associatedLanguageMapName, info.language, info.ec) {
+      override def parseValues(logger: Logger, loadedFile: LoadedFile): Seq[(String, ujson.Value)] = parser(logger, loadedFile)
+    }
 
-  def apply[T <: AppLanguage](info: LanguageMapFileBasedSourceInfo[T], parser: (Logger, LoadedFile) => Map[String, String]): LanguageMapSourceFileBased[T] = new LanguageMapSourceFileBased[T](
-    info.fileDescription,
-    info.associatedLanguageMapName,
-    info.associatedLanguage,
-    info.ec
-  ) {
-    override def parseKeyValuePairs(logger: Logger, loadedFile: LoadedFile): Map[String, String] = parser(logger, loadedFile)
-  }
-
-  def forEvaFile[T <: AppLanguage](info: LanguageMapFileBasedSourceInfo[T]): Option[LanguageMapSourceFileBased[T]] = {
+  def forEvaFile(info: LanguageMapFileBasedSourceInfo): Option[LanguageMapSourceFileBased] = {
     val extension = info.fileDescription.structure.extensionOrEmpty.toLowerCase
     extension match {
-      case "json" => Some(apply(info, parseJson))
+      case "json" => Some(apply(info, (_, file) => parseJson(file.fileDataAsUtf8String)))
       case _ =>
         println(s"Unsupported language-map extension '$extension'; expected JSON")
         None
     }
   }
 
-  def forSnapFile[T <: AppLanguage](info: LanguageMapFileBasedSourceInfo[T], mapKeys: String => String): Option[LanguageMapSourceFileBased[T]] = {
+  /** Snap's translation scripts: a JavaScript object literal of plain strings between a first and a last line. */
+  def forSnapFile(info: LanguageMapFileBasedSourceInfo, mapKeys: String => String): Option[LanguageMapSourceFileBased] =
     Some(LanguageMapSourceFileBased(info, (logger, file) => parseSnapJS(logger, file, mapKeys)))
-  }
 
-  private def parseSnapJS(logger: Logger, loadedFile: LoadedFile, mapKeys: String => String): Map[String, String] = try {
+  private def parseSnapJS(logger: Logger, loadedFile: LoadedFile, mapKeys: String => String): Seq[(String, ujson.Value)] = try {
     val linesNonEmpty = loadedFile.fileDataAsUtf8String.split("\n").filter(_.nonEmpty)
     val adjusted = linesNonEmpty.slice(1, linesNonEmpty.size - 1).mkString("{", "\n", "}")
-    val parsed = parseJson(logger, adjusted)
-    parsed.toList.map((key, value) => mapKeys(key) -> value).toMap
-  } catch case (e: Exception) => {
+    parseJson(adjusted).collect { case (key, value: ujson.Str) => mapKeys(key) -> value }
+  } catch case NonFatal(e) => {
     logger.logExceptionWarn("error while parsing snap js file", e)
-    Map[String, String]()
+    Nil
   }
 
-  private def parseJson(logger: Logger, content: String): Map[String, String] = {
-    DefaultSerializer.serializerJsonStringMap.deserialize(content)
-  }
-
-  private def parseJson(logger: Logger, loadedFile: LoadedFile): Map[String, String] = {
-    DefaultSerializer.serializerJsonStringMap.deserialize(loadedFile.fileDataAsUtf8String)
-  }
+  private def parseJson(content: String): Seq[(String, ujson.Value)] = ujson.read(content).obj.toSeq
 
 }

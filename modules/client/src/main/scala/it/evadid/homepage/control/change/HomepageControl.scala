@@ -1,7 +1,7 @@
 package it.evadid.homepage.control.change
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, UserCredentials}
 import it.evadid.homepage.control.model.{AllDisplayInfo, HomepageInfo}
@@ -36,7 +36,8 @@ final class HomepageControl(homepageInfoVar: Var[HomepageInfo], logger: Logger) 
 
   def updateDisplay(transition: AllDisplayInfo => AllDisplayInfo): Unit = change(info => info.copy(displayInfo = transition(info.displayInfo)))
 
-  def setLanguage(language: HumanLanguage): Unit = change(_.copy(currentLanguage = language))
+  def updateLanguageSelection(transition: LanguageSelection => LanguageSelection): Unit =
+    change(info => info.copy(languageSelection = transition(info.languageSelection)))
 
   def updateLanguageMaps(transition: LanguageMapStorage => LanguageMapStorage): Unit =
     change(info => info.copy(languageMapStore = transition(info.languageMapStore)))
@@ -47,4 +48,9 @@ object HomepageControl {
   def withCredentials(credentials: UserCredentials): HomepageInfo => HomepageInfo =
     info => info.copy(userInfo = info.userInfo.map(_.copy(credentials = credentials)))
   def withWorkbook(workbook: Option[AllWorkbookInfo]): HomepageInfo => HomepageInfo = _.copy(workbookInfo = workbook)
+
+  /** Another workbook opens with its own language defaults. */
+  def openingWorkbook(workbook: Option[AllWorkbookInfo]): HomepageInfo => HomepageInfo = info =>
+    withWorkbook(workbook)(info).copy(languageSelection =
+      workbook.fold(info.languageSelection)(_.loadedWorkbook.metadata.languages.initialSelection))
 }

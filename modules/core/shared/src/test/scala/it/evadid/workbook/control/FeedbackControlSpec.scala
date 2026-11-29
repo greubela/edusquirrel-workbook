@@ -252,7 +252,7 @@ class FeedbackControlSpec extends FunSuite {
     val pending = Promise[ScaffoldingResult[String, MessengerModel]]()
     val scaffolder = CountingScaffolder(_ => pending.future)
     val value = hintVariable(scaffolder)
-    val context = TestExecutionContext(language = () => language.now())
+    val context = TestExecutionContext()
     val first = value.control.getOrCalculateScaffolding()
     language.set(English)
     val second = value.control.getOrCalculateScaffolding()

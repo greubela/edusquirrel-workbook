@@ -1,5 +1,7 @@
 package it.evadid.distribution.commandTypes
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage
@@ -70,7 +72,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     .toOption.get.root.element
   private val pythonProgram = ProgrammingStateRaw(AppLanguage.Python, "helper(1)\nforward(10)\n")
   private val session = SessionData(at, Map(key -> history), user.user, Some(user.config), AllWorkbookInfo(
-    Workbook("workbook", WorkbookMetadata(Set(user.user), Set.empty, LanguageMapContentId("workbook/title"), List(AppLanguage.English)), Seq.empty),
+    Workbook("workbook", WorkbookMetadata(Set(user.user), Set.empty, LanguageMapContentId("workbook/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty),
     WorkbookConfig(None), Map("section" -> 1.5)))
 
   private val samples: List[Sample[?, ?]] = List(

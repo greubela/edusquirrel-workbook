@@ -21,13 +21,15 @@ final class HomepageState(homepage: HomepageControl, interactions: InteractionCo
 
   def updateCredentials(credentials: UserCredentials): Future[Unit] = change(HomepageControl.withCredentials(credentials), reconnect = true)
 
-  /** Another workbook instance gets its own answers; selecting the open instance again only updates its settings. */
+  /** Another workbook instance gets its own answers and language defaults; selecting the open instance again only
+    * updates its settings.
+    */
   def switchWorkbook(workbook: Option[AllWorkbookInfo]): Future[Unit] = {
     val open = homepage.now().workbookInfo
     if open.isDefined == workbook.isDefined && open.zip(workbook).forall((a, b) => a.loadedWorkbook eq b.loadedWorkbook) then {
       homepage.setWorkbook(workbook)
       Future.unit
-    } else change(HomepageControl.withWorkbook(workbook), reconnect = false)
+    } else change(HomepageControl.openingWorkbook(workbook), reconnect = false)
   }
 
   private def change(transition: HomepageInfo => HomepageInfo, reconnect: Boolean): Future[Unit] = {

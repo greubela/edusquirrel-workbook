@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
@@ -22,15 +24,15 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
   override def beforeEach(context: BeforeEach): Unit = {
     previous.set(fullInfo.homepageInfoNow().workbookInfo)
     language.set(fullInfo.signals.currentLanguage.now())
-    fullInfo.displayControl.changeLanguage(English)
+    fullInfo.displayControl.changeHumanLanguage(English)
   }
   override def afterEach(context: AfterEach): Unit = {
     fullInfo.workbookNavigationControl.changeWorkbook(previous.now())
-    fullInfo.displayControl.changeLanguage(language.now())
+    fullInfo.displayControl.changeHumanLanguage(language.now())
   }
   private def load(exercise: WorkbookContentChoiceInteraction): Unit = {
     val section = WorkbookSection("choices", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), Seq(exercise))
-    val workbook = Workbook("choices", Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), Seq(English, German)), Seq(section))
+    val workbook = Workbook("choices", Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English, German))), Seq(section))
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
   }
   test("content options localize without changing selections and use the shared grading panel") {
@@ -49,7 +51,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
       inputs(1).asInstanceOf[dom.html.Input].click()
       val answer = fullInfo.interactions.currentValue(exercise)
       assertEquals(answer.selectedOptions.toSet, options.toSet)
-      fullInfo.displayControl.changeLanguage(German)
+      fullInfo.displayControl.changeHumanLanguage(German)
       assert(element.ref.textContent.contains("Erste"), element.ref.textContent)
       assertEquals(fullInfo.interactions.currentValue(exercise), answer)
       assertEquals(element.ref.querySelectorAll(".choice-feedback").length, 0)
