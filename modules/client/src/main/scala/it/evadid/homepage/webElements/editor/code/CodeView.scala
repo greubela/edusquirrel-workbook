@@ -8,6 +8,8 @@ import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorDisplay
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
 
+import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.Try
 
 /** Code in one programming language: Snap! as a block preview, any other language highlighted read-only. */
@@ -49,31 +51,46 @@ object CodeView {
     case other => sourceIn(other, other.associatedLanguage, environment).getOrElse(Shown.Blocks(other))
   }
 
-  /** `state` in the `selected` language when `allowed` offers it, otherwise in the first allowed language. */
-  def selectedProgram(state: Signal[ProgrammingState], selected: Signal[ProgrammingLanguage], allowed: Signal[Seq[ProgrammingLanguage]],
+  /** `state` in the chosen language when `offered` includes it, otherwise in the first offered language. The
+    * conversion runs asynchronously; the previous view stays until the next one is ready.
+    */
+  def selectedProgram(state: Signal[ProgrammingState], choice: Var[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]],
                       environment: ProgrammingEnvironment, humanLanguage: Signal[HumanLanguage],
-                      snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig()): Element =
-    apply(state.combineWith(selected, allowed).map { (current, language, offered) =>
-      program(current, if offered.contains(language) then language else offered.headOption.getOrElse(SnapLanguage), environment)
-    }, humanLanguage, snapConfig)
+                      snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig()): Element = {
+    val shown = state.combineWith(choice.signal, offered.map(_.filter(previewLanguages.contains))).distinct.flatMapSwitch { (current, language, languages) =>
+      val target = if languages.contains(language) then language else languages.headOption.getOrElse(SnapLanguage)
+      EventStream.fromFuture(Future(program(current, target, environment)))
+    }.map(Option(_)).toSignal(None)
+    apply(shown, offered.map(_.filter(previewLanguages.contains)), choice, humanLanguage, snapConfig)
+  }
 
-  /** The view of `shown`; it is rebuilt only when the kind or language changes, so edits update it in place. */
-  def apply(shown: Signal[Shown], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig()): Element =
+  /** The languages a program preview shows: blocks or converted source. */
+  val previewLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java)
+
+  /** The view of `shown` (nothing until it is known) with tabs for `languages` that set `choice`. The view is rebuilt
+    * only when the kind or language changes, so edits update it in place. Code follows the workbook's light style.
+    */
+  def apply(shown: Signal[Option[Shown]], languages: Signal[Seq[ProgrammingLanguage]], choice: Var[ProgrammingLanguage],
+            humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig): Element = {
+    val current = shown.map(_.getOrElse(Shown.Source(Python, "")))
     div(
-      cls := "code-view",
-      div(cls := "code-view__language", child.text <-- shown.map(_.language.name)),
-      child <-- shown.map {
+      cls := "code-view", dataAttr("editor-theme") := "light",
+      child.maybe <-- languages.map(_.nonEmpty).distinct.map(Option.when(_)(
+        ProgrammingLanguageTabs(languages, shown.combineWith(choice.signal).map((value, chosen) => value.fold(chosen)(_.language)).distinct, choice))),
+      child <-- shown.map(_.map {
         case Shown.Blocks(_) => None
         case Shown.Source(language, _) => Some(language)
-      }.distinct.map {
-        case None => SnapPreviewEditor(shown.map {
+      }).distinct.map {
+        case None => emptyNode
+        case Some(None) => SnapPreviewEditor(current.map {
           case Shown.Blocks(state) => state
           case Shown.Source(language, code) => ProgrammingStateRaw(language, code)
         }, snapConfig, SnapMorphicSession(), humanLanguage).getDomElement()
-        case Some(language) => CodeMirrorDisplay(shown.map {
+        case Some(Some(language)) => CodeMirrorDisplay(current.map {
           case Shown.Source(_, code) => code
           case Shown.Blocks(_) => ""
         }, language).getDomElement()
       }
     )
+  }
 }

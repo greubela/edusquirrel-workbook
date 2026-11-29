@@ -20,7 +20,7 @@ import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementS
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithWorkbookPanel, WorkbookEvaEditor}
-import it.evadid.workbook.elements.display.TextDisplay
+import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction
 import it.evadid.homepage.webElements.editor.code.program.ProgramAnalyzer
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
@@ -56,7 +56,7 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
         shapeGradingPreview.getDomElement())
     }
 
-    def createCodePreview(): Element = CodeView.selectedProgram(boundVar.signal, fullInfo.signals.programmingLanguage,
+    def createCodePreview(): Element = CodeView.selectedProgram(boundVar.signal, fullInfo.homepage.programmingLanguage,
       Val(workbookElement.exerciseConfig.allowedEditorLanguages), workbookElement.environment, fullInfo.signals.currentLanguage)
 
     def createEditor(): HtmlAppElement = {

@@ -58,7 +58,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       val hiddenResult = GradingResult(hidden, source, GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("SECRET-HIDDEN-FEEDBACK"))), None, java.time.Instant.parse("1999-01-01T01:02:03Z"))
       fullInfo.interactions.updateHistory(exercise)(_.addGradings(List(publicResult, hiddenResult)))
       val sidebar = InteractionInfoSidebar(fullInfo, exercise,GradingReporter(exercise, fullInfo.interactions)).getDomElement()
-      val previous = fullInfo.signals.currentLanguage.now()
+      val previous = fullInfo.signals.languageSelection.now().human
       fullInfo.displayControl.changeHumanLanguage(German)
       val close = mount(sidebar)
       try {

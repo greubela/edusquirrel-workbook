@@ -239,10 +239,6 @@ object JavaComponentEditor {
   def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = Java
     override val css = " eva-editor--java"
-    override def icon: Option[ReactiveSvgElement[SVGSVGElement]] = Some(svg.svg(svg.cls := "eva-editor__language-icon", svg.viewBox := "0 0 24 24",
-      svg.fill := "none", svg.stroke := "currentColor", svg.strokeWidth := "1.6",
-      svg.strokeLineCap := "round", svg.strokeLineJoin := "round",
-      svg.path(svg.d := "M5 11h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Zm11 1h2a3 3 0 0 1 0 6h-3M4 23h14M8 8c-3-3 3-3 0-6M12 8c-3-3 3-3 0-6")))
     override def create(state: Var[ProgrammingState], context: EvaEditorContext): HtmlAppElement = {
       val structured = ProgrammingStateView(state, inactive = ProgrammingStateJavaStructured(Map.empty)) {
         case value: ProgrammingStateJavaStructured => value

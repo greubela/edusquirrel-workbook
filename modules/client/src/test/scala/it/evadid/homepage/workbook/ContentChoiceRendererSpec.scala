@@ -23,7 +23,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
   private val language = Var[HumanLanguage](English)
   override def beforeEach(context: BeforeEach): Unit = {
     previous.set(fullInfo.homepageInfoNow().workbookInfo)
-    language.set(fullInfo.signals.currentLanguage.now())
+    language.set(fullInfo.signals.languageSelection.now().human)
     fullInfo.displayControl.changeHumanLanguage(English)
   }
   override def afterEach(context: AfterEach): Unit = {

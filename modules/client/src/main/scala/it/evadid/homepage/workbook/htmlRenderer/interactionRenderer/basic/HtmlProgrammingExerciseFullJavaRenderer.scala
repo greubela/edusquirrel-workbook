@@ -23,7 +23,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.Pr
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.homepage.control.info.interaction.GradingReporter
-import it.evadid.workbook.elements.display.TextDisplay
+import it.evadid.workbook.elements.display.ContentDisplay
 
 case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFactory[ProgrammingExerciseFullJava] {
   private[homepage] def editorState(fullInfo: FullInfo, element: ProgrammingExerciseFullJava): Var[ProgrammingState] =

@@ -30,7 +30,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
     contentGrading = Nil, contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
 
   test("the below-exercise panel restores hints without grading and preserves a collapsed hint across language changes") {
-    val previous = fullInfo.signals.currentLanguage.now()
+    val previous = fullInfo.signals.languageSelection.now().human
     fullInfo.displayControl.changeHumanLanguage(English)
     val exercise = hintExercise("renderer-saved-hint")
     inOpenWorkbook(exercise) {
@@ -124,7 +124,7 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       contentGrading = List(ContentForLlmInteraction(LanguageMapContentId("test/check"), Map.empty)))
     inOpenWorkbook(exercise) {
       val grader = exercise.gradingElements.head
-      val otherLanguage = if fullInfo.signals.currentLanguage.now() == English then German else English
+      val otherLanguage = if fullInfo.signals.languageSelection.now().human == English then German else English
       val wrongAnswer = GradingResult[String, MessengerModel](grader, "another answer", GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("Wrong answer feedback"))), None, Instant.now())
       val wrongLanguage = wrongAnswer.copy(gradedState = "", feedbackInformation = Some(WorkbookContent(
         LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(otherLanguage -> "Wrong language feedback")))))

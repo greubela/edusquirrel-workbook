@@ -2,6 +2,7 @@ package it.evadid.core.datastructures.language
 
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageScope.{AllLanguages, Only}
+import it.evadid.workbook.support.DesignDecision
 import munit.FunSuite
 import upickle.default.*
 
@@ -40,14 +41,14 @@ class LanguageMapSpec extends FunSuite {
     assertEquals(universal.getInLanguage(Java), "ab")
   }
 
-  test("human resolution prefers the selected language, then English, then any content") {
+  test("human resolution prefers the selected language, then English, then any content".tag(DesignDecision)) {
     val map = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Hello", German -> "Hallo"))
     assertEquals(map.resolveText(LanguageSelection(German, Python)), "Hallo")
     assertEquals(map.resolveText(LanguageSelection(French, Python)), "Hello")
     assertEquals(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(Danish -> "Hej")).resolveText(LanguageSelection(French, Python)), "Hej")
   }
 
-  test("code keeps the selected programming language before the selected human language") {
+  test("code keeps the selected programming language before the selected human language".tag(DesignDecision)) {
     val map = LanguageMap[HumanAndProgrammingLanguage](Seq(
       entry(Only(English), Only(Java), code(Java, "// English")),
       entry(Only(German), Only(Python), code(Python, "# Deutsch"))))

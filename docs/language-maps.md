@@ -50,18 +50,25 @@ a selection field, a key type and its `LanguageKey`.
 
 - `WorkbookMetadata.languages` is a [LanguageConfig](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageConfig.scala):
   offered human and programming languages and optional defaults (programming
-  fields are omitted for other subjects). Opening a workbook selects its defaults,
-  else English and Python when offered. The selection is page state only.
-- The header shows a programming-language selector when the open workbook offers
-  programming languages.
+  fields are omitted for other subjects). Opening a workbook selects, per
+  dimension, its default, else the current language if offered, else English or
+  Python if offered, else its first language. The selection is page state only.
+- `HomepageControl.programmingLanguage` is the shared programming-language `Var`.
+  Every [CodeView](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/CodeView.scala)
+  shows tabs that set it, and the Eva editor converts the answer to it and sets it
+  from its own tabs, so one choice applies everywhere.
 - Read content with `HomepageSignalInfo.contentSignal(id)` or its text with
   `textSignal(id)` (`textSignal(id, values)` fills a template).
-- `TextDisplay` and `CodeDisplay` render through
+- `ContentDisplay` renders through
   [LanguageMapContentView](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/displayRenderer/LanguageMapContentView.scala):
-  text in its format, code in [CodeView](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/CodeView.scala).
-- `CodeView` shows Snap! as the block preview and other languages as read-only
-  CodeMirror; `CodeView.selectedProgram` shows an exercise's answer in the selected
-  language if the exercise offers it, else in its first language.
+  text in its format, code in a `CodeView` whose tabs list the languages the
+  entry has code for.
+- `CodeView` shows Snap! as the block preview and other languages as read-only,
+  light CodeMirror; `CodeView.selectedProgram` converts an exercise's answer
+  asynchronously to the chosen language if the exercise offers it, else to its
+  first language.
+- Tests pinning such choices (defaults, fallback orders) carry the munit tag
+  `DesignDecision`; change them deliberately with the decision.
 
 The test workbook's “Code in several programming languages” section shows a
 Caesar cipher in each language.

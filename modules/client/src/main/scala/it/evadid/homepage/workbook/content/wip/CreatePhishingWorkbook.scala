@@ -13,34 +13,34 @@ import it.evadid.workbook.elements.structure.Workbook
 case class CreatePhishingWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
   override def workbookId: String = "workbookPhishing"
   private def reflections(keys: String*) = keys.toList.flatMap(key => List(
-    textDisplay(s"digitalWorkbooks/$key"), createTextInput(s"phishing-$key")))
+    contentDisplay(s"digitalWorkbooks/$key"), createTextInput(s"phishing-$key")))
   override def createWorkbook: Workbook = workbook("emailSimulator/workbookTitle", List(
     section("phishing-mailbox", "emailSimulator/sectionTitle", List(
       container("emailSimulator/exerciseTitle", List(
-        textDisplay("digitalWorkbooks/phishingAdaptationScope"),
-        textDisplay("emailSimulator/instructions"),
+        contentDisplay("digitalWorkbooks/phishingAdaptationScope"),
+        contentDisplay("emailSimulator/instructions"),
         MailInteraction("phishing-original-mailbox", PhishingMailboxData.initialInbox)
       )),
       container("emailSimulator/practiceTitle", List(
-        textDisplay("emailSimulator/practiceInstructions"),
+        contentDisplay("emailSimulator/practiceInstructions"),
         MailEditor("phishing-local-practice")
       ))
     )),
     section("phishing-warning-signs", "digitalWorkbooks/phishingWarningTitle", List(container("digitalWorkbooks/phishingWarningTitle", List(
-      textDisplay("digitalWorkbooks/phishingWarningTask"), CreatePhishingWorkbook.warningEvidence
+      contentDisplay("digitalWorkbooks/phishingWarningTask"), CreatePhishingWorkbook.warningEvidence
     ) ++ reflections("phishingLookFeel", "phishingSender", "phishingHiddenLink", "phishingIndependentCheck")))),
     section("phishing-domains-unicode", "digitalWorkbooks/phishingDomainTitle", List(container("digitalWorkbooks/phishingDomainTitle", List(
-      textDisplay("digitalWorkbooks/phishingDomainExplanation"), CreatePhishingWorkbook.domainParts,
-      textDisplay("digitalWorkbooks/phishingJudgmentTask"), CreatePhishingWorkbook.domainJudgments,
+      contentDisplay("digitalWorkbooks/phishingDomainExplanation"), CreatePhishingWorkbook.domainParts,
+      contentDisplay("digitalWorkbooks/phishingJudgmentTask"), CreatePhishingWorkbook.domainJudgments,
       CreatePhishingWorkbook.unicodeComparison,
-      textDisplay("digitalWorkbooks/phishingUnicodeTask"), CreatePhishingWorkbook.unicodeCodes
+      contentDisplay("digitalWorkbooks/phishingUnicodeTask"), CreatePhishingWorkbook.unicodeCodes
     ) ++ reflections("phishingUnicodeReason", "phishingUnicodeMitigation")))),
     section("phishing-attachments", "digitalWorkbooks/phishingAttachmentTitle", List(container("digitalWorkbooks/phishingAttachmentTitle", List(
-      textDisplay("digitalWorkbooks/phishingAttachmentExplanation"), CreatePhishingWorkbook.attachmentRisk,
-      textDisplay("digitalWorkbooks/phishingMalwareTask"), CreatePhishingWorkbook.malwareTypes
+      contentDisplay("digitalWorkbooks/phishingAttachmentExplanation"), CreatePhishingWorkbook.attachmentRisk,
+      contentDisplay("digitalWorkbooks/phishingMalwareTask"), CreatePhishingWorkbook.malwareTypes
     ) ++ reflections("phishingMalwareDifference", "phishingAttachmentResponse")))),
     section("phishing-checklist", "digitalWorkbooks/phishingChecklistTitle", List(container("digitalWorkbooks/phishingChecklistTitle", List(
-      textDisplay("digitalWorkbooks/phishingChecklistTask"), CreatePhishingWorkbook.checklist
+      contentDisplay("digitalWorkbooks/phishingChecklistTask"), CreatePhishingWorkbook.checklist
     ) ++ reflections("phishingUncertain", "phishingFinalReassessment"))))
   ), User("Marvin Kretschmer", "author-phishing-marvin-kretschmer", ""))
 }

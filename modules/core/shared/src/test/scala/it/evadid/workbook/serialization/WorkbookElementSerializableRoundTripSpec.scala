@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.MaxCommandUsage
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
-import it.evadid.workbook.elements.display.{CodeDisplay, CollapsibleInstructionElement, TextDisplay, WorkbookSubmissionElement}
+import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, MessagingInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
@@ -25,7 +25,6 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.OPTIONAL_TEST
 import it.evadid.workbook.abstractions.grading.GraderRunningBehavior
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
-import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingExercise, ProgrammingExerciseFullJava, ProgrammingUnitTestGrader, SortListExercise, SortingMethod}
@@ -118,8 +117,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       LabeledCheckboxInteraction("checkbox-1", content("label/checkbox")),
       LabeledNumberInteraction("number-1", content("label/number"), NumberType.FractionLike, "1.5", BigDecimal("0.125")),
       SketchDownloadInteraction("download-1", content("label/download"), special, special, "reorder-1"),
-      TextDisplay("display-1", content("instruction/body")),
-      CodeDisplay("code-1", content("example/code")),
+      ContentDisplay("display-1", content("instruction/body")),
       CollapsibleInstructionElement("collapsible-1", content("hint/title"), content("hint/body"), initiallyCollapsed = false),
       WorkbookSubmissionElement("submission-1"),
       reorder,

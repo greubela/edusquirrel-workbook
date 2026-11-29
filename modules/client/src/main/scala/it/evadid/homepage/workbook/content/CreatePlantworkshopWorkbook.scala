@@ -60,7 +60,7 @@ case class CreatePlantworkshopWorkbook(
   override def createWorkbook: Workbook = workbook
 
   private def missingElementPlaceholder(contextKey: String): WorkbookElement = {
-    textDisplay(s"PlantWorkshop/$contextKey")
+    contentDisplay(s"PlantWorkshop/$contextKey")
   }
 
   def wiringSlideImage(slideIndex: Int): WorkbookImageElement = {
@@ -95,8 +95,8 @@ case class CreatePlantworkshopWorkbook(
     val intro = container(
       "PlantWorkshop/section0Title",
       List(
-        textDisplay("PlantWorkshop/section0IntroMarkdown"),
-        textDisplay("PlantWorkshop/section0SafetyMarkdown")
+        contentDisplay("PlantWorkshop/section0IntroMarkdown"),
+        contentDisplay("PlantWorkshop/section0SafetyMarkdown")
       )
     )
 
@@ -378,7 +378,7 @@ case class CreatePlantworkshopWorkbook(
       "PlantWorkshop/section2Subtitle3",
       List(
         instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        textDisplay("PlantWorkshop/section2DownloadSteps"),
+        contentDisplay("PlantWorkshop/section2DownloadSteps"),
         sketchDownload(
           "PlantWorkshop/section2DownloadButton",
           sensorExploreSketch,
@@ -461,7 +461,7 @@ case class CreatePlantworkshopWorkbook(
       "PlantWorkshop/section4DownloadTitle",
       List(
         instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        textDisplay("PlantWorkshop/section4DownloadSteps"),
+        contentDisplay("PlantWorkshop/section4DownloadSteps"),
         sketchDownload(
           "PlantWorkshop/section4DownloadButton",
           pumpTestSketch,
@@ -558,7 +558,7 @@ case class CreatePlantworkshopWorkbook(
       "PlantWorkshop/section3Subtitle4",
       List(
         instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        textDisplay("PlantWorkshop/section3DownloadSteps"),
+        contentDisplay("PlantWorkshop/section3DownloadSteps"),
         sketchDownload(
           "PlantWorkshop/section3DownloadButton",
           moistureTestSketch,
@@ -670,7 +670,7 @@ case class CreatePlantworkshopWorkbook(
       "PlantWorkshop/section5Subtitle4",
       List(
         instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        textDisplay("PlantWorkshop/section6DownloadSteps"),
+        contentDisplay("PlantWorkshop/section6DownloadSteps"),
         sketchDownload(
           "PlantWorkshop/section6DownloadButton",
           combinedSketch,
@@ -723,14 +723,14 @@ case class CreatePlantworkshopWorkbook(
     val troubleshootingContainer = container(
       "PlantWorkshop/section6TroubleshootingTitle",
       List(
-        textDisplay("PlantWorkshop/section6TroubleshootingText")
+        contentDisplay("PlantWorkshop/section6TroubleshootingText")
       )
     )
 
     val bonusContainer = container(
       "PlantWorkshop/section6BonusTitle",
       List(
-        textDisplay("PlantWorkshop/section6BonusText")
+        contentDisplay("PlantWorkshop/section6BonusText")
       )
     )
 

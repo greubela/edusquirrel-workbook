@@ -34,14 +34,17 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
 
   lazy val languageSelection: StrictSignal[LanguageSelection] = baseSignal.mapLazy(_.languageSelection)
 
-  lazy val currentLanguage: StrictSignal[HumanLanguage] = languageSelection.mapLazy(_.human)
-
-  lazy val programmingLanguage: StrictSignal[ProgrammingLanguage] = languageSelection.mapLazy(_.programming)
+  /** Changes only with the human language, not with the programming language. */
+  lazy val currentLanguage: Signal[HumanLanguage] = languageSelection.map(_.human).distinct
 
   /** The content of `id` for the current languages: the entry's text or code, a placeholder while its map loads. */
   def contentSignal(id: LanguageMapContentId): Signal[LanguageMapContent] =
-    Signal.combine(baseSignal.map(_.languageMapStore.languageMaps.getOrElse(id, LanguageMapStorage.languageMapLoading(id))).distinct,
-      languageSelection).map((map, selection) => map.resolve(selection).getOrElse(LanguageMapContent.plain(s"[${id.fullId}]"))).distinct
+    Signal.combine(languageMapSignal(id), languageSelection)
+      .map((map, selection) => map.resolve(selection).getOrElse(LanguageMapContent.plain(s"[${id.fullId}]"))).distinct
+
+  /** All languages' entries of `id`, a placeholder while its map loads; see [[contentSignal]] for the current one. */
+  def languageMapSignal(id: LanguageMapContentId): Signal[LanguageMap[HumanAndProgrammingLanguage]] =
+    baseSignal.map(_.languageMapStore.languageMaps.getOrElse(id, LanguageMapStorage.languageMapLoading(id))).distinct
 
   /** The text of `id`; see [[contentSignal]]. */
   def textSignal(id: LanguageMapContentId): Signal[String] = contentSignal(id).map(_.asString)

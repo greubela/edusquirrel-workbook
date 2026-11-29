@@ -8,6 +8,7 @@ import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
 
 class CodeViewSpec extends EditorDomSuite {
+  private given scala.concurrent.ExecutionContext = scala.concurrent.ExecutionContext.global
   private val environment = ProgrammingEnvironment.all
   private val python = ProgrammingStateRaw(Python, "x = 1\nprint(x)\n")
 
@@ -31,17 +32,18 @@ class CodeViewSpec extends EditorDomSuite {
     assertEquals(CodeView.authored(LanguageMapContent.Code(SnapLanguage, "<project/>")), Shown.Blocks(ProgrammingStateRaw(SnapLanguage, "<project/>")))
   }
 
-  test("the selected language is used when offered, otherwise the first offered language") {
-    val selected = Var[ProgrammingLanguage](Java)
-    val offered = Var(Seq[ProgrammingLanguage](Python, Java))
-    val view = CodeView.selectedProgram(Val(python), selected.signal, offered.signal, environment, Val(English))
+  test("the chosen language is shown when offered, otherwise the first offered one, and tabs set the choice") {
+    val choice = Var[ProgrammingLanguage](Java)
+    val view = CodeView.selectedProgram(Val(python), choice, Val(Seq[ProgrammingLanguage](Python, Java)), environment, Val(English))
     val close = mount(view)
-    def shown = view.ref.querySelector(".code-view__language").textContent
-    try {
-      assertEquals(shown, "Java")
-      selected.set(C)
-      assertEquals(shown, "Python")
-      assert(view.ref.querySelector(".code-mirror-display__fallback").textContent.contains("print(x)"))
-    } finally close()
+    def selected = Option(view.ref.querySelector("[role=tab][aria-selected=true]")).map(_.textContent).getOrElse("")
+    def code = Option(view.ref.querySelector(".code-mirror-display__fallback")).map(_.textContent).getOrElse("")
+    eventually(selected == "Java" && code.contains("x"), "Java is shown").flatMap { _ =>
+      choice.set(C)
+      eventually(selected == "Python" && code.contains("print(x)"), "an unoffered choice shows the first offered language")
+    }.map { _ =>
+      view.ref.querySelectorAll("[role=tab]")(1).asInstanceOf[org.scalajs.dom.html.Button].click()
+      assertEquals(choice.now(), Java)
+    }.andThen(_ => close())
   }
 }

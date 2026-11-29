@@ -1,7 +1,8 @@
 package it.evadid.homepage.control.change
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.LanguageSelection
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.language.{LanguageConfig, LanguageSelection}
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, UserCredentials}
 import it.evadid.homepage.control.model.{AllDisplayInfo, HomepageInfo}
@@ -36,6 +37,12 @@ final class HomepageControl(homepageInfoVar: Var[HomepageInfo], logger: Logger) 
 
   def updateDisplay(transition: AllDisplayInfo => AllDisplayInfo): Unit = change(info => info.copy(displayInfo = transition(info.displayInfo)))
 
+  /** The selected programming language as a view of the page state; code views, editors and the header read and
+    * set it, and setting it changes only that language.
+    */
+  lazy val programmingLanguage: Var[ProgrammingLanguage] = homepageInfoVar.zoomLazy(_.languageSelection.programming)(
+    (info, language) => info.copy(languageSelection = info.languageSelection.withProgramming(language)))
+
   def updateLanguageSelection(transition: LanguageSelection => LanguageSelection): Unit =
     change(info => info.copy(languageSelection = transition(info.languageSelection)))
 
@@ -49,8 +56,8 @@ object HomepageControl {
     info => info.copy(userInfo = info.userInfo.map(_.copy(credentials = credentials)))
   def withWorkbook(workbook: Option[AllWorkbookInfo]): HomepageInfo => HomepageInfo = _.copy(workbookInfo = workbook)
 
-  /** Another workbook opens with its own language defaults. */
+  /** Another workbook opens in its languages ([[LanguageConfig.selectionOpening]]). */
   def openingWorkbook(workbook: Option[AllWorkbookInfo]): HomepageInfo => HomepageInfo = info =>
     withWorkbook(workbook)(info).copy(languageSelection =
-      workbook.fold(info.languageSelection)(_.loadedWorkbook.metadata.languages.initialSelection))
+      workbook.fold(info.languageSelection)(_.loadedWorkbook.metadata.languages.selectionOpening(info.languageSelection)))
 }

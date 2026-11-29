@@ -16,7 +16,7 @@ import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorP
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithWorkbookPanel, WorkbookEvaEditor}
-import it.evadid.workbook.elements.display.TextDisplay
+import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.SortListExercise
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured, ProgrammingStateRaw}
 

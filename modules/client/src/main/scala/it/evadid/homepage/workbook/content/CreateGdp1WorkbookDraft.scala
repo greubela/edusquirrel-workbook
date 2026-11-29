@@ -37,7 +37,7 @@ case class CreateGdp1Workbook(override val fullInfo: FullInfo) extends WorkbookF
       ProgramStructureGrader(requirement, s"$id-structure-$index", content(description))
     }
     container(key(s"task${number}Title"), Seq(
-      textDisplay(key(s"task${number}Instruction")),
+      contentDisplay(key(s"task${number}Instruction")),
       TurtleRecreateShapeInteraction(id, ProgrammingStateSnapScalaModel.empty, target,
         customExerciseConfig = Some(RecreateTurtleDidacticConfig(Seq(SnapLanguage, Python, Java), available, MaxCommandUsage.noBounds)),
         structureTests = tests, instructionText = Some(content(s"task${number}Instruction")))))
@@ -49,41 +49,41 @@ case class CreateGdp1Workbook(override val fullInfo: FullInfo) extends WorkbookF
   private val squareFunction = DefinesFunction("quadrat") -> "testSquareFunction"
 
   override lazy val createWorkbook: Workbook = workbook(key("title"), Seq(
-    section(s"$workbookId-overview", key("section0Title"), Seq(textDisplay(key("overview")))),
+    section(s"$workbookId-overview", key("section0Title"), Seq(contentDisplay(key("overview")))),
     section(s"$workbookId-introduction", key("section1Title"), Seq(
-      textDisplay(key("turtleIntroduction")),
+      contentDisplay(key("turtleIntroduction")),
       task(1, CreateGdp1Workbook.square, palette(movement), Seq(NoLoops -> "testNoLoops", noFunctions, OnlyCommands(Seq("forward", "right")) -> "testOnlyCommands")),
-      textDisplay(key("loopIntroduction")),
+      contentDisplay(key("loopIntroduction")),
       task(2, CreateGdp1Workbook.square, palette(movement :+ "doRepeat"), Seq(repetition, noFunctions)),
-      textDisplay(key("nestedLoopsIntroduction")),
+      contentDisplay(key("nestedLoopsIntroduction")),
       task(3, CreateGdp1Workbook.row(Seq.fill(5)(100)), palette(beginner), Seq(repetition, noFunctions)),
-      textDisplay(key("functionIntroduction")),
+      contentDisplay(key("functionIntroduction")),
       task(4, CreateGdp1Workbook.row(Seq.fill(5)(100)), palette(beginner, functions = true), Seq(repetition, squareFunction)),
       container(key("reflectionTitle"), Seq(TextInputWithScaffoldingAndGrading(s"$workbookId-reflection", content("reflectionInstruction"),
         contentScaffolding = Some(ContentForLlmInteraction(content("reflectionScaffolding"), Map.empty)),
         contentGrading = Seq(ContentForLlmInteraction(content("reflectionGrading"), Map.empty)))))
     )),
     section(s"$workbookId-parameters", key("section2Title"), Seq(
-      textDisplay(key("parameterIntroduction")),
+      contentDisplay(key("parameterIntroduction")),
       task(5, CreateGdp1Workbook.row(Seq(100, 200, 300, 400, 500)), palette(beginner ++ Seq("doSetVar", "doChangeVar", "doFor"), functions = true, variables = true),
         Seq(repetition, DefinesFunction("quadrat", Seq("distanz")) -> "testDistanceParameter")),
-      textDisplay(key("alternationIntroduction")),
+      contentDisplay(key("alternationIntroduction")),
       task(6, CreateGdp1Workbook.row(Seq(100, 200, 100, 200, 100)), palette(beginner ++ Seq("doSetVar", "doChangeVar", "doFor"), functions = true, variables = true),
         Seq(repetition, DefinesFunction("quadrat", Seq("distanz")) -> "testDistanceParameter")),
-      textDisplay(key("orientationIntroduction")),
+      contentDisplay(key("orientationIntroduction")),
       task(7, CreateGdp1Workbook.row(Seq(100, 200, 100, 200, 100), Set(2)), palette(beginner ++ Seq("doSetVar", "doChangeVar", "doFor"), functions = true, variables = true),
         Seq(repetition, DefinesFunction("quadrat", Seq("distanz")) -> "testDistanceParameter"))
     )),
     section(s"$workbookId-java", key("section3Title"), Seq(
-      textDisplay(key("javaIntroduction")),
+      contentDisplay(key("javaIntroduction")),
       javaTask("swap", CreateGdp1Workbook.swapProgram, ExerciseDataView.NumberList, CreateGdp1Workbook.swapTests),
-      textDisplay(key("bubbleIntroduction")),
+      contentDisplay(key("bubbleIntroduction")),
       javaTask("bubble", CreateGdp1Workbook.bubbleProgram, ExerciseDataView.NumberList, CreateGdp1Workbook.bubbleTests),
-      textDisplay(key("sudokuIntroduction")),
+      contentDisplay(key("sudokuIntroduction")),
       javaTask("sudoku", CreateGdp1Workbook.sudokuProgram, ExerciseDataView.Sudoku, CreateGdp1Workbook.sudokuTests),
-      textDisplay(key("sortIntroduction")),
+      contentDisplay(key("sortIntroduction")),
       container(key("sortTitle"), Seq(
-        textDisplay(key("sortInstruction")),
+        contentDisplay(key("sortInstruction")),
         SortListExercise(s"$workbookId-sort", ProgrammingStatePythonStructured(CreateGdp1Workbook.sortProgram), "sortiere",
           method = SortingMethod.SwapsOnly, allowedLanguages = Seq(SnapLanguage, Python, Java), instructionText = Some(content("sortInstruction")))))
     ))), User.AndreGreubel)
@@ -96,7 +96,7 @@ case class CreateGdp1Workbook(override val fullInfo: FullInfo) extends WorkbookF
       ProgramDataTestGrader(s"$id-test-$index", content(test.description), test.function, test.arguments, test.world, test.expectations)
     }
     container(key(s"${name}Title"), Seq(
-      textDisplay(key(s"${name}Instruction")),
+      contentDisplay(key(s"${name}Instruction")),
       ProgrammingExerciseFullJava(id, Some(ProgrammingTestSuite(graders.toList)), program,
         hintTask = Some(content(s"${name}Instruction")), instructionText = Some(content(s"${name}Instruction")), dataView = Some(view))))
   }

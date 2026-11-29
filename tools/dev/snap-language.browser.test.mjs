@@ -94,6 +94,8 @@ test('test workbook preserves edits across human languages, programming language
     // Start local usage explicitly: there is no default user.
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.section-block').first().click();
+    // Previews follow the shared programming language; Snap! shows them as blocks.
+    await page.locator('.workbook-body .code-view').first().getByRole('tab', {name:'Snap!',exact:true}).click();
     await page.waitForFunction(() => window.snapLanguagePreviews?.some(p => p.language === 'en' && p.specs.includes('move %n steps')));
     const preview = page.locator('.be-program-snap-renderer__canvas:not(dialog *)').first();
     await preview.evaluate(canvas => { window.englishPreview = canvas; });

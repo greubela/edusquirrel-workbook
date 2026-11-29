@@ -6,7 +6,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorEnvironment, EvaEditorLabels}
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.WorkbookElement
-import it.evadid.workbook.elements.display.TextDisplay
+import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseEnvironment
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
@@ -24,8 +24,8 @@ object WorkbookEvaEditor {
     exercise.elementId)
 
   def apply(fullInfo: FullInfo, exercise: Exercise, answer: Var[ProgrammingState], config: EvaEditorConfig): EvaEditor =
-    EvaEditor(answer, Var(config), environment(fullInfo, exercise))
+    EvaEditor(answer, Var(config), environment(fullInfo, exercise), language = Some(fullInfo.homepage.programmingLanguage))
 
   /** The exercise text shown in the editor's side panel. */
-  def instruction(elementId: String, text: LanguageMapContentId): TextDisplay = TextDisplay(elementId + "-sidebar-instruction", text)
+  def instruction(elementId: String, text: LanguageMapContentId): ContentDisplay = ContentDisplay(elementId + "-sidebar-instruction", text)
 }

@@ -3,10 +3,12 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 import com.raquo.laminar.DomApi
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.TextFormat
-import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageSelection}
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.language.{AppLanguage, HumanAndProgrammingLanguage, LanguageMap, LanguageMapContent, LanguageMapContentId}
 import it.evadid.core.util.MarkdownToHtml
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.CodeView
+import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 
 /** A language map's content for the current languages: text in its declared format, code in a [[CodeView]]. */
 object LanguageMapContentView {
@@ -17,12 +19,19 @@ object LanguageMapContentView {
       cls := "language-map-content",
       child <-- content.map(_.isInstanceOf[LanguageMapContent.Code]).distinct.map {
         case true => CodeView(content.map {
-          case code: LanguageMapContent.Code => CodeView.authored(code)
-          case other => CodeView.Shown.Source(LanguageSelection.defaultProgramming, other.asString)
-        }, fullInfo.signals.currentLanguage)
+          case code: LanguageMapContent.Code => Some(CodeView.authored(code))
+          case _ => None
+        }, fullInfo.signals.languageMapSignal(contentId).map(codeLanguages), fullInfo.homepage.programmingLanguage,
+          fullInfo.signals.currentLanguage, SnapCodeEditorConfig())
         case false => div(child <-- content.map(text))
       }
     )
+  }
+
+  /** The programming languages `map` has code for, in display order. */
+  private def codeLanguages(map: LanguageMap[HumanAndProgrammingLanguage]): Seq[ProgrammingLanguage] = {
+    val written = map.entries.collect { case LanguageMap.Entry(_, code: LanguageMapContent.Code) => code.programmingLanguage }.toSet
+    AppLanguage.programmingLanguages.filter(written)
   }
 
   private def text(content: LanguageMapContent): Element = content match {

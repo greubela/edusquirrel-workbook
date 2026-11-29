@@ -43,5 +43,5 @@
   "sec7ex1grade1stud2": "The stopping condition is satisfied when the cards are being inserted again.",
   "sec7ex1grade1resp2": "The stopping condition is indeed satisfied at that point. But what exactly is the stopping condition, and when does it change from unsatisfied to satisfied?\nPARTIALL_CORRECT",
   "codeDisplaySection": "Code in several programming languages",
-  "caesarIntro": {"markdown": "The **Caesar cipher** shifts every letter by a fixed number of places. Choose the programming language below the language flags."}
+  "caesarIntro": {"markdown": "The **Caesar cipher** shifts every letter by a fixed number of places."}
 }

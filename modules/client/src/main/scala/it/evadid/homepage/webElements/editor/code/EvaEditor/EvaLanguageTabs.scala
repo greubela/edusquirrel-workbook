@@ -5,13 +5,14 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import org.scalajs.dom
 
 /** Eva's language tab list (WAI-ARIA tabs with a roving tab stop). Hovering or focusing a tab prepares its
-  * conversion; a tab whose conversion failed is marked disabled and explains why.
+  * conversion; a tab whose conversion failed is marked disabled and explains why. A click calls `choose`.
   */
 final class EvaLanguageTabs(
     tabs: Seq[EvaEditorTab],
     selected: Signal[Option[EvaEditorTab]],
     conversion: EvaConversionController,
-    labels: EvaEditorLabels
+    labels: EvaEditorLabels,
+    choose: EvaEditorTab => Unit
 ) {
   private val focused = Var(Option.empty[ProgrammingLanguage])
   private val listId = s"eva-tabs-${java.util.UUID.randomUUID()}"
@@ -54,7 +55,7 @@ final class EvaLanguageTabs(
       },
       onFocus --> (_ => conversion.check(tab)),
       onPointerEnter --> (_ => conversion.check(tab)),
-      onClick --> (_ => conversion.switchTo(tab)))
+      onClick --> (_ => choose(tab)))
   }
 
   def element: Element = {

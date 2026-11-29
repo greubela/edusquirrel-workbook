@@ -107,14 +107,14 @@ trait WorkbookFactory {
    */
 
   /** Language-map text shown in the format its entries declare. */
-  protected def textDisplay(langIdContent: String): WorkbookElement = TextDisplay(nextId(), LanguageMapContentId(langIdContent))
+  protected def contentDisplay(langIdContent: String): WorkbookElement = ContentDisplay(nextId(), LanguageMapContentId(langIdContent))
 
   def imageResources(idWithImageLocation: LanguageMapContentId): WorkbookImageElement = {
     LanguageMapBasedWorkbookImageElement(nextId("img"), idWithImageLocation, ResourceLocation.WorkbookResources)
   }
 
   protected def labeledInstruction(titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] = {
-    val instruction: WorkbookElement = textDisplay(bodyMapId)
+    val instruction: WorkbookElement = contentDisplay(bodyMapId)
     LabeledWorkbookElement(nextId(), instruction, WorkbookLabel(LanguageMapContentId(titleMapId), labelType))
   }
 

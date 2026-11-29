@@ -154,14 +154,14 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   test("each editor shows the lead text that precedes it in the workbook as its instruction") {
-    import it.evadid.workbook.elements.display.TextDisplay
+    import it.evadid.workbook.elements.display.ContentDisplay
     import it.evadid.workbook.elements.structure.ExerciseContainer
     val pairs = workbook.allChildrenFullSubtree.collect { case container: ExerciseContainer => container.containerContent }
       .flatMap(content => content.zip(content.drop(1)))
       .collect { case (lead, task: TurtleRecreateShapeInteraction) => (lead, task) }
     assertEquals(pairs.map(_._2.elementId).toSet, editorIds.map("monks-" + _).toSet)
     pairs.foreach {
-      case (lead: TextDisplay, task) => assertEquals(task.instructionText, Some(lead.content), task.elementId)
+      case (lead: ContentDisplay, task) => assertEquals(task.instructionText, Some(lead.content), task.elementId)
       case (other, task) => fail(s"${task.elementId} follows ${other.elementId} instead of a lead text")
     }
   }

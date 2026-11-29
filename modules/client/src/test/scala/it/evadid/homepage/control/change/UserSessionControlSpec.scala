@@ -193,7 +193,7 @@ class UserSessionControlSpec extends EditorDomSuite {
     }
   }
 
-  test("the page starts with the global default languages") {
+  test("the page starts with the global default languages".tag(it.evadid.homepage.support.DesignDecision)) {
     assertEquals(it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo.homepageInfoNow().languageSelection,
       LanguageSelection.default)
   }

@@ -124,33 +124,6 @@
     gap: var(--space-md);
 }
 
-.select-programming-language-line {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-md);
-}
-
-.programming-language-option {
-    cursor: pointer;
-    padding: var(--space-sm) var(--space-md);
-    border: var(--space-borders) solid var(--color-background-colored-accented);
-    border-radius: var(--space-lg);
-    background: var(--color-background-workarea-display);
-    color: inherit;
-    font: inherit;
-}
-
-.programming-language-option:hover,
-.programming-language-option:focus-visible {
-    background: var(--color-background-colored);
-}
-
-.programming-language-option--selected {
-    background: var(--color-background-colored-accented);
-}
-
 /* HEADER --> SECTION */
 
 .section-overview {

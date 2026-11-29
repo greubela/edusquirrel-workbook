@@ -43,6 +43,6 @@
   "sqlInstructions": "Åbn SQL- editoren og gør brug af forespørgslen til at vise elever fra klasse 10 med deres lærere. Skifter mellem SQL-tekst og byggesten, ændrer klassefilteret og udfører forespørgslen igen. Undersøg resultaterne og databasediagrammet under editoren. Eksemplet bruger træningsdatabasen school_exercises. Serveradministration skal konfigurere denne træningsdatabase. Tilmeld jer for at køre SQL. Forbindelsesvisningerne viser, hvis databasen eller SQL- tjenesten ikke er tilgængelig.",
   "section2Title": "Tegn en cirkel",
   "codeDisplaySection": "Kode i flere programmeringssprog",
-  "caesarIntro": {"markdown": "**Cæsar-chifferet** forskyder hvert bogstav et fast antal pladser. Vælg programmeringssproget under sprogflagene."},
+  "caesarIntro": {"markdown": "**Cæsar-chifferet** forskyder hvert bogstav et fast antal pladser."},
   "caesarCipher": {"code": {"Python": ["# Flytter et stort bogstav shift pladser i alfabetet.", "def shift_character(char, shift):", "    if \"A\" <= char <= \"Z\":", "        new_position = ord(char) + shift", "        return chr(new_position)", "    else:", "        return char", "", "", "# Krypterer hele teksten tegn for tegn.", "def caesar_encrypt(text, shift):", "    result = \"\"", "    text = text.upper()", "    for char in text:", "        result = result + shift_character(char, shift)", "    return result", "", "", "message = \"Hello, World!\"", "shift = 3", "encrypted = caesar_encrypt(message, shift)", "print(encrypted)"]}}
 }

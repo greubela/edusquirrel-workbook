@@ -69,7 +69,7 @@ case class CreateCompressionWorkbook(override val fullInfo: FullInfo) extends Wo
   }
 
   private def element(n: CompressionSourceContent.Node): WorkbookElement = n.kind match {
-    case "text" => textDisplay(source(n.value))
+    case "text" => contentDisplay(source(n.value))
     case "answer" => experiment(n.id, "common.answerPlaceholder", WrittenAnswer(
       if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty))
     case "widget" => activity(n.id)
@@ -82,7 +82,7 @@ case class CreateCompressionWorkbook(override val fullInfo: FullInfo) extends Wo
 
   override lazy val createWorkbook: Workbook = workbook(t("workbookTitle"), CompressionSourceContent.sections.map { s =>
     section(s.id, source(s.title), s.blocks.flatMap { b =>
-      val downloads = if s.id == "filetypes" && b == s.blocks.head then List(textDisplay(t("materialsDownloads"))) else Nil
+      val downloads = if s.id == "filetypes" && b == s.blocks.head then List(contentDisplay(t("materialsDownloads"))) else Nil
       val content = downloads ++ b.nodes.filterNot(n => n.kind == "text" && n.value == b.title).map(element)
       if b.title == s.title then content else List(container(source(b.title), content))
     })

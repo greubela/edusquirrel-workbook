@@ -184,8 +184,6 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
 object PythonComponentEditor {
   def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = Python
-    override def icon = Some(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaLanguageIcons.python)
-    override def label(labels: it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels): Signal[String] = Val("Python")
     override def create(state: Var[ProgrammingState], context: EvaEditorContext): HtmlAppElement = {
       val structured = ProgrammingStateView(state, inactive = ProgrammingStatePythonStructured("")) {
         case value: ProgrammingStatePythonStructured => value

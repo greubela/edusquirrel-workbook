@@ -131,12 +131,14 @@ test('startup warms CodeMirror without idle callbacks or editor creation, and th
     const {page, release, requests, errors} = await fixture(browser, false, false, true);
     release();
     await page.waitForFunction(() => !!window.EduSquirrelCodeMirror);
-    assert.equal(await page.locator('.cm-editor').count(), 0);
+    // Read-only code previews may already use CodeMirror; editors are created only when opened.
+    const editors = page.locator('.code-mirror-editor-host .cm-editor');
+    assert.equal(await editors.count(), 0);
     await page.getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first().click();
     await page.locator('dialog[open]').getByRole('tab', {name:'Python',exact:true}).click();
     await page.locator('dialog[open] .cm-editor').waitFor();
     assert.equal(requests(), 1, 'opening the first text editor does not request another script');
-    assert.equal(await page.locator('.cm-editor').count(), 1);
+    assert.equal(await editors.count(), 1);
     assert.deepEqual(errors, []);
   } finally {await browser.close();}
 });

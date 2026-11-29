@@ -62,7 +62,7 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
         ResourceLocation.WorkbookResources,
         Some(LanguageMapContentId(key(scene.lines.head))),
         Some(scene.copyright)
-      ) :: (scene.notice.toList ++ scene.lines).map(line => textDisplay(key(line))))
+      ) :: (scene.notice.toList ++ scene.lines).map(line => contentDisplay(key(line))))
 
   /** Picture followed by its caption, which says what the picture shows. The image renderer does not display the
    * description itself, so the caption is added as text below the picture. */
@@ -77,7 +77,7 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
 
   // ---- task builders: the task `id` determines its language-map keys
 
-  private def text(name: String): WorkbookElement = textDisplay(key(name))
+  private def text(name: String): WorkbookElement = contentDisplay(key(name))
 
   private def prompt(id: String): WorkbookElement = text(id + "prompt")
 

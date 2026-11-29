@@ -14,13 +14,16 @@ final case class LanguageConfig(
   require(defaultHumanLanguage.forall(availableHumanLanguages.contains), s"Default $defaultHumanLanguage is not offered")
   require(defaultProgrammingLanguage.forall(availableProgrammingLanguages.contains), s"Default $defaultProgrammingLanguage is not offered")
 
-  /** The selection the workbook opens with: its default, else the global default if offered, else its first language. */
-  lazy val initialSelection: LanguageSelection = LanguageSelection(
-    LanguageConfig.preferred(defaultHumanLanguage, availableHumanLanguages, LanguageSelection.defaultHuman),
-    LanguageConfig.preferred(defaultProgrammingLanguage, availableProgrammingLanguages, LanguageSelection.defaultProgramming))
+  /** The selection the workbook opens with, per dimension: its default, else `current` if offered, else the global
+    * default if offered, else its first language. Without programming languages, the current one is kept.
+    */
+  def selectionOpening(current: LanguageSelection): LanguageSelection = LanguageSelection(
+    LanguageConfig.preferred(defaultHumanLanguage, availableHumanLanguages, current.human, LanguageSelection.defaultHuman),
+    LanguageConfig.preferred(defaultProgrammingLanguage, availableProgrammingLanguages, current.programming, LanguageSelection.defaultProgramming))
 }
 
 object LanguageConfig {
-  private def preferred[L](default: Option[L], available: Seq[L], global: L): L =
-    default.orElse(Option.when(available.isEmpty || available.contains(global))(global)).getOrElse(available.head)
+  private def preferred[L](default: Option[L], available: Seq[L], current: L, global: L): L =
+    if available.isEmpty then current
+    else default.orElse(Seq(current, global).find(available.contains)).getOrElse(available.head)
 }

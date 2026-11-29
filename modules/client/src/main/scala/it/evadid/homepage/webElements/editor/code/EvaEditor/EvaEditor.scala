@@ -22,7 +22,11 @@ final case class EvaEditor(
     underlyingVar: Var[ProgrammingState],
     config: Var[EvaEditorConfig],
     environment: EvaEditorEnvironment,
-    choices: Option[Seq[EvaEditorTab]] = None
+    choices: Option[Seq[EvaEditorTab]] = None,
+    /** The workbook's programming language: the editor converts the answer to it when it offers that language, and
+      * its tabs set it. Without one, a tab converts the answer directly.
+      */
+    language: Option[Var[ProgrammingLanguage]] = None
 ) extends SimpleWebEditor[ProgrammingState, EvaEditorConfig] {
   val appearance: EditorAppearance = EditorAppearance()
   private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, environment.programming)
@@ -47,6 +51,8 @@ final case class EvaEditor(
   def setActiveTab(language: ProgrammingLanguage): Future[Unit] =
     tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo)
 
+  private def choose(tab: EvaEditorTab): Unit = language.fold(conversion.switchTo(tab))(_.set(tab.language))
+
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {
       case (Some(result), prefix, texts) => EvaConversionFailure.of(result) match {
@@ -62,9 +68,10 @@ final case class EvaEditor(
     cls <-- selected.map(tab => "eva-editor editor-appearance" + tab.fold("")(_.css)),
     dataAttr("editor-theme") <-- appearance.theme,
     conversion.binders,
+    language.map(_.signal.distinct --> (chosen => tabs.find(_.language == chosen).foreach(conversion.switchTo))),
     onMountCallback(context => appearance.watch(context.owner)),
     div(cls := "eva-editor__toolbar",
-      child <-- tabsSignal.map(current => EvaLanguageTabs(current, selected, conversion, environment.labels).element),
+      child <-- tabsSignal.map(current => EvaLanguageTabs(current, selected, conversion, environment.labels, choose).element),
       child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }),
       child.maybe <-- conversionNotice),
     div(cls := "eva-editor__workspace",

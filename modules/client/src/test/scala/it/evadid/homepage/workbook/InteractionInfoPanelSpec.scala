@@ -73,7 +73,7 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     val feedback = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Hinweis", English -> "Hint"))
     val saved = ScaffoldingResult[String, it.evadid.core.datastructures.chat.MessengerModel]("", ScaffoldingStatus.ScaffoldingFeedback(feedback), FeedbackEntity.TestEntity, None)
     val element = icons.scaffoldingIcon(Val(ScaffoldingReport(Some(saved))))
-    val originalLanguage = fullInfo.signals.currentLanguage.now()
+    val originalLanguage = fullInfo.signals.languageSelection.now().human
     val close = mount(element)
     try {
       fullInfo.displayControl.changeHumanLanguage(German)

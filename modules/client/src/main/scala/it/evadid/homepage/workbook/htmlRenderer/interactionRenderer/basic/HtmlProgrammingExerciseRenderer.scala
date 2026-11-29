@@ -48,7 +48,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     val buttonCard = ElementCard(fullInfo, LanguageMapContentId("basic/openEditor"), button.getDomElement())
 
     val canvasCard = ElementCard(fullInfo, LanguageMapContentId("basic/canvas"), CodeView.selectedProgram(boundVar.signal,
-      fullInfo.signals.programmingLanguage, Val(Seq(SnapLanguage, Python, Java)), workbookElement.environment, fullInfo.signals.currentLanguage, editorConfig))
+      fullInfo.homepage.programmingLanguage, Val(Seq(SnapLanguage, Python, Java)), workbookElement.environment, fullInfo.signals.currentLanguage, editorConfig))
 
     // static preview based on the custom display engine (not working yet, for test purposes)
     val shapeLogger = Logger.withNameAndPrefixes(
