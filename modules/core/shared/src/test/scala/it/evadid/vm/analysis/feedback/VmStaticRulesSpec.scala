@@ -68,4 +68,54 @@ final class VmStaticRulesSpec extends FunSuite {
     assert(rules.exists(rule => rule.id == "VM_NO_UNREACHABLE_AFTER_RETURN" && rule.passed))
   }
 
+
+  test("empty startup sequences and deeply nested control structures receive useful diagnostics") {
+    import it.evadid.vm.code.abstractions.BeExpression
+    import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr, BeWhile}
+    val empty = VmStaticRules.runAll(BeStartProgram(Some(BeExpression.pass)), German)
+    assert(empty.exists(r => r.id == "VM_EMPTY_PROGRAM" && !r.passed))
+    val truth = BeSequence.optionalBody(List(BeUseValue(BeDataValueLiteral("True"), None)))
+    val nested = (1 to 9).foldLeft[BeExpression](BeReturn(None)) { (child, index) =>
+      val body = BeSequence.optionalBody(List(child))
+      index % 3 match {
+        case 0 => BeIfElse(truth, body, BeExpression.pass)
+        case 1 => BeWhile(truth, body)
+        case _ => BeRepeatNr.times(2, body)
+      }
+    }
+    val rule = VmStaticRules.runAll(nested, German).find(_.id == "VM_MAX_NESTING").get
+    assert(!rule.passed)
+    assertEquals(rule.details, Some("9"))
+    assert(rule.message.contains("9"))
+  }
+
+  test("source placeholders and type errors keep their distinct diagnostic categories") {
+    import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
+    import it.evadid.vm.code.controlStructures.{BeRepeatNr, BeWhile}
+    val examples = Seq(
+      BeExpressionUnparsable("?", "cannot read source") -> "VM_UNPARSABLE_BLOCK",
+      BeExpressionUnsupported("special") -> "VM_UNSUPPORTED_BLOCK",
+      BeWhile(BeSequence.optionalBody(List(BeUseValue(BeDataValueLiteral("42"), None))), BeSequence.optionalBody(Nil)) -> "VM_TYPE_MISMATCH",
+      BeRepeatNr.times(-1, BeSequence.optionalBody(Nil)) -> "VM_SYNTAX_ERROR")
+    examples.foreach { (expression, expected) =>
+      val results = VmStaticRules.runAll(expression, English)
+      val diagnostic = results.find(_.id == expected).getOrElse(fail(results.toString))
+      assert(!diagnostic.passed)
+      assertEquals(diagnostic.severity, RuleSeverity.Warning)
+      assert(diagnostic.message.nonEmpty)
+      assert(diagnostic.details.nonEmpty)
+      assert(!results.exists(_.id == "VM_NO_SYNTAX_ERRORS"))
+    }
+  }
+
+  test("assignment targets and context-free references count as uses of their declarations") {
+    import it.evadid.vm.code.usage.BeAssignVariable
+    val variable = mkVar("value")
+    val uses = Seq(BeAssignVariable(variable, BeUseValue(BeDataValueLiteral("1"), None)),
+      BeUseValue(BeUseValueReference(variable), None))
+    uses.foreach { use =>
+      val results = VmStaticRules.runAll(BeSequence.optionalBody(List(variable, use)), English)
+      assert(results.find(_.id == "VM_UNUSED_VARIABLES").exists(_.passed))
+    }
+  }
 }

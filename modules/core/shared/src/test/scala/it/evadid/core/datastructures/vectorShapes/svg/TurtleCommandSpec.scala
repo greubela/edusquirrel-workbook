@@ -87,4 +87,15 @@ class TurtleCommandSpec extends FunSuite {
     }
   }
 
+
+  test("every typed command decodes from its canonical name and complete argument payload") {
+    commands.foreach { command =>
+      assertEquals(fromCall(command.name, command.args, command.stringArgs), command, command.toString)
+    }
+    Seq("circle", "color").foreach { name =>
+      assert(fromText[Double](name).isInstanceOf[Unsupported[?]], name)
+    }
+    assert(fromText("circle", Seq(1.0, 2.0, 3.0, 4.0)).isInstanceOf[Unsupported[?]])
+    assert(fromText("circle", Seq(1.0), Seq("unexpected")).isInstanceOf[Unsupported[?]])
+  }
 }

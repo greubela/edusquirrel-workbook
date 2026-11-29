@@ -127,4 +127,22 @@ class CompressionExperimentSpec extends munit.FunSuite {
     val rle = CompressionExperimentInteraction("rle", LanguageMapContentId("compressionWorkbook/title"), RunLengthText())
     intercept[IllegalArgumentException](rle.validateState(rle.interactionFormat.stateSerializer.deserialize(write[CompressionExperiment](VideoBudget()))))
   }
+
+  test("archive selection toggles without modifying files and requires at least two selections") {
+    val files = Seq(SimulationFile("a.txt", 100000000, "text"), SimulationFile("b.bin", 100000000, "binary"))
+    val original = FileSimulation("test", files)
+    assertEquals(original.click(0), original)
+    val selected = original.choose("archive").click(0)
+    assertEquals(selected.archive, selected)
+    assertEquals(selected.click(0).selected, Seq.empty)
+    assertEquals(selected.files, files)
+    val archived = selected.click(1).archive
+    assertEquals(archived.files.size, 1)
+    assertEquals(archived.files.head.count, 2)
+    assertEquals(archived.files.head.name, "paket_2_dateien.rar")
+    assertEquals(archived.files.head.bytes,
+      math.round(100000000 * 0.22 + 100000000 * 0.58 + CompressionSimulation.archiveOverhead))
+    assertEquals(archived.steps, 1)
+    assertEquals(archived.selected, Seq.empty)
+  }
 }
