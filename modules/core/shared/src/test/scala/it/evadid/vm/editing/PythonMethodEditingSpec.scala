@@ -47,4 +47,26 @@ class PythonMethodEditingSpec extends FunSuite {
     assert(!renamed.definedClasses.contains(BeEntityName.fromCodeString("Box")))
     assert(renamed.definedClasses.contains(BeEntityName.fromCodeString("Renamed")))
   }
+
+  test("source replacement distinguishes the module from class definitions") {
+    val state = ProgrammingStatePythonStructured.fromRaw("print(1)\nclass Box:\n    pass\n")
+    assertEquals(PythonMethodEditing.source(state, PythonMethodEditing.module), Some(state.mainScript))
+    val absent = BeEntityName.fromCodeString("Missing")
+    assertEquals(PythonMethodEditing.source(state, absent), None)
+    val edited = PythonMethodEditing.updated(state, PythonMethodEditing.module, "print(2)\n")
+    assertEquals(edited.mainScript, "print(2)\n")
+    assertEquals(edited.definedClasses, state.definedClasses)
+    assertEquals(PythonMethodEditing.ownerAfter(PythonMethodEditing.module, "class Other:\n    pass\n"), PythonMethodEditing.module)
+    assertEquals(PythonMethodEditing.ownerAfter(absent, "print(3)"), absent)
+  }
+
+  test("empty classes and invalid names cannot produce phantom methods") {
+    assertEquals(PythonMethodEditing.functions("class Empty:\n    pass\n", false), Vector.empty)
+    assert(!PythonMethodEditing.validName(""))
+    assert(!PythonMethodEditing.validName("has-dash"))
+    assert(!PythonMethodEditing.valid("def f(:\n"))
+    val inserted = PythonMethodEditing.insert("x = 1\n", "def helper():\n    pass", true)
+    assert(inserted.startsWith("x = 1\n"))
+    assert(inserted.contains("def helper():"))
+  }
 }

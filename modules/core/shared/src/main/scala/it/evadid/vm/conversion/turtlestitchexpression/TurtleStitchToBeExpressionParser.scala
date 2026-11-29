@@ -514,6 +514,9 @@ object TurtleStitchToBeExpressionParser {
 
   /** A block plus every block nested in its slots, scripts and lists. */
   private def signatureOf(block: BlockLike): Signature = block match {
+    // Timed bubbles use the same one-input definition as their untimed form.
+    case PrimitiveBlock(Some("doSayFor"), _, _, _) => Signature("bubble", 1, false)
+    case PrimitiveBlock(Some("doThinkFor"), _, _, _) => Signature("doThink", 1, false)
     case PrimitiveBlock(selector, variable, inputs, _) =>
       val name = selector.orElse(variable).getOrElse("block")
       Signature(name, inputs.size.max(0), OperatorSymbols.contains(name))

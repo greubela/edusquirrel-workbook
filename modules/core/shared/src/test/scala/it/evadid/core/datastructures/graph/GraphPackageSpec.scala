@@ -99,4 +99,14 @@ class GraphPackageSpec extends FunSuite {
     val edge = Edge("start", "destination", List(1, 2, 3))
     assertEquals(read[Edge[String, List[Int]]](write(edge)), edge)
   }
+
+  test("replacing one endpoint preserves unrelated edges and merges existing node names") {
+    val graph = new GraphImpl().addEdgeDirected("a", "b", 1).addEdgeDirected("b", "c", 2)
+      .addEdgeDirected("c", "d", 3)
+    val renamed = graph.replaceNode("b", "a")
+    assertEquals(renamed.nodes, Seq("a", "c", "d"))
+    assertEquals(renamed.edges, Seq(Edge("a", "a", 1), Edge("a", "c", 2), Edge("c", "d", 3)))
+    assertEquals(graph.nodes, Seq("a", "b", "c", "d"))
+    assertEquals(graph.deleteNodeAndEdges("missing"), graph)
+  }
 }
