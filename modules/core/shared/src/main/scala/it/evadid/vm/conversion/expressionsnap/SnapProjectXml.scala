@@ -88,7 +88,8 @@ object SnapProjectXml {
       case other => List(other)
     }
 
-    val detached = body.collect { case function: BeDefineFunction if BeProgram.isUnusedCode(function) => function.body.body }.flatten.toList
+    val detached = body.collect { case function: BeDefineFunction if BeProgram.isUnusedCode(function) => function.body.body.toList }
+      .filter(_.nonEmpty).toList
     val statements = SnapExpressionSupport.scriptStatements(body.toList)
     if detached.nonEmpty then scriptsWithDetached(statements, detached, layout.scripts.toList)
     // The green flag always marks the main program, even when it has no statements yet.
@@ -100,24 +101,44 @@ object SnapProjectXml {
   }
 
   /**
-   * The green-flag script plus the detached `unusedCode` statements. A saved layout places both when its
-   * green-flag and detached call counts match; otherwise the detached script goes below the main one.
+   * The green-flag script plus one script per `unusedCode` function. A saved layout places them when its
+   * green-flag call count and its detached scripts' call counts match; otherwise the detached scripts are
+   * stacked below the main one.
    */
   private def scriptsWithDetached(
       statements: List[BeExpression],
-      detached: List[BeExpression],
+      detached: List[List[BeExpression]],
       knownLayout: List[SnapCanvasScript]
   ): List[ScriptOut] =
     if knownLayout.filter(_.hasReceiveGo).map(_.callCount).sum == statements.size &&
-        knownLayout.filterNot(_.hasReceiveGo).map(_.callCount).sum == detached.size && knownLayout.nonEmpty then {
+        knownLayout.filterNot(_.hasReceiveGo).map(_.callCount) == detached.map(_.size) && knownLayout.nonEmpty then {
       val (scripts, _, _) = knownLayout.foldLeft((List.empty[ScriptOut], statements, detached)) {
         case ((scripts, startup, loose), script) =>
-          val (chunk, rest) = (if script.hasReceiveGo then startup else loose).splitAt(script.callCount)
-          val rendered = ScriptOut(script.x, script.y, if script.hasReceiveGo then createReceiveGoCall() :: chunk else chunk)
-          (scripts :+ rendered, if script.hasReceiveGo then rest else startup, if script.hasReceiveGo then loose else rest)
+          if script.hasReceiveGo then
+            val (chunk, rest) = startup.splitAt(script.callCount)
+            (scripts :+ ScriptOut(script.x, script.y, createReceiveGoCall() :: chunk), rest, loose)
+          else (scripts :+ ScriptOut(script.x, script.y, loose.head), startup, loose.tail)
       }
       scripts
-    } else List(ScriptOut(156, 66, createReceiveGoCall() :: statements), ScriptOut(156, 240, detached))
+    } else {
+      val main = ScriptOut(156, 66, createReceiveGoCall() :: statements)
+      val firstTop = math.max(240, main.y + estimatedHeight(main.statements) + StackedScriptGap)
+      val tops = detached.scanLeft(firstTop)((top, body) => top + estimatedHeight(body) + StackedScriptGap)
+      main :: detached.zip(tops).map((body, y) => ScriptOut(156, y, body))
+    }
+
+  private val StackedScriptGap = 30
+
+  /** Rough script height for stacking detached scripts without a saved layout: Snap command blocks are
+    * about 25 pixels tall, and C-shaped blocks add their body and a bottom arm.
+    */
+  private def estimatedHeight(statements: List[BeExpression]): Int = statements.map {
+    case ifElse: BeIfElse => 50 + estimatedHeight(ifElse.thenBody.body.toList) + estimatedHeight(ifElse.elseBody.body.toList)
+    case whileExpr: BeWhile => 40 + estimatedHeight(whileExpr.body.body.toList)
+    case repeat: BeRepeatNr => 40 + estimatedHeight(repeat.body.body.toList)
+    case forExpr: BeFor => 40 + estimatedHeight(forExpr.body.body.toList)
+    case _ => 25
+  }.sum
 
   private def layoutMatches(layout: SnapCanvasLayout, totalStatements: Int): Boolean =
     layout.scripts.map(_.callCount).sum == totalStatements && layout.scripts.forall(_.callCount > 0)

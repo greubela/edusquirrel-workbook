@@ -65,10 +65,11 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
     }.toSet
     val blocksMatching = searchWithinPalette(offeredSelectors)
 
-    overridePalette(sprite.asInstanceOf[js.Dynamic], blockTemplates, blocksMatching)
+    val customTemplates = SnapCustomBlocks.templatesForCategory(ide)
+    overridePalette(sprite.asInstanceOf[js.Dynamic], blockTemplates, blocksMatching, customTemplates)
     sprite.paletteCache = js.Dictionary.empty
     val stage = ide.asInstanceOf[js.Dynamic].selectDynamic("stage")
-    if !SnapJs.isAbsent(stage) then overridePalette(stage, blockTemplates, blocksMatching)
+    if !SnapJs.isAbsent(stage) then overridePalette(stage, blockTemplates, blocksMatching, customTemplates)
     SnapVariableButtons.flushWithExerciseTabs(ide, libraries.filter(needsVariablePaletteFlush).map(_.name))
     menus.wrap()
     categories.register(libraries)
@@ -85,12 +86,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
       libraries.find(_.name == category).toList.flatMap(tabPaletteItems(ide, _, forSearch)).toJSArray
 
   private def tabPaletteItems(ide: IDEMorph, tab: LibraryTab, forSearch: js.UndefOr[Boolean]): List[js.Any] =
-    if tab.useNativeCategory then
-      val native = nativeCategoryPaletteItems(ide, tab.color.snapKey, forSearch)
-      val extras =
-        if tab.name == tab.color.snapKey then Nil
-        else SnapCustomBlocks.paletteItems(ide, tab.name)
-      native ++ extras
+    if tab.useNativeCategory then nativeCategoryPaletteItems(ide, tab.color.snapKey, forSearch)
     else
       val controls =
         (if tab.includeVariableControls then SnapVariableButtons.paletteItems(ide) else Nil) ++
@@ -102,12 +98,15 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
             println(s"Snap library: skipping unknown block selector '${data.id}'")
             Nil
       }
-      controls ++ blocks ++ SnapCustomBlocks.paletteItems(ide, tab.name)
+      // Snap's palette appends the tab's custom blocks itself (SnapCustomBlocks.templatesForCategory).
+      controls ++ blocks
 
   /** Exercise palette lookups on a sprite or the stage; their cached primitives are rebuilt. */
-  private def overridePalette(target: js.Dynamic, blockTemplates: js.Any, blocksMatching: js.Any): Unit =
+  private def overridePalette(target: js.Dynamic, blockTemplates: js.Any, blocksMatching: js.Any,
+      customTemplates: js.Any): Unit =
     target.updateDynamic("blockTemplates")(blockTemplates)
     target.updateDynamic("blocksMatching")(blocksMatching)
+    target.updateDynamic("customBlockTemplatesForCategory")(customTemplates)
     target.updateDynamic("primitivesCache")(js.Dictionary.empty[js.Any])
 
 
@@ -145,16 +144,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
     else raw.asInstanceOf[js.Array[js.Any]].toList
   }
 
-  /**
-   * Snap's native palette appends `customBlockTemplatesForCategory(category)`.
-   * Our exercise `blockTemplates` override must do the same, otherwise Apply
-   * (which reinstalls libraries after `rawOpenProjectString`) hides every
-   * Make-a-Block definition from the tab it belongs to.
-   *
-   * Walk `globalBlocks` from the IDE we already hold instead of calling Snap's
-   * helper: that helper uses `parentThatIsA(IDE_Morph)`, which is empty while
-   * the sprite is being reparented during `rawOpen` + library reinstall.
-   */
+  /** Restores Snap's primitive table when a configured selector is missing from it. */
   private def ensurePrimitiveSelectors(ids: Seq[String]): Unit =
     val proto = spriteMorphPrototype
     val blocks = proto.selectDynamic("blocks")
@@ -208,6 +198,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
       sprite.asInstanceOf[js.Dynamic].updateDynamic("blockTemplates")(templates)
       // Without exercise tabs the search covers Snap's own palette again.
       js.special.delete(sprite, "blocksMatching")
+      js.special.delete(sprite, "customBlockTemplatesForCategory")
       sprite.asInstanceOf[js.Dynamic].updateDynamic("primitivesCache")(js.Dictionary.empty[js.Any])
       sprite.paletteCache = js.Dictionary.empty
       categories.clear()
