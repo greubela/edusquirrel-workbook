@@ -1,6 +1,7 @@
 package it.evadid.workbook.control
 
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.model.*
 
 import it.evadid.core.datastructures.chat.MessengerModel
@@ -30,7 +31,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
 
   // A text exercise whose grader waits for the gate of each answer: "right" is correct, anything else incorrect.
   private type Text = TextInputWithLlmGradingAndScaffoldingFormat.type
-  private final class GatedGrader(behavior: GraderRunningBehavior) extends WorkbookInteractionGrader[String, MessengerModel] {
+  private final class GatedGrader(behavior: FeedbackRunningBehavior) extends WorkbookInteractionGrader[String, MessengerModel] {
     override val persistedType = "GatedTestGrader"
     val gates = State(Map.empty[String, Promise[Unit]])
     val graded = State(Vector.empty[String])
@@ -62,7 +63,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
 
   // A choice exercise graded only on request; its histories cross a destination.
   private def id(name: String) = LanguageMapContentId(s"test/$name")
-  private val choice = WorkbookContentChoiceInteraction("choice", ChoiceConfig(id("prompt"), Some(false), GraderRunningBehavior.RUN_ONLY_MANUALLY),
+  private val choice = WorkbookContentChoiceInteraction("choice", ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY),
     (0 to 1).map(i => ChoiceOptionWorkbookContent(WorkbookContent(id(s"option$i")),
       Some(GradingForChoice(if i == 0 then GradingStatus.Correct else GradingStatus.Incorrect, id(s"feedback$i"))))))
   private val right = choice.select(choice.defaultValue, 0, true)
@@ -81,7 +82,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   }
 
   test("an answer changed while the previous answer is graded keeps each result with its own answer") {
-    val grader = GatedGrader(GraderRunningBehavior.RUN_ALWAYS)
+    val grader = GatedGrader(FeedbackRunningBehavior.RUN_ALWAYS)
     val exercise = textExercise(grader)
     val answers = offline(exercise)
     answers.setStateFromUserInteraction(exercise, "wrong", MAJOR)
@@ -100,7 +101,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   }
 
   test("automatic grading follows answer changes the graders run for, not feedback events") {
-    val grader = GatedGrader(GraderRunningBehavior.RUN_ON_AT_LEAST_MINOR)
+    val grader = GatedGrader(FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)
     val exercise = textExercise(grader)
     val answers = offline(exercise)
     answers.setStateFromUserInteraction(exercise, "typing", UpdateImportance.TEMPORARY)
@@ -117,7 +118,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   }
 
   test("a superseded temporary answer takes its pending feedback events with it") {
-    val grader = GatedGrader(GraderRunningBehavior.RUN_ONLY_MANUALLY)
+    val grader = GatedGrader(FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
     val exercise = textExercise(grader)
     val answers = offline(exercise)
     answers.setStateFromUserInteraction(exercise, "draft", UpdateImportance.TEMPORARY)
@@ -132,7 +133,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   }
 
   test("a remote completion merged while the local grading is pending keeps the latest result") {
-    val grader = GatedGrader(GraderRunningBehavior.RUN_ONLY_MANUALLY)
+    val grader = GatedGrader(FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
     val exercise = textExercise(grader)
     val answers = offline(exercise)
     answers.setStateFromUserInteraction(exercise, "right", MAJOR)
@@ -201,7 +202,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   }
 
   test("a grading completing after the user's session was replaced is dropped, also for the same answer") {
-    val grader = GatedGrader(GraderRunningBehavior.RUN_ONLY_MANUALLY)
+    val grader = GatedGrader(FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
     val exercise = textExercise(grader)
     val answers = offline(exercise)
     answers.setStateFromUserInteraction(exercise, "right", MAJOR)

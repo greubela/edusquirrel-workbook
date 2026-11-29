@@ -1,12 +1,13 @@
 package it.evadid.workbook.interactions.slideshow
 
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, WorkbookContent}
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.FeedbackEntity.TestEntity
-import it.evadid.workbook.abstractions.grading.GraderRunningBehavior.RUN_ON_AT_LEAST_MINOR
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
 import it.evadid.workbook.abstractions.grading.GradingImportance.{OPTIONAL_TEST, REQUIRED_TEST}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.abstractions.grading.GradingStatus.Correct
@@ -19,7 +20,7 @@ import scala.concurrent.Future
 case class SlideshowGrader(isRequired: Boolean) extends WorkbookInteractionGrader[SlideshowState, Unit] derives ReadWriter {
   def persistedType: String = SlideshowGrader.codec.persistedType
 
-  override def runningBehavior: GraderRunningBehavior = RUN_ON_AT_LEAST_MINOR
+  override def runningBehavior: FeedbackRunningBehavior = RUN_ON_AT_LEAST_MINOR
 
   override def importance: GradingImportance = if (isRequired) REQUIRED_TEST else OPTIONAL_TEST
 

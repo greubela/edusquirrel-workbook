@@ -6,6 +6,8 @@ import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingEvidence, ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationState, AnnotationStatus, WorkbookInteractionAnnotator}
+import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.InteractionHistory
 
@@ -24,7 +26,7 @@ trait FeedbackTarget[F <: InteractionFormat] {
   def publish(transition: InteractionHistory[F] => InteractionHistory[F]): Unit
 }
 
-/** Grading and scaffolding of one interaction in one session.
+/** Grading, scaffolding and annotations of one interaction in one session.
   *
   * The history is the record of feedback: statuses are read from it, and every start and result is published into
   * it while it still holds the answer. This control adds what the history cannot hold: the requests in flight, which concurrent requests for the
@@ -137,6 +139,99 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   def evidenceFor(forState: InteractionStateType): ScaffoldingEvidence.Reader[InteractionStateType, GradingInfoType] = () =>
     ScaffoldingEvidence(history.latestAnswer, history.completedGradings(graders, forState).toList)
 
+  // ANNOTATIONS
+
+  private type Annotator[A] = WorkbookInteractionAnnotator[InteractionStateType, A]
+  private type AnnotationKey = (InteractionStateType, AnnotationFormat[?, ?])
+
+  private val pendingAnnotations = State(Map.empty[AnnotationKey, Future[AnnotationRecord[?]]])
+  /** The parts of the running annotations per format, until each is recorded. */
+  private val annotationBuffers: Map[AnnotationFormat[?, ?], StreamedResults[InteractionStateType, ?]] =
+    interaction.annotationElements.map(annotator => annotator.format -> bufferOf(annotator)).toMap
+  /** How to stop each running annotation, recording what it buffered. */
+  private val annotationStops = State(Map.empty[StreamedResults.Request, () => Unit])
+
+  private def bufferOf[A](annotator: Annotator[A]): StreamedResults[InteractionStateType, A] =
+    StreamedResults[InteractionStateType, A](annotator.format.append)
+
+  /** The annotator of `format` with its buffer; the format determines the value type of both. */
+  private def annotatorOf[A](format: AnnotationFormat[InteractionStateType, A]): Option[(Annotator[A], StreamedResults[InteractionStateType, A])] =
+    interaction.annotationElements.find(annotator => annotator.format == format && interaction.interactionFormat.annotationFormats.contains(format)).map(annotator =>
+      (annotator.asInstanceOf[Annotator[A]], annotationBuffers(format).asInstanceOf[StreamedResults[InteractionStateType, A]]))
+
+  /** Every change of the running annotations of `format`, for views that show their parts. */
+  def runningAnnotations[A](format: AnnotationFormat[InteractionStateType, A]): Option[ObservableValue[Map[InteractionStateType, StreamedResults.Running[A]]]] =
+    annotatorOf(format).map(_._2.observable)
+
+  /** The annotation of `format` for `forState`: running here, else as the history records it; `None` when none was
+    * requested.
+    */
+  def getCurrentStateOfAnnotation[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType): Option[AnnotationState[A]] =
+    annotatorOf(format).flatMap(_._2.running(forState)).map(running => AnnotationState.Running(running.value, running.since))
+      .orElse(history.annotationForState(format, forState))
+
+  /** Joins a running annotation of `format` for the current answer, returns its recorded one unless `force`d, or
+    * generates it: the request is recorded, parts are buffered while it runs, and the result is recorded.
+    */
+  def getOrCalculateAnnotation[A](format: AnnotationFormat[InteractionStateType, A], force: Boolean = false): Future[AnnotationRecord[A]] =
+    currentAnswer.fold(noAnswer)(forState => shared(pendingAnnotations, (forState, format)) { () =>
+      history.completedAnnotation(format, forState).filterNot(_ => force).fold(annotate(format, forState))(Future.successful)
+    }.map(_.asInstanceOf[AnnotationRecord[A]])(using ExecutionContext.parasitic))
+
+  private def annotate[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType): Future[AnnotationRecord[A]] =
+    annotatorOf(format) match {
+      case None => Future.failed(SerializedException(s"The interaction has no annotator of ${format.name}"))
+      case Some((annotator, buffer)) =>
+        // Making room: the oldest runs beyond the annotator's limit stop and are recorded as such.
+        buffer.keys.toSeq.flatMap(buffer.running(_)).sortBy(_.since).dropRight(annotator.maxConcurrentRuns - 1)
+          .flatMap(running => annotationStops.now().get(running.request)).foreach(_())
+        val requested = Instant.now()
+        publishFor(forState)(_.addAnnotationRequest(forState, format, requested))
+        val running = buffer.start(forState, format.empty, requested)
+        val result = Promise[AnnotationRecord[A]]()
+        /** Records the outcome once: the first of completion, failure and stop. */
+        def finish(status: AnnotationStatus, value: A => A): Unit = annotationStops.synchronized {
+          if buffer.isRunning(forState, running) then {
+            val record = AnnotationRecord(history.referenceOf(forState), format, status, value(buffer.running(forState).get.value), Instant.now())
+            // Recorded before the buffer ends, so views never show the request without its parts.
+            publishFor(forState)(_.addAnnotation(record))
+            buffer.end(forState, running)
+            annotationStops.update(_ - running.request)
+            result.trySuccess(record)
+          }
+        }
+        scala.util.Try(annotator.annotate(forState, target.execution, part => buffer.add(forState, running, part))) match {
+          case scala.util.Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
+          case scala.util.Success(run) =>
+            annotationStops.update(_.updated(running.request, () => { finish(AnnotationStatus.Stopped, identity); run.cancel() }))
+            run.result.onComplete {
+              case scala.util.Success(value) => finish(AnnotationStatus.Completed, _ => value)
+              case scala.util.Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
+            }(using ExecutionContext.parasitic)
+        }
+        result.future
+    }
+
+  /** Annotates the current answer with each annotator that runs automatically for answers of `importance`, reusing
+    * recorded annotations.
+    */
+  def annotateAutomatically(importance: UpdateImportance): Unit =
+    interaction.annotationElements.filter(_.runningBehavior.runsAutomatically(importance)).foreach(annotateAutomatically)
+
+  private def annotateAutomatically[A](annotator: Annotator[A]): Unit =
+    getOrCalculateAnnotation(annotator.format).failed.foreach(error =>
+      target.execution.futureExecutionContext.reportFailure(error))(using ExecutionContext.parasitic)
+
+  /** Stops the running annotation of `format` for the current answer, recording what it buffered as stopped. */
+  def stopAnnotation(format: AnnotationFormat[InteractionStateType, ?]): Unit =
+    currentAnswer.foreach(forState => stopAnnotations((state, running) => state == forState && running == format))
+
+  private def stopAnnotations(selected: (InteractionStateType, AnnotationFormat[?, ?]) => Boolean): Unit =
+    annotationBuffers.toSeq.flatMap((format, buffer) => buffer.keys.filter(selected(_, format)).flatMap(buffer.running(_)))
+      .flatMap(running => annotationStops.now().get(running.request)).foreach(_())
+
+  private def messageOf(error: Throwable): String = Option(error.getMessage).getOrElse(error.toString)
+
   // SHARED REQUESTS
 
   /** Records feedback of `forState` while the history still holds that answer; feedback of an answer that was
@@ -152,7 +247,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     * it starts, so a request it causes (an automatic grading of the start events it records) joins it. A replaced
     * session starts nothing.
     */
-  private def shared[A](pending: State[Map[InteractionStateType, Future[A]]], forState: InteractionStateType)(request: () => Future[A]): Future[A] =
+  private def shared[K, A](pending: State[Map[K, Future[A]]], forState: K)(request: () => Future[A]): Future[A] =
     if !target.isCurrent then Future.failed(new java.util.concurrent.CancellationException("Feedback session ended"))
     else {
       val started = Promise[A]()

@@ -21,6 +21,7 @@ import it.evadid.workbook.interactions.text.UnicodeComparisonAnswer
 import it.evadid.workbook.interactions.todo.*
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.interactions.blockchain.TeachingChain
 import it.evadid.workbook.interactions.compression.CompressionExperiment
@@ -46,6 +47,8 @@ sealed trait InteractionFormat {
   final def historySerializer: Serializer[InteractionHistory[this.type]] = codecs.historySerializer
   /** The stable name histories are tagged with; independent of the object's name. */
   def name: String
+  /** The annotations its histories may hold; annotators of its interactions generate only these. */
+  def annotationFormats: Seq[AnnotationFormat[?, ?]]
 }
 
 object InteractionFormat {
@@ -56,7 +59,8 @@ object InteractionFormat {
   /** Only format definitions use three parameters; consumers carry the format singleton. */
   /** `stateFingerprint` names an answer for feedback references; by default the canonical JSON of its codec. */
   sealed abstract class Typed[S: ReadWriter, G: ReadWriter, A: ReadWriter](val name: String,
-      stateFingerprint: Option[S => String] = None) extends InteractionFormat {
+      stateFingerprint: Option[S => String] = None, annotations: => Seq[AnnotationFormat[S, ?]] = Nil) extends InteractionFormat {
+    final lazy val annotationFormats: Seq[AnnotationFormat[?, ?]] = annotations
     final type InteractionStateType = S
     final type GradingInfoType = G
     final type ScaffoldingInfoType = A
@@ -88,14 +92,19 @@ object InteractionFormat {
     private given gradingCompletedRW: ReadWriter[GradingCompletedEvent[F]] = macroRW
     private given scaffoldingStartedRW: ReadWriter[ScaffoldingStartedEvent[F]] = macroRW
     private given scaffoldingCompletedRW: ReadWriter[ScaffoldingCompletedEvent[F]] = macroRW
+    private given annotationRequestedRW: ReadWriter[AnnotationRequestedEvent[F]] = macroRW
+    private given annotationGeneratedRW: ReadWriter[AnnotationGeneratedEvent[F]] = macroRW
     private val taggedEventRW: ReadWriter[InteractionEvent[F]] = ReadWriter.merge(
-      answerRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW)
+      answerRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW,
+      annotationRequestedRW, annotationGeneratedRW)
     // Never create a new identity while decoding a saved event with a missing ID; EventId validates the format.
     private given eventRW: ReadWriter[InteractionEvent[F]] = readwriter[ujson.Value].bimap[InteractionEvent[F]](
       event => writeJs(event)(using taggedEventRW),
       json => {
         require(json.obj.contains("eventId"), "Interaction event is missing its client-generated eventId")
-        read[InteractionEvent[F]](json)(using taggedEventRW)
+        val event = read[InteractionEvent[F]](json)(using taggedEventRW)
+        InteractionFormat.requireSupported(format, event)
+        event
       })
     private given eventsRW: ReadWriter[InteractionEvents[F]] = macroRW
     /** A saved history holds only its events; the format is the envelope's. */
@@ -110,15 +119,24 @@ object InteractionFormat {
     val historySerializer: Serializer[InteractionHistory[F]] = Serializer.fromUpickleJson
   }
 
+  /** Rejects an annotation event of a format that `format` does not list. */
+  def requireSupported[F <: InteractionFormat](format: F, event: InteractionEvent[F]): Unit = event match {
+    case annotation: AnnotationEvent[F] => require(format.annotationFormats.contains(annotation.format),
+      s"${format.name} holds no ${annotation.format.name} annotations")
+    case _ => ()
+  }
+
   /** Programs are referenced by their source text. */
   private val programFingerprint: Option[ProgrammingState => String] = Some(_.fingerprint())
+  /** Programs can be run, with their console log as annotation. */
+  private def programAnnotations: Seq[AnnotationFormat[ProgrammingState, ?]] = Seq(AnnotationFormat.ProgramTraceFormat)
 
   case object TextInteractionFormat extends Typed[String, Unit, Unit]("TextInteractionFormat")
   case object LabeledCheckboxInteractionFormat extends Typed[Boolean, Unit, Unit]("LabeledCheckboxInteractionFormat")
   case object MessagingInteractionFormat extends Typed[MessengerModelScaffolding, Unit, Unit]("MessagingInteractionFormat")
   case object TextInputWithLlmGradingAndScaffoldingFormat extends Typed[String, MessengerModel, MessengerModel]("TextInputWithLlmGradingAndScaffoldingFormat")
   case object ChoiceInteractionFormat extends Typed[ChoiceState, Unit, Unit]("ChoiceInteractionFormat")
-  case object ProgrammingExerciseWithLlmScaffoldingAndGrading extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseWithLlmScaffoldingAndGrading", programFingerprint)
+  case object ProgrammingExerciseWithLlmScaffoldingAndGrading extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseWithLlmScaffoldingAndGrading", programFingerprint, programAnnotations)
   case object SqlCommandExerciseFormat extends Typed[String, Unit, Unit]("SqlCommandExerciseFormat")
   case object QrCodeInteractionFormat extends Typed[QrCode, Unit, Unit]("QrCodeInteractionFormat")
   case object BinaryPixelInteractionFormat extends Typed[BinaryPixelImage, Unit, Unit]("BinaryPixelInteractionFormat")
@@ -142,9 +160,9 @@ object InteractionFormat {
   case object EvacuationConstructFloorInteractionFormat extends Typed[EvacuationFloorPlan, Unit, Unit]("EvacuationConstructFloorInteractionFormat")
   case object ThresholdNeuronInteractionFormat extends Typed[NeuronParameters, Unit, Unit]("ThresholdNeuronInteractionFormat")
   case object CompressionExperimentInteractionFormat extends Typed[CompressionExperiment, Unit, Unit]("CompressionExperimentInteractionFormat")
-  case object TurtleRecreateShapeInteractionFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("TurtleRecreateShapeInteractionFormat", programFingerprint)
-  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programFingerprint)
-  case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programFingerprint)
+  case object TurtleRecreateShapeInteractionFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("TurtleRecreateShapeInteractionFormat", programFingerprint, programAnnotations)
+  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programFingerprint, programAnnotations)
+  case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programFingerprint, programAnnotations)
   case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
 
   lazy val knownFormats: Seq[InteractionFormat] = List(

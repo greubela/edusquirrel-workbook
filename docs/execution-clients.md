@@ -53,6 +53,25 @@ which can be `ExecutionSuccess` or `ExecutionFailure`. The wire response is
 `ExecutionClientResponse`, with serialized result/exception, timestamps and logs.
 Keep request and response codecs available on both sides of the transport.
 
+## Progress before the result
+
+A command may report updates before its result through an
+[`ExecutionProgress`](../modules/core/shared/src/main/scala/it/evadid/distribution/command/ExecutionProgress.scala):
+handlers built with `toReportingLocalExecutionClient` receive one, and callers pass one to `sendCommandTo` or
+`executeResponse` (default: ignored). Pools and routers pass it on; the worker posts each update as a
+`WorkerExecutionProtocol.Progress` of the request before its `Response`; the HTTP backend drops updates. A result
+must therefore never depend on its progress.
+
+```scala
+import it.evadid.distribution.command.ExecutionProgress
+val counting = ExecutionCommandFactory[Int, Int]("example.count")
+val local = counting.toReportingLocalExecutionClient((to, _, progress) => {
+  (1 to to).foreach(progress.send(_))
+  Future.successful(to)
+})
+counting.sendCommandTo(local, 3, progress = ExecutionProgress.of[Int](println)) // prints 1, 2, 3
+```
+
 Register transport factories in `ExecutionCommandFactory.knownCommands`. For HTTP
 execution, register the handler in the appropriate authenticated or
 public server command pool. For generic worker execution, register it in

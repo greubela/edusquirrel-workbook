@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.emailSimulator
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity}
 import it.evadid.workbook.abstractions.grading.*
 import upickle.default.ReadWriter
@@ -11,7 +12,7 @@ import scala.concurrent.Future
 case class MailSortingGrader() extends WorkbookInteractionGrader[MailboxState, MailboxGradingInfo] derives ReadWriter {
   def persistedType: String = MailSortingGrader.codec.persistedType
   override val importance = GradingImportance.REQUIRED_TEST
-  override val runningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
+  override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: MailboxState, context: ExecutionContextInformation): Future[GradingResult[MailboxState, MailboxGradingInfo]] =
@@ -30,7 +31,7 @@ object MailSortingGrader {
 case class MailLinkCheckGrader() extends WorkbookInteractionGrader[MailboxState, MailboxGradingInfo] derives ReadWriter {
   def persistedType: String = MailLinkCheckGrader.codec.persistedType
   override val importance = GradingImportance.OPTIONAL_TEST
-  override val runningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
+  override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: MailboxState, context: ExecutionContextInformation): Future[GradingResult[MailboxState, MailboxGradingInfo]] =

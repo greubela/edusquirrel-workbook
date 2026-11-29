@@ -2,10 +2,10 @@ package it.evadid.worker
 
 
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, SerializedException}
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps}
-import it.evadid.distribution.formats.WorkerExecutionProtocol.{Request, Response}
+import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import org.scalajs.dom
@@ -24,23 +24,26 @@ object WebWorkerBackendServer {
       Left(SerializedException(err)), command, AdditionalLoggingOutput(logger.getOut(), logger.getErr()))
   }
 
-  def handleMessage(raw: String, executor: ExecutionClient = WorkerCommandHandler.executor): Future[String] = {
+  /** The encoded response to `raw`; updates the command reports while it runs are posted through `post` first. */
+  def handleMessage(raw: String, executor: ExecutionClient = WorkerCommandHandler.executor,
+      post: String => Unit = _ => ()): Future[String] = {
     val received = Instant.now()
     val logger = Logger.withNameAndPrefixes(Some(s"WorkerBackendServerLogger(Request@$received)"), PrintToStdLogger.printWarnAndError)
     Try(read[Request](raw)) match {
       case Failure(err) =>
         val requestId = Try(ujson.read(raw)("requestId").str).getOrElse("unknown")
-        Future.successful(write(Response(requestId, fail(received, err, None, logger))))
+        Future.successful(write[Reply](Response(requestId, fail(received, err, None, logger))))
       case Success(request) =>
         val handled = Try {
           require(request.requestId.nonEmpty, "Missing requestId")
           require(executor.canExecuteCommand(request.command), s"Unsupported worker command: ${request.command.name}")
-          executor.executeResponse(logger, request.command)
+          executor.executeResponse(logger, request.command,
+            ExecutionProgress(update => post(write[Reply](Progress(request.requestId, update)))))
         }.fold(Future.failed, identity)
         handled.map(response => response.fixReceived(received).copy(
           additionalOutput = AdditionalLoggingOutput(response.additionalOutput.loggerOut + logger.getOut(), response.additionalOutput.loggerError + logger.getErr())))
           .recover { case err => fail(received, err, Some(request.command), logger) }
-          .map(response => write(Response(request.requestId, response)))
+          .map(response => write[Reply](Response(request.requestId, response)))
     }
   }
 
@@ -51,7 +54,7 @@ object WebWorkerBackendServer {
         case text: String => text
         case _ => "null"
       }
-      handleMessage(raw).foreach(value => scope.postMessage(value))
+      handleMessage(raw, post = value => scope.postMessage(value)).foreach(value => scope.postMessage(value))
     }
   }
 }

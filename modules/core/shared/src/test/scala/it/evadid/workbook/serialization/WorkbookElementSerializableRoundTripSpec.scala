@@ -22,7 +22,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import WorkbookContentChoiceInteraction.*
 import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.abstractions.grading.GradingImportance.OPTIONAL_TEST
-import it.evadid.workbook.abstractions.grading.GraderRunningBehavior
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.interactions.pixel.*
@@ -73,7 +73,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       SqlCommandExercise("sql", SqlDatabaseConfig("school_exercises"), s"SELECT '$special';"),
       it.evadid.workbook.interactions.plot.CoordinatePlotInteraction("plot", content("plot/title"),
         content("plot/x"), content("plot/y"), it.evadid.workbook.interactions.plot.PlotAxis(0, 3, 0.5), it.evadid.workbook.interactions.plot.PlotAxis(0, 30, 10)),
-      WorkbookContentChoiceInteraction("choice", ChoiceConfig(content("choice/prompt"), Some(true), GraderRunningBehavior.RUN_ALWAYS), Seq("choice/a", "choice/b").map(key => ChoiceOptionWorkbookContent(WorkbookContent(content(key)), None))),
+      WorkbookContentChoiceInteraction("choice", ChoiceConfig(content("choice/prompt"), Some(true), FeedbackRunningBehavior.RUN_ALWAYS), Seq("choice/a", "choice/b").map(key => ChoiceOptionWorkbookContent(WorkbookContent(content(key)), None))),
       ThresholdNeuronInteraction("neuron", List(content("neuron/input")),
         List(NeuronExample(content("neuron/row"), List(1), true)), NeuronParameters(List(1), 1)),
       AnswerTableInteraction("table", content("table/title"), List(content("table/row")),

@@ -159,8 +159,8 @@ class InteractionHistorySpec extends FunSuite {
   test("SYNC_MAJOR skips TEMPORARY answers; SYNC_LAST sends only the current answer") {
     val typing = history(answer("start", 0, DEFAULT), answer("a", 1, MAJOR), gradingDone("a", 2), answer("b", 3),
       gradingDone("b", 4), answer("typing", 5, TEMPORARY), gradingStarted("typing", 6))
-    assertEquals(values(typing.cleanWithStrategy(EventSyncStrategy.SYNC_MAJOR).events.values), refs("a", "b"),
-      "major answers and the latest committed (MINOR) answer, with feedback")
+    assertEquals(values(typing.cleanWithStrategy(EventSyncStrategy.SYNC_MAJOR).events.values), refs("a", "b", "typing"),
+      "major answers and the latest committed (MINOR) answer, with feedback, and MAJOR feedback events such as requests")
     assertEquals(values(typing.cleanWithStrategy(EventSyncStrategy.SYNC_LAST).events.values), refs("typing"))
     assertEquals(typing.cleanWithStrategy(EventSyncStrategy.SYNC_EVERYTHING), typing)
     val untouched = history(answer("start", 0, DEFAULT), gradingDone("start", 1))

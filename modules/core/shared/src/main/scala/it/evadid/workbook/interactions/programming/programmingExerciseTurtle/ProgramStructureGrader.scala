@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
@@ -42,7 +43,7 @@ case class ProgramStructureGrader(
   def persistedType: String = ProgramStructureGrader.codec.persistedType
   require(testId.nonEmpty && testId == testId.trim, "A structure test needs a nonempty ID.")
   override def inEnvironment(environment: ProgrammingEnvironment): ProgramStructureGrader = copy(environment = environment)
-  override val runningBehavior = GraderRunningBehavior.RUN_ON_AT_LEAST_MINOR
+  override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)

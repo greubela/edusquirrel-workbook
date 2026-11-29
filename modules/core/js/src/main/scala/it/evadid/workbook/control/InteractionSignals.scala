@@ -5,6 +5,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationState}
 import it.evadid.workbook.sync.{SyncInformationWithContext, SyncResetState, UpdateImportance}
 import it.evadid.workbook.model.InteractionInfo
 import it.evadid.workbook.history.InteractionHistory
@@ -45,6 +46,17 @@ object InteractionSignals {
 
     def boundVar[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], importance: UpdateImportance): Var[InteractionFormat.State[F]] =
       boundVar(interaction, _ => importance)
+
+    /** The annotation of `format` for the current answer: its parts while it runs in this session, else as the
+      * history records it; `None` when none was requested. It follows the session's [[FeedbackControl]].
+      */
+    def annotationSignal[F <: InteractionFormat, A](interaction: WorkbookInteractionElement[F],
+        format: AnnotationFormat[InteractionFormat.State[F], A]): Signal[Option[AnnotationState[A]]] =
+      projection(_.session).map(_ => controller.feedback(interaction)).flatMapSwitch { control =>
+        val running = control.runningAnnotations(format).fold(Signal.fromValue(Map.empty))(_.toSignal(Map.empty))
+        historySignal(interaction).combineWith(running).map((history, _) =>
+          history.latestAnswer.flatMap(answer => control.getCurrentStateOfAnnotation(format, answer.value)))
+      }.distinct
 
     /** The reset progress of the current user. */
     def resetStateSignal: StrictSignal[SyncResetState] = Projection(controller.sync.resetStates, () => controller.sync.resetState, identity)

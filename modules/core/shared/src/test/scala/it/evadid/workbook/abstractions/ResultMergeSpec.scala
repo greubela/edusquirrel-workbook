@@ -5,7 +5,8 @@ import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.core.util.crypto.ContentIdentity
-import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, GradingStatus, GraderRunningBehavior, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, GradingStatus, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingResult
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.{ScaffoldingError, ScaffoldingFeedback}
 import munit.FunSuite
@@ -18,7 +19,7 @@ class ResultMergeSpec extends FunSuite {
     override val persistedType = "MergeTestGrader"
     override val key = "merge-grader"
     override val importance = GradingImportance.REQUIRED_TEST
-    override val runningBehavior = GraderRunningBehavior.RUN_ALWAYS
+    override val runningBehavior = FeedbackRunningBehavior.RUN_ALWAYS
     override val gradingEntity = FeedbackEntity.TestEntity
     override protected def handleGrading(state: String, context: it.evadid.workbook.abstractions.ExecutionContextInformation) =
       Future.successful(GradingResult(this, state, GradingStatus.Correct))

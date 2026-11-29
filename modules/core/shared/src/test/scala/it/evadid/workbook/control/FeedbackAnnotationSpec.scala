@@ -1,0 +1,279 @@
+package it.evadid.workbook.control
+
+import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.core.datastructures.state.State
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+import it.evadid.workbook.abstractions.annotation.*
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
+import it.evadid.workbook.history.events.{AnnotationGeneratedEvent, AnnotationRequestedEvent}
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.model.InteractionScope
+import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
+import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}
+import munit.FunSuite
+
+import java.time.Instant
+import scala.concurrent.{ExecutionContext, Future, Promise}
+
+class FeedbackAnnotationSpec extends FunSuite {
+  private given ExecutionContext = ExecutionContext.global
+  private type F = ProgrammingExerciseFormat.type
+
+  private val first = ProgrammingState.fromRaw("print(1)\n", Python)
+  private val second = ProgrammingState.fromRaw("print(2)\n", Python)
+  private def entry(message: String) = ProgramLogEvent(Instant.EPOCH, ProgramLogKind.Output, message)
+  private def trace(messages: String*) = ProgramTrace.of(messages.map(entry))
+
+  /** An annotator whose runs the test drives: it reports parts and completes, fails or observes cancellation. */
+  private final class DrivenTrace(throwing: Boolean = false,
+      override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY,
+      override val maxConcurrentRuns: Int = Int.MaxValue)
+      extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
+    final class Run(val state: ProgrammingState, val partial: ProgramTrace => Unit) {
+      val result = Promise[ProgramTrace]()
+      val cancelled = State(false)
+    }
+    val runs = State(Vector.empty[Run])
+    def last: Run = runs.now().last
+    val format: AnnotationFormat[ProgrammingState, ProgramTrace] = ProgramTraceFormat
+    def annotate(state: ProgrammingState, execution: ExecutionContextInformation, partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] = {
+      if throwing then throw IllegalStateException("no worker")
+      val run = Run(state, partial)
+      runs.update(_ :+ run)
+      AnnotationRun(run.result.future, () => run.cancelled.set(true))
+    }
+  }
+
+  private final case class Exercise(annotators: List[WorkbookInteractionAnnotator[ProgrammingState, ?]]) {
+    val interaction: WorkbookInteractionElement[F] = new WorkbookInteractionElement[F] {
+      override val elementId = "program"
+      override val defaultValue = first
+      override lazy val childrenOfThisElement = List.empty[WorkbookElement]
+      override val associatedFactory = TextInteraction.factory
+      override val annotationElements = annotators
+    }
+    val controller: InteractionController = OfflineController.of(TestExecutionContext(), interaction)
+    def control: FeedbackControl[F] = controller.feedback(interaction)
+    def history = controller.currentHistory(interaction)
+    def state(of: ProgrammingState = first) = control.getCurrentStateOfAnnotation(ProgramTraceFormat, of)
+    def answer(value: ProgrammingState): Unit = controller.setStateFromUserInteraction(interaction, value, UpdateImportance.MAJOR)
+  }
+
+  private def exercise(annotator: DrivenTrace): Exercise = {
+    val created = Exercise(List(annotator))
+    created.answer(first)
+    created
+  }
+
+  test("a request is recorded, its parts are shown while it runs, and its result is recorded once it completes") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    assertEquals(value.state(), None)
+    val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    val requested = value.history.annotationEvents.collect { case event: AnnotationRequestedEvent[F] => event }
+    assertEquals(requested.map(_.updateImportance), Set(UpdateImportance.MAJOR), "requests are kept like results")
+    assertEquals(requested.map(_.state), Set(value.history.referenceOf(first)))
+    assert(value.state().exists(_.isInstanceOf[AnnotationState.Running[?]]))
+    annotator.last.partial(trace("a"))
+    annotator.last.partial(trace("b"))
+    value.state() match {
+      case Some(AnnotationState.Running(partial, _)) => assertEquals(partial, trace("a", "b"))
+      case other => fail(s"expected the running parts, got $other")
+    }
+    assert(value.history.annotationEvents.forall(_.isInstanceOf[AnnotationRequestedEvent[?]]), "parts never enter the history")
+    annotator.last.result.success(trace("a", "b", "c"))
+    pending.map { record =>
+      assertEquals(record.status, AnnotationStatus.Completed)
+      assertEquals(record.value, trace("a", "b", "c"), "the complete result replaces the parts")
+      value.state() match {
+        case Some(AnnotationState.Generated(AnnotationStatus.Completed, result, _)) => assertEquals(result, trace("a", "b", "c"))
+        case other => fail(s"expected the recorded result, got $other")
+      }
+      val generated = value.history.annotationEvents.collect { case event: AnnotationGeneratedEvent[F] => event }
+      assertEquals(generated.map(_.record), Set[AnnotationRecord[?]](record))
+      assertEquals(generated.map(_.updateImportance), Set(UpdateImportance.MAJOR))
+      assertEquals(value.history.completedAnnotation(ProgramTraceFormat, first), Some(record))
+    }
+  }
+
+  test("requests join a running one, reuse a recorded result, and a forced request generates anew") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    val one = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    val joined = value.control.getOrCalculateAnnotation(ProgramTraceFormat, force = true)
+    assertEquals(annotator.runs.now().size, 1, "a forced request joins the running one")
+    annotator.last.result.success(trace("1"))
+    one.zip(joined).flatMap { (a, b) =>
+      assertEquals(a, b)
+      value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    }.flatMap { reused =>
+      assertEquals(annotator.runs.now().size, 1, "the recorded result is reused")
+      assertEquals(reused.value, trace("1"))
+      val forced = value.control.getOrCalculateAnnotation(ProgramTraceFormat, force = true)
+      assertEquals(annotator.runs.now().size, 2)
+      value.state() match {
+        case Some(AnnotationState.Running(partial, _)) => assertEquals(partial, ProgramTrace.empty, "the new run, not the old result")
+        case other => fail(s"expected the new run, got $other")
+      }
+      annotator.last.result.success(trace("2"))
+      forced
+    }.map { latest =>
+      assertEquals(latest.value, trace("2"))
+      assertEquals(value.history.completedAnnotation(ProgramTraceFormat, first).map(_.value), Some(trace("2")), "the latest result wins")
+    }
+  }
+
+  test("stopping records what arrived as stopped, cancels the run and ignores its late parts and result") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    val run = annotator.last
+    run.partial(trace("tick"))
+    value.control.stopAnnotation(ProgramTraceFormat)
+    assert(run.cancelled.now())
+    run.partial(trace("late"))
+    run.result.success(trace("late result"))
+    pending.map { record =>
+      assertEquals(record.status, AnnotationStatus.Stopped)
+      assertEquals(record.value, trace("tick"))
+      assertEquals(value.history.annotationEvents.count(_.isInstanceOf[AnnotationGeneratedEvent[?]]), 1)
+      assertEquals(value.state(), Some(AnnotationState.Generated(AnnotationStatus.Stopped, trace("tick"), record.time)))
+    }
+  }
+
+  test("a failed run records its reason with what arrived before; a throwing annotator fails the same way") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    annotator.last.partial(trace("before"))
+    annotator.last.result.failure(RuntimeException("ZeroDivisionError"))
+    val throwing = exercise(DrivenTrace(throwing = true))
+    pending.zip(throwing.control.getOrCalculateAnnotation(ProgramTraceFormat)).map { (failed, thrown) =>
+      assertEquals(failed.status, AnnotationStatus.Failed("ZeroDivisionError"))
+      assertEquals(failed.value, trace("before"))
+      assertEquals(thrown.status, AnnotationStatus.Failed("no worker"))
+      assertEquals(thrown.value, ProgramTrace.empty)
+      assertEquals(throwing.state().map(_.isInstanceOf[AnnotationState.Generated[?]]), Some(true))
+    }
+  }
+
+  test("changing the answer leaves the earlier answer's run going; its result is recorded for that answer") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    annotator.last.partial(trace("old"))
+    value.answer(second)
+    assert(!annotator.last.cancelled.now())
+    assertEquals(value.state(second), None, "the new answer has no annotation yet")
+    annotator.last.result.success(trace("old", "done"))
+    pending.map { record =>
+      assertEquals(record.status, AnnotationStatus.Completed)
+      assertEquals(value.history.completedAnnotation(ProgramTraceFormat, first).map(_.value), Some(trace("old", "done")))
+      value.answer(first)
+      assertEquals(value.state(first).map(_.isInstanceOf[AnnotationState.Generated[?]]), Some(true), "it returns with its answer")
+    }
+  }
+
+  test("a new session leaves the previous session's runs going; they record nothing into it") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    value.controller.bind(InteractionScope(UsageContext("program", "workbook", "next user"),
+      value.controller.info.interactions, SyncConnection.offline))
+    assert(!annotator.last.cancelled.now())
+    annotator.last.result.success(trace("private"))
+    pending.map { record =>
+      assertEquals(record.status, AnnotationStatus.Completed)
+      assert(value.history.annotationEvents.isEmpty, "the next user's history stays empty")
+      assertEquals(value.state(), None)
+    }
+  }
+
+  test("an interaction without an annotator of the format cannot annotate") {
+    val value = Exercise(Nil)
+    value.answer(first)
+    value.control.getOrCalculateAnnotation(ProgramTraceFormat).failed.map { error =>
+      assert(error.getMessage.contains("ProgramTrace"), error.getMessage)
+      assertEquals(value.control.runningAnnotations(ProgramTraceFormat), None)
+      assert(value.history.annotationEvents.isEmpty)
+    }
+  }
+
+  test("a request recorded elsewhere shows as requested until its result arrives; a result wins a timestamp tie") {
+    val value = exercise(DrivenTrace())
+    val at = Instant.parse("2026-11-29T12:00:00Z")
+    value.controller.updateHistory(value.interaction)(_.addAnnotationRequest(first, ProgramTraceFormat, at))
+    assertEquals(value.state(), Some(AnnotationState.Requested(at)))
+    val record = AnnotationRecord(value.history.referenceOf(first), ProgramTraceFormat, AnnotationStatus.Completed, trace("x"), at)
+    value.controller.updateHistory(value.interaction)(_.addAnnotation(record).addAnnotation(record))
+    assertEquals(value.history.annotationEvents.size, 2, "an equal record is recorded once")
+    assertEquals(value.state(), Some(AnnotationState.Generated(AnnotationStatus.Completed, trace("x"), at)))
+    value.controller.updateHistory(value.interaction)(_.addAnnotationRequest(first, ProgramTraceFormat, at.plusSeconds(1)))
+    assertEquals(value.state(), Some(AnnotationState.Requested(at.plusSeconds(1))), "a later request supersedes the result")
+    assertEquals(value.state(second), None, "annotations belong to their answer")
+  }
+
+  test("the running annotations are observable for views") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    val observed = State(Vector.empty[Int])
+    value.control.runningAnnotations(ProgramTraceFormat).get.addObserver(running => observed.update(_ :+ running.size))
+    val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    annotator.last.partial(trace("a"))
+    annotator.last.result.success(trace("a"))
+    pending.map(_ => assertEquals(observed.now().lastOption, Some(0), s"a running annotation appears and ends: ${observed.now()}"))
+  }
+
+  test("an annotator that runs automatically annotates answers of at least MINOR importance, reusing recorded results") {
+    val third = ProgrammingState.fromRaw("print(3)\n", Python)
+    val annotator = DrivenTrace(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)
+    val value = exercise(annotator)
+    assertEquals(annotator.runs.now().map(_.state), Vector(first), "committing the default answer (DEFAULT to MAJOR) runs it")
+    annotator.last.result.success(trace("1"))
+    value.answer(second)
+    assertEquals(annotator.runs.now().map(_.state), Vector(first, second), "a changed MAJOR answer is annotated")
+    val earlier = annotator.last
+    value.controller.setStateFromUserInteraction(value.interaction, third, UpdateImportance.TEMPORARY)
+    assertEquals(annotator.runs.now().size, 2, "typing (TEMPORARY) does not run")
+    assert(!earlier.cancelled.now(), "a change does not stop the earlier answer's run")
+    value.controller.setStateFromUserInteraction(value.interaction, third, UpdateImportance.MINOR)
+    assertEquals(annotator.runs.now().map(_.state), Vector(first, second, third), "committing the typed answer runs it")
+    value.controller.setStateFromUserInteraction(value.interaction, third, UpdateImportance.MAJOR)
+    assertEquals(annotator.runs.now().size, 3, "a running annotation of the answer is joined")
+    value.answer(first)
+    assertEquals(annotator.runs.now().size, 3, "the recorded annotation of an answer is reused")
+    assertEquals(value.state(first).map(_.isInstanceOf[AnnotationState.Generated[?]]), Some(true))
+    earlier.result.success(trace("2"))
+    assertEquals(value.history.completedAnnotation(ProgramTraceFormat, second).map(_.value), Some(trace("2")),
+      "the earlier answer's run is recorded for it")
+  }
+
+  test("an annotator that runs only on request is not started by answer changes") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    value.answer(second)
+    assert(annotator.runs.now().isEmpty)
+    assertEquals(value.state(second), None)
+  }
+
+  test("starting a run beyond the annotator's limit stops the oldest one, which is recorded as stopped") {
+    val third = ProgrammingState.fromRaw("print(3)\n", Python)
+    val annotator = DrivenTrace(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR, maxConcurrentRuns = 2)
+    val value = exercise(annotator)
+    annotator.last.partial(trace("first"))
+    value.answer(second)
+    assertEquals(annotator.runs.now().map(_.cancelled.now()), Vector(false, false), "two runs may go at once")
+    value.answer(third)
+    assertEquals(annotator.runs.now().map(_.state), Vector(first, second, third))
+    assertEquals(annotator.runs.now().map(_.cancelled.now()), Vector(true, false, false), "the oldest run made room")
+    assertEquals(value.history.completedAnnotation(ProgramTraceFormat, first).map(r => (r.status, r.value)),
+      Some((AnnotationStatus.Stopped, trace("first"))))
+    annotator.runs.now()(1).result.success(trace("2"))
+    value.answer(first)
+    assertEquals(annotator.runs.now().size, 3, "the stopped run's record is reused for its answer")
+    assertEquals(value.history.completedAnnotation(ProgramTraceFormat, second).map(_.status), Some(AnnotationStatus.Completed))
+  }
+}

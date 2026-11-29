@@ -229,6 +229,46 @@
             "gradingTime": "2026-11-28T12:00:00.123456791Z"
           },
           "eventId": "00000000-0000-4000-8000-000000000003"
+        },
+        {
+          "$type": "AnnotationRequestedEvent",
+          "state": "StateReference(sha256:2d865e606850b825f6fd9625fd279ec312a242dec7ada23c4ed076c5ca250313)",
+          "timestamp": "2026-11-28T12:00:00.123456793Z",
+          "format": "ProgramTrace",
+          "eventId": "00000000-0000-4000-8000-000000000005"
+        },
+        {
+          "$type": "AnnotationGeneratedEvent",
+          "record": {
+            "state": "StateReference(sha256:2d865e606850b825f6fd9625fd279ec312a242dec7ada23c4ed076c5ca250313)",
+            "format": "ProgramTrace",
+            "status": {
+              "$type": "Failed",
+              "message": "Error"
+            },
+            "value": {
+              "entries": [
+                {
+                  "at": "2026-11-28T12:00:00.123456789Z",
+                  "kind": "Output",
+                  "message": "Output\n"
+                },
+                {
+                  "at": "2026-11-28T12:00:00.123456789Z",
+                  "kind": "Call",
+                  "message": "Turtle -> forward(100)"
+                },
+                {
+                  "at": "2026-11-28T12:00:00.123456789Z",
+                  "kind": "Error",
+                  "message": "Error\n"
+                }
+              ],
+              "omitted": 1
+            },
+            "time": "2026-11-28T12:00:00.123456794Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000006"
         }
       ]
     }

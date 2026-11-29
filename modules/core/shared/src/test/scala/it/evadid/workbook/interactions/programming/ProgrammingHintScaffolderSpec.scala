@@ -57,7 +57,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       routed.update(_ + command.name)
       command.name == LLMCommands.feedbackLlmCommandFactory.name
     }
-    override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest): Future[String] = {
+    override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
       received.update(_ :+ request)
       val answer = remaining.now().headOption.getOrElse("")
       remaining.update(_.drop(1))
@@ -399,10 +399,10 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source, Java), UpdateImportance.MAJOR,
       timestamp = Instant.now().minusSeconds(1))
     val backend = new LlmBackend(reply) {
-      override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest): Future[String] = {
+      override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
         answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source + "\n// edited", Java),
           UpdateImportance.MAJOR)
-        super.rawExecution(logger, request)
+        super.rawExecution(logger, request, progress)
       }
     }
     element.scaffoldingElement.get.handleFeedbackGeneration(ProgrammingState.fromRaw(source, Java), answers.feedback(element).evidenceFor(ProgrammingState.fromRaw(source, Java)), context(backend)).failed.map { error =>

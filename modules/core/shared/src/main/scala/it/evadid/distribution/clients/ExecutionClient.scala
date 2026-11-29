@@ -16,17 +16,21 @@ trait ExecutionClient {
 
   def canExecuteCommand(executionCommand: ExecutionCommand): Boolean
 
-  private[clients] def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand): Future[ExecutionClientResponse]
+  /** Executes `executionCommand`; updates it reports before its result go to `progress`. */
+  private[clients] def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand,
+      progress: ExecutionProgress): Future[ExecutionClientResponse]
 
   /** Serialized response for transport servers, without requiring the result type. */
-  final def executeResponse(logger: Logger, command: ExecutionCommand): Future[ExecutionClientResponse] =
-    handleCommandExecution(logger, command)
+  final def executeResponse(logger: Logger, command: ExecutionCommand,
+      progress: ExecutionProgress = ExecutionProgress.ignored): Future[ExecutionClientResponse] =
+    handleCommandExecution(logger, command, progress)
 
   protected def defaultLogger: Logger = Logger.withNameAndPrefixes(Some(this.getClass.getSimpleName), PrintToStdLogger.printWarnAndError)
 
-  def handleCommand[T: ReadWriter](logger: Logger, executionCommand: ExecutionCommand): Future[ExecutionInfo[T]] = {
+  def handleCommand[T: ReadWriter](logger: Logger, executionCommand: ExecutionCommand,
+      progress: ExecutionProgress = ExecutionProgress.ignored): Future[ExecutionInfo[T]] = {
     val timestampRequested: Instant = Instant.now()
-    handleCommandExecution(logger, executionCommand)
+    handleCommandExecution(logger, executionCommand, progress)
       .map(_.parse[T](logger, executionCommand, timestampRequested))
   }
 

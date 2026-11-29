@@ -125,6 +125,18 @@ CREATE TABLE `scaffolding_event` (
   KEY `scaffolding_range` (`sync_id`, `timestamp_nano`),
   CONSTRAINT `scaffolding_sync` FOREIGN KEY (`sync_id`) REFERENCES `sync_context_id` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin;
+CREATE TABLE `annotation_event` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `sync_id` BIGINT UNSIGNED NOT NULL,
+  `event_id` VARCHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `timestamp_nano` VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `serialized_data` JSON NOT NULL,
+  `annotation_format` VARCHAR(128) NOT NULL,
+  UNIQUE KEY `annotation_identity` (`sync_id`, `event_id`),
+  KEY `annotation_range` (`sync_id`, `timestamp_nano`),
+  KEY `annotation_by_format` (`sync_id`, `annotation_format`),
+  CONSTRAINT `annotation_sync` FOREIGN KEY (`sync_id`) REFERENCES `sync_context_id` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin;
 CREATE TABLE `blob_history` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `program_id` VARCHAR(128) NOT NULL,

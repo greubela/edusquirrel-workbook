@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.choice
 
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
 import it.evadid.workbook.abstractions.InteractionFormat.ChoiceInteractionFormat
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
@@ -43,7 +44,7 @@ case class WorkbookContentChoiceInteraction(elementId: String, config: ChoiceCon
 }
 
 object WorkbookContentChoiceInteraction {
-  case class ChoiceConfig(instruction: LanguageMapContentId, allowMultipleSelected: Option[Boolean], gradingBehavior: GraderRunningBehavior) derives ReadWriter
+  case class ChoiceConfig(instruction: LanguageMapContentId, allowMultipleSelected: Option[Boolean], gradingBehavior: FeedbackRunningBehavior) derives ReadWriter
   case class GradingForChoice(answerCorrectness: GradingStatus, feedbackIfChosen: LanguageMapContentId) derives ReadWriter
   case class ChoiceOptionWorkbookContent(content: WorkbookContent, gradingForChoice: Option[GradingForChoice]) derives ReadWriter
   case class ChoiceSelectedEvent(timestamp: Instant, selected: ChoiceOptionWorkbookContent, isSelected: Boolean = true) derives ReadWriter

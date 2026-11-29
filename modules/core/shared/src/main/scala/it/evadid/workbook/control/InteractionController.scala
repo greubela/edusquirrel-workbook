@@ -40,7 +40,9 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
 
   private val observed = State(store.now())
 
-  /** Reactions to a change within one session; a new session starts without them. */
+  /** Reactions to a change within one session; a new session starts without them. Annotations of the previous session
+    * run on; their results are not recorded into the new session.
+    */
   private def afterChange(previous: InteractionInfo, next: InteractionInfo): Unit =
     if previous.session == next.session then next.entries.foreach { (key, entry) =>
       previous.entries.get(key).filter(_ ne entry).foreach { before =>
@@ -48,6 +50,10 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
         val current = entry.currentState
         if before.currentValue != current.value && entry.interaction.gradingElements.exists(_.shouldRunGrader(false, current.updateImportance)) then
           feedback(entry.interaction).getOrCalculateGrading()
+        // Also when only the importance changed, as when typed text is committed; a known annotation is reused.
+        // Runs of earlier answers continue: their annotation is recorded for when that answer returns.
+        if before.currentState != current && entry.interaction.annotationElements.nonEmpty then
+          feedback(entry.interaction).annotateAutomatically(current.updateImportance)
       }
     }
 

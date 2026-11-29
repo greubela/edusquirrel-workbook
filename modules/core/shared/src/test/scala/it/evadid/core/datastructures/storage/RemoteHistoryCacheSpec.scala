@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.storage
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.storage.remote.{RemoteHistoryCache, RemoteHistoryDataReader, RemoteHistoryDataWriter, RemoteHistoryReaderWriter}
 import it.evadid.util.logging.Logger
@@ -356,7 +357,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
       override val persistedType = "RemoteCacheTestGrader"
       override val key = "cache-test-grader"
       override val importance = GradingImportance.REQUIRED_TEST
-      override val runningBehavior = GraderRunningBehavior.RUN_ALWAYS
+      override val runningBehavior = FeedbackRunningBehavior.RUN_ALWAYS
       override val gradingEntity = FeedbackEntity.TestEntity
       override protected def handleGrading(state: String, context: it.evadid.workbook.abstractions.ExecutionContextInformation)
           : Future[GradingResult[String, Unit]] = throw AssertionError("The cache must not execute graders")

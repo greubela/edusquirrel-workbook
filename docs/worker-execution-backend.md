@@ -5,7 +5,8 @@ through `WorkerCommandHandler`. CPU work stays on the worker's event loop;
 simultaneous CPU jobs require separate workers.
 
 The shared `WorkerExecutionProtocol` correlates typed commands and responses by
-request ID, preserving errors, timestamps and logs. `WebWorkerExecutionClient`
+request ID, preserving errors, timestamps and logs. Before its response, a request may receive `Progress`
+updates its command reports ([progress](execution-clients.md#progress-before-the-result)). `WebWorkerExecutionClient`
 implements `ExecutionClient`; transport errors, crashes, timeouts and closure fail
 pending requests. A timeout terminates the worker. Obtain a new client afterwards;
 execution never silently falls back to the GUI thread.
@@ -41,7 +42,7 @@ execution through `createInstance()`; its loader selects browser scripts or clas
 worker imports for the current context. CPU-intensive work belongs in a worker.
 Requests supply JSON
 context and callback method names; results contain a JSON-compatible value,
-stdout/stderr and recorded callback operations. Packages load before execution.
+the ordered console log (`stdout`/`stderr` derive from it) and recorded callback operations. Packages load before execution.
 Python jobs queue per worker so globals, callbacks and output cannot mix.
 
 ```scala

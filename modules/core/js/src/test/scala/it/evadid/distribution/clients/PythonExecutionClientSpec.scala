@@ -38,7 +38,7 @@ class PythonExecutionClientSpec extends FunSuite {
       val sent = request(worker)
       assertEquals(sent.command.name, WorkerCommands.runPython.name)
       assertEquals(read[RunPythonRequest](sent.command.json), RunPythonRequest("print('hi')", packages = Seq("numpy")))
-      val expected = RunPythonResult(ujson.Num(1), "hi\n", "", Nil)
+      val expected = RunPythonResult(ujson.Num(1), it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, "hi\n", ""), Nil)
       respond(worker, 0)(command => ExecutionClientResponse.forValue(times, expected, command))
       result.map(value => assertEquals(value, expected))
     }
@@ -53,7 +53,7 @@ class PythonExecutionClientSpec extends FunSuite {
         command, AdditionalLoggingOutput("partial", "Traceback")))
       val ready = client.ready()
       assertEquals(read[RunPythonRequest](request(worker, 1).command.json).code, "")
-      respond(worker, 1)(command => ExecutionClientResponse.forValue(times, RunPythonResult(ujson.Null, "", "", Nil), command))
+      respond(worker, 1)(command => ExecutionClientResponse.forValue(times, RunPythonResult(ujson.Null, Nil, Nil), command))
       failed.failed.zip(ready).map { (error, _) =>
         assertEquals(error, PythonExecutionClient.Failure("ZeroDivisionError", "partial", "Traceback"))
       }

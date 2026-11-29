@@ -1,10 +1,10 @@
 package it.evadid.distribution.clients
 
-import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, ExecutionTimedOut, SerializedException}
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.facades.Workers
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.distribution.formats.WorkerExecutionProtocol.{Request, Response}
+import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response}
 import it.evadid.util.logging.Logger
 import org.scalajs.dom
 import upickle.default.*
@@ -20,7 +20,8 @@ import scala.util.{Failure, Success, Try}
 final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutionClient.Connect,
     supportedCommands: Set[String], timeoutMilliseconds: Double) extends ExecutionClient {
   require(timeoutMilliseconds > 0 && timeoutMilliseconds.isFinite, "Worker timeout must be positive and finite")
-  private case class Pending(command: ExecutionCommand, promise: Promise[ExecutionClientResponse], timer: SetTimeoutHandle)
+  private case class Pending(command: ExecutionCommand, promise: Promise[ExecutionClientResponse], timer: SetTimeoutHandle,
+      progress: ExecutionProgress)
   /** Request numbering, in-flight requests and the reason the client stopped, changed only as one value. */
   private case class Requests(nextId: Long = 0, pending: Map[String, Pending] = Map.empty, stopped: Option[Throwable] = None)
   private val requests = State(Requests())
@@ -29,27 +30,33 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
   override def canExecuteCommand(command: ExecutionCommand): Boolean =
     requests.now().stopped.isEmpty && supportedCommands.contains(command.name)
 
-  override private[clients] def handleCommandExecution(logger: Logger, command: ExecutionCommand): Future[ExecutionClientResponse] =
+  override private[clients] def handleCommandExecution(logger: Logger, command: ExecutionCommand,
+      progress: ExecutionProgress): Future[ExecutionClientResponse] =
     requests.now().stopped match {
       case Some(cause) => Future.failed(cause)
       case None if !canExecuteCommand(command) => Future.failed(SerializedException(s"Unsupported worker command: ${command.name}"))
       case None =>
         val id = (requests.now().nextId + 1).toString
         val promise = Promise[ExecutionClientResponse]()
-        val timer = setTimeout(timeoutMilliseconds) { stop(SerializedException(s"Worker request $id (${command.name}) timed out")) }
-        requests.update(current => current.copy(nextId = current.nextId + 1, pending = current.pending + (id -> Pending(command, promise, timer))))
+        // A worker that runs past the limit is terminated, which also stops a program that never ends.
+        val timer = setTimeout(timeoutMilliseconds) {
+          stop(ExecutionTimedOut(command.name, scala.concurrent.duration.FiniteDuration(timeoutMilliseconds.toLong, scala.concurrent.duration.MILLISECONDS)))
+        }
+        requests.update(current => current.copy(nextId = current.nextId + 1, pending = current.pending + (id -> Pending(command, promise, timer, progress))))
         Try(transport.postMessage(write(Request(id, command)))).failed.foreach(stop)
         promise.future
     }
 
   private def receive(data: Any): Unit = {
     val decoded = Try { data match {
-      case text: String => read[Response](text)
+      case text: String => read[Reply](text)
       case _ => throw SerializedException("Worker response must be a JSON string")
     }}
     decoded match {
       case Failure(err) => stop(SerializedException("Malformed worker response", err))
-      case Success(reply) => requests.now().pending.get(reply.requestId).foreach { request =>
+      // Updates of a request still pending go to its progress; a failing receiver does not end the request.
+      case Success(Progress(requestId, update)) => requests.now().pending.get(requestId).foreach(request => Try(request.progress.report(update)))
+      case Success(reply: Response) => requests.now().pending.get(reply.requestId).foreach { request =>
         if reply.response.receivedExecutionCommand.exists(_ != request.command) ||
            (reply.response.result.isRight && !reply.response.receivedExecutionCommand.contains(request.command)) then
           stop(SerializedException("Worker response does not match the requested command"))

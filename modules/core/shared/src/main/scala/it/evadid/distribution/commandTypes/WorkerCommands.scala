@@ -4,6 +4,7 @@ import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.qr.{QrCode, QrErrorCorrection}
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind}
 import upickle.default.*
 
 /** DOM-independent jobs supported by the workbook worker. */
@@ -23,8 +24,12 @@ object WorkerCommands {
       resetGlobals: Boolean = true, captureStdout: Boolean = true, captureStderr: Boolean = true,
       turtleCalls: it.evadid.vm.simulation.python.PythonTurtleCalls = it.evadid.vm.simulation.python.PythonTurtleCalls.Native) derives ReadWriter
   case class PythonCallback(module: String, method: String, args: Seq[ujson.Value]) derives ReadWriter
-  case class RunPythonResult(value: ujson.Value, stdout: String, stderr: String,
-      callbackOps: Seq[PythonCallback]) derives ReadWriter
+  /** `log` holds the run's console entries in order: what it printed, its error stream and traced calls. */
+  case class RunPythonResult(value: ujson.Value, log: Seq[ProgramLogEvent],
+      callbackOps: Seq[PythonCallback]) derives ReadWriter {
+    def stdout: String = ProgramLogEvent.text(log, ProgramLogKind.Output)
+    def stderr: String = ProgramLogEvent.text(log, ProgramLogKind.Error)
+  }
   lazy val health = ExecutionCommandFactory[HealthRequest, HealthResult]("worker.health")
   lazy val parseSnapXml = ExecutionCommandFactory[ParseSnapXmlRequest, Seq[SnapScalaModel.Element]]("worker.parseSnapXml")
   /** Static analysis of a program through the shared BeExpression, off the page thread. */

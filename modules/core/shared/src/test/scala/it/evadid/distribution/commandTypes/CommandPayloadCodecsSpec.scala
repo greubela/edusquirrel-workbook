@@ -189,7 +189,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def toString: String = "private client token"
       override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
-      override protected def rawExecution(log: Logger, input: LLMCommands.FeedbackLlmRequest): Future[String] = {
+      override protected def rawExecution(log: Logger, input: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
         assertEquals(input, request)
         Future.successful("accepted")
       }
@@ -207,7 +207,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val request = WorkerCommands.RunPythonRequest("private source", Map("private tests" -> ujson.Str("private assertions")),
       Map("private module" -> List("private callback")), List("private package"))
     val logger = BasicLogger()
-    val response = WorkerCommands.RunPythonResult(ujson.Null, "", "", Nil)
+    val response = WorkerCommands.RunPythonResult(ujson.Null, Nil, Nil)
     val client = factory.toLocalExecutionClient((input, _) => {
       assertEquals(input, request)
       Future.successful(response)
@@ -268,7 +268,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def toString: String = "private client token"
       override def canExecuteCommand(command: ExecutionCommand): Boolean = true
-      override protected def rawExecution(logger: Logger, input: LLMCommands.FeedbackLlmRequest): Future[String] = {
+      override protected def rawExecution(logger: Logger, input: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
         logger.logWarn("diagnostic marker")
         Future.successful(input.prompt)
       }

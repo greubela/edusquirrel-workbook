@@ -40,8 +40,8 @@ output.write(json.dumps({"value": value, "stdout": stdout.getvalue(), "stderr": 
       val output = new String(process.getInputStream.readAllBytes(), UTF_8)
       require(process.waitFor() == 0, "Python execution failed")
       val reply = ujson.read(output)
-      RunPythonResult(reply("value"), if request.captureStdout then reply("stdout").str else "",
-        if request.captureStderr then reply("stderr").str else "", Nil)
+      RunPythonResult(reply("value"), it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.now(),
+        if request.captureStdout then reply("stdout").str else "", if request.captureStderr then reply("stderr").str else ""), Nil)
     } finally Files.deleteIfExists(script)
   }
 

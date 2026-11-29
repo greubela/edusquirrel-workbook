@@ -1,7 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.worker
 
 import it.evadid.distribution.clients.{ExecutionClient, WebWorkerExecutionClient}
-import it.evadid.distribution.formats.WorkerExecutionProtocol
+import it.evadid.distribution.command.{ExecutionProgress, SerializedException}
+import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}
+import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import org.scalajs.dom
@@ -14,7 +16,7 @@ import scala.scalajs.js
 /** A stand-in for worker.js in specs: requests are answered by local execution clients (e.g. the core analysis),
   * through the same message protocol and [[WebWorkerExecutionClient]] the page uses.
   */
-final class LocalWorker(executor: ExecutionClient) {
+final class LocalWorker(executor: ExecutionClient, timeoutMilliseconds: Double = 5000) {
   private val logger = Logger.withNameAndPrefixes(Some("local-worker"), PrintToStdLogger.printNothing)
   val received = ListBuffer.empty[String]
   var terminated = false
@@ -22,13 +24,19 @@ final class LocalWorker(executor: ExecutionClient) {
     postMessage = ((message: String) => {
       received += received.size.toString
       val request = read[WorkerExecutionProtocol.Request](message)
-      executor.executeResponse(logger, request.command).foreach { response =>
-        if !terminated then raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
-          js.Dynamic.literal(data = write(WorkerExecutionProtocol.Response(request.requestId, response))).asInstanceOf[dom.MessageEvent])
-      }
+      // Like the worker's server: progress is posted while the command runs, a failure is answered with its error.
+      val progress = ExecutionProgress(update => queue.execute(() => deliver(WorkerExecutionProtocol.Progress(request.requestId, update))))
+      val arrived = java.time.Instant.now()
+      executor.executeResponse(logger, request.command, progress).recover { case error =>
+        ExecutionClientResponse.forError(ExecutionClientResponseTimestamps(arrived, arrived, java.time.Instant.now()), SerializedException(error), request.command)
+      }.foreach(response => deliver(WorkerExecutionProtocol.Response(request.requestId, response)))
     }): js.Function1[String, Unit],
     terminate = (() => { terminated = true }): js.Function0[Unit])
-  lazy val client: WebWorkerExecutionClient = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds = 5000)
+
+  private def deliver(reply: WorkerExecutionProtocol.Reply): Unit =
+    if !terminated then raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
+      js.Dynamic.literal(data = write(reply)).asInstanceOf[dom.MessageEvent])
+  lazy val client: WebWorkerExecutionClient = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds)
 }
 
 object LocalWorker {
@@ -43,8 +51,8 @@ object LocalWorker {
   /** Creates a fresh worker per call, as a superseded or failed request discards its worker. */
   final class Factory(executor: ExecutionClient) {
     val created = ListBuffer.empty[LocalWorker]
-    def apply(): WebWorkerExecutionClient = {
-      val worker = LocalWorker(executor)
+    def apply(timeoutMilliseconds: Double = 5000): WebWorkerExecutionClient = {
+      val worker = LocalWorker(executor, timeoutMilliseconds)
       created += worker
       worker.client
     }

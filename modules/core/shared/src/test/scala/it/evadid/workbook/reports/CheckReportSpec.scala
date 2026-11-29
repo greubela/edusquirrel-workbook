@@ -1,5 +1,6 @@
 package it.evadid.workbook.reports
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
 import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
@@ -49,14 +50,14 @@ class CheckReportSpec extends FunSuite {
     assertEquals(errored, CheckReport(tracked = true, 0, Set.empty))
     val options = Seq(true, false).map(correct => ChoiceOptionWorkbookContent(WorkbookContent(id(correct.toString)),
       Some(GradingForChoice(if correct then GradingStatus.Correct else GradingStatus.Incorrect, id("feedback")))))
-    val automatic = WorkbookContentChoiceInteraction("auto-choice", ChoiceConfig(id("q"), Some(false), GraderRunningBehavior.RUN_ALWAYS), options)
+    val automatic = WorkbookContentChoiceInteraction("auto-choice", ChoiceConfig(id("q"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
     assertEquals(CheckReport(automatic, InteractionHistory.empty(automatic.interactionFormat)), CheckReport.untracked)
   }
 
   test("wrong parts name wrong options, filled wrong cells and misplaced items only") {
     val options = Seq(true, false, false).zipWithIndex.map((correct, index) => ChoiceOptionWorkbookContent(WorkbookContent(id(s"o$index")),
       Some(GradingForChoice(if correct then GradingStatus.Correct else GradingStatus.Incorrect, id("feedback")))))
-    val choice = WorkbookContentChoiceInteraction("choice", ChoiceConfig(id("q"), Some(true), GraderRunningBehavior.RUN_ONLY_MANUALLY), options)
+    val choice = WorkbookContentChoiceInteraction("choice", ChoiceConfig(id("q"), Some(true), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
     val selected = (0 until 3).foldLeft(choice.defaultValue)((state, index) => choice.select(state, index, index != 1))
     assertEquals(choice.wrongParts(selected), Set(2))
 

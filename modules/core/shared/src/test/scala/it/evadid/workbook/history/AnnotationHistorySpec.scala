@@ -1,0 +1,99 @@
+package it.evadid.workbook.history
+
+import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, InteractionFormat}
+import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
+import it.evadid.workbook.abstractions.annotation.*
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
+import it.evadid.workbook.history.events.*
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.sync.UpdateImportance
+import munit.FunSuite
+import upickle.default.*
+
+import java.time.Instant
+
+/** Saved annotations: their events, codecs and the projections and cleanups that include them. */
+class AnnotationHistorySpec extends FunSuite {
+  private type F = ProgrammingExerciseFormat.type
+  private val format: F = ProgrammingExerciseFormat
+  private val codecs = InteractionFormat.codecsFor(format)
+  private val at = Instant.parse("2026-11-29T12:00:00.123456789Z")
+  private val program = ProgrammingState.fromRaw("print('学校')\n", Python)
+  private def ref(state: ProgrammingState) = InteractionFormat.referenceOf(format, state)
+  private val log = Vector(ProgramLogEvent(at, ProgramLogKind.Output, "学校\n"), ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(100)"))
+  private def record(status: AnnotationStatus = AnnotationStatus.Completed, time: Instant = at) =
+    AnnotationRecord(ref(program), ProgramTraceFormat, status, ProgramTrace(log, 3), time)
+
+  test("annotation events round-trip with their format's name, typed value and fixed tags") {
+    val requested = AnnotationRequestedEvent[F](ref(program), at, ProgramTraceFormat)
+    val generated = AnnotationGeneratedEvent[F](record(AnnotationStatus.Failed("boom")))
+    Seq[InteractionEvent[F]](requested, generated).foreach { event =>
+      val text = codecs.eventSerializer.serialize(event)
+      assertEquals(codecs.eventSerializer.deserialize(text), event)
+    }
+    val json = ujson.read(codecs.eventSerializer.serialize(generated))
+    assertEquals(json("$type").str, "AnnotationGeneratedEvent")
+    assertEquals(json("record")("format").str, "ProgramTrace")
+    assertEquals(json("record")("value")("omitted").num, 3.0)
+    assertEquals(json("record")("time").str, "2026-11-29T12:00:00.123456789Z")
+    assertEquals(ujson.read(codecs.eventSerializer.serialize(requested))("format").str, "ProgramTrace")
+    val history = InteractionHistory[F](format, InteractionEvents(Set(AnswerChangedEvent[F](program, at, UpdateImportance.MAJOR), requested, generated)))
+    assertEquals(codecs.historySerializer.deserialize(codecs.historySerializer.serialize(history)), history)
+  }
+
+  test("a record of an unknown annotation format cannot be read") {
+    val json = ujson.read(write[AnnotationRecord[?]](record()))
+    json("format") = "Unknown"
+    intercept[Exception](read[AnnotationRecord[?]](json))
+    assertEquals(read[AnnotationFormat[?, ?]](ujson.Str("ProgramTrace")), ProgramTraceFormat)
+  }
+
+  test("requests of every kind are kept as MAJOR events") {
+    assertEquals(GradingStartedEvent[F](ref(program), at, GraderReference("g")).updateImportance, UpdateImportance.MAJOR)
+    assertEquals(ScaffoldingStartedEvent[F](ref(program), at, FeedbackEntity.LlmEntity).updateImportance, UpdateImportance.MAJOR)
+    assertEquals(AnnotationRequestedEvent[F](ref(program), at, ProgramTraceFormat).updateImportance, UpdateImportance.MAJOR)
+    assertEquals(AnnotationGeneratedEvent[F](record()).updateImportance, UpdateImportance.MAJOR)
+  }
+
+  test("annotations belong to their answer: cleanups drop them with it, and confirmations include them") {
+    val typed = ProgrammingState.fromRaw("print(2)\n", Python)
+    val history = InteractionHistory.empty(format)
+      .addState(InteractionState(program, UpdateImportance.MAJOR, at))
+      .addAnnotationRequest(program, ProgramTraceFormat, at.plusSeconds(1))
+      .addAnnotation(record(time = at.plusSeconds(2)))
+      .addState(InteractionState(typed, UpdateImportance.TEMPORARY, at.plusSeconds(3)))
+      .addAnnotationRequest(typed, ProgramTraceFormat, at.plusSeconds(4))
+      .addState(InteractionState(program, UpdateImportance.MAJOR, at.plusSeconds(5)))
+    val cleaned = history.cleanedHistory()
+    assertEquals(cleaned.annotationEvents.map(_.state), Set(ref(program)), "the superseded TEMPORARY answer's request goes")
+    assertEquals(cleaned.latestAnswerEvents.collect { case event: AnnotationEvent[F] => event }, cleaned.annotationEvents)
+    assertEquals(history.annotationForState(ProgramTraceFormat, typed), Some(AnnotationState.Requested(at.plusSeconds(4))))
+    assertEquals(history.completedAnnotation(ProgramTraceFormat, typed), None)
+  }
+
+  test("a trace keeps its latest entries and counts the omitted ones; parts append") {
+    val many = (1 to ProgramTrace.maxEntries + 7).map(i => ProgramLogEvent(at, ProgramLogKind.Output, s"$i\n"))
+    val trace = ProgramTrace.of(many)
+    assertEquals(trace.entries.size, ProgramTrace.maxEntries)
+    assertEquals(trace.omitted, 7)
+    assertEquals(trace.entries.head.message, "8\n")
+    val parts = ProgramTraceFormat.append(ProgramTraceFormat.append(ProgramTraceFormat.empty, ProgramTrace.of(many.take(5))), ProgramTrace.of(many.drop(5)))
+    assertEquals(parts, trace)
+    intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0))
+  }
+
+  test("interaction formats list the annotations their histories may hold; others are rejected when added or read") {
+    assertEquals(InteractionFormat.knownFormats.filter(_.annotationFormats.nonEmpty).map(_.name).toSet, Set("ProgrammingExerciseFormat",
+      "ProgrammingExerciseWithLlmScaffoldingAndGrading", "TurtleRecreateShapeInteractionFormat", "SortListExerciseFormat"))
+    assertEquals(format.annotationFormats, Seq(ProgramTraceFormat))
+    type T = InteractionFormat.TextInteractionFormat.type
+    val text = InteractionFormat.TextInteractionFormat
+    val foreign = AnnotationRequestedEvent[T](InteractionFormat.referenceOf(text, "answer"), at, ProgramTraceFormat)
+    intercept[IllegalArgumentException](InteractionHistory.empty(text).addEvent(foreign))
+    // A saved event of an unlisted annotation cannot be read into the history.
+    val saved = ujson.read(codecs.eventSerializer.serialize(AnnotationRequestedEvent[F](ref(program), at, ProgramTraceFormat))).render()
+    intercept[IllegalArgumentException](InteractionFormat.codecsFor(text).eventSerializer.deserialize(saved))
+  }
+}

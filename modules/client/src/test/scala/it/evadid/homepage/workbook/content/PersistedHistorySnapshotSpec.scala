@@ -7,6 +7,8 @@ import it.evadid.homepage.workbook.content.test.CreateTestWorkbook
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationStatus}
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
 import it.evadid.workbook.interactions.matching.LikertScaleInteraction
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
@@ -56,13 +58,27 @@ class PersistedHistorySnapshotSpec extends EditorDomSuite {
         ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(English -> "Hint"))), scaffolder.scaffoldingEntity, None,
         time.plusNanos(3)).record(reference), eventId = id(4)))
     }
-    val json = ujson.read(InteractionHistoryJson.fromHistory(format, hinted).serialized)
+    val annotated = interaction.annotationElements.headOption.fold(hinted)(annotator =>
+      hinted.addEvent(AnnotationRequestedEvent[F](reference, time.plusNanos(4), annotator.format, eventId = id(5)))
+        .addEvent(AnnotationGeneratedEvent[F](AnnotationRecord(reference, annotator.format, AnnotationStatus.Failed("Error"),
+          sampleAnnotation(annotator.format), time.plusNanos(5)), eventId = id(6))))
+    val json = ujson.read(InteractionHistoryJson.fromHistory(format, annotated).serialized)
     json("historyJson")("events")("values") = ujson.Arr.from(json("historyJson")("events")("values").arr.sortBy(_("eventId").str))
     json.render(indent = 2) + "\n"
   }
 
+  /** A value of every annotation format with each of its parts. */
+  private def sampleAnnotation[A](format: AnnotationFormat[?, A]): A = format match {
+    case AnnotationFormat.ProgramTraceFormat => ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
+      ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")), 1)
+  }
+
   test("published formats are covered") {
     assert(samples.size >= 10, samples.map(_.interactionFormat.name).toString)
+    val published = factories.flatMap((_, factory) => factory(null).createWorkbook.allInteractionsInThisInstance)
+    published.foreach(interaction => interaction.annotationElements.foreach(annotator =>
+      assert(interaction.interactionFormat.annotationFormats.contains(annotator.format),
+        s"${interaction.keyForSerialization} generates ${annotator.format.name}, which ${interaction.interactionFormat.name} does not list")))
   }
 
   test("saved histories keep their persisted schema for every format") {

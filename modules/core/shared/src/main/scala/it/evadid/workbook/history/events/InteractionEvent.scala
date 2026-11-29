@@ -4,6 +4,7 @@ import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, InteractionFormat, StateReference}
 import it.evadid.workbook.abstractions.grading.{GradingRecord, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingRecord, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord}
 import it.evadid.workbook.sync.UpdateImportance
 
 import java.time.Instant
@@ -20,7 +21,7 @@ sealed trait InteractionEvent[F <: InteractionFormat] {
   def updateImportance: UpdateImportance
 }
 
-/** Grading and scaffolding events, which refer to their answer. */
+/** Grading, scaffolding and annotation events, which refer to their answer. */
 sealed trait FeedbackEvent[F <: InteractionFormat] extends InteractionEvent[F] {
   def state: StateReference
 }
@@ -37,12 +38,13 @@ sealed trait GradingEvent[F <: InteractionFormat] extends FeedbackEvent[F] {
   def grader: GraderReference
 }
 
+/** Requests are kept like results: a history shows what was asked for, even when no result arrived. */
 @key("GradingStartedEvent")
 case class GradingStartedEvent[F <: InteractionFormat](
     state: StateReference,
     timestamp: Instant,
     grader: GraderReference,
-    updateImportance: UpdateImportance = UpdateImportance.TEMPORARY,
+    updateImportance: UpdateImportance = UpdateImportance.MAJOR,
     eventId: EventId = EventId.random()
 ) extends GradingEvent[F]
 
@@ -69,7 +71,7 @@ case class ScaffoldingStartedEvent[F <: InteractionFormat](
     state: StateReference,
     timestamp: Instant,
     scaffoldingEntity: FeedbackEntity,
-    updateImportance: UpdateImportance = UpdateImportance.TEMPORARY,
+    updateImportance: UpdateImportance = UpdateImportance.MAJOR,
     eventId: EventId = EventId.random()
 ) extends ScaffoldingEvent[F]
 
@@ -84,4 +86,30 @@ case class ScaffoldingCompletedEvent[F <: InteractionFormat](
   override def state: StateReference = record.state
   override def timestamp: Instant = record.scaffoldingTime
   override def scaffoldingEntity: FeedbackEntity = record.scaffoldingEntity
+}
+
+/** Annotation events; one format names the annotation of an answer. Partial results are never events. */
+sealed trait AnnotationEvent[F <: InteractionFormat] extends FeedbackEvent[F] {
+  def format: AnnotationFormat[?, ?]
+}
+
+@key("AnnotationRequestedEvent")
+case class AnnotationRequestedEvent[F <: InteractionFormat](
+    state: StateReference,
+    timestamp: Instant,
+    format: AnnotationFormat[?, ?],
+    updateImportance: UpdateImportance = UpdateImportance.MAJOR,
+    eventId: EventId = EventId.random()
+) extends AnnotationEvent[F]
+
+/** The record is the single source of truth for the answer, format, outcome and time. */
+@key("AnnotationGeneratedEvent")
+case class AnnotationGeneratedEvent[F <: InteractionFormat](
+    record: AnnotationRecord[?],
+    updateImportance: UpdateImportance = UpdateImportance.MAJOR,
+    eventId: EventId = EventId.random()
+) extends AnnotationEvent[F] {
+  override def state: StateReference = record.state
+  override def timestamp: Instant = record.time
+  override def format: AnnotationFormat[?, ?] = record.format
 }

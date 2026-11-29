@@ -1,7 +1,7 @@
 package it.evadid.distribution.clients
 
 import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
-import it.evadid.distribution.command.ExecutionCommand
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.util.logging.Logger
 import org.scalajs.dom
@@ -39,7 +39,8 @@ object RemoteExecutionConfig {
   private case class DeferredExecutionClient(client: Future[ExecutionClient]) extends ExecutionClient {
     override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = true
 
-    override private[clients] def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand): Future[ExecutionClientResponse] =
-      client.flatMap(_.handleCommandExecution(logger, executionCommand))(using ExecutionContext.global)
+    override private[clients] def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand,
+        progress: ExecutionProgress): Future[ExecutionClientResponse] =
+      client.flatMap(_.handleCommandExecution(logger, executionCommand, progress))(using ExecutionContext.global)
   }
 }

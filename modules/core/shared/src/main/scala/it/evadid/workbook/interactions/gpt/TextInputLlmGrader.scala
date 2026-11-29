@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.gpt
 
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.chat
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
@@ -26,7 +27,7 @@ case class TextInputLlmGrader(
   def persistedType: String = TextInputLlmGrader.codec.persistedType
 
   override val importance: GradingImportance = GradingImportance.REQUIRED_TEST
-  override val runningBehavior: GraderRunningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
+  override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity: FeedbackEntity = FeedbackEntity.LlmEntity
 
   override protected def handleGrading(state: String, contextInformation: ExecutionContextInformation): Future[GradingResult[String, MessengerModel]] = {

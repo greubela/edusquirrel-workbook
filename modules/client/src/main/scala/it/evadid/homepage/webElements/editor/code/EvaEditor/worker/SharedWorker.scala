@@ -28,5 +28,5 @@ final class SharedWorker(create: () => WebWorkerExecutionClient) {
 
 object SharedWorker {
   /** Static analysis and parsing for every editor and preview of the page. */
-  lazy val analysis: SharedWorker = SharedWorker(() => LatestWorkerRequest.workbookWorker())
+  lazy val analysis: SharedWorker = SharedWorker(() => WorkbookWorker.create())
 }

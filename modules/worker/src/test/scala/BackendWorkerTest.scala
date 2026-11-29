@@ -91,4 +91,19 @@ class BackendWorkerTest extends FunSuite {
 
 
 
+
+  test("updates a command reports are posted as progress of its request before the response") {
+    val command = it.evadid.distribution.command.ExecutionCommandFactory[String, String]("test.progress")
+    val executor = command.toReportingLocalExecutionClient((input, _, progress) => {
+      progress.send(s"$input started")
+      Future.successful(s"$input done")
+    })
+    val posted = State(Vector.empty[String])
+    WebWorkerBackendServer.handleMessage(write(Request("p", ExecutionCommand(command.name, ujson.Str("job")))), executor,
+      message => posted.update(_ :+ message)).map { raw =>
+      assertEquals(posted.now().map(read[it.evadid.distribution.formats.WorkerExecutionProtocol.Reply](_)),
+        Vector(it.evadid.distribution.formats.WorkerExecutionProtocol.Progress("p", ujson.Str("job started"))))
+      assertEquals(success[String](read[Response](raw)), "job done")
+    }
+  }
 }

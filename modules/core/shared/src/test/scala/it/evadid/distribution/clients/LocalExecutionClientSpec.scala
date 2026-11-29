@@ -9,7 +9,7 @@ import munit.FunSuite
 class LocalExecutionClientSpec extends FunSuite {
   private def client(run: Int => Future[Int]): ExecutionClient = new LocalExecutionClient[Int, Int] {
     override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == "calculate"
-    override protected def rawExecution(logger: Logger, input: Int): Future[Int] = run(input)
+    override protected def rawExecution(logger: Logger, input: Int, progress: it.evadid.distribution.command.ExecutionProgress): Future[Int] = run(input)
   }
   private val command = ExecutionCommand("calculate", ujson.Num(3))
 

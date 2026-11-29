@@ -13,7 +13,7 @@ import scala.util.{Failure, Success, Try}
 
 /** Executes a typed local command and builds its transport response. */
 trait LocalExecutionClient[I: ReadWriter, O: ReadWriter] extends ExecutionClient {
-  protected def rawExecution(logger: Logger, input: I): Future[O]
+  protected def rawExecution(logger: Logger, input: I, progress: ExecutionProgress): Future[O]
 
   private def decodeRequest(command: ExecutionCommand): Try[I] = Try {
     val safe = command.stripPrivacySensitiveInformation().json
@@ -37,13 +37,14 @@ trait LocalExecutionClient[I: ReadWriter, O: ReadWriter] extends ExecutionClient
         s"Unsupported request format for command ${command.name}: could not parse '${ParsingContext.preview(safe.toString)}' because: ${ParsingContext.reason(cause)}. Client and server must use the same version.", cause)
   }
 
-  private[clients] override def handleCommandExecution(logger: Logger, command: ExecutionCommand): Future[ExecutionClientResponse] = {
+  private[clients] override def handleCommandExecution(logger: Logger, command: ExecutionCommand,
+      progress: ExecutionProgress): Future[ExecutionClientResponse] = {
     val received = Instant.now()
     val started = Instant.now()
     decodeRequest(command) match {
       case Failure(error) => Future.failed(error)
       case Success(input) =>
-        val execution = Try(rawExecution(logger, input)).fold(Future.failed, identity)
+        val execution = Try(rawExecution(logger, input, progress)).fold(Future.failed, identity)
         execution.transform { outcome =>
           Try {
             val timestamps = ExecutionClientResponseTimestamps(received, started, Instant.now())

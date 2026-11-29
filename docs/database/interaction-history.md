@@ -81,7 +81,7 @@ until it is committed.
 | Layout | Representation | Trade-off |
 | --- | --- | --- |
 | `BlobHistoryStorage` / `BlobFormat` | One format name and complete history JSON in `blob_history` per context | Simple storage; merges lock and decode the whole history, and ranges filter decoded events |
-| `RelationalHistoryStorage` / `RelationalFormat` | Format metadata on `sync_context_id`; independent answer, grading and scaffolding event rows | More tables and writes; indexed ranges can fetch feedback without fetching its answer event |
+| `RelationalHistoryStorage` / `RelationalFormat` | Format metadata on `sync_context_id`; independent answer, grading, scaffolding and annotation event rows (`annotation_event` also names its `annotation_format`) | More tables and writes; indexed ranges can fetch feedback without fetching its answer event |
 
 Identity is `(programId, scenarioId, userId, keyForSerialisation)`. The format is
 metadata, not part of the unique key. A store under another format (the exercise

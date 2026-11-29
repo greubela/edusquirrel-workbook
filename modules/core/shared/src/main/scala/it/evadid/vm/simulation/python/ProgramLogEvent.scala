@@ -1,0 +1,39 @@
+package it.evadid.vm.simulation.python
+
+import it.evadid.core.util.io.serializer.DefaultSerializer.given
+import java.time.Instant
+import upickle.default.ReadWriter
+
+/** What a program run reported to its console log. */
+enum ProgramLogKind derives ReadWriter {
+  /** Text the program wrote to standard output. */
+  @upickle.implicits.key("Output")
+  case Output
+  /** Text the program wrote to the error stream. */
+  @upickle.implicits.key("Error")
+  case Error
+  /** A traced call, e.g. `Turtle -> forward(100)`. */
+  @upickle.implicits.key("Call")
+  case Call
+}
+
+/** One entry of a run's console log, created when its text reached the worker's log. A run's log is ordered by
+  * arrival; several entries can share a timestamp. Output and error entries hold the text exactly as written, so
+  * they may end mid-line or span lines; a call entry is one line without its line break.
+  */
+final case class ProgramLogEvent(at: Instant, kind: ProgramLogKind, message: String) derives ReadWriter
+
+object ProgramLogEvent {
+  /** Everything a log holds of `kind`, concatenated: the program's standard output or error stream. */
+  def text(log: Seq[ProgramLogEvent], kind: ProgramLogKind): String =
+    log.iterator.filter(_.kind == kind).map(_.message).mkString
+
+  /** A log of a run that printed `stdout` and then `stderr`, both at `at`, omitting empty text. */
+  def printed(at: Instant, stdout: String, stderr: String): Seq[ProgramLogEvent] =
+    Seq(ProgramLogKind.Output -> stdout, ProgramLogKind.Error -> stderr).collect {
+      case (kind, message) if message.nonEmpty => ProgramLogEvent(at, kind, message)
+    }
+
+  /** The message of a call of `method` on `receiver` with the call's argument text. */
+  def callMessage(receiver: String, call: String): String = s"$receiver -> $call"
+}
