@@ -15,51 +15,51 @@ case class CreateBlockchainWorkbook(fullInfo: FullInfo) extends WorkbookFactory 
   override val workbookId = "workbookBlockchain"
   private def id(key: String) = LanguageMapContentId(s"blockchainworkbook/$key")
   private def reflections(keys: String*) = keys.toList.flatMap(key => List(
-    instructionPlaintext(s"blockchainworkbook/$key"), createTextInput(s"blockchain-$key")))
+    textDisplay(s"blockchainworkbook/$key"), createTextInput(s"blockchain-$key")))
   override def createWorkbook: Workbook = workbook("blockchainworkbook/title", List(
     section("blockchain-introduction", "blockchainworkbook/introTitle", List(container("blockchainworkbook/introTitle", List(
-      instructionPlaintext("blockchainworkbook/scope"),
-      instructionMarkdown("blockchainworkbook/videoTask"), createTextInput("blockchain-video-summary"),
-      instructionPlaintext("blockchainworkbook/videoOpinion"), createTextInput("blockchain-video-opinion"),
-      instructionPlaintext("blockchainworkbook/claimsTask"), CreateBlockchainWorkbook.claimsTable
+      textDisplay("blockchainworkbook/scope"),
+      textDisplay("blockchainworkbook/videoTask"), createTextInput("blockchain-video-summary"),
+      textDisplay("blockchainworkbook/videoOpinion"), createTextInput("blockchain-video-opinion"),
+      textDisplay("blockchainworkbook/claimsTask"), CreateBlockchainWorkbook.claimsTable
     )))),
     section("blockchain-trust", "blockchainworkbook/trustTitle", List(container("blockchainworkbook/trustTitle",
       reflections("photoStorage", "cloudFailure", "cloudLikelihood", "cloudTrust", "paymentRoute") ++ List(
-        instructionPlaintext("blockchainworkbook/paymentComparisonTask"), CreateBlockchainWorkbook.paymentComparison
+        textDisplay("blockchainworkbook/paymentComparisonTask"), CreateBlockchainWorkbook.paymentComparison
       ) ++ reflections("thirdPartyTask") ++ List(
-        instructionPlaintext("blockchainworkbook/paymentArgumentsTask"), CreateBlockchainWorkbook.paymentArguments
+        textDisplay("blockchainworkbook/paymentArgumentsTask"), CreateBlockchainWorkbook.paymentArguments
       )))),
     section("blockchain-ledger", "blockchainworkbook/ledgerTitle", List(container("blockchainworkbook/ledgerTitle", List(
-      instructionMarkdown("blockchainworkbook/ledgerHistory"),
-      instructionPlaintext("blockchainworkbook/balanceTask"), CreateBlockchainWorkbook.balanceTable
+      textDisplay("blockchainworkbook/ledgerHistory"),
+      textDisplay("blockchainworkbook/balanceTask"), CreateBlockchainWorkbook.balanceTable
     ) ++ reflections("derivedBalances") ++ List(
       contentChoice("blockchain-ledger-overspend", id("overspendTask"), List(id("transferYes"), id("transferNo")), expected = Some(List(1)))
     ) ++ reflections("overspendReason", "ledgerFraud", "signedLedger") ++ List(
-      instructionPlaintext("blockchainworkbook/storageTask"), CreateBlockchainWorkbook.storageComparison
+      textDisplay("blockchainworkbook/storageTask"), CreateBlockchainWorkbook.storageComparison
     ) ++ reflections("ledgerTrust", "decentralizedReassessment") ++ List(
-      instructionPlaintext("blockchainworkbook/bitcoinLedgerTask"), CreateBlockchainWorkbook.bitcoinLedger
+      textDisplay("blockchainworkbook/bitcoinLedgerTask"), CreateBlockchainWorkbook.bitcoinLedger
     )))),
     section("blockchain-privacy", "blockchainworkbook/privacyTitle", List(container("blockchainworkbook/privacyTitle", List(
-      instructionMarkdown("blockchainworkbook/pseudonymHistory")
+      textDisplay("blockchainworkbook/pseudonymHistory")
     ) ++ reflections("pseudonymOpinion", "timonEntry", "identityLeak") ++ List(
-      instructionPlaintext("blockchainworkbook/bitcoinPrivacyTask"), CreateBlockchainWorkbook.bitcoinPrivacy
+      textDisplay("blockchainworkbook/bitcoinPrivacyTask"), CreateBlockchainWorkbook.bitcoinPrivacy
     ) ++ reflections("bitcoinIdentity", "bankPrivacy", "anonymousReassessment")))),
     section("blockchain-square-middle", "blockchainworkbook/hashTitle", List(container("blockchainworkbook/hashTitle", List(
-      instructionPlaintext("blockchainworkbook/hashExplanation"),
-      instructionPlaintext("blockchainworkbook/boundaryTask"), createTextInput("blockchain-hash-boundary"),
+      textDisplay("blockchainworkbook/hashExplanation"),
+      textDisplay("blockchainworkbook/boundaryTask"), createTextInput("blockchain-hash-boundary"),
       SquareMiddleHashInteraction("blockchain-hash-explore", LanguageMapContentId("blockchainworkbook/exploreTitle"),
         initial = SquareMiddleHashAnswer("57", "23")),
-      instructionPlaintext("blockchainworkbook/hashTableTask"), CreateBlockchainWorkbook.hashTable,
+      textDisplay("blockchainworkbook/hashTableTask"), CreateBlockchainWorkbook.hashTable,
       SquareMiddleHashInteraction("blockchain-hash-collision", LanguageMapContentId("blockchainworkbook/collisionTitle"), FindHashCollision()),
       SquareMiddleHashInteraction("blockchain-hash-preimage-22", LanguageMapContentId("blockchainworkbook/preimage22Title"), FindHashPreimage("22")),
       SquareMiddleHashInteraction("blockchain-hash-preimage-77", LanguageMapContentId("blockchainworkbook/preimage77Title"), FindHashPreimage("77")),
-      instructionPlaintext("blockchainworkbook/hashReflection"), createTextInput("blockchain-hash-reflection")
+      textDisplay("blockchainworkbook/hashReflection"), createTextInput("blockchain-hash-reflection")
     )))),
     section("blockchain-sha256", "blockchainworkbook/shaTitle", List(container("blockchainworkbook/shaTitle", List(
-      instructionPlaintext("blockchainworkbook/shaExplanation"),
+      textDisplay("blockchainworkbook/shaExplanation"),
       Sha256Interaction("blockchain-sha-compare", id("shaCompareTitle"), initial = Sha256Answer("Informatik", "informatik"))
     ) ++ reflections("shaTextEncoding", "shaHexadecimal", "shaAvalanche") ++ List(
-      instructionPlaintext("blockchainworkbook/shaSpaceTask"), CreateBlockchainWorkbook.hashSpaceTable,
+      textDisplay("blockchainworkbook/shaSpaceTask"), CreateBlockchainWorkbook.hashSpaceTable,
       Sha256Interaction("blockchain-sha-prefix-one", id("shaPrefixOneTitle"), FindSha256Prefix(1))
     ) ++ reflections("shaDifficultyReflection") ++ List(
       instructionCollapsibleHint("blockchainworkbook/shaDifficultyHintTitle", "blockchainworkbook/shaDifficultyHint"),
@@ -67,26 +67,26 @@ case class CreateBlockchainWorkbook(fullInfo: FullInfo) extends WorkbookFactory 
     )))),
     section("blockchain-proof-of-work", "blockchainworkbook/powTitle", List(container("blockchainworkbook/powTitle",
       reflections("powConflictingCopies", "powOtherConflict", "powProposals") ++ List(
-        instructionPlaintext("blockchainworkbook/powExplanation"), CreateBlockchainWorkbook.sourceChainInteraction
+        textDisplay("blockchainworkbook/powExplanation"), CreateBlockchainWorkbook.sourceChainInteraction
       ) ++ reflections("powBlockCapacity", "powGenesis", "powReadOnlyFields", "powPropagation", "powColors", "powMining", "powPrefixConnection",
         "powTamper", "powRepair") ++ List(
-        instructionPlaintext("blockchainworkbook/powExpectedTask"), CreateBlockchainWorkbook.miningArithmetic,
+        textDisplay("blockchainworkbook/powExpectedTask"), CreateBlockchainWorkbook.miningArithmetic,
         instructionCollapsibleHint("blockchainworkbook/powExpectedHintTitle", "blockchainworkbook/powExpectedHint"),
-        instructionPlaintext("blockchainworkbook/powFourZerosTask"),
+        textDisplay("blockchainworkbook/powFourZerosTask"),
         BlockchainInteraction("blockchain-four-zero-lab", id("powFourZerosTitle"), CreateBlockchainWorkbook.sourceChain, 4)
       ) ++ reflections("powAverage", "powLongest", "powRewrite", "powAttackGuess", "powAttackResearch")
     ))),
     section("blockchain-energy", "blockchainworkbook/energyTitle", List(container("blockchainworkbook/energyTitle", List(
-      instructionMarkdown("blockchainworkbook/energyExplorerTask"), CreateBlockchainWorkbook.blockResearch
+      textDisplay("blockchainworkbook/energyExplorerTask"), CreateBlockchainWorkbook.blockResearch
     ) ++ reflections("energyRewardChange", "energyFees", "energyIncentive") ++ List(
-      instructionPlaintext("blockchainworkbook/energyHistoricalTask"), CreateBlockchainWorkbook.resourceConversions
+      textDisplay("blockchainworkbook/energyHistoricalTask"), CreateBlockchainWorkbook.resourceConversions
     ) ++ reflections("energyElectricityComparison", "energyCarbonComparison", "energyWaterComparison", "energyDifficultyOld",
       "energyPopularity", "energyCostEffect") ++ List(
-      instructionPlaintext("blockchainworkbook/energyArithmeticTask"), CreateBlockchainWorkbook.energyArithmetic
+      textDisplay("blockchainworkbook/energyArithmeticTask"), CreateBlockchainWorkbook.energyArithmetic
     ) ++ reflections("energyThroughputProblem", "energySpeedReassessment", "energyEverydayComparison", "energyPaymentResearch")))),
     section("blockchain-conclusion", "blockchainworkbook/conclusionTitle", List(container("blockchainworkbook/conclusionTitle", List(
-      instructionPlaintext("blockchainworkbook/finalClaimsTask"), CreateBlockchainWorkbook.finalClaims
-    ) ++ reflections("energyFinalJudgment") ++ List(instructionPlaintext("blockchainworkbook/outlook")))))
+      textDisplay("blockchainworkbook/finalClaimsTask"), CreateBlockchainWorkbook.finalClaims
+    ) ++ reflections("energyFinalJudgment") ++ List(textDisplay("blockchainworkbook/outlook")))))
   ), User("Till Favier", "author-blockchain-till-favier", ""))
 }
 object CreateBlockchainWorkbook {

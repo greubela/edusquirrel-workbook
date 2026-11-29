@@ -43,7 +43,7 @@ object HtmlButtonElement {
 
 
   def withTextLabel(fullInfo: FullInfo, contentId: LanguageMapContentId, handleOnAction: MouseEvent => Any, config: Signal[ButtonConfig]): HtmlButtonElement = {
-    val labelSignal: Signal[String] = LaminarRenderHelper(fullInfo).plaintextStringSignal(contentId)
+    val labelSignal: Signal[String] = LaminarRenderHelper(fullInfo).textSignal(contentId)
     val elementSignal: Signal[Element] = labelSignal.map(span(_))
     HtmlButtonElement(elementSignal, "button-labeled", handleOnAction, config)
   }

@@ -21,7 +21,7 @@ object HtmlLikertScaleRenderer extends LineBasedRenderingFactory[LikertScaleInte
   override protected def createRendering(fullInfo: FullInfo, e: LikertScaleInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val locked = e.isDisabledState.toAirstreamVar
-    val clearLabel = laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId("basic/likertClear"))
+    val clearLabel = laminarHelper(fullInfo).textSignal(LanguageMapContentId("basic/likertClear"))
 
     def rating(row: Int): Signal[Option[Int]] =
       state.signal.map(_.selectedRightIndex(row, e.statements.size, e.scale.size)).distinct
@@ -30,14 +30,14 @@ object HtmlLikertScaleRenderer extends LineBasedRenderingFactory[LikertScaleInte
       val statementId = s"${e.elementId}-statement-$row"
       div(cls := "likert-row", role := "radiogroup", aria.labelledBy := statementId,
         div(cls := "likert-row__statement", idAttr := statementId,
-          InlineMarkdown.element(laminarHelper(fullInfo).plaintextStringSignal(statement))),
+          InlineMarkdown.element(laminarHelper(fullInfo).textSignal(statement))),
         e.scale.zipWithIndex.map { (point, column) =>
           label(cls := "likert-option",
             input(typ := "radio", nameAttr := s"${e.elementId}-$row",
               checked <-- rating(row).map(_.contains(column)),
               disabled <-- locked.signal,
               onChange.mapToChecked.filter(identity) --> (_ => state.update(e.rate(_, row, Some(column))))),
-            span(cls := "likert-option__label", text <-- laminarHelper(fullInfo).plaintextStringSignal(point)))
+            span(cls := "likert-option__label", text <-- laminarHelper(fullInfo).textSignal(point)))
         },
         button(typ := "button", cls := "likert-row__clear",
           visibility <-- rating(row).map(answer => if answer.isEmpty then "hidden" else "visible"),
@@ -48,10 +48,10 @@ object HtmlLikertScaleRenderer extends LineBasedRenderingFactory[LikertScaleInte
 
     val content = div(cls := "workbook-interaction likert-interaction",
       styleProp("--likert-points") := e.scale.size.toString,
-      e.instruction.map(id => div(cls := "likert-instruction", InlineMarkdown.element(laminarHelper(fullInfo).plaintextStringSignal(id)))),
+      e.instruction.map(id => div(cls := "likert-instruction", InlineMarkdown.element(laminarHelper(fullInfo).textSignal(id)))),
       div(cls := "likert-header", aria.hidden := true,
         span(),
-        e.scale.map(point => span(cls := "likert-header__point", text <-- laminarHelper(fullInfo).plaintextStringSignal(point))),
+        e.scale.map(point => span(cls := "likert-header__point", text <-- laminarHelper(fullInfo).textSignal(point))),
         span()),
       rows)
     AtomarLineRendering.basicLine(fullInfo, e, content)

@@ -27,7 +27,7 @@ object HtmlBasicNumberRenderer extends LineBasedRenderingFactory[LabeledNumberIn
         cls := "simple-number-editor__body",
         span(
           cls := "simple-number-editor__label-text",
-          text <-- laminarHelper(fullInfo).plaintextStringSignal(lni.numberLabel)
+          text <-- laminarHelper(fullInfo).textSignal(lni.numberLabel)
         ),
         input(
           typ := "text",

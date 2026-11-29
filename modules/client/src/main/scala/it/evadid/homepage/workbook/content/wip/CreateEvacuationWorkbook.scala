@@ -24,60 +24,60 @@ case class CreateEvacuationWorkbook(fullInfo: FullInfo) extends WorkbookFactory 
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/evacuationWorkbookTitle", List(
     section("evacuation-introduction", "digitalWorkbooks/evacuationIntroduction", List(
       container("digitalWorkbooks/evacuationIntroduction", List(
-        instructionMarkdown("digitalWorkbooks/evacuationScope"),
-        instructionPlaintext("digitalWorkbooks/evacuationPrediction"), createTextInput("evacuation-prediction"))))),
+        textDisplay("digitalWorkbooks/evacuationScope"),
+        textDisplay("digitalWorkbooks/evacuationPrediction"), createTextInput("evacuation-prediction"))))),
     section("evacuation-experiment", "digitalWorkbooks/evacuationSimulationTitle", List(
       container("digitalWorkbooks/evacuationSimulationTitle", List(
-        instructionPlaintext("digitalWorkbooks/evacuationExperimentTask"),
+        textDisplay("digitalWorkbooks/evacuationExperimentTask"),
         EvacuationSimulationInteraction("evacuation-layout-experiment", EvacuationExperiment(CreateEvacuationWorkbook.corridor)),
-        instructionPlaintext("digitalWorkbooks/evacuationComparison"), createTextInput("evacuation-comparison"))))),
+        textDisplay("digitalWorkbooks/evacuationComparison"), createTextInput("evacuation-comparison"))))),
     section("evacuation-model-time", "digitalWorkbooks/evacuationTimeTitle", List(
       container("digitalWorkbooks/evacuationTimeTitle", List(
-        instructionPlaintext("digitalWorkbooks/evacuationTimeTask"), createTextInput("evacuation-time-derivation"),
-        instructionPlaintext("digitalWorkbooks/evacuationSpeedClaims"), createTextInput("evacuation-speed-claims"))))),
+        textDisplay("digitalWorkbooks/evacuationTimeTask"), createTextInput("evacuation-time-derivation"),
+        textDisplay("digitalWorkbooks/evacuationSpeedClaims"), createTextInput("evacuation-speed-claims"))))),
     section("evacuation-construction", "digitalWorkbooks/evacuationTitle", List(
       container("digitalWorkbooks/evacuationTitle", List(
-        instructionPlaintext("digitalWorkbooks/evacuationExampleTask"),
+        textDisplay("digitalWorkbooks/evacuationExampleTask"),
         EvacuationConstructFloorInteraction("evacuation-own-floor"))))),
     section("evacuation-limits", "digitalWorkbooks/evacuationLimitsTitle", List(
       container("digitalWorkbooks/evacuationLimitsTitle", List(
-        instructionPlaintext("digitalWorkbooks/evacuationLimitsTask"), createTextInput("evacuation-model-limits"),
-        instructionPlaintext("digitalWorkbooks/evacuationTransferTask"), createTextInput("evacuation-transfer"))))),
+        textDisplay("digitalWorkbooks/evacuationLimitsTask"), createTextInput("evacuation-model-limits"),
+        textDisplay("digitalWorkbooks/evacuationTransferTask"), createTextInput("evacuation-transfer"))))),
     section("evacuation-school-improvements", "digitalWorkbooks/evacuationSchoolTitle", List(
       container("digitalWorkbooks/evacuationSchoolTitle", List(
-        instructionPlaintext("digitalWorkbooks/evacuationSchoolTask"), createTextInput("evacuation-school-proposals"))))),
+        textDisplay("digitalWorkbooks/evacuationSchoolTask"), createTextInput("evacuation-school-proposals"))))),
     section("evacuation-lockers", "digitalWorkbooks/evacuationLockersTitle", List(
       container("digitalWorkbooks/evacuationLockersTitle", List(
-        instructionPlaintext("digitalWorkbooks/evacuationLayoutProvenance"),
-        instructionPlaintext("digitalWorkbooks/evacuationLockersPrediction"), createTextInput("evacuation-lockers-prediction"),
+        textDisplay("digitalWorkbooks/evacuationLayoutProvenance"),
+        textDisplay("digitalWorkbooks/evacuationLockersPrediction"), createTextInput("evacuation-lockers-prediction"),
         EvacuationSimulationInteraction("evacuation-lockers-experiment", EvacuationExperiment(CreateEvacuationWorkbook.lockerHall)),
-        instructionPlaintext("digitalWorkbooks/evacuationLockersResults"), createTextInput("evacuation-lockers-results"),
-        instructionPlaintext("digitalWorkbooks/evacuationGapsPrediction"), createTextInput("evacuation-gaps-prediction"),
-        instructionPlaintext("digitalWorkbooks/evacuationGapsResults"), createTextInput("evacuation-gaps-results"))))),
+        textDisplay("digitalWorkbooks/evacuationLockersResults"), createTextInput("evacuation-lockers-results"),
+        textDisplay("digitalWorkbooks/evacuationGapsPrediction"), createTextInput("evacuation-gaps-prediction"),
+        textDisplay("digitalWorkbooks/evacuationGapsResults"), createTextInput("evacuation-gaps-results"))))),
     section("evacuation-door-width", "digitalWorkbooks/evacuationDoorTitle", List(
       container("digitalWorkbooks/evacuationDoorTitle", List(
-        instructionPlaintext("digitalWorkbooks/evacuationLayoutProvenance"),
-        instructionPlaintext("digitalWorkbooks/evacuationDoorPrediction"), createTextInput("evacuation-door-prediction"),
+        textDisplay("digitalWorkbooks/evacuationLayoutProvenance"),
+        textDisplay("digitalWorkbooks/evacuationDoorPrediction"), createTextInput("evacuation-door-prediction"),
         doorPlot("evacuation-door-prediction-plot", "evacuationDoorPredictionPlot"),
         relationship("evacuation-door-prediction-relationship", "plotPredictedRelationship"),
         EvacuationSimulationInteraction("evacuation-door-experiment", EvacuationExperiment(CreateEvacuationWorkbook.narrowDoorHall)),
-        instructionPlaintext("digitalWorkbooks/evacuationDoorResults"), createTextInput("evacuation-door-results"),
+        textDisplay("digitalWorkbooks/evacuationDoorResults"), createTextInput("evacuation-door-results"),
         doorPlot("evacuation-door-observation-plot", "evacuationDoorObservationPlot"),
         relationship("evacuation-door-observation-relationship", "plotObservedRelationship"))))),
     section("evacuation-masterplan", "digitalWorkbooks/evacuationBudgetTitle", List(
       container("digitalWorkbooks/evacuationBudgetTitle", List(
-        instructionMarkdown("digitalWorkbooks/evacuationBudgetTask")) ++
+        textDisplay("digitalWorkbooks/evacuationBudgetTask")) ++
         CreateEvacuationWorkbook.budgetMeasures.map { id =>
           checklist(s"digitalWorkbooks/evacuationBudget$id", s"evacuation-budget-$id")
-        } ++ List(instructionPlaintext("digitalWorkbooks/evacuationBudgetJustification"), createTextInput("evacuation-budget-plan"))))),
+        } ++ List(textDisplay("digitalWorkbooks/evacuationBudgetJustification"), createTextInput("evacuation-budget-plan"))))),
     section("evacuation-model-audit", "digitalWorkbooks/evacuationAuditTitle", List(
       container("digitalWorkbooks/evacuationAuditTitle", List(
-        instructionPlaintext("digitalWorkbooks/evacuationOrderTask"), createTextInput("evacuation-order"),
-        instructionPlaintext("digitalWorkbooks/evacuationNeighbourTask"),
+        textDisplay("digitalWorkbooks/evacuationOrderTask"), createTextInput("evacuation-order"),
+        textDisplay("digitalWorkbooks/evacuationNeighbourTask"),
         EvacuationSimulationInteraction("evacuation-neighbours-experiment", EvacuationExperiment(CreateEvacuationWorkbook.diagonalRoom)),
         createTextInput("evacuation-neighbours-analysis"),
-        instructionPlaintext("digitalWorkbooks/evacuationThirdFactor"), createTextInput("evacuation-third-factor"),
-        instructionPlaintext("digitalWorkbooks/evacuationStumbleTask"), createTextInput("evacuation-stumble-analysis")))))
+        textDisplay("digitalWorkbooks/evacuationThirdFactor"), createTextInput("evacuation-third-factor"),
+        textDisplay("digitalWorkbooks/evacuationStumbleTask"), createTextInput("evacuation-stumble-analysis")))))
   ), User.AndreGreubel)
 }
 object CreateEvacuationWorkbook {

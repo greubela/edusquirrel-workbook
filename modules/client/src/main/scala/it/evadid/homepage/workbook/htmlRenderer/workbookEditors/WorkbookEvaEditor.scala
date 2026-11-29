@@ -5,8 +5,8 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorEnvironment, EvaEditorLabels}
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
-import it.evadid.workbook.abstractions.{LangMapContentIdType, RoleInWorkbook, TypeOfTextDisplay, WorkbookElement}
-import it.evadid.workbook.elements.display.DisplayLangMapContent
+import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.elements.display.TextDisplay
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseEnvironment
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
@@ -18,7 +18,7 @@ object WorkbookEvaEditor {
 
   def environment(fullInfo: FullInfo, exercise: Exercise): EvaEditorEnvironment = EvaEditorEnvironment(
     fullInfo.loggerSystemInfo.uiAndDomLogger,
-    EvaEditorLabels.fromContent(LaminarRenderHelper(fullInfo).plaintextStringSignal),
+    EvaEditorLabels.fromContent(LaminarRenderHelper(fullInfo).textSignal),
     fullInfo.signals.currentLanguage,
     exercise.environment,
     exercise.elementId)
@@ -27,7 +27,5 @@ object WorkbookEvaEditor {
     EvaEditor(answer, Var(config), environment(fullInfo, exercise))
 
   /** The exercise text shown in the editor's side panel. */
-  def instruction(elementId: String, text: LanguageMapContentId): DisplayLangMapContent =
-    DisplayLangMapContent(elementId + "-sidebar-instruction", text,
-      LangMapContentIdType(RoleInWorkbook.EXERCISE_DESCRIPTION, TypeOfTextDisplay.MARKDOWN))
+  def instruction(elementId: String, text: LanguageMapContentId): TextDisplay = TextDisplay(elementId + "-sidebar-instruction", text)
 }

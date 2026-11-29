@@ -15,7 +15,7 @@ case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initi
     val timer = dom.window.setTimeout(() => callback(), 0)
     () => dom.window.clearTimeout(timer)
   })
-  private def textFor(key: String): Signal[String] = laminarHelper(fullInfo).plaintextStringSignal(s"blockchainworkbook/$key")
+  private def textFor(key: String): Signal[String] = laminarHelper(fullInfo).textSignal(s"blockchainworkbook/$key")
   private def blockCard(index: Int): Element = articleTag(
     cls := "blockchain-block",
     cls <-- state.signal.map(chain => if chain.validPrefixLength(zeros) > index then "blockchain-block--valid" else "blockchain-block--invalid"),

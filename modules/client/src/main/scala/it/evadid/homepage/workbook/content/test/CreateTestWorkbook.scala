@@ -10,8 +10,8 @@ import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.content.WorkbookFactory
 import it.evadid.homepage.workbook.content.wip.PhishingMailboxData
-import it.evadid.workbook.abstractions.{LangMapContentIdType, RoleInWorkbook, TypeOfTextDisplay, WorkbookElement}
-import it.evadid.workbook.elements.display.DisplayLangMapContent
+import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.elements.display.TextDisplay
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, HintLabel, TaskLabel}
 import it.evadid.workbook.interactions.emailSimulator.MailInteraction
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
@@ -94,9 +94,8 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
 
     val cont1 = container("TestWorkbook/Sec1Cont1", List(
       // 1
-      DisplayLangMapContent("instr-test-01",
-        LanguageMapContentId("TestWorkbook/Sec1Instr1"),
-        LangMapContentIdType(RoleInWorkbook.EXERCISE_DESCRIPTION, TypeOfTextDisplay.MARKDOWN)),
+      TextDisplay("instr-test-01",
+        LanguageMapContentId("TestWorkbook/Sec1Instr1")),
       TurtleRecreateShapeInteraction(
         "turtle-recreate-1",
         ProgrammingStateRaw(SnapLanguage, SnapProjectXml.mini).toBeExpression,
@@ -109,9 +108,8 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
         ))
       ),
       // 2
-      DisplayLangMapContent("instr-test-02",
-        LanguageMapContentId("TestWorkbook/Sec1Instr2"),
-        LangMapContentIdType(RoleInWorkbook.EXERCISE_DESCRIPTION, TypeOfTextDisplay.MARKDOWN)),
+      TextDisplay("instr-test-02",
+        LanguageMapContentId("TestWorkbook/Sec1Instr2")),
       TurtleRecreateShapeInteraction(
         "Turtle-Recreate-2",
         ProgrammingStateRaw(SnapLanguage, SnapProjectXml.mini).toBeExpression,
@@ -126,18 +124,15 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
     ))
     val cont2 = container("TestWorkbook/Sec1Cont1", List(
       // 3
-      DisplayLangMapContent("instr-test-03",
-        LanguageMapContentId("TestWorkbook/Sec1Instr3"),
-        LangMapContentIdType(RoleInWorkbook.EXERCISE_DESCRIPTION, TypeOfTextDisplay.MARKDOWN)),
+      TextDisplay("instr-test-03",
+        LanguageMapContentId("TestWorkbook/Sec1Instr3")),
       ProgrammingExercise("prog-1", editorPalette = ProgrammingEditorPalette.BeginnerTurtle),
 
       // 4
-      DisplayLangMapContent("instr-test-04",
-        LanguageMapContentId("TestWorkbook/Sec1Instr4"),
-        LangMapContentIdType(RoleInWorkbook.EXERCISE_DESCRIPTION, TypeOfTextDisplay.MARKDOWN)),
+      TextDisplay("instr-test-04",
+        LanguageMapContentId("TestWorkbook/Sec1Instr4")),
 
-      DisplayLangMapContent("java-square-pilot-instructions", javaSquareInstructions,
-        LangMapContentIdType(RoleInWorkbook.EXERCISE_DESCRIPTION, TypeOfTextDisplay.MARKDOWN)),
+      TextDisplay("java-square-pilot-instructions", javaSquareInstructions),
       ProgrammingExerciseFullJava("java-square-pilot", startingProgram =
         startingProgramJava, hintTask = Some(javaSquareInstructions))
     ))
@@ -174,15 +169,15 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
 
   lazy val section4: WorkbookSection = section("mail-simulator", "emailSimulator/title", List(
     container("emailSimulator/exerciseTitle", List(
-      instructionHtml("emailSimulator/instructions"),
-      instructionPlaintext("emailSimulator/practiceInstructions"),
+      textDisplay("emailSimulator/instructions"),
+      textDisplay("emailSimulator/practiceInstructions"),
       MailInteraction("mail-simulator-demo", PhishingMailboxData.initialInbox, allowCompose = true)
     ))
   ))
 
   lazy val section6: WorkbookSection = section("sql-editor-demo", "TestWorkbook/sqlTitle", List(
     container("TestWorkbook/sqlExerciseTitle", List(
-      instructionPlaintext("TestWorkbook/sqlInstructions"),
+      textDisplay("TestWorkbook/sqlInstructions"),
       SqlCommandExercise(
         elementId = "sql-students-demo",
         databaseConfig = SqlDatabaseConfig("school_exercises"),
@@ -207,7 +202,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
 
   lazy val section5: WorkbookSection = section("evacuation-construction", "digitalWorkbooks/evacuationTitle", List(
     container("digitalWorkbooks/evacuationTitle", List(
-      instructionPlaintext("digitalWorkbooks/evacuationExampleTask"),
+      textDisplay("digitalWorkbooks/evacuationExampleTask"),
       it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction("evacuation-construct-floor")
     ))
   ))

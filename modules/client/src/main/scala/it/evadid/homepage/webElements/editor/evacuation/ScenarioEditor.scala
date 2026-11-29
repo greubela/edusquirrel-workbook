@@ -16,7 +16,7 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
   val floorMap: Var[EvaFloorMap] = Var(EvacuationFloorAdapter.decode(answer.now()))
   private val selected = Var(0)
   private val isLocked = Var(false)
-  private def textFor(key: String): Signal[String] = laminarHelper(fullInfo).plaintextStringSignal(s"digitalWorkbooks/$key")
+  private def textFor(key: String): Signal[String] = laminarHelper(fullInfo).textSignal(s"digitalWorkbooks/$key")
   private val mode = ScenarioEditorMode(
     () => floorMap.now(),
     map => { val normalized = EvacuationFloorAdapter.encode(map)

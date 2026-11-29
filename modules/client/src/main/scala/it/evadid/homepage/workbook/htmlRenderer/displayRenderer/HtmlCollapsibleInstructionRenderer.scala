@@ -34,12 +34,12 @@ object HtmlCollapsibleInstructionRenderer extends LineBasedRenderingFactory[Coll
           ),
           span(
             cls := "collapsible-title",
-            text <-- laminarHelper(fullInfo).plaintextStringSignal(workbookElement.titleLabel)
+            text <-- laminarHelper(fullInfo).textSignal(workbookElement.titleLabel)
           )
         ),
         div(
           cls <-- bodyClsSignal,
-          child <-- laminarHelper(fullInfo).plaintextStringSignal(workbookElement.bodyContent).map { bodyText =>
+          child <-- laminarHelper(fullInfo).textSignal(workbookElement.bodyContent).map { bodyText =>
             div(
               cls := "collapsible-body__text",
               bodyText

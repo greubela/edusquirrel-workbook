@@ -10,7 +10,6 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.*
 import it.evadid.workbook.abstractions.*
-import it.evadid.workbook.abstractions.TypeOfTextDisplay.URL_RELATIVE_TO_WORKBOOK_RESOURCES
 import it.evadid.workbook.elements.display.*
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, WorkbookLabel}
@@ -75,12 +74,10 @@ trait WorkbookFactory {
   }
 
   protected def section(sectionId: String, langIdSectionTitle: String, sectionContent: Seq[WorkbookElement]): WorkbookSection = {
-    //val sectionTitleElement = LangMapContentIdType(titleMapId, WorkbookIdBasedContent(TypeOfTextDisplay.PLAINTEXT, RoleInWorkbook.SECTION_TITLE))
     WorkbookSection(sectionId, WorkbookSectionMetadata(LanguageMapContentId(langIdSectionTitle)), sectionContent)
   }
 
   protected def container(langIdContainerLabel: String, elements: Seq[WorkbookElement]): WorkbookStructureElement[WorkbookElement] = {
-    //val containerTitle = LangMapContentBasedElement(LanguageMapContentId(langIdContainerLabel), LangMapContentIdType(TypeOfTextDisplay.PLAINTEXT, RoleInWorkbook.CONTAINER_TITLE))
     //WorkbookElementGroup(List(containerTitle) ++ elements, Some(WorkbookGroupType.EXERCISE_CONTAINER))
     ExerciseContainer(nextId("container"), LanguageMapContentId(langIdContainerLabel), elements)
   }
@@ -109,23 +106,15 @@ trait WorkbookFactory {
   Basic Lines
    */
 
-  protected def instructionPlaintext(langIdContent: String): WorkbookElement =
-    DisplayLangMapContent(nextId(), LanguageMapContentId(langIdContent), LangMapContentIdType(RoleInWorkbook.EXERCISE_DESCRIPTION, TypeOfTextDisplay.PLAINTEXT))
-
-  protected def instructionHtml(langIdContent: String): WorkbookElement =
-    DisplayLangMapContent(nextId(), LanguageMapContentId(langIdContent), LangMapContentIdType(RoleInWorkbook.EXERCISE_DESCRIPTION, TypeOfTextDisplay.HTML))
-  //HtmlInstructionElement.fromUnsafeHtmlLanguageMapId(fullInfo, textMapId)
-
-  protected def instructionMarkdown(langIdContent: String): WorkbookElement =
-    DisplayLangMapContent(nextId(), LanguageMapContentId(langIdContent), LangMapContentIdType(RoleInWorkbook.EXERCISE_DESCRIPTION, TypeOfTextDisplay.MARKDOWN))
-  //HtmlInstructionElement.fromMarkdownLanguageMapId(fullInfo, textMapId)
+  /** Language-map text shown in the format its entries declare. */
+  protected def textDisplay(langIdContent: String): WorkbookElement = TextDisplay(nextId(), LanguageMapContentId(langIdContent))
 
   def imageResources(idWithImageLocation: LanguageMapContentId): WorkbookImageElement = {
-    LanguageMapBasedWorkbookImageElement(nextId("img"), idWithImageLocation, URL_RELATIVE_TO_WORKBOOK_RESOURCES)
+    LanguageMapBasedWorkbookImageElement(nextId("img"), idWithImageLocation, ResourceLocation.WorkbookResources)
   }
 
   protected def labeledInstruction(titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] = {
-    val instruction: WorkbookElement = instructionMarkdown(bodyMapId)
+    val instruction: WorkbookElement = textDisplay(bodyMapId)
     LabeledWorkbookElement(nextId(), instruction, WorkbookLabel(LanguageMapContentId(titleMapId), labelType))
   }
 

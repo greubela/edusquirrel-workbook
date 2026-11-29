@@ -4,7 +4,7 @@
   "sectionTitle": "Undersøg e-mails",
   "exerciseTitle": "Bedstefars indbakke",
   "practiceTitle": "Skriv e-mails – simulation",
-  "instructions": "<p>Hjælp bedstefar Jürgen med at undersøge sine 15 e-mails. Kontrollér den faktiske afsender, beskeden, linkenes mål og filnavnene.</p><ul><li>Mistænkelige beskeder: <strong>Papirkurv</strong>.</li><li>Troværdige beskeder, som bedstefar skal reagere på: <strong>Markeret</strong>.</li><li>Troværdige beskeder, som ikke kræver handling: <strong>Arkiv</strong>.</li></ul><p>Hold musen over links (eller vælg dem med Tab) for at se målet nederst. Kontrollér derefter din sortering. Du kan altid flytte beskeder tilbage til indbakken. Alle links, vedhæftninger og beskeder er simulerede.</p>",
+  "instructions": {"html": "<p>Hjælp bedstefar Jürgen med at undersøge sine 15 e-mails. Kontrollér den faktiske afsender, beskeden, linkenes mål og filnavnene.</p><ul><li>Mistænkelige beskeder: <strong>Papirkurv</strong>.</li><li>Troværdige beskeder, som bedstefar skal reagere på: <strong>Markeret</strong>.</li><li>Troværdige beskeder, som ikke kræver handling: <strong>Arkiv</strong>.</li></ul><p>Hold musen over links (eller vælg dem med Tab) for at se målet nederst. Kontrollér derefter din sortering. Du kan altid flytte beskeder tilbage til indbakken. Alle links, vedhæftninger og beskeder er simulerede.</p>"},
   "practiceInstructions": "Her kan du skrive, besvare og videresende beskeder. Når du trykker på Send, gemmes beskeden kun i den lokale mappe Sendt. Der sendes ingen rigtig e-mail.",
   "Posteingang": "Indbakke",
   "Gesendet": "Sendt",

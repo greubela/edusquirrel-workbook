@@ -1,12 +1,13 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.workbook.elements.display.ResourceLocation
+
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.file.FileDescription
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.*
-import it.evadid.workbook.abstractions.TypeOfTextDisplay.URL_RELATIVE_TO_WORKBOOK_RESOURCES
 import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.elements.display.{WorkbookImageElement, TwoColumnPanel}
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
@@ -59,11 +60,11 @@ case class CreatePlantworkshopWorkbook(
   override def createWorkbook: Workbook = workbook
 
   private def missingElementPlaceholder(contextKey: String): WorkbookElement = {
-    instructionPlaintext(s"PlantWorkshop/$contextKey")
+    textDisplay(s"PlantWorkshop/$contextKey")
   }
 
   def wiringSlideImage(slideIndex: Int): WorkbookImageElement = {
-    LanguageMapBasedWorkbookImageElement(nextId(), LanguageMapContentId(s"PlantWorkshop/fileWiringSlide${slideIndex}"), URL_RELATIVE_TO_WORKBOOK_RESOURCES)
+    LanguageMapBasedWorkbookImageElement(nextId(), LanguageMapContentId(s"PlantWorkshop/fileWiringSlide${slideIndex}"), ResourceLocation.WorkbookResources)
   }
 
   private def buildWiringPanel(i: Int): WorkbookDisplayElement = {
@@ -94,8 +95,8 @@ case class CreatePlantworkshopWorkbook(
     val intro = container(
       "PlantWorkshop/section0Title",
       List(
-        instructionMarkdown("PlantWorkshop/section0IntroMarkdown"),
-        instructionMarkdown("PlantWorkshop/section0SafetyMarkdown")
+        textDisplay("PlantWorkshop/section0IntroMarkdown"),
+        textDisplay("PlantWorkshop/section0SafetyMarkdown")
       )
     )
 
@@ -377,7 +378,7 @@ case class CreatePlantworkshopWorkbook(
       "PlantWorkshop/section2Subtitle3",
       List(
         instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        instructionMarkdown("PlantWorkshop/section2DownloadSteps"),
+        textDisplay("PlantWorkshop/section2DownloadSteps"),
         sketchDownload(
           "PlantWorkshop/section2DownloadButton",
           sensorExploreSketch,
@@ -460,7 +461,7 @@ case class CreatePlantworkshopWorkbook(
       "PlantWorkshop/section4DownloadTitle",
       List(
         instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        instructionMarkdown("PlantWorkshop/section4DownloadSteps"),
+        textDisplay("PlantWorkshop/section4DownloadSteps"),
         sketchDownload(
           "PlantWorkshop/section4DownloadButton",
           pumpTestSketch,
@@ -557,7 +558,7 @@ case class CreatePlantworkshopWorkbook(
       "PlantWorkshop/section3Subtitle4",
       List(
         instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        instructionMarkdown("PlantWorkshop/section3DownloadSteps"),
+        textDisplay("PlantWorkshop/section3DownloadSteps"),
         sketchDownload(
           "PlantWorkshop/section3DownloadButton",
           moistureTestSketch,
@@ -669,7 +670,7 @@ case class CreatePlantworkshopWorkbook(
       "PlantWorkshop/section5Subtitle4",
       List(
         instructionLabeledPair("PlantWorkshop/safetyTitle", "PlantWorkshop/section6SafetyWarningText", SafetyLabel),
-        instructionMarkdown("PlantWorkshop/section6DownloadSteps"),
+        textDisplay("PlantWorkshop/section6DownloadSteps"),
         sketchDownload(
           "PlantWorkshop/section6DownloadButton",
           combinedSketch,
@@ -722,14 +723,14 @@ case class CreatePlantworkshopWorkbook(
     val troubleshootingContainer = container(
       "PlantWorkshop/section6TroubleshootingTitle",
       List(
-        instructionMarkdown("PlantWorkshop/section6TroubleshootingText")
+        textDisplay("PlantWorkshop/section6TroubleshootingText")
       )
     )
 
     val bonusContainer = container(
       "PlantWorkshop/section6BonusTitle",
       List(
-        instructionMarkdown("PlantWorkshop/section6BonusText")
+        textDisplay("PlantWorkshop/section6BonusText")
       )
     )
 

@@ -16,40 +16,40 @@ case class CreateImageRecognitionWorkbook(fullInfo: FullInfo) extends WorkbookFa
   override val workbookId = "workbookImageRecognition"
   private def id(key: String) = LanguageMapContentId(s"digitalWorkbooks/$key")
   private def reflections(keys: String*) = keys.toList.flatMap(key => List(
-    instructionPlaintext(s"digitalWorkbooks/$key"), createTextInput(s"image-$key")))
+    textDisplay(s"digitalWorkbooks/$key"), createTextInput(s"image-$key")))
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/workbookTitle", List(
     section("image-introduction", "digitalWorkbooks/introTitle", List(container("digitalWorkbooks/introTitle", List(
-      instructionPlaintext("digitalWorkbooks/adaptationScope"),
-      instructionPlaintext("digitalWorkbooks/introText"),
+      textDisplay("digitalWorkbooks/adaptationScope"),
+      textDisplay("digitalWorkbooks/introText"),
       contentChoice("image-prior-opinion", id("opinionPrompt"), List(id("opinionYes"), id("opinionNo"), id("opinionUnsure"))),
       createTextInput("image-opinion-reason")
     )))),
     section("image-threshold-neuron", "digitalWorkbooks/neuronTitle", List(container("digitalWorkbooks/neuronTitle", List(
-      instructionPlaintext("digitalWorkbooks/binaryTableTask"),
+      textDisplay("digitalWorkbooks/binaryTableTask"),
       CreateImageRecognitionWorkbook.binaryTable,
-      instructionPlaintext("digitalWorkbooks/neuronTask"),
+      textDisplay("digitalWorkbooks/neuronTask"),
       CreateImageRecognitionWorkbook.poolExercise,
       contentChoice("image-threshold-boundary", id("boundaryPrompt"), List(id("active"), id("inactive")), expected = Some(List(0))),
       contentChoice("image-weight-effects", id("weightPrompt"), List(id("effectWeighted"), id("effectThreshold"), id("effectAlwaysRight")),
         allowMultiple = true, expected = Some(List(0, 1))),
-      instructionPlaintext("digitalWorkbooks/reflection"), createTextInput("image-neuron-reflection")
+      textDisplay("digitalWorkbooks/reflection"), createTextInput("image-neuron-reflection")
     )))),
     section("image-binary-pixels", "digitalWorkbooks/pixelChapter", List(container("digitalWorkbooks/pixelChapter", List(
-      instructionPlaintext("digitalWorkbooks/pixelScope"),
-      instructionPlaintext("digitalWorkbooks/pixelRecreateTask"),
+      textDisplay("digitalWorkbooks/pixelScope"),
+      textDisplay("digitalWorkbooks/pixelRecreateTask"),
       CreateImageRecognitionWorkbook.pixelRecreation,
-      instructionPlaintext("digitalWorkbooks/pixelProbeTask"),
+      textDisplay("digitalWorkbooks/pixelProbeTask"),
       CreateImageRecognitionWorkbook.pixelExperiment,
       contentChoice("image-pixel-uniqueness", id("pixelUniqueness"), List(id("opinionYes"), id("opinionNo")), expected = Some(List(1))),
-      instructionPlaintext("digitalWorkbooks/pixelReflection"), createTextInput("image-pixel-reflection")
+      textDisplay("digitalWorkbooks/pixelReflection"), createTextInput("image-pixel-reflection")
     )))),
     section("image-generalization", "digitalWorkbooks/generalizationTitle", List(container("digitalWorkbooks/generalizationTitle", List(
-      instructionPlaintext("digitalWorkbooks/robustnessTask"), CreateImageRecognitionWorkbook.pixelRobustness,
-      instructionPlaintext("digitalWorkbooks/robustnessObservationTask"), CreateImageRecognitionWorkbook.robustnessObservations
+      textDisplay("digitalWorkbooks/robustnessTask"), CreateImageRecognitionWorkbook.pixelRobustness,
+      textDisplay("digitalWorkbooks/robustnessObservationTask"), CreateImageRecognitionWorkbook.robustnessObservations
     ) ++ reflections("adversarialReflection", "generalizationReflection", "mnistReflection", "recognitionReassessment", "roadSignReflection")))),
     section("image-school-chatbots", "digitalWorkbooks/schoolChatbotTitle", List(container("digitalWorkbooks/schoolChatbotTitle", List(
-      instructionPlaintext("digitalWorkbooks/schoolChatbotScenario"), CreateImageRecognitionWorkbook.chatbotResearch,
-      instructionPlaintext("digitalWorkbooks/schoolChatbotAssessmentTask"), CreateImageRecognitionWorkbook.chatbotAssessment
+      textDisplay("digitalWorkbooks/schoolChatbotScenario"), CreateImageRecognitionWorkbook.chatbotResearch,
+      textDisplay("digitalWorkbooks/schoolChatbotAssessmentTask"), CreateImageRecognitionWorkbook.chatbotAssessment
     ) ++ reflections("schoolChatbotJudgment"))))
   ), User("Dominic Schattka", "author-image-recognition-dominic-schattka", ""))
 }

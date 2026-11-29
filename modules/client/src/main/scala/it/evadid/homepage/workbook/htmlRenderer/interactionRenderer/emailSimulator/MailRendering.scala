@@ -18,8 +18,8 @@ object MailRendering {
     val open = HtmlButtonElement.withTextLabel(fullInfo, "basic/OpenEditor", _ =>
       fullInfo.displayControl.setFullscreen(Editor(fullInfo, inbox, account, allowCompose)))
     val preview = div(cls := "mail-preview",
-      p(text <-- helper.plaintextStringSignal("emailSimulator/simulation")),
-      ul(MailFolder.all.map(f => li(span(text <-- helper.plaintextStringSignal(s"emailSimulator/$f")), " · ",
+      p(text <-- helper.textSignal("emailSimulator/simulation")),
+      ul(MailFolder.all.map(f => li(span(text <-- helper.textSignal(s"emailSimulator/$f")), " · ",
         span(text <-- inbox.signal.map(_.inboxState.getMailsInFolder(f).size.toString))))),
       p(text <-- inbox.signal.map(s => { val r = s.inboxState.sortingResult; s"${r.sorted} / ${r.total}" }))
     )

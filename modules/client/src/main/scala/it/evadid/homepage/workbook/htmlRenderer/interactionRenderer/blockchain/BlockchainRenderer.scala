@@ -17,7 +17,7 @@ case object BlockchainRenderer extends LineBasedRenderingFactory[BlockchainInter
     val state = fullInfo.interactions.boundVar(e, MAJOR)
     val summary = p(cls := "blockchain-preview", role := "status",
       text <-- state.signal.map(_.validPrefixLength(e.difficultyZeros))
-        .combineWith(laminarHelper(fullInfo).plaintextStringSignal("blockchainworkbook/blockProgress"))
+        .combineWith(laminarHelper(fullInfo).textSignal("blockchainworkbook/blockProgress"))
         .map((count, template) => template.replace("{count}", count.toString).replace("{total}", e.initial.blocks.size.toString)
           .replace("{zeros}", e.difficultyZeros.toString)))
     AtomarLineRendering.editorCardLine(fullInfo, e, ElementCard(fullInfo, e.title, summary),

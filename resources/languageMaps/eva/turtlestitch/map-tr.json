@@ -1,5 +1,5 @@
 {
-  "instructionRecreateShape": "Şekli bir programla yeniden oluştur!",
+  "instructionRecreateShape": {"markdown": "Şekli bir programla yeniden oluştur!"},
   "providedProjectLabel": "Hazır proje",
   "showUploadedProgramText": "Yüklenen proje (kod önizleme)",
   "showEmptyPreview": "Yüklenen proje (eksik)",

@@ -18,7 +18,7 @@ case object WorkbookContentChoiceInteractionRenderer extends LineBasedRenderingF
     // Options that a failed check found wrong are marked until the answer changes.
     val wrong = fullInfo.reporters.reportersFor(e).grading.checks.map(_.wrongParts).distinct
     val controls = fieldSet(cls := "choice-interaction",
-      legend(InlineMarkdown.element(laminarHelper(fullInfo).plaintextStringSignal(e.config.instruction))),
+      legend(InlineMarkdown.element(laminarHelper(fullInfo).textSignal(e.config.instruction))),
       e.options.zipWithIndex.map { (option, index) => label(
         cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
         input(typ := (if e.config.allowMultipleSelected.contains(true) then "checkbox" else "radio"), nameAttr := e.elementId,

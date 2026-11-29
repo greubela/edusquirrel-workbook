@@ -17,7 +17,7 @@ case object EvacuationSimulationRenderer extends LineBasedRenderingFactory[Evacu
   override protected def createRendering(fullInfo: FullInfo, e: EvacuationSimulationInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, MAJOR)
     val preview = p(cls := "evacuation-simulation-preview", role := "status",
-      text <-- state.signal.combineWith(laminarHelper(fullInfo).plaintextStringSignal("digitalWorkbooks/evacuationSimulationPreview"))
+      text <-- state.signal.combineWith(laminarHelper(fullInfo).textSignal("digitalWorkbooks/evacuationSimulationPreview"))
         .map((value, template) => template.replace("{runs}", value.measurements.size.toString)
           .replace("{people}", value.floor.people.size.toString).replace("{exits}", value.floor.exitCount.toString)))
     AtomarLineRendering.editorCardLine(fullInfo, e, ElementCard(fullInfo, LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), preview),

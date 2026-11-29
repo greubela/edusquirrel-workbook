@@ -29,14 +29,14 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   val grading = reporter.summary
   val scaffolding = reporter.scaffolding
 
-  def label(key: String): Signal[String] = helper.plaintextStringSignal(LanguageMapContentId(s"basic/$key"))
+  def label(key: String): Signal[String] = helper.textSignal(LanguageMapContentId(s"basic/$key"))
 
   def description(entry: GradingSummary.Entry): Signal[String] = entry.grader match {
-    case grader: ProgramStructureGrader => helper.plaintextStringSignal(grader.publicDescription)
+    case grader: ProgramStructureGrader => helper.textSignal(grader.publicDescription)
     case grader: ProgramDataTestGrader =>
-      helper.plaintextStringSignal(grader.publicDescription).map(fill(_, grader.publicDescriptionArguments))
+      helper.textSignal(grader.publicDescription).map(fill(_, grader.publicDescriptionArguments))
     case grader: ProgrammingUnitTestGrader => grader.publicDescription
-      .map(helper.plaintextStringSignal).getOrElse(Val(grader.testId))
+      .map(helper.textSignal).getOrElse(Val(grader.testId))
     case _: RecreateShapeGrader => label("gradingShapeDescription")
     case _: MatchingGrader => label("gradingMatchingDescription")
     case grader: TurtleCommandUsageGrader =>

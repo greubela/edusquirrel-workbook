@@ -9,7 +9,7 @@ import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDispl
 import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
-import it.evadid.workbook.elements.display.{CollapsibleInstructionElement, DisplayLangMapContent, LabeledWorkbookElement, TwoColumnPanel, WorkbookImageElement, WorkbookSubmissionElement}
+import it.evadid.workbook.elements.display.{CollapsibleInstructionElement, LabeledWorkbookElement, TextDisplay, TwoColumnPanel, WorkbookImageElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, MessagingInteraction, TextInteraction}
 import it.evadid.workbook.interactions.codeTaskToggle.{CodeTaskToggleInteraction, SketchDownloadInteraction}
@@ -140,7 +140,7 @@ object WorkbookElementFactory {
     "Workbook" -> Workbook.factory,
     "LabeledWorkbookElement" -> LabeledWorkbookElement.factory,
     "CollapsibleInstructionElement" -> CollapsibleInstructionElement.factory,
-    "DisplayLangMapContent" -> DisplayLangMapContent.factory,
+    "TextDisplay" -> TextDisplay.factory,
     "WorkbookSubmissionElement" -> WorkbookSubmissionElement.factory,
     "TextInteraction" -> TextInteraction.factory,
     "MessagingInteraction" -> MessagingInteraction.factory,

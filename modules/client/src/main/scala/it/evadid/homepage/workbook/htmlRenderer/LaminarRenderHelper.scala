@@ -3,12 +3,10 @@ package it.evadid.homepage.workbook.htmlRenderer
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.file.{CopyrightInfo, LoadedFile}
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent, LanguageMapContentId}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.util.logging.Logger
-import it.evadid.workbook.abstractions.TypeOfTextDisplay
-import it.evadid.workbook.abstractions.TypeOfTextDisplay.{PLAINTEXT, PLAINTEXT_UNDERSCORE_REPLACABLE}
 import org.scalajs.dom
 import org.scalajs.dom.{File, HTMLInputElement, MouseEvent, html}
 
@@ -49,59 +47,26 @@ final case class LaminarRenderHelper(fullInfo: FullInfo) {
   def workbookContentSignal(content: it.evadid.core.datastructures.language.WorkbookContent): Signal[String] = {
     import it.evadid.core.datastructures.language.WorkbookContent.*
     content match {
-      case LanguageMapBasedContent(map) => plaintextStringSignal(map)
-      case IdBasedContent(id) => plaintextStringSignal(id)
+      case LanguageMapBasedContent(map) => textSignal(map)
+      case IdBasedContent(id) => textSignal(id)
       case HardcodedContent(text) => Val(text)
     }
   }
 
-  def plaintextStringSignal(content: LanguageMap[HumanLanguage]): Signal[String] = fullInfo.signals.stringFromLanguageMap(content)
+  def textSignal(content: LanguageMap[HumanLanguage]): Signal[String] = fullInfo.signals.stringFromLanguageMap(content)
 
-  def plaintextStringSignal(contentIdAsString: String): Signal[String] = plaintextStringSignal(LanguageMapContentId.apply(contentIdAsString))
+  def textSignal(contentIdAsString: String): Signal[String] = textSignal(LanguageMapContentId(contentIdAsString))
 
-  def plaintextStringSignal(contentId: LanguageMapContentId): Signal[String] = contentIdStringSignal(contentId, PLAINTEXT, List())
+  /** The text of `contentId` for the current languages. */
+  def textSignal(contentId: LanguageMapContentId): Signal[String] = templateSignal(contentId, Nil)
 
-  def contentIdStringSignal(contentIdAsString: String, typeOfTextDisplay: TypeOfTextDisplay, additionalInfo: Seq[String]): Signal[String] = {
-    contentIdStringSignal(LanguageMapContentId.apply(contentIdAsString), typeOfTextDisplay, additionalInfo)
-  }
-
-  def contentIdStringSignal(contentId: LanguageMapContentId, typeOfTextDisplay: TypeOfTextDisplay, additionalInfo: Seq[String] = List()): Signal[String] = {
-    val plaintext = fullInfo.signals.stringFromLanguageMapId(contentId)
-    typeOfTextDisplay.match {
-      case PLAINTEXT_UNDERSCORE_REPLACABLE => plaintext.map(str => replaceUnderscores(str, additionalInfo, Some(contentId)))
-      case PLAINTEXT => plaintext
-      case _ => {
-        uiAndDomLogger.logWarn(s"LaminarRenderHelper::contentIdStringSignal for typeOfTextDisplay '${typeOfTextDisplay}' not implemented yet, treading type as plaintext instead'")
-        plaintext
-      }
+  /** The text of `contentId` with a template's underscores filled in with `values` in order. */
+  def templateSignal(contentId: LanguageMapContentId, values: Seq[String]): Signal[String] =
+    fullInfo.signals.contentSignal(contentId).map {
+      case Some(text: LanguageMapContent.Text) => text.filledIn(values)
+      case Some(other) => other.asString
+      case None => s"[${contentId.fullId}]"
     }
-  }
-
-  /* Helper */
-
-  private def replaceUnderscores(plaintextUnderscoreReplaceable: String, additionalInfo: Seq[String], contentId: Option[LanguageMapContentId] = None): String = {
-    val singleUnderscores = plaintextUnderscoreReplaceable.replaceAll("_+", "_")
-    val parts = singleUnderscores.split("_", -1)
-    val toInsert = parts.size - 1
-
-    val msgStart = s"LaminarRendererHelper::replaceUnderscores('${plaintextUnderscoreReplaceable}' ($toInsert underscores), ${additionalInfo.mkString("(", ", ", ")")})"
-
-    if (toInsert == 0 && contentId.nonEmpty && plaintextUnderscoreReplaceable.contains(contentId.get.fullId)) {
-      uiAndDomLogger.logInfo(msgStart + ": found  no underscores but the full id (so probably just loading).")
-      plaintextUnderscoreReplaceable
-    } else if (toInsert == 0) {
-      uiAndDomLogger.logWarn(msgStart + ": found  no underscores, returning as ist. Maybe a wrong entry in LanguageMap?")
-      plaintextUnderscoreReplaceable
-    } else {
-      //uiAndDomLogger.logInfo(msgStart + s": ${toInsert} to Insert, ${additionalInfo.size} elements, parts: ${parts.mkString("(",", ", ")")}")
-      val result: String = parts.zipAll(additionalInfo, "[?]", "").map { case (a, b) => s"$a$b" }.mkString
-      if (toInsert > 0 && additionalInfo.isEmpty) uiAndDomLogger.logWarn(msgStart + ": additional info is empty, filling everything up with '[?]'")
-      else if (toInsert > additionalInfo.size) uiAndDomLogger.logWarn(msgStart + s": (${toInsert - additionalInfo.size} elements missing, filling up with '[?]'")
-      else if (toInsert < additionalInfo.size) uiAndDomLogger.logWarn(msgStart + s": (provided ${additionalInfo.size - toInsert} unnecessary elements, those will be ignored)")
-      else uiAndDomLogger.logInfo(msgStart + s" --> ${result}")
-      result
-    }
-  }
 
   /* Create Fileupload Helper */
 

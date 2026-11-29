@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content.wip
 
+import it.evadid.workbook.elements.display.ResourceLocation
+
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -7,7 +9,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.workbook.content.WorkbookFactory
-import it.evadid.workbook.abstractions.{TypeOfTextDisplay, WorkbookElement}
+import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.CollapsibleInstructionElement
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
@@ -44,7 +46,7 @@ case class CreateCompressionWorkbook(override val fullInfo: FullInfo) extends Wo
     case "widget-s2-jpeg-slideshow" => Slideshow(widget, (0 until 6).map { i =>
       LanguageMapBasedWorkbookImageElement(
         s"jpeg-image-$i",
-        LanguageMapContentId(t(s"jpegImage$i")), TypeOfTextDisplay.URL_RELATIVE_TO_TECHNICAL_RESOURCES,
+        LanguageMapContentId(t(s"jpegImage$i")), ResourceLocation.TechnicalResources,
         Some(id(s"lossy.task2.slides.$i.caption")),
         None)
     }.toList)
@@ -67,7 +69,7 @@ case class CreateCompressionWorkbook(override val fullInfo: FullInfo) extends Wo
   }
 
   private def element(n: CompressionSourceContent.Node): WorkbookElement = n.kind match {
-    case "text" => instructionHtml(source(n.value))
+    case "text" => textDisplay(source(n.value))
     case "answer" => experiment(n.id, "common.answerPlaceholder", WrittenAnswer(
       if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty))
     case "widget" => activity(n.id)
@@ -80,7 +82,7 @@ case class CreateCompressionWorkbook(override val fullInfo: FullInfo) extends Wo
 
   override lazy val createWorkbook: Workbook = workbook(t("workbookTitle"), CompressionSourceContent.sections.map { s =>
     section(s.id, source(s.title), s.blocks.flatMap { b =>
-      val downloads = if s.id == "filetypes" && b == s.blocks.head then List(instructionHtml(t("materialsDownloads"))) else Nil
+      val downloads = if s.id == "filetypes" && b == s.blocks.head then List(textDisplay(t("materialsDownloads"))) else Nil
       val content = downloads ++ b.nodes.filterNot(n => n.kind == "text" && n.value == b.title).map(element)
       if b.title == s.title then content else List(container(source(b.title), content))
     })

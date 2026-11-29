@@ -1,12 +1,14 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.workbook.elements.display.ResourceLocation
+
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.MaxCommandUsage
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.{InteractionFormat, LangMapContentIdType, RoleInWorkbook, TypeOfTextDisplay, WorkbookElement, WorkbookInteractionElement}
-import it.evadid.workbook.elements.display.{CollapsibleInstructionElement, DisplayLangMapContent, WorkbookSubmissionElement}
+import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.elements.display.{CollapsibleInstructionElement, TextDisplay, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, MessagingInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
@@ -59,7 +61,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       hints = List(content("hint/one")), orderConstraints = List(0 -> 1)
     )
     val image = WorkbookImageElement.LanguageMapBasedWorkbookImageElement("image", content("image/source"),
-      TypeOfTextDisplay.URL_RELATIVE_TO_WORKBOOK_RESOURCES, Some(content("image/description")),
+      ResourceLocation.WorkbookResources, Some(content("image/description")),
       Some(it.evadid.core.datastructures.file.CopyrightInfo.fromAi))
     val input = TextInteraction("gpt-input")
     val section = WorkbookSection("section", WorkbookSection.WorkbookSectionMetadata(content("section/title")), List(input))
@@ -116,7 +118,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       LabeledCheckboxInteraction("checkbox-1", content("label/checkbox")),
       LabeledNumberInteraction("number-1", content("label/number"), NumberType.FractionLike, "1.5", BigDecimal("0.125")),
       SketchDownloadInteraction("download-1", content("label/download"), special, special, "reorder-1"),
-      DisplayLangMapContent("display-1", content("instruction/body"), LangMapContentIdType(RoleInWorkbook.EXERCISE_DESCRIPTION, TypeOfTextDisplay.MARKDOWN)),
+      TextDisplay("display-1", content("instruction/body")),
       CollapsibleInstructionElement("collapsible-1", content("hint/title"), content("hint/body"), initiallyCollapsed = false),
       WorkbookSubmissionElement("submission-1"),
       reorder,
@@ -261,7 +263,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("old image elements without description or copyright retain absent metadata") {
-    val image = WorkbookImageElement("old-image", content("image/source"), TypeOfTextDisplay.URL_RELATIVE_TO_WORKBOOK_RESOURCES)
+    val image = WorkbookImageElement("old-image", content("image/source"), ResourceLocation.WorkbookResources)
     val serialized = image.toSerialized
     assertEquals(WorkbookElementFactory.parse(serialized.copy(allConstructorFields = serialized.allConstructorFields -- List("description", "copyright"))), image)
   }

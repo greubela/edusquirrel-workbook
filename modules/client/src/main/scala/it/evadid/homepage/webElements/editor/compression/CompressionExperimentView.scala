@@ -8,7 +8,7 @@ import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.interactions.compression.*
 
 object CompressionExperimentView {
-  def localized(fullInfo: FullInfo, key: String): Signal[String] = LaminarRenderHelper(fullInfo).plaintextStringSignal(s"CompressionWorkbook/$key")
+  def localized(fullInfo: FullInfo, key: String): Signal[String] = LaminarRenderHelper(fullInfo).textSignal(s"CompressionWorkbook/$key")
   def format(fullInfo: FullInfo, key: String, fields: (String, String)*): Signal[String] = localized(fullInfo, key).map(LabelSelection.fill(_, fields))
 
   private val summaryKeys = Seq("photoSummary", "videoSummary", "rleSummary", "dictionarySummary", "bitsSummary", "imageSummary",

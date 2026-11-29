@@ -11,7 +11,7 @@ import it.evadid.workbook.interactions.evacuation.EvacuationTile
 
 case class EvacuationFloorView(fullInfo: FullInfo, floorMap: Signal[EvaFloorMap], locked: Signal[Boolean], click: PositionInMatrix => Unit)
     extends HtmlAppElement {
-  private def textFor(key: String): Signal[String] = laminarHelper(fullInfo).plaintextStringSignal(s"digitalWorkbooks/$key")
+  private def textFor(key: String): Signal[String] = laminarHelper(fullInfo).textSignal(s"digitalWorkbooks/$key")
   private val planSignal = floorMap.map(EvacuationFloorAdapter.encode)
   // Rebuild only when dimensions change, so painting keeps the focused cell mounted.
   private def grid(dim: it.evadid.core.datastructures.matrix.MatrixDimension): Element =

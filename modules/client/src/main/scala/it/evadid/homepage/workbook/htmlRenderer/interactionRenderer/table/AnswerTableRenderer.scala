@@ -23,16 +23,16 @@ case object AnswerTableRenderer extends LineBasedRenderingFactory[AnswerTableInt
     // Cells that a failed check found wrong are marked until the answer changes.
     val wrong = fullInfo.reporters.reportersFor(e).grading.checks.map(_.wrongParts).distinct
     def cell(row: Int, column: Int, config: AnswerTableCell): Element = config match {
-      case FixedTableCell(content) => td(InlineMarkdown.element(laminarHelper(fullInfo).plaintextStringSignal(content)))
+      case FixedTableCell(content) => td(InlineMarkdown.element(laminarHelper(fullInfo).textSignal(content)))
       case editable: EditableTableCell =>
         val index = e.editableIndex(row, column).get
-        val label = laminarHelper(fullInfo).plaintextStringSignal(e.rowLabels(row))
-          .combineWith(laminarHelper(fullInfo).plaintextStringSignal(e.columnLabels(column))).map((r, c) => s"$r · $c")
+        val label = laminarHelper(fullInfo).textSignal(e.rowLabels(row))
+          .combineWith(laminarHelper(fullInfo).textSignal(e.columnLabels(column))).map((r, c) => s"$r · $c")
         val valueSignal = state.signal.map(_.values(index))
         val control = if editable.choices.nonEmpty then select(
           aria.label <-- label, disabled <-- disabledSignal, value <-- valueSignal,
           onChange.mapToValue --> (value => state.update(e.update(_, row, column, value))),
-          option(value := "", text <-- laminarHelper(fullInfo).plaintextStringSignal("digitalWorkbooks/tableChoose")),
+          option(value := "", text <-- laminarHelper(fullInfo).textSignal("digitalWorkbooks/tableChoose")),
           editable.choices.map(choice => option(value := choice, choice)))
         else input(typ := "text", aria.label <-- label, disabled <-- disabledSignal,
           controlled(value <-- valueSignal, onInput.mapToValue --> (value => state.update(e.update(_, row, column, value)))))
@@ -40,15 +40,15 @@ case object AnswerTableRenderer extends LineBasedRenderingFactory[AnswerTableInt
     }
     val dom = div(cls := "answer-table",
       div(cls := "answer-table__scroll", table(
-        caption(InlineMarkdown.element(laminarHelper(fullInfo).plaintextStringSignal(e.caption))),
-        thead(tr(th(text <-- e.rowHeader.fold(laminarHelper(fullInfo).plaintextStringSignal("digitalWorkbooks/tableRow"))(id => laminarHelper(fullInfo).plaintextStringSignal(id))),
-          e.columnLabels.map(id => th(headerScope := "col", InlineMarkdown.element(laminarHelper(fullInfo).plaintextStringSignal(id)))))),
+        caption(InlineMarkdown.element(laminarHelper(fullInfo).textSignal(e.caption))),
+        thead(tr(th(text <-- e.rowHeader.fold(laminarHelper(fullInfo).textSignal("digitalWorkbooks/tableRow"))(id => laminarHelper(fullInfo).textSignal(id))),
+          e.columnLabels.map(id => th(headerScope := "col", InlineMarkdown.element(laminarHelper(fullInfo).textSignal(id)))))),
         tbody(e.rows.zipWithIndex.map((cells, row) => tr(
-          th(headerScope := "row", InlineMarkdown.element(laminarHelper(fullInfo).plaintextStringSignal(e.rowLabels(row)))),
+          th(headerScope := "row", InlineMarkdown.element(laminarHelper(fullInfo).textSignal(e.rowLabels(row)))),
           cells.zipWithIndex.map((config, column) => cell(row, column, config)))))
       )),
       p(cls := "answer-table__feedback", role := "status", aria.live := "polite",
-        text <-- LabelSelection(state.signal, Seq("tableSaved", "tableIncomplete"), key => laminarHelper(fullInfo).plaintextStringSignal(s"digitalWorkbooks/$key"))(
+        text <-- LabelSelection(state.signal, Seq("tableSaved", "tableIncomplete"), key => laminarHelper(fullInfo).textSignal(s"digitalWorkbooks/$key"))(
           answer => Some(if e.isAnswered(answer) then "tableSaved" else "tableIncomplete")))
     )
     AtomarLineRendering.basicLine(fullInfo, e, dom)

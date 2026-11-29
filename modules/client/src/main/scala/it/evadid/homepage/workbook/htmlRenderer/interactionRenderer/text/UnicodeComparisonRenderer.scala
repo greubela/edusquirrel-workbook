@@ -17,7 +17,7 @@ case object UnicodeComparisonRenderer extends LineBasedRenderingFactory[UnicodeC
   override protected def createRendering(fullInfo: FullInfo, e: UnicodeComparisonInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val locked = e.isDisabledState.toAirstreamVar.signal
-    def localized(key: String): Signal[String] = laminarHelper(fullInfo).plaintextStringSignal(s"digitalWorkbooks/$key")
+    def localized(key: String): Signal[String] = laminarHelper(fullInfo).textSignal(s"digitalWorkbooks/$key")
     def inputField(first: Boolean): Element = label(
       span(text <-- localized(if first then "unicodeFirst" else "unicodeSecond")),
       textArea(maxLength := UnicodeComparisonInteraction.maxTextLength, disabled <-- locked,
@@ -34,7 +34,7 @@ case object UnicodeComparisonRenderer extends LineBasedRenderingFactory[UnicodeC
         }
       }))
     val dom = fieldSet(cls := "unicode-comparison",
-      legend(text <-- laminarHelper(fullInfo).plaintextStringSignal(e.title)),
+      legend(text <-- laminarHelper(fullInfo).textSignal(e.title)),
       p(text <-- localized("unicodeExplanation")),
       div(cls := "unicode-controls", inputField(true), inputField(false),
         button(typ := "button", disabled <-- locked, text <-- localized("unicodeReset"), onClick --> (_ => state.set(e.initial)))),

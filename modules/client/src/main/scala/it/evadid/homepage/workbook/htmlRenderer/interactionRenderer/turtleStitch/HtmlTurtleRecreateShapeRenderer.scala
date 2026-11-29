@@ -18,10 +18,7 @@ import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementS
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithWorkbookPanel, WorkbookEvaEditor}
-import it.evadid.workbook.abstractions.RoleInWorkbook.EXERCISE_DESCRIPTION
-import it.evadid.workbook.abstractions.TypeOfTextDisplay.PLAINTEXT
-import it.evadid.workbook.abstractions.{LangMapContentIdType, TypeOfTextDisplay}
-import it.evadid.workbook.elements.display.DisplayLangMapContent
+import it.evadid.workbook.elements.display.TextDisplay
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction
 import it.evadid.homepage.webElements.editor.code.program.ProgramAnalyzer
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
@@ -34,7 +31,7 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
       frame: Seq[it.evadid.core.datastructures.geometry.Point[Double]] = Nil): ElementCard =
     ElementCard(fullInfo, LanguageMapContentId("basic/turtleStepsTitle"),
       new it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel(source,
-        key => laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId(s"basic/$key")), environment, analyzer = analyzer, frame = frame).getDomElement())
+        key => laminarHelper(fullInfo).textSignal(LanguageMapContentId(s"basic/$key")), environment, analyzer = analyzer, frame = frame).getDomElement())
 
   private def framePoints(target: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic) =
     scala.util.Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)

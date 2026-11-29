@@ -17,7 +17,7 @@ case object ThresholdNeuronRenderer extends LineBasedRenderingFactory[ThresholdN
   override protected def createRendering(fullInfo: FullInfo, e: ThresholdNeuronInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val summary = p(cls := "neuron-preview", role := "status", text <-- state.signal.map(p => e.matches(p).count(identity))
-      .combineWith(laminarHelper(fullInfo).plaintextStringSignal("digitalWorkbooks/neuronProgress"))
+      .combineWith(laminarHelper(fullInfo).textSignal("digitalWorkbooks/neuronProgress"))
       .map((count, text) => text.replace("{count}", count.toString).replace("{total}", e.examples.size.toString)))
     AtomarLineRendering.editorCardLine(fullInfo, e, ElementCard(fullInfo, LanguageMapContentId("digitalWorkbooks/neuronTitle"), summary),
       () => ThresholdNeuronEditor(fullInfo, state, e.inputLabels, e.examples, e.initial), editorFirst = true)

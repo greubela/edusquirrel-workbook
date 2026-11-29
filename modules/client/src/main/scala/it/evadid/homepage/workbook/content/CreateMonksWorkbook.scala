@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.workbook.elements.display.ResourceLocation
+
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.file.CopyrightInfo
@@ -8,7 +10,7 @@ import it.evadid.core.datastructures.user.User
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.vm.test.ProgrammingTestSuite
-import it.evadid.workbook.abstractions.{TypeOfTextDisplay, WorkbookDisplayElement, WorkbookElement}
+import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.WorkbookSubmissionElement
@@ -57,15 +59,15 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
       LanguageMapBasedWorkbookImageElement(
         "monks-image-" + scene.id,
         LanguageMapContentId(key(scene.imageKey)),
-        TypeOfTextDisplay.URL_RELATIVE_TO_WORKBOOK_RESOURCES,
+        ResourceLocation.WorkbookResources,
         Some(LanguageMapContentId(key(scene.lines.head))),
         Some(scene.copyright)
-      ) :: (scene.notice.toList ++ scene.lines).map(line => instructionMarkdown(key(line))))
+      ) :: (scene.notice.toList ++ scene.lines).map(line => textDisplay(key(line))))
 
   /** Picture followed by its caption, which says what the picture shows. The image renderer does not display the
    * description itself, so the caption is added as text below the picture. */
   private def figure(id: String, fileKey: String, captionKey: String, copyright: CopyrightInfo): List[WorkbookElement] =
-    List(LanguageMapBasedWorkbookImageElement(id, lm(fileKey), TypeOfTextDisplay.URL_RELATIVE_TO_WORKBOOK_RESOURCES,
+    List(LanguageMapBasedWorkbookImageElement(id, lm(fileKey), ResourceLocation.WorkbookResources,
       Some(lm(captionKey)), Some(copyright)), text(captionKey))
 
   /** Explanation of the Koch curve of the given depth, followed by its static picture and caption. */
@@ -75,7 +77,7 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
 
   // ---- task builders: the task `id` determines its language-map keys
 
-  private def text(name: String): WorkbookElement = instructionMarkdown(key(name))
+  private def text(name: String): WorkbookElement = textDisplay(key(name))
 
   private def prompt(id: String): WorkbookElement = text(id + "prompt")
 

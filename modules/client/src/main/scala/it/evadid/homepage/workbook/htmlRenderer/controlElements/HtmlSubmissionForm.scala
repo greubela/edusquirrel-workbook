@@ -51,7 +51,7 @@ final class HtmlSubmissionForm(val fullInfo: FullInfo, sessionFor: User => Optio
       }
   }
 
-  private def label(id: String): Signal[String] = laminarHelper(fullInfo).plaintextStringSignal(id)
+  private def label(id: String): Signal[String] = laminarHelper(fullInfo).textSignal(id)
 
   private def field(variable: Var[String], labelId: String, inputType: String, cssClass: String): Element =
     input(cls := cssClass, typ := inputType, placeholder <-- label(labelId), aria.label <-- label(labelId),

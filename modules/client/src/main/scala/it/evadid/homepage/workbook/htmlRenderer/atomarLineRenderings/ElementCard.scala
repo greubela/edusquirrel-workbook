@@ -13,7 +13,7 @@ case class ElementCard(fullInfo: FullInfo, headline: LanguageMapContentId, conte
 
   private lazy val collapsed: Var[Boolean] = Var(false)
 
-  private def headlineText: Modifier[HtmlElement] = text <-- laminarHelper(fullInfo).plaintextStringSignal(headline)
+  private def headlineText: Modifier[HtmlElement] = text <-- laminarHelper(fullInfo).textSignal(headline)
 
   lazy val labelElement: Element =
     if collapsible then h3(

@@ -154,20 +154,20 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
         button(typ := "button", cls := "matching-remove",
           visibility <-- connectionOf(index).map(connection => if connection.isEmpty then "hidden" else "visible"),
           disabled <-- locked.signal.combineWith(connectionOf(index)).map((isLocked, connection) => isLocked || connection.isEmpty),
-          aria.label <-- laminarHelper(fullInfo).plaintextStringSignal(basicLabel("matchingRemove")),
-          title <-- laminarHelper(fullInfo).plaintextStringSignal(basicLabel("matchingRemove")),
+          aria.label <-- laminarHelper(fullInfo).textSignal(basicLabel("matchingRemove")),
+          title <-- laminarHelper(fullInfo).textSignal(basicLabel("matchingRemove")),
           onClick --> (_ => connect(index, None)),
           "×"),
         button(typ := "button", cls := "matching-item matching-item--left",
           itemControls(End(Side.Left, index)),
           cls("matching-item--connected") <-- connectionOf(index).map(_.nonEmpty),
           cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
-          InlineMarkdown.element(laminarHelper(fullInfo).plaintextStringSignal(content)),
+          InlineMarkdown.element(laminarHelper(fullInfo).textSignal(content)),
           // Screen readers hear the current connection; sighted users see the line.
           child.maybe <-- connectionOf(index).map(_.map { rightIndex =>
             span(cls := "matching-sr-only",
-              text <-- laminarHelper(fullInfo).plaintextStringSignal(basicLabel("matchingConnectedTo"))
-                .combineWith(laminarHelper(fullInfo).plaintextStringSignal(e.right(rightIndex)))
+              text <-- laminarHelper(fullInfo).textSignal(basicLabel("matchingConnectedTo"))
+                .combineWith(laminarHelper(fullInfo).textSignal(e.right(rightIndex)))
                 .map((prefix, category) => s" ($prefix: $category)"))
           }),
           span(cls := "matching-dot", aria.hidden := true)))
@@ -177,7 +177,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
       button(typ := "button", cls := "matching-item matching-item--right",
         itemControls(End(Side.Right, index)),
         span(cls := "matching-dot", aria.hidden := true),
-        InlineMarkdown.element(laminarHelper(fullInfo).plaintextStringSignal(content)))
+        InlineMarkdown.element(laminarHelper(fullInfo).textSignal(content)))
     }
 
     val lines = svg.svg(svg.cls := "matching-lines",
@@ -188,14 +188,14 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
           // Wide invisible stroke on top makes the thin line easy to hit.
           svg.path(svg.cls := "matching-line__hit", svg.d := path,
             onClick --> (_ => connect(connection.left, None)),
-            svg.titleTag(text <-- laminarHelper(fullInfo).plaintextStringSignal(basicLabel("matchingRemove")))))
+            svg.titleTag(text <-- laminarHelper(fullInfo).textSignal(basicLabel("matchingRemove")))))
       }),
       child.maybe <-- pendingLine.map(_.map((from, to) =>
         svg.path(svg.cls := "matching-line__stroke matching-line__stroke--pending", svg.d := curve(from, to)))))
 
     val content = div(cls := "workbook-interaction matching-interaction",
-      e.instruction.map(id => div(cls := "matching-instruction", InlineMarkdown.element(laminarHelper(fullInfo).plaintextStringSignal(id)))),
-      p(cls := "matching-hint", text <-- laminarHelper(fullInfo).plaintextStringSignal(basicLabel("matchingHint"))),
+      e.instruction.map(id => div(cls := "matching-instruction", InlineMarkdown.element(laminarHelper(fullInfo).textSignal(id)))),
+      p(cls := "matching-hint", text <-- laminarHelper(fullInfo).textSignal(basicLabel("matchingHint"))),
       div(cls := "matching-board",
         cls("matching-board--dragging") <-- drag.signal.map(_.exists(_.drawing)),
         onMountCallback { context =>

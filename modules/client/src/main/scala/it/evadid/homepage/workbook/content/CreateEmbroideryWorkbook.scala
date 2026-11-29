@@ -58,34 +58,34 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       "EmbroideryWorkbook/section1Title",
       List(
         container("EmbroideryWorkbook/Ex1Title", List(
-          instructionHtml("EmbroideryWorkbook/Ex1Instr1"),
+          textDisplay("EmbroideryWorkbook/Ex1Instr1"),
           createExploreExerciseDownloadInteraction("simple_forward"),
-          instructionHtml("EmbroideryWorkbook/Ex1Instr2"),
+          textDisplay("EmbroideryWorkbook/Ex1Instr2"),
           textInputGpt1,
           GptInteractionElement("gpt-ex1instr2", textInputGpt1, LanguageMapContentId("EmbroideryWorkbook/Ex1Instr1"), List(LanguageMapContentId("EmbroideryWorkbook/Ex1Instr1Scaff")), List()),
-          instructionHtml("EmbroideryWorkbook/Ex1Instr3"),
+          textDisplay("EmbroideryWorkbook/Ex1Instr3"),
           checklist("EmbroideryWorkbook/ConfirmSteps"),
-          instructionHtml("EmbroideryWorkbook/Ex1Instr4"),
+          textDisplay("EmbroideryWorkbook/Ex1Instr4"),
           createTextInput(),
-          instructionHtml("EmbroideryWorkbook/Ex1Instr5"),
+          textDisplay("EmbroideryWorkbook/Ex1Instr5"),
           createTextInput(),
         )),
         container("EmbroideryWorkbook/Ex2Title", List(
-          instructionHtml("EmbroideryWorkbook/Ex2Instr1"),
+          textDisplay("EmbroideryWorkbook/Ex2Instr1"),
           createExploreExerciseDownloadInteraction("reset_forward"),
-          instructionHtml("EmbroideryWorkbook/Ex2Instr2"),
+          textDisplay("EmbroideryWorkbook/Ex2Instr2"),
           createTextInput(),
-          instructionHtml("EmbroideryWorkbook/Ex2Instr3"),
+          textDisplay("EmbroideryWorkbook/Ex2Instr3"),
           createTextInput(),
-          instructionHtml("EmbroideryWorkbook/Ex2Instr4"),
+          textDisplay("EmbroideryWorkbook/Ex2Instr4"),
           createTextInput(),
         )),
         container("EmbroideryWorkbook/Ex3Title", List(
-          instructionHtml("EmbroideryWorkbook/Ex3Instr1"),
+          textDisplay("EmbroideryWorkbook/Ex3Instr1"),
           createExploreExerciseDownloadInteraction("updown_forward"),
-          instructionHtml("EmbroideryWorkbook/Ex3Instr2"),
+          textDisplay("EmbroideryWorkbook/Ex3Instr2"),
           createTextInput(),
-          instructionHtml("EmbroideryWorkbook/Ex3Instr3"),
+          textDisplay("EmbroideryWorkbook/Ex3Instr3"),
           createTextInput()
         )),
       )
@@ -102,55 +102,55 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       "EmbroideryWorkbook/section2Title",
       List(
         container("EmbroideryWorkbook/S2E1Title", List(
-          instructionHtml("EmbroideryWorkbook/RecreateShape"),
+          textDisplay("EmbroideryWorkbook/RecreateShape"),
           createRecreateShapeUploadInteraction("square"),
 
-          instructionHtml("EmbroideryWorkbook/S2E1I0"),
+          textDisplay("EmbroideryWorkbook/S2E1I0"),
           gptText1,
           GptInteractionElement("gpt-s2i1", gptText1, LanguageMapContentId("EmbroideryWorkbook/S2E1I0"), List(LanguageMapContentId("EmbroideryWorkbook/S2E1I0Scaff")), List()),
 
-          instructionHtml("EmbroideryWorkbook/AnalyzeProgram"),
+          textDisplay("EmbroideryWorkbook/AnalyzeProgram"),
           createExploreExerciseDownloadInteraction("simple_repeat"),
 
-          instructionHtml("EmbroideryWorkbook/S2E1I1"),
+          textDisplay("EmbroideryWorkbook/S2E1I1"),
           createTextInput(),
-          instructionHtml("EmbroideryWorkbook/S2E1I2"),
+          textDisplay("EmbroideryWorkbook/S2E1I2"),
           createTextInput(),
-          instructionHtml("EmbroideryWorkbook/S2E1I3"),
+          textDisplay("EmbroideryWorkbook/S2E1I3"),
           createTextInput(),
-          instructionHtml("EmbroideryWorkbook/S2E1I4"),
+          textDisplay("EmbroideryWorkbook/S2E1I4"),
           createTextInput(),
         )),
         container("EmbroideryWorkbook/S2E2Title", List(
-          instructionHtml("EmbroideryWorkbook/AnalyzeProgram"),
+          textDisplay("EmbroideryWorkbook/AnalyzeProgram"),
           createExploreExerciseDownloadInteraction("complex_repeat"),
 
-          instructionHtml("EmbroideryWorkbook/S2E2I1"),
+          textDisplay("EmbroideryWorkbook/S2E2I1"),
           createTextInput(),
-          instructionHtml("EmbroideryWorkbook/S2E2I2"),
+          textDisplay("EmbroideryWorkbook/S2E2I2"),
           createTextInput(),
-          instructionHtml("EmbroideryWorkbook/S2E2I3"),
+          textDisplay("EmbroideryWorkbook/S2E2I3"),
           createTextInput(),
-          instructionHtml("EmbroideryWorkbook/S2E2I4"),
+          textDisplay("EmbroideryWorkbook/S2E2I4"),
           createTextInput(),
         )),
         container("EmbroideryWorkbook/S2E3Title", List(
-          instructionHtml("EmbroideryWorkbook/RecreateShape"),
+          textDisplay("EmbroideryWorkbook/RecreateShape"),
           createRecreateShapeUploadInteraction("two_squares"),
-          instructionHtml("EmbroideryWorkbook/RecreateShape"),
+          textDisplay("EmbroideryWorkbook/RecreateShape"),
           createRecreateShapeUploadInteraction("four_squares"),
-          instructionHtml("EmbroideryWorkbook/RecreateShape"),
+          textDisplay("EmbroideryWorkbook/RecreateShape"),
           createRecreateShapeUploadInteraction("five_triangles"),
-          instructionHtml("EmbroideryWorkbook/RecreateShape"),
+          textDisplay("EmbroideryWorkbook/RecreateShape"),
           createRecreateShapeUploadInteraction("pinwheel"),
         )),
         container("EmbroideryWorkbook/S2E4Title", List(
-          instructionHtml("EmbroideryWorkbook/S2E4I1"),
-          instructionHtml("EmbroideryWorkbook/RecreateShape"),
+          textDisplay("EmbroideryWorkbook/S2E4I1"),
+          textDisplay("EmbroideryWorkbook/RecreateShape"),
           createRecreateShapeUploadInteraction("squarewheel"),
-          instructionHtml("EmbroideryWorkbook/RecreateShape"),
+          textDisplay("EmbroideryWorkbook/RecreateShape"),
           createRecreateShapeUploadInteraction("blocky_eight"),
-          instructionHtml("EmbroideryWorkbook/RecreateShape"),
+          textDisplay("EmbroideryWorkbook/RecreateShape"),
           createRecreateShapeUploadInteraction("repeat_large"),
         )),
       )
@@ -162,41 +162,41 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
     "EmbroideryWorkbook/section3Title",
     List(
       container("EmbroideryWorkbook/S3E1Title", List(
-        instructionHtml("EmbroideryWorkbook/S3E1I1"),
+        textDisplay("EmbroideryWorkbook/S3E1I1"),
         checklist("EmbroideryWorkbook/ConfirmSteps"),
 
-        instructionHtml("EmbroideryWorkbook/S3E1I2"),
+        textDisplay("EmbroideryWorkbook/S3E1I2"),
         imageResources(LanguageMapContentId("EmbroideryWorkbook/fileBlockSquare")),
         checklist("EmbroideryWorkbook/ConfirmSteps"),
 
-        instructionHtml("EmbroideryWorkbook/S3E1I3"),
+        textDisplay("EmbroideryWorkbook/S3E1I3"),
         imageResources(LanguageMapContentId("EmbroideryWorkbook/fileBlockUseSquare")),
         checklist("EmbroideryWorkbook/ConfirmSteps"),
 
-        instructionHtml("EmbroideryWorkbook/S3E1I4"),
+        textDisplay("EmbroideryWorkbook/S3E1I4"),
         createTextInput(),
       )),
       container("EmbroideryWorkbook/S3E2Title", List(
 
-        instructionHtml("EmbroideryWorkbook/RecreateShapeWithBlocks"),
+        textDisplay("EmbroideryWorkbook/RecreateShapeWithBlocks"),
         createRecreateShapeUploadInteraction("five_triangles"),
-        instructionHtml("EmbroideryWorkbook/RecreateShapeWithBlocks"),
+        textDisplay("EmbroideryWorkbook/RecreateShapeWithBlocks"),
         createRecreateShapeUploadInteraction("repeat_large"),
-        instructionHtml("EmbroideryWorkbook/S3E2I1"),
+        textDisplay("EmbroideryWorkbook/S3E2I1"),
         createTextInput()
       )),
       container("EmbroideryWorkbook/S3E3Title", List(
 
-        instructionHtml("EmbroideryWorkbook/S3E3I1"),
+        textDisplay("EmbroideryWorkbook/S3E3I1"),
         imageResources(LanguageMapContentId("EmbroideryWorkbook/fileParameterCreate")),
 
-        instructionHtml("EmbroideryWorkbook/S3E3I2"),
+        textDisplay("EmbroideryWorkbook/S3E3I2"),
         imageResources(LanguageMapContentId("EmbroideryWorkbook/fileParameterName")),
 
-        instructionHtml("EmbroideryWorkbook/S3E3I3"),
+        textDisplay("EmbroideryWorkbook/S3E3I3"),
         createTextInput(),
 
-        instructionHtml("EmbroideryWorkbook/RecreateShapeWithBlocks"),
+        textDisplay("EmbroideryWorkbook/RecreateShapeWithBlocks"),
         createRecreateShapeUploadInteraction("houses_larger"),
       ))
     ))
@@ -209,32 +209,32 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       List(
         container("EmbroideryWorkbook/S4E1Title", List(
 
-          instructionHtml("EmbroideryWorkbook/S4E1I1"),
+          textDisplay("EmbroideryWorkbook/S4E1I1"),
 
-          instructionHtml("EmbroideryWorkbook/AnalyzeProgram"),
+          textDisplay("EmbroideryWorkbook/AnalyzeProgram"),
           createExploreExerciseDownloadInteraction("parameter_error"),
 
-          instructionHtml("EmbroideryWorkbook/S4E1I2"),
+          textDisplay("EmbroideryWorkbook/S4E1I2"),
           createTextInput(),
 
-          instructionHtml("EmbroideryWorkbook/S4E1I3"),
+          textDisplay("EmbroideryWorkbook/S4E1I3"),
           createTextInput(),
 
-          instructionHtml("EmbroideryWorkbook/S4E1I4"),
+          textDisplay("EmbroideryWorkbook/S4E1I4"),
           checklist("EmbroideryWorkbook/ConfirmSteps"),
 
-          instructionHtml("EmbroideryWorkbook/S4E1I5"),
+          textDisplay("EmbroideryWorkbook/S4E1I5"),
           createTextInput(),
 
-          instructionHtml("EmbroideryWorkbook/S4E1I6"),
+          textDisplay("EmbroideryWorkbook/S4E1I6"),
           createTextInput(),
         )),
         container("EmbroideryWorkbook/S4E2Title", List(
 
-          instructionHtml("EmbroideryWorkbook/RecreateShapeWithCounting"),
+          textDisplay("EmbroideryWorkbook/RecreateShapeWithCounting"),
           createRecreateShapeUploadInteraction("houses_larger"),
 
-          instructionHtml("EmbroideryWorkbook/RecreateShapeWithCounting"),
+          textDisplay("EmbroideryWorkbook/RecreateShapeWithCounting"),
           createRecreateShapeUploadInteraction("circles_larger"),
         ))
       )
@@ -247,9 +247,9 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       "EmbroideryWorkbook/section0Title",
       List(
         container("EmbroideryWorkbook/S0E1Title", List(
-          instructionHtml("EmbroideryWorkbook/S0E1I1"),
-          instructionHtml("EmbroideryWorkbook/S0E1I2"),
-          instructionHtml("EmbroideryWorkbook/S0E1I3"),
+          textDisplay("EmbroideryWorkbook/S0E1I1"),
+          textDisplay("EmbroideryWorkbook/S0E1I2"),
+          textDisplay("EmbroideryWorkbook/S0E1I3"),
         ))
       ))
 
@@ -259,7 +259,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       "EmbroideryWorkbook/section5Title",
       List(
         container("EmbroideryWorkbook/S5E1Title", List(
-          instructionHtml("EmbroideryWorkbook/S5E1I1"),
+          textDisplay("EmbroideryWorkbook/S5E1I1"),
           //HtmlButtonElement.withTextLabel(fullInfo, "EmbroideryWorkbook/downloadButton", _ => DownloadHelper.downloadFromUrl("workbook.pdf", URL("https://evadid.it/edusquirrel/resources/workbookpdfs/20250402StickmaschineArbeitsheft.pdf")))
         ))
       ))
@@ -271,7 +271,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       List(
         container(
           "EmbroideryWorkbook/S6E1Title",
-          List(instructionHtml("EmbroideryWorkbook/S6E1I1"),
+          List(textDisplay("EmbroideryWorkbook/S6E1I1"),
           ))
       ))
 
@@ -283,10 +283,10 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       List(
         container("EmbroideryWorkbook/S7E1Title",
           List(
-            instructionHtml("EmbroideryWorkbook/S7E1I1"),
-            instructionHtml("EmbroideryWorkbook/S7E1I2"),
-            instructionHtml("EmbroideryWorkbook/S7E1I3"),
-            instructionHtml("EmbroideryWorkbook/S7E1I4"),
+            textDisplay("EmbroideryWorkbook/S7E1I1"),
+            textDisplay("EmbroideryWorkbook/S7E1I2"),
+            textDisplay("EmbroideryWorkbook/S7E1I3"),
+            textDisplay("EmbroideryWorkbook/S7E1I4"),
             createRecreateShapeUploadInteraction("empty"),
           ))
       ))

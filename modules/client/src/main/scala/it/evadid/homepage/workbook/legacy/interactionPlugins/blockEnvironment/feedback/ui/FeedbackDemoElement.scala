@@ -331,7 +331,7 @@ object FeedbackDemoElement:
       fullInfo.loggerSystemInfo.uiAndDomLogger,
       pythonCodeVar,
       language = Python,
-      Var(CodeMirrorEditorConfig.Default), LaminarRenderHelper(fullInfo).plaintextStringSignal(LanguageMapContentId("blockeditor/loading")),
+      Var(CodeMirrorEditorConfig.Default), LaminarRenderHelper(fullInfo).textSignal(LanguageMapContentId("blockeditor/loading")),
       diagnostics = editorDiagnostics.signal
     )
 

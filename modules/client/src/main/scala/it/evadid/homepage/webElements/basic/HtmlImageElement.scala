@@ -49,9 +49,9 @@ object HtmlImageElement {
 
   /** A workbook image follows its language-map entry: a changed source loads the new file. */
   def apply(fullInfo: FullInfo, image: WorkbookImageElement): HtmlImageElement = image match {
-    case WorkbookImageElement.LanguageMapBasedWorkbookImageElement(_, contentId, howToResolveUrl, _, _) =>
+    case WorkbookImageElement.LanguageMapBasedWorkbookImageElement(_, contentId, location, _, _) =>
       val files = fullInfo.signals.stringFromLanguageMapId(contentId).distinct
-        .map(fullInfo.contentControl.fileFactory.resolveFromTypeAndLanguageMapContent(howToResolveUrl, _))
+        .map(fullInfo.contentControl.fileFactory.resolve(location, _))
       HtmlImageElement(fullInfo, files.flatMapSwitch(file => loading(file.loadData())), Some(image))
   }
 }
