@@ -64,6 +64,9 @@ test('2026GdP1 sorting offers Snap number-list blocks that run in Snap and read 
       .filter(item => item?.isCustomBlock).map(item => item.definition.spec)), [...listBlocks, 'sortiere'],
       'the sort task offers the number-list blocks next to the own sortiere block, each once');
     // The blocks really work in Snap: swap, then store the length and a read item, on the default list 7,3,9,1,5.
+    // Marks the overview's block previews, so that a preview of the edited answer can be told apart.
+    await page.evaluate(() => document.querySelectorAll('.editor-card .be-program-snap-renderer__canvas')
+      .forEach(canvas => { canvas.dataset.before = ''; }));
     const list = await page.evaluate(async () => {
       const definition = start => gdpIde.stage.globalBlocks.find(block => block.spec.startsWith(start));
       const run = async block => {
@@ -96,14 +99,18 @@ test('2026GdP1 sorting offers Snap number-list blocks that run in Snap and read 
     assert.deepEqual(list, [9, 3, 7, 3, 5]);
     // The scripted block drop ends with pointer-up, as a real edit does. Snap publishes after input pauses.
     await page.locator('dialog[open] .be-program-snap-renderer--editor').dispatchEvent('pointerup');
-    // The bound answer is also shown as Python in the overview.
-    await page.waitForFunction(() => [...document.querySelectorAll('.java-full-editor-preview')]
-      .some(preview => preview.innerText.includes('NumberList.swap(0, 2)')));
+    // Snap publishes after an input pause; the overview's program card then shows the new answer's blocks.
+    await page.waitForFunction(() => [...document.querySelectorAll('.editor-card .be-program-snap-renderer__canvas')]
+      .some(canvas => !('before' in canvas.dataset)));
     await page.locator('dialog[open]').getByRole('tab', {name:'Python',exact:true}).click();
     await page.waitForFunction(() => document.querySelector('dialog[open] .cm-content')?.innerText.includes('NumberList.swap(0, 2)'));
     assert(!/number list|item_of/.test(await page.locator('dialog[open] .cm-content').first().innerText()),
       'the blocks become NumberList calls, without their definitions');
     await page.locator('.fullscreen-close-button').click();
+    // The bound answer is also shown in the overview's program card, in the language chosen there.
+    await page.locator('.editor-card .code-view').last().getByRole('tab', {name:'Python',exact:true}).click();
+    await page.waitForFunction(() => [...document.querySelectorAll('.editor-card .code-view')]
+      .some(view => view.innerText.includes('NumberList.swap(0, 2)')));
     assert.deepEqual(errors, []);
   } finally {await browser.close();}
 });

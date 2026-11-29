@@ -127,7 +127,8 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
     import FragmentCodeEditor.Scope
     def widened(draft: String => String) = { val answer = state(); widenedBy(JavaFunctionEditor(logger, answer, Val("loading")), mainFunction(answer), draft) }
     val methods = state()
-    widenedBy(JavaFunctionEditor(logger, methods, Val("loading")), mainFunction(methods), _ + "\n  static void extra() { forward(42); }")
+    // The editor shows the method without its class indentation and stores what is typed with it.
+    widenedBy(JavaFunctionEditor(logger, methods, Val("loading")), mainFunction(methods), _ + "\nstatic void extra() { forward(42); }")
       .flatMap { scope =>
         assertEquals(scope, Some(Scope.Owner))
         assert(classes(methods)(main).contains("forward(10); }\n  static void extra() { forward(42); }"), classes(methods)(main))

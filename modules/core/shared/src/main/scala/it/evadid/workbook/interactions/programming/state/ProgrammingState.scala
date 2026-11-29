@@ -35,6 +35,14 @@ sealed trait ProgrammingState {
   def usesDependencies: Set[BeDependency]
   def getDependencies: Set[BeDependency] = usesDependencies
 
+  /** This program, also using `added`. */
+  def withDependencies(added: Set[BeDependency]): ProgrammingState = this match {
+    case state: ProgrammingStateBeExpression => state.copy(usesDependencies = state.usesDependencies ++ added)
+    case state: ProgrammingStateSnapScalaModel => state.copy(usesDependencies = state.usesDependencies ++ added)
+    case state: ProgrammingStateJavaStructured => state.copy(usesDependencies = state.usesDependencies ++ added)
+    case state: ProgrammingStatePythonStructured => state.copy(usesDependencies = state.usesDependencies ++ added)
+  }
+
   /** Derivations where every library exists; see [[inEnvironment]]. */
   lazy val derivations: it.evadid.vm.conversion.ProgrammingStateDerivations =
     new it.evadid.vm.conversion.ProgrammingStateDerivations(this, ProgrammingEnvironment.all)

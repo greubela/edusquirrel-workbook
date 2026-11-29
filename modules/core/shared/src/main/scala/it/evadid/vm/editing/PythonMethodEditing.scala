@@ -36,13 +36,6 @@ object PythonMethodEditing {
     }
   }
 
-  /** A dedented method `draft` at the indentation (and final line break) of the declaration `original`. */
-  def indented(draft: String, original: String): String = {
-    val indent = original.takeWhile(c => c == ' ' || c == '\t')
-    val body = draft.linesIterator.map(line => if line.isEmpty then "" else indent + line).mkString("\n")
-    body + (if original.endsWith("\n") then "\n" else "")
-  }
-
   private val keywords = Set("False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue",
     "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda",
     "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield")

@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.evacuation.ScenarioEditor
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 
@@ -24,7 +24,7 @@ case object EvacuationConstructFloorRenderer extends LineBasedRenderingFactory[E
       span(text <-- LabelSelection(state.signal.map(e.requirements.isSatisfiedBy),
         Seq("digitalWorkbooks/evacuationComplete", "digitalWorkbooks/evacuationIncomplete"), key => fullInfo.signals.textSignal(LanguageMapContentId(key)))(passed =>
           Some(if (passed) "digitalWorkbooks/evacuationComplete" else "digitalWorkbooks/evacuationIncomplete"))))
-    AtomarLineRendering.editorCardLine(fullInfo, e, ElementCard(fullInfo, LanguageMapContentId("digitalWorkbooks/evacuationTitle"), preview),
+    AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/evacuationTitle"), preview,
       () => ScenarioEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal, e.requirements))
   }
 }

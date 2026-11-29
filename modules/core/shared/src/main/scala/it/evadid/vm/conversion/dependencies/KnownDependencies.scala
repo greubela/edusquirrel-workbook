@@ -40,11 +40,12 @@ object KnownDependencies {
         |    }
         |}""".stripMargin))
 
+  /** Console output, to the output and the error stream (`System.out`, `System.err`, `print`). */
   val system: BeDependency = BeDependency(BeEntityName.fromLiteral("SystemFunctionality"), Map.empty,
     definedClasses = List(it.evadid.vm.modules.SystemFunctionality.library))
 
-  /** Python prints to the error stream with `print(..., file=sys.stderr)`. */
-  val systemErrors: BeDependency = system.copy(addDefinitions = Map(Python -> "import sys"))
+  /** Python prints to the error stream with `print(..., file=sys.stderr)`: a detail of printing, not a module. */
+  private val pythonErrorStreamImport = "import sys"
 
   /** Python imports `sqrt` and `random`; Java has them in `java.lang.Math`, Snap as reporters. */
   val squareRoot: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("sqrt"), Map(Python -> "from math import sqrt"))
@@ -97,12 +98,12 @@ object KnownDependencies {
       |}""".stripMargin))
 
   private val byIntrinsic: Seq[(BeIntrinsic, BeDependency)] = Seq(BeIntrinsic.Turtle -> turtle, BeIntrinsic.FetchText -> fetchText,
-    BeIntrinsic.Print -> system, BeIntrinsic.PrintErr -> systemErrors, BeIntrinsic.SquareRoot -> squareRoot, BeIntrinsic.Random -> random)
+    BeIntrinsic.Print -> system, BeIntrinsic.PrintErr -> system, BeIntrinsic.SquareRoot -> squareRoot, BeIntrinsic.Random -> random)
 
   /** Python modules that provide a dependency: importing one in any form (`import turtle`,
     * `from turtle import *`, `from turtle import forward`) means that library, not user code.
     */
-  private val pythonModules: Map[String, BeDependency] = Map("turtle" -> turtle, "math" -> squareRoot, "random" -> random)
+  private val pythonModules: Map[String, BeDependency] = Map("turtle" -> turtle, "math" -> squareRoot, "random" -> random, "sys" -> system)
 
   def providedByPythonModule(module: String): Option[BeDependency] = pythonModules.get(module)
 
@@ -118,6 +119,9 @@ object KnownDependencies {
 
   val all: Seq[BeDependency] = byIntrinsic.map(_._2).distinct ++ Seq(modulo, ieeeDivide)
 
+  /** The Python lines printed for libraries: their definitions and the error stream's import. */
+  def pythonLibraryDefinitions: Seq[String] = all.flatMap(_.definition(Python)) :+ pythonErrorStreamImport
+
   /** The dependencies a program calls into, in registry order. */
   def requiredBy(expression: BeExpression): Seq[BeDependency] = {
     val calls = expression.subtree.collect { case call: BeFunctionCall => call }
@@ -129,13 +133,20 @@ object KnownDependencies {
   }
 
   def definitionsFor(expression: BeExpression, language: ProgrammingLanguage): Seq[String] =
-    requiredBy(expression).flatMap(_.definition(language))
+    requiredBy(expression).flatMap(_.definition(language)) ++ Option.when(language == Python && expression.subtree.exists {
+      case call: BeFunctionCall => call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr)
+      case _ => false
+    })(pythonErrorStreamImport)
 
 
   /** Every dependency a state can use, by its persisted name (an explicit literal, not derived from code). */
   private val byKey: Seq[(String, BeDependency)] = Seq("Turtle" -> turtle, "FetchText" -> fetchText, "System" -> system,
-    "SystemErrors" -> systemErrors, "SquareRoot" -> squareRoot, "Random" -> random, "WorkbookMath" -> modulo,
+    "SquareRoot" -> squareRoot, "Random" -> random, "WorkbookMath" -> modulo,
     "IeeeDivide" -> ieeeDivide, "SignedRemainder" -> signedRemainderImport)
+
+  /** The dependencies of `environment`'s libraries: what a program in it may use from the start. */
+  def ofLibraries(environment: ProgrammingEnvironment): Set[BeDependency] =
+    byIntrinsic.collect { case (intrinsic, dependency) if environment.libraries.exists(_.intrinsics(intrinsic)) => dependency }.toSet
 
   /** `dependencies` that `environment` provides, in registry order: the libraries a program's views show. */
   def providedIn(dependencies: Set[BeDependency], environment: ProgrammingEnvironment): Seq[BeDependency] =

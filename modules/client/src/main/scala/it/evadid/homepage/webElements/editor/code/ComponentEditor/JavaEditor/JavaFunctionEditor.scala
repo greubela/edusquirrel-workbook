@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEd
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import it.evadid.vm.parsing.source.{JavaFunctionStructured, SourceParsing}
+import it.evadid.vm.parsing.source.{JavaFunctionStructured, SourceParsing, SourceText}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName
@@ -25,8 +25,8 @@ final class JavaFunctionEditor(
 
   override protected def locate(source: ProgrammingStateJavaStructured, function: Function): Option[FragmentRange] =
     source.definedClasses.get(function.className)
-      .flatMap(text => findSelection(discover(text), function.method))
-      .map(method => FragmentRange(function.className, method.span.start, method.span.end))
+      .flatMap(text => findSelection(discover(text), function.method)
+        .map(method => FragmentRange(function.className, SourceText.indentationStart(text, method.span.start), method.span.end)))
   override protected def identify(source: ProgrammingStateJavaStructured, range: FragmentRange, previous: Function) =
     source.definedClasses.get(range.owner)
       .flatMap(text => findEditedMethod(text, discover(text), previous.method, MethodRange(range.start, range.end)))
@@ -40,6 +40,9 @@ final class JavaFunctionEditor(
       SourceParsing.parse(text, SourceLanguage.Java).structured.functions.filter(method => range.start <= method.span.start && method.span.end <= range.end))
     memberWidening(source, range, inside.filterNot(method => inside.exists(outer => outer != method && outer.span.contains(method.span))).map(_.span))
   }
+  /** The method is shown without its class indentation and stored with it, like a Python method. */
+  override protected def present(stored: String): String = SourceText.dedent(stored)
+  override protected def store(draft: String, stored: String): String = SourceText.indentedLike(draft, stored)
   override protected def cssClass: String = "java-function-editor__method"
 }
 

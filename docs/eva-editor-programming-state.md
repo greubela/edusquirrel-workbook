@@ -43,7 +43,7 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | `EvaConversionController` | Availability checks, requested switches and outcomes; no DOM |
 | `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click requests the conversion |
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
-| `EvaConfigControls` | Selected editor's settings; `DiagramDisplay` is the class diagram's `Collapsible` over the configured `isShowing`, switched by its section header and the Show/Hide setting and collapsed on small screens |
+| `EvaConfigControls` | Selected editor's settings; `DiagramDisplay` is the class diagram's `Collapsible` over the configured `isShowing`, switched by its section header and the Show/Hide setting and collapsed on small screens; `switch` is a Show/Hide pair over a Boolean view (private methods, adding buttons) |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab` and `EditorProgramOutputSideTab` |
@@ -66,11 +66,14 @@ diagram above class, function and full-source views, creating only the selected 
 `CodeComponentLanguage[S]` supplies what differs: the diagram, the entry point, the language's
 fragment editors and the dialogs adding classes and members (`JavaComponentLanguage` with
 `JavaStructureDialog`, `PythonComponentLanguage` with `PythonStructureDialog`).
-`CodeComponentNavigation` changes mode and selection together.
+`CodeComponentNavigation` changes mode and selection together; the diagram highlights what the mode
+shows (`highlighted`): the function in Function Mode, its class in Class Mode and nothing in Full Mode,
+while the selection is kept for the next switch.
 
 `FractionalCodeEditorConfig` (`editor/config`) holds everything the editor configures: the selected
 `FractionalEditorMode` (`Function`, `Class`, `Program`), the class diagram's `UmlDisplayConfig`
-(`isShowing`, `shouldShowPrivateMethods`, `showButtonsForAdding`) and the `CodeMirrorEditorConfig`.
+(`isShowing`, `shouldShowPrivateMethods`, `showButtonsForAdding`; private methods and adding buttons are
+hidden by default and shown from the settings tab) and the `CodeMirrorEditorConfig`.
 Eva passes a view of its configuration Var in `EvaEditorTab.Binding`; the editor writes mode and
 diagram changes back, so they survive language switches, and only languages and the Snap config
 rebuild the tabs. It opens at the program's entry point in the configured mode. Configured Function
@@ -79,13 +82,17 @@ Mode, and writes that mode back.
 
 `JavaMethodEditing`/`PythonMethodEditing` (core) locate and replace members on the parsed
 declarations. Class and function views are `FragmentCodeEditor[S, I]`s (`editor/code/ComponentEditor`)
-that splice a partial draft into a `FragmentRange` of the structured answer. A draft that grows
+that splice a partial draft into a `FragmentRange` of the structured answer. Methods of both languages
+are shown without their class indentation (`SourceText.dedent`) and stored with it (`SourceText.indentedLike`). A draft that grows
 beyond its declaration keeps its code and switches to the most local view that shows it
 (`FragmentCodeEditor.Scope`), never while brackets are open.
 
 Both languages share one UML model (`core.datastructures.uml`), derived by `JavaUmlDiagram` and
 `PythonUmlDiagram` and rendered by `UmlStructureSelector`. Program classes are editable;
 `ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
+
+Design rule: UML classes are drawn with square corners; rounded corners are reserved for object cards.
+Hovering a diagram entry only tints its background: text does not move and no frame appears.
 
 Labels are `CodeComponentEditor`, `JavaEditor`, `PythonEditor`, `BlockEditor`, `ClassDiagram` and `EvaEditor`
 entries of the [interaction-editor map](language-maps.md#interaction-editor-labels). Use `LabelSelection` or

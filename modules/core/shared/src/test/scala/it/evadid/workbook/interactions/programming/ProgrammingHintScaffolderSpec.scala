@@ -364,11 +364,13 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val ctx = context(backend, language = English, texts = Map(English -> "Use a helper method to draw a line."))
     val grader = shape.gradingElements.head
     val answers = OfflineController.of(shape)
+    // The unedited answer: the starting program with the exercise's libraries.
+    val current = shape.defaultValue
     for {
-      grade <- grader.gradeStateSafe(answer, true, UpdateImportance.MAJOR, ctx)
+      grade <- grader.gradeStateSafe(current, true, UpdateImportance.MAJOR, ctx)
       _ = assertEquals(grade.gradingStatus, GradingStatus.Correct)
       _ = answers.updateHistory(shape)(_.addGrading(grade))
-      hint <- shape.scaffoldingElement.get.handleFeedbackGeneration(answer, answers.feedback(shape).evidenceFor(answer), ctx)
+      hint <- shape.scaffoldingElement.get.handleFeedbackGeneration(current, answers.feedback(shape).evidenceFor(current), ctx)
     } yield {
       assert(!hint.scaffoldingStatus.isError)
       assertEquals(backend.prompts.head("checks")(0)("scope").str, "drawing")

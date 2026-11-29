@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentL
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{codeMirrorConfigVar, diagramShownVar, modeVar}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{addingButtonsShownVar, codeMirrorConfigVar, diagramShownVar, modeVar, privateMethodsShownVar}
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.code.defining.BeUnknownDependency
@@ -71,9 +71,9 @@ final class CodeComponentEditor[S](
   private def actionButton(action: CodeComponentLanguage.Action, modifiers: Modifier[HtmlElement]*): Element =
     button(typ := "button", cls := "java-function-editor__button", child.text <-- action.label, onClick --> (_ => action.run()), modifiers)
 
-  private val diagram = UmlStructureSelector(classDiagram.combineWith(externalClasses).map(_.including(_)), navigation.selection, navigation.choose,
+  private val diagram = UmlStructureSelector(classDiagram.combineWith(externalClasses).map(_.including(_)), navigation.highlighted, navigation.choose,
     classFooter = umlClass => div(
-      children <-- navigation.selection.map(_.filter(key => key.className == umlClass.name && isFunction(key)))
+      children <-- navigation.highlighted.map(_.filter(key => key.className == umlClass.name && isFunction(key)))
         .map(_.toSeq.flatMap(structure.functionActions(umlClass, _)).map(actionButton(_))),
       children <-- addingShown.map(shown => if shown then structure.addMembers(umlClass).map(actionButton(_, disabled <-- structureReady.map(!_))) else Nil)),
     trailing = child.maybe <-- addingShown.map(shown => Option.when(shown)(
@@ -169,9 +169,11 @@ final class CodeComponentEditor[S](
         disabled <-- structureReady.map(ready => !ready && choice != Mode.Program),
         onClick --> (_ => navigation.switchTo(choice))) }))
 
-  /** Showing or hiding the class diagram. */
-  override def configControls: Element =
-    display.setting(labels(Key.ClassDiagram), labels(Key.ShowClasses), labels(Key.HideClasses))
+  /** Showing or hiding the class diagram, its private methods and its adding buttons. */
+  override def configControls: Element = div(
+    display.setting(labels(Key.ClassDiagram), labels(Key.ShowClasses), labels(Key.HideClasses)),
+    EvaConfigControls.switch(labels(Key.PrivateMethods), config.privateMethodsShownVar, labels(Key.Shown), labels(Key.Hidden)),
+    EvaConfigControls.switch(labels(Key.AddingButtons), config.addingButtonsShownVar, labels(Key.Shown), labels(Key.Hidden)))
 
   /** The editors follow the selection; the selection follows the function edited in Function Mode, and the mode
     * widens to show a draft that holds several declarations.

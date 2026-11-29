@@ -89,7 +89,9 @@ final case class EvaEditor(
     header = Seq(cls := "eva-editor__toolbar",
       child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }),
       child.maybe <-- conversionNotice),
-    panelModifiers = Seq(cls := "eva-editor__content"))
+    panelModifiers = Seq(cls := "eva-editor__content"),
+    // An editor for a single language offers no language choice.
+    onlyWithChoice = true)
 
   override def dismissOnOutsideClick: Boolean = false
 }

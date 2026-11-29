@@ -23,6 +23,12 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
   val mode: Signal[Mode] = configuredMode.signal.distinct
   val selection: Signal[Option[UmlEntityKey]] = selected.signal.distinct
 
+  /** What the diagram highlights: what the mode shows ([[Position.highlight]]). The selection itself is kept, so a
+    * mode switched to again continues where it was.
+    */
+  val highlighted: Signal[Option[UmlEntityKey]] =
+    configuredMode.signal.combineWith(selected.signal).map((mode, key) => Position(mode, key).highlight(diagram())).distinct
+
   private def move(transition: Position => Position): Unit = {
     val next = transition(Position(configuredMode.now(), selected.now()))
     Var.set(configuredMode -> next.mode, selected -> next.selection)
@@ -62,6 +68,15 @@ object CodeComponentNavigation {
           Position(Mode.Class, selection.flatMap(key => diagram.classes.find(_.name == key.className)).map(_.key).orElse(selection))
         case _ => copy(mode = Mode.Program)
       }
+
+    /** The function in Function Mode, its class (or the chosen class or attribute) in Class Mode, nothing in Program
+      * Mode, which shows the whole program.
+      */
+    def highlight(diagram: UmlClassDiagram): Option[UmlEntityKey] = mode match {
+      case Mode.Function => selection
+      case Mode.Class => selection.filter(isFunction).flatMap(key => diagram.classes.find(_.name == key.className)).map(_.key).orElse(selection)
+      case Mode.Program => None
+    }
 
     /** A function not found in the answer never falls back to its class. */
     def follow(key: Option[UmlEntityKey]): Position =

@@ -78,7 +78,9 @@ test('Java hints retain in-flight feedback across editor close and display-langu
     assert.equal(requests.length, 1, 'completed feedback is cached');
     await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
     const editor = page.locator('dialog[open] .eva-editor');
-    await editor.getByRole('tab', {name:'Java',exact:true}).click();
+    // A Java-only exercise offers no language choice.
+    await editor.getByRole('tab', {name: germanEditorLabels['CodeComponentEditor-ModeFull'], exact: true}).waitFor();
+    assert.equal(await editor.getByRole('tab', {name:'Java',exact:true}).count(), 0);
     await editor.getByRole('tab', {name: germanEditorLabels['CodeComponentEditor-ModeFull'], exact: true}).click();
     const code = editor.locator('.cm-content');
     const draft = 'class Drawing {\n  static void square(int side) {';
@@ -146,7 +148,9 @@ test('Java hints retain in-flight feedback across editor close and display-langu
     assert.equal(await badge.innerText(), 'KI');
     await inlineHint.click();
     assert.equal(requests.length, 3, 'switching back reuses the completed hint');
-    assert.equal(await page.locator('.java-full-editor-preview pre').last().textContent(), draft);
+    // The overview's program card shows the unfinished draft as written.
+    await page.waitForFunction(() => [...document.querySelectorAll('.editor-card .code-view')]
+      .some(view => view.innerText.includes('static void square(int side) {')));
     await page.setViewportSize({width:390, height:844});
     await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
     const mobileHint = page.locator('dialog[open] .feedback-hint-text');
@@ -190,7 +194,6 @@ test('Java method editing and theme changes preserve source and undo history', a
     const open = page.getByRole('button', {name: /Editor.*öffnen|Open editor/i});
     await open.last().click();
     const editor = page.locator('dialog[open] .eva-editor');
-    await editor.getByRole('tab', {name:'Java',exact:true}).click();
     await editor.locator('.cm-content').waitFor();
     await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
     await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
@@ -216,8 +219,14 @@ test('Java method editing and theme changes preserve source and undo history', a
     await waitForDocumentPrefix('public static void main(String[] args)');
     const main = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
-    assert(original.includes(main), 'the method document remains an exact source fragment');
-    const mainFirstLine = original.slice(0, original.indexOf(main)).split(/\r\n|\r|\n/).length;
+    // Function Mode shows a method without its class indentation; with it, the method is a fragment of the source.
+    const stored = fragment => {
+      const start = original.indexOf(fragment.split('\n')[0]);
+      const indent = original.slice(original.lastIndexOf('\n', start) + 1, start);
+      return fragment.split('\n').map((line, index) => index === 0 || !line ? line : indent + line).join('\n');
+    };
+    assert(original.includes(stored(main)), 'the method document is a source fragment without its class indentation');
+    const mainFirstLine = original.slice(0, original.indexOf(stored(main))).split(/\r\n|\r|\n/).length;
     await checkFirstLine(mainFirstLine);
     await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
     await waitForDocumentPrefix(original);
@@ -255,7 +264,8 @@ test('Java method editing and theme changes preserve source and undo history', a
     const beforeHover = await classEntry.boundingBox();
     await classEntry.hover();
     assert.deepEqual(await classEntry.boundingBox(), beforeHover, 'UML hover preserves element geometry');
-    assert.equal(await editor.getByRole('tab', {name:'Java',exact:true}).innerText(), 'Java');
+    assert.equal(await editor.locator('[role=tablist]').filter({has: editor.getByRole('tab', {name:'Java',exact:true})}).count(), 0,
+      'a Java-only editor shows no language tabs');
     await diagramEntry('square(side: int)').click();
     await waitForDocumentPrefix('static void square(int side)');
     const square = await page.evaluate(() => {
@@ -263,8 +273,8 @@ test('Java method editing and theme changes preserve source and undo history', a
         .findFromDOM(document.querySelector('dialog[open] .cm-editor'));
       return methodNumberingView.state.doc.toString();
     });
-    assert(original.includes(square));
-    await checkFirstLine(original.slice(0, original.indexOf(square)).split(/\r\n|\r|\n/).length);
+    assert(original.includes(stored(square)));
+    await checkFirstLine(original.slice(0, original.indexOf(stored(square))).split(/\r\n|\r|\n/).length);
     await diagramEntry('main(args: String[])').click();
     await waitForDocumentPrefix(main);
     await checkFirstLine(mainFirstLine);
@@ -285,6 +295,9 @@ test('Java method editing and theme changes preserve source and undo history', a
       const sidePanel = page.locator('dialog[open] .editor-side-panel');
       await sidePanel.getByRole('tab', {name: 'Settings', exact: true}).click();
       await sidePanel.locator('.eva-side-tab').getByRole('button', {name: 'Show classes', exact: true}).click();
+      // The adding buttons are hidden by default.
+      await sidePanel.locator('.eva-side-tab fieldset').filter({hasText: 'Buttons for adding'})
+        .getByRole('button', {name: 'Show', exact: true}).click();
       await editor.locator('.uml-class').filter({has: page.getByRole('button', {name:'Drawing',exact:true})}).getByRole('button', {name: 'Add function', exact: true}).click();
       const dialog = page.getByRole('dialog', {name: 'Add function', exact: true});
       const staticOption = dialog.getByRole('checkbox', {name: 'Static method', exact: true});
