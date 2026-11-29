@@ -132,8 +132,6 @@ object KnownDependencies {
     requiredBy(expression).flatMap(_.definition(language))
 
 
-  def named(name: BeEntityName): Option[BeDependency] = all.find(_.structureName == name)
-
   /** Every dependency a state can use, by its persisted name (an explicit literal, not derived from code). */
   private val byKey: Seq[(String, BeDependency)] = Seq("Turtle" -> turtle, "FetchText" -> fetchText, "System" -> system,
     "SystemErrors" -> systemErrors, "SquareRoot" -> squareRoot, "Random" -> random, "WorkbookMath" -> modulo,

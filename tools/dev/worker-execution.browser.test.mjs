@@ -203,13 +203,14 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
     assert.equal(isolated.value,false,'main-thread globals do not leak into the worker interpreter');
     const runnerSource = await fs.readFile(path.join(root,'modules/core/shared/src/main/scala/it/evadid/vm/test/ProgrammingTestRunner.scala'),'utf8');
     const runner = runnerSource.match(/private val script = """([\s\S]*?\n)"""/)[1];
-    const compiled = {source:'def dispatch(method, arguments):\n    return {"status":"Completed","commands":[["forward",float(arguments[0])]]}\n',
-      entry:{functionName:'dispatch',methods:{draw:0}}};
+    // A shared program, as unit tests of any language run: its functions are called with run_function.
+    const shared = {source:'def draw(distance):\n    forward(distance)\ndef start():\n    draw(1)\n',
+      module:{startup:'start',functions:['draw']}};
     const invocationCases = [
       {source:'forward(1)',tests:"assert run_program()['commands'] == []",grade:'failed',invocation:{target:null,arguments:[]}},
-      {...compiled,tests:"assert run_java('draw', [3])['commands'] == []",grade:'failed',
+      {...shared,tests:"assert run_function('draw', [3])['commands'] == []",grade:'failed',
         invocation:{target:'draw',arguments:[{kind:'int',value:'3'}]}},
-      {...compiled,tests:"assert run_java('draw', [-0.0])['commands'] == []",grade:'failed',
+      {...shared,tests:"assert run_function('draw', [-0.0])['commands'] == []",grade:'failed',
         invocation:{target:'draw',arguments:[{kind:'double',value:'8000000000000000'}]}},
       {source:'forward(1)',tests:"assert run_program()['commands'] == [], 'private message'",grade:'failed',invocation:null},
       {source:'forward(1)',tests:"assert run_program() == run_program() == {}",grade:'failed',invocation:null},
@@ -223,7 +224,7 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
       const reports = [];
       for (const enabled of [false,true]) {
         const payload = {code:runner,captureStdout:false,captureStderr:false,context:{
-          _eva_source:fixture.source,_eva_tests:fixture.tests,_eva_entry_point:fixture.entry || null,
+          _eva_source:fixture.source,_eva_tests:fixture.tests,...(fixture.module ? {_eva_shared_module:fixture.module} : {}),
           _eva_observe_program:false,_eva_publish_invocation:enabled,
           _eva_turtle_primitives:{forward:{command:'forward',arity:1,inputs:['Numeric']}}}};
         const reply = fixture.isolate ? await page.evaluate(async payload => {
@@ -252,7 +253,7 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
       {source:'forward(8)',tests:"assert [['forward',10]] == run_program()['commands']",actual:['forward',8],expected:['forward',10],counts:[1,1],index:0},
       {source:'pass',tests:"assert run_program()['commands'] == [['forward',8]]",actual:null,expected:['forward',8],counts:[0,1],index:0},
       {source:'forward(8)',tests:"assert run_program()['commands'] == []",actual:['forward',8],expected:null,counts:[1,0],index:0},
-      {...compiled,tests:"assert run_java('draw', [8])['commands'] == [['forward',10]]",actual:['forward',8],expected:['forward',10],counts:[1,1],index:0},
+      {...shared,tests:"assert run_function('draw', [8])['commands'] == [['forward',10]]",actual:['forward',8],expected:['forward',10],counts:[1,1],index:0},
       {source:'forward(8)',tests:"assert run_program()['commands'] == [['forward',8]]",passed:true},
       {source:'forward(8)',tests:"assert run_program()['commands'] == [['forward',True]]"},
       {source:'forward(8)',tests:"assert run_program()['commands'] == [['forward',1e309]]"},
@@ -266,7 +267,7 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
       const reports=[];
       for (const enabled of [false,true]) {
         const payload={code:runner,captureStdout:false,captureStderr:false,context:{
-          _eva_source:fixture.source,_eva_tests:fixture.tests,_eva_entry_point:fixture.entry || null,
+          _eva_source:fixture.source,_eva_tests:fixture.tests,...(fixture.module ? {_eva_shared_module:fixture.module} : {}),
           _eva_observe_program:true,_eva_publish_invocation:true,_eva_publish_command_comparison:enabled,
           _eva_turtle_primitives:{forward:{command:'forward',arity:1,inputs:['Numeric']}}}};
         const reply=await page.evaluate(({id,payload})=>request(id,'worker.runPython',payload),{id:'comparison-'+index+'-'+enabled,payload});

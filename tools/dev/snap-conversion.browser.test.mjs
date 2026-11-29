@@ -92,9 +92,9 @@ test('native Snap exports retain execution behavior through shared parsing and P
           };
           const [project] = find(reply.response?.result) ?? [];
           if (!project) throw new Error(`Snap XML did not parse: ${JSON.stringify(reply)}`);
-          return {$type:'SnapModel',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]}}};
+          return {$type:'SnapModel',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]},usesDependencies:[]}};
         };
-        window.pythonState = code => ({$type:'PythonStructured',value:{$type:'ProgrammingStatePythonStructured',definedClasses:[],mainScript:code}});
+        window.pythonState = code => ({$type:'PythonStructured',value:{$type:'ProgrammingStatePythonStructured',definedClasses:[],mainScript:code,usesDependencies:[]}});
       });
       const native = await page.evaluate(async ({name, xml}) => {
         const world = new WorldMorph(document.getElementById('world'), false);
