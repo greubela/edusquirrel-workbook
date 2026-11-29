@@ -45,7 +45,11 @@ class ProjectDownloadSpec extends EditorDomSuite {
       button.click()
       assertEquals(recorder.saved.map(_._1), Vector("2026-11-27_13-05-09_brick-task.py"), "named after the time and the exercise id")
       state.set(ProgrammingStateRaw(Python, "forward(1)").toBeExpression)
-      assert(button.disabled, "block display has no project format")
+      button.click()
+      assertEquals(recorder.saved.map(_._1).last, "2026-11-27_13-05-09_brick-task.evacode", "the Eva expression is saved as an evacode file")
+      assertEquals(recorder.saved.last._2, "application/json")
+      state.set(ProgrammingStateRaw(Rust, "fn main() {}"))
+      assert(button.disabled, "Rust has no project format")
     } finally close()
   }
 

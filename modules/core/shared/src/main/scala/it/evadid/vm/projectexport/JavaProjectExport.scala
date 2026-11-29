@@ -38,7 +38,7 @@ object JavaProjectExport {
         val libraries = libraryFiles(libraryExpression(state, structured), world, turtleCalls).filterNot(file => defined(file.name))
         val classes = own ++ libraries
         Right(ExportedProject(InfoUtil.fileNameSafe(title),
-          classes.map(file => ProjectFile(s"${file.name}.java", file.source)) ++
+          classes.map(file => ProjectFile(s"${file.name}.${Java.fileEnding}", file.source)) ++
             Seq(ProjectFile("package.bluej", packageFile(classes)), ProjectFile("README.TXT", readme(title, classes)))))
       }
     } catch {

@@ -34,6 +34,7 @@ object AppLanguage {
   
   sealed trait HumanLanguage(val name: String, val nameAbbr: String) extends AppLanguage
 
+  /** `fileEnding` (without the dot) names the files of downloaded projects in this language. */
   sealed trait ProgrammingLanguage(val name: String, val fileEnding: String, val asJsLanguage: Option[String]) extends AppLanguage
 
   sealed trait SpecialLanguage(val name: String) extends AppLanguage
@@ -66,7 +67,7 @@ object AppLanguage {
   case object Spanish extends HumanLanguage("Spanish", "ES")
 
 
-  case object SnapLanguage extends ProgrammingLanguage("Snap", ".xml", None)
+  case object SnapLanguage extends ProgrammingLanguage("Snap", "xml", None)
 
   case object Python extends ProgrammingLanguage("Python", "py", Some("python"))
 
