@@ -119,7 +119,7 @@ test('the monk workbook can be solved section by section with every interaction 
       const right = interaction(id).locator('.matching-item--right');
       for (const [row, category] of categories.entries()) {
         await left.nth(row).click();
-        await right.getByText(labels['cat-' + category], {exact:true}).click();
+        await right.getByText(labels['recursionRole' + category], {exact:true}).click();
       }
       assert.equal(await interaction(id).locator('.matching-line').count(), categories.length);
       await check(id);
@@ -144,7 +144,7 @@ test('the monk workbook can be solved section by section with every interaction 
       const dialog = page.locator('dialog[open]');
       await dialog.getByRole('tab', {name: 'Java', exact: true}).click();
       // These fixtures replace the whole program, rather than a class or method fragment.
-      await dialog.getByRole('tab', {name: editor['JavaEditor-ModeFull'], exact: true}).click();
+      await dialog.getByRole('tab', {name: editor['CodeComponentEditor-ModeFull'], exact: true}).click();
       // Wait for native CodeMirror; its temporary fallback can disappear during fill.
       const code = dialog.locator('.java-function-editor__source .cm-content:visible');
       const submit = async source => {
@@ -178,19 +178,19 @@ test('the monk workbook can be solved section by section with every interaction 
     // ---- the workbook in navigation order; every interaction of a section must be listed here
     const sections = [
       {title: 'welcomeTitle', tasks: {}},
-      {title: 'sec1title', tasks: {
+      {title: 'sec1Title', tasks: {
         'monks-theater': slideshow(13),
         'monks-a1': reorder([...Array(8).keys()].map(i => `cardStoryOrderItem${i}`)),
         'monks-a3': choice(1),
-        'monks-a4-match': matching('simplify', 'call', 'abort', 'combine', 'first'),
+        'monks-a4-match': matching('Simplify', 'Call', 'Abort', 'Combine', 'First'),
         'monks-a2': cells('3', '5', '5 4 2', '5'),
         'monks-an': choice(1),
         'monks-a8b': cells('6'), 'monks-a8c': choice(2),
         'monks-a7': choice(1, 3, 5),
         'monks-a6': choice(1, 3, 5)}},
-      {title: 'partc', tasks: {
+      {title: 'sec2Title', tasks: {
         'monks-counting-story': slideshow(4),
-        'monks-c1-match': matching('simplify', 'call', 'abort', 'none'),
+        'monks-c1-match': matching('Simplify', 'Call', 'Abort', 'None'),
         'monks-c2': cells('2', '1', '1', '1', '2', '2', '0', '3', '3'), 'monks-c2b': cells('4'),
         'monks-towerCode': choice(0),
         'monks-strichliste': choice(1, 2, 3, 5)}},

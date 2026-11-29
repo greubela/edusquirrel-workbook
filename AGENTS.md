@@ -44,3 +44,16 @@ Transport and persisted histories use `InteractionHistoryJson(format, historyJso
 Do not infer a format from an element ID, reconstruct histories with raw JSON, or
 add compatibility readers. See [docs/interaction-format.md](docs/interaction-format.md)
 and [docs/database/interaction-history.md](docs/database/interaction-history.md).
+
+## Browser tests in agent containers
+
+`npm run test:workbooks` launches Chromium with its sandbox enabled, which fails as root in agent containers ("Chromium sandboxing failed!"). Do not disable the sandbox in the repository; point `CHROMIUM_PATH` at an ignored wrapper around the container's preinstalled Chromium instead (GitHub runners keep the sandbox):
+
+```bash
+mkdir -p tmp/work/tooling
+printf '#!/bin/sh\nexec /opt/pw-browsers/chromium --no-sandbox "$@"\n' > tmp/work/tooling/chrome-nosandbox
+chmod +x tmp/work/tooling/chrome-nosandbox
+CHROMIUM_PATH=$PWD/tmp/work/tooling/chrome-nosandbox npm run test:workbooks -- <file-name-filter>
+```
+
+The tests need `artifacts/newest/client.js` and `worker.js`: build them with `sbt -batch buildClientDev buildWorkerDev`, or, when only tests changed, unpack the `browser-bundles-*` artifact of a CI run on the same client code.
