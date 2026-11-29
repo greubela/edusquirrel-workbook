@@ -17,6 +17,33 @@ import scala.scalajs.js
 class EvaEditorSpec extends EditorDomSuite {
   private val specLabels = EvaEditorLabels.fromContent(_ => Val("_"))
 
+  test("reset after project download restores the interaction default as a major answer") {
+    import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
+    import it.evadid.workbook.control.InteractionSignals.*
+    import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExercise
+    import it.evadid.workbook.sync.UpdateImportance
+
+    val exercise = ProgrammingExercise("reset-program")
+    inOpenWorkbook(exercise) {
+      val changed = ProgrammingStatePythonStructured.fromRaw("print(42)")
+      pageInfo.interactions.setStateFromUserInteraction(exercise, changed, UpdateImportance.TEMPORARY)
+      val labels = specLabels.copy(reset = Val("reset"), execution = specLabels.execution.copy(download = Val("download")))
+      val environment = WorkbookEvaEditor.environment(pageInfo, exercise).copy(labels = labels)
+      val editor = EvaEditor(pageInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY),
+        Var(EvaEditorConfig()), environment)
+      val side = editor.sideTabs.find(_.tabKey == "eva-program-output").get.content(()).getDomElement()
+      val close = mount(side)
+      try {
+        val actions = side.ref.querySelectorAll("[role=toolbar] button").toList
+        assertEquals(actions.takeRight(2).map(_.textContent), List("download", "reset"))
+        actions.last.asInstanceOf[dom.HTMLButtonElement].click()
+        assertEquals(pageInfo.interactions.currentValue(exercise), exercise.defaultValue)
+        assertEquals(pageInfo.interactions.currentHistory(exercise).latestAnswer.map(_.updateImportance), Some(UpdateImportance.MAJOR))
+        assertEquals(editor.underlyingVar.now(), exercise.defaultValue)
+      } finally close()
+    }
+  }
+
   private class Fixture(source: ProgrammingState, languages: List[ProgrammingLanguage] = List(SnapLanguage, Python, Java)) {
     val state = Var(source)
     val created = Var(Vector.empty[ProgrammingLanguage])
