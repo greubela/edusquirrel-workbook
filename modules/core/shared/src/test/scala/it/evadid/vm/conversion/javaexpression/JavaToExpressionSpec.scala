@@ -56,6 +56,18 @@ class JavaToExpressionSpec extends FunSuite {
     assertContainsAll(code, "count: float = 0", "total: float", "def step(size: float)", "count = count + 1", "step(count)")
   }
 
+  test("field initializers can call later methods in field order") {
+    val java = program("Turtle.forward(first); Turtle.forward(second);", """    static double seed = 10.0;
+      |    static double first = nextLength();
+      |    static double second = nextLength();
+      |    static double nextLength() { seed += 15.0; return seed; }""".stripMargin)
+    val code = python(java)
+    val order = List("seed: float = 10.0", "def next_length", "first: float = next_length()", "second: float = next_length()")
+      .map(code.indexOf(_))
+    assert(order.forall(_ >= 0) && order == order.sorted, code)
+    assertEquals(drawn(java), List(25.0, 40.0))
+  }
+
   test("loose statements outside a class are module code and imports or packages are ignored") {
     val code = python("import java.util.List;\nTurtle.forward(5);\n// note\nint size;")
     assert(code.contains("forward(5)"), code)

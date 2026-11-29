@@ -54,7 +54,7 @@ object TurtleDrawingGrading {
     }
     val actualSamples = samples(actual.lines)
     val expectedSamples = samples(expected.lines)
-    if policy == TurtleDrawingPolicy.Coverage && (actualSamples + expectedSamples > maxSamples ||
+    if policy == TurtleDrawingPolicy.Coverage && (actualSamples > maxSamples || expectedSamples > maxSamples ||
       actualSamples * expected.lines.size + expectedSamples * actual.lines.size > maxComparisons) then tooLarge()
     if actual.graphic.renderMovements.size.toLong * expected.graphic.renderMovements.size > maxComparisons then tooLarge()
     compare

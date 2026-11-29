@@ -73,7 +73,7 @@ class PythonToParsedSpec extends FunSuite {
 
   test("type hints map named, union and unknown types") {
     val hints = parse("a: str\nb: None\nc: int | str\nd: date\ne: Turtle\nf: Any\ng: Number\nh: void\n").collect {
-      case S.Declare(_, hint) => hint
+      case S.Declare(_, hint, _) => hint
     }
     assertEquals(hints, Seq(ParsedType.Text, ParsedType.Unit, ParsedType.Union(Seq(ParsedType.Numeric, ParsedType.Text)),
       ParsedType.Date, ParsedType.Named("Turtle"), ParsedType.AnyValue, ParsedType.Numeric, ParsedType.Unit))
@@ -158,7 +158,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("type hints accept common spellings from other languages") {
-    val hints = parse("a: boolean\nb: string\nc: any\nd: double\ne: unit\nf: datetime\n").collect { case S.Declare(_, hint) => hint }
+    val hints = parse("a: boolean\nb: string\nc: any\nd: double\ne: unit\nf: datetime\n").collect { case S.Declare(_, hint, _) => hint }
     assertEquals(hints, Seq(ParsedType.Boolean, ParsedType.Text, ParsedType.AnyValue, ParsedType.Numeric, ParsedType.Unit, ParsedType.Date))
   }
 

@@ -132,6 +132,7 @@ object ParsedTypeInference {
 
   /** The expressions of these statements; with `nested`, also those inside nested definitions and classes. */
   private def expressionsIn(statements: Seq[ParsedStatement], nested: Boolean = false): Seq[ParsedExpression] = statements.flatMap {
+    case S.Declare(_, _, initial) => initial.toSeq.flatMap(subexpressions)
     case S.Assign(_, _, value) => subexpressions(value)
     case S.AssignMember(receiver, _, value) => subexpressions(receiver) ++ subexpressions(value)
     case S.If(condition, thenBody, elseBody) => subexpressions(condition) ++ expressionsIn(thenBody, nested) ++ expressionsIn(elseBody, nested)

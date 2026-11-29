@@ -3,9 +3,13 @@ package it.evadid.homepage.workbook.content
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleDrawingGrading, TurtleJsxGraphRenderer}
+import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler
 import it.evadid.vm.simulation.java.JavaTurtleInterpreter
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction
+import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleRecreateShapeInteraction}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStateSnapScalaModel}
 import munit.FunSuite
 
@@ -95,6 +99,22 @@ class MonksWorkbookSpec extends FunSuite {
       assert(task.desiredResult.renderLines.nonEmpty, task.elementId)
       assert(task.initProgram.isInstanceOf[ProgrammingStateJavaStructured], task.elementId)
     }
+  }
+
+  test("the snowflake adds public method checks and a private drawing at a different depth") {
+    import ProgrammingUnitTestGrader.DrawingTest
+    val tasks = workbook.allChildrenFullSubtree.collect { case task: TurtleRecreateShapeInteraction => task }
+    val snowflake = tasks.find(_.elementId == "monks-k4").get
+    val checks = snowflake.gradingElements.collect { case test: ProgrammingUnitTestGrader => test }
+    val (hidden, visible) = checks.partition(_.importance == HIDDEN_TEST)
+    assertEquals(snowflake.comparisonPolicy, TurtleDrawingPolicy.Coverage)
+    assertEquals(visible.map(_.testId).toList, List("monks-k4-base", "monks-k4-curve", "monks-k4-startup", "monks-k4-recursion"))
+    assert(visible.forall(_.publicDescription.nonEmpty))
+    assertEquals(visible.flatMap(_.drawingTest).collect { case DrawingTest.Matches(target, false) => target.renderLines.size }.toList, List(1, 4))
+    assert(visible.flatMap(_.drawingTest).contains(DrawingTest.DrawnBy("koch")))
+    assertEquals(hidden.flatMap(_.drawingTest).collect { case DrawingTest.Matches(target, true) => target.renderLines.size }.toList, List(256))
+    assert(hidden.forall(_.publicDescription.isEmpty))
+    assert(tasks.filterNot(_ == snowflake).forall(task => task.testSuite.isEmpty && task.comparisonPolicy == TurtleDrawingPolicy.Strokes))
   }
 
   editorIds.foreach { id =>
@@ -198,6 +218,25 @@ class MonksWorkbookSpec extends FunSuite {
                                 |Turtle.turnRight(120);
                                 |koch(270, 2);
                                 |Turtle.turnRight(120);""".stripMargin
+
+  test("the snowflake preview colors complete, subdivided and incomplete Java drawings") {
+    val target = CreateMonksWorkbook.editorTarget("k4")
+    def preview(curve: String) = {
+      val source = CreateMonksWorkbook.EditorCode("k4").replaceFirst("// TODO", curve).replaceFirst("// TODO", snowflakeMain)
+      val analysis = ProgramAnalysis.of(ProgrammingStateJavaStructured(source), TurtleRecreateShapeInteraction.defaultEnvironment)
+      val commands = analysis.completedCommands.fold(fail(_), identity)
+      TurtleDrawingGrading.assess(commands, target, TurtleDrawingPolicy.Coverage)
+    }
+    val split = kochBody.replace("Turtle.forward(laenge);", "Turtle.forward(laenge / 2); Turtle.forward(laenge / 2);")
+    for (curve <- List(kochBody, split)) {
+      val result = preview(curve)
+      assert(result.matches)
+      assertEquals(result.scene.lines.map(_.result).distinct, List(TurtleJsxGraphRenderer.LineResult.Correct))
+    }
+    val wrong = preview(kochBody.replace("Turtle.turnLeft(60);", "Turtle.turnLeft(45);"))
+    assert(!wrong.matches)
+    assert(wrong.scene.lines.exists(_.result == TurtleJsxGraphRenderer.LineResult.Missing))
+  }
 
   List("k4" -> List(kochBody, snowflakeMain)).foreach { (id, bodies) =>
     test(s"$id solved with the sample Koch method draws the target, also after switching through Snap") {

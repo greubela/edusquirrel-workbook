@@ -17,13 +17,14 @@ import upickle.default.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import WorkbookContentChoiceInteraction.*
 import it.evadid.core.datastructures.language.WorkbookContent
+import it.evadid.workbook.abstractions.grading.GradingImportance.OPTIONAL_TEST
 import it.evadid.workbook.abstractions.grading.GraderRunningBehavior
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingExercise, ProgrammingExerciseFullJava, SortListExercise, SortingMethod}
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingExercise, ProgrammingExerciseFullJava, ProgrammingUnitTestGrader, SortListExercise, SortingMethod}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
@@ -42,7 +43,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   import it.evadid.workbook.interactions.emailSimulator.*
   import it.evadid.workbook.interactions.qr.*
   import it.evadid.workbook.interactions.qr.QrCode
-  import it.evadid.vm.test.SampleBeTest
+  import it.evadid.vm.test.{ProgrammingTestSuite, SampleBeTest}
   import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
 
   private def content(id: String) = LanguageMapContentId(id)
@@ -211,6 +212,36 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         assertEquals(restored.interactionFormat.stateSerializer.deserialize(saved), source)
         assertEquals(restored.interactionFormat.stateSerializer.deserialize(saved).fingerprint(),
           source.fingerprint())
+      }
+    }
+  }
+
+  test("turtle tasks preserve optional programming unit tests in both definition formats") {
+    val source = ProgrammingStateRaw(Java,
+      """public class Drawing {
+        |    static void linie(double length) { Turtle.forward(length); }
+        |    public static void main(String[] args) { linie(10); }
+        |}""".stripMargin)
+    val stock = TurtleRecreateShapeInteraction("turtle-suite", source, lineGraphic)
+    val grader = ProgrammingUnitTestGrader("draw-line", """assert run_function("linie", [10])["commands"] == [["forward", 10]]""",
+      importance = OPTIONAL_TEST, publicDescription = Some(content("turtle/draw-line")),
+      publishProgramObservation = true, publishInvocationArguments = true, publishCommandComparison = true,
+      sharedProgramEnvironment = Some(ProgrammingEnvironment.all))
+    val withSuite = stock.copy(testSuite = Some(ProgrammingTestSuite(List(grader))))
+    val boundGrader = grader.copy(sharedProgramEnvironment = Some(stock.environment))
+
+    assert(!stock.toSerialized.allConstructorFields.contains("testSuite"))
+    assertNotEquals(boundGrader, grader)
+    assertEquals(withSuite.gradingElements, stock.gradingElements :+ boundGrader)
+    List(stock, withSuite).foreach { exercise =>
+      val json = WorkbookElementFactory.serializerRefBasedJson
+      val restored = List(
+        json.deserialize(json.serialize(exercise)),
+        WorkbookElementFactory.serializerConstructorLike.deserialize(exercise.toStringConstructorLike))
+      restored.foreach { definition =>
+        val turtle = definition.asInstanceOf[TurtleRecreateShapeInteraction]
+        assertEquals(turtle, exercise)
+        assertEquals(turtle.gradingElements, exercise.gradingElements)
       }
     }
   }

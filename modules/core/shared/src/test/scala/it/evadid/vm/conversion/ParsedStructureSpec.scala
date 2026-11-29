@@ -38,6 +38,7 @@ class ParsedStructureSpec extends FunSuite {
     case BeStartProgram(body) => body.map(outline).getOrElse("[]")
     case sequence: BeSequence => block(sequence)
     case BeAssignVariable(target, value) => s"${variable(target)} = ${outline(value)}"
+    case target @ BeDefineVariable(_, _, Some(value)) => s"${variable(target)} = ${outline(value)}"
     case definition: BeDefineVariable => s"var ${variable(definition)}"
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
     case BeUseValue(BeUseValueReference(target), _) => name(target.name)

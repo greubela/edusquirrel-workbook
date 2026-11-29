@@ -98,7 +98,7 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       case (parts, BeAssignVariable(target, value)) =>
         parts.copy(fields = parts.fields :+ parts.withComments(s"static ${javaType(target)} ${javaName(target)} = ${forValue(value)};"), comments = Vector.empty)
       case (parts, variable: BeDefineVariable) =>
-        parts.copy(fields = parts.fields :+ parts.withComments(s"static ${javaType(variable)} ${javaName(variable)};"), comments = Vector.empty)
+        parts.copy(fields = parts.fields :+ parts.withComments(s"static ${forDefinition(variable)};"), comments = Vector.empty)
       case (parts, other) =>
         parts.copy(methods = parts.methods :+ parts.withComments(forExpression(other)), comments = Vector.empty)
     }
