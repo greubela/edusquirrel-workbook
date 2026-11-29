@@ -54,7 +54,13 @@ printed from its BeExpression; there is no separate Java runtime. Declared types
 remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The
 shared numeric type has no fixed width, so `int` overflow is not preserved (conversions warn). Snap shows the truncation
 `int(x)` of a repeatable number as `sign of x × floor of (abs of x)` and reads that pattern back as `int(x)`, so
-whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Names compare by their
+whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types; its code-mapping headers,
+which Snap loads and saves unchanged and shows only with its hidden codification setting, keep them
+([`SnapTypeHeaders`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapTypeHeaders.scala)):
+a custom block's `<header>` holds its signature (`def koch(laenge: float, tiefe: int) -> int:`) and the scene's
+`<headers>` a `variables` entry with one `name: type` line per program variable. Missing or damaged entries are
+ignored, so projects from Snap's own editor read numbers as `float`. `NativeSnapFormatSpec` checks that the bundled
+editor keeps them. Names compare by their
 parts (`Main` and `main` are one name), so Python prints no `main` entry function for a program with a class `Main`. The Java parser's input
 is bounded by `JavaInputLimits`. Snap rejects object features without a supported representation. Source frontends own interpretation and
 validation, printers own syntax: unsupported features are rejected or represented explicitly,

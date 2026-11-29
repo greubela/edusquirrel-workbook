@@ -41,6 +41,10 @@ object TurtleStitchProgramModel {
     /** Every block in scripts and definition bodies, nested blocks included. */
     def allBlocks: Vector[BlockLike] = (scripts ++ customDefinitions.flatMap(_.body)).flatMap(_.blocks).flatMap(_.withNested)
 
+    /** The program variables' types the scenes' code-mapping headers keep ([[it.evadid.vm.conversion.snapexpression.SnapTypeHeaders]]). */
+    def variableTypes: Map[String, it.evadid.vm.types.BeDataType] = scenes.flatMap(_.headers.get(
+      it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.VariablesKey)).map(it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.parseVariablesHeader).foldLeft(Map.empty)(_ ++ _)
+
     /** Variables of every scene, stage and sprite. */
     def variables: Vector[Variable] = scenes.flatMap(scene =>
       scene.variables ++ scene.stage.variables ++ scene.stage.sprites.flatMap(_.variables))

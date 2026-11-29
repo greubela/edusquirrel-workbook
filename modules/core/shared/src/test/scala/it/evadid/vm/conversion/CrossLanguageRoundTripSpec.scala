@@ -324,6 +324,59 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(snap.contains("<option>sign</option>") && snap.contains("<option>floor</option>") && snap.contains("<option>abs</option>"), snap)
   }
 
+  test("types at function boundaries and of program variables survive the route through Snap unchanged") {
+    val java = """class Main {
+      |    static int count = 3;
+      |    static double size = 2.5;
+      |
+      |    static int twice(int n) {
+      |        return n * 2;
+      |    }
+      |
+      |    static boolean big(double x) {
+      |        return x > 10;
+      |    }
+      |
+      |    static void koch(double laenge, int tiefe) {
+      |        Turtle.forward(laenge * tiefe);
+      |    }
+      |
+      |    public static void main(String[] args) {
+      |        koch(twice(count) * size, 1);
+      |        if (big(size)) {
+      |            Turtle.turnLeft(90);
+      |        }
+      |    }
+      |}
+      |""".stripMargin
+    val state = ProgrammingStateJavaStructured.fromRaw(java)
+    val normalizedJava = converted(state.toBeExpression, Java).toJavaStructured.toString
+    val viaSnap = converted(converted(state.toBeExpression, SnapLanguage).toBeExpression, Java).toJavaStructured.toString
+    Seq("static int count", "static double size", "static int twice(int n)", "static boolean big(double x)",
+      "static void koch(double laenge, int tiefe)").foreach { signature =>
+      assert(normalizedJava.contains(signature), s"$signature in\n$normalizedJava")
+      assert(viaSnap.contains(signature), s"$signature lost through Snap:\n$viaSnap")
+    }
+    val python = converted(state.toBeExpression, Python).toPythonStructured.toString
+    val pythonViaSnap = converted(converted(converted(state.toBeExpression, Python).toBeExpression, SnapLanguage).toBeExpression, Python)
+      .toPythonStructured.toString
+    Seq("count: int", "size: float", "def twice(n: int) -> int:", "def big(x: float) -> bool:", "def koch(laenge: float, tiefe: int):")
+      .foreach(signature => assert(pythonViaSnap.contains(signature), s"$signature lost through Snap:\n$pythonViaSnap\nfrom\n$python"))
+    assertRoundTripsFromEachLanguage(state, Some(Seq(forward(15))))
+    val snap = state.toSnapXml
+    assert(snap.contains("<header>def twice(n: int) -&gt; int:</header>"), snap)
+    assert(snap.contains("<variables>count: int\nsize: float</variables>"), snap)
+  }
+
+  test("a Snap project without type headers reads numbers as float, as from Snap's own editor") {
+    val typed = ProgrammingStateJavaStructured.fromRaw("class Main {\n    static int twice(int n) {\n        return n * 2;\n    }\n\n    public static void main(String[] args) {\n        Turtle.forward(twice(3));\n    }\n}\n").toSnapXml
+    val plain = typed.replaceAll("<header>[^<]*</header>", "<header></header>").replaceAll("<headers>.*?</headers>", "<headers></headers>")
+    val python = ProgrammingState.fromRaw(plain, SnapLanguage).toPythonStructured.toString
+    assert(python.contains("def twice(n: float) -> float:"), python)
+    val damaged = typed.replace("def twice(n: int) -&gt; int:", "this is not a signature")
+    assert(ProgrammingState.fromRaw(damaged, SnapLanguage).toPythonStructured.toString.contains("def twice(n: float)"), "a damaged header is ignored")
+  }
+
   test("conversion built-ins keep their meaning between Python and Java") {
     val python = """size = 7.5
       |forward(int(size) * 2)
