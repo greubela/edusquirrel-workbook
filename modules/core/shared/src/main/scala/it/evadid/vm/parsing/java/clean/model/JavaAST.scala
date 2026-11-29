@@ -158,6 +158,13 @@ object JavaAST {
     override def getChildren(): Seq[GenericAST] = Seq(receiver)
   }
   /** Subscript/array access on any expression, e.g. `items[0]` or `matrix[i][j]`. */
+  /** An array: `new int[n]` (`length`), `new int[]{a, b}` or the initializer `{a, b}` (`items`; its element type is
+    * that of the declaration, `JAVA_ANY` here).
+    */
+  case class JavaArrayCreation(elementType: JavaType[?], length: Option[JavaExpression], items: Option[Seq[JavaExpression]]) extends JavaExpression {
+    override def getChildren(): Seq[GenericAST] = length.toSeq ++ items.toSeq.flatten
+  }
+
   case class JavaSubscript(receiver: JavaExpression, indices: Seq[JavaExpression]) extends JavaExpression {
     override def getChildren(): Seq[GenericAST] = receiver +: indices
   }

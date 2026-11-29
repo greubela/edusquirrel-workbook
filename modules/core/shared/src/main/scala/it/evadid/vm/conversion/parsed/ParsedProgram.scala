@@ -20,6 +20,8 @@ enum ParsedType {
   case AnyValue, Integer, Numeric, Boolean, Text, Date, Unit
   case Named(name: String)
   case Union(options: Seq[ParsedType])
+  /** Python `list[T]`, Java `List<T>`, `ArrayList<T>` and arrays `T[]`. */
+  case ListOf(element: ParsedType)
 }
 
 enum ParsedFunctionKind {
@@ -51,6 +53,9 @@ object ParsedStatement {
   final case class Assign(name: String, typeHint: Option[ParsedType], value: ParsedExpression) extends ParsedStatement
 
   final case class AssignMember(receiver: ParsedExpression, member: String, value: ParsedExpression) extends ParsedStatement
+
+  /** Python `xs[i] = v` and Java `xs[i] = v`: replaces an item of a list. */
+  final case class AssignIndex(receiver: ParsedExpression, index: ParsedExpression, value: ParsedExpression) extends ParsedStatement
 
   final case class If(condition: ParsedExpression, thenBody: Seq[ParsedStatement], elseBody: Seq[ParsedStatement]) extends ParsedStatement
 
@@ -144,6 +149,17 @@ object ParsedExpression {
   final case class Construct(className: String, arguments: Seq[ParsedExpression]) extends ParsedExpression
 
   final case class Unsupported(source: String, origin: Option[SourceSpan] = None) extends ParsedExpression
+
+  /** A new list of `items`: Python `[a, b]`, Java `List.of(a, b)`, array initializers `{a, b}`. */
+  final case class ListOf(items: Seq[ParsedExpression], element: Option[ParsedType] = None) extends ParsedExpression
+
+  /** A new list of `length` copies of `value`: Python `[v] * n`; Java `new int[n]` (with the type's default) or
+    * `Collections.nCopies(n, v)`.
+    */
+  final case class ListFilled(length: ParsedExpression, value: ParsedExpression, element: Option[ParsedType] = None) extends ParsedExpression
+
+  /** An item of a list, Python and Java arrays `xs[i]`. */
+  final case class Index(receiver: ParsedExpression, index: ParsedExpression, origin: Option[SourceSpan] = None) extends ParsedExpression
 
   /** The value of a whole-number literal, possibly negated. */
   def wholeNumber(expression: ParsedExpression): Option[Int] = expression match {

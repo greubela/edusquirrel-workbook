@@ -37,6 +37,40 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     }
   }
 
+  test("lists and arrays from Python and Java print as java.util lists that compile and share changes") {
+    val python = ProgrammingState.fromRaw(
+      """def fill(target: list[int], value: int):
+        |    target[len(target) - 1] = value
+        |
+        |numbers = [0] * 3
+        |alias = numbers
+        |fill(alias, 4)
+        |numbers.append(numbers[2] + 1)
+        |ratios: list[float] = [1, 2.5]
+        |ratios[0] = numbers[0]
+        |total = len(numbers) + ratios[0]
+        |""".stripMargin, Python)
+    val java = ProgrammingState.fromRaw(
+      """class Main {
+        |  public static void main(String[] args) {
+        |    int[] items = new int[2];
+        |    items[1] = 3;
+        |    double[] weights = {1, 2};
+        |    weights[0] = items[1] * 2;
+        |  }
+        |}""".stripMargin, Java)
+    for source <- List(python, java) do {
+      val result = source.convertToLanguage(Java)
+      compileAndRun(result.finalState.getOrElse(fail(result.conversionInfo.toString)).toString) { _ => () }
+    }
+    val code = python.convertToLanguage(Java).finalState.get.toString
+    compileAndRun(code) { loader =>
+      def field(name: String) = { val value = loader.loadClass("Main").getDeclaredField(name); value.setAccessible(true); value.get(null) }
+      assertEquals(field("numbers").toString, "[0, 0, 4, 5]")
+      assertEquals(field("ratios").toString, "[0.0, 2.5]")
+    }
+  }
+
   test("programs that read a URL compile with the generated Web class") {
     val python = ProgrammingState.fromRaw("page = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n", Python)
     assertCompiles(python.convertToLanguage(Java).finalState.get.toString)

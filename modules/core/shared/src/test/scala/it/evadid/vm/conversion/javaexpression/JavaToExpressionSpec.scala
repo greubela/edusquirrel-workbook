@@ -96,7 +96,6 @@ class JavaToExpressionSpec extends FunSuite {
     val cases = Seq(
       program("Turtle.forward(args.length);") -> "Program arguments",
       "class Box { static double size = 1; }" -> "Static object fields",
-      program("double[] values = new double[3];\nvalues[0] = 1;") -> "",
       program("Turtle.forward(1") -> "")
     val outcomes = cases.map { (source, expected) =>
       scala.util.Try(expression(source)).failed.toOption match {
@@ -126,9 +125,10 @@ class JavaToExpressionSpec extends FunSuite {
     assertEquals(fragment.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 2)
   }
 
-  test("array reads, chained calls and parenthesised values translate or are rejected explicitly") {
+  test("array reads, chained calls and parenthesised values translate") {
     assert(python(program("double x = (1 + 2) * 3;")).contains("x = (1 + 2) * 3"), python(program("double x = (1 + 2) * 3;")))
-    assert(rejected(program("double[] v = new double[2];\nTurtle.forward(v[0]);")).getMessage.nonEmpty)
+    assert(python(program("double[] v = new double[2];\nTurtle.forward(v[0]);")).contains("turtle.forward(v[0])"))
+    assert(rejected(program("int[][] grid = new int[2][2];")).getMessage.nonEmpty, "arrays of arrays are not read")
     val chained = python(
       """class Pen { Pen self() { return this; } void draw() { Turtle.forward(1); } }
         |class Main { public static void main(String[] args) { Pen pen = new Pen(); pen.self().draw(); } }""".stripMargin)

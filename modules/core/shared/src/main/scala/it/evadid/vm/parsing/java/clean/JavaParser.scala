@@ -175,8 +175,15 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
     captured(P(variableDeclarationNoSemi ~ ws ~ SEMI)).map { (range, value) => withRange(value, range) }
 
   def variableDeclarationNoSemi[$: P]: P[Node[JavaVariableDeclaration]] =
-    captured(P(modifiers ~ javaType ~ ws ~ NAME ~ (ws ~ ASSIGN ~ ws ~ expression).?)).map {
+    captured(P(modifiers ~ javaType ~ ws ~ NAME ~ (ws ~ ASSIGN ~ ws ~ (arrayInitializer | expression)).?)).map {
       case (range, (mods, typ, name, value)) => node(JavaVariableDeclaration(name, typ, value.map(_.value), mods), range, value.toSeq)
+    }
+
+  /** `{a, b}`, which initializes a declared array. */
+  def arrayInitializer[$: P]: P[Node[JavaExpression]] =
+    captured(P(LBRACE ~ ws ~ arguments.? ~ ws ~ (COMMA ~ ws).? ~ RBRACE)).map { (range, items) =>
+      val values = items.getOrElse(Seq.empty)
+      node(JavaArrayCreation(JAVA_ANY, None, Some(values.map(_.value))), range, values)
     }
 
   def parameter[$: P]: P[Node[JavaVariableDeclaration]] =
@@ -270,7 +277,17 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
     trailers.foldLeft(base) { case (receiver, applyTrailer) => applyTrailer(receiver) }
   }
 
-  def atom[$: P]: P[Node[JavaExpression]] = P(newExpression | literal | parenthesized | targetAtom)
+  def atom[$: P]: P[Node[JavaExpression]] = P(newArray | newExpression | literal | parenthesized | targetAtom)
+
+  /** `new int[n]` or `new int[]{a, b}`; arrays of arrays are not read. */
+  def newArray[$: P]: P[Node[JavaExpression]] =
+    captured(P(keyword("new") ~ ws1 ~ parameterizedOrBaseType ~ ws ~ LSQB ~ ws ~ (
+      P(RSQB ~ ws ~ arrayInitializer).map(Right(_)) | P(expression ~ ws ~ RSQB ~ !(ws ~ LSQB)).map(Left(_))))).map {
+      case (range, (elementType, Left(length))) => node(JavaArrayCreation(elementType, Some(length.value), None), range, Seq(length))
+      case (range, (elementType, Right(initializer))) =>
+        val items = initializer.value.asInstanceOf[JavaArrayCreation].items
+        node(JavaArrayCreation(elementType, None, items), range, Seq(initializer))
+    }
 
   def parenthesized[$: P]: P[Node[JavaExpression]] =
     captured(P(LPAR ~ ws ~ expression ~ ws ~ RPAR)).map { (range, expression) =>
@@ -343,8 +360,10 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
 
   private def parameterizedOrBaseType[$: P]: P[JavaType[?]] = P(listType | baseJavaType)
 
+  /** `List<T>` and `ArrayList<T>`; the diamond `ArrayList<>` of a construction leaves the item type to the declaration. */
   private def listType[$: P]: P[JavaType[?]] =
-    P(("List" | "java.util.List") ~ ws ~ LESS ~ ws ~ javaType ~ ws ~ GREATER).map(elementType => JAVA_LIST(elementType.asInstanceOf[JavaType[Any]]))
+    P(("java.util.ArrayList" | "java.util.List" | "ArrayList" | "List") ~ ws ~ LESS ~ ws ~ javaType.? ~ ws ~ GREATER)
+      .map(elementType => JAVA_LIST(elementType.getOrElse(JAVA_ANY).asInstanceOf[JavaType[Any]]))
 
   private def baseJavaType[$: P]: P[JavaType[?]] = P(
     primitiveJavaType |

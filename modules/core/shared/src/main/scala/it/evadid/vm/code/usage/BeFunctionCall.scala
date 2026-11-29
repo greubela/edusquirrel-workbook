@@ -25,7 +25,9 @@ case class BeFunctionCall(target: BeCallTarget, parameterValueMap: Map[BeDefineV
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation {
     override def staticType: BeDataType = target match {
-      case BeCallTarget.Constructor(definition) => BeDataType.ClassType(definition.functionTypeInfo.isMethodInClass.get.name)
+      // A built-in constructor declares what it makes, e.g. a list of numbers.
+      case BeCallTarget.Constructor(definition) => definition.outputs.map(_.variableType)
+        .getOrElse(BeDataType.ClassType(definition.functionTypeInfo.isMethodInClass.get.name))
       case _ => funcDef.outputs.map(_.variableType).getOrElse(BeDataType.Unit)
     }
 

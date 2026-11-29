@@ -42,7 +42,7 @@ class NativeSnapRoundTripSpec extends FunSuite {
 
   test("the native project converts to Java with System.out.println") {
     val java = text(converted(native, Java), Java)
-    assert(java.contains("System.out.println(\"Hallo \" + String.valueOf(3 + 5));"), java)
+    assert(java.contains("System.out.println(\"Hallo \" + (3 + 5));"), java)
     assert(block(java, "static void unusedCode()").contains("System.out.println(\"Hallo!\");"), java)
     assert(block(java, "static void unusedCode2()").contains("Turtle.setheading(90);"), java)
   }

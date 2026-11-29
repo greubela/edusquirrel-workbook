@@ -24,8 +24,8 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
     val outcomes = cases.map((source, expected) => source -> scala.util.Try(placeholders(source)).fold(error => s"rejected: ${error.getMessage}",
       found => if found.exists(_.contains(expected)) then "ok" else s"placeholders $found"))
     assertEquals(outcomes.filterNot(_._2 == "ok").toList, Nil)
-    // Arrays, do-while and the conditional operator are rejected by the parser before translation.
-    Seq(program("double[] v = new double[2];\nv[0] = 1;"), program("do { Turtle.forward(1); } while (false);"),
+    // Arrays of arrays, do-while and the conditional operator are rejected by the parser before translation.
+    Seq(program("double[][] v = new double[2][2];"), program("do { Turtle.forward(1); } while (false);"),
       program("double x = 1;\nTurtle.forward(x > 0 ? x : -x);")).foreach { source =>
       intercept[ProgrammingConversionException](SourceParsing.parse(source, SourceLanguage.Java).parsed().fold(error => throw error, _.expression))
     }

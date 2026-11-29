@@ -14,7 +14,8 @@ import it.evadid.vm.conversion.printing.{GenericJavaLikeStringPrinter, ModuleLay
 import it.evadid.vm.conversion.printing.GenericJavaLikeStringPrinter.{JavaScriptSeparation, JavaSeparation}
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.naming.NamingStyle.SnakeCase
-import it.evadid.vm.types.{BeDataValueLiteral, BeDataValueUnit}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit}
+import it.evadid.vm.modules.ListFunctionality
 
 /** Java prints a program as its object classes followed by `class Main`, whose static members hold the
   * module and whose `main` runs the main sequence ([[ModuleLayout]]). JavaScript keeps loose statements.
@@ -34,6 +35,8 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   private var insideMain = false
   private var usedNames = Set.empty[String]
   private var repeatDepth = 0
+  /** Counters of counting loops, which Java declares as `int`. */
+  private var loopCounters = Set.empty[BeDefineVariable]
 
   private def javaName(variable: BeDefineVariable): String = entityName(variable.name)
   private def javaType(variable: BeDefineVariable): String = variable.variableType.formatTypeForDisplay.getInLanguage(targetLanguage)
@@ -57,6 +60,7 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       case _ => Nil
     }
     val nodes = expression.subtree
+    loopCounters = nodes.collect { case loop: it.evadid.vm.code.controlStructures.BeFor => loop.variable }.toSet
     if targetLanguage == Java && statements.exists {
         case definition: BeDefineClass => definition.name.universalInterpretation() == "turtle"
         case _ => false
@@ -106,7 +110,12 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     val main = s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}"
     val groups = Seq(parts.fields.mkString("\n")).filter(_.nonEmpty) ++ parts.methods :+ main
     // Library classes follow the program so that it compiles and runs on a regular JVM.
-    (parts.classes :+ s"class Main {\n${indent(groups.mkString("\n\n"))}\n}" :++ KnownDependencies.definitionsFor(program, Java)).mkString("\n\n")
+    val imports = Option.when(program.subtree.exists {
+      case call: BeFunctionCall => ListFunctionality.isListOperation(call.funcDef)
+      case variable: BeDefineVariable => variable.variableType.isInstanceOf[BeDataType.ListType]
+      case _ => false
+    })(BeExpressionToJavaStr.listImports)
+    (imports.toVector ++ parts.classes :+ s"class Main {\n${indent(groups.mkString("\n\n"))}\n}" :++ KnownDependencies.definitionsFor(program, Java)).mkString("\n\n")
   }
 
   override def forDefinition(definition: BeDefineStructure): String = definition match {
@@ -193,6 +202,63 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     else variableTypeString + " " + nameStr
   }
 
+  /** Java lists (also for arrays): `new ArrayList<>(List.of(a, b))`, `new ArrayList<>(Collections.nCopies(n, v))`,
+    * `xs.get(i)`, `xs.set(i, v)`, `xs.add(v)` and `xs.size()`. Generic lists hold boxed items, which Java does not
+    * widen or narrow, so values of another number type are cast to the item type.
+    */
+  private def listOperation(call: BeFunctionCall): String = {
+    val element = call.funcDef.intrinsic match {
+      case Some(BeIntrinsic.ListOf | BeIntrinsic.ListFilled) => call.funcDef.outputs.get.variableType match {
+        case BeDataType.ListType(item) => item
+        case _ => BeDataType.AnyType
+      }
+      case _ => ListFunctionality.elementOf(call.target.receiver.get)
+    }
+    def list = forOperand(call.target.receiver.get)
+    def item(value: BeExpression) = asNumber(value, element)
+    def index(value: BeExpression) = asNumber(value, BeDataType.Int)
+    (call.funcDef.intrinsic.get, call.arguments) match {
+      case (BeIntrinsic.ListOf, Nil) => "new ArrayList<>()"
+      case (BeIntrinsic.ListOf, items) => s"new ArrayList<>(List.of(${items.map(item).mkString(", ")}))"
+      case (BeIntrinsic.ListFilled, Seq(length, value)) => s"new ArrayList<>(Collections.nCopies(${index(length)}, ${item(value)}))"
+      case (BeIntrinsic.ListGet, Seq(position)) => s"$list.get(${index(position)})"
+      case (BeIntrinsic.ListSet, Seq(position, value)) => s"$list.set(${index(position)}, ${item(value)})"
+      case (BeIntrinsic.ListAppend, Seq(value)) => s"$list.add(${item(value)})"
+      case (BeIntrinsic.ListLength, Nil) => s"$list.size()"
+      case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
+    }
+  }
+
+  private def isToText(value: BeExpression): Boolean = value match {
+    case call: BeFunctionCall => call.funcDef.intrinsic.contains(BeIntrinsic.ToText) && call.arguments.size == 1
+    case _ => false
+  }
+
+  /** Whether Java computes `value` as an `int`: whole numbers, `int`s and loop counters, truncations and their sums,
+    * differences and products.
+    */
+  private def isJavaInt(value: BeExpression): Boolean = value match {
+    case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim.matches("-?[0-9]+")
+    case BeUseValue(it.evadid.vm.types.BeUseValueReference(variable), _) => loopCounters(variable) || variable.variableType == BeDataType.Int
+    case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) => true
+    case call: BeFunctionCall if call.isOperator => Set("+", "-", "*")(call.funcDef.functionTypeInfo.displayName.universalInterpretation()) &&
+      call.arguments.nonEmpty && call.arguments.forall(isJavaInt)
+    case other => other.staticInformationExpression.staticType == BeDataType.Int
+  }
+
+  /** `value` as a Java `int` or `double` where `wanted` is one; other values print unchanged. */
+  private def asNumber(value: BeExpression, wanted: BeDataType): String = {
+    val printed = forValue(value)
+    val isWhole = printed.matches("-?[0-9]+")
+    val isInt = isJavaInt(value)
+    wanted match {
+      case BeDataType.Int if !isInt && value.staticInformationExpression.staticType == BeDataType.Numeric => s"(int) ${forOperand(value)}"
+      case BeDataType.Numeric if isWhole => printed + ".0"
+      case BeDataType.Numeric if isInt => s"(double) ${forOperand(value)}"
+      case _ => printed
+    }
+  }
+
   /** Like Python's `print(a, b)`, several values print on one line separated by spaces. */
   private def printCall(call: BeFunctionCall): String =
     s"${if call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr) then "System.err.println" else "System.out.println"}(${call.arguments.map(forOperand).mkString(" + \" \" + ")});"
@@ -203,6 +269,7 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   }
 
   override def forOther(other: BeExpression): String = other match {
+    case call: BeFunctionCall if targetLanguage == Java && ListFunctionality.isListOperation(call.funcDef) => listOperation(call) + ";"
     case BeUseValue(BeDataValueLiteral(raw @ ("True" | "False")), _) => raw.toLowerCase
     // Java strings are double-quoted: Python's '…' literals keep their text.
     case BeUseValue(BeDataValueLiteral(raw), _) if targetLanguage == Java && raw.startsWith("'") && it.evadid.vm.types.StringLiteral.isQuoted(raw) =>
@@ -224,7 +291,13 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
         val text = JavaSpelling.truthValue(value, operand)
         if text != operand && symbol == "not" then s"($text)" else text
       }
-      val arguments = if Set("and", "or", "not")(symbol) then values.map(truth) else values.map(forOperand)
+      // Java's `+` converts a value it joins to text itself, so `String.valueOf` is left out where another operand is text.
+      def joinedText(index: Int) = symbol == "+" && values.zipWithIndex.exists((other, at) => at != index && JavaSpelling.isText(other) && !isToText(other))
+      val arguments = if Set("and", "or", "not")(symbol) then values.map(truth)
+        else values.zipWithIndex.map {
+          case (call: BeFunctionCall, index) if isToText(call) && joinedText(index) => forOperand(call.arguments.head)
+          case (value, _) => forOperand(value)
+        }
       (symbol, values) match {
         case (_, Seq(_, _)) if KnownDependencies.javaArithmeticMethod(call).nonEmpty =>
           s"WorkbookMath.${KnownDependencies.javaArithmeticMethod(call).get}(${arguments.mkString(", ")})"
@@ -251,4 +324,9 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     case _ => super.forOther(other)
   }
 
+}
+
+object BeExpressionToJavaStr {
+  /** Lists print as `java.util` lists. */
+  val listImports: String = "import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;"
 }

@@ -23,6 +23,15 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** A random number in [0, 1) (Python `random.random()`, Java `Math.random()`); not computed statically. */
   @upickle.implicits.key("Random")
   case Random
+  /** List objects ([[it.evadid.vm.modules.ListFunctionality]]): constructing one from its items or with `length` copies
+    * of a value, and reading (`get`), replacing (`set`), appending and counting items. Indices count from 0.
+    */
+  @upickle.implicits.key("ListOf") case ListOf
+  @upickle.implicits.key("ListFilled") case ListFilled
+  @upickle.implicits.key("ListGet") case ListGet
+  @upickle.implicits.key("ListSet") case ListSet
+  @upickle.implicits.key("ListAppend") case ListAppend
+  @upickle.implicits.key("ListLength") case ListLength
   /** Operations on the provided number list ([[it.evadid.vm.simulation.data.DataLibraries]]). */
   @upickle.implicits.key("NumberList")
   case NumberList

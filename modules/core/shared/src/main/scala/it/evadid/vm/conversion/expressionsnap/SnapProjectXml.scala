@@ -23,6 +23,7 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
 import it.evadid.vm.conversion.expressionsnap.SnapCustomBlockMerge.{CustomBlockPlan, CustomBlockPlans}
@@ -336,6 +337,7 @@ object SnapProjectXml {
 
   private def renderCall(call: BeFunctionCall)(using context: RenderContext): String = {
     if call.isOperator then renderOperator(call)
+    else if ListFunctionality.isListOperation(call.funcDef) then renderList(call)
     else SnapModuleBlocks.of(call.funcDef) match
       case Some(block) =>
         val inputXml = call.arguments.map(renderArgument(_, SnapInputKind.Numeric)).mkString
@@ -365,6 +367,22 @@ object SnapProjectXml {
           SnapTurtleCatalog.customBlockSemanticSpec(pythonName, arguments.indices.toList.map(index => s"arg$index"))
         ))
       s"""<custom-block s="${SnapXmlText.escape(spec)}">$inputXml</custom-block>"""
+  }
+
+  /** Snap's list blocks. Snap counts positions from 1, so an index `i` shows as `i + 1` (and `n - 1` as `n`). */
+  private def renderList(call: BeFunctionCall)(using RenderContext): String = {
+    def list = renderArgument(call.target.receiver.get)
+    def position(index: BeExpression) = renderArgument(SnapControlFlow.listPosition(index), SnapInputKind.Numeric)
+    (call.funcDef.intrinsic.get, call.arguments) match {
+      case (BeIntrinsic.ListOf, items) => s"""<block s="reportNewList"><list>${items.map(renderArgument(_)).mkString}</list></block>"""
+      case (BeIntrinsic.ListFilled, Seq(length, value)) =>
+        s"""<block s="reportReshape">${renderArgument(value)}<list>${renderArgument(length, SnapInputKind.Numeric)}</list></block>"""
+      case (BeIntrinsic.ListGet, Seq(index)) => s"""<block s="reportListItem">${position(index)}$list</block>"""
+      case (BeIntrinsic.ListSet, Seq(index, value)) => s"""<block s="doReplaceInList">${position(index)}$list${renderArgument(value)}</block>"""
+      case (BeIntrinsic.ListAppend, Seq(value)) => s"""<block s="doAddToList">${renderArgument(value)}$list</block>"""
+      case (BeIntrinsic.ListLength, Nil) => s"""<block s="reportListAttribute"><l><option>length</option></l>$list</block>"""
+      case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
+    }
   }
 
   /** Arguments in their slots' kinds; slots the catalog does not know take text. */

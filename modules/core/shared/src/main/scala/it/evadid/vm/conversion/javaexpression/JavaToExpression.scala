@@ -227,7 +227,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
   }
 
   private def assign(target: JavaTarget, value: ParsedExpression, scope: Scope): ParsedStatement =
-    if target.sliceExpr.nonEmpty then S.Unsupported(s"${target.name}[...] = ...", "Array assignment is not supported", unparsable = false)
+    if target.sliceExpr.nonEmpty then S.AssignIndex(qualified(target.copy(sliceExpr = None), scope), expression(target.sliceExpr.get, scope), value)
     else qualified(target, scope) match {
       case E.Name(name) => S.Assign(name, None, value)
       case E.Member(receiver, name) => S.AssignMember(receiver, name, value)
@@ -313,6 +313,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
   private def expression(value: JavaExpression, scope: Scope): ParsedExpression = located(value) {
     expressionValue(value, scope) match {
       case unsupported: E.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
+      case index: E.Index => index.copy(origin = index.origin.orElse(origin(value)))
       case other => other
     }
   }
@@ -412,7 +413,25 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case JavaLiteral("null", _) => E.NoneValue
     case JavaLiteral(raw, JAVA_BOOL) => E.Literal(raw.capitalize)
     case JavaLiteral(raw, _) => E.Literal(raw)
-    case target: JavaTarget if target.sliceExpr.nonEmpty => E.Unsupported(s"${target.name}[...]")
+    case target: JavaTarget if target.sliceExpr.nonEmpty => E.Index(qualified(target.copy(sliceExpr = None), scope), expression(target.sliceExpr.get, scope))
+    case JavaSubscript(receiver, Seq(index)) => E.Index(expression(receiver, scope), expression(index, scope))
+    // Arrays are lists: `new int[n]` holds n items of the type's default, as Java initializes them.
+    case JavaArrayCreation(elementType, Some(length), None) =>
+      val element = parsedType(elementType)
+      E.ListFilled(expression(length, scope), E.Literal(defaultItem(element)), Some(element))
+    case JavaArrayCreation(elementType, None, Some(items)) =>
+      E.ListOf(items.map(expression(_, scope)), Option.when(elementType != JAVA_ANY)(parsedType(elementType)))
+    case JavaNewExpression(JAVA_UNPARSABLE_TYPE("ArrayList" | "java.util.ArrayList"), arguments) =>
+      expressionValue(JavaNewExpression(JAVA_LIST(JAVA_ANY), arguments), scope)
+    case JavaNewExpression(JAVA_LIST(elementType), arguments) =>
+      val element = Option.when(elementType != JAVA_ANY)(parsedType(elementType))
+      arguments.map(expression(_, scope)) match {
+        // The capacity of a new list does not change its items.
+        case Seq() | Seq(E.Literal(_)) => E.ListOf(Nil, element)
+        case Seq(list: E.ListOf) => list.copy(element = element.orElse(list.element))
+        case Seq(list: E.ListFilled) => list.copy(element = element.orElse(list.element))
+        case _ => E.Unsupported("new ArrayList<>(...) copying a list")
+      }
     case target: JavaTarget => qualified(target, scope)
     case JavaParenthesizedExpression(inner) => expression(inner, scope)
     case JavaCastExpression(javaType, operand) =>
@@ -467,6 +486,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     val path = (if rawPath.size > 1 && scope.module.contains(rawPath.head) then rawPath.tail else rawPath)
       .mkString(".").stripPrefix("java.lang.").split('.').toSeq
     (path, arguments) match {
+      case (Seq("List", "of") | Seq("Arrays", "asList") | Seq("java", "util", "List", "of"), items) => E.ListOf(items)
+      case (Seq("Collections", "nCopies"), Seq(length, value)) => E.ListFilled(length, value)
       case (Seq("WorkbookMath", method), Seq(left, right)) if KnownDependencies.arithmeticMethods.contains(method) &&
           syntax.structured.classes.exists(cls => cls.library && cls.name == "WorkbookMath") =>
         E.Binary(KnownDependencies.arithmeticMethods(method), left, right)
@@ -489,7 +510,17 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     }
   }
 
+  /** The value Java gives a new array item of `element` type. */
+  private def defaultItem(element: ParsedType): String = element match {
+    case ParsedType.Integer | ParsedType.Numeric => "0"
+    case ParsedType.Boolean => "False"
+    case ParsedType.Text => throw ProgrammingConversionException.unsupported("New String arrays hold null items, which have no shared form. Initialize them with {...}.")
+    case _ => throw ProgrammingConversionException.unsupported("Arrays of this item type need their items, for example {a, b}.")
+  }
+
   private def parsedType(value: JavaType[?]): ParsedType = value match {
+    case JAVA_ARRAY(element) => ParsedType.ListOf(parsedType(element))
+    case JAVA_LIST(element) => ParsedType.ListOf(parsedType(element))
     case _: (JAVA_INTEGER.type | JAVA_INTEGER_HEX.type | JAVA_INTEGER_OCT.type | JAVA_INTEGER_BIN.type) => ParsedType.Integer
     case JAVA_FLOAT => ParsedType.Numeric
     case JAVA_BOOL => ParsedType.Boolean
@@ -498,6 +529,10 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case named: JAVA_UNPARSABLE_TYPE => named.str match {
       case "void" => ParsedType.Unit
       case "Object" => ParsedType.AnyValue
+      // Boxed items of generic lists.
+      case "Integer" | "Long" | "Short" | "Byte" => ParsedType.Integer
+      case "Double" | "Float" => ParsedType.Numeric
+      case "Boolean" => ParsedType.Boolean
       case "Date" | "LocalDate" => ParsedType.Date
       case other => ParsedType.Named(other)
     }

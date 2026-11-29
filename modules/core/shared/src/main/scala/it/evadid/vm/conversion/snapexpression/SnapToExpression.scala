@@ -49,7 +49,10 @@ object SnapToExpression {
     }
     val initialized = initial.collect { case BeAssignVariable(target, _) => target.name.universalInterpretation() }.toSet
     // Project variables (scene, stage and sprites) start with their saved value; block-local ones do not.
-    val variables = project.variables.filter(variable => variable.name.trim.nonEmpty &&
+    // A list variable gets its list from the program; the number Snap saves for it is no list.
+    val types = project.variableTypes
+    def isList(variable: TurtleStitchProgramModel.Variable) = types.get(variable.name.trim).exists(_.isInstanceOf[BeDataType.ListType])
+    val variables = project.variables.filter(variable => variable.name.trim.nonEmpty && !isList(variable) &&
         !initialized(BeEntityName.fromCodeString(variable.name).universalInterpretation())).distinctBy(_.name).map { variable =>
       val literal = variable.value match {
         case Some(TurtleStitchProgramModel.BoolLiteral(value)) => if value then "True" else "False"
