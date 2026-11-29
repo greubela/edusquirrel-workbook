@@ -72,7 +72,7 @@ a selection field, a key type and its `LanguageKey`.
   dimension, its default, else the current language if offered, else English or
   Python if offered, else its first language. The selection is page state only.
 - `HomepageControl.programmingLanguage` is the shared programming-language `Var`.
-  Every [CodeView](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/CodeView.scala)
+  Every [CodeView](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/CodeView.scala)
   shows tabs that set it, and the Eva editor converts the answer to it and sets it
   from its own tabs, so one choice applies everywhere. Both use the shared
   `HtmlTabbedElement` with a `ProgrammingLanguageTab` (icon and untranslated name).

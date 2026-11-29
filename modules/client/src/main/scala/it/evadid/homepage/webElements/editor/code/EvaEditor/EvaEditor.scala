@@ -5,7 +5,6 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
-import it.evadid.homepage.webElements.editor.code.EditorAppearance
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.Future

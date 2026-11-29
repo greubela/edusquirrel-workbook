@@ -1,9 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaComponentLanguage
-import it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentLanguage
-import it.evadid.homepage.webElements.editor.code.evaBlocks.BlockProgramEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaComponentLanguage
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage
+import it.evadid.homepage.webElements.editor.code.BlockEditor.BlockProgramEditor
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditor
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig

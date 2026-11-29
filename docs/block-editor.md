@@ -2,7 +2,7 @@
 
 Eva's **Blocks** tab edits the language-neutral expression representation
 (`ProgrammingStateBeExpression`, language `EvaLanguage`) as nested blocks.
-Its editor, [`BlockProgramEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/evaBlocks/BlockProgramEditor.scala),
+Its editor, [`BlockProgramEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/BlockEditor/BlockProgramEditor.scala),
 works on a `Var[BeProgram]`; its Eva tab binds it to the central answer through
 `ProgrammingStateView`:
 
@@ -16,7 +16,7 @@ BlockProgramEditor(program, BeBlockLibrary.turtle, labels.blocks, humanLanguage)
 Every edit replaces the program in that Var. Other tabs convert from the same
 `BeExpression`; there is no Python or regex step between the blocks and the drawing.
 
-## Client parts (`editor.code.evaBlocks`)
+## Client parts (`editor.code.BlockEditor`)
 
 `BlockProgramEditor` only composes the drawing signals and these parts:
 

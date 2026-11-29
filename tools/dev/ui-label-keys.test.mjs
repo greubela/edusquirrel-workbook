@@ -72,17 +72,17 @@ const coreSource = relative => read(`modules/core/shared/src/main/scala/it/evadi
 function interactionEditorLabels() {
   const code = scalaCode();
   const named = (editor, keys) => keys.map(key => `${editor}-${key}`);
-  const component = enumCases(editorSource('code/component/CodeComponentLabels.scala'), 'Key').map(key =>
+  const component = enumCases(editorSource('code/ComponentEditor/CodeComponentLabels.scala'), 'Key').map(key =>
     ['ShowClasses', 'HideClasses'].includes(key) ? `ClassDiagram-${key}` : key === 'ClassDiagram' ? 'ClassDiagram-Title'
       : key === 'ClassDiagramHint' ? 'ClassDiagram-Hint' : `CodeComponentEditor-${key}`);
-  const java = enumCases(editorSource('code/JavaEditor/JavaEditorLabels.scala'), 'Key').map(key =>
+  const java = enumCases(editorSource('code/ComponentEditor/JavaEditor/JavaEditorLabels.scala'), 'Key').map(key =>
     key === 'Cancel' ? 'Editor-Cancel' : `JavaEditor-${key}`);
   const helpers = [
     ['MailEditor', editorSource('mailbox/MailboxEditor.scala'), /(?:labelText|action|moveAction|draftAction|draftField)\("([A-Z][A-Za-z]+)"/g],
     ['MailEditor', coreSource('interactions/emailSimulator/MailDraft.scala'), /MailDraftError\("([A-Za-z]+)"\)/g],
-    ['PythonEditor', editorSource('code/PythonEditor/PythonStructureDialog.scala'), /(?:labels|inputField|action)\("([A-Z][A-Za-z]+)"[),]/g],
-    ['ProgramExecution', editorSource('code/program/ProgrammingExecutionLabels.scala'), /label\("([A-Za-z]+)"\)/g],
-    ['ClassDiagram', editorSource('code/EvaEditor/uml/UmlStructureSelector.scala'), /label\("([A-Za-z]+)"\)/g],
+    ['PythonEditor', editorSource('code/ComponentEditor/PythonEditor/PythonStructureDialog.scala'), /(?:labels|inputField|action)\("([A-Z][A-Za-z]+)"[),]/g],
+    ['ProgramExecution', editorSource('code/EvaEditor/program/ProgrammingExecutionLabels.scala'), /label\("([A-Za-z]+)"\)/g],
+    ['ClassDiagram', editorSource('code/ComponentEditor/UmlStructureSelector.scala'), /label\("([A-Za-z]+)"\)/g],
   ].flatMap(([editor, source, pattern]) => named(editor, matches(source, pattern)));
   return new Set([
     ...namedLabels(code, 'InteractionEditorLabel'),

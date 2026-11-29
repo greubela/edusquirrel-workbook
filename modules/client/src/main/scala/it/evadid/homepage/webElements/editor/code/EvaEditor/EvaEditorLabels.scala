@@ -4,9 +4,9 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaEditorLabels
-import it.evadid.homepage.webElements.editor.code.program.{ProgrammingExecutionLabels, SourceWarningLabels}
-import it.evadid.homepage.webElements.editor.code.evaBlocks.BlockEditorLabels
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgrammingExecutionLabels, SourceWarningLabels}
+import it.evadid.homepage.webElements.editor.code.BlockEditor.BlockEditorLabels
 
 /** UI strings for Eva; supply via [[fromContent]] from a workbook renderer. */
 final case class EvaEditorLabels(
@@ -21,7 +21,7 @@ final case class EvaEditorLabels(
     execution: ProgrammingExecutionLabels,
     sourceWarnings: SourceWarningLabels,
     blocks: BlockEditorLabels,
-    python: it.evadid.homepage.webElements.editor.code.PythonEditor.PythonEditorLabels,
+    python: it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels,
     java: JavaEditorLabels
 )
 
@@ -40,7 +40,7 @@ object EvaEditorLabels {
     execution = ProgrammingExecutionLabels.fromContent(text),
     sourceWarnings = SourceWarningLabels(text),
     blocks = BlockEditorLabels.fromContent(text),
-    python = new it.evadid.homepage.webElements.editor.code.PythonEditor.PythonEditorLabels(text),
+    python = new it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels(text),
     java = JavaEditorLabels.fromContent(text)
   )
 }

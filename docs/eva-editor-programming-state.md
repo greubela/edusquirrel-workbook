@@ -5,6 +5,18 @@ The active tab follows the answer's representation; mounting never converts it
 implicitly. Ordinary edits update the mounted editor. Language/task switches replace
 it, and unmount releases its native handles, workers and subscriptions.
 
+## Packages (`webElements/editor/code`)
+
+| Package | Contents |
+| --- | --- |
+| `EvaEditor` | Eva, its tabs, settings and side tabs, `CodeView`, `EditorAppearance`; `program` (analysis, execution) and `worker` |
+| `ComponentEditor` | `CodeComponentEditor`, its navigation, fragment editors and UML diagram; `JavaEditor`, `PythonEditor` and the `codemirror` wrapper |
+| `SnapEditor` | The Snap! editor, previews and runtime |
+| `BlockEditor` | Eva's block editor |
+
+These are the reference programming editors. `FillInCodeEditor` (C fill-in tasks, in the code-task-toggle
+renderer) and `SqlEditor` remain outside them.
+
 ## State and conversion
 
 Prefer `ProgrammingStateJavaStructured`, `ProgrammingStatePythonStructured` and
@@ -49,7 +61,7 @@ Diagnostics and worker-generated flowcharts arrive through signals. The gutter r
 
 ## Structure editors
 
-`CodeComponentEditor[S]` (`editor/code/component`) edits Java and Python answers alike: a class
+`CodeComponentEditor[S]` (`editor/code/ComponentEditor`) edits Java and Python answers alike: a class
 diagram above class, function and full-source views, creating only the selected one. Its
 `CodeComponentLanguage[S]` supplies what differs: the diagram, the entry point, the language's
 fragment editors and the dialogs adding classes and members (`JavaComponentLanguage` with
@@ -66,7 +78,7 @@ Mode on a program without an entry function opens its main Java class in Class M
 Mode, and writes that mode back.
 
 `JavaMethodEditing`/`PythonMethodEditing` (core) locate and replace members on the parsed
-declarations. Class and function views are `FragmentCodeEditor[S, I]`s (`editor/code/fragment`)
+declarations. Class and function views are `FragmentCodeEditor[S, I]`s (`editor/code/ComponentEditor`)
 that splice a partial draft into a `FragmentRange` of the structured answer. A draft that grows
 beyond its declaration keeps its code and switches to the most local view that shows it
 (`FragmentCodeEditor.Scope`), never while brackets are open.

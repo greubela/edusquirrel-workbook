@@ -1,8 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.editor.code.EditorAppearance
-import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 
 /** Everything a language editor receives from Eva besides the answer: the page environment, Eva's appearance
   * and the last failed conversion, which editors mark in their source.

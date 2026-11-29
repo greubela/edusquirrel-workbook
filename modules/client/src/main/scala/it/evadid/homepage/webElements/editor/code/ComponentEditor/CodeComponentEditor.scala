@@ -1,0 +1,233 @@
+package it.evadid.homepage.webElements.editor.code.ComponentEditor
+
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.uml.*
+import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaEditorContext, EvaEditorTab, EvaToolbarControls}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
+import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{codeMirrorConfigVar, diagramShownVar, modeVar}
+import it.evadid.util.logging.Logger
+import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+
+/** Edits a structured answer of `language` (Java or Python) by its components: its classes as a UML diagram on top
+  * and, below, the selection in the language's function editor or class editor, or the full source. The editors and
+  * the diagram observe the same answer Var. Its modes are Eva toolbar controls, the diagram's display an Eva
+  * setting; both, the diagram's contents and the CodeMirror settings are `config`.
+  */
+final class CodeComponentEditor[S](
+    language: CodeComponentLanguage[S],
+    logger: Logger,
+    val state: Var[S],
+    loadingLabel: Signal[String],
+    reference: Option[() => Element] = None,
+    appearance: Option[EditorAppearance] = None,
+    config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
+    diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
+    environment: ProgrammingEnvironment = ProgrammingEnvironment.all,
+    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
+)(using programming: S <:< ProgrammingState) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls {
+  import CodeComponentEditor.*
+  import CodeComponentNavigation.isFunction
+  private val labels = language.labels
+  private val sources = language.sources
+
+  private val classDiagram = state.signal.map(language.diagram)
+  private val analysis = analyzer.statusOf(state.signal.map(programming), environment)
+  /** What the program uses without defining it, from the worker's analysis; the last result stays while the next is pending. */
+  private val externalClasses = ProgramAnalyzer.latest(analysis, UmlClassDiagram(Nil))(language.external)
+  /** Located warnings (unknown dependencies, unreadable statements), only while the analysis describes the current source. */
+  private[code] val warnings = analysis.combineWith(labels.warnings.all).map {
+    case (ProgramAnalyzer.Status.Ready(result), texts) => result.warnings.map(warning =>
+      CodeMirrorEditor.mark(warning, texts(warning.kind).replace("{name}", warning.subject)))
+    case _ => Nil
+  }
+  /** Marks of the printed program; the fragment editors show those within their fragment. */
+  private lazy val marks = diagnostics.combineWith(warnings).map(_ ++ _)
+  /** Whether every source closes its brackets, strings and comments, so that its declarations can be read. */
+  private val structureReady = state.signal.map(current => sources.sources(current).forall((_, code) => sources.balanced(code))).distinct
+
+  private val umlConfig = config.signal.map(_.umlConfig).distinct
+  private val addingShown = umlConfig.map(_.showButtonsForAdding).distinct
+  private val editorConfig = config.codeMirrorConfigVar
+
+  private def editableDiagram(): UmlClassDiagram = language.diagram(state.now()).editable
+  private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), () => editableDiagram())
+  private val structure = language.structure(state, navigation.choose)
+
+  private def actionButton(action: CodeComponentLanguage.Action, modifiers: Modifier[HtmlElement]*): Element =
+    button(typ := "button", cls := "java-function-editor__button", child.text <-- action.label, onClick --> (_ => action.run()), modifiers)
+
+  private val diagram = UmlStructureSelector(classDiagram.combineWith(externalClasses).map(_.including(_)), navigation.selection, navigation.choose,
+    classFooter = umlClass => div(
+      children <-- navigation.selection.map(_.filter(key => key.className == umlClass.name && isFunction(key)))
+        .map(_.toSeq.flatMap(structure.functionActions(umlClass, _)).map(actionButton(_))),
+      children <-- addingShown.map(shown => if shown then structure.addMembers(umlClass).map(actionButton(_, disabled <-- structureReady.map(!_))) else Nil)),
+    trailing = child.maybe <-- addingShown.map(shown => Option.when(shown)(
+      actionButton(structure.addClass, cls := "uml-add-class", disabled <-- structureReady.map(!_)))),
+    showPrivateMethods = umlConfig.map(_.shouldShowPrivateMethods),
+    labels = labels.uml)
+  private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
+  private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
+  private val source = state.bimap(sources.printed)(language.parse).distinct
+  /** Where the full source continues after a draft widened into it. */
+  private val sourceCaret = Var(Option.empty[Int])
+  private lazy val sourceEditor = CodeMirrorEditor(logger, source, language = sources.language, config = editorConfig,
+    diagnostics = marks, loadingLabel = loadingLabel, caret = sourceCaret,
+    sameSource = (left, right) => left == right || language.parse(left) == language.parse(right))
+
+  private val display = EvaConfigControls.DiagramDisplay(config.diagramShownVar)
+  /** On a small screen the diagram covers the editor; it then closes when an entry is chosen. */
+  private val presentation = appearance.getOrElse(new EditorAppearance)
+
+  private val panel: Signal[Panel] =
+    navigation.mode.combineWith(navigation.selection, functionEditor.located.combineWith(classEditor.located)).map {
+      case (Mode.Program, _, _) => Panel.Source
+      case (Mode.Function, Some(key), (true, _)) if isFunction(key) => Panel.Function
+      case (Mode.Class, Some(_), (_, true)) => Panel.Class
+      case _ => Panel.Empty
+    }.distinct
+
+  override def dismissOnOutsideClick: Boolean = false
+
+  /** Points the editors at a diagram selection: its class, and the function if one is selected. */
+  private def open(key: UmlEntityKey): Unit = {
+    val current = state.now()
+    language.diagram(current).sourceKey(key).foreach { className =>
+      classEditor.select(className)
+      key.member.filter(_.kind == UmlEntityKind.Attribute).foreach(member => structure.chooseAttribute(className, member.name))
+      if isFunction(key) then language.function(current, key).fold(functionEditor.clear())(functionEditor.select)
+    }
+  }
+
+  /** Shows a draft that outgrew the editor of `mode` in the next wider mode, continuing at the same place. */
+  private def widen(from: FragmentCodeEditor[S, ?], mode: Mode, scope: Scope): Unit = {
+    // The next editor receives the cursor before the switch mounts it.
+    from.printedCursor.foreach(offset => if mode == Mode.Function && scope == Scope.Owner then classEditor.placeCursor(offset)
+      else sourceCaret.set(Some(offset)))
+    navigation.widen(mode, scope)
+  }
+
+  /** The class diagram's section; its header collapses it like the setting does. */
+  private def renderDiagram(): Element =
+    navTag(aria.label <-- labels.navigation, cls := "java-function-editor__diagram-section",
+      display.section.header(sectionTitle(labels(Key.ClassDiagram), labels(Key.ClassDiagramHint))),
+      display.section.body(
+        // A disabled fieldset disables the diagram's buttons while the source has unfinished brackets or comments.
+        fieldSet(cls := "java-component-editor__diagram", disabled <-- structureReady.map(!_),
+          diagram.getDomElement()),
+        child.maybe <-- classDiagram.map(_.editable.classes.isEmpty).distinct.map(empty => Option.when(empty)(
+          div(cls := "java-function-editor__empty-diagram",
+            strong(child.text <-- labels(Key.NoClasses)), span(child.text <-- labels(Key.NoClassesHint)))))))
+
+  private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String], sourceHeading: String): String = view match {
+    case Panel.Source => sourceHeading
+    case Panel.Function => key.fold("")(language.heading(_, ofFunction = true))
+    case Panel.Class => key.fold("")(language.heading(_, ofFunction = false))
+    case Panel.Empty => texts(Key.SelectionHeading)
+  }
+
+  private def renderWorkspace(): Element =
+    div(cls := "java-function-editor__workspace",
+      div(cls := "java-function-editor__workspace-heading",
+        div(h3(cls := "java-function-editor__section-title",
+            child.text <-- panel.combineWith(navigation.selection, labels.all, labels.sourceHeading).map(heading)),
+          p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.EditsKept))),
+        span(cls := "java-function-editor__sync sr-only", role := "status", aria.live := "polite",
+          child.text <-- labels.select(panel)(_.status))),
+      div(cls := "java-function-editor__editor-panel",
+        child <-- panel.map {
+          case Panel.Source => div(cls := "java-function-editor__source", sourceEditor.getDomElement())
+          case Panel.Function => functionEditor.getDomElement()
+          case Panel.Class => classEditor.getDomElement()
+          case Panel.Empty => div(cls := "java-function-editor__editor-placeholder",
+            strong(child.text <-- labels(Key.ChooseEntry)),
+            span(child.text <-- labels(Key.ChooseEntryHint)))
+        },
+        span(cls <-- structureReady.map(if _ then "java-function-editor__draft-warning java-function-editor__draft-warning--hidden"
+            else "java-function-editor__draft-warning"),
+          child.text <-- labels(Key.DraftWarning))))
+
+  /** The mode tabs. */
+  override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
+    EvaToolbarControls.segments(labels.modes, "tablist", Mode.values.toSeq.map { choice =>
+      button(typ := "button", role := "tab", modeIcon(choice).element, span(child.text <-- labels(modeLabel(choice))),
+        aria.selected <-- navigation.mode.map(_ == choice),
+        disabled <-- structureReady.map(ready => !ready && choice != Mode.Program),
+        onClick --> (_ => navigation.switchTo(choice))) }))
+
+  /** Showing or hiding the class diagram. */
+  override def configControls: Element =
+    display.setting(labels(Key.ClassDiagram), labels(Key.ShowClasses), labels(Key.HideClasses))
+
+  /** The editors follow the selection; the selection follows the function edited in Function Mode, and the mode
+    * widens to show a draft that holds several declarations.
+    */
+  private val binders: Seq[Modifier[HtmlElement]] = Seq(
+    onMountCallback(ctx => presentation.watch(ctx.owner)),
+    navigation.selection --> (_.foreach(open)),
+    functionEditor.targetInAnswer --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),
+    functionEditor.widened.changes.collect { case Some(scope) => scope } --> (widen(functionEditor, Mode.Function, _)),
+    classEditor.widened.changes.collect { case Some(scope) => scope } --> (widen(classEditor, Mode.Class, _)),
+  ) ++ display.binders(navigation.selection.changes)
+
+  override def getDomElement(): Element =
+    div(
+      cls := s"java-function-based-editor ${language.css} editor-appearance" +
+        (if reference.isDefined then " java-function-based-editor--with-reference" else ""),
+      dataAttr("editor-theme") <-- presentation.theme,
+      binders,
+      renderDiagram(),
+      renderWorkspace(),
+      reference.fold[Modifier[HtmlElement]](emptyMod) { renderReference =>
+        asideTag(cls := "java-function-editor__reference", aria.label <-- labels(Key.TaskReference), renderReference())
+      },
+      structure.dialog)
+}
+
+object CodeComponentEditor {
+  /** A collapsible section's header text: title and hint, styled like the source's heading. */
+  private def sectionTitle(title: Signal[String], hint: Signal[String]): Element =
+    span(cls := "java-function-editor__section-heading",
+      span(cls := "java-function-editor__section-title", child.text <-- title),
+      span(cls := "java-function-editor__section-hint", child.text <-- hint))
+
+  private enum Panel(val status: Key) {
+    case Function extends Panel(Key.ViewFunction)
+    case Class extends Panel(Key.ViewClass)
+    case Source extends Panel(Key.ViewSource)
+    case Empty extends Panel(Key.ViewEmpty)
+  }
+
+  private def modeIcon(mode: Mode): UiIcon = mode match {
+    case Mode.Function => UiIcon.Function
+    case Mode.Class => UiIcon.Classes
+    case Mode.Program => UiIcon.Source
+  }
+
+  private def modeLabel(mode: Mode): Key = mode match {
+    case Mode.Function => Key.ModeFunction
+    case Mode.Class => Key.ModeClass
+    case Mode.Program => Key.ModeFull
+  }
+
+  /** The Eva tab of `tabLanguage`, editing the answer as `S` (its `view` of Eva's answer) with `componentLanguage`. */
+  def evaTab[S](tabLanguage: ProgrammingLanguage, tabCss: String, view: Var[ProgrammingState] => Var[S],
+      componentLanguage: EvaEditorContext => CodeComponentLanguage[S])(using S <:< ProgrammingState): EvaEditorTab = new EvaEditorTab {
+    override val language: ProgrammingLanguage = tabLanguage
+    override val css: String = tabCss
+    override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+      val context = binding.context
+      CodeComponentEditor(componentLanguage(context), context.logger, view(binding.answer), context.loading,
+        appearance = Some(context.appearance), config = binding.fractionalConfig, diagnostics = context.conversionDiagnostics,
+        environment = context.environment.programming)
+    }
+  }
+}

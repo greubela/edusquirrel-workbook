@@ -8,7 +8,7 @@ import it.evadid.distribution.commandTypes.SqlEditorCommands
 import it.evadid.distribution.commandTypes.SqlEditorCommands.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.core.datastructures.language.AppLanguage.SQL
-import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
 

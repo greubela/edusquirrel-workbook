@@ -2,7 +2,6 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.editor.code.ProgrammingLanguageTab
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig
 import it.evadid.vm.conversion.ConversionResult
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
