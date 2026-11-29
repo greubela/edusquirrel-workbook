@@ -18,6 +18,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
@@ -55,8 +56,9 @@ object SnapProjectXml {
     val scripts = scriptsFromExpression(expression, canvasLayout)
     val xmlScripts = if scripts.nonEmpty then scripts.map(renderScript).mkString else ""
     val moduleBlocks = SnapModuleBlocks.requiredBy(expression)
-    val globalVariables = renderGlobalVariables(expression, functionDefs) + SnapModuleBlocks.variableXml(moduleBlocks)
-    val blockDefinitions = renderBlockDefinitions(functionDefs, plans) + moduleBlocks.map(_.definitionXml).mkString
+    val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
+    val globalVariables = renderGlobalVariables(sceneVariables) + SnapModuleBlocks.variableXml(moduleBlocks)
+    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, sceneVariables.map(_._1).toSet) + moduleBlocks.map(_.definitionXml).mkString
     val palette = renderPalette(plans, previousXml)
 
     s"""<project name="$projectName" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="$projectName"><notes></notes>$palette<hidden></hidden><headers></headers><code></code><blocks>$blockDefinitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360" costume="0" color="255,255,255,1" tempo="60" threadsafe="false" penlog="false" volume="100" pan="0" lines="round" ternary="false" hyperops="true" codify="false" inheritance="true" sublistIDs="false" id="6"><costumes><list struct="atomic" id="7"></list></costumes><sounds><list struct="atomic" id="8"></list></sounds><variables></variables><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1" x="0" y="0" heading="90" scale="0.1" volume="100" pan="0" rotation="1" draggable="true" hidden="true" costume="0" color="0,0,0,1" pen="tip" id="13"><costumes><list struct="atomic" id="14"></list></costumes><sounds><list struct="atomic" id="15"></list></sounds><blocks></blocks><variables></variables><scripts>$xmlScripts</scripts></sprite></sprites></stage><variables>$globalVariables</variables></scene></scenes><creator>anonymous</creator><origCreator></origCreator><origName></origName></project>"""
@@ -195,12 +197,24 @@ object SnapProjectXml {
 
   private def renderBlockDefinitions(
       functionDefs: List[BeDefineFunction],
-      plans: CustomBlockPlans
+      plans: CustomBlockPlans,
+      sceneVariables: Set[String]
   )(using context: RenderContext): String =
     functionDefs
       .flatMap(defn => plans.get(SnapExpressionSupport.pythonNameOf(defn)).map(defn -> _))
       .map { (defn, plan) =>
-        plan.toXml(renderScriptBody(defn.body)(using context.forDefinition(plan)))
+        val bound = sceneVariables ++ defn.inputs.map(SnapControlFlow.variableName)
+        val locals = SnapControlFlow.declaredVariables(defn.body, includeFunctions = false).map(_._1).filterNot(bound)
+        val declarations = if locals.isEmpty then "" else {
+          val names = locals.map { name =>
+            if plan.slotNames.contains(name) then
+              throw ProgrammingConversionException.unsupported(
+                s"Snap cannot preserve the local variable '$name' in '${plan.pythonName}'.")
+            s"<l>${SnapXmlText.escape(name)}</l>"
+          }
+          s"""<block s="doDeclareVariables"><list>${names.mkString}</list></block>"""
+        }
+        plan.toXml(declarations + renderScriptBody(defn.body)(using context.forDefinition(plan)))
       }
       .mkString
 
@@ -240,15 +254,8 @@ object SnapProjectXml {
     }
   }
 
-  /**
-   * Scene-level variables. Function parameters are excluded: they live in the
-   * definition's own scope, and declaring them globally would shadow that.
-   */
-  private def renderGlobalVariables(expression: BeExpression, functionDefs: List[BeDefineFunction]): String = {
-    val parameterNames = functionDefs.flatMap(_.inputs.map(SnapControlFlow.variableName)).toSet
-    SnapControlFlow
-      .declaredVariables(expression)
-      .filterNot((name, _) => parameterNames.contains(name))
+  private def renderGlobalVariables(variables: List[(String, Option[String])]): String =
+    variables
       // Snap lists project variables by name; a fixed order keeps exports stable.
       .sortBy(_._1)
       .map { (name, literal) =>
@@ -258,7 +265,6 @@ object SnapProjectXml {
         s"""<variable name="${SnapXmlText.escape(name)}">$valueXml</variable>"""
       }
       .mkString
-  }
 
   private def renderRepeat(repeat: BeRepeatNr)(using RenderContext): String = {
     val body = renderScriptBody(repeat.body)
