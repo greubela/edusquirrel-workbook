@@ -22,7 +22,7 @@ final class ProgramAnalyzer(worker: SharedWorker) {
 
   /** The analysis of `state` in an exercise providing `environment`'s libraries. */
   def analyse(state: ProgrammingState, environment: ProgrammingEnvironment): Future[ProgramAnalysis] =
-    results(WorkerCommands.ProgramAnalysisRequest(state, environment))
+    results.loadAsFuture(WorkerCommands.ProgramAnalysisRequest(state, environment))
 
   /** The analysis of `source`'s current state; a result for an earlier state is never shown. */
   def statusOf(source: Signal[ProgrammingState], environment: ProgrammingEnvironment): Signal[Status] =

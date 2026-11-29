@@ -72,14 +72,14 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
   test("identical requests share one worker request and are answered from the cache afterwards") {
     val workers = new Workers
     val cache = charts(workers)
-    val first = cache("print(1)")
-    val second = cache("print(1)")
+    val first = cache.loadAsFuture("print(1)")
+    val second = cache.loadAsFuture("print(1)")
     assertEquals(workers.created.size, 1)
     assertEquals(workers.created.head.sent.size, 1)
     workers.created.head.reply(chart("shared"))
     first.zip(second).map { (a, b) =>
       assertEquals(a, b)
-      assertEquals(cache("print(1)").value.flatMap(_.toOption), Some(chart("shared")))
+      assertEquals(cache.loadAsFuture("print(1)").value.flatMap(_.toOption), Some(chart("shared")))
       assertEquals(workers.created.head.sent.size, 1, "a remembered result needs no request")
     }
   }
@@ -87,8 +87,8 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
   test("all requests of the page share one worker and all complete") {
     val workers = new Workers
     val cache = charts(workers)
-    val first = cache("print(1)")
-    val second = cache("print(2)")
+    val first = cache.loadAsFuture("print(1)")
+    val second = cache.loadAsFuture("print(2)")
     assertEquals(workers.created.size, 1)
     assertEquals(workers.created.head.sent.size, 2)
     assert(!workers.created.head.terminated, "a newer request never cancels another consumer's request")
@@ -100,11 +100,11 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
   test("a failed request is forgotten and retried on the same worker") {
     val workers = new Workers
     val cache = charts(workers)
-    val failed = cache("print(1)").failed
+    val failed = cache.loadAsFuture("print(1)").failed
     workers.created.head.fail()
     failed.flatMap { error =>
       assert(error.getMessage.contains("chart failed"))
-      val retry = cache("print(1)")
+      val retry = cache.loadAsFuture("print(1)")
       assertEquals(workers.created.size, 1)
       assertEquals(workers.created.head.sent.size, 2)
       workers.created.head.reply(chart("retried"), 1)
@@ -128,11 +128,11 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
   test("only the latest keys up to the capacity are remembered") {
     val workers = new Workers
     val cache = charts(workers, capacity = 1)
-    val first = cache("print(1)")
+    val first = cache.loadAsFuture("print(1)")
     workers.created.head.reply(chart("first"))
     first.flatMap { _ =>
-      cache("print(2)")
-      cache("print(1)")
+      cache.loadAsFuture("print(2)")
+      cache.loadAsFuture("print(1)")
       assertEquals(workers.created.head.sent.size, 3, "the evicted key is requested again")
       Future.unit
     }

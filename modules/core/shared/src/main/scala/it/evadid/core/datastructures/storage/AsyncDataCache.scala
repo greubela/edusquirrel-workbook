@@ -15,14 +15,22 @@ import scala.collection.mutable
 import scala.concurrent.*
 import scala.util.{Failure, Success, Try}
 
-abstract class AsyncDataCache[I, O](val baseLogger: Logger, val retryFailedOnNextFetch: Boolean = true) {
+/** The shared cache of asynchronously loaded outputs per input: concurrent requests share one load, failures are
+  * retried on the next request (`retryFailedOnNextFetch`) and each entry is observable as an [[AsyncData]].
+  * A `capacity` bounds the entries for unbounded inputs (such as program drafts): beyond it, the oldest entries that
+  * are not loading are evicted. Outputs known without loading are registered with [[informAboutResult]].
+  */
+abstract class AsyncDataCache[I, O](val baseLogger: Logger, val retryFailedOnNextFetch: Boolean = true, val capacity: Option[Int] = None) {
 
   assert(baseLogger != null, "base logger must not be null!")
-  private lazy val cacheLogger: Logger = Logger.deriveFrom(baseLogger, (msg, _) => appendCacheInfoToMsg(msg))
+  assert(capacity.forall(_ > 0), "capacity must be positive")
+  // The cache summary accompanies warnings and errors; frequent info messages stay short.
+  private lazy val cacheLogger: Logger = Logger.deriveFrom(baseLogger, (msg, level) =>
+    if level == it.evadid.util.logging.LoggingLevel.INFO then msg else appendCacheInfoToMsg(msg))
 
-  // actual cache
+  // actual cache, in the order inputs were first requested
 
-  private val cachedRequests: mutable.HashMap[I, CachedRequest[I, O]] = new mutable.HashMap(50, 0.25)
+  private val cachedRequests: mutable.LinkedHashMap[I, CachedRequest[I, O]] = mutable.LinkedHashMap.empty
 
   lazy val syncLock: AsyncDataCache[I, O] = this
 
@@ -91,8 +99,17 @@ abstract class AsyncDataCache[I, O](val baseLogger: Logger, val retryFailedOnNex
     val request = StartedRequest(this, input, outputVar)
     // Install before invoking the loader, which may synchronously reenter the cache.
     cachedRequests.put(input, request)
+    evictBeyondCapacity(input)
     completeRequest(request, Try(loading).fold(Future.failed, identity))
     request
+  }
+
+  /** Evicts the oldest entries beyond `capacity`, except loading ones (whose waiters expect them) and `kept`. */
+  private def evictBeyondCapacity(kept: I): Unit = capacity.foreach { limit =>
+    val evicted = cachedRequests.iterator
+      .collect { case (input, request) if input != kept && !request.isInstanceOf[StartedRequest[?, ?]] => input }
+      .take(cachedRequests.size - limit).toList
+    evicted.foreach(cachedRequests.remove)
   }
 
   private def completeRequest(request: StartedRequest[I, O], outFuture: Future[O]): Unit = {
@@ -103,6 +120,18 @@ abstract class AsyncDataCache[I, O](val baseLogger: Logger, val retryFailedOnNex
   }
 
   // public api
+
+  /** Registers an output known without loading (computed synchronously by the caller), completing any load of it. */
+  def informAboutResult(input: I, output: O): Unit = syncLock.synchronized {
+    cachedRequests.get(input) match {
+      case Some(started: StartedRequest[I, O]) => started.succeeded(output)
+      case existing =>
+        val state = existing.fold(emptyAsyncState)(_.getVariable)
+        cachedRequests.put(input, SucceededRequest(this, state, output))
+        evictBeyondCapacity(input)
+        state.set(AsyncDataSuccess(output))
+    }
+  }
 
   def removeFromCache(toDelete: Seq[I] = List()): Unit = syncLock.synchronized {
     cachedRequests.synchronized {

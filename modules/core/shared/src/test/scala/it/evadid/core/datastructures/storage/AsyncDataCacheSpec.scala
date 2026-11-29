@@ -17,7 +17,7 @@ class AsyncDataCacheSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
   private val logger = Logger.withNameAndPrefixes(printMap = PrintToStdLogger.printNothing)
 
-  private class Cache(retry: Boolean = true) extends AsyncDataCache[String, String](logger, retry) {
+  private class Cache(retry: Boolean = true, capacity: Option[Int] = None) extends AsyncDataCache[String, String](logger, retry, capacity) {
     val requests = ListBuffer.empty[(String, Promise[String])]
     override protected def executeLoading(input: String)(ec: ExecutionContext): Future[String] = {
       val pending = Promise[String]()
@@ -294,6 +294,34 @@ class AsyncDataCacheSpec extends FunSuite {
     cache.loadAllAsFuture(List.empty[String], Instant.now()).map { result =>
       assertEquals(result, Map.empty[String, Either[Throwable, String]])
       assertEquals(cache.requests.size, 0)
+    }
+  }
+
+  test("a capacity evicts the oldest finished entries but keeps loading ones") {
+    val cache = new Cache(capacity = Some(2))
+    val loads = Seq("a", "b", "c").map(cache.loadAsFuture(_))
+    assertEquals(cache.statusSnapshot.keySet, Set("a", "b", "c"), "entries still loading are never evicted")
+    cache.requests.foreach((input, pending) => pending.success(input.toUpperCase))
+    Future.sequence(loads).flatMap { _ =>
+      cache.loadAsFuture("d")
+      assertEquals(cache.statusSnapshot.keySet, Set("c", "d"), "the oldest finished entries make room")
+      val reloaded = cache.loadAsFuture("a")
+      assertEquals(cache.requests.count(_._1 == "a"), 2, "an evicted input loads again")
+      cache.requests.last._2.success("A again")
+      reloaded.map(value => assertEquals(value, "A again"))
+    }
+  }
+
+  test("a result known without loading is cached at once and completes a running load") {
+    val cache = new Cache(capacity = Some(1))
+    cache.informAboutResult("a", "known")
+    assertEquals(cache.getSyncIfInCache("a", loadIfNotPresent = false), Some("known"))
+    assertEquals(cache.requests.size, 0)
+    val running = cache.loadAsFuture("b")
+    cache.informAboutResult("b", "computed")
+    running.map { value =>
+      assertEquals(value, "computed")
+      assertEquals(cache.cacheCopy(), Map("b" -> "computed"))
     }
   }
 }
