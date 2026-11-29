@@ -7,7 +7,7 @@ import scala.scalajs.js
 /** The extra primitives survive Snap's primitive-table rebuild, which every project load performs. */
 class SnapExtraPrimitivesSpec extends FunSuite {
   private val globals = js.Dynamic.global.globalThis
-  private val names = List("SpriteMorph", "Color")
+  private val names = List("SpriteMorph")
   private val saved = names.map(name => name -> globals.selectDynamic(name))
 
   /** Snap's shape: `initBlocks` replaces `blocks` with a fresh table of the built-in primitives. */
@@ -17,7 +17,6 @@ class SnapExtraPrimitivesSpec extends FunSuite {
     prototype.updateDynamic("initBlocks")(js.eval("(function () { this.blocks = {forward: {spec: 'move %n steps'}}; return 'rebuilt'; })").asInstanceOf[js.Any])
     prototype.updateDynamic("blockColor")(js.Dynamic.literal())
     globals.updateDynamic("SpriteMorph")(sprite)
-    globals.updateDynamic("Color")(js.eval("(function Color(r, g, b) { this.r = r; this.g = g; this.b = b; })").asInstanceOf[js.Any])
     prototype
   }
   override def afterEach(context: AfterEach): Unit = saved.foreach((name, value) => globals.updateDynamic(name)(value))
@@ -34,7 +33,7 @@ class SnapExtraPrimitivesSpec extends FunSuite {
     assertEquals(backward.defaults.asInstanceOf[js.Array[Double]].toList, List(10.0))
     assert(backward.only eq globals.SpriteMorph)
     assert(js.isUndefined(prototype.blocks.home.defaults), "a primitive without inputs has no defaults")
-    assertEquals(prototype.blockColor.embroidery.g.asInstanceOf[Int], 120)
+    assert(js.isUndefined(prototype.blockColor.embroidery), "no embroidery category is installed")
   }
 
   test("a later rebuild of the primitive table, as during a project load, keeps the extra primitives") {
@@ -44,14 +43,14 @@ class SnapExtraPrimitivesSpec extends FunSuite {
     assertEquals(selectors(prototype), Set("forward") ++ SnapTurtleCatalog.ExtraPrimitives.map(_.snapSelector))
   }
 
-  test("installing again neither wraps the rebuild twice nor replaces an existing embroidery colour") {
+  test("installing again neither wraps the rebuild twice nor replaces native category colours") {
     val prototype = installSnap()
-    prototype.blockColor.updateDynamic("embroidery")("kept")
+    prototype.blockColor.updateDynamic("motion")("kept")
     SnapExtraPrimitives.install()
     val wrapped = prototype.selectDynamic("initBlocks")
     SnapExtraPrimitives.install()
     assert(prototype.selectDynamic("initBlocks") eq wrapped)
-    assertEquals(prototype.blockColor.embroidery.asInstanceOf[String], "kept")
+    assertEquals(prototype.blockColor.motion.asInstanceOf[String], "kept")
   }
 
   test("installing before Snap has built its table builds it first; without Snap nothing happens") {
