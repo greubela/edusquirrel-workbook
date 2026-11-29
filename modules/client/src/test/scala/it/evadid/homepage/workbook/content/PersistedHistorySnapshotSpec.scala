@@ -1,12 +1,13 @@
 package it.evadid.homepage.workbook.content
 
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.core.datastructures.language.{LanguageMap, WorkbookContent}
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.content.test.CreateTestWorkbook
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.interactions.matching.LikertScaleInteraction
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.sync.UpdateImportance
@@ -29,8 +30,13 @@ class PersistedHistorySnapshotSpec extends EditorDomSuite {
   // The test workbook first, so that the sample answers change with the fixtures rather than with course content.
   private val factories = ("design" -> CreateTestWorkbook.apply) +:
     DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory))
+  // Schema samples must not change when an authored questionnaire gains or loses statements.
+  private val fixedSamples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] = Seq(
+    LikertScaleInteraction("snapshot-survey", None,
+      Seq.tabulate(8)(i => LanguageMapContentId(s"snapshot/statement-$i")),
+      Seq.tabulate(5)(i => LanguageMapContentId(s"snapshot/scale-$i"))))
   private lazy val samples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
-    factories.flatMap((_, factory) => factory(null).createWorkbook.allInteractionsInThisInstance.sortBy(_.keyForSerialization))
+    (fixedSamples ++ factories.flatMap((_, factory) => factory(null).createWorkbook.allInteractionsInThisInstance.sortBy(_.keyForSerialization)))
       .distinctBy(_.interactionFormat.name)
 
   /** An answer, a grading start and result, and a hint for `interaction`'s default answer, with fixed IDs and times. */
