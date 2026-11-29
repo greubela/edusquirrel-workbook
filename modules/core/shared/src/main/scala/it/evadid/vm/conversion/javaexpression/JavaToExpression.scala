@@ -222,6 +222,10 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case loop: JavaForStatement => forLoop(loop, scope)
     case JavaReturnStatement(value) => Seq(S.Return(value.map(expression(_, scope))))
     case JavaUnparsableStatement(source) => Seq(S.Unsupported(source, "This Java source contains unsupported or unfinished syntax.", unparsable = true))
+    case _: JavaDoWhileStatement => Seq(S.Unsupported("do ... while", "do-while loops are not supported", unparsable = false))
+    case _: JavaYieldStatement => Seq(S.Unsupported("yield ...", "yield is not supported", unparsable = false))
+    case _: JavaSwitchStatement => Seq(S.Unsupported("switch (...)", "switch statements are not supported", unparsable = false))
+    case _: JavaForEachStatement => Seq(S.Unsupported("for (... : ...)", "Enhanced for loops are not supported", unparsable = false))
     case value: JavaExpression => Seq(S.Evaluate(expression(value, scope)))
     case other => Seq(S.Unsupported(other.getClass.getSimpleName.stripPrefix("Java"), "Unsupported Java statement", unparsable = false))
   }
@@ -416,11 +420,15 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case target: JavaTarget if target.sliceExpr.nonEmpty => E.Index(qualified(target.copy(sliceExpr = None), scope), expression(target.sliceExpr.get, scope))
     case JavaSubscript(receiver, Seq(index)) => E.Index(expression(receiver, scope), expression(index, scope))
     // Arrays are lists: `new int[n]` holds n items of the type's default, as Java initializes them.
-    case JavaArrayCreation(elementType, Some(length), None) =>
+    // Arrays of arrays (nested initializers, several dimensions) have no shared form yet.
+    case JavaArrayCreation(elementType, Seq(length), None) if !elementType.isInstanceOf[JAVA_ARRAY[?]] =>
       val element = parsedType(elementType)
       E.ListFilled(expression(length, scope), E.Literal(defaultItem(element)), Some(element))
-    case JavaArrayCreation(elementType, None, Some(items)) =>
-      E.ListOf(items.map(expression(_, scope)), Option.when(elementType != JAVA_ANY)(parsedType(elementType)))
+    case JavaArrayCreation(JAVA_ARRAY(element), Seq(), Some(JavaArrayInitializer(values)))
+        if !element.isInstanceOf[JAVA_ARRAY[?]] && !values.exists(_.isInstanceOf[JavaArrayInitializer]) =>
+      E.ListOf(values.map(expression(_, scope)), Some(parsedType(element)))
+    // `{a, b}` initializes a declared array; the declaration gives the item type.
+    case JavaArrayInitializer(values) if !values.exists(_.isInstanceOf[JavaArrayInitializer]) => E.ListOf(values.map(expression(_, scope)))
     case JavaNewExpression(JAVA_UNPARSABLE_TYPE("ArrayList" | "java.util.ArrayList"), arguments) =>
       expressionValue(JavaNewExpression(JAVA_LIST(JAVA_ANY), arguments), scope)
     case JavaNewExpression(JAVA_LIST(elementType), arguments) =>
@@ -460,6 +468,12 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       qualified(JavaTarget(name, Seq(owner)), scope)
     case JavaAttributeAccess(receiver, name) => E.Member(expression(receiver, scope), name)
     case JavaNewExpression(javaType, arguments) => E.Construct(javaType.typenameInCode, arguments.map(expression(_, scope)))
+    case JavaArrayCreation(elementType, _, _) => E.Unsupported(s"new ${elementType.typenameInCode}[...]")
+    case _: JavaArrayInitializer => E.Unsupported("{...}")
+    case _: JavaConditionalExpression => E.Unsupported("... ? ... : ...")
+    case _: JavaLambdaExpression => E.Unsupported("(...) -> ...")
+    case _: JavaSwitchExpression => E.Unsupported("switch (...) { ... }")
+    case JavaMethodReference(_, name) => E.Unsupported(s"...::$name")
     case other => E.Unsupported(other.getClass.getSimpleName.stripPrefix("Java"))
   }
 

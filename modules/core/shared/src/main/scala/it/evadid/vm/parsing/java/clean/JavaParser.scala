@@ -90,23 +90,26 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
     else P(ws ~ (compoundStatement(depth) | simpleStatement | unparsable) ~ ws)
 
   def simpleStatement[$: P]: P[Node[JavaStatement]] = P(
-    packageStatement | importStatement | returnStatement | throwStatement | breakStatement | continueStatement |
+    packageStatement | importStatement | returnStatement | throwStatement | yieldStatement | breakStatement | continueStatement |
       variableDeclaration | assignment | expressionStatement | emptyStatement
   )
 
   def compoundStatement[$: P](depth: Int): P[Node[JavaStatement]] =
-    P(classDef(depth) | methodDef(depth) | ifStatement(depth) | whileStatement(depth) | forStatement(depth) | tryStatement(depth))
+    P(classDef(depth) | methodDef(depth) | ifStatement(depth) | whileStatement(depth) | doWhileStatement(depth) | forStatement(depth) |
+      forEachStatement(depth) | switchStatement(depth) | tryStatement(depth))
 
   private def statementBody[$: P](depth: Int): P[Node[JavaExecutionBlock]] =
     if depth >= maxBodyDepth then P(Fail)
-    else P(block(depth) | P(ifStatement(depth) | whileStatement(depth) | forStatement(depth) | tryStatement(depth) |
+    else P(block(depth) | P(ifStatement(depth) | whileStatement(depth) | doWhileStatement(depth) | forStatement(depth) |
+      forEachStatement(depth) | switchStatement(depth) | tryStatement(depth) |
       returnStatement | throwStatement | breakStatement | continueStatement | assignment | expressionStatement | emptyStatement)
       .map(statement => node(JavaExecutionBlock(Seq(statement.value)), statement.range, Seq(statement))))
 
   def emptyStatement[$: P]: P[Node[JavaStatement]] = leaf(P(SEMI).map(_ => JavaEmptyStatement))
 
+  /** A lambda is no statement of its own: `a -> b;` stays unparsable. */
   def expressionStatement[$: P]: P[Node[JavaStatement]] =
-    captured(P(expression ~ ws ~ SEMI)).map { (range, value) => withRange(value, range) }
+    captured(P(!(lambdaParameters ~ ws ~ "->") ~ expression ~ ws ~ SEMI)).map { (range, value) => withRange(value, range) }
 
   def unparsable[$: P]: P[Node[JavaUnparsableStatement]] =
     leaf(P((!SEMI ~ !RBRACE ~ AnyChar).rep(1).! ~ SEMI.?).map(JavaUnparsableStatement(_)))
@@ -133,6 +136,11 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
       node(JavaThrowStatement(value.value), range, Seq(value))
     }
 
+  def yieldStatement[$: P]: P[Node[JavaYieldStatement]] =
+    captured(P(keyword("yield") ~ ws1 ~ expression ~ ws ~ SEMI)).map { (range, value) =>
+      node(JavaYieldStatement(value.value), range, Seq(value))
+    }
+
   def breakStatement[$: P]: P[Node[JavaStatement]] = leaf(P(keyword("break") ~ ws ~ SEMI).map(_ => JavaBreakStatement))
 
   def continueStatement[$: P]: P[Node[JavaStatement]] = leaf(P(keyword("continue") ~ ws ~ SEMI).map(_ => JavaContinueStatement))
@@ -147,6 +155,45 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
     captured(P(keyword("while") ~ ws ~ LPAR ~ ws ~ expression ~ ws ~ RPAR ~ ws ~ statementBody(depth + 1))).map {
       case (range, (cond, body)) => node(JavaWhileStatement(cond.value, body.value), range, Seq(cond, body))
     }
+
+  def doWhileStatement[$: P](depth: Int): P[Node[JavaDoWhileStatement]] =
+    captured(P(keyword("do") ~ ws ~ statementBody(depth + 1) ~ ws ~ keyword("while") ~ ws ~ LPAR ~ ws ~ expression ~ ws ~ RPAR ~ ws ~ SEMI)).map {
+      case (range, (body, cond)) => node(JavaDoWhileStatement(body.value, cond.value), range, Seq(body, cond))
+    }
+
+  def forEachStatement[$: P](depth: Int): P[Node[JavaForEachStatement]] =
+    captured(P(keyword("for") ~ ws ~ LPAR ~ ws ~ parameter ~ ws ~ ":" ~ ws ~ expression ~ ws ~ RPAR ~ ws ~ statementBody(depth + 1))).map {
+      case (range, (variable, iterable, body)) =>
+        node(JavaForEachStatement(variable.value, iterable.value, body.value), range, Seq(variable, iterable, body))
+    }
+
+  def switchStatement[$: P](depth: Int): P[Node[JavaSwitchStatement]] =
+    captured(switchParts(depth)).map {
+      case (range, (selector, cases)) => node(JavaSwitchStatement(selector.value, cases.map(_.value)), range, selector +: cases)
+    }
+
+  /** Switch expression bodies restart the depth count, like lambda bodies. */
+  def switchExpression[$: P]: P[Node[JavaSwitchExpression]] =
+    captured(switchParts(0)).map {
+      case (range, (selector, cases)) => node(JavaSwitchExpression(selector.value, cases.map(_.value)), range, selector +: cases)
+    }
+
+  private def switchParts[$: P](depth: Int): P[(Node[JavaExpression], Seq[Node[JavaSwitchCase]])] =
+    if depth >= maxBodyDepth then P(Fail)
+    else P(keyword("switch") ~ ws ~ LPAR ~ ws ~ expression ~ ws ~ RPAR ~ ws ~ LBRACE ~ switchCase(depth + 1).rep ~ ws ~ RBRACE)
+
+  private def switchLabel[$: P]: P[Seq[Node[JavaExpression]]] =
+    P(keyword("case") ~ ws1 ~ conditional.rep(1, sep = ws ~ COMMA ~ ws) | keyword("default").map(_ => Seq.empty))
+
+  /** `case 1, 2: ...` up to the next label, or `case 1 -> ...` with one statement or block. */
+  private def switchCase[$: P](depth: Int): P[Node[JavaSwitchCase]] =
+    P(ws ~ captured(P(switchLabel ~ ws ~ (
+      P("->" ~ ws ~ (block(depth) | P(throwStatement | expressionStatement).map(statement =>
+        node(JavaExecutionBlock(Seq(statement.value)), statement.range, Seq(statement))))) |
+      captured(P(":" ~ (ws ~ !(keyword("case") | keyword("default")) ~ statement(depth)).rep)).map { (range, statements) =>
+        node(JavaExecutionBlock(statements.map(_.value)), range, statements)
+      }
+    )))).map { case (range, (labels, body)) => node(JavaSwitchCase(labels.map(_.value), body.value), range, labels :+ body) }
 
   def forStatement[$: P](depth: Int): P[Node[JavaForStatement]] =
     captured(P(keyword("for") ~ ws ~ LPAR ~ ws ~ forInit.? ~ ws ~ SEMI ~ ws ~ expression.? ~ ws ~ SEMI ~ ws ~ expression.rep(sep = ws ~ COMMA ~ ws) ~ ws ~ RPAR ~ ws ~ statementBody(depth + 1))).map {
@@ -177,13 +224,6 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
   def variableDeclarationNoSemi[$: P]: P[Node[JavaVariableDeclaration]] =
     captured(P(modifiers ~ javaType ~ ws ~ NAME ~ (ws ~ ASSIGN ~ ws ~ (arrayInitializer | expression)).?)).map {
       case (range, (mods, typ, name, value)) => node(JavaVariableDeclaration(name, typ, value.map(_.value), mods), range, value.toSeq)
-    }
-
-  /** `{a, b}`, which initializes a declared array. */
-  def arrayInitializer[$: P]: P[Node[JavaExpression]] =
-    captured(P(LBRACE ~ ws ~ arguments.? ~ ws ~ (COMMA ~ ws).? ~ RBRACE)).map { (range, items) =>
-      val values = items.getOrElse(Seq.empty)
-      node(JavaArrayCreation(JAVA_ANY, None, Some(values.map(_.value))), range, values)
     }
 
   def parameter[$: P]: P[Node[JavaVariableDeclaration]] =
@@ -225,7 +265,25 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
   // 7. EXPRESSION TYPES
   // ==========================================
 
-  def expression[$: P]: P[Node[JavaExpression]] = P(assignmentExpression | logicalOr)
+  def expression[$: P]: P[Node[JavaExpression]] = P(lambda | assignmentExpression | conditional)
+
+  /** Lambda bodies restart the depth count; their nesting is bounded by the source. */
+  def lambda[$: P]: P[Node[JavaExpression]] =
+    captured(P(lambdaParameters ~ ws ~ "->" ~ ws ~ (block(0) | expression.map(value =>
+      node(JavaExecutionBlock(Seq(value.value)), value.range, Seq(value)))))).map {
+      case (range, (parameters, body)) => node(JavaLambdaExpression(parameters, body.value), range, Seq(body))
+    }
+
+  private def lambdaParameters[$: P]: P[Seq[String]] =
+    P(NAME.map(Seq(_)) | LPAR ~ ws ~ (parameter.map(_.value.name) | NAME).rep(sep = ws ~ COMMA ~ ws) ~ ws ~ RPAR)
+
+  def conditional[$: P]: P[Node[JavaExpression]] =
+    P(logicalOr ~ (ws ~ "?" ~ ws ~ expression ~ ws ~ ":" ~ ws ~ expression).?).map {
+      case (condition, None) => condition
+      case (condition, Some((whenTrue, whenFalse))) =>
+        node(JavaConditionalExpression(condition.value, whenTrue.value, whenFalse.value), joined(condition, whenFalse.range),
+          Seq(condition, whenTrue, whenFalse))
+    }
 
   def assignmentExpression[$: P]: P[Node[JavaExpression]] =
     captured(P(target ~ ws ~ operator("+=", "-=", "*=", "/=", "%=", "=") ~ ws ~ expression)).map {
@@ -247,7 +305,7 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
       node(JavaUpdateExpression(operand.value, operator, prefix = true), range, Seq(operand))
     } | captured(P(operator("!", "-", "+") ~ ws ~ factor)).map { case (range, (op, operand)) =>
       node(JavaOperationUnary(op, operand.value), range, Seq(operand))
-    } | cast | postfix
+    } | cast | referenceCast | postfix
 
   /** Only primitive casts: `(name) - x` would otherwise be ambiguous with a parenthesized subtraction. */
   private def cast[$: P]: P[Node[JavaExpression]] =
@@ -255,8 +313,25 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
       node(JavaCastExpression(javaType, operand.value), range, Seq(operand))
     }
 
+  /** `(String) value` or `(int[]) value`: as in Java, the operand cannot start with `+` or `-`, so `(a) - b` stays a subtraction;
+    * nor with `(`, so `(move)(40)` stays a call.
+    */
+  private def referenceCast[$: P]: P[Node[JavaExpression]] =
+    captured(P(LPAR ~ ws ~ javaType ~ ws ~ RPAR ~ ws ~ !CharIn("+\\-(") ~ factor)).map { case (range, (javaType, operand)) =>
+      node(JavaCastExpression(javaType, operand.value), range, Seq(operand))
+    }
+
+  /** A primary, a method reference on it (`System.out::println`) or one on an array type (`int[]::new`). */
+  private def referencedPrimary[$: P]: P[Node[JavaExpression]] =
+    captured(P(javaType.filter(_.isInstanceOf[JAVA_ARRAY[?]]) ~ ws ~ "::" ~ ws ~ (NAME | keyword("new").!))).map {
+      case (range, (owner, name)) => node(JavaMethodReference(Left(owner), name), range)
+    } | P(primary ~ captured(P(ws ~ "::" ~ ws ~ (NAME | keyword("new").!))).?).map {
+      case (receiver, None) => receiver
+      case (receiver, Some((range, name))) => node(JavaMethodReference(Right(receiver.value), name), joined(receiver, range), Seq(receiver))
+    }
+
   private def postfix[$: P]: P[Node[JavaExpression]] =
-    P(primary ~ (ws ~ captured(operator("++", "--"))).rep).map { (operand, operators) =>
+    P(referencedPrimary ~ (ws ~ captured(operator("++", "--"))).rep).map { (operand, operators) =>
       operators.foldLeft(operand) { case (expression, (range, operator)) =>
         node(JavaUpdateExpression(expression.value, operator, prefix = false), joined(expression, range), Seq(expression))
       }
@@ -277,17 +352,7 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
     trailers.foldLeft(base) { case (receiver, applyTrailer) => applyTrailer(receiver) }
   }
 
-  def atom[$: P]: P[Node[JavaExpression]] = P(newArray | newExpression | literal | parenthesized | targetAtom)
-
-  /** `new int[n]` or `new int[]{a, b}`; arrays of arrays are not read. */
-  def newArray[$: P]: P[Node[JavaExpression]] =
-    captured(P(keyword("new") ~ ws1 ~ parameterizedOrBaseType ~ ws ~ LSQB ~ ws ~ (
-      P(RSQB ~ ws ~ arrayInitializer).map(Right(_)) | P(expression ~ ws ~ RSQB ~ !(ws ~ LSQB)).map(Left(_))))).map {
-      case (range, (elementType, Left(length))) => node(JavaArrayCreation(elementType, Some(length.value), None), range, Seq(length))
-      case (range, (elementType, Right(initializer))) =>
-        val items = initializer.value.asInstanceOf[JavaArrayCreation].items
-        node(JavaArrayCreation(elementType, None, items), range, Seq(initializer))
-    }
+  def atom[$: P]: P[Node[JavaExpression]] = P(switchExpression | newExpression | arrayCreation | literal | parenthesized | targetAtom)
 
   def parenthesized[$: P]: P[Node[JavaExpression]] =
     captured(P(LPAR ~ ws ~ expression ~ ws ~ RPAR)).map { (range, expression) =>
@@ -330,6 +395,21 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
       case (range, (typ, args)) =>
         val arguments = args.getOrElse(Seq.empty)
         node(JavaNewExpression(typ, arguments.map(_.value)), range, arguments)
+    }
+
+  /** `new int[3][]` or `new int[] {1, 2}`: sized dimensions, or unsized ones followed by an initializer. */
+  def arrayCreation[$: P]: P[Node[JavaExpression]] =
+    captured(P(keyword("new") ~ ws1 ~ parameterizedOrBaseType ~ (ws ~ LSQB ~ ws ~ expression ~ ws ~ RSQB).rep ~
+      (ws ~ LSQB ~ ws ~ RSQB).!.rep.map(_.size) ~ (ws ~ arrayInitializer).?)
+      .filter { case (_, sized, unsized, initializer) => if sized.isEmpty then unsized > 0 && initializer.nonEmpty else initializer.isEmpty }).map {
+      case (range, (base, sized, unsized, initializer)) =>
+        val elementType = (0 until unsized).foldLeft(base)((element, _) => JAVA_ARRAY(element.asInstanceOf[JavaType[Any]]))
+        node(JavaArrayCreation(elementType, sized.map(_.value), initializer.map(_.value)), range, sized ++ initializer)
+    }
+
+  def arrayInitializer[$: P]: P[Node[JavaArrayInitializer]] =
+    captured(P(LBRACE ~ ws ~ (arrayInitializer | expression).rep(sep = ws ~ COMMA ~ ws) ~ ws ~ COMMA.? ~ ws ~ RBRACE)).map {
+      (range, values) => node(JavaArrayInitializer(values.map(_.value)), range, values)
     }
 
   def target[$: P]: P[Node[JavaTarget]] = captured(P((P(keyword("this").! ~ (ws ~ DOT ~ ws ~ NAME).rep).map((first, rest) => (first +: rest).mkString(".")) | qualifiedName) ~ (ws ~ LSQB ~ ws ~ expression ~ ws ~ RSQB).?)).map {

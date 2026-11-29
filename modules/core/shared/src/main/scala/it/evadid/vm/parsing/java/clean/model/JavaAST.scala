@@ -67,6 +67,27 @@ object JavaAST {
   ) extends JavaStatement {
     override def getChildren(): Seq[GenericAST] = init ++ condition.toList ++ update ++ Seq(bodyBlock)
   }
+  /** A do-while loop, e.g. `do { tick(); } while (running);`. */
+  case class JavaDoWhileStatement(bodyBlock: JavaExecutionBlock, condition: JavaExpression) extends JavaStatement {
+    override def getChildren(): Seq[GenericAST] = Seq(bodyBlock, condition)
+  }
+  /** An enhanced for loop, e.g. `for (int value : values) { sum += value; }`. */
+  case class JavaForEachStatement(variable: JavaVariableDeclaration, iterable: JavaExpression, bodyBlock: JavaExecutionBlock)
+      extends JavaStatement {
+    override def getChildren(): Seq[GenericAST] = Seq(variable, iterable, bodyBlock)
+  }
+  /** A switch statement, e.g. `switch (day) { case 1: rest(); break; default: work(); }` or with `case 1 -> rest();`. */
+  case class JavaSwitchStatement(selector: JavaExpression, cases: Seq[JavaSwitchCase]) extends JavaStatement {
+    override def getChildren(): Seq[GenericAST] = selector +: cases
+  }
+  /** A switch expression's result, e.g. `yield 3;`. */
+  case class JavaYieldStatement(expression: JavaExpression) extends JavaStatement {
+    override def getChildren(): Seq[GenericAST] = Seq(expression)
+  }
+  /** One switch branch: its `labels` (none for `default`) and the statements up to the next label. */
+  case class JavaSwitchCase(labels: Seq[JavaExpression], body: JavaExecutionBlock) extends JavaAST {
+    override def getChildren(): Seq[GenericAST] = labels :+ body
+  }
   /** A try/catch/finally statement, e.g. `try { run(); } catch (Exception ex) { throw ex; }`. */
   case class JavaTryStatement(
       body: JavaExecutionBlock,
@@ -127,9 +148,36 @@ object JavaAST {
   case class JavaNewExpression(javaType: JavaType[?], arguments: Seq[JavaExpression]) extends JavaExpression {
     override def getChildren(): Seq[GenericAST] = arguments
   }
+  /** An array creation, e.g. `new int[3]`, `new int[n][]` or `new int[] {1, 2}`; `dimensions` are the sized ones and
+    * `elementType` already includes the unsized ones.
+    */
+  case class JavaArrayCreation(elementType: JavaType[?], dimensions: Seq[JavaExpression], initializer: Option[JavaArrayInitializer])
+      extends JavaExpression {
+    override def getChildren(): Seq[GenericAST] = dimensions ++ initializer.toList
+  }
+  /** An array initializer, e.g. `{1, 2}` in `int[] values = {1, 2};`. */
+  case class JavaArrayInitializer(values: Seq[JavaExpression]) extends JavaExpression {
+    override def getChildren(): Seq[GenericAST] = values
+  }
   /** An assignment used as an expression, e.g. `(count = next())`. */
   case class JavaAssignmentExpression(target: JavaTarget, operator: String, value: JavaExpression) extends JavaExpression {
     override def getChildren(): Seq[GenericAST] = Seq(target, value)
+  }
+  /** A lambda, e.g. `x -> x + 1` or `(a, b) -> { return a; }`; an expression body is a block of that one expression. */
+  case class JavaLambdaExpression(parameters: Seq[String], body: JavaExecutionBlock) extends JavaExpression {
+    override def getChildren(): Seq[GenericAST] = Seq(body)
+  }
+  /** A switch used as a value, e.g. `switch (day) { case 1 -> 5; default -> { yield 3; } }`. */
+  case class JavaSwitchExpression(selector: JavaExpression, cases: Seq[JavaSwitchCase]) extends JavaExpression {
+    override def getChildren(): Seq[GenericAST] = selector +: cases
+  }
+  /** A method reference, e.g. `System.out::println`, `this::draw` or `int[]::new` (whose `receiver` is the array type). */
+  case class JavaMethodReference(receiver: Either[JavaType[?], JavaExpression], name: String) extends JavaExpression {
+    override def getChildren(): Seq[GenericAST] = receiver.toSeq
+  }
+  /** A conditional expression, e.g. `ready ? 1 : 0`. */
+  case class JavaConditionalExpression(condition: JavaExpression, whenTrue: JavaExpression, whenFalse: JavaExpression) extends JavaExpression {
+    override def getChildren(): Seq[GenericAST] = Seq(condition, whenTrue, whenFalse)
   }
   /** A binary operation, e.g. `left + right` or `a && b`. */
   case class JavaOperationBinary(left: JavaExpression, op: String, right: JavaExpression) extends JavaExpression {
@@ -144,7 +192,7 @@ object JavaAST {
     override def getChildren(): Seq[GenericAST] = Seq(operand)
   }
 
-  /** A cast to a primitive type, e.g. `(int) value`. */
+  /** A cast, e.g. `(int) value` or `(String) value`. */
   case class JavaCastExpression(javaType: JavaType[?], operand: JavaExpression) extends JavaExpression {
     override def getChildren(): Seq[GenericAST] = Seq(operand)
   }
@@ -158,13 +206,6 @@ object JavaAST {
     override def getChildren(): Seq[GenericAST] = Seq(receiver)
   }
   /** Subscript/array access on any expression, e.g. `items[0]` or `matrix[i][j]`. */
-  /** An array: `new int[n]` (`length`), `new int[]{a, b}` or the initializer `{a, b}` (`items`; its element type is
-    * that of the declaration, `JAVA_ANY` here).
-    */
-  case class JavaArrayCreation(elementType: JavaType[?], length: Option[JavaExpression], items: Option[Seq[JavaExpression]]) extends JavaExpression {
-    override def getChildren(): Seq[GenericAST] = length.toSeq ++ items.toSeq.flatten
-  }
-
   case class JavaSubscript(receiver: JavaExpression, indices: Seq[JavaExpression]) extends JavaExpression {
     override def getChildren(): Seq[GenericAST] = receiver +: indices
   }
