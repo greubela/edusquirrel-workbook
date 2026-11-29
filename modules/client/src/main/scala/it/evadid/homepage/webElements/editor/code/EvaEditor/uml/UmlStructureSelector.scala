@@ -1,5 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.uml
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.{Owner, Subscription}
 import org.scalajs.dom
@@ -128,13 +132,14 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
 
 object UmlStructureSelector {
   /** Stereotypes and hints of read-only boxes, and the hint of implied members, by `blockeditor` map key. */
-  final class OriginLabels(text: String => Signal[String]) {
+  final class OriginLabels(text: LanguageMapContentId => Signal[String]) {
     /** The stereotype shown above a read-only class's name, and the hint explaining it. */
     def of(origin: UmlClassOrigin): Option[(Signal[String], Signal[String])] = origin match {
       case UmlClassOrigin.Program => None
-      case UmlClassOrigin.Library => Some(text("umlLibraryClass") -> text("umlLibraryClassHint"))
-      case UmlClassOrigin.Unknown => Some(text("umlUnknownClass") -> text("umlUnknownClassHint"))
+      case UmlClassOrigin.Library => Some(text(label("LibraryClass")) -> text(label("LibraryClassHint")))
+      case UmlClassOrigin.Unknown => Some(text(label("UnknownClass")) -> text(label("UnknownClassHint")))
     }
-    def impliedHint: Signal[String] = text("umlImpliedMemberHint")
+    def impliedHint: Signal[String] = text(label("ImpliedMemberHint"))
+    private def label(key: String) = InteractionEditorLabel.ClassDiagram(key)
   }
 }

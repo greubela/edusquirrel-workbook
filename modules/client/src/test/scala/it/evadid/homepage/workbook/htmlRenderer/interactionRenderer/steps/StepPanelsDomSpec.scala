@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -16,10 +18,10 @@ import scala.concurrent.duration.*
 class StepPanelsDomSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
   private val templates = Map(
-    "stepCommand" -> "Step {step}: {command}", "sortStepSwap" -> "Swap {first} and {second}",
-    "sortStepGet" -> "Read {index}: {value}", "sortStepStats" -> "{swaps} swaps, {sets} sets, {reads} reads",
-    "programDataFailed" -> "Failed:", "programDataUnavailable" -> "Unavailable:")
-  private def text(key: String): Signal[String] = Val(templates.getOrElse(key, key))
+    "turtlesteps-command" -> "Step {step}: {command}", "sortsteps-swap" -> "Swap {first} and {second}",
+    "sortsteps-get" -> "Read {index}: {value}", "sortsteps-stats" -> "{swaps} swaps, {sets} sets, {reads} reads",
+    "programdata-failed" -> "Failed:", "programdata-unavailable" -> "Unavailable:")
+  private def text(id: LanguageMapContentId): Signal[String] = Val(templates.getOrElse(id.entryKey, id.entryKey))
   private def find(root: dom.Element, selector: String): String = Option(root.querySelector(selector)).fold("")(_.textContent)
   private def click(root: dom.Element, key: String): Unit = root.querySelector(s"button[title='$key']").asInstanceOf[dom.HTMLButtonElement].click()
 
@@ -40,10 +42,10 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ <- eventually(find(root, ".step-navigator__position") == "3 / 3", find(root, ".step-panel"))
       _ = assert(root.querySelector(".deferred-rendering__status--hidden") != null)
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 3: forward(50)")
-      _ = click(root, "stepPrevious")
+      _ = click(root, "stepnavigator-previous")
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 2: right(90)")
-      _ = click(root, "stepFirst")
-      _ = assertEquals(find(root, ".step-panel__caption"), "turtleStepStart")
+      _ = click(root, "stepnavigator-first")
+      _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
       _ = state.set(ProgrammingStateRaw(Python, "forward(10)\n"))
       _ = assertEquals(find(root, ".deferred-rendering__status"), "renderingwaiting")
       _ <- eventually(find(root, ".step-navigator__position") == "1 / 1", "debounced update")
@@ -74,15 +76,15 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assertEquals(find(root, ".step-panel__caption"), "Swap 1 and 2")
       _ = assertEquals(root.querySelectorAll(".sort-bar--changed").length, 2)
       _ = assertEquals(find(root, ".step-panel__stats"), "2 swaps, 0 sets, 6 reads")
-      _ = click(root, "stepFirst")
-      _ = assertEquals((values, find(root, ".step-panel__caption")), (Seq("3", "1", "2"), "sortStepStart"))
+      _ = click(root, "stepnavigator-first")
+      _ = assertEquals((values, find(root, ".step-panel__caption")), (Seq("3", "1", "2"), "sortsteps-start"))
       _ = assert(root.querySelector(".sort-steps--sorted") == null)
       toggle = root.querySelector("input[type='checkbox']").asInstanceOf[dom.HTMLInputElement]
       _ = toggle.click()
       _ <- eventually(find(root, ".step-navigator__position") == "9 / 9", "length, six reads and two swaps")
-      _ = click(root, "stepFirst")
-      _ = click(root, "stepNext")
-      _ = click(root, "stepNext")
+      _ = click(root, "stepnavigator-first")
+      _ = click(root, "stepnavigator-next")
+      _ = click(root, "stepnavigator-next")
       _ = assertEquals(find(root, ".step-panel__caption"), "Read 0: 3")
       _ = assertEquals(root.querySelectorAll(".sort-bar--read").length, 1)
     } yield ()).andThen(_ => close())

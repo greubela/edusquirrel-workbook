@@ -1,14 +1,15 @@
 package it.evadid.workbook.interactions.emailSimulator
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** Why a draft cannot be sent; each reason names the label explaining it. */
 enum MailDraftError(key: String) {
-  case InvalidRecipient extends MailDraftError("invalidRecipient")
-  case MissingSubject extends MailDraftError("missingSubject")
-  case MissingBody extends MailDraftError("missingBody")
-  case DuplicateId extends MailDraftError("duplicateId")
-  def label: LanguageMapContentId = MailboxLabel(key)
+  case InvalidRecipient extends MailDraftError("InvalidRecipient")
+  case MissingSubject extends MailDraftError("MissingSubject")
+  case MissingBody extends MailDraftError("MissingBody")
+  case DuplicateId extends MailDraftError("DuplicateId")
+  def label: LanguageMapContentId = InteractionEditorLabel.MailEditor(key)
 }
 
 case class MailDraft(to: String = "", subject: String = "", body: String = "", attachment: Option[String] = None) {

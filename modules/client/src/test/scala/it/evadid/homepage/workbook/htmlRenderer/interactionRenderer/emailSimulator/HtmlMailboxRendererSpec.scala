@@ -28,7 +28,7 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
     val misplaced = exercise.mails.head
     whileOpen(exercise) {
       mountedAsync(HtmlMailboxRenderer.renderAppElement(fullInfo, exercise).getDomElement()) { line =>
-        click(buttonNamed(line, loadingText("basic/OpenEditor")))
+        click(buttonNamed(line, loadingText("interactionEditor/Editor-OpenEditor")))
         val fullscreen = fullInfo.signals.display.now().fullscreenElement.get
         assert(!fullscreen.dismissOnOutsideClick)
         mountedAsync(fullscreen.getDomElement()) { root =>
@@ -36,7 +36,7 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
           assertEquals(all(root, ".feedback-panel").size, 1)
           // The first example is phishing: archiving it is wrong.
           click(all(root, ".mail-list-item").head)
-          click(buttonNamed(one(root, ".mail-toolbar"), loadingText("emailSimulator/archive")))
+          click(buttonNamed(one(root, ".mail-toolbar"), loadingText("interactionEditor/MailEditor-Archive")))
           assertEquals(fullInfo.interactions.currentValue(exercise).folderOf(misplaced.id), MailFolder.ARCHIVE)
           click(withText(one(root, ".mail-folders"), "button", loadingText(MailFolder.ARCHIVE.label.fullId)).head)
           click(one(root, ".feedback-panel .feedback-action--primary"))

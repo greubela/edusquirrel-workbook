@@ -84,7 +84,7 @@ test('the monk workbook can be solved section by section with every interaction 
       catch { await route.fulfill({status:404,body:'Not found'}); }
     });
     await routeCodeMirrorBundle(page);
-    const [labels, basic, editor] = await Promise.all(['monksworkbook/map-de.json', 'basic/map-de.json', 'blockeditor/map-de.json'].map(readMap));
+    const [labels, basic, editor] = await Promise.all(['monksworkbook/map-de.json', 'basic/map-de.json', 'interactionEditor/map-de.json'].map(readMap));
 
     const body = page.locator('.workbook-body');
     const interaction = id => body.locator(`.interaction-element[data-element-id="${id}"]`);
@@ -140,11 +140,11 @@ test('the monk workbook can be solved section by section with every interaction 
       await check(id);
     };
     const editorTask = task => async id => {
-      await interaction(id).getByRole('button', {name: basic.openEditor, exact: true}).click();
+      await interaction(id).getByRole('button', {name: editor['Editor-OpenEditor'], exact: true}).click();
       const dialog = page.locator('dialog[open]');
       await dialog.getByRole('tab', {name: 'Java', exact: true}).click();
       // These fixtures replace the whole program, rather than a class or method fragment.
-      await dialog.getByRole('tab', {name: editor.javaModeFull, exact: true}).click();
+      await dialog.getByRole('tab', {name: editor['JavaEditor-ModeFull'], exact: true}).click();
       // Wait for native CodeMirror; its temporary fallback can disappear during fill.
       const code = dialog.locator('.java-function-editor__source .cm-content:visible');
       const submit = async source => {
@@ -163,7 +163,7 @@ test('the monk workbook can be solved section by section with every interaction 
         await submit(unusedKoch);
         await dialog.locator('.feedback-entry.feedback-status--incorrect').first().waitFor();
         await dialog.locator('.feedback-entry:not(.feedback-status--correct):not(.feedback-status--incorrect)').first().waitFor({state: 'hidden'});
-        await dialog.locator('.feedback-entry.feedback-status--correct').filter({hasText: basic.gradingShapeDescription}).waitFor();
+        await dialog.locator('.feedback-entry.feedback-status--correct').filter({hasText: editor['ProgrammingEditor-ShapeGraderDescription']}).waitFor();
         const hidden = dialog.locator('.feedback-entry').filter({hasText: basic.gradingHiddenTest});
         await hidden.first().waitFor();
         assert.equal(await hidden.locator('time, .feedback-text').count(), 0);

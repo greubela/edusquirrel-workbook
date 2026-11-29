@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -17,14 +19,13 @@ import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 object TextInputWithScaffoldingAndGradingRenderer extends LineBasedRenderingFactory[TextInputWithScaffoldingAndGrading] {
   override protected def createRendering(fullInfo: FullInfo, element: TextInputWithScaffoldingAndGrading): AtomarLineRendering = {
     val answer = fullInfo.interactions.boundVar(element, TextInteraction.decideTextareaUpdateImportance)
-    def label(key: String) = fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))
     val reporter = fullInfo.reporters.reportersFor(element).grading
     val content = div(
       cls := "text-input-feedback",
       p(cls := "text-input-feedback__task", child.text <-- fullInfo.signals.textSignal(element.instructionText)),
       SimpleTextEditor(fullInfo, answer).getDomElement().amend(aria.label <-- fullInfo.signals.textSignal(element.instructionText)),
       Option.when(reporter.isGradingSupported || reporter.isScaffoldingSupported)(
-        p(cls := "interaction-scaffolding__notice", child.text <-- label("gradingNotice")))
+        p(cls := "interaction-scaffolding__notice", child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("AiGradingNotice"))))
     )
     // basicLine appends the shared feedback panel (results and hints) and the status icons.
     AtomarLineRendering.basicLine(fullInfo, element, content)

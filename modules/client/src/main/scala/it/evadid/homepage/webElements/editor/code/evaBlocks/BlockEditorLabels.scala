@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.evaBlocks
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.vectorShapes.blocks.ControlFlowDisplay
@@ -22,29 +24,28 @@ final case class BlockEditorLabels(
 
 object BlockEditorLabels {
   def fromContent(text: LanguageMapContentId => Signal[String]): BlockEditorLabels = {
-    def label(key: String) = text(LanguageMapContentId(key))
     BlockEditorLabels(
-      tab = label("blockeditor/blocksTab"),
-      library = label("blockeditor/library"),
-      libraryHint = label("blockeditor/libraryHint"),
-      program = label("blockeditor/program"),
-      placeholders = label("blockeditor/placeholders"),
-      controlFlow = label("blockeditor/controlFlow"),
+      tab = text(InteractionEditorLabel.BlockEditor("Tab")),
+      library = text(InteractionEditorLabel.BlockEditor("Library")),
+      libraryHint = text(InteractionEditorLabel.BlockEditor("LibraryHint")),
+      program = text(InteractionEditorLabel.BlockEditor("Program")),
+      placeholders = text(InteractionEditorLabel.BlockEditor("Placeholders")),
+      controlFlow = text(InteractionEditorLabel.BlockEditor("ControlFlow")),
       controlFlowOption = {
-        case ControlFlowDisplay.Hidden => label("blockeditor/flowHidden")
-        case ControlFlowDisplay.Backgrounds => label("blockeditor/flowBackgrounds")
-        case ControlFlowDisplay.Full => label("blockeditor/flowFull")
+        case ControlFlowDisplay.Hidden => text(InteractionEditorLabel.BlockEditor("FlowHidden"))
+        case ControlFlowDisplay.Backgrounds => text(InteractionEditorLabel.BlockEditor("FlowBackgrounds"))
+        case ControlFlowDisplay.Full => text(InteractionEditorLabel.BlockEditor("FlowFull"))
       },
-      editValue = label("blockeditor/editValue"),
-      apply = label("blockeditor/apply"),
-      cancel = label("blockeditor/cancel"),
+      editValue = text(InteractionEditorLabel.BlockEditor("EditValue")),
+      apply = text(InteractionEditorLabel.BlockEditor("Apply")),
+      cancel = text(InteractionEditorLabel.Editor("Cancel")),
       invalid = {
-        case Kind.Number => label("blockeditor/invalidNumber")
-        case Kind.Integer => label("blockeditor/invalidInteger")
-        case Kind.Boolean => label("blockeditor/invalidBoolean")
-        case Kind.Text => label("blockeditor/invalidText")
-        case Kind.Date => label("blockeditor/invalidDate")
-        case Kind.AnyValue => label("blockeditor/invalidAnyValue")
+        case Kind.Number => text(InteractionEditorLabel.BlockEditor("InvalidNumber"))
+        case Kind.Integer => text(InteractionEditorLabel.BlockEditor("InvalidInteger"))
+        case Kind.Boolean => text(InteractionEditorLabel.BlockEditor("InvalidBoolean"))
+        case Kind.Text => text(InteractionEditorLabel.BlockEditor("InvalidText"))
+        case Kind.Date => text(InteractionEditorLabel.BlockEditor("InvalidDate"))
+        case Kind.AnyValue => text(InteractionEditorLabel.BlockEditor("InvalidAnyValue"))
       }
     )
   }

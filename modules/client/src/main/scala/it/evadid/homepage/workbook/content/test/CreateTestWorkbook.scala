@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content.test
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.elements.display.ContentDisplay
 
@@ -168,17 +170,17 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
     )
   }
 
-  lazy val section3: WorkbookSection = section("qr-summary", "basic/qrTitle", List(
-    container("basic/qrTitle", List(
-      instructionLabeledPair("basic/qrTitle", "basic/qrTask", TaskLabel),
+  lazy val section3: WorkbookSection = section("qr-summary", InteractionEditorLabel.QrEditor("Title").fullId, List(
+    container("interactionEditor/QrEditor-Title", List(
+      instructionLabeledPair("interactionEditor/QrEditor-Title", "basic/qrTask", TaskLabel),
       CreateQrCodeInteraction("qr-summary-create", QrCodeRequirements(minBytes = 32))
     ))
   ))
 
-  lazy val section4: WorkbookSection = section("mail-simulator", "emailSimulator/title", List(
-    container("emailSimulator/exerciseTitle", List(
-      contentDisplay("emailSimulator/instructions"),
-      contentDisplay("emailSimulator/practiceInstructions"),
+  lazy val section4: WorkbookSection = section("mail-simulator", InteractionEditorLabel.MailEditor("Title").fullId, List(
+    container("digitalWorkbooks/phishingMailboxExerciseTitle", List(
+      contentDisplay("digitalWorkbooks/phishingMailboxInstructions"),
+      contentDisplay("digitalWorkbooks/phishingMailboxPracticeInstructions"),
       PhishingMailboxData.mailbox("mail-simulator-demo", allowCompose = true)
     ))
   ))

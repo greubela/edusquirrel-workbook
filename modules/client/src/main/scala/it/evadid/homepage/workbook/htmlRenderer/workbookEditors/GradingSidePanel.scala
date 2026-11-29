@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.info.interaction.GradingReporter
@@ -23,7 +25,7 @@ final case class GradingSidePanel[F <: InteractionFormat](
 
   private def instructionCard: Option[Element] = associatedInstruction.map { displayElement =>
     val rendered = HtmlRenderFactory.renderWorkbookElement(fullInfo, displayElement).rendering.elementsWithoutContainer
-    ElementCard(fullInfo, LanguageMapContentId("basic/SidepanelInstructionTitle"), rendered, collapsible = true).getDomElement()
+    ElementCard(fullInfo, InteractionEditorLabel.Editor("SidePanelInstructionTitle"), rendered, collapsible = true).getDomElement()
   }
 
   override def getDomElement(): Element =

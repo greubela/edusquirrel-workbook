@@ -40,9 +40,6 @@ test('feedback, step and data-preview labels exist in German, English and Danish
     ...matches(files, /(?:text|label)\("([A-Za-z]+)"\)/g),
     ...matches(files, /=> "((?:grading|scaffolding|requestScaffolding|textGrading)[A-Za-z]*)"/g),
     ...matches(files, /Tone\("[a-z]+", FeedbackIcon\.[A-Za-z]+, "([A-Za-z]+)"\)/g),
-    ...matches(files, /\("(sortStep[A-Za-z]+)"/g),
-    // Every key named by the Scala code, including those the step panels build captions from.
-    ...['stepNavigation', 'stepPosition', 'stepCommand', 'programDataTitle', 'programDataFailed', 'programDataLimit'],
   ]);
   assertTranslated('basic', keys);
 });
@@ -62,22 +59,48 @@ test('2026GdP1 lesson texts and test descriptions exist in German, English and D
   assertTranslated('2026gdp1', keys);
 });
 
-test('Java component editor labels exist in German, English and Danish', () => {
-  const labels = read('modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/JavaEditor/JavaEditorLabels.scala');
-  const keyEnum = labels.slice(labels.indexOf('enum Key'), labels.indexOf('def entry'));
-  const keys = new Set(matches(keyEnum, /case ([A-Za-z, ]+)/g).flatMap(names => names.split(',').map(name => name.trim())));
-  assertTranslated('blockeditor', keys);
-});
+// Every interaction-editor label is an entry `<Editor>-<Key>` of the one interactionEditor map. Labels are named as
+// InteractionEditorLabel.<Editor>("<Key>") or through the few helpers and enums listed here; the test also rejects
+// entries that nothing names, so the map holds no dead labels.
+const allSources = dir => fs.readdirSync(path.join(root, dir), {withFileTypes: true}).flatMap(entry =>
+  entry.isDirectory() ? allSources(`${dir}/${entry.name}`) : entry.name.endsWith('.scala') ? [read(`${dir}/${entry.name}`)] : []);
+const enumCases = (source, name) => {
+  const body = source.slice(source.indexOf(`enum ${name}`));
+  return matches(body.slice(0, body.indexOf('\n}')), /case ([A-Za-z, ]+?)(?: extends|$)/gm).flatMap(names => names.split(',').map(n => n.trim()));
+};
+const editorSource = relative => read(`modules/client/src/main/scala/it/evadid/homepage/webElements/editor/${relative}`);
+const coreSource = relative => read(`modules/core/shared/src/main/scala/it/evadid/workbook/${relative}`);
 
-test('Eva, console and block editor labels exist in German, English and Danish', () => {
-  const files = [
-    read('modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/program/ProgrammingExecutionLabels.scala'),
-    read('modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/evaBlocks/BlockEditorLabels.scala'),
-    read('modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/EvaEditorLabels.scala'),
-  ].join('\n');
-  const keys = new Set([
-    ...matches(files, /label\("(?:blockeditor\/)?([A-Za-z]+)"\)/g),
-    ...matches(files, /LanguageMapContentId\("blockeditor\/([A-Za-z]+)"\)/g),
+function interactionEditorLabels() {
+  const code = [...allSources('modules/client/src/main/scala'), ...allSources('modules/core/shared/src/main/scala')].join('\n');
+  const named = (editor, keys) => keys.map(key => `${editor}-${key}`);
+  const java = enumCases(editorSource('code/JavaEditor/JavaEditorLabels.scala'), 'Key').map(key =>
+    ['ShowClasses', 'HideClasses'].includes(key) ? `ClassDiagram-${key}` : key === 'ClassDiagram' ? 'ClassDiagram-Title'
+      : key === 'ClassDiagramHint' ? 'ClassDiagram-Hint' : key === 'Cancel' ? 'Editor-Cancel' : `JavaEditor-${key}`);
+  const helpers = [
+    ['MailEditor', editorSource('mailbox/MailboxEditor.scala'), /(?:labelText|action|moveAction|draftAction|draftField)\("([A-Z][A-Za-z]+)"/g],
+    ['MailEditor', coreSource('interactions/emailSimulator/MailDraft.scala'), /MailDraftError\("([A-Za-z]+)"\)/g],
+    ['PythonEditor', editorSource('code/PythonEditor/PythonComponentEditor.scala'), /(?:labels|inputField|open)\("([A-Z][A-Za-z]+)"[),]/g],
+    ['ProgramExecution', editorSource('code/program/ProgrammingExecutionLabels.scala'), /label\("([A-Za-z]+)"\)/g],
+    ['ClassDiagram', editorSource('code/EvaEditor/uml/UmlStructureSelector.scala'), /label\("([A-Za-z]+)"\)/g],
+  ].flatMap(([editor, source, pattern]) => named(editor, matches(source, pattern)));
+  return new Set([
+    ...[...code.matchAll(/InteractionEditorLabel\.([A-Za-z]+)\("([A-Za-z]+)"\)/g)].map(([, editor, key]) => `${editor}-${key}`),
+    ...[...code.matchAll(/InteractionEditorLabel\.([A-Za-z]+)\(if [^)]*? then "([A-Za-z]+)" else "([A-Za-z]+)"\)/g)]
+      .flatMap(([, editor, ...keys]) => named(editor, keys)),
+    ...helpers, ...java,
+    ...named('PythonEditor', ['ModeFunction', 'ModeClass', 'ModeFull']),
+    ...named('MailEditor', matches(coreSource('interactions/emailSimulator/Mail.scala'), /extends MailFolder\("([a-z][A-Za-z]*)"\)/g)
+      .map(name => `Folder${name[0].toUpperCase()}${name.slice(1)}`)),
+    ...named('QrEditor', enumCases(coreSource('interactions/qr/QrCodeRegion.scala'), 'QrCodeRegion').map(region => `Region${region}`)),
   ]);
-  assertTranslated('blockeditor', keys);
+}
+
+test('interaction editor labels exist in German, English and Danish, and every entry is used', () => {
+  const labels = interactionEditorLabels();
+  assert(labels.size > 150, `only ${labels.size} labels found; the extraction patterns are out of date`);
+  assertTranslated('interactionEditor', labels);
+  const used = new Set([...labels].map(label => label.toLowerCase()));
+  const unused = [...map('interactionEditor', 'en').keys()].filter(key => !used.has(key));
+  assert.deepEqual(unused, [], 'interactionEditor entries that no code names');
 });

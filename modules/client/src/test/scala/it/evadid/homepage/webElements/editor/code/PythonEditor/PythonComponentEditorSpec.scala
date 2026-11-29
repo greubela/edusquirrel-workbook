@@ -27,8 +27,9 @@ class PythonComponentEditorSpec extends UiDomSuite {
 
   /** The editor below the toolbar controls Eva shows above it. */
   private def view(component: PythonComponentEditor) = div(component.toolbarControls, component.configControls, component.getDomElement())
-  private lazy val english = upickle.default.read[Map[String,String]](js.Dynamic.global.selectDynamic("require")("fs")
-    .readFileSync("resources/languageMaps/eva/blockeditor/map-en.json", "utf8").asInstanceOf[String]).map((key,value) => key.toLowerCase -> value)
+  private lazy val english = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
+    .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
+    .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
   private lazy val labels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
   test("Python opens main, retains unfinished method edits, and full mode keeps the classes") {
@@ -76,12 +77,12 @@ class PythonComponentEditorSpec extends UiDomSuite {
         assertEquals(all(root, ".uml-class").map(_.getAttribute("data-uml-class")), List("__main__", "turtle", "foo"))
         val turtle = box("turtle").get
         assert(turtle.classList.contains("uml-class--library"))
-        assertEquals(turtle.querySelector(".uml-class__stereotype").textContent, "«" + english("umllibraryclass") + "»")
+        assertEquals(turtle.querySelector(".uml-class__stereotype").textContent, "«" + english("classdiagram-libraryclass") + "»")
         assert(all(turtle, ".uml-entry").exists(_.textContent == "+forward(distance)"))
         assertEquals(all(turtle, ".uml-entry--implied").map(_.textContent), List("+spin(arg0)"))
         assertEquals(all(turtle, "button").size, 0)
         assert(box("foo").get.classList.contains("uml-class--unknown"))
-        assertEquals(all(box("foo").get, ".uml-entry--implied").map(_.getAttribute("title")), List(english("umlimpliedmemberhint")))
+        assertEquals(all(box("foo").get, ".uml-entry--implied").map(_.getAttribute("title")), List(english("classdiagram-impliedmemberhint")))
       }
     }
   }

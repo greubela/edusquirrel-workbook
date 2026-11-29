@@ -2,16 +2,17 @@ package it.evadid.homepage.webElements.editor.mailbox
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.emailSimulator.*
 
 import java.time.Instant
 
 /** The status line's message: the simulation notice, the outcome of a simulated action or why a draft was rejected. */
 enum MailNotice(val label: LanguageMapContentId) {
-  case Simulation extends MailNotice(MailboxLabel("simulation"))
-  case LinkSimulated extends MailNotice(MailboxLabel("linkSimulated"))
-  case AttachmentSimulated extends MailNotice(MailboxLabel("attachmentSimulated"))
-  case SentLocally extends MailNotice(MailboxLabel("sentLocally"))
+  case Simulation extends MailNotice(InteractionEditorLabel.MailEditor("Simulation"))
+  case LinkSimulated extends MailNotice(InteractionEditorLabel.MailEditor("LinkSimulated"))
+  case AttachmentSimulated extends MailNotice(InteractionEditorLabel.MailEditor("AttachmentSimulated"))
+  case SentLocally extends MailNotice(InteractionEditorLabel.MailEditor("SentLocally"))
   case DraftRejected(error: MailDraftError) extends MailNotice(error.label)
 }
 

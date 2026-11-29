@@ -24,6 +24,19 @@ rejects malformed values.
   single programming language (a German Python variant with German comments).
 - A template's runs of underscores are filled in order by the caller's values.
 
+## Interaction editor labels
+
+All labels of interaction editors and their parts (Eva, block, Java and Python
+editors, step panels, QR, sorting, matching, mail, …) are entries
+`<Editor>-<Key>` of the one `interactionEditor` group, e.g.
+`interactionEditor/MailEditor-Send`. Code names them only through
+[InteractionEditorLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/InteractionEditorLabel.scala)
+(`InteractionEditorLabel.MailEditor("Send")`); labels several editors share use
+`Editor-…`. Workbook content stays in the workbook's group, and workbook chrome
+(navigation, menus, the shared feedback panel) in `basic`.
+[ui-label-keys.test.mjs](../tools/dev/ui-label-keys.test.mjs) checks that every
+named label exists in German, English and Danish and that every entry is named.
+
 ## Model
 
 [LanguageMapContent](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageMapContent.scala)

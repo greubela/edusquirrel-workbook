@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.emailSimulator
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import upickle.default.*
 
 /** An immutable message. Where it lies and whether it was read follow from the [[MailboxEvent]]s of a
@@ -21,7 +22,7 @@ enum MailFolder(val persistedName: String) {
   case ARCHIVE extends MailFolder("archive")
   case TRASH extends MailFolder("trash")
 
-  def label: LanguageMapContentId = MailboxLabel("folder" + persistedName.capitalize)
+  def label: LanguageMapContentId = InteractionEditorLabel.MailEditor("Folder" + persistedName.capitalize)
 }
 
 object MailFolder {
@@ -32,9 +33,4 @@ object MailFolder {
     values.find(_.persistedName == name).getOrElse(throw new IllegalArgumentException(s"Unknown mail folder '$name'"))
 
   given ReadWriter[MailFolder] = readwriter[String].bimap(_.persistedName, fromPersistedName)
-}
-
-/** Entries of the mail simulator's language map. */
-object MailboxLabel {
-  def apply(key: String): LanguageMapContentId = LanguageMapContentId("emailSimulator", key)
 }

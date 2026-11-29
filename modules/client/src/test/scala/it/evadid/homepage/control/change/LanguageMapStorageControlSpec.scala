@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
@@ -25,13 +27,13 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
 
   test("a full startup loads the default EVA maps and Snap translations, in every language they provide") {
     val info = page()
-    assert(text(info, "emailSimulator/title").contains("Language data loading"))
+    assert(text(info, InteractionEditorLabel.MailEditor("Title").fullId).contains("Language data loading"))
     info.contentControl.languageStorage.ensureStartup(STARTUP_STRATEGY.CONTINUE_AFTER_FULL_LOAD).map { _ =>
-      assertEquals(text(info, "emailSimulator/title"), "Mail Simulator")
+      assertEquals(text(info, InteractionEditorLabel.MailEditor("Title").fullId), "Mail Simulator")
       info.displayControl.changeHumanLanguage(AppLanguage.German)
-      assertEquals(text(info, "emailSimulator/title"), "Mail-Simulator")
+      assertEquals(text(info, InteractionEditorLabel.MailEditor("Title").fullId), "Mail-Simulator")
       val requested = site.requested.now()
-      assert(requested.contains("/resources/languageMaps/eva/emailSimulator/map-de.json"), requested.take(5).toString)
+      assert(requested.contains("/resources/languageMaps/eva/interactionEditor/map-de.json"), requested.take(5).toString)
       assert(requested.exists(_.endsWith("/locale/lang-de.js")), "Snap's own translations are loaded too")
       assert(info.homepageInfoNow().languageMapStore.loadedSources.nonEmpty)
     }

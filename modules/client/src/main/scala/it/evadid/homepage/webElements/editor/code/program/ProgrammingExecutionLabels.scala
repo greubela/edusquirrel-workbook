@@ -1,9 +1,11 @@
 package it.evadid.homepage.webElements.editor.code.program
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
-/** UI strings of [[ProgrammingExecutionPanel]], resolved from the `blockeditor` language map. */
+/** UI strings of [[ProgrammingExecutionPanel]]. */
 final case class ProgrammingExecutionLabels(
     console: Signal[String],
     run: Signal[String],
@@ -16,8 +18,8 @@ final case class ProgrammingExecutionLabels(
 
 object ProgrammingExecutionLabels {
   def fromContent(text: LanguageMapContentId => Signal[String]): ProgrammingExecutionLabels = {
-    def label(key: String) = text(LanguageMapContentId("blockeditor", key))
-    ProgrammingExecutionLabels(label("console"), label("run"), label("stop"), label("executionRunning"),
-      label("executionStopped"), label("executionUnavailable"), label("downloadProject"))
+    def label(key: String) = text(InteractionEditorLabel.ProgramExecution(key))
+    ProgrammingExecutionLabels(label("Console"), label("Run"), label("Stop"), label("Running"),
+      label("Stopped"), label("Unavailable"), label("DownloadProject"))
   }
 }

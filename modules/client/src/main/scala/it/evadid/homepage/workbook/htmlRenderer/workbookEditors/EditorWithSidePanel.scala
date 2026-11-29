@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -16,7 +18,7 @@ final case class EditorWithSidePanel(editor: SimpleWebEditor[?, ?], grading: Gra
   private val tabs: Seq[HtmlTabElement[Any]] = EditorGradingSideTab(grading) +: editor.sideTabs
 
   lazy val sidePanel: HtmlTabbedElement[Unit, HtmlTabElement[Any]] = HtmlTabbedElement.selectable(tabs, (),
-    grading.fullInfo.signals.textSignal(LanguageMapContentId("basic/SidepanelTabs")))
+    grading.fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")))
 
   private val appearance = EditorAppearance()
 

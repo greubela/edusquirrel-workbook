@@ -13,15 +13,15 @@ case class CreatePhishingWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
   override def workbookId: String = "workbookPhishing"
   private def reflections(keys: String*) = keys.toList.flatMap(key => List(
     contentDisplay(s"digitalWorkbooks/$key"), createTextInput(s"phishing-$key")))
-  override def createWorkbook: Workbook = workbook("emailSimulator/workbookTitle", List(
-    section("phishing-mailbox", "emailSimulator/sectionTitle", List(
-      container("emailSimulator/exerciseTitle", List(
+  override def createWorkbook: Workbook = workbook("digitalWorkbooks/phishingWorkbookTitle", List(
+    section("phishing-mailbox", "digitalWorkbooks/phishingMailboxSectionTitle", List(
+      container("digitalWorkbooks/phishingMailboxExerciseTitle", List(
         contentDisplay("digitalWorkbooks/phishingAdaptationScope"),
-        contentDisplay("emailSimulator/instructions"),
+        contentDisplay("digitalWorkbooks/phishingMailboxInstructions"),
         PhishingMailboxData.mailbox("phishing-original-mailbox")
       )),
-      container("emailSimulator/practiceTitle", List(
-        contentDisplay("emailSimulator/practiceInstructions"),
+      container("digitalWorkbooks/phishingMailboxPracticeTitle", List(
+        contentDisplay("digitalWorkbooks/phishingMailboxPracticeInstructions"),
         PhishingMailboxData.practiceMailbox("phishing-local-practice")
       ))
     )),

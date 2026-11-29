@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import scala.concurrent.ExecutionContext
@@ -82,7 +83,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
         humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
       def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
         if id == task then Future.successful(LanguageMap.mapBasedLanguageMap(texts))
-        else if id == LanguageMapContentId("basic/programmingHintNoChange") then
+        else if id == InteractionEditorLabel.ProgrammingEditor("HintNoChange") then
           Future.successful(LanguageMap.mapBasedLanguageMap(Map(German -> "Zu diesem Stand habe ich keinen weiteren Hinweis.")))
         else Future.failed(java.util.NoSuchElementException(id.fullId))
     }
@@ -275,7 +276,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
         humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
       def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
-        if id == LanguageMapContentId("basic/programmingHintNoChange") then {
+        if id == InteractionEditorLabel.ProgrammingEditor("HintNoChange") then {
           lookupStarted.success(())
           fallbackText.future
         } else resolver(German).resolveTranslations(id)

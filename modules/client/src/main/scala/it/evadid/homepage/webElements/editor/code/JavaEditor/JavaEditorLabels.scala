@@ -2,9 +2,10 @@ package it.evadid.homepage.webElements.editor.code.JavaEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 
-/** UI strings of [[JavaComponentEditor]], resolved from the `blockeditor` language map. */
-final class JavaEditorLabels(text: String => Signal[String]) {
+/** UI strings of [[JavaComponentEditor]]. */
+final class JavaEditorLabels(text: LanguageMapContentId => Signal[String]) {
   import JavaEditorLabels.Key
   val warnings = it.evadid.homepage.webElements.editor.code.program.SourceWarningLabels(text)
   val uml = it.evadid.homepage.webElements.editor.code.EvaEditor.uml.UmlStructureSelector.OriginLabels(text)
@@ -19,21 +20,26 @@ final class JavaEditorLabels(text: String => Signal[String]) {
 }
 
 object JavaEditorLabels {
-  /** Entries of the `blockeditor` language map; each name is its map key. */
+  /** The editor's labels; each name is its key in the `JavaEditor`, `ClassDiagram` or shared `Editor` labels. */
   enum Key {
-    case javaShowClasses, javaHideClasses, javaNavigation, classDiagram, classDiagramHint, javaTaskReference
-    case javaDelete, javaAddAttribute, javaEditAttribute, javaAttributeName, javaAttributeType, javaInitializer, javaVisibility, javaAddConstructor, javaAssignFields, javaFieldExists
-    case javaNoClasses, javaNoClassesHint, javaAddClass, javaAddFunction
-    case javaModes, javaModeClass, javaModeFunction, javaModeFull
-    case javaViewFunction, javaViewClass, javaViewSource, javaViewEmpty
-    case javaSourceHeading, javaSelectionHeading, javaEditsKept, javaChooseEntry, javaChooseEntryHint, javaDraftWarning
-    case javaClassName, javaFunctionName, javaReturnType, javaParameters, javaStaticMethod, cancel
-    case javaInvalidClassName, javaClassExists, javaClassNotAdded
-    case javaInvalidFunctionName, javaMissingReturnType, javaFunctionNotAdded
+    case ShowClasses, HideClasses, Navigation, ClassDiagram, ClassDiagramHint, TaskReference
+    case Delete, AddAttribute, EditAttribute, AttributeName, AttributeType, Initializer, Visibility, AddConstructor, AssignFields, FieldExists
+    case NoClasses, NoClassesHint, AddClass, AddFunction
+    case Modes, ModeClass, ModeFunction, ModeFull
+    case ViewFunction, ViewClass, ViewSource, ViewEmpty
+    case SourceHeading, SelectionHeading, EditsKept, ChooseEntry, ChooseEntryHint, DraftWarning
+    case ClassName, FunctionName, ReturnType, Parameters, StaticMethod, Cancel
+    case InvalidClassName, ClassExists, ClassNotAdded
+    case InvalidFunctionName, MissingReturnType, FunctionNotAdded
 
-    def entry: String = toString
+    def entry: LanguageMapContentId = this match {
+      case ShowClasses | HideClasses => InteractionEditorLabel.ClassDiagram(toString)
+      case ClassDiagram => InteractionEditorLabel.ClassDiagram("Title")
+      case ClassDiagramHint => InteractionEditorLabel.ClassDiagram("Hint")
+      case Cancel => InteractionEditorLabel.Editor("Cancel")
+      case _ => InteractionEditorLabel.JavaEditor(toString)
+    }
   }
 
-  def fromContent(text: LanguageMapContentId => Signal[String]): JavaEditorLabels =
-    JavaEditorLabels(key => text(LanguageMapContentId("blockeditor", key)))
+  def fromContent(text: LanguageMapContentId => Signal[String]): JavaEditorLabels = JavaEditorLabels(text)
 }

@@ -161,7 +161,7 @@ trait WorkbookFactory {
                                 hints: Seq[LanguageMapContentId] = List.empty,
                                 orderConstraints: Seq[(Int, Int)] = Nil,
                                 advancedRequirements: Seq[AdvancedCodeRequirement] = Nil,
-                                advancedSuccessMessage: String = "basic/advancedCodeFeedbackSuccess"
+                                advancedSuccessMessage: String = InteractionEditorLabel.CodeTaskToggle("AdvancedFeedbackSuccess").fullId
                               ): CodeTaskToggleInteraction = {
     CodeTaskToggleInteraction(
       nextId(reorderId + "-toggle"),

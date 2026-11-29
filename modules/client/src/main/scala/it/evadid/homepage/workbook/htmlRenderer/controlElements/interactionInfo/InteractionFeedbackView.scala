@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
@@ -11,7 +13,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{P
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, RecreateShapeGrader, TurtleCommandUsageGrader}
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.workbook.interactions.matching.MatchingGrader
-import it.evadid.workbook.interactions.emailSimulator.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo, MailboxLabel}
+import it.evadid.workbook.interactions.emailSimulator.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.homepage.webElements.basic.LabelSelection
@@ -38,13 +40,13 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       fullInfo.signals.textSignal(grader.publicDescription).map(fill(_, grader.publicDescriptionArguments))
     case grader: ProgrammingUnitTestGrader => grader.publicDescription
       .map(fullInfo.signals.textSignal).getOrElse(Val(grader.testId))
-    case _: RecreateShapeGrader => label("gradingShapeDescription")
-    case _: MatchingGrader => label("gradingMatchingDescription")
-    case _: MailSortingGrader => fullInfo.signals.textSignal(MailboxLabel("gradingSortingDescription"))
-    case _: MailLinkCheckGrader => fullInfo.signals.textSignal(MailboxLabel("gradingLinkCheckDescription"))
+    case _: RecreateShapeGrader => fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ShapeGraderDescription"))
+    case _: MatchingGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderDescription"))
+    case _: MailSortingGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor("SortingGraderDescription"))
+    case _: MailLinkCheckGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor("LinkCheckGraderDescription"))
     case grader: TurtleCommandUsageGrader =>
-      val measure = if grader.measure == CommandUsageMeasure.OccurrencesInCode then "gradingUsageCode" else "gradingUsageExecution"
-      label(measure).map(template => template.replace("{command}", grader.command.universalInterpretation())
+      val measure = if grader.measure == CommandUsageMeasure.OccurrencesInCode then InteractionEditorLabel.ProgrammingEditor("UsageInCodeGraderDescription") else InteractionEditorLabel.ProgrammingEditor("UsageInExecutionGraderDescription")
+      fullInfo.signals.textSignal(measure).map(template => template.replace("{command}", grader.command.universalInterpretation())
         .replace("{maximum}", grader.maximum.toString))
     case grader: ProgrammingTestGrader => Val(grader.testId)
     // Internal LLM instructions are not public descriptions; number criteria only when there are several.
@@ -64,14 +66,14 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
     if entry.hidden then None
     else (entry.grader, entry.result.flatMap(_.additionalData)) match {
       // The text names the number of correct connections; the matching renderer marks the wrong ones.
-      case (grader: MatchingGrader, Some(correct: Int)) => Some(label("gradingMatchingCount")
+      case (grader: MatchingGrader, Some(correct: Int)) => Some(fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderCount"))
         .map(_.replace("{correct}", correct.toString).replace("{total}", grader.expected.size.toString)))
       case (_: MailSortingGrader, Some(MailboxGradingInfo(sorting, _))) =>
-        Some(fullInfo.signals.textSignal(MailboxLabel(if sorting.completed then "gradingSortingCount" else "gradingSortingIncomplete"))
+        Some(fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor(if sorting.completed then "SortingGraderCount" else "SortingGraderIncomplete"))
           .map(_.replace("{correct}", sorting.correct.toString).replace("{sorted}", sorting.sorted.toString)
             .replace("{total}", sorting.total.toString)))
       case (_: MailLinkCheckGrader, Some(MailboxGradingInfo(_, unchecked))) =>
-        Some(fullInfo.signals.textSignal(MailboxLabel(if unchecked == 0 then "gradingLinksChecked" else "gradingLinksUnchecked"))
+        Some(fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor(if unchecked == 0 then "LinkCheckGraderPassed" else "LinkCheckGraderFailed"))
           .map(_.replace("{count}", unchecked.toString)))
       case _ => entry.result.flatMap(_.feedbackInformation).map(fullInfo.signals.textSignal)
     }

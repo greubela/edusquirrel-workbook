@@ -17,7 +17,7 @@ const normalized = entries => new Map(Object.entries(entries).map(([key, value])
 test('all native workbook and shared UI maps have German and English entries', () => {
   for (const directory of ['2026gdp1', 'monksworkbook', 'embroideryworkbook', 'embroiderypreviewworkbook',
     'plantworkshop', 'blockchainworkbook', 'digitalWorkbooks', 'testworkbook', 'basic',
-    'login', 'workbookSelection', 'emailSimulator', 'blockeditor', 'turtlestitch']) {
+    'login', 'workbookSelection', 'interactionEditor']) {
     const german = normalized(load(directory, 'de'));
     const english = normalized(load(directory, 'en'));
     const universal = normalized(load(directory, 'universal'));

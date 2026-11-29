@@ -12,9 +12,10 @@ serves both sorting and local writing practice (`PhishingMailboxData.mailbox` an
 `modules/core/shared/src/main/scala/it/evadid/workbook/interactions/emailSimulator/`;
 the editor under the client `webElements/editor/mailbox/` package and the renderer
 `HtmlMailboxRenderer` under `workbook/htmlRenderer/interactionRenderer/emailSimulator/`.
-Styles belong in `homepage/css/workbook/email-simulator.css`; labels in the
-`emailSimulator` language map, referenced through `MailboxLabel` and typed
-`label`s on `MailFolder`, `MailDraftError` and `MailNotice`.
+Styles belong in `homepage/css/workbook/email-simulator.css`. Labels are
+`MailEditor` entries of the [interaction-editor map](language-maps.md#interaction-editor-labels),
+named through typed `label`s on `MailFolder`, `MailDraftError` and `MailNotice`;
+the phishing edition's texts live in `digitalWorkbooks`.
 
 `MailboxFormat` saves `MailboxState`: the initial `mails` plus the chain of
 `MailboxEvent`s (open, mark unread, move, link hover, link click, attachment open,

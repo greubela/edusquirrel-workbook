@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.qr
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.io.serializer.{DefaultSerializer}
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
@@ -21,15 +22,15 @@ case class QrCodeRequirements(minBytes: Int = 1, maxBytes: Option[Int] = None,
   require(requiredMask.forall(m => m >= 0 && m <= 7), "Required mask must be between 0 and 7")
 
   def evaluate(code: QrCode): Vector[QrCodeRequirementResult] = Vector(
-    QrCodeRequirementResult("basic/qrMinBytes", code.byteCount >= minBytes, minBytes.toString),
-    QrCodeRequirementResult("basic/qrMinimumErrorCorrection", code.config.errorCorrection.ordinal >= minimumErrorCorrection.ordinal, minimumErrorCorrection.toString)
-  ) ++ maxBytes.map(n => QrCodeRequirementResult("basic/qrMaxBytes", code.byteCount <= n, n.toString)) ++
-    requiredVersion.map(v => QrCodeRequirementResult("basic/qrRequiredVersion", code.config.version == v, v.toString)) ++
-    requiredMask.map(m => QrCodeRequirementResult("basic/qrRequiredMask", code.config.mask == m, m.toString))
+    QrCodeRequirementResult(InteractionEditorLabel.QrEditor("MinBytes"), code.byteCount >= minBytes, minBytes.toString),
+    QrCodeRequirementResult(InteractionEditorLabel.QrEditor("MinimumErrorCorrection"), code.config.errorCorrection.ordinal >= minimumErrorCorrection.ordinal, minimumErrorCorrection.toString)
+  ) ++ maxBytes.map(n => QrCodeRequirementResult(InteractionEditorLabel.QrEditor("MaxBytes"), code.byteCount <= n, n.toString)) ++
+    requiredVersion.map(v => QrCodeRequirementResult(InteractionEditorLabel.QrEditor("RequiredVersion"), code.config.version == v, v.toString)) ++
+    requiredMask.map(m => QrCodeRequirementResult(InteractionEditorLabel.QrEditor("RequiredMask"), code.config.mask == m, m.toString))
 
   def isSatisfiedBy(code: QrCode): Boolean = evaluate(code).forall(_.passed)
 }
-case class QrCodeRequirementResult(labelId: String, passed: Boolean, expected: String) derives ReadWriter
+case class QrCodeRequirementResult(label: LanguageMapContentId, passed: Boolean, expected: String) derives ReadWriter
 
 case class CreateQrCodeInteraction(elementId: String, requirements: QrCodeRequirements = QrCodeRequirements(),
                                    initialCode: QrCode = QrCode.fromText("")) extends WorkbookInteractionElement[QrCodeInteractionFormat.type] {

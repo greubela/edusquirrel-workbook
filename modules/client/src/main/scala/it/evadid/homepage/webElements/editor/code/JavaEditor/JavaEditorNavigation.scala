@@ -45,9 +45,9 @@ final class JavaEditorNavigation(state: Var[ProgrammingStateJavaStructured]) {
 object JavaEditorNavigation {
   enum Mode(val label: Key) {
     // From the smallest fragment to the whole program, as the tabs show them.
-    case Function extends Mode(Key.javaModeFunction)
-    case Class extends Mode(Key.javaModeClass)
-    case Full extends Mode(Key.javaModeFull)
+    case Function extends Mode(Key.ModeFunction)
+    case Class extends Mode(Key.ModeClass)
+    case Full extends Mode(Key.ModeFull)
   }
 
   def isFunction(key: UmlEntityKey): Boolean = key.member.exists(_.kind == UmlEntityKind.Function)
