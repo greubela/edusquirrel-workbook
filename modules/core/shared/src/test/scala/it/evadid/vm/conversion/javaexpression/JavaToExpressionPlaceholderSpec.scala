@@ -48,8 +48,8 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
     assert(emptiness.contains("s == \"\""), emptiness)
   }
 
-  test("array values are recognized but unsupported, while following executable statements survive") {
-    Seq("new int[3]", "new int[] {1, 2}").foreach { array =>
+  test("multidimensional arrays stay unsupported, while following executable statements survive") {
+    Seq("new int[2][3]", "new int[][] {{1}, {2}}").foreach { array =>
       val source = program(s"Object data = $array;\nTurtle.forward(5);")
       val parsed = SourceParsing.parse(source, SourceLanguage.Java)
       assert(parsed.syntax.toOption.get.unreadable.isEmpty, source)
