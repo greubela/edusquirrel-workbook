@@ -55,8 +55,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val language = State[HumanLanguage](German)
     val resolver = new LanguageMapIdResolver(language.observable.deriveValue(LanguageSelection(_, Python))) {
       override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
-      humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
-    def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] = {
+        humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+      def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] = {
         resolutions.update(_ :+ id)
         Future.successful(content.getOrElse(id, LanguageMap.mapBasedLanguageMap(Map(
           German -> s"Deutsch: ${id.fullId}", English -> s"English: ${id.fullId}"))))

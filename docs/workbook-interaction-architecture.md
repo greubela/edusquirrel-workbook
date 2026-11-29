@@ -124,8 +124,9 @@ feedback” section.
 
 ## Presentation, dependencies and registration
 
-- Store authored text in `resources/languageMaps/eva/<group>/`; use language signals
-  for controls that must update when the selected language changes.
+- Store authored text and code in `resources/languageMaps/eva/<group>/`, declaring
+  each entry's format there ([language maps](language-maps.md)); use language signals
+  for controls that must update when the selected languages change.
 - Put styles in dedicated `homepage/css/` files and reuse shared color/dimension
   tokens. Laminar supplies semantic classes and changing state.
 - Keep native dependency readiness and typed handles in core JS's

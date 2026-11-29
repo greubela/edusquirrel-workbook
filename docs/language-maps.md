@@ -1,0 +1,67 @@
+# Language maps
+
+Authored text and code live in `resources/languageMaps/eva/<group>/map-<language>.json`.
+An entry's value declares how it is shown, so workbooks name only its ID
+(`<group>/<key>`); [AuthoredLanguageMapsSpec](../modules/core/jvm/src/test/scala/it/evadid/core/datastructures/language/AuthoredLanguageMapsSpec.scala)
+rejects malformed values.
+
+## Authoring
+
+```json
+{
+  "title": "Plain text, as most entries are",
+  "intro": {"markdown": "Do **this** exercise"},
+  "credits": {"html": "<a href=\"…\">Source</a>"},
+  "progress": {"template": "Passed _ / _ tests"},
+  "caesar": {"code": {"Python": ["def shift(c, k):", "    …"], "JavaScript": "function shift(c, k) { … }"}}
+}
+```
+
+- An object has exactly one key naming its kind; programming-language names are
+  case-insensitive, code is a string or an array of lines.
+- `map-universal.json` holds entries that do not depend on the human language, such
+  as code without comments. A language's own entry overrides them, also for a
+  single programming language (a German Python variant with German comments).
+- A template's runs of underscores are filled in order by the caller's values.
+
+## Model
+
+[LanguageMapContent](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageMapContent.scala)
+is text (`Plain`, `Template`, `Markdown`, `Html`) or code for one programming
+language; its JSON is the authored vocabulary above. Files are read into
+[ParsedTriples](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/serialization/abstractions/ParsedTriples.scala)
+of `LanguageMapEntry(contentId, LanguageScope, content)`; later sources replace
+entries with the same content ID, human-language scope and programming language.
+
+[LanguageMap\[K\]](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageMap.scala)
+is a list of scoped entries. A [LanguageScope](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageScope.scala)
+names one language of a dimension or `AllLanguages`; a specific entry beats a
+language-independent one. In-code maps use the same structure (`universalMap`,
+`mapBasedLanguageMap`).
+
+The viewer's [LanguageSelection](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageSelection.scala)
+holds one human and one programming language. [LanguageKey](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageKey.scala)
+orders the keys tried for it: human maps try the selected language, then English;
+authored maps are keyed by `HumanAndProgrammingLanguage` and try every human
+candidate for the selected programming language before Python. A new dimension adds
+a selection field, a key type and its `LanguageKey`.
+
+## Selection and display
+
+- `WorkbookMetadata.languages` is a [LanguageConfig](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageConfig.scala):
+  offered human and programming languages and optional defaults (programming
+  fields are omitted for other subjects). Opening a workbook selects its defaults,
+  else English and Python when offered. The selection is page state only.
+- The header shows a programming-language selector when the open workbook offers
+  programming languages.
+- Read content with `HomepageSignalInfo.contentSignal(id)` or its text with
+  `textSignal(id)` (`textSignal(id, values)` fills a template).
+- `TextDisplay` and `CodeDisplay` render through
+  [LanguageMapContentView](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/displayRenderer/LanguageMapContentView.scala):
+  text in its format, code in [CodeView](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/CodeView.scala).
+- `CodeView` shows Snap! as the block preview and other languages as read-only
+  CodeMirror; `CodeView.selectedProgram` shows an exercise's answer in the selected
+  language if the exercise offers it, else in its first language.
+
+The test workbook's “Code in several programming languages” section shows a
+Caesar cipher in each language.

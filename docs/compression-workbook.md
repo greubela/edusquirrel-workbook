@@ -54,7 +54,8 @@ The original lesson text is retained. Explicit notes correct these source issues
 
 `tools/dev/sync-compression-source.mjs` inventories the retained HTML and language
 files and generates native declarative content, scenario constants, language
-entries and the exact embedded photo. Reviewed technical annotations live in
+entries and the exact embedded photo. It writes only the entries the native
+workbook reads and keeps each entry's declared format. Reviewed technical annotations live in
 `resources/workbookresources/compression/source-corrections.json`.
 `generate-compression-slides.mjs` produces the six static illustrations using the
 original canvas functions offline. Neither original widget scripts nor an iframe

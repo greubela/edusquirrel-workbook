@@ -1,3 +1,4 @@
+import {entryTexts} from './language-map-text.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +11,7 @@ const client = 'modules/client/src/main/scala/it/evadid/homepage/workbook';
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const sources = dir => fs.readdirSync(path.join(root, dir)).filter(name => name.endsWith('.scala')).map(name => read(`${dir}/${name}`));
 const languages = ['de', 'en', 'dk'];
-const map = (group, language) => new Map(Object.entries(JSON.parse(read(`resources/languageMaps/eva/${group}/map-${language}.json`)))
+const map = (group, language) => new Map(Object.entries(entryTexts(JSON.parse(read(`resources/languageMaps/eva/${group}/map-${language}.json`))))
   .map(([key, value]) => [key.toLowerCase(), value]));
 const matches = (text, pattern) => [...text.matchAll(pattern)].map(match => match[1]);
 

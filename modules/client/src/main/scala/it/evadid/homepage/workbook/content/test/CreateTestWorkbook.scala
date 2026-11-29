@@ -1,10 +1,12 @@
 package it.evadid.homepage.workbook.content.test
 
-import it.evadid.core.datastructures.language.AppLanguage.{BlockDisplay, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.LanguageConfig
+import it.evadid.workbook.elements.display.CodeDisplay
+
+import it.evadid.core.datastructures.language.AppLanguage.{BlockDisplay, English, German, Java, JavaScript, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{MaxCommandUsage, RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleRecreateShapeInteraction}
 import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
 import it.evadid.core.datastructures.geometry.{Line, Point}
-import it.evadid.core.datastructures.language.AppLanguage.{BlockDisplay, Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.FullInfo
@@ -29,10 +31,19 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
   override def createWorkbook: Workbook = {
     workbook(
       "TestWorkbook/WorkbookTitle",
-      List(section1, section2, section3, section4, section5, section6, section7, section8),
+      List(section1, section2, section3, section4, section5, section6, section7, section8, section9),
       User.AndreGreubel
     )
   }
+
+  /** Opens with Snap!, so exercise previews start as blocks. */
+  override val languages: LanguageConfig = LanguageConfig(List(German, English),
+    availableProgrammingLanguages = Seq(SnapLanguage, Python, Java, JavaScript), defaultProgrammingLanguage = Some(SnapLanguage))
+
+  /** Language-map code in the programming language chosen below the language flags. */
+  lazy val section9: WorkbookSection = section("code-display-demo", "TestWorkbook/codeDisplaySection", List(
+    TextDisplay("caesar-intro", LanguageMapContentId("TestWorkbook/caesarIntro")),
+    CodeDisplay("caesar-code", LanguageMapContentId("TestWorkbook/caesarCipher"))))
 
   lazy val section7: WorkbookSection = {
 

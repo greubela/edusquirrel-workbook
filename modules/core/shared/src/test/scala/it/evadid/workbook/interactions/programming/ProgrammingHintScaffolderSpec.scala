@@ -79,8 +79,8 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   private def resolver(language: HumanLanguage, texts: Map[HumanLanguage, String] = taskTexts) =
     new LanguageMapIdResolver(State[HumanLanguage](language).observable.deriveValue(LanguageSelection(_, Python))) {
       override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
-      humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
-    def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
+        humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+      def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
         if id == task then Future.successful(LanguageMap.mapBasedLanguageMap(texts))
         else if id == LanguageMapContentId("basic/programmingHintNoChange") then
           Future.successful(LanguageMap.mapBasedLanguageMap(Map(German -> "Zu diesem Stand habe ich keinen weiteren Hinweis.")))
@@ -273,8 +273,8 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val fallbackText = Promise[LanguageMap[HumanLanguage]]()
     val maps = new LanguageMapIdResolver(State[HumanLanguage](German).observable.deriveValue(LanguageSelection(_, Python))) {
       override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
-      humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
-    def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
+        humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+      def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
         if id == LanguageMapContentId("basic/programmingHintNoChange") then {
           lookupStarted.success(())
           fallbackText.future
