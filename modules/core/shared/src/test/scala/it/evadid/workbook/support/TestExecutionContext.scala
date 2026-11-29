@@ -12,7 +12,8 @@ case class TestExecutionContext(
     languageMapIdResolver: Option[LanguageMapIdResolver] = None,
     language: () => HumanLanguage = () => English,
     futureExecutionContext: ExecutionContext = ExecutionContext.global,
-    override val llmConfiguration: Option[it.evadid.llm.LlmConfiguration] = None
+    override val llmConfiguration: Option[it.evadid.llm.LlmConfiguration] = None,
+    override val user: Option[it.evadid.core.datastructures.user.User] = None
 ) extends ExecutionContextInformation {
   override def getCurrentLanguage: HumanLanguage = language()
 }

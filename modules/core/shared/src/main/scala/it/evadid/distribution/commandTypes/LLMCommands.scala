@@ -1,6 +1,7 @@
 package it.evadid.distribution.commandTypes
 
 import it.evadid.core.datastructures.chat.*
+import it.evadid.core.datastructures.user.User
 import it.evadid.distribution.command.ExecutionCommandFactory
 import upickle.default.*
 import it.evadid.llm.LlmConfiguration
@@ -16,8 +17,9 @@ object LLMCommands {
     "complete-llm-request", privacyFilter = Some(_ => ujson.Obj("redacted" -> true))
   )
 
+  /** `user` is the requesting account as the client knows it, also a local one; it is logged, never used for access. */
   case class FeedbackLlmRequest(prompt: String, systemPrompt: String,
-      llmConfiguration: Option[LlmConfiguration] = None, programmingHint: Boolean = false)
+      llmConfiguration: Option[LlmConfiguration] = None, programmingHint: Boolean = false, user: Option[User] = None)
 
   object FeedbackLlmRequest {
     private val fields: ReadWriter[FeedbackLlmRequest] = macroRW
@@ -45,8 +47,8 @@ object LLMCommands {
     ujson.Obj("redacted" -> true, "promptLength" -> length("prompt"), "systemPromptLength" -> length("systemPrompt"))
   }
 
-  /** The `commandLog` row stores the decoded request without its API key; the row's `userid` names the requesting
-    * account. A malformed request stores only the prompt lengths.
+  /** The `commandLog` row stores the decoded request, including the account it names, without its API key; the row's
+    * `userid` stays the verified account or Anonymous. A malformed request stores only the prompt lengths.
     */
   private def feedbackRequestForCommandLog(payload: ujson.Value): ujson.Value =
     scala.util.Try(read[FeedbackLlmRequest](payload)).toOption

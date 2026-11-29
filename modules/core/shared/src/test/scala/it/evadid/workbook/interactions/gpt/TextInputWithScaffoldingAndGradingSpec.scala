@@ -80,16 +80,18 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     TextInputWithScaffoldingAndGrading(id, task, contentScaffolding = Some(ContentForLlmInteraction(hint, Map.empty)),
       contentGrading = List(criterion, secondCriterion).map(ContentForLlmInteraction(_, Map.empty)))
 
-  test("session configuration is carried by grading, classification retries and scaffolding requests") {
+  test("session configuration and account are carried by grading, classification retries and scaffolding requests") {
     val f = new Fixture(List(Right("Please classify again"), Right("CORRECT"), Right("A helpful hint")))
     val configuration = Some(it.evadid.llm.LlmConfiguration("https://own.example/chat", "own-model", Some("session-key")))
-    val context = TestExecutionContext(List(f.client), languageMapIdResolver = Some(f.resolver), llmConfiguration = configuration)
+    val account = Some(it.evadid.core.datastructures.user.User.createNewUser("Local Learner", "local@example.invalid"))
+    val context = TestExecutionContext(List(f.client), languageMapIdResolver = Some(f.resolver), llmConfiguration = configuration, user = account)
     f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, context).flatMap { result =>
       assertEquals(result.gradingStatus, GradingStatus.Correct)
       TextInputLlmScaffolder(task, None, ContentForLlmInteraction(hint, Map.empty))
         .handleFeedbackGeneration("answer", ScaffoldingEvidence.none, context).map { _ =>
           assertEquals(f.requests.now().size, 3)
           assert(f.requests.now().forall(_.llmConfiguration == configuration))
+          assert(f.requests.now().forall(_.user == account))
         }
     }
   }

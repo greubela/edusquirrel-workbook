@@ -52,7 +52,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
             if verified.hiddenChecksPassed && required.exists(check => !check.drawingOnly) && required.forall(_.status == "correct") then
               noHint(FeedbackEntity.TestEntity, None)
             else {
-              val request = context.request(locale, task, currentState).copy(llmConfiguration = contextInformation.llmConfiguration)
+              val request = context.request(locale, task, currentState).copy(llmConfiguration = contextInformation.llmConfiguration, user = contextInformation.user)
               sendRequest(request, contextInformation).flatMap { response =>
                 verifyChecks(currentState, evidence, context, locale)
                 val hints = parse(response.result, context.evidenceIds(locale))
