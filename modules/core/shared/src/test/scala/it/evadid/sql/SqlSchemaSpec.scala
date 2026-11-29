@@ -99,4 +99,13 @@ class SqlSchemaSpec extends FunSuite {
     List[DatabaseConfiguration](BackendDatabase, withCredentials, withCredentials.withoutCredentials).foreach(configuration =>
       assertEquals(read[DatabaseConfiguration](write(configuration)), configuration))
   }
+
+  test("implicit widths and malformed argument lists follow MySQL type rules") {
+    val defaults = Seq("BIT" -> Bit(), "BINARY" -> Binary(), "TIME" -> Time(), "DATETIME" -> DateTime(),
+      "DECIMAL" -> Decimal(), "DECIMAL(12)" -> Decimal(12, 0), "TINYINT(2)" -> TinyInt(),
+      "TINYINT(1) UNSIGNED" -> TinyInt(unsigned = true), "BIGINT(20) SIGNED" -> BigInt())
+    defaults.foreach { (sql, expected) => assertEquals(MySqlType.fromSql(sql), Some(expected), sql) }
+    Seq("INT(1,2)", "VARCHAR(x)", "VARCHAR(3,4)", "DECIMAL(2,3,4)", "VARCHAR(5) UNSIGNED")
+      .foreach(sql => assertEquals(MySqlType.fromSql(sql), None, sql))
+  }
 }

@@ -87,4 +87,25 @@ class BeExpressionBlocksSpec extends FunSuite {
     assert(BlockElements.roles(BlockElements.layout(BeExpressionBlocks.program(BeProgram.empty, BlockView()))).nonEmpty)
     assert(BeProgramEditing.find(program, BeNodePath.root).nonEmpty)
   }
+
+  test("typed references, unit values and source errors remain drawable and addressable") {
+    import it.evadid.vm.code.abstractions.BeExpression
+    import it.evadid.vm.code.controlStructures.BeSequence
+    import it.evadid.vm.code.defining.BeDefineVariable
+    import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
+    import it.evadid.vm.code.others.BeStartProgram
+    import it.evadid.vm.code.usage.BeUseValue
+    import it.evadid.vm.naming.BeEntityName
+    import it.evadid.vm.types.{BeDataType, BeDataValueUnit, BeUseValueReference}
+    val references = List(BeDataType.String, BeDataType.Boolean, BeDataType.Date, BeDataType.Unit, BeDataType.AnyType)
+      .map(kind => BeUseValue(BeUseValueReference(BeDefineVariable(BeEntityName.fromCodeString("value"), kind)), None))
+    val statements = references ++ List(BeUseValue(BeDataValueUnit(), None),
+      BeExpressionUnparsable("unfinished(", "missing input"), BeExpressionUnsupported("unknown construct"))
+    val rendered = BlockElements.layout(BeExpressionBlocks.program(
+      BeProgram(BeStartProgram(Some(BeSequence.optionalBody(statements)))), BlockView()))
+    assert(rendered.outerBounds.width > 0 && rendered.outerBounds.height > 0)
+    assert(leaves(rendered).forall(leaf => leaf.myBounds.width.isFinite && leaf.myBounds.height.isFinite))
+    val roles = BlockElements.roles(rendered).map(_._1)
+    assertEquals(roles.collect { case BlockRole.Statement(path) => path }.distinct.size, statements.size)
+  }
 }

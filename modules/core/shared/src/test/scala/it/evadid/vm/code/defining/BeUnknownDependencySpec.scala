@@ -33,4 +33,12 @@ class BeUnknownDependencySpec extends FunSuite {
       BeChildRole.ExpressionInSequence(2) -> clazz("Wrong"))
     assertEquals[BeExpression, BeExpression](original.structureInfo.withReplacedChildren(wrong), original)
   }
+
+  test("unknown dependency definitions survive current-schema serialization") {
+    import upickle.default.{read, write}
+    Seq(original, BeUnknownDependency(Nil, Nil, Nil)).foreach { dependency =>
+      assertEquals(read[BeUnknownDependency](write(dependency)), dependency)
+      assertEquals(read[BeExpression](write[BeExpression](dependency)), dependency: BeExpression)
+    }
+  }
 }
