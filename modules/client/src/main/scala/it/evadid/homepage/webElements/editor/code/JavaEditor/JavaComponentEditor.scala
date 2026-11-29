@@ -244,7 +244,6 @@ object JavaComponentEditor {
       val context = binding.context
       val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStateJavaStructured(Map.empty)) {
         case value: ProgrammingStateJavaStructured => value
-        case value @ ProgrammingStateRaw(Java, _) => value.toJavaStructured
       }(identity)
       new JavaComponentEditor(context.logger, structured, context.labels.java, context.loading,
         appearance = Some(context.appearance), editorConfig = config, diagnostics = context.conversionDiagnostics,

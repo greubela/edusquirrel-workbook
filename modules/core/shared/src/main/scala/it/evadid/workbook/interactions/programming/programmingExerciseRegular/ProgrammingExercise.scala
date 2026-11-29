@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
 import it.evadid.workbook.interactions.programming.{ProgrammingExerciseEnvironment, ProgrammingTestGrader}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.BeProgram
 import it.evadid.vm.test.BeTestSuite

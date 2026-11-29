@@ -7,10 +7,10 @@ it, and unmount releases its native handles, workers and subscriptions.
 
 ## State and conversion
 
-Prefer `ProgrammingStateJavaStructured`, `ProgrammingStatePythonStructured` and
-`ProgrammingStateSnapScalaModel` for answers. `ProgrammingStateRaw` is for text/XML
-boundaries; unfinished Java/Python can remain in structured states. Expression states
-use `EvaLanguage`. See [programming conversions](programming-conversions.md) and
+Answers are `ProgrammingStateJavaStructured`, `ProgrammingStatePythonStructured`,
+`ProgrammingStateSnapScalaModel` or `ProgrammingStateBeExpression` (`EvaLanguage`).
+Text and XML enter only through the explicit `ProgrammingState.fromRaw(text, language)`;
+unfinished Java/Python remain in their structured states. See [programming conversions](programming-conversions.md) and
 [source parsing](source-parsing.md).
 
 The central Var is authoritative ([state rules](state-and-serialization.md)).

@@ -86,10 +86,10 @@ class ParsedStructureSpec extends FunSuite {
   private def outlineOf(state: ProgrammingState): String = outline(state.toBeExpression.expression)
 
   private def java(members: String, main: String) =
-    ProgrammingStateRaw(Java, s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n")
+    ProgrammingState.fromRaw(s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n", Java)
 
   test("module variables, a typed helper, loops and branches build one tree in Python and Java") {
-    val python = ProgrammingStateRaw(Python, """limit = 10
+    val python = ProgrammingState.fromRaw("""limit = 10
       |total = 0
       |def grow(value: float, factor: float) -> float:
       |    return value * factor + 1
@@ -99,7 +99,7 @@ class ParsedStructureSpec extends FunSuite {
       |    forward(total - limit)
       |else:
       |    turn_left(total % 4)
-      |""".stripMargin)
+      |""".stripMargin, Python)
     val javaSource = java(
       """    static double limit = 10;
         |    static double total = 0;
@@ -119,20 +119,20 @@ class ParsedStructureSpec extends FunSuite {
       "if [(total > 12)] [turtle.forward((total - limit))] else [turtle.left((total % 4))]]"
     assertEquals(outlineOf(python), expected)
     val modulo = it.evadid.vm.conversion.dependencies.KnownDependencies.modulo.definition(Java).get
-    assertEquals(outlineOf(javaSource.copy(code = javaSource.code + "\n" + modulo)), expected)
+    assertEquals(outlineOf(ProgrammingState.fromRaw(javaSource.toJavaCode + "\n" + modulo, Java)), expected)
   }
 
   test("Snap builds the same tree with untyped variables") {
     val python = "limit = 10\ntotal = 0\nwhile total < limit:\n    total = total * 2 + 1\nif total > 12:\n    forward(total - limit)\nelse:\n    turn_left(total % 4)\n"
-    val snap = ProgrammingStateRaw(Python, python).toSnapXml
-    assert(snap.code.contains("<block s=\"doUntil\">"), snap.code)
+    val snap = ProgrammingState.fromRaw(python, Python).toSnapScalaModel
+    assert(snap.toSnapXml.contains("<block s=\"doUntil\">"), snap.toSnapXml)
     assertEquals(outlineOf(snap), "[limit: any = 10; total: any = 0; while [(total < limit)] [total: any = ((total * 2) + 1)]; " +
       "if [(total > 12)] [turtle.forward((total - limit))] else [turtle.left((total % 4))]]")
   }
 
   test("operators nest by precedence and associativity in both languages") {
-    val python = ProgrammingStateRaw(Python,
-      "a = 1\nb = 2\nc = 3\nmix = a + b * c - a / (b - c)\npower = 2 ** 3 ** 2\nnegated = -a ** 2\nlogic = not a < b and b < c or c == a\n")
+    val python = ProgrammingState.fromRaw(
+      "a = 1\nb = 2\nc = 3\nmix = a + b * c - a / (b - c)\npower = 2 ** 3 ** 2\nnegated = -a ** 2\nlogic = not a < b and b < c or c == a\n", Python)
     val javaSource = java("    static double a = 1;\n    static double b = 2;\n    static double c = 3;",
       "        double mix = a + b * c - a / (b - c);\n        double power = Math.pow(2, Math.pow(3, 2));\n" +
         "        double negated = -Math.pow(a, 2);\n        boolean logic = !(a < b) && b < c || c == a;")
@@ -143,7 +143,7 @@ class ParsedStructureSpec extends FunSuite {
   }
 
   test("classes keep their attributes, constructor, methods and bound calls in both languages") {
-    val python = ProgrammingStateRaw(Python, """class Walker:
+    val python = ProgrammingState.fromRaw("""class Walker:
       |    def __init__(self, step: float):
       |        self.step = step
       |    def walk(self, times: float) -> None:
@@ -153,8 +153,8 @@ class ParsedStructureSpec extends FunSuite {
       |        return 5
       |w = Walker(15)
       |w.walk(Walker.unit())
-      |""".stripMargin)
-    val javaSource = ProgrammingStateRaw(Java, """class Walker {
+      |""".stripMargin, Python)
+    val javaSource = ProgrammingState.fromRaw("""class Walker {
       |    double step;
       |    Walker(double step) {
       |        this.step = step;
@@ -172,7 +172,7 @@ class ParsedStructureSpec extends FunSuite {
       |        w.walk(Walker.unit());
       |    }
       |}
-      |""".stripMargin)
+      |""".stripMargin, Java)
     val expected = "[class walker {step: num; init(step: num) [self.step = step]; method walk(times: num) [turtle.forward((self.step * times))]; " +
       "static unit() -> num [return 5]}; w: walker = new walker(15); w.walk(walker.unit())]"
     assertEquals(outlineOf(python), expected)
@@ -181,7 +181,7 @@ class ParsedStructureSpec extends FunSuite {
 
   test("camelCase and snake_case spell the same name, and calls bind to that definition") {
     assertEquals(BeEntityName.fromCodeString("doSomething").universalInterpretation(), BeEntityName.fromCodeString("do_something").universalInterpretation())
-    val python = ProgrammingStateRaw(Python, "def do_something(step_size: float) -> None:\n    forward(step_size)\ndo_something(5)\n")
+    val python = ProgrammingState.fromRaw("def do_something(step_size: float) -> None:\n    forward(step_size)\ndo_something(5)\n", Python)
     val javaSource = java("    static void doSomething(double stepSize) {\n        Turtle.forward(stepSize);\n    }", "        doSomething(5);")
     Seq(python, javaSource).foreach { state =>
       assertEquals(outlineOf(state), "[def do_something(step_size: num) [turtle.forward(step_size)]; do_something(5)]")
@@ -194,11 +194,11 @@ class ParsedStructureSpec extends FunSuite {
 
   test("library calls carry their intrinsic in every spelling") {
     val expected = "[page: str = <FetchText>fetch_text(\"https://example.org\"); SystemFunctionality.printToOut(page)]"
-    val pythonOnly = ProgrammingStateRaw(Python, "page = fetch_text(\"https://example.org\")\nprint(page)\n")
+    val pythonOnly = ProgrammingState.fromRaw("page = fetch_text(\"https://example.org\")\nprint(page)\n", Python)
     val javaSource = java("", "        String page = Web.fetchText(\"https://example.org\");\n        System.out.println(page);")
     assertEquals(outlineOf(pythonOnly), expected)
     assertEquals(outlineOf(javaSource), expected)
-    val conversions = ProgrammingStateRaw(Python, "x = 2.5\ny = int(x)\nz = float(y)\nt = str(z)\nm = max(abs(x), 1)\n")
+    val conversions = ProgrammingState.fromRaw("x = 2.5\ny = int(x)\nz = float(y)\nt = str(z)\nm = max(abs(x), 1)\n", Python)
     val javaConversions = java("", "        double x = 2.5;\n        double y = (int) x;\n        double z = (double) y;\n        String t = String.valueOf(z);\n        double m = Math.max(Math.abs(x), 1);")
     val conversionOutline = "[x: num = 2.5; y: num = <ToInteger>int(x); z: num = <ToNumber>float(y); t: str = <ToText>str(z); m: num = <Maximum>max(<Absolute>abs(x), 1)]"
     assertEquals(outlineOf(conversions), conversionOutline)

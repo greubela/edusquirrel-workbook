@@ -13,7 +13,7 @@ import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.gpt.GptInteractionElement
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleGraphic, TurtleRecreateShapeInteraction, TurtleStitchExploreProjectElement}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 
@@ -48,7 +48,7 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
 
   private def recreate(id: String, target: TurtleGraphic,
                        initialCode: String = ""): TurtleRecreateShapeInteraction =
-    TurtleRecreateShapeInteraction(id, ProgrammingStateRaw(Python, initialCode), target,
+    TurtleRecreateShapeInteraction(id, ProgrammingState.fromRaw(initialCode, Python), target,
       TurtleDrawingPolicy.Strokes,
       Some(RecreateTurtleDidacticConfig.defaultForPalette(ProgrammingEditorPalette.Embroidery)))
 

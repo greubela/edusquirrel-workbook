@@ -3,7 +3,6 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
 import org.scalajs.dom
 import org.scalajs.dom.CanvasRenderingContext2D
 import org.scalajs.dom.html.Canvas
@@ -13,7 +12,7 @@ import SnapProjectRuntime.*
 
 /** Renders a project image in a temporary native world and always releases it. */
 private[SnapEditor] object SnapPreviewRenderer:
-  def render(state: ProgrammingStateRaw, canvas: Canvas, config: SnapCodeEditorConfig,
+  def render(xml: String, canvas: Canvas, config: SnapCodeEditorConfig,
       language: AppLanguage.HumanLanguage): Unit =
     Snap.useLanguage(language)
 
@@ -27,7 +26,7 @@ private[SnapEditor] object SnapPreviewRenderer:
         // A preview is an image of the scripts themselves, not another configured
         // IDE. Pane-hiding and palette settings can otherwise collapse the source
         // ScriptsMorph before scriptsPicture() takes its snapshot.
-        val ide = createPreviewEditor(world, state)
+        val ide = createPreviewEditor(world, xml)
         try {
           layoutEditor(world, ide, sourceCanvas)
           runStartupCycles(world)
@@ -42,12 +41,12 @@ private[SnapEditor] object SnapPreviewRenderer:
           canvas.width = math.max(1, CanvasSize.roundedWidth(scriptsImage))
           canvas.height = math.max(1, CanvasSize.roundedHeight(scriptsImage))
           canvas.getContext("2d").asInstanceOf[CanvasRenderingContext2D].drawImage(scriptsImage, 0, 0)
-          CanvasVisibility.warnIfUnexpectedlyEmpty("SnapPreviewRenderer", state.code, canvas)
+          CanvasVisibility.warnIfUnexpectedlyEmpty("SnapPreviewRenderer", xml, canvas)
         } finally ide.destroy()
       } finally world.destroy()
     }
 
-  private def createPreviewEditor(world: WorldMorph, state: ProgrammingStateRaw): IDEMorph =
+  private def createPreviewEditor(world: WorldMorph, xml: String): IDEMorph =
     val ide = Snap.editor(js.Dynamic.literal(
       noUserSettings = true,
       noAutoFill = true,
@@ -57,8 +56,9 @@ private[SnapEditor] object SnapPreviewRenderer:
     )).createLoadedInstance()
     ide.openIn(world)
     restorePrimitiveBlockDictionary()
-    ide.rawOpenProjectString(canonicalXml(state))
-    ensureMissingGlobalVariables(ide, canonicalXml(state), refreshPalette = false)
+    val project = canonicalXml(xml)
+    ide.rawOpenProjectString(project)
+    ensureMissingGlobalVariables(ide, project, refreshPalette = false)
     ide
 
   /** Replace this editor instance's primitive provider, rather than mutating

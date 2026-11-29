@@ -236,7 +236,7 @@ class PythonEditorSpec extends EditorDomSuite {
   test("the Eva Python tab shows Python answers as text and stores edits as structured Python") {
     val tab = it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentEditor.forEvaTab(CodeMirrorEditorConfig.Default)
     assertEquals(tab.language, Python)
-    val answer = Var[ProgrammingState](ProgrammingStateRaw(Python, "print('raw')"))
+    val answer = Var[ProgrammingState](ProgrammingState.fromRaw("print('raw')", Python))
     val close = mount(tab.content(EvaEditorTab.Binding(answer, EvaTestContext())).getDomElement())
     finish(close) {
       assertEquals(fallback.value, "print('raw')")
@@ -245,9 +245,9 @@ class PythonEditorSpec extends EditorDomSuite {
       val structured = ProgrammingStatePythonStructured("class A:\n    pass\n\nprint(1)")
       answer.set(structured)
       assertEquals(fallback.value, structured.toString)
-      answer.set(ProgrammingStateRaw(Java, "int x = 1;"))
+      answer.set(ProgrammingState.fromRaw("int x = 1;", Java))
       assertEquals(fallback.value, ProgrammingStatePythonStructured("").toString, "the outgoing editor shows only its inactive Python value")
-      assertEquals(answer.now(), ProgrammingStateRaw(Java, "int x = 1;"): ProgrammingState)
+      assertEquals(answer.now(), ProgrammingState.fromRaw("int x = 1;", Java): ProgrammingState)
       }
     }
   }

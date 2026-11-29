@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.pythonsnap.PythonToSnap
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.vm.conversion.snappython.SnapProgramDerivation
 import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
 import it.evadid.vm.code.others.BeStartProgram
@@ -28,9 +28,9 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
   private def assertSupported(project: ParseWithLayout): Unit =
     assert(SnapExpressionSupport.hasSupportedStatements(project.expression), clue = project.expression)
 
-  private def appliedXml(applied: Either[String, ProgrammingStateRaw]): String = {
+  private def appliedXml(applied: Either[String, String]): String = {
     assert(applied.isRight, clue = applied)
-    applied.toOption.get.code
+    applied.toOption.get
   }
 
   private def firstArgs(state: ProgrammingState) =
@@ -60,17 +60,17 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
     val xml = """<project><scenes><scene><stage><sprites><sprite><scripts><script><block s="receiveGo"/>""" +
       """<block s="forward"><block s="reportPower"><l>3</l><l></l></block></block>""" +
       """<block s="forward"><block s="reportDifference"><l></l><l>2</l></block></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
-    val state = ProgrammingStateRaw(SnapLanguage, xml)
-    val python = state.toPython.code
+    val state = ProgrammingState.fromRaw(xml, SnapLanguage)
+    val python = state.toPythonCode
     assert(python.contains("3 ** 0") && python.contains("0 - 2"), python)
     val drawn = firstArgs(state)
     assertEquals(drawn, List(1.0, -2.0))
-    assertEquals(firstArgs(ProgrammingStateRaw(Python, python)), drawn)
+    assertEquals(firstArgs(ProgrammingState.fromRaw(python, Python)), drawn)
     // Primitive number slots too: native Snap moves 0 steps for `forward ()`.
-    val empty = ProgrammingStateRaw(SnapLanguage, xml.replace(
-      """<block s="forward"><block s="reportPower"><l>3</l><l></l></block></block>""", """<block s="forward"><l></l></block>"""))
+    val empty = ProgrammingState.fromRaw(xml.replace(
+      """<block s="forward"><block s="reportPower"><l>3</l><l></l></block></block>""", """<block s="forward"><l></l></block>"""), SnapLanguage)
     assertEquals(firstArgs(empty), List(0.0, -2.0))
-    assert(empty.toPython.code.contains("forward(0)"), empty.toPython.code)
+    assert(empty.toPythonCode.contains("forward(0)"), empty.toPythonCode)
   }
 
   test("gotoXY with mixed literal and variable reporter keeps both arguments") {
@@ -225,9 +225,9 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
   test("doWait block roundtrips Snap XML to python and back to Snap") {
     val xml =
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script x="70" y="80"><block s="receiveGo"></block><block s="doWait"><l>1</l></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
-    val stored = ProgrammingState.serializer.serialize(ProgrammingStateRaw(SnapLanguage, xml))
+    val stored = ProgrammingState.serializer.serialize(ProgrammingState.fromRaw(xml, SnapLanguage))
     val restored = ProgrammingState.serializer.deserialize(stored)
-    assert(restored.toSnapXml.code.contains("""s="doWait""""), clue = restored.toSnapXml.code)
+    assert(restored.toSnapXml.contains("""s="doWait""""), clue = restored.toSnapXml)
 
     val parsed = parse(xml)
     assertSupported(parsed)

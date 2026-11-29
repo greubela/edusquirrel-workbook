@@ -17,15 +17,15 @@ class StringLiteralSnapRoundTripSpec extends FunSuite {
   /** Through Snap and back, also through the XML the Snap editor stores. */
   private def throughSnap(source: ProgrammingState): (String, Seq[ProgrammingState]) = {
     val snap = converted(source, SnapLanguage)
-    val xml = snap.toSnapXml.code
-    (xml, Seq(converted(snap, source.associatedLanguage), converted(ProgrammingStateRaw(SnapLanguage, xml), source.associatedLanguage)))
+    val xml = snap.toSnapXml
+    (xml, Seq(converted(snap, source.associatedLanguage), converted(ProgrammingState.fromRaw(xml, SnapLanguage), source.associatedLanguage)))
   }
 
   private val texts = Seq("Ada", "hello world", "!", "say \"hi\"", "it's", "back\\slash")
 
   test("Python strings keep their content through Snap") {
-    val source = ProgrammingStateRaw(Python, "name = \"Ada\"\nprint(\"hello world\")\nprint(name + \"!\")\n" +
-      "print(\"say \\\"hi\\\"\")\nprint(\"it's\")\nprint(\"back\\\\slash\")\nprint(\"Hello \" + name)\n")
+    val source = ProgrammingState.fromRaw("name = \"Ada\"\nprint(\"hello world\")\nprint(name + \"!\")\n" +
+      "print(\"say \\\"hi\\\"\")\nprint(\"it's\")\nprint(\"back\\\\slash\")\nprint(\"Hello \" + name)\n", Python)
     val (xml, back) = throughSnap(source)
     for (text <- Seq("Ada", "hello world", "!", "say &quot;hi&quot;", "it&apos;s", "back\\slash", "Hello "))
       assert(xml.contains(s"<l>$text</l>") || xml.contains(s"<l>${text.replace("&apos;", "'")}</l>"), s"slot <l>$text</l> in\n$xml")
@@ -41,8 +41,8 @@ class StringLiteralSnapRoundTripSpec extends FunSuite {
   }
 
   test("Java strings keep their content through Snap") {
-    val source = ProgrammingStateRaw(Java, "public class Main {\n  public static void main(String[] args) {\n    String name = \"Ada\";\n" +
-      "    System.out.println(\"hello world\");\n    System.out.println(name + \"!\");\n    System.out.println(\"say \\\"hi\\\"\");\n  }\n}\n")
+    val source = ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) {\n    String name = \"Ada\";\n" +
+      "    System.out.println(\"hello world\");\n    System.out.println(name + \"!\");\n    System.out.println(\"say \\\"hi\\\"\");\n  }\n}\n", Java)
     val (xml, back) = throughSnap(source)
     for (text <- Seq("Ada", "hello world", "!", "say &quot;hi&quot;")) assert(xml.contains(s"<l>$text</l>"), s"slot <l>$text</l> in\n$xml")
     for (state <- back) {

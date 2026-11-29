@@ -5,7 +5,7 @@ import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateRaw, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
@@ -18,8 +18,8 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
   private val resources = Var(SnapSessionResources())
   private val palette = new SnapPaletteInstaller(resources)
 
-  override def renderPreviewInto(state: ProgrammingStateRaw, canvas: Canvas, config: SnapCodeEditorConfig): Unit =
-    if !resources.now().cyclesRunning then SnapPreviewRenderer.render(state, canvas, config, humanLanguage.now())
+  override def renderPreviewInto(xml: String, canvas: Canvas, config: SnapCodeEditorConfig): Unit =
+    if !resources.now().cyclesRunning then SnapPreviewRenderer.render(xml, canvas, config, humanLanguage.now())
 
   override def removeAllLibraries(includeDefaultLibraries: Boolean): Unit = palette.removeAllLibraries(includeDefaultLibraries)
 
@@ -42,7 +42,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
   private val binding = Var(Option.empty[SnapProjectBinding])
   private val native = new SnapProjectBinding.Native:
     def serialized(): Option[String] = resources.now().editor.map(snapshotProjectXml)
-    def open(xml: ProgrammingStateRaw): Boolean = openProject(xml)
+    def open(xml: String): Boolean = openProject(xml)
   private val stageMirror = SnapStageMirror(() => resources.now().editor, () => startWorldCycles())
   private val layout = SnapCanvasLayout(
     () => for canvas <- resources.now().mountedCanvas; config <- resources.now().mountedConfig yield canvas -> config,
@@ -84,11 +84,11 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     startWorldCycles()
     // Dialog layout may settle one frame after mount; refit once parent has real size.
     layout.fitAfterLayout()
-    CanvasVisibility.warnIfUnexpectedlyEmpty(getClass.getSimpleName, answer.toSnapXml.code, canvas)
+    CanvasVisibility.warnIfUnexpectedlyEmpty(getClass.getSimpleName, answer.toSnapXml, canvas)
 
-  /** Replaces the open project with `state`, unless a slot is being edited. */
-  private def openProject(state: ProgrammingStateRaw): Boolean =
-    val xml = canonicalXml(state)
+  /** Replaces the open project with `projectXml`, unless a slot is being edited. */
+  private def openProject(projectXml: String): Boolean =
+    val xml = canonicalXml(projectXml)
     resources.now().editor match
       case Some(ide) if !isTextEditing =>
         // A restored answer supersedes Snap's queued project reload.
@@ -121,7 +121,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     if isTextEditing then resources.now().editorWorld.foreach(_.stopEditing())
     binding.now().foreach(_.publish())
 
-  private def createEditor(world: WorldMorph, state: ProgrammingStateRaw, config: SnapCodeEditorConfig): IDEMorph =
+  private def createEditor(world: WorldMorph, xml: String, config: SnapCodeEditorConfig): IDEMorph =
     val hasLibraryTabs = config.libraryTabs.nonEmpty
     val ide = Snap.editor(js.Dynamic.literal(
       noUserSettings = true,
@@ -143,9 +143,10 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     if hasLibraryTabs then
       palette.registerCustomCategoryTabs(config.libraryTabs)
     restorePrimitiveBlockDictionary()
-    ide.rawOpenProjectString(canonicalXml(state))
+    val project = canonicalXml(xml)
+    ide.rawOpenProjectString(project)
     repairCustomBlockParameterBindings(ide)
-    ensureMissingGlobalVariables(ide, canonicalXml(state), refreshPalette = false)
+    ensureMissingGlobalVariables(ide, project, refreshPalette = false)
     palette.retagCustomBlockCategories(ide)
     ide
 

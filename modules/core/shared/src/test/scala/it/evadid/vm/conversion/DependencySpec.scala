@@ -29,31 +29,31 @@ class DependencySpec extends FunSuite {
   }
 
   test("turtle programs carry the library each language needs and parse it back as the library, not a user class") {
-    val python = ProgrammingStateRaw(Python, "forward(100)\nright(90)\nforward(50)")
-    val java = python.toJava.code
+    val python = ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)", Python)
+    val java = python.toJavaCode
     assert(java.contains("class Turtle {"), java)
     assert(java.contains("public static void forward(double distance)"), java)
     assertEquals(KnownDependencies.requiredBy(python.toBeExpression.expression), Seq(KnownDependencies.turtle))
-    val fromJava = ProgrammingStateRaw(Java, java)
+    val fromJava = ProgrammingState.fromRaw(java, Java)
     assertEquals(userDefinitions(fromJava), Set.empty[String], "the library class is not a user definition")
     assertEquals(intrinsics(fromJava), Set(BeIntrinsic.Turtle))
-    val backToPython = fromJava.toPython.code
+    val backToPython = fromJava.toPythonCode
     assert(backToPython.startsWith("import turtle\n"), backToPython)
     assert(!backToPython.contains("class Turtle"), backToPython)
     assertEquals(fromJava.toBeExpression.turtleCommandExecutionInfo.completedCommands, python.toBeExpression.turtleCommandExecutionInfo.completedCommands)
   }
 
   test("turtle methods whose name is reserved in Java use a turtle alias that reads back") {
-    val python = ProgrammingStateRaw(Python, "goto(10, 20)\nforward(5)")
-    val java = python.toJava.code
+    val python = ProgrammingState.fromRaw("goto(10, 20)\nforward(5)", Python)
+    val java = python.toJavaCode
     assert(java.contains("Turtle.setPosition(10, 20);"), java)
     assert(!java.contains("goto"), java)
-    assert(ProgrammingStateRaw(Java, java).toPython.code.contains("turtle.goto(10, 20)"))
+    assert(ProgrammingState.fromRaw(java, Java).toPythonCode.contains("turtle.goto(10, 20)"))
   }
 
   test("the checked Java runner treats the generated Turtle class as its library, keeping program offsets") {
-    val python = ProgrammingStateRaw(Python, "for _ in range(4):\n    forward(25)\n    right(90)\n")
-    val java = python.toJava.code
+    val python = ProgrammingState.fromRaw("for _ in range(4):\n    forward(25)\n    right(90)\n", Python)
+    val java = python.toJavaCode
     assert(java.contains("class Turtle {"), java)
     val compiled = JavaTurtleCompiler.compile(java).fold(problem => fail(s"$problem\n$java"), identity)
     val execution = JavaTurtleInterpreter.execute(compiled)
@@ -66,45 +66,45 @@ class DependencySpec extends FunSuite {
   }
 
   test("a changed library class is the user's own class and keeps the existing name conflict check") {
-    val java = ProgrammingStateRaw(Python, "forward(100)").toJava.code.replace("move(distance);", "move(2 * distance);")
-    intercept[Exception](ProgrammingStateRaw(Java, java).toBeExpression)
+    val java = ProgrammingState.fromRaw("forward(100)", Python).toJavaCode.replace("move(distance);", "move(2 * distance);")
+    intercept[Exception](ProgrammingState.fromRaw(java, Java).toBeExpression)
   }
 
   test("text behind a URL needs a helper in Python and Java and the url reporter in Snap") {
-    val python = ProgrammingStateRaw(Python, "page = fetch_text(\"https://example.org\")\nprint(page)")
+    val python = ProgrammingState.fromRaw("page = fetch_text(\"https://example.org\")\nprint(page)", Python)
     assertEquals(intrinsics(python), Set(BeIntrinsic.FetchText, BeIntrinsic.Print))
-    val printedPython = python.toBeExpression.toPython.code
+    val printedPython = python.toBeExpression.toPythonCode
     assert(printedPython.contains("def fetch_text(url: str) -> str:"), printedPython)
     assert(printedPython.contains("urllib.request.urlopen(url)"), printedPython)
-    assertEquals(userDefinitions(ProgrammingStateRaw(Python, printedPython)), Set.empty[String], "the helper is library code")
-    val java = python.toJava.code
+    assertEquals(userDefinitions(ProgrammingState.fromRaw(printedPython, Python)), Set.empty[String], "the helper is library code")
+    val java = python.toJavaCode
     assert(java.contains("class Web {") && java.contains("Web.fetchText(\"https://example.org\")"), java)
     assert(java.contains("System.out.println(page);"), java)
-    assertEquals(ProgrammingStateRaw(Java, java).toPython.code, printedPython)
-    val snap = python.toSnapXml.code
+    assertEquals(ProgrammingState.fromRaw(java, Java).toPythonCode, printedPython)
+    val snap = python.toSnapXml
     assert(snap.contains("""<block s="reportURL">"""), snap)
     assert(snap.contains("""<block s="bubble">"""), snap)
-    assertEquals(ProgrammingStateRaw(SnapLanguage, snap).toPython.code.linesIterator.count(_.contains("fetch_text(")), 2)
+    assertEquals(ProgrammingState.fromRaw(snap, SnapLanguage).toPythonCode.linesIterator.count(_.contains("fetch_text(")), 2)
   }
 
   test("standard output and the error stream convert to Python and to Snap's say and think bubbles") {
-    val java = ProgrammingStateRaw(Java,
-      "public class Zeichnung {\n  public static void main(String[] args) {\n    System.out.println(\"hi!\");\n    System.err.println(\"oh!\");\n  }\n}")
+    val java = ProgrammingState.fromRaw(
+      "public class Zeichnung {\n  public static void main(String[] args) {\n    System.out.println(\"hi!\");\n    System.err.println(\"oh!\");\n  }\n}", Java)
     assertEquals(intrinsics(java), Set(BeIntrinsic.Print, BeIntrinsic.PrintErr))
-    val python = java.toPython.code
+    val python = java.toPythonCode
     assert(python.contains("print(\"hi!\")") && python.contains("print(\"oh!\", file=sys.stderr)"), python)
-    assertEquals(intrinsics(ProgrammingStateRaw(Python, python)), Set(BeIntrinsic.Print, BeIntrinsic.PrintErr))
-    val snap = java.toSnapXml.code
+    assertEquals(intrinsics(ProgrammingState.fromRaw(python, Python)), Set(BeIntrinsic.Print, BeIntrinsic.PrintErr))
+    val snap = java.toSnapXml
     assert(snap.contains("""<block s="bubble"><l>hi!</l></block>"""), snap)
     assert(snap.contains("""<block s="doThink"><l>oh!</l></block>"""), snap)
-    val back = ProgrammingStateRaw(SnapLanguage, snap)
+    val back = ProgrammingState.fromRaw(snap, SnapLanguage)
     assertEquals(intrinsics(back), Set(BeIntrinsic.Print, BeIntrinsic.PrintErr))
-    val printed = back.toJava.code
+    val printed = back.toJavaCode
     assert(printed.contains("System.out.println(\"hi!\");") && printed.contains("System.err.println(\"oh!\");"), printed)
   }
 
   test("an edited helper is an ordinary user function") {
-    val edited = ProgrammingStateRaw(Python, "def fetch_text(url: str) -> str:\n    return url\nprint(fetch_text(\"x\"))")
+    val edited = ProgrammingState.fromRaw("def fetch_text(url: str) -> str:\n    return url\nprint(fetch_text(\"x\"))", Python)
     assertEquals(userDefinitions(edited), Set("fetch_text"))
     assertEquals(intrinsics(edited), Set(BeIntrinsic.Print))
   }

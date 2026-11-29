@@ -3,7 +3,7 @@ package it.evadid.vm.simulation
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.simulation.data.{DataWorld, ListCommand, SudokuCommand, SudokuGrid}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingState}
 import it.evadid.vm.modules.BeModules
 import munit.FunSuite
 
@@ -24,8 +24,8 @@ class BeProgramInterpreterSpec extends FunSuite {
     assert(execution.completed, execution.status.toString)
     assertEquals(execution.stdout, "first\nsecond\n\nlast\n")
     assertEquals(execution.moduleCommands(BeModules.Turtle).size, 1)
-    val python = program.toPython
-    assert(python.code.contains("print("), python.code)
+    val python = program.toPythonStructured
+    assert(python.toPythonCode.contains("print("), python.toPythonCode)
     val converted = python.toBeExpression.programExecution
     assertEquals(converted.stdout, execution.stdout)
     assertEquals(converted.moduleCommands(BeModules.Turtle), execution.moduleCommands(BeModules.Turtle))
@@ -45,24 +45,24 @@ class BeProgramInterpreterSpec extends FunSuite {
     assertEquals(expression.programExecution.stdout, "out\n")
     assertEquals(expression.programExecution.stderr, "error\n\n")
     assertEquals(expression.turtleCommandExecutionInfo.completedCommands, Nil)
-    val python = source.toPython.code
+    val python = source.toPythonCode
     assert(python.startsWith("import sys\n"), python)
     assert(python.contains("print(\"error\", file=sys.stderr)") && python.contains("print(file=sys.stderr)"), python)
-    val back = source.toPython.toBeExpression.programExecution
+    val back = source.toPythonStructured.toBeExpression.programExecution
     assertEquals(back.stdout, expression.programExecution.stdout)
     assertEquals(back.stderr, expression.programExecution.stderr)
   }
 
   test("Python keyword arguments: print(..., file=sys.stderr) is the error stream, other keywords stay placeholders") {
-    val written = ProgrammingStateRaw(Python, "import sys\nprint(\"a\", 1, file=sys.stderr)\nprint(\"b\")\nprint(\"c\", end=\"\")\n")
+    val written = ProgrammingState.fromRaw("import sys\nprint(\"a\", 1, file=sys.stderr)\nprint(\"b\")\nprint(\"c\", end=\"\")\n", Python)
     val expression = written.toBeExpression
     assertEquals(expression.programExecution.stderr, "a 1\n")
     assertEquals(expression.programExecution.stdout, "b\n")
     val unsupported = expression.expression.subtree.collect { case value: it.evadid.vm.code.errors.BeExpressionUnsupported => value }
     assertEquals(unsupported.size, 1, expression.expression.toString)
-    val java = ProgrammingStateRaw(Python, "import sys\nprint(\"a\", file=sys.stderr)\n").toJava.code
+    val java = ProgrammingState.fromRaw("import sys\nprint(\"a\", file=sys.stderr)\n", Python).toJavaCode
     assert(java.contains("System.err.println(\"a\");"), java)
-    intercept[IllegalArgumentException](written.toJava)
+    intercept[IllegalArgumentException](written.toJavaStructured)
   }
 
   private val swap = java(
@@ -90,10 +90,10 @@ class BeProgramInterpreterSpec extends FunSuite {
   }
 
   test("library calls print qualified and bind again after a round trip through Python") {
-    val python = swap.toPython.code
+    val python = swap.toPythonCode
     assert(python.contains("NumberList.get(i)"), python)
-    assert(swap.toJava.code.contains("NumberList.set(j, merke)"))
-    val again = ProgrammingStateRaw(Python, python).toBeExpression.execute(DataWorld(list = Vector(1, 2, 3)), ProgramEntry.Call("tausche", Seq(0, 2)))
+    assert(swap.toJavaCode.contains("NumberList.set(j, merke)"))
+    val again = ProgrammingState.fromRaw(python, Python).toBeExpression.execute(DataWorld(list = Vector(1, 2, 3)), ProgramEntry.Call("tausche", Seq(0, 2)))
     assertEquals(again.world.list, Vector(3, 2, 1))
   }
 
@@ -155,7 +155,7 @@ class BeProgramInterpreterSpec extends FunSuite {
     assert(program.execute(entry = ProgramEntry.Call("fehlt")).status.toString.contains("does not define fehlt"))
   }
 
-  private val arithmetic = ProgrammingStateRaw(Python,
+  private val arithmetic = ProgrammingState.fromRaw(
     """def rechne(a, b):
       |    return a % b + (a // b) * 10 - (-b)
       |def zaehle(n):
@@ -166,7 +166,7 @@ class BeProgramInterpreterSpec extends FunSuite {
       |    return k
       |def teile(a):
       |    NumberList.set(0, 10 / a)
-      |""".stripMargin).toBeExpression
+      |""".stripMargin, Python).toBeExpression
 
   test("operators follow Python semantics for remainder and floor division; while loops repeat until false") {
     assertEquals(arithmetic.execute(entry = ProgramEntry.Call("rechne", Seq(7, 2))).returnValue, Some(1.0 + 30.0 + 2.0))
@@ -209,13 +209,13 @@ class BeProgramInterpreterSpec extends FunSuite {
   test("cancellation stops a run, and startup runs record turtle and list commands together") {
     val cancelled = BeProgramInterpreter.run(swap.toBeExpression.expression, isCancelled = () => true)
     assertEquals(cancelled.status, TurtleExecutionStatus.Cancelled)
-    val mixed = ProgrammingStateRaw(Python, "forward(10)\nNumberList.swap(0, 1)\nright(90)\n").toBeExpression.programExecution
+    val mixed = ProgrammingState.fromRaw("forward(10)\nNumberList.swap(0, 1)\nright(90)\n", Python).toBeExpression.programExecution
     assertEquals(mixed.completedModuleCommands(BeModules.Turtle).map(_.name.universalInterpretation()), List("forward", "right"))
     assertEquals(mixed.completedModuleCommands(BeModules.NumberList), List(ListCommand.Swap(0, 1)))
   }
 
   test("recursive calls keep their caller's locals, while functions still update module variables") {
-    val program = ProgrammingStateRaw(Python,
+    val program = ProgrammingState.fromRaw(
       """zaehler = 0
         |def zaehle():
         |    global zaehler
@@ -229,7 +229,7 @@ class BeProgramInterpreterSpec extends FunSuite {
         |zaehle()
         |zaehle()
         |NumberList.set(1, zaehler)
-        |""".stripMargin).toBeExpression
+        |""".stripMargin, Python).toBeExpression
     val startup = program.execute(DataWorld(list = Vector(0, 0)))
     assertEquals(startup.world.list, Vector(0, 2), startup.status.toString)
     val nested = program.execute(DataWorld(list = Vector(0, 0)), ProgramEntry.Call("tiefe", Seq(2)))

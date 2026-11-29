@@ -123,12 +123,10 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
 
   /** The source language's name and the code it is discussed in. */
   private def sourceOf(state: ProgrammingState): (String, String) = state match {
-    case ProgrammingStateRaw(Java, code) => Java.name -> code
-    case ProgrammingStateRaw(Python, code) => Python.name -> code
     case value: ProgrammingStateJavaStructured => Java.name -> value.toString
     case value: ProgrammingStatePythonStructured => Python.name -> value.toString
     // Blocks and Snap projects are discussed as the Python they correspond to.
-    case other => Python.name -> other.toPython.code
+    case other => Python.name -> other.toPythonCode
   }
 
   private def latestResults(state: ProgrammingState, grader: WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo],

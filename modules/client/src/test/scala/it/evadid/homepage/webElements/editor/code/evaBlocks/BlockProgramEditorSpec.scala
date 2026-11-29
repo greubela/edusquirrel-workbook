@@ -13,7 +13,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.BeRepeatNr
 import it.evadid.vm.editing.{BeBlockLibrary, BeNodePath, BeProgramEditing, BeSequenceSlot}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence, FunctionParameter}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
 import org.scalajs.dom
 
 import scala.scalajs.js
@@ -74,7 +74,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   test("the Eva tab edits the central answer's expression representation") {
     val tab = BlockProgramEditor.forEvaTab()
     assertEquals(tab.language, EvaLanguage)
-    val converted = tab.convert(ProgrammingStateRaw(Python, "forward(100)\n"), it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all).finalState.get
+    val converted = tab.convert(ProgrammingState.fromRaw("forward(100)\n", Python), it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all).finalState.get
     assertEquals(converted.associatedLanguage, EvaLanguage)
     val state = Var[ProgrammingState](converted)
     val unmount = mount(tab.content(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab.Binding(state,
@@ -89,10 +89,10 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       template.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)("keydown",
         js.Dynamic.literal(key = "Enter", bubbles = true)).asInstanceOf[dom.Event])
       val appended = state.now().asInstanceOf[ProgrammingStateBeExpression]
-      assert(appended.toPython.code.split("forward\\(100\\)").length >= 3, appended.toPython.code)
+      assert(appended.toPythonCode.split("forward\\(100\\)").length >= 3, appended.toPythonCode)
       assertEquals(statements, 2)
       // Every change of the central answer is reflected, whatever its origin.
-      state.set(ProgrammingStateRaw(Python, "left(1)\nleft(2)\nleft(3)\n").toBeExpression)
+      state.set(ProgrammingState.fromRaw("left(1)\nleft(2)\nleft(3)\n", Python).toBeExpression)
       assertEquals(statements, 3)
     } finally unmount()
   }

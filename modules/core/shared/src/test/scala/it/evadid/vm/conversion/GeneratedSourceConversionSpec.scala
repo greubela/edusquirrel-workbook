@@ -19,7 +19,7 @@ class GeneratedSourceConversionSpec extends FunSuite {
     test(s"$language program $index: every prefix and single-character deletion remains safe to convert") {
       val variants = (0 to program.length).map(program.take) ++ program.indices.map(i => program.take(i) + program.drop(i + 1))
       variants.distinct.foreach { text =>
-        val raw = ProgrammingStateRaw(language, text)
+        val raw = ProgrammingState.fromRaw(text, language)
         val structured: ProgrammingState = if language == Java then ProgrammingStateJavaStructured(text) else ProgrammingStatePythonStructured(text)
         Seq[ProgrammingState](raw, structured).foreach { state =>
           val before = ProgrammingState.serializer.serialize(state)

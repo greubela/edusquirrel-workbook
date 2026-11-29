@@ -19,72 +19,50 @@ import it.evadid.workbook.interactions.programming.state.*
   */
 final class ProgrammingStateDerivations private[evadid](source: ProgrammingState, environment: dependencies.ProgrammingEnvironment) {
   private lazy val preparedSource = source match {
-    case ProgrammingStateRaw(Java, code) => PreparedProgramSource(code, Java)
     case value: ProgrammingStateJavaStructured => PreparedProgramSource(value.toString, Java)
-    case ProgrammingStateRaw(Python, code) => PreparedProgramSource(code, Python)
     case value: ProgrammingStatePythonStructured => PreparedProgramSource(value.toString, Python)
     case _ => PreparedProgramSource("", Seq.empty)
   }
 
   /** The Java text of this state, read by the parsing pipeline ([[SourceParsing]]). */
-  lazy val javaSource: JavaSource = SourceParsing.parse(source match {
-    case ProgrammingStateRaw(Java, code) => code
-    case value: ProgrammingStateJavaStructured => value.toString
-    case _ => java.code
-  }, SourceLanguage.Java)
+  lazy val javaSource: JavaSource = SourceParsing.parse(javaCode, SourceLanguage.Java)
 
   /** The Python text this state converts from: classes hoisted before module code. */
   lazy val pythonSource: PythonSource = SourceParsing.parse(preparedSource.code, SourceLanguage.Python)
 
-  private lazy val snapSource = SourceParsing.parse(source match {
-    case ProgrammingStateRaw(SnapLanguage, code) => code
-    case _ => snap.code
-  }, SourceLanguage.Snap)
-
   lazy val expression: ProgrammingStateBeExpression = source match {
     case value: ProgrammingStateBeExpression => value
-    case ProgrammingStateRaw(Java, _) | _: ProgrammingStateJavaStructured => javaSource.parsed(environment).fold(error => throw error, _.expression)
-    case ProgrammingStateRaw(Python, _) | _: ProgrammingStatePythonStructured => ProgrammingStateBeExpression(pythonSource.parsed(environment).program.fullProgram)
-    case ProgrammingStateRaw(SnapLanguage, xml) =>
-      if xml.trim.nonEmpty then snapSource.syntax.left.foreach(failure => throw failure.unparsable())
-      ProgrammingStateBeExpression(snapSource.parsed.toTry.get.expression)
+    case _: ProgrammingStateJavaStructured => javaSource.parsed(environment).fold(error => throw error, _.expression)
+    case _: ProgrammingStatePythonStructured => ProgrammingStateBeExpression(pythonSource.parsed(environment).program.fullProgram)
     case ProgrammingStateSnapScalaModel(model) => ProgrammingStateBeExpression(SnapToExpression.convert(model).expression)
-    case ProgrammingStateRaw(language, _) => throw UnsupportedOperationException(s"Parsing $language source into expressions is not supported.")
   }
-  lazy val python: ProgrammingStateRaw = source match {
-    case value @ ProgrammingStateRaw(Python, _) => value
-    case value: ProgrammingStatePythonStructured => ProgrammingStateRaw(Python, value.toString)
+  /** Python source text: a Python state's own text, otherwise printed from [[expression]]. */
+  lazy val pythonCode: String = source match {
+    case value: ProgrammingStatePythonStructured => value.toString
     case _ => ExpressionToPython.convert(expression.expression)
   }
-  lazy val java: ProgrammingStateRaw = source match {
-    case value @ ProgrammingStateRaw(Java, _) => value
-    case value: ProgrammingStateJavaStructured => ProgrammingStateRaw(Java, value.toString)
+  /** Java source text: a Java state's own text, otherwise printed from [[expression]]. */
+  lazy val javaCode: String = source match {
+    case value: ProgrammingStateJavaStructured => value.toString
     case _ => ExpressionToJava.convert(expression.expression)
   }
-  lazy val snap: ProgrammingStateRaw = source match {
-    case value @ ProgrammingStateRaw(SnapLanguage, xml) if xml.trim.nonEmpty => value
-    case ProgrammingStateSnapScalaModel(model) => ProgrammingStateRaw(SnapLanguage, model.toXml)
+  /** Snap project XML: a Snap state's own project, otherwise generated from [[expression]]. */
+  lazy val snapXml: String = source match {
+    case ProgrammingStateSnapScalaModel(model) => model.toXml
     case _ => ExpressionToSnap.convert(expression.expression)
   }
   lazy val javaStructured: ProgrammingStateJavaStructured = source match {
     case value: ProgrammingStateJavaStructured => value
-    case ProgrammingStateRaw(Java, _) => ProgrammingStateJavaStructured(preparedSource.code)
-    case _ => ProgrammingStateJavaStructured(java.code)
+    case _ => ProgrammingStateJavaStructured(javaCode)
   }
   lazy val pythonStructured: ProgrammingStatePythonStructured = source match {
     case value: ProgrammingStatePythonStructured => value
-    case ProgrammingStateRaw(Python, _) => ProgrammingStatePythonStructured(preparedSource.code)
-    case _ => ProgrammingStatePythonStructured(python.code)
+    case _ => ProgrammingStatePythonStructured(pythonCode)
   }
   lazy val snapModel: Either[SyntaxFailure, ProgrammingStateSnapScalaModel] = source match {
     case value: ProgrammingStateSnapScalaModel => Right(value)
-    case ProgrammingStateRaw(SnapLanguage, code) if code.trim.isEmpty =>
-      SourceParsing.parse(snap.code, SourceLanguage.Snap).syntax.map(ProgrammingStateSnapScalaModel(_))
-    case _ => snapSource.syntax.map(ProgrammingStateSnapScalaModel(_))
+    case _ => SourceParsing.parse(snapXml, SourceLanguage.Snap).syntax.map(ProgrammingStateSnapScalaModel(_))
   }
-  /** Whether the source declares classes; unreadable source has no answer and fails like its conversion. */
-  lazy val isJavaClass: Boolean = javaSource.readable.fold(error => throw error,
-      _.program.statements.exists(_.statement.isInstanceOf[it.evadid.vm.parsing.java.clean.model.JavaAST.JavaClassDef]))
   lazy val javaExecutionProgram = it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(javaSource.source)
 
   def convertToLanguage(language: ProgrammingLanguage): ConversionResult = {
@@ -118,7 +96,6 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     */
   private def requireSharedForm(target: ProgrammingLanguage): Unit = {
     val text = source match {
-      case ProgrammingStateRaw(Python | Java, code) => code
       case value: ProgrammingStateJavaStructured => value.toString
       case value: ProgrammingStatePythonStructured => value.toString
       case _ => ""

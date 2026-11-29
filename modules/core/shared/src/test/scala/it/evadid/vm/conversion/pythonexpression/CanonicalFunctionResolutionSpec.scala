@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.pythonexpression
 
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
@@ -111,18 +113,18 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   }
 
   test("printing aliases and user print functions keep separate semantics through Java") {
-    val builtin = it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw(Python, "print(3)\n")
-    assert(builtin.toJava.code.contains("System.out.println(3);"), builtin.toJava.code)
-    assertEquals(builtin.toJava.toPython.code.trim, builtin.toBeExpression.toPython.code.trim)
-    val user = it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw(Python,
-      "def print(value: float):\n    forward(value)\nprint(3)\n")
-    assert(!user.toJava.code.contains("System.out.println"), user.toJava.code)
-    assertEquals(user.toJava.toPython.code.trim, user.toBeExpression.toPython.code.trim)
+    val builtin = ProgrammingState.fromRaw("print(3)\n", Python)
+    assert(builtin.toJavaCode.contains("System.out.println(3);"), builtin.toJavaCode)
+    assertEquals(builtin.toJavaStructured.toPythonCode.trim, builtin.toBeExpression.toPythonCode.trim)
+    val user = ProgrammingState.fromRaw(
+      "def print(value: float):\n    forward(value)\nprint(3)\n", Python)
+    assert(!user.toJavaCode.contains("System.out.println"), user.toJavaCode)
+    assertEquals(user.toJavaStructured.toPythonCode.trim, user.toBeExpression.toPythonCode.trim)
   }
 
   test("Java rejects a user class that would hide native turtle operations") {
-    val source = it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw(Python,
-      "class Turtle:\n    pass\nforward(3)\n")
+    val source = ProgrammingState.fromRaw(
+      "class Turtle:\n    pass\nforward(3)\n", Python)
     val result = source.convertToLanguage(it.evadid.core.datastructures.language.AppLanguage.Java)
     assert(result.finalState.isEmpty)
     assert(result.conversionInfo.exists(_.warningMsg.contains("conflicts")))

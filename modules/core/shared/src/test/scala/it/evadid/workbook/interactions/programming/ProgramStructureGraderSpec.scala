@@ -26,7 +26,7 @@ class ProgramStructureGraderSpec extends FunSuite {
 
   test("nested loops and named parameters are recognized in Python and Snap") {
     val source = ProgrammingStatePythonStructured("def quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\nfor j in range(5):\n    quadrat(100)")
-    Future.traverse(Seq(source, source.toSnapXml)) { state =>
+    Future.traverse(Seq(source, source.toSnapScalaModel)) { state =>
       Future.traverse(Seq(UsesLoop, DefinesFunction("quadrat", Seq("distanz")))) { requirement =>
         grade(state, requirement).map(result => assertEquals(result.gradingStatus, GradingStatus.Correct))
       }

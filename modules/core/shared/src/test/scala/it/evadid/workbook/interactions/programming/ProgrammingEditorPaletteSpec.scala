@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPaletteCatalog}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{MaxCommandUsage, RecreateTurtleDidacticConfig, TurtleGraphic, TurtleRecreateShapeInteraction}
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.PaletteTab
@@ -73,7 +73,7 @@ class ProgrammingEditorPaletteSpec extends FunSuite {
       PaletteLayout.CatalogTabs(List(PaletteTab.Control, PaletteTab.Motion)),
       PaletteLayout.NativeSnap, PaletteLayout.Mixed(Nil))
     layouts.foreach { layout =>
-      val original = TurtleRecreateShapeInteraction("custom-shape", ProgrammingStateRaw(Python, "forward(10)"),
+      val original = TurtleRecreateShapeInteraction("custom-shape", ProgrammingState.fromRaw("forward(10)", Python),
         TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"),
         customExerciseConfig = Some(RecreateTurtleDidacticConfig(
           List(SnapLanguage, Python, Java),

@@ -206,7 +206,6 @@ object PythonComponentEditor {
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStatePythonStructured("")) {
         case value: ProgrammingStatePythonStructured => value
-        case value @ ProgrammingStateRaw(Python, _) => value.toPythonStructured
       }(identity)
       PythonComponentEditor(structured, binding.context, config)
     }

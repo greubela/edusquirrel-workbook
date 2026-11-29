@@ -39,8 +39,8 @@ class BeObjectExpressionsSpec extends FunSuite {
     BeAssignVariable(instance, construct), invoke, BeFunctionCall.fromDefinition(factory, Map.empty)))
 
   test("object syntax is emitted from the same language-neutral model") {
-    val java = ExpressionToJava.convert(program).code
-    val python = ExpressionToPython.convert(program).code
+    val java = ExpressionToJava.convert(program)
+    val python = ExpressionToPython.convert(program)
     assert(java.contains("Counter(int initial)"), java)
     assert(java.contains("this.value = initial;"), java)
     assert(java.contains("new Counter(3)"), java)
@@ -53,7 +53,7 @@ class BeObjectExpressionsSpec extends FunSuite {
     assert(python.contains("@staticmethod"), python)
     assert(python.contains("Counter.reset_all()"), python)
     assert(!python.contains("new Counter"), python)
-    val returnedCall = ExpressionToJava.convert(BeReturn(Some(invoke))).code
+    val returnedCall = ExpressionToJava.convert(BeReturn(Some(invoke)))
     assertEquals(returnedCall, "return counterInstance.getValue();")
   }
 
@@ -95,7 +95,7 @@ class BeObjectExpressionsSpec extends FunSuite {
   test("preserved source has explicit provenance and cannot leak into another language") {
     val unsupported: BeExpression = it.evadid.vm.code.errors.BeExpressionUnsupported("with resource:\n    pass", Some(Python))
     assertEquals(read[BeExpression](write(unsupported)), unsupported)
-    assert(ExpressionToPython.convert(unsupported).code.contains("with resource:"))
+    assert(ExpressionToPython.convert(unsupported).contains("with resource:"))
     intercept[IllegalArgumentException](ExpressionToJava.convert(unsupported))
   }
 

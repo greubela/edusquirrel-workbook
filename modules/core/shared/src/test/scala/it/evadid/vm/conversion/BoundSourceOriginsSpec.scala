@@ -16,19 +16,21 @@ class BoundSourceOriginsSpec extends FunSuite {
     assertEquals(spans.map(_.startLine).distinct.sorted, Seq(2, 3))
   }
 
-  test("a hoisted Python class reports its own repeated rejection at the original location") {
-    val text = "values = \"abc\"\nx = values[0]\nclass Box:\n    def f(self):\n        x = values[0]\n"
-    val state = ProgrammingStateRaw(Python, text)
+  test("a hoisted Python class reports its own repeated rejection at its location in the structured source") {
+    val state = ProgrammingState.fromRaw("values = \"abc\"\nx = values[0]\nclass Box:\n    def f(self):\n        x = values[0]\n", Python)
+    val text = state.toPythonCode
+    assert(text.startsWith("class Box:"), text)
     val failure = state.convertToLanguage(Java).conversionInfo.flatMap(_.sourceError).head
-    assertEquals(failure.line, Some(5))
+    assertEquals(failure.line, Some(3))
     assertEquals(failure.column, Some(13))
     assertEquals(failure.span.map(_.text(text)), Some("values[0]"))
   }
 
-  test("nested class hoisting maps tabs and CRLF back to the original body") {
-    val text = "def outer():\r\n\tclass Box:\r\n\t\tdef f(self):\r\n\t\t\treturn \"abc\"[0]\r\n"
-    val failure = ProgrammingStateRaw(Python, text).convertToLanguage(Java).conversionInfo.flatMap(_.sourceError).head
-    assertEquals(failure.line, Some(4))
+  test("nested class hoisting maps tabs and CRLF to the hoisted body") {
+    val state = ProgrammingState.fromRaw("def outer():\r\n\tclass Box:\r\n\t\tdef f(self):\r\n\t\t\treturn \"abc\"[0]\r\n", Python)
+    val text = state.toPythonCode
+    val failure = state.convertToLanguage(Java).conversionInfo.flatMap(_.sourceError).head
+    assertEquals(failure.line, Some(text.linesIterator.indexWhere(_.contains("return \"abc\"[0]")) + 1))
     assertEquals(failure.span.map(_.text(text)), Some("\"abc\"[0]"))
   }
 

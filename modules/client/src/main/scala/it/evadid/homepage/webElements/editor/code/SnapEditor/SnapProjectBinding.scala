@@ -2,8 +2,8 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 
 import com.raquo.airstream.ownership.Owner
 import com.raquo.airstream.state.Var
-import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateRaw, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
+import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
 
 /** Binds a native Snap project to the answer: edits in Snap are written into `project`, and other values of `project`
   * are opened in Snap.
@@ -56,7 +56,7 @@ private[SnapEditor] object SnapProjectBinding {
     /** The open project's XML, once an editor exists. */
     def serialized(): Option[String]
     /** Opens `xml`; false when Snap cannot replace its project now (e.g. while a slot is being edited). */
-    def open(xml: ProgrammingStateRaw): Boolean
+    def open(xml: String): Boolean
   }
 
   /** The answer the native editor shows, and Snap's own serialization of it. */
@@ -64,5 +64,5 @@ private[SnapEditor] object SnapProjectBinding {
 
   /** Snap XML without regenerated images, as the answer stores it. */
   def typed(xml: String): ProgrammingStateSnapScalaModel =
-    ProgrammingStateRaw(SnapLanguage, xml).removeBloatFromXml.toSnapScalaModel.fold(failure => throw failure.unparsable(), _.persistent)
+    ProgrammingStateSnapScalaModel.fromXml(SnapGeneratedImages.remove(xml)).persistent
 }

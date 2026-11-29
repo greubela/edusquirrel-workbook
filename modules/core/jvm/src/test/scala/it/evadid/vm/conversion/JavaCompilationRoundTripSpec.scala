@@ -27,7 +27,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   }
 
   test("the object scenario emits compilable Java and preserves statement order") {
-    val source = ProgrammingStateRaw(Python, "class Counter:\n    def __init__(self, value: float):\n        self.value = value\n    def read(self) -> float:\n        return self.value\ncounter = Counter(3)\ncounter.value = 7\nresult = counter.read()\n")
+    val source = ProgrammingState.fromRaw("class Counter:\n    def __init__(self, value: float):\n        self.value = value\n    def read(self) -> float:\n        return self.value\ncounter = Counter(3)\ncounter.value = 7\nresult = counter.read()\n", Python)
     val converted = source.convertToLanguage(Java)
     val code = converted.finalState.get.asInstanceOf[ProgrammingStateJavaStructured].toString
     compileAndRun(code) { loader =>
@@ -38,17 +38,17 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   }
 
   test("programs that read a URL compile with the generated Web class") {
-    val python = ProgrammingStateRaw(Python, "page = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n")
+    val python = ProgrammingState.fromRaw("page = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n", Python)
     assertCompiles(python.convertToLanguage(Java).finalState.get.toString)
   }
 
   test("Python and block programs keep fractional steps and negative floor division when run as Java") {
-    val python = ProgrammingStateRaw(Python, """def step():
+    val python = ProgrammingState.fromRaw("""def step():
       |    forward((2 + 3) / 2)
       |    forward(-7 // 2)
       |    forward(int(9.5) / int(2.1))
       |step()
-      |""".stripMargin)
+      |""".stripMargin, Python)
     val expected = Vector(2.5, -4.0, 4.5)
     for source <- List(python, python.toBeExpression) do {
       val result = source.convertToLanguage(Java)
@@ -63,8 +63,8 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   }
 
   test("Python conversion built-ins become Java casts and library calls that compile and compute the same values") {
-    val python = ProgrammingStateRaw(Python,
-      "x = int(-3.7)\nt = str(x)\nn = int(\"42\") + float(\"0.5\")\na = abs(x)\nb = bool(a)\nif b:\n    forward(a + n)\n")
+    val python = ProgrammingState.fromRaw(
+      "x = int(-3.7)\nt = str(x)\nn = int(\"42\") + float(\"0.5\")\na = abs(x)\nb = bool(a)\nif b:\n    forward(a + n)\n", Python)
     val code = python.convertToLanguage(Java).finalState.get.toString
     Seq("(int) (-3.7)", "String.valueOf(x)", "Integer.parseInt(\"42\")", "Double.parseDouble(\"0.5\")", "Math.abs(x)", "(a != 0)")
       .foreach(spelling => assert(code.contains(spelling), s"$spelling\n$code"))
@@ -74,7 +74,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   }
 
   test("text comparison, numeric conditions, module updates, reserved names and multi-value print compile and draw") {
-    val python = ProgrammingStateRaw(Python, """name = "ab"
+    val python = ProgrammingState.fromRaw("""name = "ab"
       |new = 2
       |count = 3
       |def step():
@@ -85,7 +85,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |        forward(count * new)
       |    step()
       |print("done", count)
-      |""".stripMargin)
+      |""".stripMargin, Python)
     val code = python.convertToLanguage(Java).finalState.get.toString
     compileAndRun(code) { loader =>
       assertEquals(JavaTestRuntime.turtleSegments(loader).map(segment => segment(2) - segment(0)), Vector(6.0, 4.0, 2.0), code)

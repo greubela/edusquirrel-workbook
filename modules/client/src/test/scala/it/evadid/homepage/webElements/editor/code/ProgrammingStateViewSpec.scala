@@ -7,21 +7,21 @@ import munit.FunSuite
 
 class ProgrammingStateViewSpec extends FunSuite {
   private def pythonText(answer: Var[ProgrammingState]) = ProgrammingStateView(answer, inactive = "") {
-    case ProgrammingStateRaw(Python, code) => code
-  }(ProgrammingStateRaw(Python, _))
+    case value: ProgrammingStatePythonStructured => value.toString
+  }(ProgrammingState.fromRaw(_, Python))
 
   test("an active view reads and writes the answer in its representation") {
-    val answer = Var[ProgrammingState](ProgrammingStateRaw(Python, "print(1)"))
+    val answer = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)", Python))
     val text = pythonText(answer)
     assertEquals(text.now(), "print(1)")
     text.set("print(2)")
-    assertEquals(answer.now(), ProgrammingStateRaw(Python, "print(2)"): ProgrammingState)
+    assertEquals(answer.now(), ProgrammingState.fromRaw("print(2)", Python): ProgrammingState)
   }
 
   test("after a switch to another language the outgoing view cannot overwrite the converted answer") {
-    val answer = Var[ProgrammingState](ProgrammingStateRaw(Python, "print(1)"))
+    val answer = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)", Python))
     val text = pythonText(answer)
-    val converted = ProgrammingStateRaw(Java, "class Main {}")
+    val converted = ProgrammingState.fromRaw("class Main {}", Java)
     answer.set(converted)
     assertEquals(text.now(), "", "the inactive placeholder")
     text.set("")

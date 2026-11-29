@@ -14,37 +14,37 @@ class SnapDetachedRoundTripSpec extends FunSuite {
     |</scripts></sprite></sprites></stage></scene></scenes></project>""".stripMargin
 
   test("detached scripts remain unexecuted through Python and Java") {
-    val original = ProgrammingStateRaw(SnapLanguage, source).toBeExpression
+    val original = ProgrammingState.fromRaw(source, SnapLanguage).toBeExpression
     assertEquals(original.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(10.0))
-    for converted <- Seq(original.toPython.toBeExpression, original.toJava.toBeExpression) do {
-      val snap = converted.toSnapXml
-      assert(!snap.code.contains("block-definition s=\"unused"), snap.code)
-      val layout = TurtleStitchToBeExpressionParser.parseProjectWithLayout(SourceParsing.parse(snap.code, SourceLanguage.Snap).project.toTry.get).canvasLayout
+    for converted <- Seq(original.toPythonStructured.toBeExpression, original.toJavaStructured.toBeExpression) do {
+      val snap = converted.toSnapScalaModel
+      assert(!snap.toSnapXml.contains("block-definition s=\"unused"), snap.toSnapXml)
+      val layout = TurtleStitchToBeExpressionParser.parseProjectWithLayout(SourceParsing.parse(snap.toSnapXml, SourceLanguage.Snap).project.toTry.get).canvasLayout
       assertEquals(layout.scripts.count(_.hasReceiveGo), 1)
       assertEquals(layout.scripts.count(!_.hasReceiveGo), 1)
       assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(10.0))
-      assertEquals(snap.toPython.toBeExpression.toPython.code, original.toPython.code)
+      assertEquals(snap.toPythonStructured.toBeExpression.toPythonCode, original.toPythonCode)
     }
   }
 
   test("a project containing only loose blocks does not gain startup commands") {
-    val loose = ProgrammingStateRaw(SnapLanguage, source.replace("<block s=\"receiveGo\"/>", "")).toBeExpression.toSnapXml
-    val layout = TurtleStitchToBeExpressionParser.parseProjectWithLayout(SourceParsing.parse(loose.code, SourceLanguage.Snap).project.toTry.get).canvasLayout
-    assert(layout.scripts.forall(!_.hasReceiveGo), loose.code)
+    val loose = ProgrammingState.fromRaw(source.replace("<block s=\"receiveGo\"/>", ""), SnapLanguage).toBeExpression.toSnapScalaModel
+    val layout = TurtleStitchToBeExpressionParser.parseProjectWithLayout(SourceParsing.parse(loose.toSnapXml, SourceLanguage.Snap).project.toTry.get).canvasLayout
+    assert(layout.scripts.forall(!_.hasReceiveGo), loose.toSnapXml)
     assertEquals(loose.toBeExpression.turtleCommandExecutionInfo.completedCommands, Nil)
   }
 
   test("custom calls nested in branches and their reporter arguments are not replayed as startup") {
     val python = ProgrammingStatePythonStructured(
       "def step(distance):\n    forward(distance)\nfor i in range(2):\n    if i == 0:\n        step(-10)\n    else:\n        step(20)\n")
-    val snap = python.toSnapXml
+    val snap = python.toSnapScalaModel
     val expected = python.toBeExpression.turtleCommandExecutionInfo.completedCommands
     assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
     assertEquals(expected.map(_.args.head), List(-10.0, 20.0))
   }
 
   test("the reserved detached-code function cannot become a callable Snap block") {
-    val code = ProgrammingStateRaw(Python, "def unused_code():\n    forward(3)\nunused_code()\n")
+    val code = ProgrammingState.fromRaw("def unused_code():\n    forward(3)\nunused_code()\n", Python)
     intercept[Exception](code.toSnapXml)
   }
 }

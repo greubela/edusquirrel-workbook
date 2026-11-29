@@ -2,15 +2,15 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 
 import it.evadid.facades.Snap.*
 import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.{JavaTurtleSnapPrimitives, SnapExtraPrimitives}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
 /** Native project loading and serialization shared by live sessions and previews. */
 private[SnapEditor] object SnapProjectRuntime:
-  def canonicalXml(state: ProgrammingStateRaw): String =
-    state.removeBloatFromXml.code
+  /** Project XML without regenerated images. */
+  def canonicalXml(xml: String): String = SnapGeneratedImages.remove(xml)
 
   def repairCustomBlockParameterBindings(ide: IDEMorph): Unit =
     customBlockDefinitions(ide).foreach { definition =>

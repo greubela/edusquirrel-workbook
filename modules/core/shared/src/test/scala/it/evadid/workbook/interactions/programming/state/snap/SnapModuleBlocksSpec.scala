@@ -6,7 +6,7 @@ import it.evadid.vm.modules.BeModules
 import it.evadid.vm.simulation.ProgramEntry
 import it.evadid.vm.simulation.data.{DataWorld, ListCommand}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
 class SnapModuleBlocksSpec extends FunSuite {
@@ -19,7 +19,7 @@ class SnapModuleBlocksSpec extends FunSuite {
       |    NumberList.set(0, NumberList.get(0))
       |""".stripMargin
 
-  private def snapXml(python: String): String = ProgrammingStateRaw(Python, python).toSnapXml.code
+  private def snapXml(python: String): String = ProgrammingState.fromRaw(python, Python).toSnapXml
 
   test("each list operation has a block whose call spec matches its definition, as Snap requires") {
     assertEquals(SnapModuleBlocks.numberList.map(_.id), List("NumberList.get", "NumberList.set", "NumberList.swap", "NumberList.length"))
@@ -47,8 +47,8 @@ class SnapModuleBlocksSpec extends FunSuite {
   }
 
   test("reading the blocks back binds them to the module, so the program runs and prints as before") {
-    val back = ProgrammingStateRaw(SnapLanguage, snapXml(sorting)).toBeExpression
-    val python = back.toPython.code
+    val back = ProgrammingState.fromRaw(snapXml(sorting), SnapLanguage).toBeExpression
+    val python = back.toPythonCode
     assert(python.contains("NumberList.swap(i, i + 1)"), python)
     assert(python.contains("NumberList.set(0, NumberList.get(0))"), python)
     assert(!python.contains("number_list") && !python.contains("def item"), "definitions and the list variable are not program code:\n" + python)
@@ -63,12 +63,12 @@ class SnapModuleBlocksSpec extends FunSuite {
       s"<blocks>${SnapModuleBlocks.numberList.map(_.definitionXml).mkString}</blocks><primitives>")
       .replace("</variables></scene>", s"${SnapModuleBlocks.variableXml(SnapModuleBlocks.numberList)}</variables></scene>")
     assertNotEquals(withLibrary, program)
-    assertEquals(ProgrammingStateRaw(SnapLanguage, withLibrary).toBeExpression.toPython.code,
-      ProgrammingStateRaw(SnapLanguage, program).toBeExpression.toPython.code)
+    assertEquals(ProgrammingState.fromRaw(withLibrary, SnapLanguage).toBeExpression.toPythonCode,
+      ProgrammingState.fromRaw(program, SnapLanguage).toBeExpression.toPythonCode)
   }
 
   test("a reporter block cannot stand alone as a statement") {
-    val statements = SnapControlFlow.topLevelStatements(ProgrammingStateRaw(Python, "NumberList.length()\nNumberList.swap(0, 1)\n").toBeExpression.expression)
+    val statements = SnapControlFlow.topLevelStatements(ProgrammingState.fromRaw("NumberList.length()\nNumberList.swap(0, 1)\n", Python).toBeExpression.expression)
     assertEquals(statements.map(SnapControlFlow.describeUnsupportedStatement).map(_.exists(_.contains("reports a value"))), List(true, false))
   }
 }

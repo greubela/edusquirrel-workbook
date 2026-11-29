@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.{ProgrammingExerciseFor
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
@@ -39,9 +39,9 @@ class FeedbackReferencesSpec extends FunSuite {
     def ref[F <: InteractionFormat](f: F, state: InteractionFormat.State[F]) = InteractionFormat.referenceOf(f, state)
     assertEquals(ref(format, "a"), ref(format, "a"))
     assertNotEquals(ref(format, "a"), ref(format, "b"))
-    val program = ProgrammingStateRaw(Java, "class A {}")
-    assertEquals(ref(ProgrammingExerciseFormat, program), ref(ProgrammingExerciseFormat, ProgrammingStateRaw(Java, "class A {}")))
-    assertNotEquals(ref(ProgrammingExerciseFormat, program), ref(ProgrammingExerciseFormat, ProgrammingStateRaw(Java, "class B {}")))
+    val program = ProgrammingState.fromRaw("class A {}", Java)
+    assertEquals(ref(ProgrammingExerciseFormat, program), ref(ProgrammingExerciseFormat, ProgrammingState.fromRaw("class A {}", Java)))
+    assertNotEquals(ref(ProgrammingExerciseFormat, program), ref(ProgrammingExerciseFormat, ProgrammingState.fromRaw("class B {}", Java)))
     assertEquals(ref(ProgrammingExerciseFormat, program).fingerprint,
       it.evadid.core.util.crypto.ContentIdentity.key(ujson.Str(program.fingerprint())))
   }

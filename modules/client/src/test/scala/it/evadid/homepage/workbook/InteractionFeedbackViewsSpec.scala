@@ -33,11 +33,11 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     val statuses = List(GradingStatus.Correct, GradingStatus.Correct, GradingStatus.PartiallyCorrect,
       GradingStatus.Incorrect, GradingStatus.NotFinished,
       GradingStatus.TestError(it.evadid.distribution.command.SerializedException("private execution error")), GradingStatus.NotRequested)
-    val state: ProgrammingState = it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw(Python, "forward(10)")
+    val state: ProgrammingState = ProgrammingState.fromRaw("forward(10)", Python)
     val results = graders.zip(statuses).map((g, status) => GradingResult(g, state, status))
     val obsolete = GradingResult(grader("removed-grader"), state, GradingStatus.Correct)
     val stale = GradingResult(graders.last,
-      it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw(Python, "forward(999)"), GradingStatus.Correct)
+      ProgrammingState.fromRaw("forward(999)", Python), GradingStatus.Correct)
     val summary = GradingSummary(graders, GradedState(state, (results ++ List(obsolete, stale)).map(result => result.grader -> result).toMap))
     assertEquals(summary.correct, 2)
     assertEquals(summary.total, 8)
@@ -132,7 +132,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       val close = mount(sidebar)
       try {
         assert(sidebar.ref.textContent.contains("FEEDBACK-FOR-OLD-ANSWER"))
-        val next = it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw(Python, "forward(20)")
+        val next = ProgrammingState.fromRaw("forward(20)", Python)
         fullInfo.interactions.updateHistory(exercise)(_.addState(it.evadid.workbook.history.InteractionState(
           next, it.evadid.workbook.sync.UpdateImportance.MAJOR, date.plus(java.time.Duration.ofHours(1)))))
         assert(!sidebar.ref.textContent.contains("FEEDBACK-FOR-OLD-ANSWER"))

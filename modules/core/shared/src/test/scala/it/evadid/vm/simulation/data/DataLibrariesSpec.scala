@@ -5,7 +5,7 @@ import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.simulation.{ProgramEntry, ProgramExecution}
 import it.evadid.vm.simulation.turtle.TurtleProgramAnalysis
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.vm.modules.{BeModules, ModuleCommand}
 import munit.FunSuite
 import upickle.default.*
@@ -29,7 +29,7 @@ class DataLibrariesSpec extends FunSuite {
   }
 
   private def calls(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage, code: String): List[BeFunctionCall] =
-    ProgrammingStateRaw(language, code).toBeExpression.expression.subtree.collect { case call: BeFunctionCall => call }.toList
+    ProgrammingState.fromRaw(code, language).toBeExpression.expression.subtree.collect { case call: BeFunctionCall => call }.toList
 
   test("Python and Java bind library calls; unqualified user functions with library method names stay ordinary") {
     assert(calls(Python, "NumberList.swap(0, 1)\n").exists(call => BeModules.qualifiedName(call.funcDef).nonEmpty))
@@ -41,7 +41,7 @@ class DataLibrariesSpec extends FunSuite {
   }
 
   test("library calls are not counted as turtle command sites") {
-    val expression = ProgrammingStateRaw(Python, "NumberList.swap(0, 1)\nforward(10)\n").toBeExpression.expression
+    val expression = ProgrammingState.fromRaw("NumberList.swap(0, 1)\nforward(10)\n", Python).toBeExpression.expression
     assertEquals(TurtleProgramAnalysis.commandSites(expression).map(_.name.universalInterpretation()), List("forward"))
   }
 

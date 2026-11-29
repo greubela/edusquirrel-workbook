@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.uml
 
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+
 import it.evadid.vm.structure.JavaUmlDiagram
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
@@ -87,8 +89,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   }
 
   test("the generated Turtle library is a read-only box; an edited copy is clickable") {
-    val source = it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw(
-      it.evadid.core.datastructures.language.AppLanguage.Python, "forward(10)").toJava.code
+    val source = ProgrammingState.fromRaw("forward(10)", it.evadid.core.datastructures.language.AppLanguage.Python).toJavaCode
     assert(source.contains("class Turtle {"), source)
     val program = Var(ProgrammingStateJavaStructured(source))
     val selection = Var(Option.empty[UmlEntityKey])

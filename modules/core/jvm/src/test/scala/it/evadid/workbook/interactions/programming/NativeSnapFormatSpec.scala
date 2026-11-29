@@ -20,7 +20,7 @@ import upickle.default.{read, write}
   */
 class NativeSnapFormatSpec extends FunSuite {
   private def model(name: String): Document =
-    ProgrammingStateRaw(SnapLanguage, NativeSnapFixtures.read(name)).toSnapScalaModel.fold(error => fail(s"$name: $error"), _.model)
+    ProgrammingStateSnapScalaModel.fromXml(NativeSnapFixtures.read(name)).model
   private def nodes(document: Document): Vector[SnapElement] = document.root +: document.root.descendants
   private def python(state: ProgrammingState): String = state.toPythonStructured.toString
 
@@ -31,7 +31,7 @@ class NativeSnapFormatSpec extends FunSuite {
       assertEquals(document.toXml, xml, "the model writes back exactly what the editor saved")
       assertEquals(read[Document](write(document)), document)
       val state = ProgrammingStateSnapScalaModel(document)
-      assertEquals(read[ProgrammingStateSnapScalaModel](write(state)).toSnapXml, ProgrammingStateRaw(SnapLanguage, xml).removeBloatFromXml)
+      assertEquals(read[ProgrammingStateSnapScalaModel](write(state)).toSnapXml, it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages.remove(xml))
       assert(document.project.exists(_.app.exists(_.startsWith("Snap!"))), "saved by the bundled editor")
     }
 
@@ -57,21 +57,21 @@ class NativeSnapFormatSpec extends FunSuite {
 
   test("our writer's programs mean the same program after the native editor saved them") {
     NativeSnapFixtures.programs.foreach { (name, program) =>
-      val ours = program.toSnapScalaModel.fold(error => fail(s"$name: $error"), identity)
-      val native = ProgrammingStateRaw(SnapLanguage, NativeSnapFixtures.read(s"$name.xml"))
+      val ours = program.toSnapScalaModel
+      val native = ProgrammingState.fromRaw(NativeSnapFixtures.read(s"$name.xml"), SnapLanguage)
       assertEquals(python(native), python(ours), name)
-      assertEquals(SnapCustomBlockRules.obsoleteCalls(native.code), Nil, s"$name: every call resolves natively")
+      assertEquals(SnapCustomBlockRules.obsoleteCalls(native.toSnapXml), Nil, s"$name: every call resolves natively")
     }
   }
 
   test("every native export draws the same turtle commands through its Python conversion") {
-    def commands(state: ProgrammingStateRaw) =
+    def commands(state: ProgrammingState) =
       ProgramAnalysis.of(state, ProgrammingEnvironment.all).turtle.map(_.commands)
     NativeSnapFixtures.all.foreach { name =>
-      val native = ProgrammingStateRaw(SnapLanguage, NativeSnapFixtures.read(name))
+      val native = ProgrammingState.fromRaw(NativeSnapFixtures.read(name), SnapLanguage)
       val analysis = ProgramAnalysis.of(native, ProgrammingEnvironment.all)
       analysis.python.foreach { code =>
-        assertEquals(commands(ProgrammingStateRaw(Python, code)), analysis.turtle.map(_.commands), s"$name via Python:\n$code")
+        assertEquals(commands(ProgrammingState.fromRaw(code, Python)), analysis.turtle.map(_.commands), s"$name via Python:\n$code")
       }
     }
   }
@@ -81,8 +81,8 @@ class NativeSnapFormatSpec extends FunSuite {
     val names = try scala.jdk.CollectionConverters.IteratorHasAsScala(published.iterator()).asScala
       .map(_.getFileName.toString).filter(_.endsWith(".xml")).toVector finally published.close()
     names.foreach { name =>
-      val original = ProgrammingStateRaw(SnapLanguage, Files.readString(NativeSnapFixtures.embroideryProjects.resolve(name), StandardCharsets.UTF_8))
-      assertEquals(python(ProgrammingStateRaw(SnapLanguage, NativeSnapFixtures.read(name))), python(original), name)
+      val original = ProgrammingState.fromRaw(Files.readString(NativeSnapFixtures.embroideryProjects.resolve(name), StandardCharsets.UTF_8), SnapLanguage)
+      assertEquals(python(ProgrammingState.fromRaw(NativeSnapFixtures.read(name), SnapLanguage)), python(original), name)
     }
   }
 

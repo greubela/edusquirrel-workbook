@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.pythonexpression
 
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+
 import it.evadid.vm.conversion.parsed.{ParsedFunctionKind, ParsedParameter, ParsedStatement, ParsedType}
 import it.evadid.vm.conversion.parsed.ParsedExpression as E
 import it.evadid.vm.conversion.parsed.ParsedStatement as S
@@ -32,7 +34,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   private def drawn(code: String): List[Double] =
-    it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw(it.evadid.core.datastructures.language.AppLanguage.Python, code)
+    ProgrammingState.fromRaw(code, it.evadid.core.datastructures.language.AppLanguage.Python)
       .toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
 
   test("range loops repeat, count with steps like Python or are reported") {

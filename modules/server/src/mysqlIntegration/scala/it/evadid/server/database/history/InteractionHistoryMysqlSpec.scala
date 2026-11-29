@@ -10,7 +10,6 @@ import it.evadid.workbook.abstractions.InteractionFormat.{TextInputWithLlmGradin
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
 
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
 
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}

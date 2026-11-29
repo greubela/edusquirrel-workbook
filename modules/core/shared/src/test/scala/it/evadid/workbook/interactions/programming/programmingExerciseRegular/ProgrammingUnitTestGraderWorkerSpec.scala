@@ -7,7 +7,7 @@ import scala.concurrent.ExecutionContext
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.UpdateImportance
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Lisp, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
@@ -20,7 +20,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.test.ProgrammingTestSuite
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
@@ -31,7 +31,7 @@ import scala.concurrent.{ExecutionContext, Future}
 class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
   private val description = LanguageMapContentId("test/checkDescription")
-  private val answer = ProgrammingStateRaw(Python, "def area(w, h):\n    return w * h\n")
+  private val answer = ProgrammingState.fromRaw("def area(w, h):\n    return w * h\n", Python)
 
   private final class Worker(report: ujson.Value) extends LocalExecutionClient[RunPythonRequest, RunPythonResult] {
     val requests = State(Vector.empty[RunPythonRequest])
@@ -57,17 +57,12 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
       passed <- grader.gradeState(answer, Seq(new Worker(report("passed", ""))))
       failed <- grader.gradeState(answer, Seq(new Worker(report("failed", "assertion"))))
       error <- grader.gradeState(answer, Seq(new Worker(report("error", "invalid-tests"))))
-      unsupported <- grader.gradeState(ProgrammingStateRaw(Lisp, "(forward 1)"), Nil)
     } yield {
       assertEquals(passed.gradingStatus, GradingStatus.Correct)
       assertEquals(passed.additionalData, None)
       assertEquals(failed.gradingStatus, GradingStatus.Incorrect)
       error.gradingStatus match {
         case GradingStatus.TestError(message) => assert(message.contains("definition is invalid"), message)
-        case other => fail(s"Unexpected $other")
-      }
-      unsupported.gradingStatus match {
-        case GradingStatus.TestError(message) => assert(message.contains("does not support"), message)
         case other => fail(s"Unexpected $other")
       }
     }
@@ -125,7 +120,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
       curve -> report("passed", "", "drawing" -> line, "drawingWithoutRecursion" -> ujson.Arr(ujson.Arr("forward", "ten"))),
       owner -> report("passed", "", "drawing" -> line, "drawingOwnerRanges" -> ujson.Arr(ujson.Arr(0, 2))),
       owner -> report("passed", "", "drawing" -> line, "drawingOwnerRanges" -> ujson.Arr(ujson.Arr(0, 1), ujson.Arr(0, 1))))
-    val source = ProgrammingStateRaw(Python, "forward(10)\n")
+    val source = ProgrammingState.fromRaw("forward(10)\n", Python)
     Future.traverse(reports) { (grader, payload) =>
       val worker = new Worker(payload)
       grader.gradeState(source, Seq(worker)).map { result =>

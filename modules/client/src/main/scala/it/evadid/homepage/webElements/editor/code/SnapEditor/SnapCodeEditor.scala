@@ -128,7 +128,7 @@ object SnapCodeEditor {
     state.associatedLanguage == SnapLanguage || state.isInstanceOf[ProgrammingStateBeExpression]
   private def shown(state: ProgrammingState): Option[ProgrammingStateSnapScalaModel] = state match {
     case model: ProgrammingStateSnapScalaModel => Some(model.persistent)
-    case other if shownAsSnap(other) => Some(SnapProjectBinding.typed(other.toSnapXml.code))
+    case other if shownAsSnap(other) => Some(SnapProjectBinding.typed(other.toSnapXml))
     case _ => None
   }
 

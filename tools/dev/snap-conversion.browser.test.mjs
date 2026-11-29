@@ -77,9 +77,24 @@ test('native Snap exports retain execution behavior through shared parsing and P
         const pending = new Map();
         worker.onmessage = event => {const reply = JSON.parse(event.data); const waiter = pending.get(reply.requestId); if (waiter) {pending.delete(reply.requestId); waiter.resolve(reply);}};
         worker.onerror = event => {for (const waiter of pending.values()) waiter.reject(new Error(event.message)); pending.clear();};
-        window.corpusRequest = (requestId, state) => new Promise((resolve,reject) => {
-          pending.set(requestId,{resolve,reject}); worker.postMessage(JSON.stringify({requestId,command:{name:'worker.programAnalysis',json:{state,environment:{libraries:['Turtle','System','Web','NumberList','Sudoku']}}}}));
+        const request = (requestId, name, json) => new Promise((resolve,reject) => {
+          pending.set(requestId,{resolve,reject}); worker.postMessage(JSON.stringify({requestId,command:{name,json}}));
         });
+        window.corpusRequest = (requestId, state) => request(requestId, 'worker.programAnalysis',
+          {state,environment:{libraries:['Turtle','System','Web','NumberList','Sudoku']}});
+        // Typed answer states: a Snap project from its parsed root element, Python as its main script.
+        window.snapState = async (requestId, xml) => {
+          const reply = await request(requestId, 'worker.parseSnapXml', {xml, tag:'project'});
+          const find = value => {
+            if (!value || typeof value !== 'object') return;
+            if (typeof value.json === 'string' && typeof value.classSimpleName === 'string') return JSON.parse(value.json);
+            for (const child of Object.values(value)) { const found = find(child); if (found !== undefined) return found; }
+          };
+          const [project] = find(reply.response?.result) ?? [];
+          if (!project) throw new Error(`Snap XML did not parse: ${JSON.stringify(reply)}`);
+          return {$type:'SnapModel',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]}}};
+        };
+        window.pythonState = code => ({$type:'PythonStructured',value:{$type:'ProgrammingStatePythonStructured',definedClasses:[],mainScript:code}});
       });
       const native = await page.evaluate(async ({name, xml}) => {
         const world = new WorldMorph(document.getElementById('world'), false);
@@ -115,7 +130,7 @@ test('native Snap exports retain execution behavior through shared parsing and P
           throw new Error(`Native Snap did not complete '${name}': ${process.errorFlag ? `the script raised ${JSON.stringify(errors)}` : 'still running after 500 steps'}; trace ${JSON.stringify(trace)}`);
         return {xml:exported,trace};
       }, fixture);
-      const snap = result(await page.evaluate(({id,code}) => corpusRequest(id,{$type:'Raw',value:{$type:'ProgrammingStateRaw',language:'Snap',code}}), {id:fixture.name,code:native.xml}));
+      const snap = result(await page.evaluate(({id,code}) => snapState(id+'-xml',code).then(state => corpusRequest(id,state)), {id:fixture.name,code:native.xml}));
       if (fixture.unsupported) {
         assert(snap.unsupportedSource.length > 0 || snap.turtle[0] === 0, fixture.name);
         assert.equal(snap.python[0], 0, fixture.name);
@@ -125,7 +140,7 @@ test('native Snap exports retain execution behavior through shared parsing and P
       const commands = analysis => analysis.turtle[1].commands.map(command => [command.$type.split('.').at(-1), ...Object.entries(command).filter(([key]) => key !== '$type').map(([,value]) => value)]);
       assert.deepEqual(commands(snap),native.trace,fixture.name);
       assert.equal(snap.python[0],1, JSON.stringify(snap));
-      const python = result(await page.evaluate(({id,code}) => corpusRequest(id,{$type:'Raw',value:{$type:'ProgrammingStateRaw',language:'Python',code}}), {id:fixture.name+'-python',code:snap.python[1]}));
+      const python = result(await page.evaluate(({id,code}) => corpusRequest(id,pythonState(code)), {id:fixture.name+'-python',code:snap.python[1]}));
       assert.deepEqual(commands(python),native.trace,`${fixture.name} via Python:\n${snap.python[1]}\nnative export:\n${native.xml}`);
     }
   } finally {await browser.close();}

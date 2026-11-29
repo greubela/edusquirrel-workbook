@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 
 import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage.Cpp
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 class ProgrammingConversionErrorSpec extends FunSuite {
   test("parser failures and java diagnostics report a 1-based position") {
@@ -20,19 +20,19 @@ class ProgrammingConversionErrorSpec extends FunSuite {
     // The simple Python grammar recovers many broken inputs as statements. A fastparse failure still
     // carries the same 1-based position as the Java parser, computed on the trimmed source.
     assertEquals(ProgrammingConversionLocation.inTrimmed("\n(\n(", "(\n(", 1), (2, 2))
-    val diagnostic = intercept[ProgrammingConversionException](ProgrammingStateRaw(Java,
-      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(;\n  }\n}\n").toPython)
+    val diagnostic = intercept[ProgrammingConversionException](ProgrammingState.fromRaw(
+      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(;\n  }\n}\n", Java).toPythonStructured)
     assertEquals(diagnostic.error.kind, ProgrammingConversionKind.Unparsable)
     assert(diagnostic.error.line.exists(_ >= 3))
   }
 
   test("unknown conversion targets return structured diagnostics") {
     // Routing for Snap / Python / Java only; see ProgrammingLanguageConversionSpec.
-    assert(ProgrammingStateRaw(Python, "forward(1)").convertToLanguage(Cpp).conversionInfo.nonEmpty)
+    assert(ProgrammingState.fromRaw("forward(1)", Python).convertToLanguage(Cpp).conversionInfo.nonEmpty)
   }
 
   test("Snap has no comment statements, so comments are dropped with a notice rather than failing") {
-    val result = ProgrammingStateRaw(Python, "# keep\nforward(1)").convertToLanguage(SnapLanguage)
+    val result = ProgrammingState.fromRaw("# keep\nforward(1)", Python).convertToLanguage(SnapLanguage)
     assert(result.finalState.nonEmpty, result.conversionInfo)
     assert(result.conversionInfo.exists(_.warningMsg.contains("comments")), result.conversionInfo)
     assert(!result.hasLostFunctionality)

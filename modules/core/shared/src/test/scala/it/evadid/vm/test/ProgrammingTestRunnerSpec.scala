@@ -1,6 +1,6 @@
 package it.evadid.vm.test
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Lisp, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.distribution.clients.LocalExecutionClient
@@ -11,7 +11,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
 import it.evadid.workbook.interactions.programming.ProgrammingTestInvocation
 import it.evadid.workbook.interactions.programming.ProgrammingTestInvocation.Scalar
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingState}
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -114,17 +114,16 @@ class ProgrammingTestRunnerSpec extends FunSuite {
   }
 
   test("programs are prepared for unit-test execution from every supported representation") {
-    assertEquals(ProgramForUnitTestExecution.fromState(ProgrammingStateRaw(Python, "x = 1")).map(_.pythonSource), Right("x = 1"))
-    val java = ProgramForUnitTestExecution.fromState(ProgrammingStateRaw(Java,
-      "class Main { static void square(double size) { Turtle.forward(size); } public static void main(String[] args) { square(3); } }"))
+    assertEquals(ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("x = 1", Python)).map(_.pythonSource), Right("x = 1"))
+    val java = ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw(
+      "class Main { static void square(double size) { Turtle.forward(size); } public static void main(String[] args) { square(3); } }", Java))
     assert(java.exists(_.commandEntryPoint.exists(_.methodIdsByName.contains("square"))), java)
-    val snap = ProgramForUnitTestExecution.fromState(ProgrammingStateRaw(Python, "forward(10)").toSnapXml)
+    val snap = ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toSnapScalaModel)
     assert(snap.isRight, snap)
-    val expression = ProgramForUnitTestExecution.fromState(ProgrammingStateRaw(Python, "forward(10)").toBeExpression)
+    val expression = ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toBeExpression)
     assert(expression.exists(_.pythonSource.contains("forward")), expression)
-    assert(ProgramForUnitTestExecution.fromState(ProgrammingStateRaw(Python, "forward(10)").toPythonStructured).isRight)
-    assert(ProgramForUnitTestExecution.fromState(ProgrammingStateRaw(Lisp, "(forward 10)")).isLeft)
-    assert(ProgramForUnitTestExecution.fromState(ProgrammingStateRaw(Java, "class {")).isLeft)
+    assert(ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toPythonStructured).isRight)
+    assert(ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("class {", Java)).isLeft)
   }
 
   test("invocation reports accept bounded scalar arguments and reject malformed values") {

@@ -44,14 +44,18 @@ sealed trait ProgrammingState {
     })
   def convertToLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): it.evadid.vm.conversion.ConversionResult = derivations.convertToLanguage(language)
   def toBeExpression: ProgrammingStateBeExpression = derivations.expression
-  def toJava: ProgrammingStateRaw = derivations.java
-  def toPython: ProgrammingStateRaw = derivations.python
-  def toSnapXml: ProgrammingStateRaw = derivations.snap
+  /** Java source text of this state. */
+  def toJavaCode: String = derivations.javaCode
+  /** Python source text of this state. */
+  def toPythonCode: String = derivations.pythonCode
+  /** Snap project XML of this state. */
+  def toSnapXml: String = derivations.snapXml
+  /** The Snap project of this state; unreadable or unconvertible programs fail like their conversion. */
+  def toSnapScalaModel: ProgrammingStateSnapScalaModel = derivations.snapModel.fold(failure => throw failure.unparsable(), identity)
   def toJavaStructured: ProgrammingStateJavaStructured = derivations.javaStructured
   def toPythonStructured: ProgrammingStatePythonStructured = derivations.pythonStructured
 
   def associatedLanguage: ProgrammingLanguage = this match {
-    case ProgrammingStateRaw(language, _) => language
     case _: ProgrammingStateSnapScalaModel => SnapLanguage
     case _: ProgrammingStateJavaStructured => Java
     case _: ProgrammingStatePythonStructured => Python
@@ -60,7 +64,6 @@ sealed trait ProgrammingState {
 
   def fingerprint(): String = this match {
     case ProgrammingStateBeExpression(expression) => s"expression:${expression.toString}"
-    case ProgrammingStateRaw(language, code) => s"${language.name.toLowerCase}:$code"
     case snap: ProgrammingStateSnapScalaModel => s"snap:${snap.model.toXml}"
     case state: ProgrammingStateJavaStructured => s"java:${state.toString}"
     case state: ProgrammingStatePythonStructured => s"python:${state.toString}"
@@ -68,11 +71,20 @@ sealed trait ProgrammingState {
 }
 
 object ProgrammingState {
+  /** The explicit state of `rawString` written in `language`: Java and Python become their structured states,
+    * Snap XML its project model (blank XML the empty project).
+    * @throws IllegalArgumentException for a language without a programming state
+    * @throws it.evadid.vm.code.errors.ProgrammingConversionException for unreadable Snap XML
+    */
+  def fromRaw(rawString: String, language: ProgrammingLanguage): ProgrammingState = language match {
+    case Java => ProgrammingStateJavaStructured(rawString)
+    case Python => ProgrammingStatePythonStructured(rawString)
+    case SnapLanguage => ProgrammingStateSnapScalaModel.fromXml(rawString)
+    case other => throw IllegalArgumentException(s"$other source has no programming state.")
+  }
 
   // One current wire schema, derived from typed payloads. No historical tags or migration paths.
   private enum Payload derives ReadWriter {
-    @upickle.implicits.key("Raw")
-    case Raw(value: ProgrammingStateRaw)
     @upickle.implicits.key("SnapModel")
     case SnapModel(value: ProgrammingStateSnapScalaModel)
     @upickle.implicits.key("JavaStructured")
@@ -84,13 +96,11 @@ object ProgrammingState {
   }
   given ReadWriter[ProgrammingState] =
     readwriter[Payload].bimap({
-      case value: ProgrammingStateRaw => Payload.Raw(value)
       case value: ProgrammingStateSnapScalaModel => Payload.SnapModel(value)
       case value: ProgrammingStateJavaStructured => Payload.JavaStructured(value)
       case value: ProgrammingStatePythonStructured => Payload.PythonStructured(value)
       case value: ProgrammingStateBeExpression => Payload.Expression(value)
     }, {
-      case Payload.Raw(value) => value
       case Payload.SnapModel(value) => value
       case Payload.JavaStructured(value) => value
       case Payload.PythonStructured(value) => value
@@ -146,30 +156,6 @@ final case class ProgrammingStateBeExpression(expression: BeExpression) extends 
 }
 
 
-/** Transport and in-progress source. Prefer the structured language states for saved answers. */
-@upickle.implicits.key("ProgrammingStateRaw")
-final case class ProgrammingStateRaw(language: ProgrammingLanguage, code: String) extends ProgrammingState derives ReadWriter {
-  def toSnapScalaModel: Either[SyntaxFailure, ProgrammingStateSnapScalaModel] = derivations.snapModel
-
-  def removeBloatFromXml: ProgrammingStateRaw = {
-    val cleaned = if language == SnapLanguage then SnapGeneratedImages.remove(code) else code
-    if cleaned == code then this else copy(code = cleaned)
-  }
-  def isClassProgram: Boolean = {
-    require(language == Java, "Class-program validation requires Java source.")
-    derivations.isJavaClass
-  }
-  def compileForExecution = {
-    require(language == Java, "The checked Java runner requires Java source.")
-    derivations.javaExecutionProgram
-  }
-  def toLegacyTurtleCommands: List[it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand[Double]] = {
-    require(!isClassProgram, "Full Java classes require the checked Java runner.")
-    toBeExpression.turtleCommandExecutionInfo.completedCommands
-  }
-  override val toString: String = s"ProgrammingStateRaw($language, ${code.take(300)})"
-}
-
 /** Full Snap project state. Converting representations preserves native project XML.
   * Executing or translating this state still uses the existing checked subset converters.
   */
@@ -186,8 +172,10 @@ final case class ProgrammingStateSnapScalaModel(
 object ProgrammingStateSnapScalaModel {
   lazy val empty: ProgrammingStateSnapScalaModel = fromXml(SnapProjectXml.empty)
   lazy val mini: ProgrammingStateSnapScalaModel = fromXml(SnapProjectXml.mini)
-  private def fromXml(xml: String): ProgrammingStateSnapScalaModel =
-    SourceParsing.parse(xml, SourceLanguage.Snap).syntax
+  /** The project of `xml`; blank XML is the [[empty]] project, unreadable XML fails. */
+  def fromXml(xml: String): ProgrammingStateSnapScalaModel =
+    if xml.trim.isEmpty then empty
+    else SourceParsing.parse(xml, SourceLanguage.Snap).syntax
       .fold(failure => throw failure.unparsable(), ProgrammingStateSnapScalaModel(_))
 
   @upickle.implicits.key("Saved")
@@ -200,6 +188,8 @@ object ProgrammingStateSnapScalaModel {
 /** Class values are full source declarations, including bodies that the VM cannot yet parse. */
 @upickle.implicits.key("ProgrammingStateJavaStructured")
 final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName, String]) extends ProgrammingState derives ReadWriter {
+  /** The checked Java runner's program of these classes. */
+  def compileForExecution = derivations.javaExecutionProgram
   override def toString: String = definedClasses.values.mkString("\n\n")
 }
 object ProgrammingStateJavaStructured {
@@ -241,7 +231,7 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
 object ProgrammingStatePythonStructured {
   /** The main program of an empty source: an explicit entry point, called at the end. */
   lazy val emptyMainScript: String =
-    it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(it.evadid.vm.BeProgram.empty.fullProgram).code.trim
+    it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(it.evadid.vm.BeProgram.empty.fullProgram).trim
   def apply(source: String): ProgrammingStatePythonStructured = {
     val parts = StructuredProgramConversions.pythonParts(source)
     new ProgrammingStatePythonStructured(parts.definedClasses,

@@ -5,7 +5,7 @@ import it.evadid.core.util.InfoUtil
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.modules.BeModules
 import it.evadid.vm.simulation.data.{DataLibrarySources, DataWorld}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.util.control.NonFatal
 
@@ -20,17 +20,14 @@ object ProjectExport {
       world: DataWorld = DataWorld()): Either[String, ExportedProject] = language match {
     case Java => JavaProjectExport.blueJ(state, title, world)
     case Python => python(state, title, world)
-    case SnapLanguage => attempt(singleFile(title, SnapLanguage, state.toSnapXml.code))
+    case SnapLanguage => attempt(singleFile(title, SnapLanguage, state.toSnapXml))
     case EvaLanguage => attempt(singleFile(title, EvaLanguage, ProgrammingState.serializer.serialize(state.toBeExpression)))
     case other => Left(s"Downloading $other projects is not supported.")
   }
 
   /** `main.py` with the list and sudoku classes it calls; the printer already adds imports such as `turtle`. */
   def python(state: ProgrammingState, title: String, world: DataWorld = DataWorld()): Either[String, ExportedProject] = attempt {
-    val source = state match {
-      case ProgrammingStateRaw(Python, code) => code
-      case other => other.toPython.code
-    }
+    val source = state.toPythonCode
     val program = try Some(state.toBeExpression.expression) catch { case NonFatal(_) => None }
     def uses(module: it.evadid.vm.modules.BeModule[?]) = program.exists(_.moduleCalls(module).nonEmpty)
     def defines(name: String) = source.linesIterator.exists(line => line.startsWith(s"class $name:") || line.startsWith(s"class $name("))

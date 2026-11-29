@@ -33,7 +33,7 @@ case class SnapPreviewEditor(
                               humanLanguage: Signal[HumanLanguage] = Val(English)
                             ) extends HtmlAppElement {
   private val renderingError = Var(Option.empty[String])
-  private def createCanvas(currentState: ProgrammingStateRaw, language: HumanLanguage): Element = {
+  private def createCanvas(xml: String, language: HumanLanguage): Element = {
     canvasTag(
       cls := "be-program-snap-renderer__canvas",
       aria.label := "Block program preview",
@@ -47,7 +47,7 @@ case class SnapPreviewEditor(
           if active.now() then
             renderingError.set(None)
             impl.changeLanguage(language)
-            impl.renderPreviewInto(currentState, canvas, config)
+            impl.renderPreviewInto(xml, canvas, config)
         }, error => {
           if active.now() then renderingError.set(Some(s"Block preview unavailable: ${error.getMessage}"))
         })
@@ -61,7 +61,7 @@ case class SnapPreviewEditor(
       child <-- stateSignal.map(state => Try(state.toSnapXml)).combineWith(humanLanguage).distinctByFn { (previous, next) =>
         previous._1.isSuccess && previous == next && renderingError.now().isEmpty
       }.map { (preview, language) =>
-        preview.map(state => createCanvas(state, language)).getOrElse {
+        preview.map(xml => createCanvas(xml, language)).getOrElse {
           renderingError.set(None)
           div("Preview unavailable for this draft.")
         }

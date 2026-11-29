@@ -14,7 +14,7 @@ class TypedSnapExecutionSpec extends FunSuite {
     val root = document.root.asInstanceOf[SnapScalaModel.Project]
     val lexicalChange = document.copy(nodes = Vector(root.copy(element = root.element.copy(closing = "</different>"))))
     val typed = ProgrammingStateSnapScalaModel(lexicalChange)
-    assert(SourceParsing.parse(typed.toSnapXml.code, SourceLanguage.Snap).syntax.isLeft)
+    assert(SourceParsing.parse(typed.toSnapXml, SourceLanguage.Snap).syntax.isLeft)
     assertEquals(ProgramForUnitTestExecution.fromState(typed), expected)
     assert(expected.isRight)
   }

@@ -43,12 +43,12 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("startup creates only the matching editor; changes update it without creating another") {
-    val source = ProgrammingStateRaw(Java, "class Unfinished {")
+    val source = ProgrammingState.fromRaw("class Unfinished {", Java)
     val f = new Fixture(source)
     try {
       assertEquals(f.created.now(), Vector(Java))
       assertEquals(f.mounted.now(), Set[ProgrammingLanguage](Java))
-      val restored = ProgrammingStateRaw(Java, "class Restored {\n")
+      val restored = ProgrammingState.fromRaw("class Restored {\n", Java)
       f.state.set(restored)
       assertEquals(f.created.now(), Vector(Java))
       assertEquals(f.observed.now().last, Java -> restored)
@@ -57,12 +57,12 @@ class EvaEditorSpec extends EditorDomSuite {
   }
   test("startup follows each state representation independently of tab order") {
     val sources = Seq[ProgrammingState](
-      ProgrammingStateRaw(Python, "unfinished("),
+      ProgrammingState.fromRaw("unfinished(", Python),
       ProgrammingStatePythonStructured("forward(1)"),
-      ProgrammingStateRaw(Java, "class Unfinished {"),
+      ProgrammingState.fromRaw("class Unfinished {", Java),
       ProgrammingStateJavaStructured("class Drawing {}"),
       ProgrammingStateSnapScalaModel.mini,
-      ProgrammingStateRaw(Python, "forward(1)").toBeExpression)
+      ProgrammingState.fromRaw("forward(1)", Python).toBeExpression)
     sources.foreach { source =>
       val f = new Fixture(source, List(Java, EvaLanguage, Python, SnapLanguage))
       try {
@@ -109,7 +109,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("switching converts the central answer and replaces the editor; returning creates a fresh one") {
-    val source = ProgrammingStateRaw(Python, "forward(12)")
+    val source = ProgrammingState.fromRaw("forward(12)", Python)
     val f = new Fixture(source)
     f.editor.setActiveTab(Java).flatMap { _ =>
       assertEquals(f.state.now(), source.toJavaStructured)
@@ -123,7 +123,7 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
   test("switching tabs keeps a program built from reporters: Snap blocks, Java methods and back to Python") {
-    val source = ProgrammingStateRaw(Python, "def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n")
+    val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python)
     def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
     val expected = drawing(source)
     assertEquals(expected.flatMap(_.args), List(10.0))
@@ -131,7 +131,7 @@ class EvaEditorSpec extends EditorDomSuite {
     f.editor.setActiveTab(SnapLanguage).flatMap { _ =>
       assertEquals(f.state.now().associatedLanguage, SnapLanguage)
       assertEquals(drawing(f.state.now()), expected)
-      val types = f.state.now().toSnapXml.toSnapScalaModel.toOption.get.model.root.descendants.collect {
+      val types = f.state.now().toSnapScalaModel.toSnapScalaModel.model.root.descendants.collect {
         case definition: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.BlockDefinition => definition.blockType.map(_.xml)
       }
       assertEquals(types.toSet, Set[Option[String]](Some("reporter"), Some("predicate")))
@@ -149,16 +149,16 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("all central changes are observed without an editor-specific edit channel") {
-    val f = new Fixture(ProgrammingStateRaw(Python, "forward(1)"))
+    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
     try {
-      f.state.set(ProgrammingStateRaw(Python, "forward(2)"))
-      f.state.set(ProgrammingStateRaw(Python, "forward(3)"))
-      assertEquals(f.observed.now().map(_._2), Vector(ProgrammingStateRaw(Python, "forward(1)"),
-        ProgrammingStateRaw(Python, "forward(2)"), ProgrammingStateRaw(Python, "forward(3)")))
+      f.state.set(ProgrammingState.fromRaw("forward(2)", Python))
+      f.state.set(ProgrammingState.fromRaw("forward(3)", Python))
+      assertEquals(f.observed.now().map(_._2), Vector(ProgrammingState.fromRaw("forward(1)", Python),
+        ProgrammingState.fromRaw("forward(2)", Python), ProgrammingState.fromRaw("forward(3)", Python)))
     } finally f.close()
   }
   test("failed conversion retains the draft and mounted editor") {
-    val source = ProgrammingStateRaw(Java, "class Unfinished {")
+    val source = ProgrammingState.fromRaw("class Unfinished {", Java)
     val f = new Fixture(source)
     f.editor.setActiveTab(Python).map { _ =>
       assertEquals(f.state.now(), source)
@@ -168,18 +168,18 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
   test("external language restores replace the active editor and release its subscription") {
-    val f = new Fixture(ProgrammingStateRaw(Python, "forward(1)"))
+    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
     try {
-      f.state.set(ProgrammingStateRaw(Java, "unfinished class"))
+      f.state.set(ProgrammingState.fromRaw("unfinished class", Java))
       val count = f.observed.now().count(_._1 == Python)
-      f.state.set(ProgrammingStateRaw(Java, "restored class"))
+      f.state.set(ProgrammingState.fromRaw("restored class", Java))
       assertEquals(f.created.now(), Vector(Python, Java))
       assertEquals(f.observed.now().count(_._1 == Python), count)
       assertEquals(f.mounted.now(), Set[ProgrammingLanguage](Java))
     } finally f.close()
   }
   test("the latest requested conversion wins") {
-    val f = new Fixture(ProgrammingStateRaw(Python, "forward(1)"))
+    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
     val first = f.editor.setActiveTab(Java)
     val last = f.editor.setActiveTab(SnapLanguage)
     Future.sequence(List(first, last)).map { _ =>
@@ -188,10 +188,10 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
   test("state changes and unmount cancel pending conversions, including A-to-B-to-A") {
-    val original = ProgrammingStateRaw(Python, "forward(1)")
+    val original = ProgrammingState.fromRaw("forward(1)", Python)
     val f = new Fixture(original)
     val pending = f.editor.setActiveTab(Java)
-    f.state.set(ProgrammingStateRaw(Python, "forward(2)"))
+    f.state.set(ProgrammingState.fromRaw("forward(2)", Python))
     f.state.set(original)
     pending.flatMap { _ =>
       assertEquals(f.created.now(), Vector(Python))
@@ -201,7 +201,7 @@ class EvaEditorSpec extends EditorDomSuite {
     }.map(_ => assertEquals(f.state.now(), original))
   }
   test("empty configurations do not create any editor") {
-    val f = new Fixture(ProgrammingStateRaw(Python, "unfinished("), Nil)
+    val f = new Fixture(ProgrammingState.fromRaw("unfinished(", Python), Nil)
     try assertEquals(f.created.now(), Vector.empty) finally f.close()
   }
 
@@ -216,7 +216,7 @@ class EvaEditorSpec extends EditorDomSuite {
   private def click(element: dom.Element): Unit = element.asInstanceOf[js.Dynamic].click()
 
   test("a blocked tab names the conversion failure and stays on the draft") {
-    val source = ProgrammingStateRaw(Java, "class Unfinished {")
+    val source = ProgrammingState.fromRaw("class Unfinished {", Java)
     val f = new Fixture(source)
     tabsInDom.filterNot(_.getAttribute("aria-selected") == "true").foreach(
       _.asInstanceOf[dom.html.Element].focus())
@@ -236,7 +236,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("arrow keys move focus between tabs without switching the draft") {
-    val source = ProgrammingStateRaw(Python, "forward(1)")
+    val source = ProgrammingState.fromRaw("forward(1)", Python)
     val f = new Fixture(source)
     try {
       val current = tab("Python")
@@ -261,7 +261,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
   test("the editor theme follows data-theme on the page") {
     dom.document.documentElement.setAttribute("data-theme", "light")
-    val f = new Fixture(ProgrammingStateRaw(Python, "forward(1)"))
+    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
     laterOnPage(50).map { _ =>
       assertEquals(dom.document.querySelector(".eva-editor").getAttribute("data-editor-theme"), "light")
       assert(dom.document.querySelector(".editor-appearance__toggle") == null)

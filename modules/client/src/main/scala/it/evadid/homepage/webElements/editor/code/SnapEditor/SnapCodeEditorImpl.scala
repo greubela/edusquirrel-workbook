@@ -29,7 +29,7 @@ trait SnapCodeEditorImpl {
       using owner: Owner): Unit
 
   /** Render only the scripts as a static, tightly-sized preview. */
-  def renderPreviewInto(state: ProgrammingStateRaw, canvas: Canvas, config: SnapCodeEditorConfig): Unit
+  def renderPreviewInto(xml: String, canvas: Canvas, config: SnapCodeEditorConfig): Unit
 
   /** Write pending Snap edits, including an unfinished slot text, into the bound project now. */
   def publishProjectChanges(): Unit

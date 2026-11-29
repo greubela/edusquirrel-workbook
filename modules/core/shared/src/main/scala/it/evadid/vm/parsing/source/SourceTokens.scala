@@ -16,15 +16,18 @@ object SourceTokens {
   }
   final case class Group(open: Char, start: Int, end: Int, children: Seq[Token], closed: Boolean) extends Token
 
+  /** Brackets nested deeper than this are plain symbols, which keeps lexing and every later step's stack bounded. */
+  private val maxGroupDepth = 256
+
   private final class Lexer(python: Boolean) {
     private val closers = Map('(' -> ')', '[' -> ']', '{' -> '}')
     private def isWordStart(c: Char) = c.isLetter || c == '_' || (!python && c == '$')
     private def isWordPart(c: Char) = c.isLetterOrDigit || c == '_' || (!python && c == '$')
 
-    def program[$: P]: P[Seq[Token]] = P(token(None).rep ~ End)
+    def program[$: P]: P[Seq[Token]] = P(token(None, 0).rep ~ End)
 
-    private def token[$: P](closer: Option[Char]): P[Token] =
-      P(comment | string | group | word | stray(closer) | spaces | symbol)
+    private def token[$: P](closer: Option[Char], depth: Int): P[Token] =
+      P(comment | string | group(depth) | word | stray(closer) | spaces | symbol)
 
     private def comment[$: P]: P[Token] =
       if python then P(Index ~ "#" ~ CharsWhile(c => c != '\n' && c != '\r', 0) ~ Index).map((s, e) => Opaque(s, e, comment = true))
@@ -39,10 +42,11 @@ object SourceTokens {
       P(Index ~ (quoted("\"\"\"", multiline = true) | (if python then quoted("'''", multiline = true) else Fail) |
         quoted("\"", multiline = false) | quoted("'", multiline = false)) ~ Index).map((s, closed, e) => Opaque(s, e, comment = false, closed))
 
-    private def group[$: P]: P[Token] =
-      P(Index ~ CharIn("([{").! ~~ Pass).flatMapX { (start, open) =>
+    private def group[$: P](depth: Int): P[Token] =
+      if depth >= maxGroupDepth then Fail
+      else P(Index ~ CharIn("([{").! ~~ Pass).flatMapX { (start, open) =>
         val close = closers(open.head)
-        P(token(Some(close)).rep ~ (close.toString.!.map(_ => true) | Pass.map(_ => false)) ~ Index)
+        P(token(Some(close), depth + 1).rep ~ (close.toString.!.map(_ => true) | Pass.map(_ => false)) ~ Index)
           .map((children, closed, end) => Group(open.head, start, end, children, closed))
       }
 

@@ -202,7 +202,7 @@ class SnapCustomBlockRulesSpec extends FunSuite {
     sources.foreach { source =>
       val result = PythonToSnap.applyPython(source)
       assert(result.isRight, clue = s"$source -> $result")
-      val xml = result.toOption.get.code
+      val xml = result.toOption.get
       assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = s"$source -> $xml")
     }
   }

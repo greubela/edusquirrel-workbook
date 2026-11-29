@@ -95,10 +95,10 @@ class TurtleGradingLogicSpec extends FunSuite {
     import it.evadid.core.datastructures.language.AppLanguage.Python
     import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingPolicy}
-    import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+    import it.evadid.workbook.interactions.programming.state.ProgrammingState
     import it.evadid.workbook.abstractions.ExecutionContextInformation
     import scala.concurrent.ExecutionContext.Implicits.global
-    val state = ProgrammingStateRaw(Python, "forward(10)")
+    val state = ProgrammingState.fromRaw("forward(10)", Python)
     val target = graphic(cmd("forward", 10))
     val expression = state.toBeExpression
     val strokes = expression.turtleComparison(target, TurtleDrawingPolicy.Strokes)

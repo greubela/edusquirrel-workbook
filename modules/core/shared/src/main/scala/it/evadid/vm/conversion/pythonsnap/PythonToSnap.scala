@@ -9,20 +9,16 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 import it.evadid.vm.conversion.expressionsnap.ExpressionToSnap
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
 
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.*
 
 object PythonToSnap {
-  /** Apply Python while retaining the current project's layout and authored block definitions. */
-  def replacing(current: ProgrammingStateRaw, source: String): Either[String, ProgrammingStateRaw] = {
-    val derived = it.evadid.vm.conversion.snappython.SnapProgramDerivation.fromState(current)
-    applyPython(source, derived.canvasLayout, current.code)
-      .map(next => current.copy(code = next.code))
-  }
+  /** Apply Python to the project XML `currentXml`, retaining its layout and authored block definitions. */
+  def replacing(currentXml: String, source: String): Either[String, String] =
+    applyPython(source, it.evadid.vm.conversion.snappython.SnapProgramDerivation.fromXml(currentXml).canvasLayout, currentXml)
 
   /**
-   * Parse Python, validate the turtle subset, and write Snap XML.
+   * Parse Python, validate the turtle subset, and write Snap project XML.
    * @param previousLayout derived script partitions from the current XML, if known
    * @param previousXml the XML being replaced; its custom block definitions are merged
    *                    forward so labels, slot types and categories survive
@@ -31,7 +27,7 @@ object PythonToSnap {
       source: String,
       previousLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
       previousXml: String = ""
-  ): Either[String, ProgrammingStateRaw] =
+  ): Either[String, String] =
     try
       val program = SourceParsing.parse(source, SourceLanguage.Python).parsed().program
       validateSubset(program.fullProgram) match

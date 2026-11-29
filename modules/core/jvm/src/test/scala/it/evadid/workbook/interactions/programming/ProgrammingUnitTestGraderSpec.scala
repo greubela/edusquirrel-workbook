@@ -21,7 +21,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   override def munitIgnore: Boolean = !CPythonRuntime.available
   private val python = Seq(CPythonRuntime.client)
 
-  private val square = ProgrammingStateRaw(Python, "for _ in range(4):\n    forward(20)\n    right(90)\n")
+  private val square = ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    right(90)\n", Python)
   /** The expected commands as a literal, which lets a failure report the first differing command. */
   private val squareTest = "assert run_program()[\"commands\"] == " + List.fill(4)("""["forward", 20], ["right", 90]""").mkString("[", ", ", "]")
   private def grader(tests: String, importance: GradingImportance = GradingImportance.REQUIRED_TEST, observe: Boolean = false,
@@ -30,14 +30,14 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       publishInvocationArguments = invocation, publishCommandComparison = comparison)
   private def status(tests: String, state: ProgrammingState, clients: Seq[ExecutionClient] = python): Future[GradingStatus] =
     grader(tests).gradeState(state, clients).map(_.gradingStatus)
-  private def every(state: ProgrammingStateRaw): List[ProgrammingState] =
-    List(state, ProgrammingStatePythonStructured(state.code), state.toJava, ProgrammingStateJavaStructured(state.toJava.asInstanceOf[ProgrammingStateRaw].code))
+  private def every(state: ProgrammingState): List[ProgrammingState] =
+    List(state, state.toJavaStructured)
   private def errorMessage(result: GradingStatus): String = result match {
     case GradingStatus.TestError(message) => message
     case other => fail(s"expected a test error, not $other")
   }
 
-  test("the same answer passes its unit test in Python and Java, raw and structured") {
+  test("the same answer passes its unit test in Python and Java") {
     val answers = every(square)
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
       assertEquals(results, List.fill(answers.size)(GradingStatus.Correct), answers.map(_.associatedLanguage).toString)
@@ -46,15 +46,15 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   test("answers importing the turtle library run against the same recorded commands") {
     val imports = List("from turtle import *\n", "from turtle import forward, right\n")
-    val answers = imports.map(header => ProgrammingStateRaw(Python, header + square.code)) :+
-      ProgrammingStateRaw(Python, "import turtle\n\nfor _ in range(4):\n    turtle.forward(20)\n    turtle.right(90)\n")
+    val answers = imports.map(header => ProgrammingState.fromRaw(header + square.toPythonCode, Python)) :+
+      ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(20)\n    turtle.right(90)\n", Python)
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
       assertEquals(results, List.fill(answers.size)(GradingStatus.Correct))
     }
   }
 
   test("a wrong answer fails its unit test in every language") {
-    val answers = every(ProgrammingStateRaw(Python, "for _ in range(3):\n    forward(20)\n    right(90)\n"))
+    val answers = every(ProgrammingState.fromRaw("for _ in range(3):\n    forward(20)\n    right(90)\n", Python))
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
       assertEquals(results, List.fill(answers.size)(GradingStatus.Incorrect))
     }
@@ -63,9 +63,9 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   test("a student's syntax or runtime error fails the test; a runaway program is a limit error") {
     val cases = List("forward(" -> GradingStatus.Incorrect, "forward(1)\nx = 1 / 0\n" -> GradingStatus.Incorrect,
       "forward(1)\nundefined_name()\n" -> GradingStatus.Incorrect)
-    Future.traverse(cases)((source, _) => status(squareTest, ProgrammingStateRaw(Python, source))).flatMap { results =>
+    Future.traverse(cases)((source, _) => status(squareTest, ProgrammingState.fromRaw(source, Python))).flatMap { results =>
       assertEquals(results, cases.map(_._2))
-      status(squareTest, ProgrammingStateRaw(Python, "while True:\n    pass\n"))
+      status(squareTest, ProgrammingState.fromRaw("while True:\n    pass\n", Python))
     }.map(result => assertEquals(errorMessage(result), "The unit-test execution exceeded its limits."))
   }
 
@@ -76,8 +76,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a Java answer's methods can be invoked by name with arguments") {
-    val java = ProgrammingStateRaw(Java, "class Drawing {\n    static void side(double length) {\n        Turtle.forward(length);\n        Turtle.turnRight(90);\n    }\n" +
-      "    public static void main(String[] args) {\n        for (int i = 0; i < 4; i++) {\n            side(20);\n        }\n    }\n}\n")
+    val java = ProgrammingState.fromRaw("class Drawing {\n    static void side(double length) {\n        Turtle.forward(length);\n        Turtle.turnRight(90);\n    }\n" +
+      "    public static void main(String[] args) {\n        for (int i = 0; i < 4; i++) {\n            side(20);\n        }\n    }\n}\n", Java)
     val methods = ProgramForUnitTestExecution.fromState(java).toOption.flatMap(_.commandEntryPoint).map(_.methodIdsByName.keySet)
     assertEquals(methods, Some(Set("side")), "main is the whole program, not a method target")
     val sideTest = """assert run_java("side", [20])["commands"] == [["forward", 20], ["right", 90]]"""
@@ -99,7 +99,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       |    static void draw(double length) { Turtle.forward(length); }
       |    public static void main(String[] args) { drawSide(15.0); }
       |}""".stripMargin)
-    val answers = List(java, java.toPython, java.toSnapXml)
+    val answers = List(java, java.toPythonStructured, java.toSnapScalaModel)
     val tests = """assert run_function("draw_side", [7])["commands"] == [["forward", 12]]
       |assert run_program()["commands"] == [["forward", 20]]
       |assert run_function("draw_side", [5])["commands"] == [["forward", 10]]""".stripMargin
@@ -177,7 +177,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   test("a drawing test checks one named call and shares only a failed public invocation") {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-    val source = ProgrammingStateRaw(Python, "def side(n):\n    forward(n / 2)\n    forward(n / 2)\n")
+    val source = ProgrammingState.fromRaw("def side(n):\n    forward(n / 2)\n    forward(n / 2)\n", Python)
     val testCode = """assert run_function("side", [12])["status"] == 'Completed'"""
     def testFor(length: Double) = ProgrammingUnitTestGrader("side", testCode, publishInvocationArguments = true,
       sharedProgramEnvironment = Some(ProgrammingEnvironment.all),
@@ -266,11 +266,11 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("Snap answers run as straight-line turtle blocks; other Snap programs are reported as unsupported") {
-    val straight = ProgrammingStateRaw(Python, "forward(20)\nright(90)\n" * 4)
-    val answers = List[ProgrammingState](straight.toSnapXml, straight.toSnapScalaModel.toOption.get)
+    val straight = ProgrammingState.fromRaw("forward(20)\nright(90)\n" * 4, Python)
+    val answers = List[ProgrammingState](straight.toSnapScalaModel)
     for {
       passed <- Future.traverse(answers)(answer => status(squareTest, answer))
-      loop <- status(squareTest, square.toSnapXml)
+      loop <- status(squareTest, square.toSnapScalaModel)
     } yield {
       assertEquals(passed, List.fill(answers.size)(GradingStatus.Correct))
       assertEquals(errorMessage(loop), "These Snap blocks do not yet have a verified unit-test translation.")
@@ -278,8 +278,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("Java pen controls have canonical arity in public evidence") {
-    def drawing(commands: String) = ProgrammingStateRaw(Java,
-      s"class Drawing { public static void main(String[] args) { $commands } }")
+    def drawing(commands: String) = ProgrammingState.fromRaw(
+      s"class Drawing { public static void main(String[] args) { $commands } }", Java)
     val bothPenControls = drawing("Turtle.penUp(); Turtle.forward(20); Turtle.penDown();")
     val onlyPenDown = drawing("Turtle.forward(20); Turtle.penDown();")
     val matching = """assert run_program()["commands"] == [["penup", 0], ["forward", 20], ["pendown", 0]]"""
@@ -309,7 +309,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a failed test publishes the observed drawing only when the test is visible") {
-    val wrong = ProgrammingStateRaw(Python, "forward(10)\nright(90)\n")
+    val wrong = ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python)
     for {
       visible <- grader(squareTest, observe = true).gradeState(wrong, python)
       hidden <- grader(squareTest, GradingImportance.HIDDEN_TEST, observe = true).gradeState(wrong, python)
@@ -324,7 +324,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a failed test publishes the invocation and the first differing command when allowed") {
-    val wrong = ProgrammingStateRaw(Python, "forward(20)\nright(45)\n")
+    val wrong = ProgrammingState.fromRaw("forward(20)\nright(45)\n", Python)
     for {
       detailed <- grader(squareTest, invocation = true, comparison = true).gradeState(wrong, python)
       plain <- grader(squareTest).gradeState(wrong, python)

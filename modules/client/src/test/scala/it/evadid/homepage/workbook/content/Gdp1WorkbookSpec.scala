@@ -6,7 +6,7 @@ import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage.{SnapLanguage, Python, Java}
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ExerciseDataView, ProgramDataTestGrader, ProgrammingExerciseFullJava, SortListExercise}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
@@ -74,7 +74,7 @@ class Gdp1WorkbookSpec extends FunSuite {
 
   test("all reference solutions also pass after conversion to Snap blocks") {
     Future.traverse(tasks.zip(solutions)) { (task, source) =>
-      grade(task.gradingElements, ProgrammingStatePythonStructured(source).toSnapXml).map { results =>
+      grade(task.gradingElements, ProgrammingStatePythonStructured(source).toSnapScalaModel).map { results =>
         results.foreach(result => assert(result.gradingStatus.isCorrect, clues(task.elementId, result.grader, result.gradingStatus)))
       }
     }
@@ -92,7 +92,7 @@ class Gdp1WorkbookSpec extends FunSuite {
   test("previews and grading share the static BeExpression drawing for all languages") {
     val python = ProgrammingStatePythonStructured(oriented)
     val expected = python.toBeExpression.turtleCommandExecutionInfo.completedCommands
-    Seq(python, python.toSnapXml, python.toJavaStructured).foreach { source =>
+    Seq[ProgrammingState](python, python.toSnapScalaModel, python.toJavaStructured).foreach { source =>
       assertEquals(it.evadid.vm.analysis.ProgramAnalysis.of(source).drawing, Right(expected), source.associatedLanguage.name)
     }
   }
@@ -197,7 +197,7 @@ class Gdp1WorkbookSpec extends FunSuite {
     Future.traverse(cases) { (name, source) =>
       val task = javaTask(name)
       failedTests(task, source).map(failed => assertEquals(failed, Nil, name)).flatMap { _ =>
-        grade(task.gradingElements, ProgrammingStateRaw(Java, source))
+        grade(task.gradingElements, ProgrammingState.fromRaw(source, Java))
           .map(results => assert(results.forall(_.gradingStatus.isCorrect), name))
       }
     }
@@ -277,7 +277,7 @@ class Gdp1WorkbookSpec extends FunSuite {
     assertEquals(sortTask.sortTests.size, SortListExercise.defaultTestLists.size)
     assertEquals(sortTask.allowedLanguages, Seq(SnapLanguage, Python, Java))
     val python = ProgrammingStatePythonStructured(selectionSort)
-    val blocks = ProgrammingStateRaw(SnapLanguage, python.toSnapXml.code)
+    val blocks = ProgrammingState.fromRaw(python.toSnapXml, SnapLanguage)
     for {
       inPython <- sortResults(python)
       inJava <- sortResults(python.toJavaStructured)

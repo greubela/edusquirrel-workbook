@@ -3,7 +3,7 @@ package it.evadid.vm.parsing.source
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateRaw, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
 import munit.FunSuite
 
 class SnapSourceSpec extends FunSuite {
@@ -83,14 +83,14 @@ class SnapSourceSpec extends FunSuite {
   }
 
   test("raw Snap and typed documents keep the same behavior through both text languages") {
-    val raw = ProgrammingStateRaw(SnapLanguage, xml)
+    val raw = ProgrammingState.fromRaw(xml, SnapLanguage)
     val model = ProgrammingStateSnapScalaModel(SourceParsing.parse(xml, SourceLanguage.Snap).syntax.toOption.get)
     val expected = raw.toBeExpression.turtleCommandExecutionInfo.completedCommands
     assertEquals(expected.map(_.args.head), List(25.0))
     assertEquals(model.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
     for state <- Seq(raw, model); language <- Seq(Java, Python) do {
       val converted = state.convertToLanguage(language).finalState.get
-      val restored = converted.toSnapXml.toBeExpression
+      val restored = converted.toSnapScalaModel.toBeExpression
       assertEquals(restored.turtleCommandExecutionInfo.completedCommands, expected)
     }
   }

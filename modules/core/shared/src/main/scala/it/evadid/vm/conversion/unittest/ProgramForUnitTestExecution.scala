@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 
 import it.evadid.vm.conversion.expressionpython.ExpressionToPython
@@ -73,20 +72,15 @@ private[evadid] object ProgramForUnitTestExecution {
 
   private def convertedFromState(state: ProgrammingState): Either[String, ProgramForUnitTestExecution] =
     try state match {
-      case value: ProgrammingStateJavaStructured => convertedFromState(value.toJava)
       case value: ProgrammingStatePythonStructured => Right(ProgramForUnitTestExecution(value.toString))
-      case value @ ProgrammingStateRaw(Java, _) =>
+      case value: ProgrammingStateJavaStructured =>
         value.compileForExecution.left.map(_.message).map { program =>
           val exported = JavaTurtlePythonExport.render(program)
           ProgramForUnitTestExecution(exported.source, Some(CommandEntryPoint(JavaTurtlePythonExport.EntryPoint,
             exported.methods.view.mapValues(_.index).toMap)))
         }
-      case ProgrammingStateRaw(Python, code) => Right(ProgramForUnitTestExecution(code))
-      case value @ ProgrammingStateRaw(SnapLanguage, _) => it.evadid.vm.parsing.source.SourceParsing.parse(value.code, it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Snap)
-        .syntax.left.map(_.message).flatMap(SnapStateConversion.expressionForExecution).flatMap(fromExpression)
       case value: ProgrammingStateSnapScalaModel => SnapStateConversion.expressionForExecution(value.model).flatMap(fromExpression)
       case ProgrammingStateBeExpression(expression) => fromExpression(expression)
-      case ProgrammingStateRaw(language, _) => Left(s"Unit-test execution does not support $language source.")
     } catch {
       case NonFatal(_) => Left("This program cannot be converted for unit-test execution.")
     }

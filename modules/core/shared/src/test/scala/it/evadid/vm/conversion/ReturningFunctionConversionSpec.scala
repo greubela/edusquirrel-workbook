@@ -15,14 +15,14 @@ import munit.FunSuite
 /** Functions that return a value convert between Python, Java and Snap, where they are reporter and predicate blocks. */
 class ReturningFunctionConversionSpec extends FunSuite {
   private val reporter = "def double(x: float) -> float:\n    return x * 2\n\nforward(double(5))\n"
-  private val programs: List[(String, ProgrammingStateRaw)] = List(
-    "a reporter used as an input" -> ProgrammingStateRaw(Python, reporter),
-    "a predicate used as a condition" -> ProgrammingStateRaw(Python, "def big(n: float) -> bool:\n    return n > 10\n\nif big(20):\n    forward(5)\nelse:\n    back(5)\n"),
-    "several returns" -> ProgrammingStateRaw(Python, "def size(n: float) -> float:\n    if n > 3:\n        return 30\n    return 10 * n\n\nfor i in range(5):\n    forward(size(i))\n    left(72)\n"),
-    "a reporter calling a reporter and recursion" -> ProgrammingStateRaw(Python,
-      "def double(x: float) -> float:\n    return x * 2\n\ndef fact(n: float) -> float:\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nforward(double(fact(3)))\n"),
-    "a Java method returning a value" -> ProgrammingStateRaw(Java,
-      "public class Main {\n  static double half(double v) {\n    return v / 2;\n  }\n  public static void main(String[] args) {\n    Turtle.forward(half(40));\n  }\n}\n"))
+  private val programs: List[(String, ProgrammingState)] = List(
+    "a reporter used as an input" -> ProgrammingState.fromRaw(reporter, Python),
+    "a predicate used as a condition" -> ProgrammingState.fromRaw("def big(n: float) -> bool:\n    return n > 10\n\nif big(20):\n    forward(5)\nelse:\n    back(5)\n", Python),
+    "several returns" -> ProgrammingState.fromRaw("def size(n: float) -> float:\n    if n > 3:\n        return 30\n    return 10 * n\n\nfor i in range(5):\n    forward(size(i))\n    left(72)\n", Python),
+    "a reporter calling a reporter and recursion" -> ProgrammingState.fromRaw(
+      "def double(x: float) -> float:\n    return x * 2\n\ndef fact(n: float) -> float:\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nforward(double(fact(3)))\n", Python),
+    "a Java method returning a value" -> ProgrammingState.fromRaw(
+      "public class Main {\n  static double half(double v) {\n    return v / 2;\n  }\n  public static void main(String[] args) {\n    Turtle.forward(half(40));\n  }\n}\n", Java))
 
   /** What each program draws, computed by hand. */
   private val drawings: Map[String, List[TurtleCommand[Double]]] = Map(
@@ -40,17 +40,17 @@ class ReturningFunctionConversionSpec extends FunSuite {
     test(s"$label draws the same in every language and after converting back") {
       val expected = turtle(program)
       assertEquals(expected, drawings(label), "the source program itself draws the expected path")
-      List(Python, Java, SnapLanguage).filterNot(_ == program.language).foreach { language =>
+      List(Python, Java, SnapLanguage).filterNot(_ == program.associatedLanguage).foreach { language =>
         val converted = convert(program, language)
         assertEquals(turtle(converted), expected, s"$label in $language")
-        assertEquals(turtle(convert(converted, program.language)), expected, s"$label back from $language")
+        assertEquals(turtle(convert(converted, program.associatedLanguage)), expected, s"$label back from $language")
       }
     }
   }
 
   test("Snap writes reporters and predicates with report blocks, and native calls resolve") {
-    val xml = ProgrammingStateRaw(Python, programs(3)._2.code + "\ndef big(n: float) -> bool:\n    return n > 10\n\nif big(2):\n    forward(1)\n").toSnapXml.code
-    val model = ProgrammingStateRaw(SnapLanguage, xml).toSnapScalaModel.fold(failure => fail(failure.message), _.model)
+    val xml = ProgrammingState.fromRaw(programs(3)._2.toPythonCode + "\ndef big(n: float) -> bool:\n    return n > 10\n\nif big(2):\n    forward(1)\n", Python).toSnapXml
+    val model = ProgrammingStateSnapScalaModel.fromXml(xml).model
     val definitions = (model.root +: model.root.descendants).collect { case d: BlockDefinition => d.spec.get -> d.blockType }
     assertEquals(definitions.toMap, Map("double %x" -> Some(BlockType.Reporter), "fact %n" -> Some(BlockType.Reporter),
       "big %n" -> Some(BlockType.Predicate)))
@@ -60,7 +60,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   }
 
   test("signatures survive Snap: result types are inferred from what a reporter reports") {
-    val python = (program: ProgrammingStateRaw) => convert(convert(program, SnapLanguage), Python).toString
+    val python = (program: ProgrammingState) => convert(convert(program, SnapLanguage), Python).toString
     assert(python(programs.head._2).contains("def double(x: float) -> float:"), python(programs.head._2))
     assert(python(programs(1)._2).contains("def big(n: float) -> bool:"), python(programs(1)._2))
     assert(python(programs(2)._2).contains("def size(n: float) -> float:"), python(programs(2)._2))
@@ -71,7 +71,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   test("a command's early return uses stop this block and returns to its caller") {
     val program = ProgrammingStatePythonStructured("def stop_early(n: float) -> None:\n    if n > 3:\n        return\n    forward(n)\n\nstop_early(5)\nstop_early(2)\nforward(9)\n")
     val snap = convert(program, SnapLanguage)
-    assert(snap.toSnapXml.code.contains("<option>this block</option>"))
+    assert(snap.toSnapXml.contains("<option>this block</option>"))
     assertEquals(turtle(snap), List[TurtleCommand[Double]](Forward(2), Forward(9)))
     assertEquals(turtle(convert(snap, Python)), turtle(program))
     assertEquals(turtle(convert(snap, Java)), turtle(program))

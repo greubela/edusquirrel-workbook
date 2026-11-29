@@ -10,7 +10,6 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.expressionpython.ExpressionToPython
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchToBeExpressionParser
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapCanvasScript}
 
 /**
@@ -35,9 +34,6 @@ object SnapProgramDerivation {
         )
   }
 
-  def fromState(state: ProgrammingStateRaw): DerivedView =
-    fromXml(state.code)
-
   def fromXml(xml: String): DerivedView = {
     val source = SourceParsing.parse(xml, SourceLanguage.Snap)
     val unsupported = source.unsupportedSelectors.toTry.get
@@ -55,8 +51,8 @@ object SnapProgramDerivation {
   final case class ScriptView(index: Int, x: Int, y: Int, python: String)
 
   /** Partition top-level BeProgram statements by derived canvas layout. */
-  def scriptsOf(state: ProgrammingStateRaw): List[ScriptView] = {
-    val derived = SnapProgramDerivation.fromState(state)
+  def scriptsOf(xml: String): List[ScriptView] = {
+    val derived = SnapProgramDerivation.fromXml(xml)
     if !derived.pythonCompatible then return Nil
     val statements =
       SnapExpressionSupport.scriptStatements(

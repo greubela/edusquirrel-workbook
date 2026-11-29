@@ -18,7 +18,7 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.simulation.python.PythonTurtleCalls
 import it.evadid.vm.simulation.java.JavaTurtleExecutionEvidence as Evidence
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncSuccess, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
@@ -70,7 +70,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
   private val qr = QrCode.fromText("https://example.invalid/?q=1", QrErrorCorrection.Q, None, None)
   private val snapElement = SourceParsing.parse("""<project name="demo"><scripts><script x="1"/></scripts></project>""", SourceLanguage.Snap).syntax
     .toOption.get.root.element
-  private val pythonProgram = ProgrammingStateRaw(AppLanguage.Python, "helper(1)\nforward(10)\n")
+  private val pythonProgram = ProgrammingState.fromRaw("helper(1)\nforward(10)\n", AppLanguage.Python)
   private val session = SessionData(at, Map(key -> history), user.user, Some(user.config), AllWorkbookInfo(
     Workbook("workbook", WorkbookMetadata(Set(user.user), Set.empty, LanguageMapContentId("workbook/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty),
     WorkbookConfig(None), Map("section" -> 1.5)))

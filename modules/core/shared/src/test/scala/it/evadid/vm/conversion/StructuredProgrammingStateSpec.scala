@@ -36,7 +36,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     state.convertToLanguage(language).finalState.getOrElse(fail(s"$state could not be converted to $language"))
   private def assertEmptyIn(state: ProgrammingState, language: ProgrammingLanguage, clue: String): Unit = language match {
     case SnapLanguage =>
-      val xml = state.toSnapXml.code
+      val xml = state.toSnapXml
       assertEquals("<script\\b".r.findAllIn(xml).size, 1, s"$clue: one script")
       assertEquals("""<block s="([^"]+)"""".r.findAllMatchIn(xml).map(_.group(1)).toList, List("receiveGo"), s"$clue: only the green flag")
     case Python =>
@@ -56,7 +56,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
       case _ => false
     }
     languages.foreach { origin =>
-      val raw = ProgrammingStateRaw(origin, "")
+      val raw = ProgrammingState.fromRaw("", origin)
       assert(isEmpty(raw), s"raw empty $origin")
       // Every conversion chain of length three, starting from the empty raw source.
       for (first <- languages; second <- languages; third <- languages) {
@@ -72,14 +72,14 @@ class StructuredProgrammingStateSpec extends FunSuite {
     // The generated representations parse back as written.
     assertEquals(ProgrammingStatePythonStructured(ProgrammingStatePythonStructured("").toString), ProgrammingStatePythonStructured(""))
     assertEquals(ProgrammingStateJavaStructured(ProgrammingStateJavaStructured("").toString), ProgrammingStateJavaStructured(""))
-    assert(isEmpty(ProgrammingStateRaw(Python, "def main():\n    pass\n\nmain()")), "a hand-written entry point is read the same way")
+    assert(isEmpty(ProgrammingState.fromRaw("def main():\n    pass\n\nmain()", Python)), "a hand-written entry point is read the same way")
   }
 
   test("Python's called main idiom is the main program, not a helper function") {
-    val idiom = ProgrammingStateRaw(Python, "x = 100\ndef main():\n    forward(x)\n\nmain()")
-    assertEquals(idiom.toBeExpression, ProgrammingStateRaw(Python, "x = 100\nforward(x)").toBeExpression)
-    val helper = ProgrammingStateRaw(Python, "def main():\n    forward(1)\n\nmain()\nmain()")
-    assertNotEquals(helper.toBeExpression, ProgrammingStateRaw(Python, "forward(1)\nforward(1)").toBeExpression,
+    val idiom = ProgrammingState.fromRaw("x = 100\ndef main():\n    forward(x)\n\nmain()", Python)
+    assertEquals(idiom.toBeExpression, ProgrammingState.fromRaw("x = 100\nforward(x)", Python).toBeExpression)
+    val helper = ProgrammingState.fromRaw("def main():\n    forward(1)\n\nmain()\nmain()", Python)
+    assertNotEquals(helper.toBeExpression, ProgrammingState.fromRaw("forward(1)\nforward(1)", Python).toBeExpression,
       "a main called twice stays an ordinary function")
   }
 
@@ -198,16 +198,16 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("Snap project variables, custom blocks and flag startup survive structured round trips") {
-    val snap = ProgrammingStatePythonStructured(python).toSnapXml
+    val snap = ProgrammingStatePythonStructured(python).toSnapScalaModel
     val restored = snap.toPythonStructured
     assert(restored.mainScript.contains("100"), restored.toString)
     assert(restored.mainScript.contains("def main("))
     assertEquals(distances(restored), List(20.0, 20.0, 20.0, 100.0))
-    assertEquals(distances(restored.toJavaStructured.toPythonStructured.toSnapXml.toPythonStructured), distances(restored))
-    val repeated = (1 to 3).foldLeft(snap)((state, _) => state.toPythonStructured.toJavaStructured.toPythonStructured.toSnapXml)
+    assertEquals(distances(restored.toJavaStructured.toPythonStructured.toSnapScalaModel.toPythonStructured), distances(restored))
+    val repeated = (1 to 3).foldLeft(snap)((state, _) => state.toPythonStructured.toJavaStructured.toPythonStructured.toSnapScalaModel)
     def setVariableBlocks(xml: String) = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.toOption.get
       .root.descendants.count(_.element.attribute("s").contains("doSetVar"))
-    assertEquals(setVariableBlocks(repeated.code), setVariableBlocks(snap.code))
+    assertEquals(setVariableBlocks(repeated.toSnapXml), setVariableBlocks(snap.toSnapXml))
     assertEquals(distances(repeated), distances(restored))
   }
 
@@ -243,7 +243,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("a plain Python main wrapper survives expression conversion without recursive wrapping") {
-    val state = ProgrammingStateRaw(Python, python).toBeExpression.toPythonStructured
+    val state = ProgrammingState.fromRaw(python, Python).toBeExpression.toPythonStructured
     assertEquals(state.toString.linesIterator.count(_.startsWith("def main(")), 1)
     assertEquals(distances(state.toJavaStructured), List(20.0, 20.0, 20.0, 100.0))
   }
@@ -256,7 +256,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
 
   test("repeated module assignments stay executable instead of overwriting saved defaults") {
     val state = ProgrammingStatePythonStructured("x = 1\nx = 2\nforward(x)")
-    assertEquals(distances(state.toSnapXml), List(2.0))
+    assertEquals(distances(state.toSnapScalaModel), List(2.0))
   }
 
   test("Java package declarations, imports and comments remain source preamble") {

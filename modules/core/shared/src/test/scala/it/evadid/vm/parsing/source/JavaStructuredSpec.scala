@@ -2,7 +2,7 @@ package it.evadid.vm.parsing.source
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
 /** Step 1 for Java: declarations of any text, with spans, lines and masked library definitions. */
@@ -77,7 +77,7 @@ class JavaStructuredSpec extends FunSuite {
   }
 
   test("verbatim library definitions are library classes and blanked in the masked source; edited copies are not") {
-    val source = ProgrammingStateRaw(Python, "forward(10)").toJava.code
+    val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode
     val result = structured(source)
     val turtle = result.classes.find(_.name == "Turtle").get
     assert(turtle.library)

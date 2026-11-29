@@ -23,7 +23,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   private def snapXml(python: String, layout: SnapCanvasLayout = SnapCanvasLayout.empty): String = {
     val result = PythonToSnap.applyPython(python, layout)
     assert(result.isRight, clue = result)
-    result.toOption.get.code
+    result.toOption.get
   }
 
   private def printedPython(source: String): String =
@@ -85,8 +85,8 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("green-flag hat is omitted when Snap generated from Python is converted back") {
-    val snap = ProgrammingStateRaw(Python, "forward(10)\nturn(90)").toSnapXml
-    val python = snap.toPython.code
+    val snap = ProgrammingState.fromRaw("forward(10)\nturn(90)", Python).toSnapScalaModel
+    val python = snap.toPythonCode
 
     assert(!python.contains("receive_go"), clue = python)
     assertContains(python, "forward(10)", "right(90)")
@@ -188,12 +188,12 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("python to state fingerprint is stable for positional calls") {
-    val a = PythonToSnap.applyPython("forward(12345)").toOption.get
+    val a = ProgrammingState.fromRaw(PythonToSnap.applyPython("forward(12345)").toOption.get, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage)
     val stored = ProgrammingState.serializer.serialize(a)
     val restored = ProgrammingState.serializer.deserialize(stored)
     assert(stored.contains("12345"), clue = stored)
-    assertEquals(restored.toSnapXml.code, a.code)
-    assert(restored.toSnapXml.code.contains("""s="forward""""), clue = restored.toSnapXml.code)
+    assertEquals(restored, a)
+    assert(restored.toSnapXml.contains("""s="forward""""), clue = restored.toSnapXml)
   }
 
   test("applyPython accepts full python-compatible palette program") {
@@ -399,7 +399,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   private def applied(python: String, previousXml: String): String = {
     val result = PythonToSnap.applyPython(python, SnapCanvasLayout.empty, previousXml)
     assert(result.isRight, clue = s"$python -> $result")
-    val xml = result.toOption.get.code
+    val xml = result.toOption.get
     assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = xml)
     xml
   }

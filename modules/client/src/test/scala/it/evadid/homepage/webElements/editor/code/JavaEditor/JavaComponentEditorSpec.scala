@@ -293,7 +293,7 @@ class JavaComponentEditorSpec extends UiDomSuite {
   private def textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
 
   test("the Eva Java tab projects raw transport and publishes structured method edits") {
-    val state = Var[ProgrammingState](ProgrammingStateRaw(Java, mainClass))
+    val state = Var[ProgrammingState](ProgrammingState.fromRaw(mainClass, Java))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels))
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
@@ -324,7 +324,7 @@ class JavaComponentEditorSpec extends UiDomSuite {
     eva.setActiveTab(Python).flatMap { _ =>
       assert(state.now().isInstanceOf[ProgrammingStatePythonStructured])
       typeInto(textarea, textarea.value.replace("forward(10)", "forward(35)"))
-      eventually(state.now().toPython.code.contains("forward(35)"), "the Python method edit reached the answer")
+      eventually(state.now().toPythonCode.contains("forward(35)"), "the Python method edit reached the answer")
         .flatMap(_ => eva.setActiveTab(Java))
     }.map { _ =>
       assert(state.now().isInstanceOf[ProgrammingStateJavaStructured])

@@ -5,12 +5,12 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.homepage.webElements.editor.code.CodeView.Shown
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 class CodeViewSpec extends EditorDomSuite {
   private given scala.concurrent.ExecutionContext = scala.concurrent.ExecutionContext.global
   private val environment = ProgrammingEnvironment.all
-  private val python = ProgrammingStateRaw(Python, "x = 1\nprint(x)\n")
+  private val python = ProgrammingState.fromRaw("x = 1\nprint(x)\n", Python)
 
   test("programs are converted to the requested language and shown as blocks in Snap!") {
     CodeView.program(python, Java, environment) match {
@@ -25,8 +25,8 @@ class CodeViewSpec extends EditorDomSuite {
   }
 
   test("previews show where a program starts, not its other classes") {
-    val program = ProgrammingStateRaw(Java, "class Helper {\n  static void square() {}\n}\n\npublic class Main {\n" +
-      "  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}\n")
+    val program = ProgrammingState.fromRaw("class Helper {\n  static void square() {}\n}\n\npublic class Main {\n" +
+      "  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}\n", Java)
     CodeView.program(program, Java, environment) match {
       case Shown.Source(Java, code) =>
         assert(code.startsWith("public static void main"), code)
@@ -36,14 +36,14 @@ class CodeViewSpec extends EditorDomSuite {
   }
 
   test("a draft without the requested form keeps its own language") {
-    val draft = ProgrammingStateRaw(Python, "def broken(:\n")
-    assertEquals(CodeView.program(draft, Java, environment), Shown.Source(Python, "def broken(:\n"))
-    assertEquals(CodeView.program(python, JavaScript, environment), Shown.Source(Python, "x = 1\nprint(x)\n"))
+    val draft = ProgrammingState.fromRaw("def broken(:\n", Python)
+    assertEquals(CodeView.program(draft, Java, environment), Shown.Source(Python, "def broken(:"))
+    assertEquals(CodeView.program(python, JavaScript, environment), Shown.Source(Python, "x = 1\nprint(x)"))
   }
 
   test("authored code is shown as written, Snap! projects as blocks") {
     assertEquals(CodeView.authored(LanguageMapContent.Code(JavaScript, "let a;")), Shown.Source(JavaScript, "let a;"))
-    assertEquals(CodeView.authored(LanguageMapContent.Code(SnapLanguage, "<project/>")), Shown.Blocks(ProgrammingStateRaw(SnapLanguage, "<project/>")))
+    assertEquals(CodeView.authored(LanguageMapContent.Code(SnapLanguage, "<project/>")), Shown.Blocks(ProgrammingState.fromRaw("<project/>", SnapLanguage)))
   }
 
   test("the chosen language is shown when offered, otherwise the first offered one, and tabs set the choice") {

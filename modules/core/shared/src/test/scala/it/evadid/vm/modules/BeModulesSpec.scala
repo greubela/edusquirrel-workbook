@@ -4,12 +4,12 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.simulation.data.{DataLibraries, DataWorld, ListCommand, SudokuCommand}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
 class BeModulesSpec extends FunSuite {
-  private val mixed = ProgrammingStateRaw(Python,
-    "forward(10)\nNumberList.swap(0, 1)\nSudoku.set(0, 2, 4)\nright(90)\nNumberList.length()\n").toBeExpression
+  private val mixed = ProgrammingState.fromRaw(
+    "forward(10)\nNumberList.swap(0, 1)\nSudoku.set(0, 2, 4)\nright(90)\nNumberList.length()\n", Python).toBeExpression
 
   test("the registry lists the predefined modules, each owning exactly its library's functions") {
     assertEquals(BeModules.all.map(_.name), Seq("Turtle", "NumberList", "Sudoku", "SystemFunctionality"))
@@ -37,7 +37,7 @@ class BeModulesSpec extends FunSuite {
       Vector("forward", "right"))
     assertEquals(expression.moduleCalls(BeModules.NumberList).map(DataLibraries.methodName.compose(_.funcDef)), Vector("swap", "length"))
     assertEquals(expression.moduleCalls(BeModules.Sudoku).size, 1)
-    val java = ProgrammingStateRaw(Java, "public class Main {\n  static void f() { NumberList.get(0); }\n  public static void main(String[] args) { f(); }\n}")
+    val java = ProgrammingState.fromRaw("public class Main {\n  static void f() { NumberList.get(0); }\n  public static void main(String[] args) { f(); }\n}", Java)
     assertEquals(java.toBeExpression.expression.moduleCalls(BeModules.NumberList).size, 1, "calls inside functions count too")
     assertEquals(java.toBeExpression.expression.moduleCalls(BeModules.Turtle), Vector.empty)
   }
@@ -57,7 +57,7 @@ class BeModulesSpec extends FunSuite {
   }
 
   test("completed module commands refuse partial runs") {
-    val failing = ProgrammingStateRaw(Python, "NumberList.swap(0, 1)\nNumberList.get(99)\n").toBeExpression.execute()
+    val failing = ProgrammingState.fromRaw("NumberList.swap(0, 1)\nNumberList.get(99)\n", Python).toBeExpression.execute()
     assertEquals(failing.moduleCommands(BeModules.NumberList), List(ListCommand.Swap(0, 1)), "commands before the failure are kept")
     intercept[IllegalArgumentException](failing.completedModuleCommands(BeModules.NumberList))
   }

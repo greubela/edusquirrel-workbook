@@ -2,16 +2,17 @@
 
 Each immutable state owns `ProgrammingStateDerivations`, shared by views and graders.
 `convertToLanguage` returns a structured target state plus diagnostics; direct
-projections include `toBeExpression`, `toJava`, `toPython` and `toSnapXml`.
+projections include `toBeExpression`, the structured `toJavaStructured`, `toPythonStructured` and
+`toSnapScalaModel`, and the texts `toJavaCode`, `toPythonCode` and `toSnapXml`.
 
 ```
 source state → SourceParsing stages → BeExpression → target printer → target state
 ```
 
 Typed Snap documents enter the converter directly; XML/model conversion is lossless
-and needs no executable tree. Prefer structured Java/Python and typed Snap answers;
-`ProgrammingStateRaw(language, code)` serves text/XML boundaries and preserves native
-text. See [source parsing](source-parsing.md) for the single textual entry point.
+and needs no executable tree. There is no untyped source state: text or XML becomes a
+structured Java/Python or typed Snap state through `ProgrammingState.fromRaw(text, language)`,
+and `toJavaCode`, `toPythonCode` and `toSnapXml` print a state back to text. See [source parsing](source-parsing.md) for the single textual entry point.
 
 | Responsibility | Location under `vm` |
 | --- | --- |

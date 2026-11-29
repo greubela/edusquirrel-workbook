@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.vm.conversion.expressionsnap.ExpressionToSnap
 import it.evadid.vm.conversion.pythonsnap.PythonToSnap
 
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import it.evadid.vm.BeProgram
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapCanvasScript}
@@ -30,9 +30,9 @@ class SnapProgramDerivationSpec extends FunSuite {
   }
 
   test("invalid Python apply leaves the stored Snap project and metadata intact") {
-    val source = ProgrammingStateRaw(SnapLanguage, ProgrammingStateSnapScalaModel.mini.toSnapXml.code)
+    val source = ProgrammingStateSnapScalaModel.mini
     val stored = ProgrammingState.serializer.serialize(source)
-    assert(PythonToSnap.replacing(source, "forward(").isLeft)
+    assert(PythonToSnap.replacing(source.toSnapXml, "forward(").isLeft)
     assertEquals(ProgrammingState.serializer.serialize(source), stored)
   }
 }

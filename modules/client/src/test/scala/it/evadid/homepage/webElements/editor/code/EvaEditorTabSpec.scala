@@ -14,18 +14,18 @@ import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, Programming
 class EvaEditorTabSpec extends FunSuite {
   private val tabs = EvaEditorConfig.tabs(EvaEditorConfig.Default)
   test("language choices convert raw matching drafts without parsing them") {
-    val java = ProgrammingStateRaw(Java, "class Unfinished {")
-    val python = ProgrammingStateRaw(Python, "def unfinished(")
+    val java = ProgrammingState.fromRaw("class Unfinished {", Java)
+    val python = ProgrammingState.fromRaw("def unfinished(", Python)
     assertEquals(tabs.find(_.language == Java).get.convert(java, ProgrammingEnvironment.all).finalState.get, java.toJavaStructured)
     assertEquals(tabs.find(_.language == Python).get.convert(python, ProgrammingEnvironment.all).finalState.get, python.toPythonStructured)
   }
   test("Snap conversion preserves the full typed project and opaque assets") {
-    val source = ProgrammingStateRaw(SnapLanguage, "<project/>").toSnapScalaModel.toOption.get
+    val source = ProgrammingState.fromRaw("<project/>", SnapLanguage).toSnapScalaModel
     assertEquals(tabs.find(_.language == SnapLanguage).get.convert(source, ProgrammingEnvironment.all).finalState.get, source)
   }
   test("conversions read the draft in the exercise environment") {
-    val python = ProgrammingStateRaw(Python, "forward(10)\n")
-    def java(environment: ProgrammingEnvironment) = tabs.find(_.language == Java).get.convert(python, environment).finalState.get.toJava.code
+    val python = ProgrammingState.fromRaw("forward(10)\n", Python)
+    def java(environment: ProgrammingEnvironment) = tabs.find(_.language == Java).get.convert(python, environment).finalState.get.toJavaCode
     assert(java(ProgrammingEnvironment.all).contains("class Turtle"), java(ProgrammingEnvironment.all))
     assert(!java(ProgrammingEnvironment.of(ProgrammingLibrary.System)).contains("class Turtle"), "an excluded library adds no definition")
   }
@@ -37,7 +37,7 @@ class EvaEditorTabSpec extends FunSuite {
   test("tab metadata follows the configured order without constructing editors") {
     assertEquals(tabs.map(_.language), List(SnapLanguage, Python, Java, EvaLanguage))
     val labels = EvaEditorLabels.fromContent(id => Val(if id.entryKey == "blockstab" then "Blocks" else "_"))
-    val binding = EvaEditorTab.Binding(com.raquo.laminar.api.L.Var(ProgrammingStateRaw(Python, "")), EvaTestContext(labels))
+    val binding = EvaEditorTab.Binding(com.raquo.laminar.api.L.Var(ProgrammingState.fromRaw("", Python)), EvaTestContext(labels))
     assertEquals(tabs.map(tab => current(tab.caption(binding))), List("Snap!", "Python", "Java", "Blocks"))
   }
 }

@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvir
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 import upickle.default.ReadWriter
 
 import scala.util.Try
@@ -54,9 +54,8 @@ object ProgramAnalysis {
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
     val unsupported = placeholders.map(_.originalSource)
     val python = state match {
-      case ProgrammingStateRaw(Python, code) => Right(code)
       case value: ProgrammingStatePythonStructured => Right(value.toString)
-      case _ => Try(derivations.python.code).toEither.left.map(reason)
+      case _ => Try(derivations.pythonCode).toEither.left.map(reason)
     }
     val turtle = expression.flatMap(value => Try(value.turtleCommandExecutionInfo)).toEither.left.map(reason)
       .map(info => TurtleRun(info.executedTurtleCommandsInOrder, info.executionStatus))
@@ -64,9 +63,7 @@ object ProgramAnalysis {
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet
     val warnings = state match {
-      case ProgrammingStateRaw(Java, _) | _: ProgrammingStateJavaStructured => JavaSourceWarnings.of(derivations.javaSource, unknownPaths)
-      case ProgrammingStateRaw(Python, code) => PythonSourceWarnings.of(
-        it.evadid.vm.parsing.source.SourceParsing.parse(code, it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Python), unknownPaths)
+      case _: ProgrammingStateJavaStructured => JavaSourceWarnings.of(derivations.javaSource, unknownPaths)
       case _: ProgrammingStatePythonStructured => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths)
       case _ => Nil
     }
