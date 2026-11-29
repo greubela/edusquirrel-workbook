@@ -4,14 +4,14 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId}
 import it.evadid.core.datastructures.state.async.AsyncDataState
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
 import it.evadid.distribution.command.SerializedException
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.*
 import it.evadid.homepage.webElements.basic.FullImage.*
-import it.evadid.workbook.elements.display.WorkbookImageElement
+import it.evadid.workbook.elements.display.{ResourceLocation, WorkbookImageElement}
 
 import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -49,11 +49,18 @@ object HtmlImageElement {
   def apply(fullInfo: FullInfo, fileDescription: FileDescription): HtmlImageElement =
     HtmlImageElement(fullInfo, loading(fileDescription.loadData()), None)
 
+  /** Follows `files`: a changed file is loaded anew. */
+  private def following(fullInfo: FullInfo, files: Signal[FileDescription], underlyingImage: Option[WorkbookImageElement]): HtmlImageElement =
+    HtmlImageElement(fullInfo, files.flatMapSwitch(file => loading(file.loadData())), underlyingImage)
+
   /** A workbook image follows its language-map entry: a changed source loads the new file. */
   def apply(fullInfo: FullInfo, image: WorkbookImageElement): HtmlImageElement = image match {
     case WorkbookImageElement.LanguageMapBasedWorkbookImageElement(_, contentId, location, _, _) =>
-      val files = fullInfo.signals.textSignal(contentId).distinct
-        .map(fullInfo.contentControl.fileFactory.resolve(location, _))
-      HtmlImageElement(fullInfo, files.flatMapSwitch(file => loading(file.loadData())), Some(image))
+      following(fullInfo, fullInfo.signals.textSignal(contentId).distinct.map(fullInfo.contentControl.fileFactory.resolve(location, _)), Some(image))
   }
+
+  /** Image content: an absolute URL, or a path in the workbook resources. */
+  def content(fullInfo: FullInfo, image: Signal[LanguageMapContent.Image]): HtmlImageElement =
+    following(fullInfo, image.distinct.map(image => fullInfo.contentControl.fileFactory.resolve(
+      if image.isAbsolute then ResourceLocation.Absolute else ResourceLocation.WorkbookResources, image.source)), None)
 }

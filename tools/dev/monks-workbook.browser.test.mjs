@@ -114,9 +114,12 @@ test('monk stories and revised tasks work with the current editor and interactio
     await section('sec2Title').click();
     await counter.getByText('1/4', {exact:true}).waitFor();
     await page.locator('.answer-table thead th').getByText('Zeitpunkt', {exact:true}).waitFor();
-    // The Java variants are fenced Markdown and keep their lines.
-    const program = page.locator('.choice-interaction pre code').first();
-    assert((await program.textContent()).split('\n').length > 3, 'program options keep their lines');
+    // The Java variants are Java-only code: shown line by line, without a language choice.
+    const program = page.locator('.choice-interaction .code-view').first();
+    await program.locator('.cm-line').nth(3).waitFor();
+    assert.equal(await page.locator('.choice-interaction .code-view [role=tab]').count(), 0, 'a single language has no tabs');
+    await program.click();
+    assert(await program.locator('xpath=ancestor::label').locator('input').isChecked(), 'clicking the code selects its option');
     await section('sec3Title').click();
     const open = () => page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first();
     await open().click();

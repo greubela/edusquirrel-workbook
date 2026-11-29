@@ -3,8 +3,8 @@
 .choice-interaction legend { font-weight: 600; padding-inline: var(--space-sm); }
 .choice-interaction label { display: flex; align-items: start; gap: var(--space-sm); margin-block: var(--space-sm); cursor: pointer; }
 .choice-interaction input { flex: 0 0 auto; accent-color: var(--color-accent-active); }
-.choice-option { flex: 1 1 auto; min-width: 0; }
-.choice-option p { margin: 0; }
+.choice-interaction label > .language-map-content { flex: 1 1 auto; min-width: 0; }
+.choice-interaction .workbook-image img { display: block; width: auto; height: auto; max-width: min(100%, var(--choice-image-max-width)); max-height: var(--choice-image-max-height); object-fit: contain; }
 .choice-interaction pre { margin: 0; overflow-x: auto; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-sm); background: var(--color-code-background); color: var(--color-code-text); font-family: var(--font-code-family); font-size: var(--font-code-size); }
 .choice-interaction pre code { background: transparent; color: inherit; padding: 0; font: inherit; }
  .neuron-preview { color: var(--color-text-secondary); }

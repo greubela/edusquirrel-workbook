@@ -327,7 +327,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
     Future.unit.flatMap { _ =>
       val toolbar = one(dom.document.body, ".eva-editor__toolbar")
-      assertEquals(all(toolbar, "[role=tablist]").map(_.getAttribute("aria-label")), List("Programming languages", "Java editing mode"))
+      assertEquals(all(toolbar, "[role=tablist]").map(_.getAttribute("aria-label")), List("Java editing mode"), "a single language offers no language tabs")
       assert(withText(toolbar, "button", "Show classes").isEmpty, "the diagram's display is a setting")
       assertEquals(buttonNamed(one(dom.document.body, ".eva-side-tab"), "Show classes").getAttribute("aria-pressed"), "true")
       assert(dom.document.querySelector(".programming-execution") == null, "only the selected side tab exists")

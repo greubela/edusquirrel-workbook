@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.{LanguageKey, LanguageMap, LanguageMapContent, LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent, LanguageMapContentId, WorkbookContent}
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
@@ -62,19 +62,21 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
     }.andThen { case _ => close() }
   }
 
-  test("authored Markdown options keep their blocks, so fenced code keeps its lines") {
+  test("options are shown by the shared content pipeline: plain text, Markdown with code blocks and images") {
     val program = "```java\nint one() {\n    return 1;\n}\n```"
-    val content = LanguageMap(Seq(LanguageMap.Entry[HumanLanguage](summon[LanguageKey[HumanLanguage]].everyLanguage,
-      LanguageMapContent.Text(program, LanguageMapContent.TextFormat.Markdown))))
-    val options = Seq(ChoiceOptionWorkbookContent(WorkbookContent(content), None))
-    val exercise = WorkbookContentChoiceInteraction("code-choice", ChoiceConfig(LanguageMapContentId("test/prompt"), Some(false), GraderRunningBehavior.RUN_ONLY_MANUALLY), options)
+    val options = Seq(LanguageMapContent.plain("`plain`"), LanguageMapContent.Text(program, LanguageMapContent.TextFormat.Markdown),
+      LanguageMapContent.Image("data:image/png;base64,iVBORw0KGgo=")).map(content =>
+      ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universal[HumanLanguage](content)), None))
+    val exercise = WorkbookContentChoiceInteraction("content-choice", ChoiceConfig(LanguageMapContentId("test/prompt"), Some(false), GraderRunningBehavior.RUN_ONLY_MANUALLY), options)
     load(exercise)
     val element = WorkbookContentChoiceInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
     val close = mount(element)
     Future.unit.map { _ =>
-      val code = element.ref.querySelector(".choice-interaction label pre code")
-      assert(code != null, element.ref.innerHTML)
-      assertEquals(code.textContent, "int one() {\n    return 1;\n}\n")
+      val labels = element.ref.querySelectorAll(".choice-interaction label")
+      assertEquals(labels.length, 3)
+      assertEquals(labels(0).querySelector(".language-map-content").textContent, "`plain`", "plain text is not Markdown")
+      assertEquals(labels(1).querySelector("pre code").textContent, "int one() {\n    return 1;\n}\n")
+      assert(labels(2).querySelector(".language-map-content .workbook-image") != null, labels(2).innerHTML)
     }.andThen { case _ => close() }
   }
 

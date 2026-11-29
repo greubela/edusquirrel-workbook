@@ -9,7 +9,7 @@ final case class LanguageMapEntry(contentId: LanguageMapContentId, language: Lan
   /** The programming language this entry is written for; text applies to every programming language. */
   lazy val programmingLanguage: LanguageScope[ProgrammingLanguage] = content match {
     case code: LanguageMapContent.Code => LanguageScope.Only(code.programmingLanguage)
-    case _: LanguageMapContent.Text => LanguageScope.AllLanguages
+    case _: (LanguageMapContent.Text | LanguageMapContent.Image) => LanguageScope.AllLanguages
   }
 
   /** Entries with the same key replace each other. */
