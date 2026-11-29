@@ -21,7 +21,7 @@ object CodeView {
     /** A program as Snap! blocks. */
     case Blocks(state: ProgrammingState)
 
-    /** Source text of one language. */
+    /** Source text of one language other than Snap!, whose programs are always [[Blocks]]. */
     case Source(sourceLanguage: ProgrammingLanguage, code: String)
 
     def language: ProgrammingLanguage = this match {
@@ -29,6 +29,9 @@ object CodeView {
       case Source(language, _) => language
     }
   }
+
+  /** The languages a program preview shows: blocks or converted source. */
+  val previewLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java)
 
   /** Where `state` starts ([[ProgramEntryPoint]]) in `language`: its `main` method or class, or its green-flag
     * scripts, never a whole larger program. A draft without that form is shown in its own language.
@@ -46,12 +49,15 @@ object CodeView {
     if code.programmingLanguage == SnapLanguage then Shown.Blocks(ProgrammingStateRaw(SnapLanguage, code.code))
     else Shown.Source(code.programmingLanguage, code.code)
 
-  private def sourceIn(state: ProgrammingState, language: ProgrammingLanguage, environment: ProgrammingEnvironment): Option[Shown] =
-    Try(language match {
-      case Python => ProgramEntryPoint.pythonSource(state.inEnvironment(environment).pythonStructured)
-      case Java => ProgramEntryPoint.javaSource(state.inEnvironment(environment).javaStructured)
-      case other => throw UnsupportedOperationException(s"Programs are not converted to $other")
-    }).toOption.map(Shown.Source(language, _))
+  /** The entry point's source in `language`, if programs are converted to it and the conversion succeeds. */
+  private def sourceIn(state: ProgrammingState, language: ProgrammingLanguage, environment: ProgrammingEnvironment): Option[Shown] = {
+    val converted = language match {
+      case Python => Some(Try(ProgramEntryPoint.pythonSource(state.inEnvironment(environment).pythonStructured)))
+      case Java => Some(Try(ProgramEntryPoint.javaSource(state.inEnvironment(environment).javaStructured)))
+      case _ => None
+    }
+    converted.flatMap(_.toOption).map(Shown.Source(language, _))
+  }
 
   private def own(state: ProgrammingState, environment: ProgrammingEnvironment): Shown = state match {
     case ProgrammingStateRaw(language, code) if language != SnapLanguage => Shown.Source(language, code)
@@ -64,15 +70,13 @@ object CodeView {
   def selectedProgram(state: Signal[ProgrammingState], choice: Var[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]],
                       environment: ProgrammingEnvironment, humanLanguage: Signal[HumanLanguage],
                       snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig()): Element = {
-    val shown = state.combineWith(choice.signal, offered.map(_.filter(previewLanguages.contains))).distinct.flatMapSwitch { (current, language, languages) =>
-      val target = if languages.contains(language) then language else languages.headOption.getOrElse(SnapLanguage)
+    val languages = offered.map(_.filter(previewLanguages.contains)).distinct
+    val shown = state.combineWith(choice.signal, languages).distinct.flatMapSwitch { (current, language, available) =>
+      val target = if available.contains(language) then language else available.headOption.getOrElse(SnapLanguage)
       EventStream.fromFuture(Future(program(current, target, environment)))
     }.map(Option(_)).toSignal(None)
-    apply(shown, offered.map(_.filter(previewLanguages.contains)), choice, humanLanguage, snapConfig)
+    apply(shown, languages, choice, humanLanguage, snapConfig)
   }
-
-  /** The languages a program preview shows: blocks or converted source. */
-  val previewLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java)
 
   /** The view of `shown` (nothing until it is known) with tabs for `languages` that set `choice`. The view is rebuilt
     * only when the kind or language changes, so edits update it in place. Code follows the workbook's light style.
@@ -84,16 +88,13 @@ object CodeView {
       cls := "code-view", dataAttr("editor-theme") := "light",
       child.maybe <-- languages.map(_.nonEmpty).distinct.map(Option.when(_)(
         ProgrammingLanguageTabs(languages, shown.combineWith(choice.signal).map((value, chosen) => value.fold(chosen)(_.language)).distinct, choice))),
-      child <-- shown.map(_.map {
-        case Shown.Blocks(_) => None
-        case Shown.Source(language, _) => Some(language)
-      }).distinct.map {
+      child <-- shown.map(_.map(_.language)).distinct.map {
         case None => emptyNode
-        case Some(None) => SnapPreviewEditor(current.map {
+        case Some(SnapLanguage) => SnapPreviewEditor(current.map {
           case Shown.Blocks(state) => state
           case Shown.Source(language, code) => ProgrammingStateRaw(language, code)
         }, snapConfig, SnapMorphicSession(), humanLanguage).getDomElement()
-        case Some(Some(language)) => CodeMirrorDisplay(current.map {
+        case Some(language) => CodeMirrorDisplay(current.map {
           case Shown.Source(_, code) => code
           case Shown.Blocks(_) => ""
         }, language).getDomElement()

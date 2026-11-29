@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.language
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import upickle.default.*
 
 /** The scope of a key: each language dimension of `K` becomes a [[LanguageScope]]. */
@@ -44,9 +44,9 @@ object LanguageKey {
     def scopeReadWriter: ReadWriter[ScopeOf[L]] = summon[ReadWriter[LanguageScope[L]]]
   }
 
-  given human: LanguageKey[HumanLanguage] = SingleDimension(AppLanguage.humanLanguages, _.human, English)
+  given human: LanguageKey[HumanLanguage] = SingleDimension(AppLanguage.humanLanguages, _.human, LanguageSelection.defaultHuman)
 
-  given programming: LanguageKey[ProgrammingLanguage] = SingleDimension(AppLanguage.programmingLanguages, _.programming, Python)
+  given programming: LanguageKey[ProgrammingLanguage] = SingleDimension(AppLanguage.programmingLanguages, _.programming, LanguageSelection.defaultProgramming)
 
   /** Both dimensions; every candidate of the second dimension is tried with each candidate of the first before
     * the next second-dimension candidate, so German Java falls back to English Java before German Python.

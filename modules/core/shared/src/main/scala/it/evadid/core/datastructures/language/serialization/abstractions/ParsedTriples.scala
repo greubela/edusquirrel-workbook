@@ -25,8 +25,10 @@ final case class ParsedTriples(entries: Set[LanguageMapEntry]) {
   /** Content IDs with both text and code entries, which no single display element can show. */
   lazy val mixedKindIds: Set[LanguageMapContentId] =
     entries.groupBy(_.contentId).collect {
-      case (id, group) if group.map(_.content.isInstanceOf[LanguageMapContent.Code]).size > 1 => id
+      case (id, group) if group.exists(isCode) && !group.forall(isCode) => id
     }.toSet
+
+  private def isCode(entry: LanguageMapEntry): Boolean = entry.content.isInstanceOf[LanguageMapContent.Code]
 }
 
 object ParsedTriples {
