@@ -10,10 +10,10 @@ import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.parsed.DefaultDefinitions
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, StringLiteral}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.*
 
 object TurtleStitchToBeExpressionParser {
@@ -183,9 +183,10 @@ object TurtleStitchToBeExpressionParser {
     val phaseOneStubs = PhaseOneResult(stubs, stubMap, Nil)
     val userDefinitions = customDefs.flatMap { defn =>
       stubMap.get(customSignature(defn)).map { stub =>
-        val body = defn.body.headOption.map(parseScriptBody(_, phaseOneStubs)).getOrElse(BeSequence.optionalBody(Nil))
+        val parameters = customParameters(defn, stub)
+        val body = defn.body.headOption.map(parseDefinitionBody(_, parameters, phaseOneStubs)).getOrElse(BeSequence.optionalBody(Nil))
         BeDefineFunction(
-          customParameters(defn, stub),
+          parameters,
           reportedResult(defn.blockType, reportedType(body)),
           body,
           BeDefineFunction.functionInfo(BeEntityName.fromUniversalNameInParts(SnapTurtleCatalog.pythonNameFromCustomSpec(defn.spec)))
@@ -200,6 +201,54 @@ object TurtleStitchToBeExpressionParser {
   private def customSignature(defn: CustomBlockDefinition): Signature = {
     val arity = math.max(defn.inputs.size, SnapTurtleCatalog.arityFromSpec(defn.spec))
     Signature(customSignatureName(defn.spec), arity, false, isCustom = true)
+  }
+
+  private def parseDefinitionBody(script: Script, parameters: List[BeDefineVariable], phaseOne: PhaseOneResult): BeSequence = {
+    val (declarations, commands) = script.blocks.span(blockSelector(_).contains("doDeclareVariables"))
+    val names = declarations.flatMap(_.inputs match {
+      case Vector(ListLiteral(items)) => items.map {
+        case Literal(name) if name.trim.nonEmpty => name
+        case _ => throw ProgrammingConversionException.unsupported("A script variable needs a literal name.")
+      }
+      case _ => throw ProgrammingConversionException.unsupported("A script variable needs a literal name.")
+    })
+    val occupied = currentVars.names.toSet ++ parameters.map(SnapControlFlow.variableName)
+    if names.distinct.size != names.size then
+      throw ProgrammingConversionException.unsupported("The same script variable is declared more than once.")
+    val locals = names.map { name =>
+      val variable = BeDefineVariable(BeEntityName.fromCodeString(name), BeDataType.Numeric)
+      if occupied(name) || SnapControlFlow.variableName(variable) != name then
+        throw ProgrammingConversionException.unsupported(s"The script variable '$name' cannot be represented unambiguously.")
+      variable
+    }
+    def read(bindings: Seq[BeDefineVariable]) = withVars(currentVars.withBindings(parameters ++ bindings)) {
+      parseScriptBody(script.copy(blocks = commands), phaseOne)
+    }
+    val body = read(locals)
+    if locals.isEmpty then return body
+    val bindings = locals.map { local =>
+      def readsLocal(node: BeExpression) = node.subtree.exists {
+        case BeUseValue(BeUseValueReference(`local`), _) => true
+        case _ => false
+      }
+      val firstUse = body.body.find(_.subtree.exists {
+        case BeAssignVariable(`local`, _) | BeUseValue(BeUseValueReference(`local`), _) => true
+        case _ => false
+      })
+      firstUse match {
+        case Some(BeAssignVariable(`local`, value)) if !readsLocal(value) => local.copy(variableType = snapValueType(value))
+        case _ => local.copy(initValue = Some(literalValue("0")))
+      }
+    }
+    val variables = bindings.map(_.copy(initValue = None))
+    val typedBody = if variables == locals then body else read(variables)
+    val scoped = variables.toSet
+    typedBody.subtree.foreach {
+      case BeAssignVariable(target, value) if scoped(target) && (target.variableType == BeDataType.AnyType || target.variableType != snapValueType(value)) =>
+        throw ProgrammingConversionException.unsupported(s"The script variable '${SnapControlFlow.variableName(target)}' has no single supported type.")
+      case _ => ()
+    }
+    BeSequence.optionalBody((bindings.filter(_.initValue.isDefined) ++ typedBody.body).toList)
   }
 
   /** Parameters named by the spec, else by the declared inputs (`argN` when unnamed), else the stub's. */
@@ -276,6 +325,8 @@ object TurtleStitchToBeExpressionParser {
           case "doIf" => Some(parseDoIf(block, phaseOne))
           case "doUntil" => Some(parseDoUntil(block, phaseOne))
           case "doSetVar" => Some(parseDoSetVar(block, phaseOne))
+          case "doDeclareVariables" => throw ProgrammingConversionException.unsupported(
+            "Script variables can be converted at the start of a custom block.")
           case "doChangeVar" => Some(parseDoChangeVar(block, phaseOne))
           case "doStopThis" => block.inputs.toList match {
             case List(Literal("this block")) => Some(BeReturn(None))
