@@ -69,4 +69,58 @@ class CheckReportSpec extends FunSuite {
     // Moving item 4 to the front shifts all others, but only item 4 is misplaced.
     assertEquals(reorder.wrongParts(reorder.defaultValue.copy(currentOrder = Seq(4, 0, 1, 2, 3))), Set(4))
   }
+
+  private val secondGrader = MatchingGrader(Seq(1, 0, 1), 2)
+  private val multiple = new MatchingInteraction("multiple-checks", None, matching.left, matching.right, matching.expected) {
+    override val gradingElements = Seq(grader, secondGrader)
+  }
+
+  test("check completion uses the latest grader time and the earliest successful answer regardless of arrival order") {
+    val earlyPass = answer(Some(0), Some(1), Some(0))
+    val latePass = answer(Some(0), Some(1), None)
+    val before = answer(Some(1), Some(0), None)
+    val after = answer(Some(1), Some(0), Some(1))
+    val initial = Seq(earlyPass, latePass, before, after).zipWithIndex.foldLeft(InteractionHistory.empty(MatchingInteractionFormat)) {
+      case (current, (value, index)) => current.addState(InteractionState(value, UpdateImportance.MAJOR, at(index)))
+    }
+    // Either answer can pass first; either grader can finish last.
+    Seq(earlyPass -> latePass, latePass -> earlyPass).foreach { (firstPass, secondPass) =>
+      val results = Seq(
+        (firstPass, grader, GradingStatus.Correct, 3), (firstPass, secondGrader, GradingStatus.Correct, 6),
+        (secondPass, grader, GradingStatus.Correct, 9), (secondPass, secondGrader, GradingStatus.Correct, 8),
+        (before, grader, GradingStatus.Incorrect, 4), (before, secondGrader, GradingStatus.PartiallyCorrect, 5),
+        (after, grader, GradingStatus.Incorrect, 6), (after, secondGrader, GradingStatus.Incorrect, 7))
+      Seq(results, results.reverse, results.drop(3) ++ results.take(3)).foreach { order =>
+        val stored = order.foldLeft(initial) { case (current, (value, entity, status, minute)) =>
+          current.addGrading(GradingResult(entity, value, status, None, Some(0), at(minute)))
+        }
+        assertEquals(CheckReport(multiple, stored), CheckReport(tracked = true, 1, Set(0, 1, 2)))
+      }
+    }
+  }
+
+  test("a partial or unfinished assessment is not counted as a failed check") {
+    val wrong = answer(Some(1), Some(0), Some(1))
+    val first = InteractionHistory.empty(MatchingInteractionFormat)
+      .addState(InteractionState(wrong, UpdateImportance.MAJOR, at(0)))
+      .addGrading(GradingResult(grader, wrong, GradingStatus.Incorrect, None, Some(0), at(1)))
+    assertEquals(CheckReport(multiple, first), CheckReport(tracked = true, 0, Set.empty))
+    Seq(GradingStatus.NotRequested, GradingStatus.NotFinished, GradingStatus.TestError(SerializedException("offline"))).foreach { status =>
+      val incomplete = first.addGrading(GradingResult(secondGrader, wrong, status, None, Some(0), at(2)))
+      assertEquals(CheckReport(multiple, incomplete), CheckReport(tracked = true, 0, Set.empty))
+    }
+    val complete = first.addGrading(GradingResult(secondGrader, wrong, GradingStatus.Incorrect, None, Some(0), at(2)))
+    assertEquals(CheckReport(multiple, complete), CheckReport(tracked = true, 1, Set(0, 1, 2)))
+  }
+
+  test("a failed check finishing at the first pass time is not a failure before that pass") {
+    val passed = answer(Some(0), Some(1), Some(0))
+    val failed = answer(Some(1), Some(0), None)
+    val stored = InteractionHistory.empty(MatchingInteractionFormat)
+      .addState(InteractionState(passed, UpdateImportance.MAJOR, at(0)))
+      .addState(InteractionState(failed, UpdateImportance.MAJOR, at(1)))
+      .addGrading(GradingResult(grader, passed, GradingStatus.Correct, None, Some(0), at(4)))
+      .addGrading(GradingResult(grader, failed, GradingStatus.Incorrect, None, Some(0), at(4)))
+    assertEquals(CheckReport(matching, stored), CheckReport(tracked = true, 0, Set(0, 1)))
+  }
 }

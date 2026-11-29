@@ -47,4 +47,21 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
     val emptiness = SourceParsing.parse(program("String s = \"\";\nif (s.isEmpty()) { Turtle.forward(1); }"), SourceLanguage.Java).parsed().fold(error => throw error, _.expression).toPythonCode
     assert(emptiness.contains("s == \"\""), emptiness)
   }
+
+  test("array values are recognized but unsupported, while following executable statements survive") {
+    Seq("new int[3]", "new int[] {1, 2}").foreach { array =>
+      val source = program(s"Object data = $array;\nTurtle.forward(5);")
+      val parsed = SourceParsing.parse(source, SourceLanguage.Java)
+      assert(parsed.syntax.toOption.get.unreadable.isEmpty, source)
+      val expression = parsed.parsed().fold(error => throw error, _.expression)
+      val unsupported = expression.expression.subtree.collect { case value: BeExpressionUnsupported => value }
+      assert(unsupported.exists(_.originalSource.contains("new int[")), source)
+      assert(!expression.expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]), source)
+      assert(expression.expression.subtree.exists {
+        case call: it.evadid.vm.code.usage.BeFunctionCall =>
+          call.funcDef.functionTypeInfo.displayName.universalInterpretation() == "forward"
+        case _ => false
+      })
+    }
+  }
 }
