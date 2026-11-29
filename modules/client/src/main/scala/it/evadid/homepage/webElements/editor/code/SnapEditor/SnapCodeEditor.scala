@@ -6,9 +6,10 @@ import it.evadid.facades.Snap.*
 import com.raquo.airstream.ownership.{Owner, Subscription}
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, SnapLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorLabels, EvaEditorTab}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.JavaTurtleSnapPrimitives
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.interactions.programming.state.*
@@ -134,10 +135,12 @@ object SnapCodeEditor {
 
   def forEvaTab(config: SnapCodeEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = SnapLanguage
-    override def icon = Some(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaLanguageIcons.snap)
-    override def label(labels: EvaEditorLabels): Signal[String] = Val("Snap!")
-    override def create(state: Var[ProgrammingState], context: EvaEditorContext): HtmlAppElement =
-      SnapCodeEditor(context.logger, state, config, SnapMorphicSession(), context.loading,
+    override def icon: UiIcon = UiIcon.Snap
+    override def caption(binding: EvaEditorTab.Binding): Signal[String] = Val("Snap!")
+    override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+      val context = binding.context
+      SnapCodeEditor(context.logger, binding.answer, config, SnapMorphicSession(), context.loading,
         context.environment.humanLanguage, context.conversionMarker.map(_.isDefined))
+    }
   }
 }

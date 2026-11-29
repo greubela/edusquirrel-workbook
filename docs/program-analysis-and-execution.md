@@ -21,8 +21,8 @@ Run and shows it.
 Static work is bounded, so the whole page shares one lazily created analysis worker
 ([`SharedWorker.analysis`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/worker/SharedWorker.scala)):
 `ProgramAnalyzer.shared` and the CodeMirror flowchart gutter use it through a
-`SharedWorkerCache`, which shares identical requests, remembers recent results and
-forgets failures. A stopped worker is replaced on the next request. Consumers ignore
+`SharedWorkerCache` (an `AsyncDataCache` with a capacity), which shares identical requests,
+keeps recent results and retries failures. A stopped worker is replaced on the next request. Consumers ignore
 results for outdated states. Runs may not end, so each mounted console's `ProgramRunner`
 starts its own worker on Run through `LatestWorkerRequest`: a newer run, Stop or an
 edit terminates it.
@@ -48,6 +48,6 @@ def consoleOutput(answer: Signal[ProgrammingState]): Element = {
 }
 ```
 
-`ProgrammingExecutionPanel` is this console below Eva's editor, with Stop,
-localized states and the stderr stream. Specs replace `worker.js` with
+`ProgrammingExecutionPanel` is this console in Eva's program output side tab, with Stop,
+localized states and one read-only output area holding stdout, then stderr. Specs replace `worker.js` with
 `LocalWorker`, which answers the same protocol through local execution clients.

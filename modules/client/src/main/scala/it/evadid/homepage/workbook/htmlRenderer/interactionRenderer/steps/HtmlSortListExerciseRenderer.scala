@@ -15,7 +15,7 @@ import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfi
 import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
-import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithWorkbookPanel, WorkbookEvaEditor}
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, GradingSidePanel, WorkbookEvaEditor}
 import it.evadid.workbook.abstractions.{LangMapContentIdType, RoleInWorkbook, TypeOfTextDisplay}
 import it.evadid.workbook.elements.display.DisplayLangMapContent
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.SortListExercise
@@ -47,7 +47,7 @@ case object HtmlSortListExerciseRenderer extends LineBasedRenderingFactory[SortL
       val instruction = element.instructionText.map(WorkbookEvaEditor.instruction(element.elementId, _))
       val editor = WorkbookEvaEditor(fullInfo, element, boundVar, EvaEditorConfig(enabledLanguages = element.allowedLanguages.toList,
         snapConfig = SnapCodeEditorConfig.forPalette(ProgrammingEditorPalette.NumberList)))
-      fullInfo.displayControl.setFullscreen(EditorWithWorkbookPanel(fullInfo, element, instruction, gradingReporter, List(stepsCard), editor))
+      fullInfo.displayControl.setFullscreen(EditorWithSidePanel(editor, GradingSidePanel(fullInfo, element, instruction, gradingReporter, List(stepsCard))))
     }
 
     val open = HtmlButtonElement.withTextLabel(fullInfo, "basic/OpenEditor", _ => openEditor())

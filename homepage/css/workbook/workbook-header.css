@@ -180,8 +180,12 @@
 
 /* HEADER -> NAVIGATION */
 
-.workbook-header-toggle {
+/* A button: the attribute keeps the page's general button rules from restyling it. */
+.workbook-header-toggle[aria-expanded]:is(button, :hover, :focus) {
     display: flex;
+    gap: var(--space-sm);
+    color: inherit;
+    font-family: inherit;
     align-items: center;
     justify-content: center;
     width: 100%;
@@ -194,7 +198,7 @@
     border: var(--space-borders) solid var(--color-background-colored-accented);
 }
 
-.workbook-header-toggle:hover {
+.workbook-header-toggle[aria-expanded]:hover {
     background: var(--color-background-colored);
     border: var(--space-borders) solid var(--color-background-colored-accented);
 }

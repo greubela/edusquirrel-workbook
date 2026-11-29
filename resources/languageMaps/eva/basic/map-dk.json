@@ -150,5 +150,7 @@
   "likertClear": "Ryd valg",
   "gradingAttempt": "forsøg",
   "gradingAttempts": "forsøg",
-  "gradingAttemptsTooltip": "Løst. Kontrollerede svar indtil den korrekte løsning: {count}"
+  "gradingAttemptsTooltip": "Løst. Kontrollerede svar indtil den korrekte løsning: {count}",
+  "SidepanelTabs": "Sidepanel",
+  "SidepanelGradingTab": "Opgave & feedback"
 }

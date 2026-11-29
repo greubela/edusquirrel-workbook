@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.Collapsible
 import com.raquo.laminar.codecs.BooleanAsIsCodec
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
@@ -39,15 +40,13 @@ object FeedbackPanels {
    * with the details toggle; arriving results never expand them.
    */
   private def collapsedOverview[F <: InteractionFormat](view: InteractionFeedbackView[F]): Seq[Element] = {
-    val expanded = Var(false)
-    val toggle = button(typ := "button", cls := "feedback-action feedback-details-toggle",
-      aria.expanded <-- expanded.signal,
-      span(cls := "feedback-button-label", child.text <-- LabelSelection(expanded.signal,
-        Seq("gradingDetailsHide", "gradingDetailsShow"), view.label)(open => Some(if open then "gradingDetailsHide" else "gradingDetailsShow"))),
-      onClick --> (_ => expanded.update(!_)))
+    val details = Collapsible(initiallyExpanded = false)
+    val toggle = details.toggle(cls := "feedback-action feedback-details-toggle",
+      span(cls := "feedback-button-label", child.text <-- LabelSelection(details.expanded,
+        Seq("gradingDetailsHide", "gradingDetailsShow"), view.label)(open => Some(if open then "gradingDetailsHide" else "gradingDetailsShow"))))
     Seq(div(cls := barCss, actions(view, Some(toggle))),
-      div(cls := "feedback-details", hidden <-- expanded.signal.map(!_),
-        statusLine(view), gradingCard(view, Placement.Overview))) ++ hintCard(view, Placement.Overview).toSeq
+      details.body(cls := "feedback-details", statusLine(view), gradingCard(view, Placement.Overview))) ++
+      hintCard(view, Placement.Overview).toSeq
   }
 
   private def tone(tone: Signal[Tone], base: String): Modifier[HtmlElement] =

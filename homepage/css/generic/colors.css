@@ -343,6 +343,9 @@
     --editor-diagnostic-warning: 151, 97, 29;
     --editor-diagnostic-error: 180, 35, 55;
     --editor-diagnostic-soft: 55, 103, 193;
+    --editor-console-surface: #e8eee9;
+    --editor-console-ink: #17502d;
+    --editor-console-error: #b42337;
 }
 
 .editor-appearance[data-editor-theme="dark"] {
@@ -382,4 +385,57 @@
     --editor-diagnostic-warning: 255, 190, 88;
     --editor-diagnostic-error: 255, 125, 139;
     --editor-diagnostic-soft: 141, 177, 255;
+    --editor-console-surface: #07090c;
+    --editor-console-ink: #7ee787;
+    --editor-console-error: #ff8a8a;
+}
+
+/* Workbook content inside a dark editor shell (the editor side panel's task, previews and feedback) takes the
+   shell's colors: the page's semantic tokens are redefined from the editor's. */
+.editor-appearance[data-editor-theme="dark"] {
+    --textcolor-regular: var(--editor-ink);
+    --color-ink: var(--editor-ink);
+    --color-text-primary: var(--editor-ink);
+    --color-text-secondary: var(--editor-muted);
+    --color-text-muted-light: var(--editor-muted);
+    --color-text-inverse: var(--editor-code-surface);
+    --color-surface-base: var(--editor-code-surface);
+    --color-surface-muted: var(--editor-chrome-surface);
+    --color-surface-subtle: var(--editor-selected);
+    --color-background-workarea-interactible: var(--editor-code-surface);
+    --color-background-workarea-display: var(--editor-chrome-surface);
+    --color-interaction-background: var(--editor-code-surface);
+    --color-background-colored: var(--editor-hover);
+    --color-background-colored-accented: var(--editor-selected);
+    --color-background-colored-accented-strong: var(--editor-border-strong);
+    --color-background-colored-incorrect: color-mix(in srgb, var(--color-red-5) 30%, var(--editor-code-surface));
+    --color-background-neutral: var(--editor-chrome-surface);
+    --color-background-neutral-accented: var(--editor-border);
+    --color-border-soft: var(--editor-border);
+    --color-button-background: var(--editor-chrome-surface);
+    --color-button-hover: var(--editor-hover);
+    --color-button-border: var(--editor-border);
+    --color-container-border-passive: var(--editor-border);
+    --color-outline-blue-soft: var(--editor-selected);
+    --color-accent-strong: var(--editor-accent);
+    --color-accent-primary: var(--editor-accent);
+    --color-accent-active: var(--editor-accent);
+    --color-accent-error: var(--editor-error);
+    --color-focus: var(--editor-focus);
+    --color-tooltip-background: var(--editor-code-surface);
+    --color-tooltip-text: var(--editor-ink);
+    --color-tooltip-border: var(--editor-border);
+    --color-taskbox-background: var(--editor-chrome-surface);
+    --color-taskbox-btn-bg: var(--editor-code-surface);
+    --color-taskbox-btn-text: var(--editor-accent);
+    --feedback-correct: var(--color-green-3);
+    --feedback-partial: var(--color-yellow-3);
+    --feedback-incorrect: var(--color-red-3);
+    --feedback-pending: var(--editor-accent);
+    --feedback-neutral: var(--editor-muted);
+    --feedback-correct-surface: color-mix(in srgb, var(--color-green-5) 18%, var(--editor-code-surface));
+    --feedback-partial-surface: color-mix(in srgb, var(--color-yellow-5) 18%, var(--editor-code-surface));
+    --feedback-incorrect-surface: color-mix(in srgb, var(--color-red-5) 18%, var(--editor-code-surface));
+    --feedback-pending-surface: color-mix(in srgb, var(--color-blue-4) 18%, var(--editor-code-surface));
+    --feedback-neutral-surface: var(--editor-chrome-surface);
 }

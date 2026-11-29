@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 // Scala unit tests render only placeholders for missing labels, so check here that every label
-// key the feedback panels, step-by-step panels, deferred renderings, data previews and 2026GdP1 use is translated.
+// key the feedback panels, editor side panels, step-by-step panels, deferred renderings, data previews and 2026GdP1 use is translated.
 const root = path.resolve(import.meta.dirname, '../..');
 const client = 'modules/client/src/main/scala/it/evadid/homepage/workbook';
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
@@ -25,6 +25,8 @@ function assertTranslated(group, keys) {
 test('feedback, step and data-preview labels exist in German, English and Danish', () => {
   const files = [
     ...sources(`${client}/htmlRenderer/controlElements/interactionInfo`),
+    ...sources(`${client}/htmlRenderer/controlElements/interactionInfo/editorSidePanel`),
+    ...sources(`${client}/htmlRenderer/workbookEditors`),
     ...sources(`${client}/htmlRenderer/interactionRenderer/steps`),
     read(`${client}/htmlRenderer/interactionRenderer/basic/ProgramDataPreview.scala`),
     read(`${client}/htmlRenderer/interactionRenderer/basic/HtmlProgrammingExerciseFullJavaRenderer.scala`),

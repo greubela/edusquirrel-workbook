@@ -37,7 +37,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     RunPythonResult(ujson.Null, execution.stdout, execution.stderr, Nil)
   }
 
-  private def run(root: dom.Element) = root.querySelector(".programming-execution__run").asInstanceOf[dom.HTMLButtonElement]
+  private def button(root: dom.Element, label: String) = {
+    val buttons = root.querySelectorAll("button")
+    (0 until buttons.length).map(buttons(_)).find(_.textContent == label).get.asInstanceOf[dom.HTMLButtonElement]
+  }
+  private def run(root: dom.Element) = button(root, "run")
   private def text(root: dom.Element, selector: String) = root.querySelector(selector).textContent
 
   Seq[ProgrammingState](
@@ -63,8 +67,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val fixture = Fixture(console)
     val panel = fixture.panel(Val(ProgrammingStateRaw(Java, "class {")))
     val close = mount(panel)
-    val message = panel.ref.querySelector(".programming-execution__unavailable")
-    eventually(!message.hasAttribute("hidden"), "the analysis explains the blocked run").map { _ =>
+    val message = panel.ref.querySelector("[role=status]")
+    eventually(message.textContent.nonEmpty, "the analysis explains the blocked run").map { _ =>
       assert(run(panel.ref).disabled)
       assert(message.textContent.startsWith("unavailable ("), message.textContent)
       assert(fixture.requests.isEmpty)
@@ -77,20 +81,36 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val source = Var[ProgrammingState](ProgrammingStateRaw(Python, "while True:\n    pass\n"))
     val panel = fixture.panel(source.signal)
     val close = mount(panel)
-    def stop = panel.ref.querySelector(".programming-execution__stop").asInstanceOf[dom.HTMLButtonElement]
+    def stop = button(panel.ref, "stop")
     eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
       run(panel.ref).click()
-      eventually(!stop.disabled && text(panel.ref, ".programming-execution__state") == "running", "running")
+      eventually(!stop.disabled && text(panel.ref, "[role=status]") == "running", "running")
     }.flatMap { _ =>
       stop.click()
       assert(fixture.runWorkers.created.head.terminated, "the endless loop's worker is terminated")
-      assertEquals(text(panel.ref, ".programming-execution__state"), "stopped")
+      assertEquals(text(panel.ref, "[role=status]"), "stopped")
       pending.success(RunPythonResult(ujson.Null, "late", "", Nil))
       source.set(ProgrammingStateRaw(Python, "print(1)\n"))
       eventually(!run(panel.ref).disabled, "the edited program is analysed")
     }.map { _ =>
       assertEquals(text(panel.ref, "[role=log]"), "", "a stopped run never reports output")
-      assertEquals(text(panel.ref, ".programming-execution__state"), "")
+      assertEquals(text(panel.ref, "[role=status]"), "")
+    }.andThen(_ => close())
+  }
+
+  test("the read-only console is shown before any run and adds the error stream after the output") {
+    val fixture = Fixture(_ => Future.successful(RunPythonResult(ujson.Null, "out\n", "Traceback: boom", Nil)))
+    val panel = fixture.panel(Val(ProgrammingStateRaw(Python, "print(1)\n")))
+    val close = mount(panel)
+    val log = panel.ref.querySelector("pre[role=log]")
+    assert(log != null, "the console exists before the first run")
+    assertEquals(log.textContent, "")
+    assert(!log.hasAttribute("contenteditable"), "the console is not editable")
+    eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
+      run(panel.ref).click()
+      eventually(log.textContent == "out\nTraceback: boom", log.textContent)
+    }.map { _ =>
+      assertEquals(log.querySelector(".program-console__error").textContent, "Traceback: boom")
     }.andThen(_ => close())
   }
 }

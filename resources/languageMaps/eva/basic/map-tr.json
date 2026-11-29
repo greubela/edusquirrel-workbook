@@ -35,5 +35,7 @@
   "aiBadge": "YZ",
   "scaffoldingRetry": "Tekrar ipucu iste",
   "gradingAiAssessment": "Yapay zekâ değerlendirmesi",
-  "gradingAiCriterion": "Yapay zekâ değerlendirmesi {number}"
+  "gradingAiCriterion": "Yapay zekâ değerlendirmesi {number}",
+  "SidepanelTabs": "Yan panel",
+  "SidepanelGradingTab": "Görev ve geri bildirim"
 }

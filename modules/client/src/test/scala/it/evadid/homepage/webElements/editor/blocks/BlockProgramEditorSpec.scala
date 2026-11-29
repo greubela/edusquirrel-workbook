@@ -70,8 +70,9 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     val converted = tab.convert(ProgrammingStateRaw(Python, "forward(100)\n"), it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all).finalState.get
     assertEquals(converted.associatedLanguage, BlockDisplay)
     val state = Var[ProgrammingState](converted)
-    val unmount = mount(tab.create(state, it.evadid.homepage.webElements.editor.code.EvaTestContext(
-      it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey)))).getDomElement())
+    val unmount = mount(tab.content(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab.Binding(state,
+      it.evadid.homepage.webElements.editor.code.EvaTestContext(
+        it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey))))).getDomElement())
     try {
       def statements = dom.document.querySelectorAll(".block-editor__drawing [data-block-role=statement]").length
       assertEquals(statements, 1)

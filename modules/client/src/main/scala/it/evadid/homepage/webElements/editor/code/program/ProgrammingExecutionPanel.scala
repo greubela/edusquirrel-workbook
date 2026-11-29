@@ -3,17 +3,18 @@ package it.evadid.homepage.webElements.editor.code.program
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaActionIcons
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.program.ProgramAnalyzer.Status
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.{Failure, Success}
 
-/** The console below Eva's editor: runs the committed program dynamically in Pyodide ([[ProgramRunner]]) and
-  * shows what it printed. Whether it can run, and why not, comes from the [[ProgramAnalyzer]]; it depends only on
-  * the programming state, not on the editor's language. Each mount owns its runner, whose worker starts on Run.
-  * Further `actions` (such as the project download) join Run and Stop in its action bar.
+/** Eva's console, shown in its program output side tab: runs the committed program dynamically in Pyodide
+  * ([[ProgramRunner]]) and writes what it printed, standard output and then the error stream, into one read-only
+  * console that is always shown. Whether it can run, and why not, comes from the [[ProgramAnalyzer]]; it depends
+  * only on the programming state, not on the editor's language. Each mount owns its runner, whose worker starts on
+  * Run. Further `actions` (such as the project download) join Run and Stop in its action bar.
   */
 final class ProgrammingExecutionPanel(
     source: Signal[ProgrammingState],
@@ -55,52 +56,52 @@ final class ProgrammingExecutionPanel(
       console.set(next)
     }
 
+    /** Running, stopped, or why the program cannot run. */
+    val state = console.signal.combineWith(python, labels.running, labels.stopped, labels.unavailable).map {
+      case (Console.Running, _, running, _, _) => running
+      case (Console.Stopped, _, _, stopped, _) => stopped
+      case (_, Some(Left(reason)), _, _, unavailable) => s"$unavailable ($reason)"
+      case _ => ""
+    }
+
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
       onUnmountCallback { _ =>
         runs.update(_ + 1)
         runner.close()
       },
       source.changes --> (_ => stop(Console.Idle)),
-      div(cls := "programming-execution__actions eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
-        button(typ := "button", cls := "programming-execution__run", EvaActionIcons.run, span(child.text <-- labels.run),
+      div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
+        button(typ := "button", UiIcon.Run.element, span(child.text <-- labels.run),
           disabled <-- python.combineWith(console.signal).map((code, state) => state == Console.Running || !code.exists(_.isRight)),
           onClick.compose(_.sample(python)) --> (_.flatMap(_.toOption).foreach(code => queue.execute(() => run(code))))),
-        button(typ := "button", cls := "programming-execution__stop", EvaActionIcons.stop, span(child.text <-- labels.stop),
+        button(typ := "button", UiIcon.Stop.element, span(child.text <-- labels.stop),
           disabled <-- console.signal.map(_ != Console.Running),
           onClick --> (_ => stop(Console.Stopped))),
         actions),
-      p(cls := "programming-execution__unavailable", role := "status",
-        hidden <-- python.map(!_.exists(_.isLeft)),
-        child.text <-- labels.unavailable.combineWith(python).map {
-          case (text, Some(Left(reason))) => s"$text ($reason)"
-          case (text, _) => text
-        }),
-      p(cls := "programming-execution__state", role := "status",
-        child.text <-- console.signal.combineWith(labels.running, labels.stopped).map {
-          case (Console.Running, running, _) => running
-          case (Console.Stopped, _, stopped) => stopped
-          case _ => ""
-        }),
-      pre(cls := "programming-execution__output", role := "log", aria.live := "polite",
-        child.text <-- console.signal.map {
-          case Console.Finished(output) => output.stdout
-          case _ => ""
-        }),
-      pre(cls := "programming-execution__errors", role := "alert",
-        hidden <-- console.signal.map(_.errors.isEmpty),
-        child.text <-- console.signal.map(_.errors)))
+      p(role := "status", child.text <-- state),
+      // Read-only output: standard output as printed, then the error stream.
+      pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- labels.console, tabIndex := 0,
+        child.text <-- console.signal.map(_.output),
+        child.maybe <-- console.signal.map(current => Option.when(current.errors.nonEmpty)(
+          span(cls := "program-console__error", current.errors)))))
   }
 }
 
 object ProgrammingExecutionPanel {
   private enum Console {
     case Idle, Running, Stopped
-    case Finished(output: ProgramRunner.Output)
+    case Finished(result: ProgramRunner.Output)
     case Failed(message: String)
+
+    /** What a finished run printed. */
+    def output: String = this match {
+      case Finished(result) => result.stdout
+      case _ => ""
+    }
 
     /** The error stream of a finished run, or the reason the run failed. */
     def errors: String = this match {
-      case Finished(output) => output.stderr
+      case Finished(result) => result.stderr
       case Failed(message) => message
       case _ => ""
     }

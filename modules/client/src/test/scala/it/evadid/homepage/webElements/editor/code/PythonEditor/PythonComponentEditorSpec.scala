@@ -26,7 +26,7 @@ class PythonComponentEditorSpec extends UiDomSuite {
   }
 
   /** The editor below the toolbar controls Eva shows above it. */
-  private def view(component: PythonComponentEditor) = div(component.toolbarControls, component.getDomElement())
+  private def view(component: PythonComponentEditor) = div(component.toolbarControls, component.configControls, component.getDomElement())
   private lazy val english = upickle.default.read[Map[String,String]](js.Dynamic.global.selectDynamic("require")("fs")
     .readFileSync("resources/languageMaps/eva/blockeditor/map-en.json", "utf8").asInstanceOf[String]).map((key,value) => key.toLowerCase -> value)
   private lazy val labels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))

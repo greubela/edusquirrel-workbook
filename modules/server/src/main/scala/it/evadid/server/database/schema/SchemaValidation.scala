@@ -1,7 +1,8 @@
 package it.evadid.server.database.schema
 
 import it.evadid.core.datastructures.storage.AsyncDataCache
-import it.evadid.server.{BlockingExecution, ServerConsoleLogger}
+import it.evadid.server.BlockingExecution
+import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.server.database.Database
 import it.evadid.sql.DatabaseConfigWithCredentials
 import scala.concurrent.duration.*
@@ -12,7 +13,7 @@ import scala.concurrent.{Await, ExecutionContext, Future}
   * Schemas changed while the server runs are therefore detected only after a restart.
   */
 final class SchemaValidation extends AsyncDataCache[SchemaValidation.Requirement, DatabaseSchemaInspector.Report](
-  ServerConsoleLogger("SchemaValidation")) {
+  ConsoleLogger("SchemaValidation")) {
   import SchemaValidation.*
 
   /** Fails with the inspection's diagnostics unless the database holds the `requirement`'s tables as scripted. */

@@ -35,5 +35,7 @@
   "aiBadge": "ШІ",
   "scaffoldingRetry": "Попросити підказку ще раз",
   "gradingAiAssessment": "Оцінка ШІ",
-  "gradingAiCriterion": "Оцінка ШІ {number}"
+  "gradingAiCriterion": "Оцінка ШІ {number}",
+  "SidepanelTabs": "Бічна панель",
+  "SidepanelGradingTab": "Завдання та відгук"
 }

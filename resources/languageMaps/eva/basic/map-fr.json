@@ -35,5 +35,7 @@
   "aiBadge": "IA",
   "scaffoldingRetry": "Redemander un indice",
   "gradingAiAssessment": "Évaluation de l'IA",
-  "gradingAiCriterion": "Évaluation de l'IA {number}"
+  "gradingAiCriterion": "Évaluation de l'IA {number}",
+  "SidepanelTabs": "Panneau latéral",
+  "SidepanelGradingTab": "Tâche et retour"
 }

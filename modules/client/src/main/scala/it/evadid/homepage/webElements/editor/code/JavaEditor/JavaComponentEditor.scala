@@ -7,14 +7,14 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.program.ProgramAnalyzer
 import it.evadid.vm.analysis.SourceWarning
-import com.raquo.laminar.nodes.ReactiveSvgElement
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.EditorAppearance
 import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor
 import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor.Scope
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorTab, EvaToolbarControls}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaEditorTab, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.uml.UmlStructureSelector
 import it.evadid.core.datastructures.uml.*
 import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
@@ -24,14 +24,13 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.*
-import org.scalajs.dom.SVGSVGElement
 
 import java.util.UUID
 
 /** Edits a structured Java answer: its classes as a UML diagram on top and, below, the selection in a
   * [[JavaFunctionEditor]] (a function) or a [[JavaClassEditor]] (a class or one of its attributes), or the
-  * full source. Both editors and the diagram observe the same answer Var. Its modes and the diagram's display are
-  * Eva toolbar controls.
+  * full source. Both editors and the diagram observe the same answer Var. Its modes are Eva toolbar controls, the
+  * diagram's display an Eva setting.
   */
 final class JavaComponentEditor(
     logger: Logger,
@@ -44,7 +43,7 @@ final class JavaComponentEditor(
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     environment: ProgrammingEnvironment = ProgrammingEnvironment.all,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
-) extends HtmlAppElement with EvaToolbarControls {
+) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls {
   import JavaComponentEditor.*
   import JavaEditorNavigation.{Mode, isFunction}
 
@@ -98,7 +97,7 @@ final class JavaComponentEditor(
     diagnostics = marks, loadingLabel = loadingLabel, caret = sourceCaret,
     sameSource = (left, right) => left == right || ProgrammingStateJavaStructured(left) == ProgrammingStateJavaStructured(right))
 
-  private val structure = EvaToolbarControls.DiagramDisplay()
+  private val structure = EvaConfigControls.DiagramDisplay()
   /** On a small screen the diagram covers the editor; it then closes when an entry is chosen. */
   private val presentation = appearance.getOrElse(new EditorAppearance)
 
@@ -139,14 +138,17 @@ final class JavaComponentEditor(
     navigation.widen(mode, scope)
   }
 
-  private def renderDiagram(navigationId: String): Element =
-    navTag(idAttr := navigationId, aria.label <-- labels(Key.javaNavigation), cls := "java-function-editor__diagram-section",
-      // A disabled fieldset disables the diagram's buttons while the source has unfinished brackets or comments.
-      fieldSet(cls := "java-component-editor__diagram", disabled <-- structureReady.map(!_),
-        diagram.getDomElement()),
-      child.maybe <-- classDiagram.map(_.editable.classes.isEmpty).distinct.map(empty => Option.when(empty)(
-        div(cls := "java-function-editor__empty-diagram",
-          strong(child.text <-- labels(Key.javaNoClasses)), span(child.text <-- labels(Key.javaNoClassesHint))))))
+  /** The class diagram's section; its header collapses it like the setting does. */
+  private def renderDiagram(): Element =
+    navTag(aria.label <-- labels(Key.javaNavigation), cls := "java-function-editor__diagram-section",
+      structure.section.header(JavaComponentEditor.sectionTitle(labels(Key.classDiagram), labels(Key.classDiagramHint))),
+      structure.section.body(
+        // A disabled fieldset disables the diagram's buttons while the source has unfinished brackets or comments.
+        fieldSet(cls := "java-component-editor__diagram", disabled <-- structureReady.map(!_),
+          diagram.getDomElement()),
+        child.maybe <-- classDiagram.map(_.editable.classes.isEmpty).distinct.map(empty => Option.when(empty)(
+          div(cls := "java-function-editor__empty-diagram",
+            strong(child.text <-- labels(Key.javaNoClasses)), span(child.text <-- labels(Key.javaNoClassesHint)))))))
 
   private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String]): String = view match {
     case Panel.Source => texts(Key.javaSourceHeading)
@@ -161,7 +163,7 @@ final class JavaComponentEditor(
         div(h3(cls := "java-function-editor__section-title",
             child.text <-- panel.combineWith(navigation.selection, labels.all).map(heading)),
           p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.javaEditsKept))),
-        span(cls := "java-function-editor__sync eva-editor__sr-only", role := "status", aria.live := "polite",
+        span(cls := "java-function-editor__sync sr-only", role := "status", aria.live := "polite",
           child.text <-- labels.select(panel)(_.status))),
       div(cls := "java-function-editor__editor-panel",
         child <-- panel.map {
@@ -176,17 +178,24 @@ final class JavaComponentEditor(
             else "java-function-editor__draft-warning"),
           child.text <-- labels(Key.javaDraftWarning))))
 
-  private val navigationId = s"java-navigation-${UUID.randomUUID()}"
 
-  /** Mode tabs, then showing or hiding the class diagram. */
+  private def modeIcon(mode: Mode): UiIcon = mode match {
+    case Mode.Function => UiIcon.Function
+    case Mode.Class => UiIcon.Classes
+    case Mode.Full => UiIcon.Source
+  }
+
+  /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.segments(labels(Key.javaModes), "tablist", Mode.values.toSeq.map { choice =>
-      button(typ := "button", role := "tab", child.text <-- labels(choice.label),
+      button(typ := "button", role := "tab", modeIcon(choice).element, span(child.text <-- labels(choice.label)),
         aria.selected <-- navigation.mode.map(_ == choice),
         disabled <-- structureReady.map(ready => !ready && choice != Mode.Full),
-        onClick --> (_ => navigation.switchTo(choice))) }),
-    structure.toggle(labels(Key.classDiagram), labels(Key.javaShowClasses),
-      labels(Key.javaHideClasses), navigationId))
+        onClick --> (_ => navigation.switchTo(choice))) }))
+
+  /** Showing or hiding the class diagram. */
+  override def configControls: Element =
+    structure.setting(labels(Key.classDiagram), labels(Key.javaShowClasses), labels(Key.javaHideClasses))
 
   /** The editors follow the selection; the selection follows the function edited in Function Mode, and the mode
     * widens to show a draft that holds several declarations.
@@ -201,14 +210,11 @@ final class JavaComponentEditor(
 
   override def getDomElement(): Element =
     div(
-      cls <-- structure.open.map { open =>
-        "java-function-based-editor java-component-editor editor-appearance" +
-          (if reference.isDefined then " java-function-based-editor--with-reference" else "") +
-          (if open then "" else " java-function-based-editor--structure-collapsed")
-      },
+      cls := "java-function-based-editor java-component-editor editor-appearance" +
+        (if reference.isDefined then " java-function-based-editor--with-reference" else ""),
       dataAttr("editor-theme") <-- presentation.theme,
       binders,
-      renderDiagram(navigationId),
+      renderDiagram(),
       renderWorkspace(),
       reference.fold[Modifier[HtmlElement]](emptyMod) { renderReference =>
         asideTag(cls := "java-function-editor__reference", aria.label <-- labels(Key.javaTaskReference), renderReference())
@@ -217,6 +223,11 @@ final class JavaComponentEditor(
 }
 
 object JavaComponentEditor {
+  /** A collapsible section's header text: title and hint, styled like the source's heading. */
+  private[code] def sectionTitle(title: Signal[String], hint: Signal[String]): Element =
+    span(cls := "java-function-editor__section-heading",
+      span(cls := "java-function-editor__section-title", child.text <-- title),
+      span(cls := "java-function-editor__section-hint", child.text <-- hint))
 
 
   private enum Panel(val status: Key) {
@@ -239,12 +250,10 @@ object JavaComponentEditor {
   def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = Java
     override val css = " eva-editor--java"
-    override def icon: Option[ReactiveSvgElement[SVGSVGElement]] = Some(svg.svg(svg.cls := "eva-editor__language-icon", svg.viewBox := "0 0 24 24",
-      svg.fill := "none", svg.stroke := "currentColor", svg.strokeWidth := "1.6",
-      svg.strokeLineCap := "round", svg.strokeLineJoin := "round",
-      svg.path(svg.d := "M5 11h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Zm11 1h2a3 3 0 0 1 0 6h-3M4 23h14M8 8c-3-3 3-3 0-6M12 8c-3-3 3-3 0-6")))
-    override def create(state: Var[ProgrammingState], context: EvaEditorContext): HtmlAppElement = {
-      val structured = ProgrammingStateView(state, inactive = ProgrammingStateJavaStructured(Map.empty)) {
+    override def icon: UiIcon = UiIcon.Java
+    override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+      val context = binding.context
+      val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStateJavaStructured(Map.empty)) {
         case value: ProgrammingStateJavaStructured => value
         case value @ ProgrammingStateRaw(Java, _) => value.toJavaStructured
       }(identity)

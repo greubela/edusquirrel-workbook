@@ -34,6 +34,9 @@
     stroke-opacity: 0.1;
 }
 
+/* Axis numbers follow the surrounding theme's secondary text. */
+.turtle-gradig-panel svg text { fill: var(--color-text-secondary); }
+
 /* Hover texts (angle degrees, point coordinates) contrast with the lines and the grey sectors. */
 .turtle-gradig-panel .turtle-hover-label {
     fill: var(--color-accent-strong);

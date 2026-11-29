@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 
 import munit.FunSuite
 import com.raquo.laminar.api.L.{Signal, Val}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorConfig, EvaEditorLabels}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorConfig, EvaEditorLabels, EvaEditorTab}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.workbook.interactions.programming.state.*
@@ -37,6 +37,7 @@ class EvaEditorTabSpec extends FunSuite {
   test("tab metadata follows the configured order without constructing editors") {
     assertEquals(tabs.map(_.language), List(SnapLanguage, Python, Java, BlockDisplay))
     val labels = EvaEditorLabels.fromContent(id => Val(if id.entryKey == "blockstab" then "Blocks" else "_"))
-    assertEquals(tabs.map(tab => current(tab.label(labels))), List("Snap!", "Python", "Java", "Blocks"))
+    val binding = EvaEditorTab.Binding(com.raquo.laminar.api.L.Var(ProgrammingStateRaw(Python, "")), EvaTestContext(labels))
+    assertEquals(tabs.map(tab => current(tab.caption(binding))), List("Snap!", "Python", "Java", "Blocks"))
   }
 }

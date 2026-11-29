@@ -1,32 +1,24 @@
 package it.evadid.homepage.webElements.editor.code.worker
 
-import com.raquo.airstream.state.Var
+import it.evadid.core.datastructures.storage.AsyncDataCache
 import it.evadid.distribution.command.ExecutionCommandFactory
+import it.evadid.util.logging.derived.ConsoleLogger
 
-import scala.collection.immutable.VectorMap
-import scala.concurrent.{Future, Promise}
-import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import scala.concurrent.{ExecutionContext, Future}
 
-/** Results of one worker command per key: identical requests share one Future, the latest `capacity` keys are
-  * remembered, and a failed request is forgotten so that the next one retries.
+/** Results of one worker command per key, kept by the shared [[AsyncDataCache]]: identical requests share one
+  * worker request, the latest `capacity` keys are kept and a failed request is retried by the next one.
   */
 final class SharedWorkerCache[K, Req, Res](
     command: ExecutionCommandFactory[Req, Res],
     request: K => Req,
     worker: SharedWorker,
     capacity: Int = 32
-) {
-  private val entries = Var(VectorMap.empty[K, Future[Res]])
+) extends AsyncDataCache[K, Res](ConsoleLogger(s"SharedWorkerCache(${command.name})"), capacity = Some(capacity)) {
+  override protected def executeLoading(key: K)(ec: ExecutionContext): Future[Res] = worker.send(command, request(key))
 
-  def apply(key: K): Future[Res] = entries.now().getOrElse(key, {
-    val result = Promise[Res]()
-    entries.update(current => (current + (key -> result.future)).takeRight(capacity))
-    worker.send(command, request(key)).onComplete { outcome =>
-      // Forget a failure before anyone sees it, so that their retry sends a new request.
-      if outcome.isFailure then
-        entries.update(current => if current.get(key).contains(result.future) then current - key else current)
-      result.complete(outcome)
-    }
-    result.future
-  })
+  // Keys are whole programs; their names suffice for the log.
+  override protected def formatInputForLogging(key: K): String = key.getClass.getSimpleName
+
+  override protected def formatOutputForLogging(result: Res): String = result.getClass.getSimpleName
 }

@@ -112,7 +112,7 @@ test('Java hints retain in-flight feedback across editor close and display-langu
         'the fullscreen close button clears the hint action at width ' + width);
       if (width === 390) {
         const source = await page.locator('dialog[open] .fullscreen-editor').boundingBox();
-        const hints = await page.locator('dialog[open] .fullscreen-sidepanel').boundingBox();
+        const hints = await page.locator('dialog[open] .editor-side-panel').boundingBox();
         assert(hints.y >= source.y + source.height - 1 && hints.width >= source.width - 1);
         assert(await sidebarHint.locator('.feedback-hint-text').evaluate(node =>
           node.clientWidth > 300 && node.scrollWidth <= node.clientWidth + 1));
@@ -282,8 +282,9 @@ test('Java method editing and theme changes preserve source and undo history', a
     assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), original, 'source survives reopening');
     async function addMethod(name, parameters, isStatic) {
-      const showClasses = editor.getByRole('button', {name: 'Show classes', exact: true});
-      if (await showClasses.count()) await showClasses.click();
+      const sidePanel = page.locator('dialog[open] .editor-side-panel');
+      await sidePanel.getByRole('tab', {name: 'Settings', exact: true}).click();
+      await sidePanel.locator('.eva-side-tab').getByRole('button', {name: 'Show classes', exact: true}).click();
       await editor.locator('.uml-class').filter({has: page.getByRole('button', {name:'Drawing',exact:true})}).getByRole('button', {name: 'Add function', exact: true}).click();
       const dialog = page.getByRole('dialog', {name: 'Add function', exact: true});
       const staticOption = dialog.getByRole('checkbox', {name: 'Static method', exact: true});
@@ -326,7 +327,9 @@ test('Java method editing and theme changes preserve source and undo history', a
     await editor.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText('class Main { static void main(String[] args) { System.out.println("first\\nsecond"); System.out.println(); Turtle.forward(20); } }');
-    await editor.locator('.programming-execution').getByRole('button', {name:'Run',exact:true}).click();
+    const sidePanel = page.locator('dialog[open] .editor-side-panel');
+    await sidePanel.getByRole('tab', {name: 'Program output', exact: true}).click();
+    await sidePanel.locator('.programming-execution').getByRole('button', {name:'Run',exact:true}).click();
     await page.waitForFunction(() => document.querySelector('dialog[open] [role=log]')?.textContent === 'first\nsecond\n\n');
     assert(!await editor.innerText().then(text => text.includes('This drawing uses commands that cannot be compared yet.')));
     assert.deepEqual(errors, []);
@@ -393,7 +396,7 @@ test('language tabs follow the current draft and commit converted representation
       await python.focus();
       await snap.focus();
       await page.waitForFunction(({convertible, snapConvertible}) => {
-        const tabs = [...document.querySelectorAll('dialog[open] .eva-editor__tabs button')];
+        const tabs = [...document.querySelectorAll('dialog[open] .eva-editor .html-tabs__list button')];
         return ['Python', 'Snap!'].every(label => {
           const tab = tabs.find(tab => tab.getAttribute('aria-label') === label);
           return tab?.getAttribute('aria-disabled') === String(!(label === 'Snap!' ? snapConvertible : convertible));
@@ -444,7 +447,7 @@ test('language tabs follow the current draft and commit converted representation
     await page.waitForFunction(() => document.querySelector('dialog[open] [role="tab"][aria-label="Python"]')?.getAttribute('aria-selected') === 'true');
     assert.equal(await python.getAttribute('role'), 'tab');
     assert.equal(await python.getAttribute('aria-pressed'), null);
-    assert.equal(await editor.locator('.eva-editor__tabs').getAttribute('role'), 'tablist');
+    assert.equal(await editor.locator('.html-tabs__list').first().getAttribute('role'), 'tablist');
     assert.equal(await python.getAttribute('aria-selected'), 'true');
     await java.click();
     await page.waitForFunction(() => document.querySelector('dialog[open] button[aria-label="Java"]')?.getAttribute('aria-selected') === 'true');

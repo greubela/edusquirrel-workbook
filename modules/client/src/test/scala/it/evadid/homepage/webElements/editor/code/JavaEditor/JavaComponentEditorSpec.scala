@@ -4,6 +4,7 @@ import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.homepage.webElements.UiDomSuite
+import it.evadid.homepage.webElements.basic.HtmlTabbedElement
 import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaTestContext}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorLabels}
 import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
@@ -49,7 +50,7 @@ class JavaComponentEditorSpec extends UiDomSuite {
   private def editor(state: Var[ProgrammingStateJavaStructured], reference: Option[() => Element] = None) =
     new JavaComponentEditor(logger, state, labels, Val("Loading"), reference = reference)
   /** The editor below the toolbar controls Eva shows above it. */
-  private def view(component: JavaComponentEditor) = div(component.toolbarControls, component.getDomElement())
+  private def view(component: JavaComponentEditor) = div(component.toolbarControls, component.configControls, component.getDomElement())
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
   private def heading(root: dom.Element) = one(root, ".java-function-editor__workspace-heading h3").textContent
   private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
@@ -113,7 +114,12 @@ class JavaComponentEditorSpec extends UiDomSuite {
         click(toggle)
         assertEquals(toggle.getAttribute("aria-pressed"), "true")
         assertEquals(buttonNamed(root, "Show classes").getAttribute("aria-pressed"), "false")
-        assert(one(root, ".java-component-editor").classList.contains("java-function-based-editor--structure-collapsed"))
+        val header = one(root, ".java-function-editor__diagram-section > .collapsible__header")
+        assertEquals(header.getAttribute("aria-expanded"), "false", "the header shows the setting's state")
+        assert(one(root, ".java-function-editor__diagram-section > .collapsible__body").hasAttribute("hidden"))
+        click(header)
+        assertEquals(buttonNamed(root, "Show classes").getAttribute("aria-pressed"), "true", "the header expands it again")
+        assert(!one(root, ".java-function-editor__diagram-section > .collapsible__body").hasAttribute("hidden"))
       }
     }
   }
@@ -280,12 +286,17 @@ class JavaComponentEditorSpec extends UiDomSuite {
   test("the Eva Java tab projects raw transport and publishes structured method edits") {
     val state = Var[ProgrammingState](ProgrammingStateRaw(Java, mainClass))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels))
-    val close = mount(eva.getDomElement())
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val close = mount(div(eva.getDomElement(), side.getDomElement()))
     Future.unit.flatMap { _ =>
       val toolbar = one(dom.document.body, ".eva-editor__toolbar")
       assertEquals(all(toolbar, "[role=tablist]").map(_.getAttribute("aria-label")), List("Programming languages", "Java editing mode"))
-      assertEquals(buttonNamed(toolbar, "Show classes").getAttribute("aria-pressed"), "true")
-      assertEquals(all(dom.document.body, ".programming-execution__actions button").map(_.textContent), List("Run", "Stop", "Download project"))
+      assert(withText(toolbar, "button", "Show classes").isEmpty, "the diagram's display is a setting")
+      assertEquals(buttonNamed(one(dom.document.body, ".eva-side-tab"), "Show classes").getAttribute("aria-pressed"), "true")
+      assert(dom.document.querySelector(".programming-execution") == null, "only the selected side tab exists")
+      click(one(dom.document.body, "[role=tab][aria-label='Program output']"))
+      assertEquals(all(dom.document.body, ".programming-execution button").map(_.textContent), List("Run", "Stop", "Download project"))
+      assert(dom.document.querySelector("legend") == null, "the settings left with their tab")
       assert(textarea.value.contains("forward(10)"), textarea.value)
       typeInto(textarea, "public static void main(String[] args) { forward(45); }")
       eventually(state.now().toString.contains("forward(45)"), "edit published")

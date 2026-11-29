@@ -3,23 +3,34 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
+import it.evadid.core.datastructures.storage.AsyncDataCache
+import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.vm.conversion.ConversionResult
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.Try
 
 /** Language switching of one Eva editor, independent of its DOM.
   *
-  * Conversions run in Futures. Each target language keeps one check of the current draft, so hovering or
-  * focusing a tab prepares the switch a click then completes. A result is dropped when the draft changed, a newer
-  * switch was requested or the editor was unmounted; a successful switch is passed to `commit`.
+  * Conversions run in Futures and are kept per draft and tab by an [[AsyncDataCache]], so hovering or focusing a
+  * tab prepares the switch a click then completes. A result is dropped when the draft changed, a newer switch was
+  * requested or the editor was unmounted; a successful switch is passed to `commit`.
   */
 final class EvaConversionController(draft: Var[ProgrammingState], commit: ProgrammingState => Unit, environment: ProgrammingEnvironment) {
   import EvaConversionController.*
 
-  private val checks = Var(Map.empty[ProgrammingLanguage, EvaConversionCheck])
+  private val conversions = new AsyncDataCache[(ProgrammingState, EvaEditorTab), ConversionResult](
+      ConsoleLogger("EvaConversions"), capacity = Some(16)) {
+    override protected def executeLoading(key: (ProgrammingState, EvaEditorTab))(ec: ExecutionContext): Future[ConversionResult] =
+      Future(Try(key._2.convert(key._1, environment)).fold(error => ConversionResult.failed(key._1, error), identity))(using ec)
+    override protected def formatInputForLogging(key: (ProgrammingState, EvaEditorTab)): String = s"to ${key._2.language.name}"
+    override protected def formatOutputForLogging(result: ConversionResult): String = s"converted: ${result.finalState.isDefined}"
+  }
+  /** The languages whose conversion of the current draft was prepared; their tabs show why they are blocked. */
+  private val prepared = Var(Set.empty[ProgrammingLanguage])
   private val request = Var(Option.empty[Request])
   private val lastSwitch = Var(Option.empty[ConversionResult])
   private val mounted = Var(false)
@@ -32,13 +43,12 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
 
   def error: Option[EvaConversionFailure] = lastSwitch.now().flatMap(EvaConversionFailure.of)
 
-  /** Why switching to `tab` fails for the current draft, once its check has completed. */
+  /** Why switching to `tab` fails for the current draft, once its prepared conversion has completed. */
   def blockedBy(tab: EvaEditorTab): Signal[Option[EvaConversionFailure]] =
-    draft.signal.combineWith(checks.signal).map { (source, current) =>
-      current.get(tab.language) match {
-        case Some(CompletedEditorConversion(`source`, result)) => EvaConversionFailure.of(result)
-        case _ => None
-      }
+    draft.signal.combineWith(prepared.signal.map(_.contains(tab.language)).distinct).flatMapSwitch {
+      case (source, true) => conversions.loadIntoVariable((source, tab)).observeLoadedValues.toOptionSignal()
+        .map(_.flatMap(EvaConversionFailure.of))
+      case _ => Val(None)
     }
 
   /** Converts the draft to `tab`'s language; the converted answer then selects that tab's editor. */
@@ -66,27 +76,12 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
   /** The (shared) conversion of the current draft to `tab`'s language. */
   def check(tab: EvaEditorTab, source: ProgrammingState = draft.now()): Future[ConversionResult] =
     if source.associatedLanguage == tab.language then Future.successful(ConversionResult(source, Some(source), Seq.empty))
-    else checks.now().get(tab.language) match {
-      case Some(PendingEditorConversion(`source`, result)) => result
-      case Some(CompletedEditorConversion(`source`, result)) => Future.successful(result)
-      case _ =>
-        val result = Future(Try(tab.convert(source, environment)).fold(error => ConversionResult.failed(source, error), identity))
-        val pending = PendingEditorConversion(source, result)
-        checks.update(_.updated(tab.language, pending))
-        result.foreach { outcome =>
-          if mounted.now() && draft.now() == source then
-            checks.update(current =>
-              if current.get(tab.language).contains(pending) then current.updated(tab.language, CompletedEditorConversion(source, outcome))
-              else current)
-        }
-        result
+    else {
+      if source == draft.now() then prepared.update(_ + tab.language)
+      conversions.loadAsFuture((source, tab))
     }
 
-  private def forget(): Unit = {
-    request.set(None)
-    lastSwitch.set(None)
-    checks.set(Map.empty)
-  }
+  private def forget(): Unit = Var.set(request -> None, lastSwitch -> None, prepared -> Set.empty)
 
   /** Binds the controller's lifetime to the editor element: unmounting and draft changes drop pending work. */
   val binders: Seq[Modifier[HtmlElement]] = Seq(
