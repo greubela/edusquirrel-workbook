@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
-import it.evadid.homepage.webElements.editor.code.CodeView
+import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.control.InteractionSignals.*
 

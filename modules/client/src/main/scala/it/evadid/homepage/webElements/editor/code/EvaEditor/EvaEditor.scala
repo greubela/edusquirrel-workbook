@@ -5,7 +5,6 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
-import it.evadid.homepage.webElements.editor.code.EditorAppearance
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.Future
@@ -16,7 +15,8 @@ import scala.concurrent.Future
   *
   * Each typing editor publishes after a pause, focus loss, page hiding or unmount. The selected tab follows the
   * answer's representation; choosing another one is [[EvaConversionController]]'s conversion. The configured
-  * languages determine the tabs; a configuration change rebuilds the tabs and the editor.
+  * languages and Snap's configuration determine the tabs, whose change rebuilds the tabs and the editor; the
+  * structure editors observe and change their part of the configuration without being rebuilt.
   */
 final case class EvaEditor(
     underlyingVar: Var[ProgrammingState],
@@ -32,16 +32,19 @@ final case class EvaEditor(
   private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, environment.programming)
   private val context = EvaEditorContext(environment, appearance, conversion.marker)
 
+  /** The structure editors' part of the configuration, which they observe and change while they are shown. */
+  private val fractionalConfig = config.zoomLazy(_.fractionalConfig)((current, fractional) => current.copy(fractionalConfig = fractional))
+
   private def tabsFor(current: EvaEditorConfig): Seq[EvaEditorTab] =
-    choices.getOrElse(EvaEditorConfig.tabs(current)).distinctBy(_.language)
+    choices.getOrElse(EvaEditorConfig.tabs(current.enabledLanguages, current.snapConfig)).distinctBy(_.language)
   /** For lookups by language; the rendered tabs come from `tabsSignal`, whose identity selects the editor. */
   private def tabs: Seq[EvaEditorTab] = tabsFor(config.now())
-  private val tabsSignal = config.signal.distinct.map(tabsFor)
+  private val tabsSignal = config.signal.distinctBy(current => (current.enabledLanguages, current.snapConfig)).map(tabsFor)
   private val selected = underlyingVar.signal.combineWith(tabsSignal).map((source, current) =>
     current.find(_.language == source.associatedLanguage)).distinct
 
   private val languageTabs = HtmlTabbedElement[EvaEditorTab.Binding, EvaEditorTab](
-    tabsSignal, EvaEditorTab.Binding(underlyingVar, context), selected, choose, environment.labels.languages,
+    tabsSignal, EvaEditorTab.Binding(underlyingVar, fractionalConfig, context), selected, choose, environment.labels.languages,
     unavailable = tab => conversion.blockedBy(tab).combineWith(environment.labels.conversion).map((failure, texts) => failure.map(texts.describe)),
     prepare = conversion.check(_),
     placeholder = () => div(child.text <-- environment.labels.unavailable))

@@ -1,20 +1,21 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import it.evadid.core.datastructures.language.AppLanguage.*
-import com.raquo.laminar.api.L.{Signal, Val}
-import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaComponentEditor
-import it.evadid.homepage.webElements.editor.code.evaBlocks.BlockProgramEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaComponentLanguage
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage
+import it.evadid.homepage.webElements.editor.code.BlockEditor.BlockProgramEditor
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditor
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
-import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import it.evadid.util.logging.Logger
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig
 
+/** Eva's languages, the Snap editor's configuration and that of the Java and Python structure editors, which
+  * observe [[fractionalConfig]] through a view of Eva's configuration Var.
+  */
 case class EvaEditorConfig(
                             enabledLanguages: Seq[ProgrammingLanguage] = List(SnapLanguage, Python, Java, EvaLanguage),
                             snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig.PythonCompatibleTesting,
-                            codeMirrorConfig: CodeMirrorEditorConfig = CodeMirrorEditorConfig.Default
+                            fractionalConfig: FractionalCodeEditorConfig = FractionalCodeEditorConfig.Default
                           ) extends WebEditorConfig {
 
   override protected def additionalCssClasses: List[String] = List()
@@ -23,14 +24,15 @@ case class EvaEditorConfig(
 object EvaEditorConfig {
   def Default: EvaEditorConfig = EvaEditorConfig()
 
-  /** The language choices `config` enables, in its order. Editors receive logging, labels and the display
-    * language through their [[EvaEditorContext]] when created.
+  /** The language choices of `languages`, in their order. Editors receive logging, labels, the display language and
+    * the structure editors' configuration through their [[EvaEditorTab.Binding]] when created, so only the
+    * languages and Snap's configuration determine the tabs.
     */
-  def tabs(config: EvaEditorConfig): Seq[EvaEditorTab] =
-    config.enabledLanguages.distinct.map {
-      case Python => it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentEditor.forEvaTab(config.codeMirrorConfig)
-      case SnapLanguage => SnapCodeEditor.forEvaTab(config.snapConfig)
-      case Java => JavaComponentEditor.forEvaTab(config.codeMirrorConfig)
+  def tabs(languages: Seq[ProgrammingLanguage], snapConfig: SnapCodeEditorConfig): Seq[EvaEditorTab] =
+    languages.distinct.map {
+      case Python => PythonComponentLanguage.forEvaTab
+      case SnapLanguage => SnapCodeEditor.forEvaTab(snapConfig)
+      case Java => JavaComponentLanguage.forEvaTab
       case EvaLanguage => BlockProgramEditor.forEvaTab()
       case language => throw UnsupportedOperationException(s"No editor is available for '$language'.")
     }

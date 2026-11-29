@@ -128,7 +128,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val sortCard = HtmlSortListExerciseRenderer.sortStepsCard(fullInfo, sortExercise, Var(sortExercise.initProgram)).getDomElement()
     val turtleCard = HtmlTurtleRecreateShapeRenderer.turtleStepsCard(fullInfo, Var(ProgrammingStateRaw(Python, "forward(10)\nright(90)\n")).signal,
       it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction.defaultEnvironment,
-      it.evadid.homepage.webElements.editor.code.worker.LocalWorker.analyzer()).getDomElement()
+      it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
     val close = mount(div(sortCard, turtleCard))
     (for {
       _ <- eventually(all(sortCard.ref, ".step-navigator__position") == Seq("1 / 1"), sortCard.ref.textContent)

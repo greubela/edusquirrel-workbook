@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.{AppLanguage, HumanAndProgrammingLanguage, LanguageMap, LanguageMapContent, LanguageMapContentId}
 import it.evadid.core.util.MarkdownToHtml
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.editor.code.CodeView
+import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 
 /** A language map's content for the current languages: text in its declared format, code in a [[CodeView]]. */

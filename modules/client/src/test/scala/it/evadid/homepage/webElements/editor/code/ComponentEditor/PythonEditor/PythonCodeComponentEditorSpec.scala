@@ -1,0 +1,148 @@
+package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
+
+import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.UiDomSuite
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentEditor
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
+import it.evadid.util.logging.Logger
+import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
+import scala.scalajs.js
+import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+
+class PythonCodeComponentEditorSpec extends UiDomSuite {
+  override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
+  private val dialogs = EditorDomSuite.window.HTMLDialogElement.prototype
+  override def beforeAll(): Unit = {
+    super.beforeAll()
+    dialogs.updateDynamic("showModal")(((self: js.Dynamic) => self.setAttribute("open", "")): js.ThisFunction0[js.Dynamic, Unit])
+    dialogs.updateDynamic("close")(((self: js.Dynamic) => self.removeAttribute("open")): js.ThisFunction0[js.Dynamic, Unit])
+  }
+  override def afterAll(): Unit = {
+    js.special.delete(dialogs, "showModal"); js.special.delete(dialogs, "close")
+    super.afterAll()
+  }
+
+  /** The editor below the toolbar controls Eva shows above it. */
+  private def view(component: CodeComponentEditor[?]) = div(component.toolbarControls, component.configControls, component.getDomElement())
+  private lazy val english = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
+    .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
+    .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
+  private lazy val labels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
+  private val logger = Logger.withNameAndPrefixes(Some("python-component-test"), PrintToStdLogger.printNothing)
+  private def editor(state: Var[ProgrammingStatePythonStructured], config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
+      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) =
+    CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"), config = config, analyzer = analyzer)
+
+  test("Python opens main, retains unfinished method edits, and full mode keeps the classes") {
+    val state = Var(ProgrammingStatePythonStructured("def helper():\n    return 2\ndef main():\n    forward(10)\nmain()\nclass Box:\n    pass\n"))
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      assert(valueOf(field).startsWith("def main():"))
+      typeInto(field, "def main():\n    forward(")
+      eventually(state.now().mainScript.contains("forward("), "the unfinished Python answer is retained").map { _ =>
+        click(buttonNamed(root, "Full Mode"))
+        assert(valueOf(field).contains("class Box:"))
+        assert(valueOf(field).contains("def helper():"))
+        assert(state.now().definedClasses.contains(BeEntityName.fromCodeString("Box")))
+      }
+    }
+  }
+  test("code typed next to a function opens its module or class; code next to a class the full program") {
+    val state = Var(ProgrammingStatePythonStructured("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n"))
+    mountedAsync(view(editor(state))) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      def selected(mode: String) = buttonNamed(root, mode).getAttribute("aria-selected") == "true"
+      typeInto(field, "def main():\n    forward(10)\n\ndef helper():\n    return 2")
+      eventually(selected("Class Mode"), "Class Mode shows the module").flatMap { _ =>
+        assert(valueOf(field).contains("def helper():") && valueOf(field).contains("main()"), valueOf(field))
+        click(withText(root, ".uml-entry", "+f()").head)
+        typeInto(field, "def f(self):\n    return 1\n\nsize = 3")
+        eventually(selected("Class Mode"), "Class Mode shows the method and the attribute")
+      }.flatMap { _ =>
+        assert(state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("    size = 3"))
+        assert(valueOf(field).startsWith("class Box:"), valueOf(field))
+        typeInto(field, valueOf(field) + "\nclass Crate:\n    pass\n")
+        eventually(selected("Full Mode"), "Full Mode shows both classes")
+      }.map(_ => assert(valueOf(field).contains("class Crate:"), valueOf(field)))
+    }
+  }
+
+  test("the configuration hides private methods and the adding buttons, and receives the chosen mode") {
+    val state = Var(ProgrammingStatePythonStructured("class Box:\n    def __secret(self):\n        return 1\n    def size(self):\n        return 2\n"))
+    val config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = false, showButtonsForAdding = false)))
+    mounted(view(editor(state, config))) { root =>
+      def entries = all(root, ".uml-entry").map(_.textContent)
+      assert(!entries.exists(_.contains("__secret")), entries)
+      assert(entries.exists(_.contains("size")), entries)
+      assert(withText(root, "button", "Add").isEmpty)
+      config.update(_.copy(umlConfig = UmlDisplayConfig()))
+      assert(entries.exists(_.contains("__secret")), entries)
+      assert(withText(root, "button", "Add class").nonEmpty)
+      click(buttonNamed(root, "Full Mode"))
+      assertEquals(config.now().mode, FractionalEditorMode.Program)
+    }
+  }
+
+  test("the modules a program uses are read-only boxes; implied members and unknown modules are marked") {
+    val state = Var(ProgrammingStatePythonStructured("import turtle\nturtle.forward(10)\nturtle.spin(2)\nfoo.bar(3)\n"))
+    val component = editor(state,
+      analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer())
+    mountedAsync(view(component)) { root =>
+      def box(name: String) = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == name)
+      eventually(box("foo").nonEmpty, "the analysis adds the modules the program uses").map { _ =>
+        assertEquals(all(root, ".uml-class").map(_.getAttribute("data-uml-class")), List("__main__", "turtle", "foo"))
+        val turtle = box("turtle").get
+        assert(turtle.classList.contains("uml-class--library"))
+        assertEquals(turtle.querySelector(".uml-class__stereotype").textContent, "«" + english("classdiagram-libraryclass") + "»")
+        assert(all(turtle, ".uml-entry").exists(_.textContent == "+forward(distance)"))
+        assertEquals(all(turtle, ".uml-entry--implied").map(_.textContent), List("+spin(arg0)"))
+        assertEquals(all(turtle, "button").size, 0)
+        assert(box("foo").get.classList.contains("uml-class--unknown"))
+        assertEquals(all(box("foo").get, ".uml-entry--implied").map(_.getAttribute("title")), List(english("classdiagram-impliedmemberhint")))
+      }
+    }
+  }
+
+  test("member dialogs validate names, add static functions and generate constructor assignments") {
+    val state = Var(ProgrammingStatePythonStructured("print(1)"))
+    mountedAsync(view(editor(state))) { root =>
+      def dialog = one(root, "dialog")
+      def field(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
+      def box = all(root, ".uml-class").find(_.querySelector(".uml-class__header").textContent == "Box").get
+      val key = BeEntityName.fromCodeString("Box")
+      click(buttonNamed(root, "Add class"))
+      typeInto(field("Name"), "class")
+      click(buttonNamed(dialog, "Add class"))
+      assert(one(dialog, "[role=alert]").textContent.nonEmpty)
+      typeInto(field("Name"), "Box")
+      click(buttonNamed(dialog, "Add class"))
+      click(buttonNamed(box, "Add function"))
+      typeInto(field("Name"), "size")
+      typeInto(field("Parameters"), "n: float")
+      typeInto(field("Type (optional)"), "float")
+      click(one(dialog, "input[type=checkbox]"))
+      click(buttonNamed(dialog, "Add function"))
+      assert(state.now().definedClasses(key).contains("@staticmethod\n    def size(n: float) -> float:"))
+      click(buttonNamed(box, "Add attribute"))
+      typeInto(field("Name"), "count")
+      typeInto(field("Type (optional)"), "int")
+      typeInto(field("Initial value"), "5")
+      click(buttonNamed(dialog, "Add attribute"))
+      assert(state.now().definedClasses(key).contains("count: int = 5"))
+      click(buttonNamed(box, "Add constructor"))
+      typeInto(field("Parameters"), "value: float")
+      click(buttonNamed(dialog, "Add constructor"))
+      assert(state.now().definedClasses(key).contains("self.value = value"))
+      assertEquals(state.now().mainScript, "print(1)")
+      Future.unit
+    }
+  }
+
+}

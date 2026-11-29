@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
-import it.evadid.homepage.webElements.editor.code.CodeView
+import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.workbook.control.InteractionSignals.*
 
