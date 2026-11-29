@@ -110,7 +110,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
     case v: ImageBlocks => div(
       if v.comparison.nonEmpty then div(
         p(s"test.txt: ${v.comparison.get.textBytes} Bytes · Screenshot.jpg: ${v.comparison.get.imageBytes} Bytes"),
-        v.comparison.get.note.fold[Element](span())(note => p(text <-- laminarHelper(fullInfo).textSignal(note))),
+        v.comparison.get.note.fold[Element](span())(note => p(text <-- fullInfo.signals.textSignal(note))),
         numberControl("src_widget_textVsJpeg_zoomLabel", _.asInstanceOf[ImageBlocks].zoom, (a,z) => a.asInstanceOf[ImageBlocks].copy(zoom = z.toInt),100,400)) else span(),
       div(cls := "compression-controls", blockControl("brightnessBlocks", _.asInstanceOf[ImageBlocks].luminanceBlock, (a, b) => {
         val v = a.asInstanceOf[ImageBlocks]; v.copy(luminanceBlock = b, chromaBlock = if v.separateChannels then v.chromaBlock else b)
@@ -134,7 +134,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
     case v: StorageStudy => div(
       label(span(text <-- localized(fullInfo, "storageScenario")), select(disabled <-- locked,
         value <-- answer.signal.map(_.asInstanceOf[StorageStudy].selected.toString),
-        v.packages.zipWithIndex.map((p, i) => option(value := i.toString, text <-- laminarHelper(fullInfo).textSignal(p.label))),
+        v.packages.zipWithIndex.map((p, i) => option(value := i.toString, text <-- fullInfo.signals.textSignal(p.label))),
         onChange.mapToValue --> (value => answer.update(a => a.asInstanceOf[StorageStudy].copy(selected = value.toInt))))),
       child <-- answer.signal.map { a =>
         val v = a.asInstanceOf[StorageStudy]
@@ -146,7 +146,7 @@ case class CompressionEditor(fullInfo: FullInfo, answer: Var[CompressionExperime
         }
         div(div(role := "img", aria.label <-- localized(fullInfo, "storageMap"), svg.svg(svg.viewBox := "0 0 1000 120", svg.cls := "compression-treemap", blocks)),
           div(cls := "compression-table-wrap", table(thead(tr(List("storageName", "storageSize", "storageInformation").map(k => th(text <-- localized(fullInfo, k))))),
-            tbody(v.current.files.map(f => tr(td(f.name), td(f.megabytes.toString), td(text <-- laminarHelper(fullInfo).textSignal(f.information))))))))
+            tbody(v.current.files.map(f => tr(td(f.name), td(f.megabytes.toString), td(text <-- fullInfo.signals.textSignal(f.information))))))))
       })
     case _ => activities.getDomElement()
   }

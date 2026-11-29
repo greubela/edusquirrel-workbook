@@ -33,7 +33,7 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
       frame: Seq[it.evadid.core.datastructures.geometry.Point[Double]] = Nil): ElementCard =
     ElementCard(fullInfo, LanguageMapContentId("basic/turtleStepsTitle"),
       new it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel(source,
-        key => laminarHelper(fullInfo).textSignal(LanguageMapContentId(s"basic/$key")), environment, analyzer = analyzer, frame = frame).getDomElement())
+        key => fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key")), environment, analyzer = analyzer, frame = frame).getDomElement())
 
   private def framePoints(target: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic) =
     scala.util.Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)

@@ -54,8 +54,8 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
         unforced(grader("fd", maximum, measure), state).map { result =>
           assertEquals(result.gradingStatus, expected, clues(state, measure))
           val feedback = result.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get
-          assert(feedback.tryGetInLanguage(English).exists(_.contains(maximum.toString)))
-          assert(feedback.tryGetInLanguage(Danish).exists(_.nonEmpty))
+          assert(feedback.contentIn(English).map(_.asString).exists(_.contains(maximum.toString)))
+          assert(feedback.contentIn(Danish).map(_.asString).exists(_.nonEmpty))
         }
       }
     }

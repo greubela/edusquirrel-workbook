@@ -58,16 +58,16 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   lazy val privacyFooterStringSignal: Signal[String] = {
 
     fullInfo.signals.user.flatMapSwitch(allUserInfoOp => {
-      if (allUserInfoOp.isEmpty) laminarHelper(fullInfo).textSignal("login/privacyFooterNoLogin")
+      if (allUserInfoOp.isEmpty) fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterNoLogin"))
       else if (!allUserInfoOp.get.config.isOnlineAccount) {
         val syncDest = allUserInfoOp.get.config.syncDestinations.map(_.syncDestination)
-        laminarHelper(fullInfo).templateSignal(LanguageMapContentId("login/privacyFooterLocalLogin"), List(syncDest.mkString("(", ", ", ")")))
+        fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterLocalLogin"), List(syncDest.mkString("(", ", ", ")")))
       }
       else {
         val syncDest = allUserInfoOp.get.config.syncDestinations.map(_.syncDestination)
 
 
-        laminarHelper(fullInfo).templateSignal(
+        fullInfo.signals.textSignal(
           LanguageMapContentId("login/privacyFooterOnlineLogin"),
           List(syncDest.size.toString, syncDest.count(!_.isRemote).toString, syncDest.count(_.isRemote).toString))
       }
@@ -93,8 +93,8 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
         button(
           typ := "button",
           cls := "workbook-footer-close",
-          aria.label <-- laminarHelper(fullInfo).textSignal("login/privacyFooterClose"),
-          title <-- laminarHelper(fullInfo).textSignal("login/privacyFooterClose"),
+          aria.label <-- fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterClose")),
+          title <-- fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterClose")),
           "×",
           onClick --> { _ => privacyFooterClosed.set(true) }
         )
@@ -125,8 +125,8 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
     onClick --> { _ => fullInfo.displayControl.updateDisplay(displayInfo => displayInfo.copy(collapsedNavigation = !displayInfo.collapsedNavigation)) },
     span(
       child <-- collapsedSignal.map { c =>
-        if (c) span(text <-- laminarHelper(fullInfo).textSignal("basic/showHeader"))
-        else span(text <-- laminarHelper(fullInfo).textSignal("basic/hideHeader"))
+        if (c) span(text <-- fullInfo.signals.textSignal(LanguageMapContentId("basic/showHeader")))
+        else span(text <-- fullInfo.signals.textSignal(LanguageMapContentId("basic/hideHeader")))
       }
     )
   )
@@ -135,18 +135,18 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
     if (workbook.isEmpty) {
       div(
         cls := "workbook-title-line",
-        h1(text <-- laminarHelper(fullInfo).textSignal("workbookSelection/title")),
+        h1(text <-- fullInfo.signals.textSignal(LanguageMapContentId("workbookSelection/title"))),
       )
     }
     else if (user.isEmpty)
       div(
         cls := "workbook-title-line",
-        h1(text <-- laminarHelper(fullInfo).textSignal("login/titleLoginPage")),
+        h1(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/titleLoginPage"))),
       )
     else {
       div(
         cls := "workbook-title-line",
-        h1(text <-- laminarHelper(fullInfo).textSignal(workbook.get.loadedWorkbook.metadata.workbookTitle)),
+        h1(text <-- fullInfo.signals.textSignal(workbook.get.loadedWorkbook.metadata.workbookTitle)),
       )
     }
   }

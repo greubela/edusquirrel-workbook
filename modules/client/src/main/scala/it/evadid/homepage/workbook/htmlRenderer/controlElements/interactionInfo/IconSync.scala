@@ -5,11 +5,10 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.info.interaction.SyncReporter
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionInfoPanelIcons.*
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 
-case class IconSync[F <: InteractionFormat](fullInfo: FullInfo, laminarHelper: LaminarRenderHelper, workbookInteractionElement: WorkbookInteractionElement[F]) {
+case class IconSync[F <: InteractionFormat](fullInfo: FullInfo, workbookInteractionElement: WorkbookInteractionElement[F]) {
 
 
   lazy val syncReport: Signal[SyncReporter.Report] = fullInfo.reporters.reportersFor(workbookInteractionElement).sync.report
@@ -28,7 +27,7 @@ case class IconSync[F <: InteractionFormat](fullInfo: FullInfo, laminarHelper: L
         case Status.Partial => ("basic/syncInfoTooltipPartial", Seq(report.confirmed.toString, report.total.toString))
         case Status.Synced => ("basic/syncInfoTooltipFull", Seq(report.total.toString))
       }
-      laminarHelper.templateSignal(LanguageMapContentId(key), arguments)
+      fullInfo.signals.textSignal(LanguageMapContentId(key), arguments)
     }, "basic/syncInfoLabel", () => onSyncRequested())
   }
 

@@ -39,7 +39,7 @@ case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFa
 
     val previewCards = element.dataView.toSeq.map { view =>
       ElementCard(fullInfo, LanguageMapContentId("basic/programDataTitle"),
-        new ProgramDataPreview(boundVar, view, key => laminarHelper(fullInfo).textSignal(LanguageMapContentId(s"basic/$key"))).getDomElement())
+        new ProgramDataPreview(boundVar, view, key => fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))).getDomElement())
     } ++ element.gradingElements.collect {
       case grader: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader =>
         ElementCard(fullInfo, LanguageMapContentId("basic/turtleGradingPanel"),

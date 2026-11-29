@@ -38,7 +38,7 @@ object HtmlTurtleStitchRendererHelper {
    * Basic Elements
    */
   def renderProjectEmpty(fullInfo: FullInfo): Element = {
-    div(text <-- laminarHelper(fullInfo).textSignal("TurtleStitch/showEmptyPreview"))
+    div(text <-- fullInfo.signals.textSignal(LanguageMapContentId("TurtleStitch/showEmptyPreview")))
   }
 
   /*
@@ -63,7 +63,7 @@ object HtmlTurtleStitchRendererHelper {
   }
 
   def cardHeadline(fullInfo: FullInfo, label: LanguageMapContentId): Element = h3(
-    text <-- laminarHelper(fullInfo).textSignal(label)
+    text <-- fullInfo.signals.textSignal(label)
   )
 
   def renderUploadButton(fullInfo: FullInfo, workbookInteraction: WorkbookInteractionElement[TurtleProjectFormat.type], label: LanguageMapContentId = LanguageMapContentId("TurtleStitch/uploadButton")): Element = {

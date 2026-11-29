@@ -18,11 +18,11 @@ case object EvacuationConstructFloorRenderer extends LineBasedRenderingFactory[E
   override protected def createRendering(fullInfo: FullInfo, e: EvacuationConstructFloorInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, MAJOR)
     val preview = p(cls := "evacuation-preview", role := "status",
-      text <-- state.signal.combineWith(laminarHelper(fullInfo).textSignal("digitalWorkbooks/evacuationPreview"))
+      text <-- state.signal.combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/evacuationPreview")))
         .map((plan, template) => template.replace("{cols}", plan.cols.toString).replace("{rows}", plan.rows.toString)
           .replace("{people}", plan.people.size.toString).replace("{exits}", plan.exitCount.toString)),
       span(text <-- LabelSelection(state.signal.map(e.requirements.isSatisfiedBy),
-        Seq("digitalWorkbooks/evacuationComplete", "digitalWorkbooks/evacuationIncomplete"), laminarHelper(fullInfo).textSignal)(passed =>
+        Seq("digitalWorkbooks/evacuationComplete", "digitalWorkbooks/evacuationIncomplete"), key => fullInfo.signals.textSignal(LanguageMapContentId(key)))(passed =>
           Some(if (passed) "digitalWorkbooks/evacuationComplete" else "digitalWorkbooks/evacuationIncomplete"))))
     AtomarLineRendering.editorCardLine(fullInfo, e, ElementCard(fullInfo, LanguageMapContentId("digitalWorkbooks/evacuationTitle"), preview),
       () => ScenarioEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal, e.requirements))

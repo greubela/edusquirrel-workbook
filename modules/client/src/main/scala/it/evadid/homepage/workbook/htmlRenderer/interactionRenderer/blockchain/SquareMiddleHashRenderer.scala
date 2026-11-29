@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -17,7 +19,7 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
   override protected def createRendering(fullInfo: FullInfo, e: SquareMiddleHashInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val disabledSignal = e.isDisabledState.toAirstreamVar.signal
-    def textFor(key: String): Signal[String] = laminarHelper(fullInfo).textSignal(s"blockchainworkbook/$key")
+    def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"blockchainworkbook/$key"))
     def numberField(first: Boolean): Element = label(
       span(text <-- textFor(if first then "firstInput" else "secondInput")),
       input(typ := "text", maxLength := SquareMiddleHash.maxInputDigits,
@@ -31,7 +33,7 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
     }
     val target = e.task match { case FindHashPreimage(value) => value; case _ => "" }
     val dom = fieldSet(cls := "square-middle-hash",
-      legend(text <-- laminarHelper(fullInfo).textSignal(e.title)),
+      legend(text <-- fullInfo.signals.textSignal(e.title)),
       p(text <-- textFor(taskKey).map(_.replace("{target}", target))),
       div(cls := "hash-controls", numberField(true),
         Option.when(!e.task.isInstanceOf[FindHashPreimage])(numberField(false)),

@@ -32,7 +32,7 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
 
   private val resetState = fullInfo.interactions.resetStateSignal
   private val resetLabel: Signal[String] = LabelSelection(resetState,
-    Seq("basic/resetAllData", "basic/resetAllDataRunning", "basic/resetAllDataRetry"), laminarHelper(fullInfo).textSignal) {
+    Seq("basic/resetAllData", "basic/resetAllDataRunning", "basic/resetAllDataRetry"), key => fullInfo.signals.textSignal(LanguageMapContentId(key))) {
       case SyncResetState.Idle | SyncResetState.Completed => Some("basic/resetAllData")
       case _: SyncResetState.Running => Some("basic/resetAllDataRunning")
       case _: SyncResetState.Failed => Some("basic/resetAllDataRetry")
@@ -78,10 +78,9 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
   }
 
 
-  private val userNameOrNobodySignal: Signal[String] = fullInfo.signals.stringFromMapWithFallback(
-    fullInfo.signals.user.map(_.map(_.user.name).map(LanguageMap.universalMap[HumanLanguage])),
-    fullInfo.signals.ensuredLanguageMapSignal(LanguageMapContentId("basic/noUserLoggedIn")),
-  )
+  private val userNameOrNobodySignal: Signal[String] =
+    fullInfo.signals.user.map(_.map(_.user.name)).combineWith(fullInfo.signals.textSignal(LanguageMapContentId("basic/noUserLoggedIn")))
+      .map((name, nobody) => name.getOrElse(nobody))
 
   private val menu: HtmlDropdownMenu = HtmlDropdownMenu(isOpen,
     createDefaultMenu() ++ createSessionMenu() //++ createDemoMenu()
@@ -111,7 +110,7 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
 
   /*private def createDemoMenu(): Seq[HtmlAppElement] = {
     List(
-      HtmlDropdownMenu.menuLabel(laminarHelper(fullInfo).textSignal("basic/switchUser"))
+      HtmlDropdownMenu.menuLabel(fullInfo.signals.textSignal(LanguageMapContentId("basic/switchUser")))
     ) ++
       HomepageDefaults.selectableUsers.map(user => HtmlDropdownMenu.menuItem(Var(user.user.name).signal, _ => switchUser(Some(user))))
   }*/
@@ -120,7 +119,7 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
     cls := "workbook-user-menu",
     uploadInput,
     child.maybe <-- resetState.map(state => Option.when(state.isInstanceOf[SyncResetState.Failed])(
-      p(role := "alert", child.text <-- laminarHelper(fullInfo).textSignal("basic/resetAllDataError")))),
+      p(role := "alert", child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("basic/resetAllDataError"))))),
     div(
       cls := "workbook-user-menu-button",
       typ := "button",

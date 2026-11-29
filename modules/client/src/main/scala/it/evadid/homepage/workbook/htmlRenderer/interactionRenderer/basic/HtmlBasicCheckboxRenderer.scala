@@ -31,7 +31,7 @@ object HtmlBasicCheckboxRenderer extends LineBasedRenderingFactory[LabeledCheckb
         ),
         span(
           cls := "simple-boolean-editor__label-text",
-          text <-- laminarHelper(fullInfo).textSignal(lci.checkboxLabel)
+          text <-- fullInfo.signals.textSignal(lci.checkboxLabel)
         )
       )
 

@@ -12,11 +12,8 @@ final case class LanguageMap[K](entries: Seq[Entry[K]])(using val keys: Language
   def contentIn(key: K): Option[LanguageMapContent] =
     entries.filter(entry => keys.covers(entry.scope, key)).maxByOption(entry => keys.specificity(entry.scope)).map(_.content)
 
-  def tryGetInLanguage(key: K): Option[String] = contentIn(key).map(_.asString)
-
-  def getInLanguage(key: K): String = tryGetInLanguage(key).getOrElse(getFallback(key))
-
-  def getFallback(key: K): String = s"[no $key (available: ${availableLanguages.mkString(", ")})]"
+  /** The text for exactly `key`, or a note naming the available languages. */
+  def getInLanguage(key: K): String = contentIn(key).map(_.asString).getOrElse(s"[no $key (available: ${availableLanguages.mkString(", ")})]")
 
   lazy val availableLanguages: Seq[K] = keys.all.filter(key => entries.exists(entry => keys.covers(entry.scope, key)))
 

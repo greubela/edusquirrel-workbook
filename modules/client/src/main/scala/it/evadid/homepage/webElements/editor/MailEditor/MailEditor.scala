@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.MailEditor
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 
 
 import it.evadid.homepage.control.model.FullInfo
@@ -13,7 +15,7 @@ case class MailEditor(fullInfo: FullInfo, underlyingVar: Var[InboxStateScaffoldi
                       allowCompose: Boolean = true) extends HtmlAppElement {
   private val controller = new MailEditorState(underlyingVar, allowCompose)
   import controller.*
-  private def labelText(key: String): Signal[String] = laminarHelper(fullInfo).textSignal(s"emailSimulator/$key")
+  private def labelText(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"emailSimulator/$key"))
   private def action(key: String, enabled: Signal[Boolean])(run: => Unit): Element = button(
     typ := "button", text <-- labelText(key), disabled <-- enabled.map(!_), onClick --> (_ => run))
   private val hasSelection = selected.map(_.isDefined)

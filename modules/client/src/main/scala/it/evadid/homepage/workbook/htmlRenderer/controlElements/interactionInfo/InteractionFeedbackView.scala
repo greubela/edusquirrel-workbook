@@ -29,14 +29,14 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   val grading = reporter.summary
   val scaffolding = reporter.scaffolding
 
-  def label(key: String): Signal[String] = helper.textSignal(LanguageMapContentId(s"basic/$key"))
+  def label(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))
 
   def description(entry: GradingSummary.Entry): Signal[String] = entry.grader match {
-    case grader: ProgramStructureGrader => helper.textSignal(grader.publicDescription)
+    case grader: ProgramStructureGrader => fullInfo.signals.textSignal(grader.publicDescription)
     case grader: ProgramDataTestGrader =>
-      helper.textSignal(grader.publicDescription).map(fill(_, grader.publicDescriptionArguments))
+      fullInfo.signals.textSignal(grader.publicDescription).map(fill(_, grader.publicDescriptionArguments))
     case grader: ProgrammingUnitTestGrader => grader.publicDescription
-      .map(helper.textSignal).getOrElse(Val(grader.testId))
+      .map(fullInfo.signals.textSignal).getOrElse(Val(grader.testId))
     case _: RecreateShapeGrader => label("gradingShapeDescription")
     case _: MatchingGrader => label("gradingMatchingDescription")
     case grader: TurtleCommandUsageGrader =>
@@ -63,7 +63,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       // The text names the number of correct connections; the matching renderer marks the wrong ones.
       case (grader: MatchingGrader, Some(correct: Int)) => Some(label("gradingMatchingCount")
         .map(_.replace("{correct}", correct.toString).replace("{total}", grader.expected.size.toString)))
-      case _ => entry.result.flatMap(_.feedbackInformation).map(helper.workbookContentSignal)
+      case _ => entry.result.flatMap(_.feedbackInformation).map(fullInfo.signals.textSignal)
     }
 
   def scaffoldingLabel(result: ScaffoldingReport): String = result.status.labelKey

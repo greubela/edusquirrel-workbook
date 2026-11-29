@@ -35,7 +35,7 @@ case object HtmlSortListExerciseRenderer extends LineBasedRenderingFactory[SortL
   /** Overview card and editor side module replaying the sort function's list operations. */
   private[homepage] def sortStepsCard(fullInfo: FullInfo, element: SortListExercise, boundVar: Var[ProgrammingState]): ElementCard =
     ElementCard(fullInfo, LanguageMapContentId("basic/sortStepsTitle"), new SortStepPanel(boundVar, element.sortFunction, element.exampleList,
-      key => laminarHelper(fullInfo).textSignal(LanguageMapContentId(s"basic/$key"))).getDomElement())
+      key => fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))).getDomElement())
 
   override protected def createRendering(fullInfo: FullInfo, element: SortListExercise): AtomarLineRendering = {
     val boundVar = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)

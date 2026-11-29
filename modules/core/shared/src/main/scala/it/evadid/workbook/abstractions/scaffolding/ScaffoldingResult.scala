@@ -64,9 +64,9 @@ object ScaffoldingResult {
     (status(remaining), status(preferred)) match {
       case (ScaffoldingFeedback(previous), ScaffoldingFeedback(current)) =>
         val languages = it.evadid.core.datastructures.language.AppLanguage.humanLanguages
-        if languages.forall(language => previous.tryGetInLanguage(language).isEmpty || current.tryGetInLanguage(language).nonEmpty) then preferred
+        if languages.forall(language => previous.contentIn(language).map(_.asString).isEmpty || current.contentIn(language).map(_.asString).nonEmpty) then preferred
         else withStatus(preferred, ScaffoldingFeedback(it.evadid.core.datastructures.language.LanguageMap.mapBasedLanguageMap(
-          languages.flatMap(language => current.tryGetInLanguage(language).orElse(previous.tryGetInLanguage(language)).map(language -> _)).toMap)))
+          languages.flatMap(language => current.contentIn(language).map(_.asString).orElse(previous.contentIn(language).map(_.asString)).map(language -> _)).toMap)))
       case _ => preferred
     }
   }

@@ -15,12 +15,12 @@ object LanguageMapContentView {
     val content = fullInfo.signals.contentSignal(contentId)
     div(
       cls := "language-map-content",
-      child <-- content.map(_.exists(_.isInstanceOf[LanguageMapContent.Code])).distinct.map {
+      child <-- content.map(_.isInstanceOf[LanguageMapContent.Code]).distinct.map {
         case true => CodeView(content.map {
-          case Some(code: LanguageMapContent.Code) => CodeView.authored(code)
-          case other => CodeView.Shown.Source(LanguageSelection.defaultProgramming, other.fold("")(_.asString))
+          case code: LanguageMapContent.Code => CodeView.authored(code)
+          case other => CodeView.Shown.Source(LanguageSelection.defaultProgramming, other.asString)
         }, fullInfo.signals.currentLanguage)
-        case false => div(child <-- content.map(value => text(value.getOrElse(LanguageMapContent.plain("")))))
+        case false => div(child <-- content.map(text))
       }
     )
   }

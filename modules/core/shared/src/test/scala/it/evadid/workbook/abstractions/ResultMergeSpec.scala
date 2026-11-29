@@ -40,7 +40,7 @@ class ResultMergeSpec extends FunSuite {
   test("grading merges keep translations the preferred result lacks") {
     val merged = grade(GradingStatus.Correct, feedback = text(German -> "gut", English -> "good"))
       .merge(grade(GradingStatus.Correct, t0.plusSeconds(1), text(English -> "fine")))
-    assertEquals((merged.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get.tryGetInLanguage(English), merged.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get.tryGetInLanguage(German)), (Some("fine"), Some("gut")))
+    assertEquals((merged.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get.contentIn(English).map(_.asString), merged.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get.contentIn(German).map(_.asString)), (Some("fine"), Some("gut")))
     val complete = grade(GradingStatus.Correct, feedback = text(English -> "old"))
       .merge(grade(GradingStatus.Correct, t0.plusSeconds(1), text(English -> "new", German -> "neu")))
     assertEquals(complete.feedbackInformation, text(English -> "new", German -> "neu"))

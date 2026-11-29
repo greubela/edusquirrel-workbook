@@ -18,8 +18,8 @@ case class InteractionInfoPanel[F <: InteractionFormat](
                                  gradingReporter: GradingReporter)
   extends HtmlAppElement {
 
-  val iconGradingScaffolding = IconGradingAndScaffolding(fullInfo, laminarHelper(fullInfo), workbookInteractionElement, gradingReporter)
-  val iconSync = IconSync(fullInfo, laminarHelper(fullInfo), workbookInteractionElement)
+  val iconGradingScaffolding = IconGradingAndScaffolding(fullInfo, workbookInteractionElement, gradingReporter)
+  val iconSync = IconSync(fullInfo, workbookInteractionElement)
 
   val classSignalCss: Signal[String] = gradingReporter.report.map { report =>
     if report.grading.status.isCorrect then
@@ -43,7 +43,7 @@ case class InteractionInfoPanel[F <: InteractionFormat](
 
   /** Shown on the green strip of a solved exercise: the checked answers up to the correct one. */
   private def attemptsTracker(count: Int): Element = {
-    def label(key: String) = laminarHelper(fullInfo).textSignal(LanguageMapContentId("basic/" + key))
+    def label(key: String) = fullInfo.signals.textSignal(LanguageMapContentId("basic/" + key))
     val unit = label(if count == 1 then "gradingAttempt" else "gradingAttempts")
     div(cls := "interaction-info__attempts", role := "status",
       title <-- label("gradingAttemptsTooltip").map(_.replace("{count}", count.toString)),
@@ -70,7 +70,7 @@ object InteractionInfoPanel {
     div(cls := s"info-svg-container $cssClass clickable", role := "button", tabIndex := 0,
       helper.createTooltip(tooltipText), aria.label <-- tooltipText,
       child <-- report.map(icon).distinctBy(_._1).map(_._2()),
-      span(aria.hidden := true, child.text <-- helper.textSignal(labelKey)),
+      span(aria.hidden := true, child.text <-- fullInfo.signals.textSignal(LanguageMapContentId(labelKey))),
       onClick --> (_ => onActivate()),
       onKeyDown.filter(event => event.key == "Enter" || event.key == " ") --> { event =>
         event.preventDefault()

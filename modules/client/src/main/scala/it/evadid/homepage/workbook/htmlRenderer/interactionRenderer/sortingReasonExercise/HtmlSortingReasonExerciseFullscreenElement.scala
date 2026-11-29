@@ -23,7 +23,7 @@ case class HtmlSortingReasonExerciseFullscreenElement(
   private val reasonDraftVar: Var[String] = Var("")
 
   private def contentIdSignal(contentId: LanguageMapContentId): Signal[String] =
-    fullInfo.signals.stringFromLanguageMapId(contentId)
+    fullInfo.signals.textSignal(contentId)
 
   /** The active item while its reason is not yet confirmed. */
   private val reasonFormTargetIndex: Signal[Option[Int]] = stateVar.signal

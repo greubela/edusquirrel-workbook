@@ -3,8 +3,6 @@ package it.evadid.homepage.workbook.htmlRenderer
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.file.{CopyrightInfo, LoadedFile}
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent, LanguageMapContentId}
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.util.logging.Logger
 import org.scalajs.dom
@@ -41,32 +39,6 @@ final case class LaminarRenderHelper(fullInfo: FullInfo) {
       if (clickedOutside) onClickedOutside(event)
     }
   }
-
-  /* Signal Fetching */
-
-  def workbookContentSignal(content: it.evadid.core.datastructures.language.WorkbookContent): Signal[String] = {
-    import it.evadid.core.datastructures.language.WorkbookContent.*
-    content match {
-      case LanguageMapBasedContent(map) => textSignal(map)
-      case IdBasedContent(id) => textSignal(id)
-      case HardcodedContent(text) => Val(text)
-    }
-  }
-
-  def textSignal(content: LanguageMap[HumanLanguage]): Signal[String] = fullInfo.signals.stringFromLanguageMap(content)
-
-  def textSignal(contentIdAsString: String): Signal[String] = textSignal(LanguageMapContentId(contentIdAsString))
-
-  /** The text of `contentId` for the current languages. */
-  def textSignal(contentId: LanguageMapContentId): Signal[String] = templateSignal(contentId, Nil)
-
-  /** The text of `contentId` with a template's underscores filled in with `values` in order. */
-  def templateSignal(contentId: LanguageMapContentId, values: Seq[String]): Signal[String] =
-    fullInfo.signals.contentSignal(contentId).map {
-      case Some(text: LanguageMapContent.Text) => text.filledIn(values)
-      case Some(other) => other.asString
-      case None => s"[${contentId.fullId}]"
-    }
 
   /* Create Fileupload Helper */
 

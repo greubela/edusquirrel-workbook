@@ -107,8 +107,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
       f.grade().map { result =>
         assertEquals(result.gradingStatus, expected)
         assertEquals(result.gradedState, "Meine Antwort")
-        assertEquals(feedbackMap(result.feedbackInformation).get.tryGetInLanguage(German), Some("Ein Hinweis."))
-        assertEquals(feedbackMap(result.feedbackInformation).get.tryGetInLanguage(English), None)
+        assertEquals(feedbackMap(result.feedbackInformation).get.contentIn(German).map(_.asString), Some("Ein Hinweis."))
+        assertEquals(feedbackMap(result.feedbackInformation).get.contentIn(English).map(_.asString), None)
         assertEquals(result.grader, f.grader)
         assert(result.grader.gradingEntity.isInstanceOf[FeedbackEntity.LlmEntity.type])
         assertEquals(result.additionalData.get.messages.last.text, s"Ein Hinweis.\r\n$marker \n")
@@ -248,7 +248,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
       f.grade("An updated answer").map { result =>
         assertEquals(f.lastPrompt("answer").str, "An updated answer")
         assertEquals(f.lastPrompt("criterion").str, "English: test/criterion")
-        assertEquals(feedbackMap(result.feedbackInformation).get.tryGetInLanguage(English), Some("Good."))
+        assertEquals(feedbackMap(result.feedbackInformation).get.contentIn(English).map(_.asString), Some("Good."))
       }
     }
   }
@@ -383,7 +383,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
         assertEquals(a, b)
         val result = answers.currentHistory(element).completedGradings(element.gradingElements, "answer").head
         assertEquals(result.gradingStatus, GradingStatus.Correct)
-        assertEquals(feedbackMap(result.feedbackInformation).flatMap(_.tryGetInLanguage(German)), Some("Bestehendes Feedback."))
+        assertEquals(feedbackMap(result.feedbackInformation).flatMap(_.contentIn(German).map(_.asString)), Some("Bestehendes Feedback."))
         grade().map { cached =>
           assertEquals(cached, a)
           assertEquals(requests.now(), Vector(German.name))

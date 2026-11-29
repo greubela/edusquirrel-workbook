@@ -18,7 +18,7 @@ private[gpt] object TextInputLlmSupport {
     resolver.languageFuture().flatMap { language =>
       Future.traverse(ids.distinct) { id =>
         resolver.resolveTranslations(id).map { translations =>
-          val text = translations.tryGetInLanguage(language).orElse(translations.tryGetInLanguage(English))
+          val text = translations.contentIn(language).map(_.asString).orElse(translations.contentIn(English).map(_.asString))
             .filter(value => value != null && value.trim.nonEmpty)
             .getOrElse(throw IllegalArgumentException(s"Missing LLM exercise content: ${id.fullId}"))
           id -> text

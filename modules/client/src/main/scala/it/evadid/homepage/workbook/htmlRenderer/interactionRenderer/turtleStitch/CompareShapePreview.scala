@@ -48,5 +48,5 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
   }
 
   override def getDomElement(): L.Element =
-    rendering.element(id => laminarHelper(fullInfo).textSignal(id))(view)
+    rendering.element(id => fullInfo.signals.textSignal(id))(view)
 }

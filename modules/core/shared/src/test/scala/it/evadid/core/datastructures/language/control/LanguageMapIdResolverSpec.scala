@@ -100,8 +100,8 @@ class LanguageMapIdResolverSpec extends FunSuite {
     } yield {
       assertEquals(java, "// hi")
       assertEquals(python, "# Hallo")
-      assertEquals(translations.tryGetInLanguage(German), Some("# Hallo"))
-      assertEquals(translations.tryGetInLanguage(English), None)
+      assertEquals(translations.contentIn(German).map(_.asString), Some("# Hallo"))
+      assertEquals(translations.contentIn(English).map(_.asString), None)
     }
   }
 }

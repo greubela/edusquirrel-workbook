@@ -86,7 +86,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
       secret <- hidden.gradeState(answer, Seq(new Worker(report("failed", "assertion"))), resolver)
     } yield {
       val info = shown.additionalData.get
-      assertEquals(info.humanReadableTestExecutionDescription.tryGetInLanguage(German), Some("Prüft die Fläche."))
+      assertEquals(info.humanReadableTestExecutionDescription.contentIn(German).map(_.asString), Some("Prüft die Fläche."))
       assertEquals(info.programObservation.map(_.commandCount), Some(1))
       assert(info.testInvocation.nonEmpty)
       assertEquals(worker.requests.now().head.context("_eva_observe_program"), ujson.Bool(true))

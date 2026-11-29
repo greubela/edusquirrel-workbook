@@ -20,7 +20,7 @@ class LanguageMapSpec extends FunSuite {
 
   test("missing translations stay absent and describe the available languages") {
     val map = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "Hello"))
-    assertEquals(map.tryGetInLanguage(French), None)
+    assertEquals(map.contentIn(French).map(_.asString), None)
     assertEquals(map.getInLanguage(French), "[no French (available: English)]")
     assertEquals(LanguageMap.empty[HumanLanguage].availableLanguages, Nil)
   }

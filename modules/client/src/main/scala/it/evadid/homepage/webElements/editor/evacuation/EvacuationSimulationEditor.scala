@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
@@ -20,7 +22,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     val timer = dom.window.setTimeout(() => callback(), 350)
     () => dom.window.clearTimeout(timer)
   })
-  private def textFor(key: String): Signal[String] = laminarHelper(fullInfo).textSignal(s"digitalWorkbooks/$key")
+  private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
   private def resetPlayback(): Unit = { playback.clear(); editing.set(true); error.set("") }
   private def settingsSpeed(value: String): Option[Double] = EvacuationSettings.parseSpeed(value)
   override def getDomElement(): Element = div(cls := "evacuation-experiment",

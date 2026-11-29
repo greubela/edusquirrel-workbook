@@ -38,22 +38,25 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
 
   lazy val programmingLanguage: StrictSignal[ProgrammingLanguage] = languageSelection.mapLazy(_.programming)
 
-  /** The language map, or its loading placeholder; owned by whoever observes it, so mounts release it. */
-  def ensuredLanguageMapSignal(languageMapId: LanguageMapContentId): Signal[LanguageMap[HumanAndProgrammingLanguage]] =
-    baseSignal.map(_.languageMapStore.languageMaps.getOrElse(languageMapId, LanguageMapStorage.languageMapLoading(languageMapId))).distinct
+  /** The content of `id` for the current languages: the entry's text or code, a placeholder while its map loads. */
+  def contentSignal(id: LanguageMapContentId): Signal[LanguageMapContent] =
+    Signal.combine(baseSignal.map(_.languageMapStore.languageMaps.getOrElse(id, LanguageMapStorage.languageMapLoading(id))).distinct,
+      languageSelection).map((map, selection) => map.resolve(selection).getOrElse(LanguageMapContent.plain(s"[${id.fullId}]"))).distinct
 
-  /** The content of `languageMapId` for the current selection. */
-  def contentSignal(languageMapId: LanguageMapContentId): Signal[Option[LanguageMapContent]] =
-    Signal.combine(ensuredLanguageMapSignal(languageMapId), languageSelection).map((map, selection) => map.resolve(selection)).distinct
+  /** The text of `id`; see [[contentSignal]]. */
+  def textSignal(id: LanguageMapContentId): Signal[String] = contentSignal(id).map(_.asString)
 
-  def stringFromLanguageMap[K](languageMap: LanguageMap[K]): StrictSignal[String] =
-    languageSelection.mapLazy(languageMap.resolveText)
+  /** The text of `id` with a template's underscores filled in with `values` in order. */
+  def textSignal(id: LanguageMapContentId, values: Seq[String]): Signal[String] = contentSignal(id).map {
+    case text: LanguageMapContent.Text => text.filledIn(values)
+    case other => other.asString
+  }
 
-  def stringFromLanguageMapId(languageMapId: LanguageMapContentId): Signal[String] =
-    Signal.combine(ensuredLanguageMapSignal(languageMapId), languageSelection).map((map, selection) => map.resolveText(selection))
-
-  def stringFromMapWithFallback[K](base: Signal[Option[LanguageMap[K]]], fallback: Signal[LanguageMap[HumanAndProgrammingLanguage]]): Signal[String] =
-    Signal.combine(base, fallback, languageSelection).map((baseMap, fallbackMap, selection) =>
-      baseMap.fold(fallbackMap.resolveText(selection))(_.resolveText(selection)))
+  /** The text of workbook content, which names a language-map entry or holds its own translations. */
+  def textSignal(content: WorkbookContent): Signal[String] = content match {
+    case WorkbookContent.IdBasedContent(id) => textSignal(id)
+    case WorkbookContent.LanguageMapBasedContent(map) => languageSelection.map(map.resolveText)
+    case WorkbookContent.HardcodedContent(text) => Val(text)
+  }
 
 }

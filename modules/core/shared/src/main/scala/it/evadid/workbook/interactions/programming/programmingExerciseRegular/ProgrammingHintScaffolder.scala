@@ -42,7 +42,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
 
             def noHint(entity: FeedbackEntity, info: Option[AdditionalInfoLlmScaffolding]) =
               resolver.resolveTranslations(LanguageMapContentId("basic/programmingHintNoChange")).map { messages =>
-                val text = messages.tryGetInLanguage(locale).orElse(messages.tryGetInLanguage(English))
+                val text = messages.contentIn(locale).map(_.asString).orElse(messages.contentIn(English).map(_.asString))
                   .filter(_.trim.nonEmpty).getOrElse(throw IllegalArgumentException("Missing programming hint message."))
                 verifyChecks(currentState, evidence, context, locale, requireHiddenChecksPassed = entity == FeedbackEntity.TestEntity)
                 hintResult(currentState, locale, text, entity, info)
@@ -69,7 +69,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     }
 
   private def publicTask(translations: LanguageMap[HumanLanguage], locale: HumanLanguage): String =
-    translations.tryGetInLanguage(locale).orElse(translations.tryGetInLanguage(English))
+    translations.contentIn(locale).map(_.asString).orElse(translations.contentIn(English).map(_.asString))
       .filter(text => text != null && text.trim.nonEmpty && text.length <= 8000)
       .getOrElse(throw IllegalArgumentException("Public task instructions are missing or too long."))
 

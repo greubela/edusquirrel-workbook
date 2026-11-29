@@ -17,12 +17,12 @@ import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 object TextInputWithScaffoldingAndGradingRenderer extends LineBasedRenderingFactory[TextInputWithScaffoldingAndGrading] {
   override protected def createRendering(fullInfo: FullInfo, element: TextInputWithScaffoldingAndGrading): AtomarLineRendering = {
     val answer = fullInfo.interactions.boundVar(element, TextInteraction.decideTextareaUpdateImportance)
-    def label(key: String) = laminarHelper(fullInfo).textSignal(LanguageMapContentId(s"basic/$key"))
+    def label(key: String) = fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))
     val reporter = fullInfo.reporters.reportersFor(element).grading
     val content = div(
       cls := "text-input-feedback",
-      p(cls := "text-input-feedback__task", child.text <-- laminarHelper(fullInfo).textSignal(element.instructionText)),
-      SimpleTextEditor(fullInfo, answer).getDomElement().amend(aria.label <-- laminarHelper(fullInfo).textSignal(element.instructionText)),
+      p(cls := "text-input-feedback__task", child.text <-- fullInfo.signals.textSignal(element.instructionText)),
+      SimpleTextEditor(fullInfo, answer).getDomElement().amend(aria.label <-- fullInfo.signals.textSignal(element.instructionText)),
       Option.when(reporter.isGradingSupported || reporter.isScaffoldingSupported)(
         p(cls := "interaction-scaffolding__notice", child.text <-- label("gradingNotice")))
     )

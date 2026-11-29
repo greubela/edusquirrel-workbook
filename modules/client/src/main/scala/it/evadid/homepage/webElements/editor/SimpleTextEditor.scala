@@ -19,7 +19,7 @@ case class SimpleTextEditor(
   def createTextEditor(config: Signal[TextEditorConfig]): Element = textArea(
     rows <-- config.map(_.rowsCount),
     cols <-- config.map(_.colsCount),
-    placeholder <-- config.flatMapSwitch(curConfig => laminarHelper(fullInfo).textSignal(curConfig.placeholder)),
+    placeholder <-- config.flatMapSwitch(curConfig => fullInfo.signals.textSignal(curConfig.placeholder)),
     cls <-- config.map(_.inputCssClassStr(List("simple-text-editor-textarea"))),
     controlled(
       value <-- underlyingVar.signal,

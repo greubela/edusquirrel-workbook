@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -17,7 +19,7 @@ case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] 
   override protected def createRendering(fullInfo: FullInfo, e: Sha256Interaction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val disabledSignal = e.isDisabledState.toAirstreamVar.signal
-    def textFor(key: String): Signal[String] = laminarHelper(fullInfo).textSignal(s"blockchainworkbook/$key")
+    def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"blockchainworkbook/$key"))
     def textField(first: Boolean): Element = label(
       span(text <-- textFor(if first then "firstInput" else "secondInput")),
       textArea(maxLength := Sha256Interaction.maxTextLength, disabled <-- disabledSignal,
@@ -26,7 +28,7 @@ case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] 
     val compare = e.task == CompareSha256()
     val zeros = e.task match { case FindSha256Prefix(n) => n; case _ => 0 }
     val dom = fieldSet(cls := "sha256-interaction",
-      legend(text <-- laminarHelper(fullInfo).textSignal(e.title)),
+      legend(text <-- fullInfo.signals.textSignal(e.title)),
       p(text <-- textFor(if compare then "shaCompareTask" else "shaPrefixTask").map(_.replace("{zeros}", zeros.toString))),
       div(cls := "hash-controls", textField(true), Option.when(compare)(textField(false)),
         button(typ := "button", disabled <-- disabledSignal, text <-- textFor("reset"), onClick --> (_ => state.set(e.initial)))),

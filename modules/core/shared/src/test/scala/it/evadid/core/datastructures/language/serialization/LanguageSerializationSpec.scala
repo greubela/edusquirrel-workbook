@@ -167,7 +167,7 @@ class LanguageSerializationSpec extends FunSuite {
     assertEquals(maps(id).resolveText(selection(English)), "Hello")
     assertEquals(maps(id).resolveText(selection(German)), "fallback")
     assertEquals(maps(onlyUniversal).resolveText(selection(German)), "fallback")
-    assertEquals(maps(onlyRegular).withSecond(Python).tryGetInLanguage(German), None)
+    assertEquals(maps(onlyRegular).withSecond(Python).contentIn(German).map(_.asString), None)
     assertEquals(empty.createMapsFromTriples(), Map.empty)
   }
   test("refresh replaces cached content for the same key without losing other languages, keys or code variants") {

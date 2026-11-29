@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
@@ -51,7 +53,7 @@ final class HtmlSubmissionForm(val fullInfo: FullInfo, sessionFor: User => Optio
       }
   }
 
-  private def label(id: String): Signal[String] = laminarHelper(fullInfo).textSignal(id)
+  private def label(id: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(id))
 
   private def field(variable: Var[String], labelId: String, inputType: String, cssClass: String): Element =
     input(cls := cssClass, typ := inputType, placeholder <-- label(labelId), aria.label <-- label(labelId),
