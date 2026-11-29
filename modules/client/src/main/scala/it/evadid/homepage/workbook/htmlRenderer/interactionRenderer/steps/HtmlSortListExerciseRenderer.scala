@@ -16,8 +16,7 @@ import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorP
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, GradingSidePanel, WorkbookEvaEditor}
-import it.evadid.workbook.abstractions.{LangMapContentIdType, RoleInWorkbook, TypeOfTextDisplay}
-import it.evadid.workbook.elements.display.DisplayLangMapContent
+import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.SortListExercise
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured, ProgrammingStateRaw}
 
@@ -36,7 +35,7 @@ case object HtmlSortListExerciseRenderer extends LineBasedRenderingFactory[SortL
   /** Overview card and editor side module replaying the sort function's list operations. */
   private[homepage] def sortStepsCard(fullInfo: FullInfo, element: SortListExercise, boundVar: Var[ProgrammingState]): ElementCard =
     ElementCard(fullInfo, LanguageMapContentId("basic/sortStepsTitle"), new SortStepPanel(boundVar, element.sortFunction, element.exampleList,
-      key => laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId(s"basic/$key"))).getDomElement())
+      key => fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))).getDomElement())
 
   override protected def createRendering(fullInfo: FullInfo, element: SortListExercise): AtomarLineRendering = {
     val boundVar = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)

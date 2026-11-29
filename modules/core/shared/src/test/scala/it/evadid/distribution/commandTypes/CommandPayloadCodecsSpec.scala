@@ -1,5 +1,7 @@
 package it.evadid.distribution.commandTypes
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import java.time.Instant
 
 
@@ -30,7 +32,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     def getChildrenFile(name: String, childCopyright: CopyrightInfo): Option[FileDescription] = None
   }
 
-  test("command log destinations come from registered definitions, with a default, sync and submission override") {
+  test("command log destinations come from registered definitions, with a default, sync, feedback and submission override") {
     import it.evadid.sql.CommandLog
     val syncNames = Set(SQLCommands.StoreToDbCommand.name, SQLCommands.bulkStoreToDbCommand.name, SQLCommands.fetchEventsFromDbCommand.name, SQLCommands.clearValuesDbCommand.name, SQLCommands.resetUserHistoriesDbCommand.name)
     val definitions = ExecutionCommandFactory.knownCommands
@@ -39,6 +41,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
       val expected = Some(
         if syncNames.contains(definition.name) then CommandLog.SyncAudit
         else if definition.name == SubmissionCommands.submitSessionCommand.name then CommandLog.SessionSubmission
+        else if definition.name == LLMCommands.feedbackLlmCommandFactory.name then CommandLog.FeedbackLlmAudit
         else CommandLog.CommandAudit)
       assertEquals(definition.storeLogIntoTable, expected)
       assertEquals(ExecutionCommand(definition.name, ujson.Obj()).storeLogIntoTable, expected)
@@ -368,7 +371,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val learner = User("private name", "private-id", "private@example.invalid")
     val history = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
       .addState(InteractionState("private answer", UpdateImportance.MAJOR, Instant.now())))
-    val workbook = Workbook("workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), List(AppLanguage.English)), Seq.empty)
+    val workbook = Workbook("workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty)
     val session = SessionData(Instant.now(), Map(UsageContext("p", "workbook", learner.id).toSyncContext("a") -> history),
       learner, None, AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty))
     val logged = ExecutionCommand(SubmissionCommands.submitSessionCommand.name, writeJs(SubmissionCommands.SubmitSessionEvent(session)))

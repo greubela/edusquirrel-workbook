@@ -1,100 +1,96 @@
 package it.evadid.core.datastructures.language
 
+import it.evadid.core.datastructures.language.LanguageMap.Entry
 import upickle.default.*
 
-import scala.reflect.ClassTag
+/** Content per language key `K`, as ordered scoped entries. An entry covers every key its scope names; a more
+  * specific entry beats a language-independent one, and among equally specific entries the earlier one wins.
+  */
+final case class LanguageMap[K](entries: Seq[Entry[K]])(using val keys: LanguageKey[K]) {
 
-sealed trait LanguageMap[T <: AppLanguage]() derives ReadWriter {
-  def getInLanguage(language: T): String = tryGetInLanguage(language).getOrElse(getFallback(language))
+  /** The content for exactly `key`, without falling back to another language. */
+  def contentIn(key: K): Option[LanguageMapContent] =
+    entries.filter(entry => keys.covers(entry.scope, key)).maxByOption(entry => keys.specificity(entry.scope)).map(_.content)
 
-  def tryGetInLanguage(language: T): Option[String]
+  /** The text for exactly `key`, or a note naming the available languages. */
+  def getInLanguage(key: K): String = contentIn(key).map(_.asString).getOrElse(s"[no $key (available: ${availableLanguages.mkString(", ")})]")
 
-  def getFallback(language: T): String = s"[no ${language} (available: ${availableLanguages})]"
+  lazy val availableLanguages: Seq[K] = keys.all.filter(key => entries.exists(entry => keys.covers(entry.scope, key)))
 
-  def availableLanguages: Set[T]
+  /** The content for `selection`: its first candidate key with content, else any content of this map. */
+  def resolve(selection: LanguageSelection): Option[LanguageMapContent] =
+    keys.candidates(selection).iterator.flatMap(contentIn).nextOption().orElse(entries.headOption.map(_.content))
 
-  def getWithLanguagePreference(possibleLanguages: Seq[T]): String = {
-    val preferredLanguage = possibleLanguages.find(availableLanguages.contains)
-    getInLanguage(preferredLanguage.getOrElse(availableLanguages.head))
+  def resolveText(selection: LanguageSelection): String =
+    resolve(selection).map(_.asString).getOrElse(s"[no content (selected: ${selection.human}, ${selection.programming})]")
+
+  /** This map's entries before `fallback`'s, keeping only entries that win for some key: `fallback` fills the keys
+    * this map does not cover as specifically.
+    */
+  def withFallback(fallback: LanguageMap[K]): LanguageMap[K] = {
+    val combined = entries ++ fallback.entries
+    def winner(key: K): Option[Int] =
+      combined.indices.filter(index => keys.covers(combined(index).scope, key)).maxByOption(index => keys.specificity(combined(index).scope))
+    val winners = keys.all.flatMap(winner).toSet
+    LanguageMap(combined.indices.filter(winners.contains).map(combined))
   }
 
-  def withFallback(other: LanguageMap[T]): LanguageMap[T] = LanguageMap.baseMapWithFallback(this, other)
-
+  override def toString: String = entries.map(entry => s"${entry.scope} -> ${entry.content}").mkString("LanguageMap(", ", ", ")")
 }
 
 object LanguageMap {
 
-  def baseMapWithFallback[T <: AppLanguage](base: LanguageMap[T], fallback: LanguageMap[T]): LanguageMap[T] = merge(base, fallback)
+  final case class Entry[K](scope: ScopeOf[K], content: LanguageMapContent)
 
-  def merge[T <: AppLanguage](mapA: LanguageMap[T], mapB: LanguageMap[T]): LanguageMap[T] = {
-    (mapA, mapB).match {
-      case (LanguageMapMapBased(pMap1), LanguageMapMapBased(pMap2)) => LanguageMapMapBased(pMap1 ++ pMap2)
-      case (LanguageMapUniversal, _) => mapA
-      case (_, LanguageMapUniversal) => mapB
-      case (_, _) => LanguageMapBaseWithFallback(mapA, mapB)
-    }
-  }
+  def empty[K: LanguageKey]: LanguageMap[K] = LanguageMap(Nil)
 
+  /** `text` for every language. */
+  def universalMap[K](text: String)(using keys: LanguageKey[K]): LanguageMap[K] =
+    LanguageMap(Seq(Entry[K](keys.everyLanguage, LanguageMapContent.plain(text))))
 
-  def empty[T <: AppLanguage]: LanguageMap[T] = mapBasedLanguageMap(Map.empty)
+  def mapBasedLanguageMap[K](translations: Map[K, String])(using keys: LanguageKey[K]): LanguageMap[K] =
+    tabulate(translations.view.mapValues(LanguageMapContent.plain).toMap)
 
-  @upickle.implicits.key("LanguageMapMapBased")
-  private case class LanguageMapMapBased[T <: AppLanguage](pMap: Map[T, String]) extends LanguageMap[T] derives ReadWriter {
+  def mapBasedLanguageMapWithFallback[K: LanguageKey](translations: Map[K, String], fallback: String): LanguageMap[K] =
+    mapBasedLanguageMap(translations).withFallback(universalMap(fallback))
 
-    def tryGetInLanguage(language: T): Option[String] = pMap.get(language)
-
-    def map(func: String => String): LanguageMap[T] = mapBasedLanguageMap(pMap.map((key, value) => (key, func(value))))
-
-    val availableLanguages: Set[T] = pMap.keys.toSet
-
-    override val toString: String = "LanguageMapMapBased(" + pMap + ")"
-
-
-  }
-
-  @upickle.implicits.key("LanguageMapUniversal")
-  private case class LanguageMapUniversal[T <: AppLanguage](returnString: String) extends LanguageMap[T]() derives ReadWriter {
-    def tryGetInLanguage(language: T): Option[String] = Some(returnString)
-
-    def availableLanguages: Set[T] = {
-      AppLanguage.allLanguages.collect { case language: T => language }.toSet
+  /** One entry per key in display order; content shared by every key becomes one language-independent entry. */
+  def tabulate[K](contents: Map[K, LanguageMapContent])(using keys: LanguageKey[K]): LanguageMap[K] =
+    contents.values.toSeq.distinct match {
+      case Seq(shared) if keys.all.forall(contents.contains) => LanguageMap(Seq(Entry[K](keys.everyLanguage, shared)))
+      case _ => LanguageMap(keys.all.flatMap(key => contents.get(key).map(content => Entry[K](keys.exactly(key), content))))
     }
 
-    override def toString: String = "UniversalLanguageMap('" + returnString + "')"
+  /** Per key both maps cover, the first map's text followed by the second's. */
+  def concatLanguageMaps[K: LanguageKey](first: LanguageMap[K], second: LanguageMap[K]): LanguageMap[K] =
+    tabulate(first.keys.all.flatMap { key =>
+      first.contentIn(key).zip(second.contentIn(key)).map((a, b) => key -> concatenated(a, b))
+    }.toMap)
+
+  private def concatenated(first: LanguageMapContent, second: LanguageMapContent): LanguageMapContent = (first, second) match {
+    case (LanguageMapContent.Text(a, format), LanguageMapContent.Text(b, other)) if format == other => LanguageMapContent.Text(a + b, format)
+    case _ => LanguageMapContent.plain(first.asString + second.asString)
   }
 
-  @upickle.implicits.key("LanguageMapBaseWithFallback")
-  private case class LanguageMapBaseWithFallback[T <: AppLanguage](base: LanguageMap[T], fallback: LanguageMap[T]) extends LanguageMap[T] derives ReadWriter {
-    override def tryGetInLanguage(language: T): Option[String] =
-      base.tryGetInLanguage(language).orElse(fallback.tryGetInLanguage(language))
-
-    def availableLanguages: Set[T] = base.availableLanguages ++ fallback.availableLanguages
+  /** Saved as `[[scope, content], …]` with content in the authored vocabulary of [[LanguageMapContent]]. */
+  given [K](using keys: LanguageKey[K]): ReadWriter[LanguageMap[K]] = {
+    given ReadWriter[ScopeOf[K]] = keys.scopeReadWriter
+    readwriter[Seq[(ScopeOf[K], LanguageMapContent)]].bimap[LanguageMap[K]](
+      _.entries.map(entry => entry.scope -> entry.content),
+      pairs => LanguageMap(pairs.map((scope, content) => Entry[K](scope, content))))
   }
 
-
-
-  def concatLanguageMaps[T <: AppLanguage](firstMap: LanguageMap[T], secondMap: LanguageMap[T]): LanguageMap[T] = {
-    val types = firstMap.availableLanguages.intersect(secondMap.availableLanguages)
-    val pMap = types.map(curLang => (curLang -> (firstMap.getInLanguage(curLang) + "" + secondMap.getInLanguage(curLang)))).toMap
-    mapBasedLanguageMap(pMap)
+  extension [A](map: LanguageMap[A]) {
+    /** This map for every value of a second dimension, e.g. text that is the same for every programming language. */
+    def forEverySecond[B](using first: LanguageKey[A], second: LanguageKey[B]): LanguageMap[CombinedLanguage[A, B]] =
+      LanguageMap(map.entries.map(entry => Entry[CombinedLanguage[A, B]](CombinedLanguage(entry.scope, second.everyLanguage), entry.content)))
   }
 
-
-  def universalMap[T <: AppLanguage](string: String): LanguageMap[T] = LanguageMapUniversal(string)
-
-  def mapBasedLanguageMapWithFallback[T <: AppLanguage](pMap: Map[T, String], fallback: String): LanguageMap[T] = {
-    val mapLanguage = mapBasedLanguageMap[T](pMap)
-    val universalFallback = universalMap[T](fallback)
-    LanguageMapBaseWithFallback(mapLanguage, universalFallback)
-  }
-
-  def mapBasedLanguageMap[T <: AppLanguage](pMap: Map[T, String]): LanguageMap[T] = LanguageMapMapBased(pMap)
-
-  def mkLanguageMap[T <: AppLanguage](start: String, sep: String, end: String, maps: Seq[LanguageMap[T]])(using classTag: ClassTag[T]): LanguageMap[T] = {
-    val separator = universalMap[T](sep)
-    def appendWithSeparator(current: LanguageMap[T], next: LanguageMap[T]): LanguageMap[T] =
-      concatLanguageMaps(concatLanguageMaps(current, next), separator)
-    val content = maps.foldLeft(universalMap[T](start))(appendWithSeparator)
-    concatLanguageMaps(content, universalMap[T](end))
+  extension [A, B](map: LanguageMap[CombinedLanguage[A, B]]) {
+    /** The first dimension's map for one value of the second, e.g. each human language's text for Java. */
+    def withSecond(value: B)(using first: LanguageKey[A], second: LanguageKey[B]): LanguageMap[A] =
+      LanguageMap(map.entries.filter(entry => second.covers(entry.scope.second, value))
+        .sortBy(entry => -second.specificity(entry.scope.second))
+        .map(entry => Entry[A](entry.scope.first, entry.content)))
   }
 }

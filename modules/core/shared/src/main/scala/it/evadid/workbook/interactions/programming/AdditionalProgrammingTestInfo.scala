@@ -16,7 +16,7 @@ object AdditionalProgrammingTestInfo {
   private[evadid] def descriptions(value: LanguageMap[HumanLanguage]): Map[HumanLanguage, String] =
     Option(value).toList.flatMap { translations =>
       AppLanguage.humanLanguages.flatMap { language =>
-        Try(translations.tryGetInLanguage(language)).toOption.flatten.flatMap(Option(_)).map(_.trim)
+        Try(translations.contentIn(language).map(_.asString)).toOption.flatten.flatMap(Option(_)).map(_.trim)
           .filter(text => text.nonEmpty && text.length <= 1024).map(language -> _)
       }
     }.toMap

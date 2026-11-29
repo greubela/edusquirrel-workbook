@@ -1,0 +1,23 @@
+@import url("../generic/colors.css");
+@import url("../generic/dimensions.css");
+
+/* Read-only code in the selected programming language (CodeView); the workbook line supplies the spacing. */
+
+.code-view {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-width: 0;
+}
+
+.code-mirror-display {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.code-mirror-display__fallback {
+    margin: 0;
+    font-family: var(--font-code-family);
+    font-size: var(--font-code-size);
+    white-space: pre;
+}

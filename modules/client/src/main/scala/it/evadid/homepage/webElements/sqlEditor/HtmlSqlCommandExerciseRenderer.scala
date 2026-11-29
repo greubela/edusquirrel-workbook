@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.sqlEditor
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -17,7 +19,7 @@ case object HtmlSqlCommandExerciseRenderer extends LineBasedRenderingFactory[Sql
     AtomarLineRendering.basicLine(fullInfo, exercise, div(
       button(typ := "button", "Open SQL editor", onClick --> (_ =>
         fullInfo.displayControl.setFullscreen(SqlEditor(fullInfo.loggerSystemInfo.uiAndDomLogger, state, exercise.databaseConfig, fullInfo.backendExecutor,
-          laminarHelper(fullInfo).plaintextStringSignal(it.evadid.core.datastructures.language.LanguageMapContentId("blockeditor/loading")))))),
+          fullInfo.signals.textSignal(it.evadid.core.datastructures.language.LanguageMapContentId("blockeditor/loading")))))),
       pre(child.text <-- state.signal)
     ))
   }

@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.user.{AllUserInfo, User, UserConfig}
 import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEvent, SubmitSessionResponse}
@@ -38,7 +40,7 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
   private def inOpenWorkbookUntil[T](interactions: TextInteraction*)(body: => Future[T]): Future[T] = {
     val section = WorkbookSection("submission-section", WorkbookSectionMetadata(LanguageMapContentId("ui/section")), interactions)
     val workbook = Workbook("ui/submission", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
-      Seq(AppLanguage.English)), Seq(section))
+      LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val control = fullInfo.workbookNavigationControl
     control.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
     scala.util.Try(body).fold(Future.failed, identity).andThen(_ => control.changeWorkbook(None))

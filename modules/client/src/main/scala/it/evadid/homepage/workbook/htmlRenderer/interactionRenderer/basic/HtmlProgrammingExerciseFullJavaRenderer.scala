@@ -22,8 +22,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.Pr
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.homepage.control.info.interaction.GradingReporter
-import it.evadid.workbook.abstractions.{LangMapContentIdType, RoleInWorkbook, TypeOfTextDisplay}
-import it.evadid.workbook.elements.display.DisplayLangMapContent
+import it.evadid.workbook.elements.display.ContentDisplay
 
 case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFactory[ProgrammingExerciseFullJava] {
   private[homepage] def editorState(fullInfo: FullInfo, element: ProgrammingExerciseFullJava): Var[ProgrammingState] =
@@ -39,7 +38,7 @@ case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFa
 
     val previewCards = element.dataView.toSeq.map { view =>
       ElementCard(fullInfo, LanguageMapContentId("basic/programDataTitle"),
-        new ProgramDataPreview(boundVar, view, key => laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId(s"basic/$key"))).getDomElement())
+        new ProgramDataPreview(boundVar, view, key => fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))).getDomElement())
     } ++ element.gradingElements.collect {
       case grader: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader =>
         ElementCard(fullInfo, LanguageMapContentId("basic/turtleGradingPanel"),

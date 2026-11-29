@@ -9,6 +9,9 @@ enum CommandLog {
   case CommandAudit
   /** `syncedLog`: the columns of [[CommandAudit]], for history synchronization commands. */
   case SyncAudit
+  /** `feedbackLlmLog`: the columns of [[CommandAudit]] plus `userIdInRequest` (the account the request names, also a
+    * local one) and the provider's `inputTokenForRequest`/`outputTokenForRequest`, set by an update once it finished. */
+  case FeedbackLlmAudit
   /** `submissionLog`: `timestamp, ipAddress, userid, sessionDataSerialized`, the submitted session without credentials. */
   case SessionSubmission
 }

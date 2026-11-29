@@ -5,7 +5,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage,
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
 import it.evadid.core.datastructures.vectorShapes.blocks.{BlockElements, BlockRenderingConfig, BlockView}
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.util.logging.Logger
@@ -75,7 +74,6 @@ object BlockProgramEditor {
   /** The Eva tab editing the expression representation; other representations are converted by Eva first. */
   def forEvaTab(library: BeBlockLibrary = BeBlockLibrary.turtle): EvaEditorTab = new EvaEditorTab {
     override val language: ProgrammingLanguage = EvaLanguage
-    override def icon: UiIcon = UiIcon.Blocks
     override def caption(binding: EvaEditorTab.Binding): Signal[String] = binding.context.labels.blocks.tab
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val program = ProgrammingStateView(binding.answer, inactive = BeProgram.empty) {

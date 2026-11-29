@@ -63,7 +63,7 @@ class InteractionControllerSpec extends FunSuite {
       List("draft" -> MINOR, "draft" -> MAJOR))
   }
 
-  test("answer states record user changes with the importance of the change and observe every change") {
+  test("user changes select their importance and unchanged answers are ignored") {
     val essay = TextInteraction("essay")
     val answers = controllerFor(essay)
     val seen = State(Vector.empty[(String, String)])
@@ -71,10 +71,19 @@ class InteractionControllerSpec extends FunSuite {
     answers.applyUserChange(essay, "a", _ => MINOR)
     assertEquals(seen.now(), Vector("" -> "a"))
     assertEquals(answers.currentState(essay).updateImportance, MAJOR, "an unchanged answer is not recorded again")
+  }
+
+  test("answer states record edits with their importance and observe later changes") {
+    val essay = TextInteraction("essay")
+    val answers = controllerFor(essay)
+    // This is an observation test; the starting answer must precede the edit even on millisecond clocks.
+    answers.setStateFromUserInteraction(essay, "a", MAJOR, Instant.now().minusSeconds(60))
     val bound = answers.answerState(essay, MINOR)
     val observed = State(Vector.empty[String])
     bound.observable.addObserver(value => observed.update(_ :+ value))
     bound.set("typed")
+    assertEquals(answers.currentValue(essay), "typed")
+    assertEquals(answers.currentState(essay).updateImportance, MINOR)
     answers.setStateFromUserInteraction(essay, "restored", MAJOR, Instant.now().plusSeconds(5))
     assertEquals(bound.now(), "restored")
     assertEquals(observed.now(), Vector("a", "typed", "restored"))

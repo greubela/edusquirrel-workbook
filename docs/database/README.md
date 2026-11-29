@@ -1,7 +1,7 @@
 # Database setup and connections
 
 [setup.sql](../../deployment/database/setup.sql) is the single schema source for
-MySQL 8.4: account/login-token tables, command/sync/submission logs, relational event tables,
+MySQL 8.4: account/login-token tables, command/sync/LLM-feedback/submission logs, relational event tables,
 blob histories and the anonymous logging identity. Both history layouts can share
 one database. See [history storage](interaction-history.md) for their architecture and
 the [timestamp decision](interaction-history.md#timestamp-representation) for exact
@@ -109,9 +109,14 @@ are excluded from command logs, and prompts from text logs.
 whose case fixes the written columns. `Audit` tables (default `commandLog`; history commands
 select `syncedLog`) store the command's `commandLogFilter` copy, else the privacy-filtered
 command, and the verified account's ID, else `user-unknown` (Anonymous), as `userid`; custom
-audit tables need the same writable columns. `feedback-llm-request` rows store the full
-request without the LLM API key, including the client's current account (also a local one)
-as `user`; text logs keep only its prompt lengths. `SessionSubmission` (`submissionLog`) stores `timestamp`, `ipAddress`,
+audit tables need the same writable columns. `feedback-llm-request` uses `FeedbackLlmAudit`
+(`feedbackLlmLog`): the audit columns, with the full request without the LLM API key as payload,
+plus `userIdInRequest` (the account the request names, also a local one without a `user` row, so no
+foreign key) and the provider-reported `inputTokenForRequest`/`outputTokenForRequest`. The row is
+inserted on arrival and the provider is called only after that insert finished or failed
+(`RequestContext.logRow`), so a request stays logged if handling fails or the server stops; the token
+counts are added by an update once the provider answered and stay NULL otherwise. Text logs keep only
+the prompt lengths. `SessionSubmission` (`submissionLog`) stores `timestamp`, `ipAddress`,
 `userid` and the submitted `SessionData` without credentials as `sessionDataSerialized` JSON.
 `None` disables database logging. Logging failure warns without preventing commands from
 executing. Anonymous logging grants no authorization.

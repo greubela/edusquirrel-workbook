@@ -21,6 +21,8 @@ CREATE TABLE `user` (
   `name` VARCHAR(255) NOT NULL,
   `mail` VARCHAR(255) NOT NULL,
   `config` LONGTEXT NOT NULL,
+  -- TRUE only once the account proved access to `mail` (logging in with a mailed login code); a mail change resets it.
+  `mailVerified` BOOLEAN NOT NULL DEFAULT FALSE,
   UNIQUE KEY `user_mail` (`mail`)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
 CREATE TABLE `loginTokens` (
@@ -54,6 +56,23 @@ CREATE TABLE `syncedLog` (
   `userid` VARCHAR(128) NULL,
   `ipAddress` VARCHAR(45) NULL,
   CONSTRAINT `syncedLog_user` FOREIGN KEY (`userid`) REFERENCES `user` (`id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+-- LLM feedback requests, inserted on arrival before the provider is called; the token counts the provider reports
+-- are added by an update once the request finished, so they stay NULL for failed or interrupted requests.
+-- `userid` is the verified account or Anonymous; `userIdInRequest` is the account the request names, also a local
+-- one that has no `user` row, so it is no foreign key.
+CREATE TABLE `feedbackLlmLog` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `timestamp` VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `origin` VARCHAR(128) NULL,
+  `type` VARCHAR(128) NULL,
+  `payload` LONGTEXT NULL,
+  `userid` VARCHAR(128) NOT NULL,
+  `ipAddress` VARCHAR(45) NULL,
+  `userIdInRequest` VARCHAR(128) NULL,
+  `inputTokenForRequest` BIGINT NULL,
+  `outputTokenForRequest` BIGINT NULL,
+  CONSTRAINT `feedbackLlmLog_user` FOREIGN KEY (`userid`) REFERENCES `user` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
 -- Submitted sessions (accepted without an account; userid is the verified account or Anonymous).
 CREATE TABLE `submissionLog` (

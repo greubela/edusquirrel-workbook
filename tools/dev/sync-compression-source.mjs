@@ -11,7 +11,10 @@ for(const file of ['lang/de.js','lang/widgets_de.js','js/material/s4-scenarios.j
 const language=context.window.LANG_DE, widgets=context.window.WIDGETS_DE;
 const document=new JSDOM(fs.readFileSync(path.join(source,'index.html'),'utf8')).window.document;
 const mapPath=path.join(root,'resources/languageMaps/eva/compressionworkbook/map-de.json');
-const map=JSON.parse(fs.readFileSync(mapPath,'utf8'));
+// Entries keep the format they declare ({"html": …}); the source only supplies their text.
+const authored=JSON.parse(fs.readFileSync(mapPath,'utf8'));
+const formats=Object.fromEntries(Object.entries(authored).filter(([,v])=>v&&typeof v==='object').map(([k,v])=>[k,Object.keys(v)[0]]));
+const map=Object.fromEntries(Object.entries(authored).map(([k,v])=>[k,k in formats?v[formats[k]]:v]));
 function key(p){return 'src_'+p.replaceAll('.','_');}
 function flatten(obj,p=''){for(const [k,v] of Object.entries(obj)){const n=p?p+'.'+k:k;if(typeof v==='string')map[key(n)]=v;else if(v&&typeof v==='object')flatten(v,n);}}
 flatten(language); flatten(widgets,'widget');
@@ -85,7 +88,10 @@ map.inspectorFormattedLetter=formattedLetter.innerHTML;
 Object.assign(map,JSON.parse(fs.readFileSync(path.join(root,'resources/workbookresources/compression/source-corrections.json'),'utf8')));
 for(const mode of ['efficiency','lossyClosing'])widgets[mode].files.forEach((f,i)=>map[key(`widget.${mode}.files.${i}.nativeLabel`)]=f.label+' — '+f.desc);
 for(const hint of inventory.hints)map[key(hint)]=new JSDOM(map[key(hint)]).window.document.body.textContent;
-fs.writeFileSync(mapPath,JSON.stringify(map,null,2)+'\n');
+// Only entries the native workbook reads are written: those it already had and the source texts it places.
+const kept=new Set([...Object.keys(authored),...inventory.languageKeys.map(key),...inventory.hints.map(key)]);
+const written=Object.fromEntries(Object.entries(map).filter(([k])=>kept.has(k)).map(([k,v])=>[k,k in formats?{[formats[k]]:v}:v]));
+fs.writeFileSync(mapPath,JSON.stringify(written,null,2)+'\n');
 fs.writeFileSync(path.join(root,'resources/workbookresources/compression/source-cat.jpg'),Buffer.from(context.window.KATZE_DATA_URL.split(',')[1],'base64'));
 const skeletons=[...new Set(sections.flatMap(s=>s.blocks.flatMap(b=>b.nodes)).filter(n=>n.kind==='answer'&&n.value).map(n=>n.value))];
 const getLang=k=>k.split('.').reduce((v,p)=>v[p],language);

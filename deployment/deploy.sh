@@ -108,7 +108,7 @@ if has_step build; then
   tasks=()
   if has_step server; then tasks+=(buildServerDeploy); fi
   if has_step client; then tasks+=(buildClientDeploy buildWorkerDeploy); fi
-  if [[ ${#tasks[@]} -eq 0 ]]; then tasks=(buildAllDeploy); fi
+  if [[ ${#tasks[@]} -eq 0 ]]; then tasks=(deployAll); fi
   require_cmd sbt
   log "building: sbt ${tasks[*]}"
   (cd "$REPO_ROOT" && sbt -batch "${tasks[@]}") || die "sbt build failed"

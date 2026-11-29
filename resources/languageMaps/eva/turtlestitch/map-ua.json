@@ -1,5 +1,5 @@
 {
-  "instructionRecreateShape": "Відтвори фігуру за допомогою програми!",
+  "instructionRecreateShape": {"markdown": "Відтвори фігуру за допомогою програми!"},
   "providedProjectLabel": "Підготовлений проєкт",
   "showUploadedProgramText": "Завантажений проєкт (попередній перегляд коду)",
   "showEmptyPreview": "Завантажений проєкт (відсутній)",

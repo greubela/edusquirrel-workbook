@@ -41,6 +41,8 @@ final class AccountCommands(database: => DatabaseConfigWithCredentials, tokens: 
         Some(AllUserInfo(found.user, UserCredentials(signedBackendToken = Some(token)), found.config)))
     (request.accessToken, account) match {
       case (Left(code), Some(found)) if acceptsLoginCode(rows.getTokenFromDb(found.user.id), code, logger) =>
+        // Only the mailed code proves access to the address; signed-token logins leave the flag unchanged.
+        rows.markMailVerified(found.user.id)
         accepted(found, tokens.createToken(found.user))
       case (Right(signed), Some(found)) if found.user.id == signed.info.user.id && tokens.isTokenValid(logger, signed) =>
         accepted(found, signed)

@@ -22,7 +22,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
     else if bytes >= 1024 * 1024 then f"${bytes.toDouble / (1024 * 1024)}%.2f MiB" else s"$bytes Bytes"
   private def formattedDocument(v: FileInspection): Element = v.formattedContent match {
     case None => pre(cls := "compression-output", v.text)
-    case Some(id) => div(child <-- laminarHelper(fullInfo).plaintextStringSignal(id).map { content =>
+    case Some(id) => div(child <-- fullInfo.signals.textSignal(id).map { content =>
       foreignHtmlElement(com.raquo.laminar.DomApi.unsafeParseHtmlString(s"<div>$content</div>"))
     })
   }

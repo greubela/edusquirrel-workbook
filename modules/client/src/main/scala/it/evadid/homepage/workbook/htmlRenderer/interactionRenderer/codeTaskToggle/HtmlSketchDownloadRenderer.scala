@@ -33,7 +33,7 @@ object HtmlSketchDownloadRenderer extends LineBasedRenderingFactory[SketchDownlo
       button(
         cls := "btn-primary",
         disabled <-- enabledSignal.map(enabled => !enabled),
-        text <-- laminarHelper(fullInfo).plaintextStringSignal(download.buttonLabel),
+        text <-- fullInfo.signals.textSignal(download.buttonLabel),
         onClick --> { _ => fullInfo.contentControl.downloadToDisc.downloadFile(HtmlSketchDownloadRenderer.fileName(download), download.sketchContent) }
       )
     )

@@ -6,7 +6,6 @@ import it.evadid.facades.Snap.*
 import com.raquo.airstream.ownership.{Owner, Subscription}
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, SnapLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
@@ -135,8 +134,6 @@ object SnapCodeEditor {
 
   def forEvaTab(config: SnapCodeEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = SnapLanguage
-    override def icon: UiIcon = UiIcon.Snap
-    override def caption(binding: EvaEditorTab.Binding): Signal[String] = Val("Snap!")
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val context = binding.context
       SnapCodeEditor(context.logger, binding.answer, config, SnapMorphicSession(), context.loading,

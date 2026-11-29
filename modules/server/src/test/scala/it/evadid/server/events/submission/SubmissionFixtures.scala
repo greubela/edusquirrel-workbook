@@ -1,5 +1,7 @@
 package it.evadid.server.events.submission
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
 import it.evadid.core.datastructures.user.{User, UserConfig}
@@ -34,7 +36,7 @@ object SubmissionFixtures {
   val untouched: TextInteraction = TextInteraction("untouched")
 
   val workbook: Workbook = Workbook("courses/submission-test",
-    WorkbookMetadata(Set(User("Author", "author", "author@example.invalid")), Set.empty, id("title"), List(English)),
+    WorkbookMetadata(Set(User("Author", "author", "author@example.invalid")), Set.empty, id("title"), LanguageConfig(List(English))),
     Seq(WorkbookSection("main", WorkbookSectionMetadata(id("section")), Seq(essay, quiz, untouched))))
 
   val student: User = User("Änne Student", "student-1", "student@example.org")

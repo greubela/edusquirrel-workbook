@@ -1,5 +1,6 @@
 package it.evadid.workbook.elements.structure
 
+import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
@@ -50,7 +51,7 @@ object Workbook {
                                author: Set[User],
                                contributors: Set[User],
                                workbookTitle: LanguageMapContentId,
-                               availableLanguages: Seq[HumanLanguage]
+                               languages: LanguageConfig
                              ) derives ReadWriter {
 
   }

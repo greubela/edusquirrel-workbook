@@ -26,7 +26,7 @@ class ResultMergeSpec extends FunSuite {
   private val t0 = java.time.LocalDateTime.of(2026, 1, 1, 10, 0).toInstant(java.time.ZoneOffset.UTC)
   private def grade(status: GradingStatus, time: Instant = t0, feedback: Option[WorkbookContent] = None) =
     GradingResult(Grader, "a", status, feedback, None, time)
-  private def text(pairs: (it.evadid.core.datastructures.language.AppLanguage.HumanLanguage, String)*) = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap(pairs.toMap)))
+  private def text(pairs: (it.evadid.core.datastructures.language.AppLanguage.HumanLanguage, String)*) = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[it.evadid.core.datastructures.language.AppLanguage.HumanLanguage](pairs.toMap)))
 
   test("grading merges prefer finished results, then newer ones, then the more informative status") {
     assertEquals(grade(GradingStatus.NotRequested).merge(grade(GradingStatus.Correct)).gradingStatus, GradingStatus.Correct)
@@ -40,7 +40,7 @@ class ResultMergeSpec extends FunSuite {
   test("grading merges keep translations the preferred result lacks") {
     val merged = grade(GradingStatus.Correct, feedback = text(German -> "gut", English -> "good"))
       .merge(grade(GradingStatus.Correct, t0.plusSeconds(1), text(English -> "fine")))
-    assertEquals((merged.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get.tryGetInLanguage(English), merged.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get.tryGetInLanguage(German)), (Some("fine"), Some("gut")))
+    assertEquals((merged.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get.contentIn(English).map(_.asString), merged.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.get.contentIn(German).map(_.asString)), (Some("fine"), Some("gut")))
     val complete = grade(GradingStatus.Correct, feedback = text(English -> "old"))
       .merge(grade(GradingStatus.Correct, t0.plusSeconds(1), text(English -> "new", German -> "neu")))
     assertEquals(complete.feedbackInformation, text(English -> "new", German -> "neu"))

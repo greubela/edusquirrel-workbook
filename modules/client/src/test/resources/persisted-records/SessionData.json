@@ -81,9 +81,11 @@
               ],
               "contributors": [],
               "workbookTitle": "LangMapId(snapshot/title)",
-              "availableLanguages": [
-                "English"
-              ]
+              "languages": {
+                "availableHumanLanguages": [
+                  "English"
+                ]
+              }
             },
             "sections": [
               "ElementRef(WorkbookSection/section)"

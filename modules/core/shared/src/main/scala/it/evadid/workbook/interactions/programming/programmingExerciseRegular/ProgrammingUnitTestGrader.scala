@@ -100,7 +100,7 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
       val described = publicDescription.filter(_ => importance != GradingImportance.HIDDEN_TEST &&
         Set[GradingStatus](GradingStatus.Correct, GradingStatus.Incorrect, GradingStatus.PartiallyCorrect).contains(result.gradingStatus))
       described.fold(Future.successful(result)) { id =>
-        val resolution = Try(Option(resolver).flatMap(value => Option(value.resolveMap(id)))).toOption.flatten
+        val resolution = Try(Option(resolver).flatMap(value => Option(value.resolveTranslations(id)))).toOption.flatten
         resolution.fold(Future.successful(result))(_.map { description =>
           val info = AdditionalProgrammingTestInfo.fromPublicDescription(description).map { described =>
             described.copy(programObservation = result.additionalData.flatMap(_.programObservation),

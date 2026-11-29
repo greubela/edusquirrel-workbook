@@ -1,10 +1,10 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionInfoPanelIcons.*
-import it.evadid.workbook.abstractions.TypeOfTextDisplay.*
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.homepage.control.info.interaction.GradingReporter
@@ -12,7 +12,6 @@ import it.evadid.homepage.control.info.interaction.GradingReporter
 
 case class IconGradingAndScaffolding[F <: InteractionFormat](
                                       fullInfo: FullInfo,
-                                      laminarHelper: LaminarRenderHelper,
                                       workbookInteractionElement: WorkbookInteractionElement[F],
                                       gradingReporter: GradingReporter) {
 
@@ -28,13 +27,13 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
       case Status.Error => ("error", () => createScaffoldingError())
       case Status.Ready => ("ready", () => createScaffoldingFinished())
     }, current => current.feedback match {
-      case Some(content) => laminarHelper.plaintextStringSignal(content)
-      case None => laminarHelper.plaintextStringSignal(current.status match {
+      case Some(feedback) => fullInfo.signals.languageSelection.map(feedback.resolveText)
+      case None => fullInfo.signals.textSignal(LanguageMapContentId(current.status match {
         case Status.NotRequested => "basic/requestScaffoldingHint"
         case Status.Pending => "basic/scaffoldingLoading"
         case Status.Error => "basic/scaffoldingError"
         case Status.Ready => "basic/scaffoldingReady"
-      })
+      }))
     }, "basic/scaffoldingLabel", () => onScaffoldingRequested())
   }
 
@@ -56,7 +55,7 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
         case TestError(_) => ("basic/gradingInfoTooltipError", Seq(report.retries.toString, report.correct.toString, report.total.toString))
         case _ => ("basic/gradingInfoTooltipNrCorrect", Seq(report.correct.toString, report.total.toString))
       }
-      laminarHelper.contentIdStringSignal(key, PLAINTEXT_UNDERSCORE_REPLACABLE, arguments)
+      fullInfo.signals.textSignal(LanguageMapContentId(key), arguments)
     }, "basic/gradingInfoLabel", () => onGradingRequested())
   }
 

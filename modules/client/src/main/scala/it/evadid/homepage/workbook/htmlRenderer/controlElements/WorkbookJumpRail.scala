@@ -2,6 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{Collapsible, UiIcon}
@@ -20,7 +21,7 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 
   private val menu = Collapsible(initiallyExpanded = false)
 
-  private def label(key: String): Signal[String] = laminarHelper(fullInfo).plaintextStringSignal(s"basic/$key")
+  private def label(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))
 
   /** The first interaction that can be answered and is not finished; derived from the shared grading reporters. */
   private val firstOpen: Signal[Option[Target]] = fullInfo.reporters.all.flatMapSwitch { reporters =>
@@ -41,7 +42,7 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 
   private def containerItem(section: WorkbookSection, container: ExerciseContainer): Element = button(
     typ := "button", role := "menuitem", cls := "workbook-jump-rail__item",
-    text <-- fullInfo.signals.stringFromLanguageMapId(container.containerTitle),
+    text <-- fullInfo.signals.textSignal(container.containerTitle),
     onClick --> (_ => goTo(Target(section, container)))
   )
 

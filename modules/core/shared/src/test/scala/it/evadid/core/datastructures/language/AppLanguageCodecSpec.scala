@@ -9,7 +9,6 @@ class AppLanguageCodecSpec extends FunSuite {
     assertEquals(write[AppLanguage](Cpp), "\"C++\"")
     assertEquals(read[ProgrammingLanguage](write[ProgrammingLanguage](Cpp)), Cpp)
     assertEquals(read[HumanLanguage](write[HumanLanguage](German)), German)
-    assertEquals(read[SpecialLanguage](write[AppLanguage](UniversalLanguage)), UniversalLanguage)
   }
 
   test("a saved language of another kind is rejected") {

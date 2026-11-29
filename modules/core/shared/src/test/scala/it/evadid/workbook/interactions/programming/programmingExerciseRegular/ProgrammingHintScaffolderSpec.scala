@@ -1,5 +1,9 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
+import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
+import scala.concurrent.ExecutionContext
+
 import java.time.Instant
 
 
@@ -27,8 +31,10 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   private class Fixture(reply: String, taskText: Option[String] = Some("Draw a square."), startingProgram: String = "Turtle.forward(10);\n\nTurtle.left(90);") {
     val requests = State(Vector.empty[LLMCommands.FeedbackLlmRequest])
     val language = State[HumanLanguage](German)
-    val resolver = new LanguageMapIdResolver(language.observable) {
-      override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
+    val resolver = new LanguageMapIdResolver(language.observable.deriveValue(LanguageSelection(_, Python))) {
+      override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
+        humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+      def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
         Future.successful(LanguageMap.mapBasedLanguageMap(taskText.map(English -> _).toMap))
     }
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {

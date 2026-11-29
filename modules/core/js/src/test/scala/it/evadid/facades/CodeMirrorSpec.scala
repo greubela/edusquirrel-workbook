@@ -25,12 +25,11 @@ class CodeMirrorSpec extends CodeMirrorSuite {
   }
 
   test("failed module imports fail every consumer until the libraries become available") {
-    // The Node test runner rejects dynamic imports, which models an unreachable module CDN.
+    // The Node test runner rejects dynamic imports, which models an unreachable bundle.
     restoringGlobals("EduSquirrelCodeMirrorLibraries") {
       js.special.delete(globals, "EduSquirrelCodeMirrorLibraries")
       CodeMirror.preload().failed.flatMap(_ => tick()).flatMap { _ =>
-        CodeMirror.preload().failed.zip(CodeMirror.loadJava().failed)
-          .zip(CodeMirror.editor(EditorConfig(host())).createInstance().failed)
+        CodeMirror.preload().failed.zip(CodeMirror.editor(EditorConfig(host())).createInstance().failed)
       }.flatMap { _ =>
         assert(!CodeMirror.Api.available)
         CodeMirrorSuite.loaded(CodeMirrorSuite.packages).flatMap { libraries =>

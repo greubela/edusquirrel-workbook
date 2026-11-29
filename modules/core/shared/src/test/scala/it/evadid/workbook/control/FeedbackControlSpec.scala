@@ -84,7 +84,7 @@ class FeedbackControlSpec extends FunSuite {
     element("hint-cache-tests", Nil, Some(scaffolder))
 
   private def feedbackIn(result: GradingResult[String, MessengerModel], language: HumanLanguage): Option[String] =
-    result.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.flatMap(_.tryGetInLanguage(language))
+    result.feedbackInformation.collect { case WorkbookContent.LanguageMapBasedContent(map) => map }.flatMap(_.contentIn(language).map(_.asString))
 
   for synchronous <- List(true, false) do
     test(s"retry a cached execution error without repeating completed assessments (synchronous=$synchronous)") {
@@ -252,7 +252,7 @@ class FeedbackControlSpec extends FunSuite {
     val pending = Promise[ScaffoldingResult[String, MessengerModel]]()
     val scaffolder = CountingScaffolder(_ => pending.future)
     val value = hintVariable(scaffolder)
-    val context = TestExecutionContext(language = () => language.now())
+    val context = TestExecutionContext()
     val first = value.control.getOrCalculateScaffolding()
     language.set(English)
     val second = value.control.getOrCalculateScaffolding()
@@ -280,8 +280,8 @@ class FeedbackControlSpec extends FunSuite {
       InteractionHistory.empty(TextInputWithLlmGradingAndScaffoldingFormat).addScaffoldings(Seq(german, english))
         .completedScaffolding("answer").get).foreach { result =>
       val feedback = result.scaffoldingStatus.asInstanceOf[ScaffoldingStatus.ScaffoldingFeedback].feedback
-      assertEquals(feedback.tryGetInLanguage(German), Some("Hinweis"))
-      assertEquals(feedback.tryGetInLanguage(English), Some("Hint"))
+      assertEquals(feedback.contentIn(German).map(_.asString), Some("Hinweis"))
+      assertEquals(feedback.contentIn(English).map(_.asString), Some("Hint"))
       assertEquals(result.merge(result), result)
     }
   }

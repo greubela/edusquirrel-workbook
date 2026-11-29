@@ -36,7 +36,7 @@ case class HtmlDropdownMenu(isOpen: Var[Boolean], content: Seq[HtmlAppElement]) 
 object HtmlDropdownMenu {
 
   private def strSignal(fullInfo: FullInfo, content: LanguageMapContentId): Signal[String] =
-    fullInfo.signals.stringFromLanguageMapId(content)
+    fullInfo.signals.textSignal(content)
 
   def menuLabel(labelString: Signal[String]): HtmlAppElement = new HtmlAppElement {
     private val domElement: Element = div(

@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import it.evadid.homepage.control.model.FullInfo
 
 import it.evadid.workbook.session.AllWorkbookInfo
@@ -29,7 +31,7 @@ case class HtmlWorkbookBodyElement(fullInfo: FullInfo, workbook: AllWorkbookInfo
 
   private def sectionContainer(workbook: Workbook, currentlyActiveSection: Option[WorkbookSection]): Seq[Element] = currentlyActiveSection.match {
     case Some(s) => createDomSectionContent(s) ++ createDomSectionNavigation(workbook, s)
-    case None => List(span(text <-- laminarHelper(fullInfo).plaintextStringSignal("basic/noSectionSelected")))
+    case None => List(span(text <-- fullInfo.signals.textSignal(LanguageMapContentId("basic/noSectionSelected"))))
   }
 
   private def createDomSectionNavigation(workbook: Workbook, currentSection: WorkbookSection): Seq[Element] = {

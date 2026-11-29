@@ -29,14 +29,14 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   val grading = reporter.summary
   val scaffolding = reporter.scaffolding
 
-  def label(key: String): Signal[String] = helper.plaintextStringSignal(LanguageMapContentId(s"basic/$key"))
+  def label(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))
 
   def description(entry: GradingSummary.Entry): Signal[String] = entry.grader match {
-    case grader: ProgramStructureGrader => helper.plaintextStringSignal(grader.publicDescription)
+    case grader: ProgramStructureGrader => fullInfo.signals.textSignal(grader.publicDescription)
     case grader: ProgramDataTestGrader =>
-      helper.plaintextStringSignal(grader.publicDescription).map(fill(_, grader.publicDescriptionArguments))
+      fullInfo.signals.textSignal(grader.publicDescription).map(fill(_, grader.publicDescriptionArguments))
     case grader: ProgrammingUnitTestGrader => grader.publicDescription
-      .map(helper.plaintextStringSignal).getOrElse(Val(grader.testId))
+      .map(fullInfo.signals.textSignal).getOrElse(Val(grader.testId))
     case _: RecreateShapeGrader => label("gradingShapeDescription")
     case _: MatchingGrader => label("gradingMatchingDescription")
     case grader: TurtleCommandUsageGrader =>
@@ -63,22 +63,22 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       // The text names the number of correct connections; the matching renderer marks the wrong ones.
       case (grader: MatchingGrader, Some(correct: Int)) => Some(label("gradingMatchingCount")
         .map(_.replace("{correct}", correct.toString).replace("{total}", grader.expected.size.toString)))
-      case _ => entry.result.flatMap(_.feedbackInformation).map(helper.workbookContentSignal)
+      case _ => entry.result.flatMap(_.feedbackInformation).map(fullInfo.signals.textSignal)
     }
 
   def scaffoldingLabel(result: ScaffoldingReport): String = result.status.labelKey
 
   /** The hint of the current scaffolding result in the page language; empty without one. */
-  val hintText: Signal[String] = scaffolding.combineWith(fullInfo.signals.currentLanguage).map((result, language) =>
-    result.feedback.fold("")(fullInfo.signals.localizedText(_, language)))
+  val hintText: Signal[String] = scaffolding.combineWith(fullInfo.signals.languageSelection).map((result, selection) =>
+    result.feedback.fold("")(_.resolveText(selection)))
 
   /** The hint, or the status message while there is none. The hint is a function of the page language and the
     * status message one of four labels, so no signal is switched (see [[LabelSelection]]).
     */
   val scaffoldingText: Signal[String] =
     LabelSelection(scaffolding, ScaffoldingReport.Status.values.map(_.messageKey), label)(result => Some(result.status.messageKey))
-      .combineWith(scaffolding, fullInfo.signals.currentLanguage).map((status, result, language) =>
-        result.feedback.filter(_.availableLanguages.nonEmpty).fold(status)(fullInfo.signals.localizedText(_, language)))
+      .combineWith(scaffolding, fullInfo.signals.languageSelection).map((status, result, selection) =>
+        result.feedback.filter(_.availableLanguages.nonEmpty).fold(status)(_.resolveText(selection)))
 
   private def request(operation: => Future[?]): Unit = {
     val result = scala.util.Try(operation).fold(Future.failed, identity)

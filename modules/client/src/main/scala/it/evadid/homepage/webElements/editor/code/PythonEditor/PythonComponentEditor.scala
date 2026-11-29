@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.PythonEditor
 
+import it.evadid.vm.editing.ProgramEntryPoint
+
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.*
@@ -166,9 +168,15 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
   override def getDomElement(): Element = div(cls := "java-function-based-editor python-component-editor",
     structure.binders(selection.signal.changes),
     onMountCallback { _ =>
-      val entry = PythonUmlDiagram(state.now()).classes.flatMap(_.functions).find(_.name == "main")
-      selection.set(entry.map(_.key).orElse(Some(UmlEntityKey(PythonMethodEditing.module.spelling(), None))))
-      if entry.isEmpty then mode.set("full")
+      // Opens where the program starts (ProgramEntryPoint.python): its `main` function, else its module code.
+      val module = UmlEntityKey(PythonMethodEditing.module.spelling(), None)
+      ProgramEntryPoint.python(state.now()) match {
+        case ProgramEntryPoint.Python.Function(function) => selection.set(PythonUmlDiagram(state.now()).classes
+          .find(_.key == module).flatMap(_.functions.find(_.name == function.name)).map(_.key).orElse(Some(module)))
+        case ProgramEntryPoint.Python.Module =>
+          selection.set(Some(module))
+          mode.set("full")
+      }
     },
     navTag(cls := "java-function-editor__diagram-section", aria.label <-- labels("classDiagram"),
       structure.section.header(it.evadid.homepage.webElements.editor.code.JavaEditor.JavaComponentEditor.sectionTitle(
@@ -195,8 +203,6 @@ object PythonComponentEditor {
 
   def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = Python
-    override def icon: UiIcon = UiIcon.Python
-    override def caption(binding: EvaEditorTab.Binding): Signal[String] = Val("Python")
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStatePythonStructured("")) {
         case value: ProgrammingStatePythonStructured => value

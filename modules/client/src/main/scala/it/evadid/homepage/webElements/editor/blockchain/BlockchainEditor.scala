@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.blockchain
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
@@ -15,7 +17,7 @@ case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initi
     val timer = dom.window.setTimeout(() => callback(), 0)
     () => dom.window.clearTimeout(timer)
   })
-  private def textFor(key: String): Signal[String] = laminarHelper(fullInfo).plaintextStringSignal(s"blockchainworkbook/$key")
+  private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"blockchainworkbook/$key"))
   private def blockCard(index: Int): Element = articleTag(
     cls := "blockchain-block",
     cls <-- state.signal.map(chain => if chain.validPrefixLength(zeros) > index then "blockchain-block--valid" else "blockchain-block--invalid"),

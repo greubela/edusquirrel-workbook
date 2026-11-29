@@ -22,7 +22,11 @@ final case class EvaEditor(
     underlyingVar: Var[ProgrammingState],
     config: Var[EvaEditorConfig],
     environment: EvaEditorEnvironment,
-    choices: Option[Seq[EvaEditorTab]] = None
+    choices: Option[Seq[EvaEditorTab]] = None,
+    /** The workbook's programming language: the editor converts the answer to it when it offers that language, and
+      * its tabs set it. Without one, a tab converts the answer directly.
+      */
+    language: Option[Var[ProgrammingLanguage]] = None
 ) extends SimpleWebEditor[ProgrammingState, EvaEditorConfig] {
   val appearance: EditorAppearance = EditorAppearance()
   private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, environment.programming)
@@ -37,7 +41,7 @@ final case class EvaEditor(
     current.find(_.language == source.associatedLanguage)).distinct
 
   private val languageTabs = HtmlTabbedElement[EvaEditorTab.Binding, EvaEditorTab](
-    tabsSignal, EvaEditorTab.Binding(underlyingVar, context), selected, conversion.switchTo, environment.labels.languages,
+    tabsSignal, EvaEditorTab.Binding(underlyingVar, context), selected, choose, environment.labels.languages,
     unavailable = tab => conversion.blockedBy(tab).combineWith(environment.labels.conversion).map((failure, texts) => failure.map(texts.describe)),
     prepare = conversion.check(_),
     placeholder = () => div(child.text <-- environment.labels.unavailable))
@@ -54,6 +58,9 @@ final case class EvaEditor(
   /** Convert the bound answer; its resulting representation determines the active editor. */
   def setActiveTab(language: ProgrammingLanguage): Future[Unit] =
     tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo)
+
+  /** A tab click sets the workbook's language when there is one (which then converts the answer), else converts. */
+  private def choose(tab: EvaEditorTab): Unit = language.fold(conversion.switchTo(tab))(_.set(tab.language))
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     Seq(EditorConfigSideTab(editor, environment.labels), EditorProgramOutputSideTab(underlyingVar.signal, environment))
@@ -74,6 +81,7 @@ final case class EvaEditor(
       cls <-- selected.map(tab => "eva-editor editor-appearance" + tab.fold("")(_.css)),
       dataAttr("editor-theme") <-- appearance.theme,
       conversion.binders,
+      language.map(_.signal.distinct --> (chosen => tabs.find(_.language == chosen).foreach(conversion.switchTo))),
       onMountCallback(context => appearance.watch(context.owner))),
     header = Seq(cls := "eva-editor__toolbar",
       child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }),

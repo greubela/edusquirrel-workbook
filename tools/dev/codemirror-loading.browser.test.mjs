@@ -1,4 +1,4 @@
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -31,7 +31,7 @@ async function fixture(browser, fail = false, openEditor = true, forceTimer = fa
       await route.fulfill({body, contentType: mime[path.extname(file)] || 'application/octet-stream'});
     } catch { await route.fulfill({status:404,body:'Not found'}); }
   });
-  await installCodeMirrorModules(page, {gate, fail, onRequest: () => { requests++; markStarted(); }});
+  await routeCodeMirrorBundle(page, {gate, fail, onRequest: () => { requests++; markStarted(); }});
   await page.goto(origin + '/homepage/workbookDesign/index.html', {waitUntil:'domcontentloaded'});
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await page.locator('.section-block').first().click();
@@ -59,8 +59,6 @@ test('slow CodeMirror loading leaves the app usable, shares one load and ignores
     await dialog.getByRole('tab', {name:'Snap!',exact:true}).click();
     release();
     await page.waitForFunction(() => !!window.EduSquirrelCodeMirror);
-    assert(await page.evaluate(() => fetch('https://esm.sh/editor-debug.mjs.map').then(response => response.ok)),
-      'the module CDN is allowed for source-map connections as well as script imports');
     await page.waitForTimeout(300);
     assert.equal(await page.locator('.cm-editor').count(), 0, 'resolved load cannot mount a stale Python tab');
     await dialog.getByRole('tab', {name:'Python',exact:true}).click();
@@ -131,12 +129,14 @@ test('startup warms CodeMirror without idle callbacks or editor creation, and th
     const {page, release, requests, errors} = await fixture(browser, false, false, true);
     release();
     await page.waitForFunction(() => !!window.EduSquirrelCodeMirror);
-    assert.equal(await page.locator('.cm-editor').count(), 0);
+    // Read-only code previews may already use CodeMirror; editors are created only when opened.
+    const editors = page.locator('.code-mirror-editor-host .cm-editor');
+    assert.equal(await editors.count(), 0);
     await page.getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first().click();
     await page.locator('dialog[open]').getByRole('tab', {name:'Python',exact:true}).click();
     await page.locator('dialog[open] .cm-editor').waitFor();
     assert.equal(requests(), 1, 'opening the first text editor does not request another script');
-    assert.equal(await page.locator('.cm-editor').count(), 1);
+    assert.equal(await editors.count(), 1);
     assert.deepEqual(errors, []);
   } finally {await browser.close();}
 });

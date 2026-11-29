@@ -25,15 +25,12 @@
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
               "$type": "LanguageMapBasedContent",
-              "languageMap": {
-                "$type": "LanguageMapMapBased",
-                "pMap": [
-                  [
-                    "English",
-                    "Feedback"
-                  ]
+              "languageMap": [
+                [
+                  "English",
+                  "Feedback"
                 ]
-              }
+              ]
             },
             "additionalData": null,
             "gradingTime": "2026-11-28T12:00:00.123456791Z"
@@ -46,15 +43,12 @@
             "state": "StateReference(sha256:12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126)",
             "scaffoldingStatus": {
               "$type": "ScaffoldingFeedback",
-              "feedback": {
-                "$type": "LanguageMapMapBased",
-                "pMap": [
-                  [
-                    "English",
-                    "Hint"
-                  ]
+              "feedback": [
+                [
+                  "English",
+                  "Hint"
                 ]
-              }
+              ]
             },
             "scaffoldingEntity": "LlmEntity",
             "additionalInformation": null,

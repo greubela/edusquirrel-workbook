@@ -1,5 +1,9 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+
+import it.evadid.core.datastructures.language.LanguageConfig
+
 
 import it.evadid.workbook.control.InteractionSignals.*
 
@@ -79,8 +83,8 @@ class HomepageStateSpec extends EditorDomSuite {
       SyncInformation(defaultDatabase, EventSyncStrategy.SYNC_EVERYTHING),
       SyncInformation(defaultBlobDatabase, EventSyncStrategy.SYNC_EVERYTHING)), true)))
     val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("fixture/section")), elements)
-    val workbook = Workbook("workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("fixture/title"), Seq(AppLanguage.English)), Seq(section))
-    val info = FullInfo(HomepageInfo(AppLanguage.English,
+    val workbook = Workbook("workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("fixture/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
+    val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python),
       Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)), Some(user),
       AllDisplayInfo(false, None), LanguageMapStorage.empty))
     val database = InMemoryHistoryDatabase()
@@ -838,7 +842,7 @@ class HomepageStateSpec extends EditorDomSuite {
         assertEquals(report.now().destinationsWithSufficientWrites.size, 2)
         assertEquals(summary.now().confirmed, 2)
         fixture.requests.set(Vector.empty)
-        fixture.info.displayControl.changeLanguage(AppLanguage.German)
+        fixture.info.displayControl.changeHumanLanguage(AppLanguage.German)
         fixture.info.homepage.updateDisplay(_.copy(collapsedNavigation = true))
         assertEquals(report.now().destinationsWithSufficientWrites.size, 2)
         assertEquals(summary.now().confirmed, 2)

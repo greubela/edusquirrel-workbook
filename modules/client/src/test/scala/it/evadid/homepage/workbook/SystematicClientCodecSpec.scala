@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.LineToRender
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.model.*
@@ -28,7 +30,7 @@ class SystematicClientCodecSpec extends FunSuite {
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     import Workbook.WorkbookMetadata
     val user = User("Fixture", "fixture", "fixture@example.com")
-    val workbook = Workbook("fixture", WorkbookMetadata(Set(user), Set.empty, LanguageMapContentId("fixture/title"), List(English)), Nil)
+    val workbook = Workbook("fixture", WorkbookMetadata(Set(user), Set.empty, LanguageMapContentId("fixture/title"), LanguageConfig(List(English))), Nil)
     
     val value = SessionData(java.time.LocalDateTime.of(2026, 11, 7, 0, 0).toInstant(java.time.ZoneOffset.UTC), Map.empty[SyncContext, InteractionHistoryJson], user, Some(UserConfig(Nil, isOnlineAccount = false)),
       it.evadid.workbook.session.AllWorkbookInfo(workbook, it.evadid.workbook.session.WorkbookConfig(None), Map.empty))

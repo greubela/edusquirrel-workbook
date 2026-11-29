@@ -11,7 +11,6 @@ import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.AllUserInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.workbook.abstractions.TypeOfTextDisplay.PLAINTEXT_UNDERSCORE_REPLACABLE
 import org.scalajs.dom
 import org.scalajs.dom.HTMLDivElement
 
@@ -60,22 +59,17 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   lazy val privacyFooterStringSignal: Signal[String] = {
 
     fullInfo.signals.user.flatMapSwitch(allUserInfoOp => {
-      if (allUserInfoOp.isEmpty) laminarHelper(fullInfo).plaintextStringSignal("login/privacyFooterNoLogin")
+      if (allUserInfoOp.isEmpty) fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterNoLogin"))
       else if (!allUserInfoOp.get.config.isOnlineAccount) {
         val syncDest = allUserInfoOp.get.config.syncDestinations.map(_.syncDestination)
-        laminarHelper(fullInfo).contentIdStringSignal(
-          "login/privacyFooterLocalLogin",
-          PLAINTEXT_UNDERSCORE_REPLACABLE,
-          List(syncDest.mkString("(", ", ", ")"))
-        )
+        fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterLocalLogin"), List(syncDest.mkString("(", ", ", ")")))
       }
       else {
         val syncDest = allUserInfoOp.get.config.syncDestinations.map(_.syncDestination)
 
 
-        laminarHelper(fullInfo).contentIdStringSignal(
+        fullInfo.signals.textSignal(
           LanguageMapContentId("login/privacyFooterOnlineLogin"),
-          PLAINTEXT_UNDERSCORE_REPLACABLE,
           List(syncDest.size.toString, syncDest.count(!_.isRemote).toString, syncDest.count(_.isRemote).toString))
       }
     })
@@ -101,8 +95,8 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
         button(
           typ := "button",
           cls := "workbook-footer-close",
-          aria.label <-- laminarHelper(fullInfo).plaintextStringSignal("login/privacyFooterClose"),
-          title <-- laminarHelper(fullInfo).plaintextStringSignal("login/privacyFooterClose"),
+          aria.label <-- fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterClose")),
+          title <-- fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterClose")),
           "×",
           onClick --> { _ => privacyFooterClosed.set(true) }
         )
@@ -131,25 +125,25 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
     open => fullInfo.displayControl.updateDisplay(_.copy(collapsedNavigation = !open)))
 
   private def createDomToggleButton(): Element = navigation.toggle(cls := "workbook-header-toggle",
-    span(child.text <-- collapsedSignal.combineWith(laminarHelper(fullInfo).plaintextStringSignal("basic/showHeader"),
-      laminarHelper(fullInfo).plaintextStringSignal("basic/hideHeader")).map((collapsed, show, hide) => if collapsed then show else hide)))
+    span(child.text <-- collapsedSignal.combineWith(fullInfo.signals.textSignal(LanguageMapContentId("basic/showHeader")),
+      fullInfo.signals.textSignal(LanguageMapContentId("basic/hideHeader"))).map((collapsed, show, hide) => if collapsed then show else hide)))
 
   private def createTitleLine(workbook: Option[AllWorkbookInfo], user: Option[AllUserInfo]): Element = {
     if (workbook.isEmpty) {
       div(
         cls := "workbook-title-line",
-        h1(text <-- laminarHelper(fullInfo).plaintextStringSignal("workbookSelection/title")),
+        h1(text <-- fullInfo.signals.textSignal(LanguageMapContentId("workbookSelection/title"))),
       )
     }
     else if (user.isEmpty)
       div(
         cls := "workbook-title-line",
-        h1(text <-- laminarHelper(fullInfo).plaintextStringSignal("login/titleLoginPage")),
+        h1(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/titleLoginPage"))),
       )
     else {
       div(
         cls := "workbook-title-line",
-        h1(text <-- laminarHelper(fullInfo).plaintextStringSignal(workbook.get.loadedWorkbook.metadata.workbookTitle)),
+        h1(text <-- fullInfo.signals.textSignal(workbook.get.loadedWorkbook.metadata.workbookTitle)),
       )
     }
   }

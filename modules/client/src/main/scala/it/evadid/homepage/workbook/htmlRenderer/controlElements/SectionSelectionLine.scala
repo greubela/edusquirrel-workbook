@@ -36,7 +36,7 @@ private case class SectionSelectionLine(fullInfo: FullInfo, workbook: AllWorkboo
       ),
       div(
         cls := "section-block-part section-block-description",
-        text <-- fullInfo.signals.stringFromLanguageMapId(section.metadata.sectionTitle)
+        text <-- fullInfo.signals.textSignal(section.metadata.sectionTitle)
       ),
       onClick --> { event => selectSection(section) },
     )

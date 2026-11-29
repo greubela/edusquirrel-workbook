@@ -1,5 +1,9 @@
 package it.evadid.workbook.interactions.gpt
 
+import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
+import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
+import scala.concurrent.ExecutionContext
+
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingEvidence
 
 import it.evadid.workbook.sync.SyncConnection
@@ -49,8 +53,10 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val resolutions = State(Vector.empty[LanguageMapContentId])
     val remaining = State(replies)
     val language = State[HumanLanguage](German)
-    val resolver = new LanguageMapIdResolver(language.observable) {
-      override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] = {
+    val resolver = new LanguageMapIdResolver(language.observable.deriveValue(LanguageSelection(_, Python))) {
+      override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
+        humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+      def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] = {
         resolutions.update(_ :+ id)
         Future.successful(content.getOrElse(id, LanguageMap.mapBasedLanguageMap(Map(
           German -> s"Deutsch: ${id.fullId}", English -> s"English: ${id.fullId}"))))
@@ -103,8 +109,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
       f.grade().map { result =>
         assertEquals(result.gradingStatus, expected)
         assertEquals(result.gradedState, "Meine Antwort")
-        assertEquals(feedbackMap(result.feedbackInformation).get.tryGetInLanguage(German), Some("Ein Hinweis."))
-        assertEquals(feedbackMap(result.feedbackInformation).get.tryGetInLanguage(English), None)
+        assertEquals(feedbackMap(result.feedbackInformation).get.contentIn(German).map(_.asString), Some("Ein Hinweis."))
+        assertEquals(feedbackMap(result.feedbackInformation).get.contentIn(English).map(_.asString), None)
         assertEquals(result.grader, f.grader)
         assert(result.grader.gradingEntity.isInstanceOf[FeedbackEntity.LlmEntity.type])
         assertEquals(result.additionalData.get.messages.last.text, s"Ein Hinweis.\r\n$marker \n")
@@ -223,8 +229,8 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val f = new Fixture
     val pending = Promise[LanguageMap[HumanLanguage]]()
     val started = Promise[Unit]()
-    val resolver = new LanguageMapIdResolver(f.language.observable) {
-      override def resolveMap(id: LanguageMapContentId) = { started.trySuccess(()); pending.future }
+    val resolver = new LanguageMapIdResolver(f.language.observable.deriveValue(LanguageSelection(_, Python))) {
+      override def resolveMap(id: LanguageMapContentId) = { started.trySuccess(()); pending.future.map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global) }
     }
     val result = f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(List(f.client), languageMapIdResolver = Some(resolver)))
     started.future.flatMap { _ =>
@@ -232,7 +238,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
       pending.success(LanguageMap.mapBasedLanguageMap(Map(German -> "Aufgabe", English -> "Task")))
       result.map { grade =>
         assertEquals(f.firstPrompt("feedbackLanguage").str, German.name)
-        assertEquals(feedbackMap(grade.feedbackInformation).get.availableLanguages, Set[HumanLanguage](German))
+        assertEquals(feedbackMap(grade.feedbackInformation).get.availableLanguages, Seq[HumanLanguage](German))
       }
     }
   }
@@ -244,7 +250,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
       f.grade("An updated answer").map { result =>
         assertEquals(f.lastPrompt("answer").str, "An updated answer")
         assertEquals(f.lastPrompt("criterion").str, "English: test/criterion")
-        assertEquals(feedbackMap(result.feedbackInformation).get.tryGetInLanguage(English), Some("Good."))
+        assertEquals(feedbackMap(result.feedbackInformation).get.contentIn(English).map(_.asString), Some("Good."))
       }
     }
   }
@@ -368,7 +374,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, "answer", it.evadid.workbook.sync.UpdateImportance.MAJOR)
     val automatic = answers.feedback(element).getOrCalculateGrading()
-    answers.connect(SyncConnection.offline.copy(execution = TestExecutionContext(List(client), Some(f.resolver), language = () => f.language.now())))
+    answers.connect(SyncConnection.offline.copy(execution = TestExecutionContext(List(client), Some(f.resolver))))
     def grade() = answers.feedback(element).getOrCalculateGrading(forceGrading = true)
     val first = automatic.flatMap(_ => grade())
     started.future.flatMap { _ =>
@@ -379,7 +385,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
         assertEquals(a, b)
         val result = answers.currentHistory(element).completedGradings(element.gradingElements, "answer").head
         assertEquals(result.gradingStatus, GradingStatus.Correct)
-        assertEquals(feedbackMap(result.feedbackInformation).flatMap(_.tryGetInLanguage(German)), Some("Bestehendes Feedback."))
+        assertEquals(feedbackMap(result.feedbackInformation).flatMap(_.contentIn(German).map(_.asString)), Some("Bestehendes Feedback."))
         grade().map { cached =>
           assertEquals(cached, a)
           assertEquals(requests.now(), Vector(German.name))

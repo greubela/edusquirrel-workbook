@@ -32,15 +32,12 @@
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
               "$type": "LanguageMapBasedContent",
-              "languageMap": {
-                "$type": "LanguageMapMapBased",
-                "pMap": [
-                  [
-                    "English",
-                    "Feedback"
-                  ]
+              "languageMap": [
+                [
+                  "English",
+                  "Feedback"
                 ]
-              }
+              ]
             },
             "additionalData": null,
             "gradingTime": "2026-11-28T12:00:00.123456791Z"

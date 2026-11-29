@@ -21,15 +21,16 @@ final class LlmCompletion(defaults: ServerConfig.Llm) {
     val messages = JsArray(request.messengerModel.orderedMessages.map(message =>
       Json.obj("role" -> message.author.role.llmName, "content" -> message.text)))
     complete(request.systemPrompt, messages, request.llmConfiguration)
-      .map(text => Message(text, MessengerModel.pAgent))(using BlockingExecution.context)
+      .map(completion => Message(completion.text, MessengerModel.pAgent))(using BlockingExecution.context)
   }
 
-  def handleFeedbackLlmRequest(request: FeedbackLlmRequest): Future[String] =
+  /** The feedback text and the token counts the provider reported for it. */
+  def handleFeedbackLlmRequest(request: FeedbackLlmRequest): Future[Completion] =
     complete(request.systemPrompt, Json.arr(Json.obj("role" -> "user", "content" -> request.prompt)),
       request.llmConfiguration, request.programmingHint)
 
   private def complete(system: String, messages: JsArray, provided: Option[LlmConfiguration],
-                       programmingHint: Boolean = false): Future[String] = BlockingExecution {
+                       programmingHint: Boolean = false): Future[Completion] = BlockingExecution {
     val configuration = resolve(provided, defaults, programmingHint)
     val tokenLimitField = if configuration.model.startsWith("gpt-5") then "max_completion_tokens" else "max_tokens"
     val body = Json.obj("model" -> configuration.model, "messages" ->
@@ -46,6 +47,10 @@ final class LlmCompletion(defaults: ServerConfig.Llm) {
 }
 
 object LlmCompletion {
+  /** Token counts from the response's OpenAI-compatible `usage`; absent when the provider reports none. */
+  final case class TokenUsage(input: Option[Long], output: Option[Long])
+  final case class Completion(text: String, usage: TokenUsage)
+
   private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30))
     .followRedirects(HttpClient.Redirect.NEVER).build()
 
@@ -73,7 +78,7 @@ object LlmCompletion {
       "LLM request was interrupted before completion; retry after the server is available."
   }(send)
 
-  private[server] def decodeResponse(status: Int, body: String): String = {
+  private[server] def decodeResponse(status: Int, body: String): Completion = {
     // Provider responses can echo authorization headers or payloads; never retain their body in errors.
     if status / 100 != 2 then {
       val reason = status match {
@@ -86,8 +91,10 @@ object LlmCompletion {
       throw IllegalStateException(s"LLM request failed (HTTP $status): $reason")
     }
     val json = Try(Json.parse(body)).getOrElse(throw IllegalStateException("Could not decode LLM response: provider returned invalid JSON; check the API endpoint and proxy."))
-    (json \ "choices").asOpt[JsArray].flatMap(_.value.headOption)
+    val text = (json \ "choices").asOpt[JsArray].flatMap(_.value.headOption)
       .flatMap(choice => (choice \ "message" \ "content").asOpt[String])
       .getOrElse(throw IllegalStateException("Could not decode LLM response: missing choices[0].message.content; an OpenAI-compatible chat completion response is required."))
+    def count(field: String): Option[Long] = (json \ "usage" \ field).asOpt[Long].filter(_ >= 0)
+    Completion(text, TokenUsage(count("prompt_tokens"), count("completion_tokens")))
   }
 }

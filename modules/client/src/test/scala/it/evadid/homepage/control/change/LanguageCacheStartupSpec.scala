@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.change
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContent, LanguageMapContentId, LanguageScope}
 import it.evadid.core.datastructures.language.serialization.abstractions.{LanguageMapEntry, ParsedTriples}
 import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRATEGY.*
 import munit.FunSuite
@@ -9,8 +9,8 @@ import scala.concurrent.{ExecutionContext, Future, Promise}
 
 class LanguageCacheStartupSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
-  private val empty = ParsedTriples(Set.empty, Set.empty)
-  private val cached = ParsedTriples(Set(LanguageMapEntry[AppLanguage.HumanLanguage](LanguageMapContentId("basic/hello"), AppLanguage.English, "Hello")), Set.empty)
+  private val empty = ParsedTriples.empty
+  private val cached = ParsedTriples(Set(LanguageMapEntry(LanguageMapContentId("basic/hello"), LanguageScope.Only(AppLanguage.English), LanguageMapContent.plain("Hello"))))
 
   private class Harness {
     val local = Promise[ParsedTriples]()

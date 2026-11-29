@@ -90,14 +90,15 @@ private[evadid] object CodeMirrorRuntime {
   )
 
   private def languageExtension(language: String): Extension = language match {
-    case "java" => js.Array[Extension]()
+    case "java" => Libraries.java()
     case "sql" => Libraries.sql(js.Dynamic.literal(dialect = Libraries.MySQL))
     case "cpp" | "c" | "c++" => Libraries.cpp()
+    case "javascript" => Libraries.javascript()
     // Python's tree is reliable enough to re-indent `else:` and the like as they are typed.
     case _ => js.Array[Extension](Libraries.python(), Libraries.indentOnInput())
   }
 
-  private def isPython(language: String): Boolean = !Set("java", "sql", "cpp", "c", "c++")(language)
+  private def isPython(language: String): Boolean = !Set("java", "sql", "cpp", "c", "c++", "javascript")(language)
 
   def createEditor(config: EditorConfig): CodeMirrorHandle = {
     if !CodeMirrorApi.available then throw IllegalStateException("CodeMirror libraries are not loaded.")
@@ -143,6 +144,8 @@ private[evadid] object CodeMirrorRuntime {
         else undoHistory.of(Libraries.history()),
         theme.of(currentTheme()), editorLanguage.of(languageExtension(language)),
         lineNumbers.of(numberGutter(config.firstLineNumber)),
+        if config.readOnly then js.Array[Extension](Libraries.EditorState.readOnly.of(true), Libraries.EditorView.editable.of(false))
+        else js.Array[Extension](),
         Libraries.EditorView.updateListener.of((update: ViewUpdate) => {
           val metadataChanged = isJava &&
             (update.startState.field(CodeMirrorJavaLineEndings.field) ne update.state.field(CodeMirrorJavaLineEndings.field))
@@ -155,16 +158,6 @@ private[evadid] object CodeMirrorRuntime {
         }))))
     private val view = CodeMirror.view(
       js.Dynamic.literal(state = state, parent = config.parent)).createLoadedInstance()
-
-    if isJava then {
-      import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-      facades.CodeMirror.loadJava().map { module =>
-        if !destroyed then view.dispatch(js.Dynamic.literal(
-          effects = editorLanguage.reconfigure(module.java())))
-      }.recover { case error =>
-        if !destroyed then dom.console.warn("Java syntax support is unavailable; text editing remains available.", error.getMessage)
-      }
-    }
 
     private val themeObserver = if themeTarget.nonEmpty then Some(new dom.MutationObserver((_, _) =>
       if !destroyed then view.dispatch(js.Dynamic.literal(effects = theme.reconfigure(currentTheme()))))) else None

@@ -1,5 +1,9 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
@@ -36,10 +40,10 @@ class SessionFileJourneySpec extends EditorDomSuite {
     val interactions = List(TurtleRecreateShapeInteraction("square", ProgrammingStateRaw(Python, "pass\n"), square), TextInteraction("note"))
     val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("journey/section")), interactions)
     AllWorkbookInfo(Workbook("journey/workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("journey/title"),
-      Seq(AppLanguage.English)), Seq(section)), WorkbookConfig(Some(section)), Map.empty)
+      LanguageConfig(Seq(AppLanguage.English))), Seq(section)), WorkbookConfig(Some(section)), Map.empty)
   }
   private def client(open: Option[AllWorkbookInfo], signedIn: Option[AllUserInfo]): FullInfo =
-    FullInfo(HomepageInfo(AppLanguage.English, open, signedIn, AllDisplayInfo(false, None), LanguageMapStorage.empty))
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), open, signedIn, AllDisplayInfo(false, None), LanguageMapStorage.empty))
   private def interaction(info: FullInfo, id: String) = info.current.workbookInfo.get.loadedWorkbook.allContainedInteractionsById(id)
 
   /** Runs `download` and returns the file name and text the page would hand to the browser. */

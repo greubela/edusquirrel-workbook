@@ -58,7 +58,7 @@ object BuildCommands {
   lazy val buildServerDev = taskKey[Unit]("Build the server assembly and copy it to artifacts/newest")
   lazy val buildServerDeploy = taskKey[Unit]("Build the server assembly and copy it to newest, stable, and history")
   lazy val buildAllDev = taskKey[Unit]("Build all modules for development")
-  lazy val buildAllDeploy = taskKey[Unit]("Build all modules for deployment")
+  lazy val deployAll = taskKey[Unit]("Build all modules for deployment")
 
   lazy val buildClientFast = taskKey[Unit]("Deprecated alias for buildClientDev")
   lazy val buildWorkerFast = taskKey[Unit]("Deprecated alias for buildWorkerDev")
@@ -78,7 +78,7 @@ object BuildCommands {
     // Keep the large Scala.js and JVM builds sequential so they do not compete
     // for heap; each individual build already uses sbt's incremental compiler.
     buildAllDev := Def.sequential(buildClientDev, buildWorkerDev, buildServerDev).value,
-    buildAllDeploy := Def.sequential(buildClientDeploy, buildWorkerDeploy, buildServerDeploy).value,
+    deployAll := Def.sequential(buildClientDeploy, buildWorkerDeploy, buildServerDeploy).value,
     buildClientFast := buildClientDev.value,
     buildWorkerFast := buildWorkerDev.value,
     buildServerFast := buildServerDev.value,

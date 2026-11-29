@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import com.raquo.laminar.api.L.{Element, Val}
+import it.evadid.homepage.webElements.editor.code.CodeView
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -18,10 +20,7 @@ import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementS
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, GradingSidePanel, WorkbookEvaEditor}
-import it.evadid.workbook.abstractions.RoleInWorkbook.EXERCISE_DESCRIPTION
-import it.evadid.workbook.abstractions.TypeOfTextDisplay.PLAINTEXT
-import it.evadid.workbook.abstractions.{LangMapContentIdType, TypeOfTextDisplay}
-import it.evadid.workbook.elements.display.DisplayLangMapContent
+import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction
 import it.evadid.homepage.webElements.editor.code.program.ProgramAnalyzer
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
@@ -34,7 +33,7 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
       frame: Seq[it.evadid.core.datastructures.geometry.Point[Double]] = Nil): ElementCard =
     ElementCard(fullInfo, LanguageMapContentId("basic/turtleStepsTitle"),
       new it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel(source,
-        key => laminarHelper(fullInfo).plaintextStringSignal(LanguageMapContentId(s"basic/$key")), environment, analyzer = analyzer, frame = frame).getDomElement())
+        key => fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key")), environment, analyzer = analyzer, frame = frame).getDomElement())
 
   private def framePoints(target: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic) =
     scala.util.Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)
@@ -57,10 +56,9 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
         shapeGradingPreview.getDomElement())
     }
 
-    def createCodePreview(): HtmlAppElement = {
-      val defaultConfig: SnapCodeEditorConfig = SnapCodeEditorConfig()
-      SnapPreviewEditor(boundVar.signal, SnapCodeEditorConfig(), it.evadid.homepage.webElements.editor.code.SnapEditor.SnapMorphicSession(), fullInfo.signals.currentLanguage)
-    }
+    def createCodePreview(): Element = CodeView.selectedProgram(boundVar.signal, fullInfo.homepage.programmingLanguage,
+      Val(workbookElement.exerciseConfig.allowedEditorLanguages), workbookElement.environment,
+      fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage)
 
     def createEditor(): HtmlAppElement = {
 
@@ -80,7 +78,7 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
       val buttonContent = HtmlButtonElement.withTextLabel(fullInfo, "basic/OpenEditor", event => openEditorButtonPressed())
       List(
         ElementCard(fullInfo, LanguageMapContentId("basic/openEditor"), buttonContent.getDomElement()),
-        ElementCard(fullInfo, LanguageMapContentId("basic/canvas"), createCodePreview().getDomElement()),
+        ElementCard(fullInfo, LanguageMapContentId("basic/canvas"), createCodePreview()),
         createShapeGradingCard
       )
     }

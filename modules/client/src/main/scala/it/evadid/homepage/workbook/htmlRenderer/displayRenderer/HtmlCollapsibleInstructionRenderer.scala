@@ -12,10 +12,9 @@ import it.evadid.workbook.elements.display.CollapsibleInstructionElement
 object HtmlCollapsibleInstructionRenderer extends LineBasedRenderingFactory[CollapsibleInstructionElement] {
 
   override protected def createRendering(fullInfo: FullInfo, workbookElement: CollapsibleInstructionElement): AtomarLineRendering = {
-    val helper = laminarHelper(fullInfo)
     val dom: HtmlElement = Collapsible(initiallyExpanded = !workbookElement.initiallyCollapsed).section(
-      span(child.text <-- helper.plaintextStringSignal(workbookElement.titleLabel)),
-      p(child.text <-- helper.plaintextStringSignal(workbookElement.bodyContent)))
+      span(child.text <-- fullInfo.signals.textSignal(workbookElement.titleLabel)),
+      p(child.text <-- fullInfo.signals.textSignal(workbookElement.bodyContent)))
     dom.amend(cls := "collapsible-instruction")
     AtomarLineRendering.basicLine(fullInfo, workbookElement, dom, "collapsible-instruction")
   }

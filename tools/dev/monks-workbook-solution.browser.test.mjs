@@ -1,4 +1,4 @@
-import {installCodeMirrorModules} from './codemirror-test-modules.mjs';
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -83,7 +83,7 @@ test('the monk workbook can be solved section by section with every interaction 
       try { await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'}); }
       catch { await route.fulfill({status:404,body:'Not found'}); }
     });
-    await installCodeMirrorModules(page);
+    await routeCodeMirrorBundle(page);
     const [labels, basic, editor] = await Promise.all(['monksworkbook/map-de.json', 'basic/map-de.json', 'blockeditor/map-de.json'].map(readMap));
 
     const body = page.locator('.workbook-body');

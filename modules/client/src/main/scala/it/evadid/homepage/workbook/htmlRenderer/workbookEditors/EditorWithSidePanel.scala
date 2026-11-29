@@ -6,7 +6,6 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EditorAppearance
-import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 
 /** A fullscreen editor with a tabbed side panel: the task's grading tab first, then the editor's own
   * [[SimpleWebEditor.sideTabs]] (Eva's settings and program output). The grading tab is selected initially; only the
@@ -17,7 +16,7 @@ final case class EditorWithSidePanel(editor: SimpleWebEditor[?, ?], grading: Gra
   private val tabs: Seq[HtmlTabElement[Any]] = EditorGradingSideTab(grading) +: editor.sideTabs
 
   lazy val sidePanel: HtmlTabbedElement[Unit, HtmlTabElement[Any]] = HtmlTabbedElement.selectable(tabs, (),
-    LaminarRenderHelper(grading.fullInfo).plaintextStringSignal(LanguageMapContentId("basic/SidepanelTabs")))
+    grading.fullInfo.signals.textSignal(LanguageMapContentId("basic/SidepanelTabs")))
 
   private val appearance = EditorAppearance()
 

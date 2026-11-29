@@ -44,6 +44,10 @@ if ! (cd "$REPO_ROOT" && node -e 'import("basic-ftp")' >/dev/null 2>&1); then
   (cd "$REPO_ROOT" && npm ci --no-audit --no-fund) || die "npm ci failed"
 fi
 
+# The client loads CodeMirror from a bundle of the locked packages.
+log "building the CodeMirror bundle"
+(cd "$REPO_ROOT" && node tools/dev/build-codemirror.mjs) || die "building the CodeMirror bundle failed"
+
 # The webspace mirrors the repository layout; stage its published part.
 SITE="$REPO_ROOT/tmp/work/deployment/webspace"
 log "staging homepage, resources, artifacts (newest, stable) and deployment/client/.env"

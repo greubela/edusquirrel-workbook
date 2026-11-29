@@ -1,5 +1,9 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
+
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.ManualOwner
@@ -32,9 +36,9 @@ class InteractionReportersSpec extends EditorDomSuite {
   private def workbook(elements: Seq[WorkbookInteractionElement[? <: InteractionFormat]]): AllWorkbookInfo = {
     val section = WorkbookSection("section", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), elements)
     AllWorkbookInfo(Workbook("workbook", Workbook.WorkbookMetadata(Set.empty, Set.empty,
-      LanguageMapContentId("test/title"), Seq(English, German)), Seq(section)), WorkbookConfig(Some(section)), Map.empty)
+      LanguageMapContentId("test/title"), LanguageConfig(Seq(English, German))), Seq(section)), WorkbookConfig(Some(section)), Map.empty)
   }
-  private def info(workbook: AllWorkbookInfo) = FullInfo(HomepageInfo(English, Some(workbook), None,
+  private def info(workbook: AllWorkbookInfo) = FullInfo(HomepageInfo(LanguageSelection(English, AppLanguage.Python), Some(workbook), None,
     AllDisplayInfo(false, None), LanguageMapStorage.empty))
   /** Records a grading of `element`'s answer; the page ignores it unless the element's workbook is open. */
   private def complete(page: FullInfo, element: TextInputWithScaffoldingAndGrading, status: GradingStatus, offset: Long): Unit =
@@ -51,7 +55,7 @@ class InteractionReportersSpec extends EditorDomSuite {
     assertEquals(initial.keySet, Set[WorkbookInteractionElement[? <: InteractionFormat]](element, other))
     val reporter = full.reporters.reportersFor(element)
     assert(reporter eq initial(element))
-    full.homepage.setLanguage(German)
+    full.homepage.updateLanguageSelection(_.withHuman(German))
     full.homepage.updateDisplay(_ => AllDisplayInfo(true, None))
     full.state.switchWorkbook(Some(loaded.copy(config = WorkbookConfig(None))))
     val user = AllUserInfo.createNewUser("Student", "test@example.invalid", UserConfig(Seq.empty, true))
