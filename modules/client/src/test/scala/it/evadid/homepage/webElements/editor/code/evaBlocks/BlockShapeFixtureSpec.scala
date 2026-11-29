@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.editor.blocks
+package it.evadid.homepage.webElements.editor.code.evaBlocks
 
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage

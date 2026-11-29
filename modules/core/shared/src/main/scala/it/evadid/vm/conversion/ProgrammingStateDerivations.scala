@@ -149,7 +149,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case Python => pythonStructured
     case Java => javaStructured
     case SnapLanguage => snapModel.fold(failure => throw failure.unparsable(), _.persistent)
-    case BlockDisplay => expression
+    case EvaLanguage => expression
     case _ => throw UnsupportedOperationException(s"Programming language '$language' cannot be converted.")
   }
 }

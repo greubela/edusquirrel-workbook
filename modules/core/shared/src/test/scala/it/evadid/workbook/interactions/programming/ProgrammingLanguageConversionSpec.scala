@@ -31,7 +31,7 @@ class ProgrammingLanguageConversionSpec extends FunSuite {
   }
   test("semantic expression tasks open in the block editor and convert to Snap") {
     val source = ProgrammingStateRaw(Python, "forward(12)").toBeExpression
-    assertEquals(source.associatedLanguage, BlockDisplay)
+    assertEquals(source.associatedLanguage, EvaLanguage)
     assert(source.convertToLanguage(SnapLanguage).finalState.get.isInstanceOf[ProgrammingStateSnapScalaModel])
   }
   test("unsupported language conversion is explicit") {

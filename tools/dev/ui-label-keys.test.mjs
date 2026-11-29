@@ -71,7 +71,7 @@ test('Java component editor labels exist in German, English and Danish', () => {
 test('Eva, console and block editor labels exist in German, English and Danish', () => {
   const files = [
     read('modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/program/ProgrammingExecutionLabels.scala'),
-    read('modules/client/src/main/scala/it/evadid/homepage/webElements/editor/blocks/BlockEditorLabels.scala'),
+    read('modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/evaBlocks/BlockEditorLabels.scala'),
     read('modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/EvaEditorLabels.scala'),
   ].join('\n');
   const keys = new Set([

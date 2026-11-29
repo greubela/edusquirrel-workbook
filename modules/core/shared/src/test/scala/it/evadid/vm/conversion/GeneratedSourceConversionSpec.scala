@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage, BlockDisplay, ProgrammingLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage, EvaLanguage, ProgrammingLanguage}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.parsing.source.{SourceParsing, SourceLines}
 import it.evadid.workbook.interactions.programming.state.*
@@ -24,7 +24,7 @@ class GeneratedSourceConversionSpec extends FunSuite {
         Seq[ProgrammingState](raw, structured).foreach { state =>
           val before = ProgrammingState.serializer.serialize(state)
           val placeholders = Try(state.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder])).getOrElse(false)
-          Seq[ProgrammingLanguage](Python, Java, SnapLanguage, BlockDisplay).foreach { target =>
+          Seq[ProgrammingLanguage](Python, Java, SnapLanguage, EvaLanguage).foreach { target =>
             val result = state.convertToLanguage(target)
             assert(result.finalState.nonEmpty || result.hasLostFunctionality, clues(text, language, target))
             if target == language then assert(result.finalState.nonEmpty, clues(text, result.conversionInfo))

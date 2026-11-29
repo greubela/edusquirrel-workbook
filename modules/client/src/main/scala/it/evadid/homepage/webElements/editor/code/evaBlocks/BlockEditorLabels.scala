@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.editor.blocks
+package it.evadid.homepage.webElements.editor.code.evaBlocks
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId

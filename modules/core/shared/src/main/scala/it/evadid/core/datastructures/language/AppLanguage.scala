@@ -45,7 +45,7 @@ object AppLanguage {
   def allLanguages: Set[AppLanguage] = humanLanguages ++ programmingLanguages ++ List(UniversalLanguage)
 
   val humanLanguages: Set[HumanLanguage] = Set(English, German, French, Ukrainian, Russian, Turkish, Danish, Spanish)
-  val programmingLanguages: Set[ProgrammingLanguage] = Set(SnapLanguage, Python, Java, JavaScript, Rust, Lisp, Cpp, C, SQL, BlockDisplay)
+  val programmingLanguages: Set[ProgrammingLanguage] = Set(SnapLanguage, Python, Java, JavaScript, Rust, Lisp, Cpp, C, SQL, EvaLanguage)
 
 
 
@@ -84,7 +84,7 @@ object AppLanguage {
 
   case object SQL extends ProgrammingLanguage("SQL", "sql", Some("sql"))
 
-  case object BlockDisplay extends ProgrammingLanguage("Block Display", "bd", None)
+  case object EvaLanguage extends ProgrammingLanguage("Eva Language", "eva", None)
 
   val turtleStitchLangMap: Map[HumanLanguage, String] = Map(
     English -> "en",
