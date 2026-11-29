@@ -465,11 +465,11 @@ test('language tabs follow the current draft and commit converted representation
     await checkTabs(false);
     await writeSource(spaced);
     await checkTabs(true);
-    const unsupported = spaced.replace('public static void main', 'public void main');
-    await writeSource(unsupported);
-    // Instance main is an ordinary method: its unsupported array parameter cannot disappear.
-    await checkTabs(false);
-    const instanceOnly = unsupported.replace('void main(String[] args)', 'void draw()');
+    const instanceMain = spaced.replace('public static void main', 'public void main');
+    await writeSource(instanceMain);
+    // Instance main is an ordinary method: its array parameter becomes a typed list in Python.
+    await checkTabs(true, false);
+    const instanceOnly = instanceMain.replace('void main(String[] args)', 'void draw()');
     await writeSource(instanceOnly);
     // A parameter-free instance method is representable in Python; Snap has no class blocks.
     await checkTabs(true, false);
