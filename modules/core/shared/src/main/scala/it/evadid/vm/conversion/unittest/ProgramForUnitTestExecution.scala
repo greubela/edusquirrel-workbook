@@ -23,11 +23,9 @@ import scala.util.control.NonFatal
 private[evadid] final case class UnitTestConversionError(message: String)
 
 private[evadid] final case class ProgramForUnitTestExecution(pythonSource: String,
-    commandEntryPoint: Option[ProgramForUnitTestExecution.CommandEntryPoint] = None,
     sharedModule: Option[ProgramForUnitTestExecution.SharedModule] = None)
 
 private[evadid] object ProgramForUnitTestExecution {
-  final case class CommandEntryPoint(functionName: String, methodIdsByName: Map[String, Int])
   final case class SharedModule(startup: String, functions: Set[String])
 
   private[evadid] def fromState(state: ProgrammingState): Either[UnitTestConversionError, ProgramForUnitTestExecution] =

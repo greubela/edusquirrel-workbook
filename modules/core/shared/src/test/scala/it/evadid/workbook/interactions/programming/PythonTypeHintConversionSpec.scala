@@ -134,9 +134,8 @@ class PythonTypeHintConversionSpec extends FunSuite {
       plain.toBeExpression.turtleCommandExecutionInfo.completedCommands)
   }
 
-  test("Java runtime validation is independent of shared class conversion") {
+  test("a Java class with an instance method converts to a Python class") {
     val source = ProgrammingState.fromRaw("class Line { void draw() { forward(12); } }", Java)
-    assert(it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(source.toJavaCode).isLeft)
     assert(source.toPythonCode.contains("def draw(self)"))
     assertEquals(source.toJavaCode, "class Line { void draw() { forward(12); } }")
   }
@@ -154,7 +153,6 @@ class PythonTypeHintConversionSpec extends FunSuite {
       |}
       |""".stripMargin
     val java = ProgrammingState.fromRaw(source, Java)
-    assert(it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(java.toJavaCode).isLeft)
     intercept[IllegalArgumentException](java.toBeExpression)
     intercept[IllegalArgumentException](java.toPythonStructured)
     intercept[IllegalArgumentException](java.toSnapXml)
@@ -165,7 +163,6 @@ class PythonTypeHintConversionSpec extends FunSuite {
     val original = ProgrammingState.fromRaw("class Calculator:\n    def main(self, value: float) -> float:\n        return value\n", Python).toBeExpression
     val java = original.toJavaStructured
     assert(!java.toJavaCode.contains("//EvaEntityName("), clue = java.toJavaCode)
-    assert(it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(java.toJavaCode).isLeft)
     assertEquals(java.toPythonCode.trim, original.toPythonCode.trim)
     intercept[IllegalArgumentException](java.toSnapXml)
   }
@@ -190,7 +187,6 @@ class PythonTypeHintConversionSpec extends FunSuite {
     assert(java.toJavaCode.contains("double twice("), clue = java.toJavaCode)
     assert(java.toJavaCode.contains("String label("), clue = java.toJavaCode)
     assert(!java.toJavaCode.contains("//EvaEntityName("), clue = java.toJavaCode)
-    assert(it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(java.toJavaCode).isLeft)
     intercept[IllegalArgumentException](java.toSnapXml)
     assertEquals(roundTripped, original.toPythonStructured, clue = java.toJavaCode)
 

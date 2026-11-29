@@ -56,7 +56,7 @@ class ProgrammingTestRunnerSpec extends FunSuite {
       val request = client.requests.now().head
       assertEquals(request.context("_eva_source").str, program.pythonSource)
       assertEquals(request.context("_eva_tests").str, "assert area(2, 3) == 6")
-      assertEquals(request.context("_eva_entry_point"), ujson.Null)
+      assert(!request.context.contains("_eva_entry_point"), "there is no separate Java entry point")
       assertEquals(request.context("_eva_observe_program"), ujson.Bool(true))
       assertEquals(request.context("_eva_publish_command_comparison"), ujson.Bool(false))
       assert(request.context("_eva_turtle_primitives").obj.nonEmpty)

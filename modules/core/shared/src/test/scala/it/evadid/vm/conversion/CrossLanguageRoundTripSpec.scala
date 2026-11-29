@@ -304,4 +304,62 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(snap.contains("<l>&quot;hai&quot;</l>") && (snap.contains("<l>hai&apos;</l>") || snap.contains("<l>hai'</l>")), snap)
     assert(!snap.contains("<l>True</l>"), s"truth values are not text in Snap:\n$snap")
   }
+
+  /** Java programs of the kinds the shared pipeline must run and convert identically in every language: each draws
+    * the commands computed by hand, in Java and after every route through the other languages.
+    */
+  private def mainClass(members: String, main: String) =
+    s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n"
+  private val javaCorpus: Seq[(String, String, Seq[(String, Seq[Double])])] = Seq(
+    ("a parameterised helper called in a counting loop",
+      mainClass("    static void square(double side) {\n        for (int i = 0; i < 4; i++) {\n            Turtle.forward(side);\n            Turtle.turnRight(90);\n        }\n    }",
+        "        square(25);"),
+      Seq.fill(4)(Seq(forward(25), right(90))).flatten),
+    ("recursion with a returned value",
+      mainClass("    static double size(double n) {\n        if (n <= 1) {\n            return 10;\n        }\n        return size(n - 1) + 5;\n    }",
+        "        Turtle.forward(size(3));"),
+      Seq(forward(20))),
+    ("a while loop with compound assignments",
+      mainClass("", "        double length = 5;\n        while (length < 40) {\n            Turtle.forward(length);\n            length *= 2;\n            length -= 1;\n        }"),
+      Seq(forward(5), forward(9), forward(17), forward(33))),
+    ("short-circuit conditions and nested branches",
+      mainClass("    static void step(double n) {\n        if (n > 2 && n < 10) {\n            if (n % 2 == 0) {\n                Turtle.forward(n);\n            } else {\n                Turtle.turnLeft(n);\n            }\n        } else if (n >= 10 || n == 0) {\n            Turtle.turnRight(n);\n        }\n    }",
+        "        step(0);\n        step(1);\n        step(4);\n        step(5);\n        step(12);"),
+      Seq(right(0), forward(4), left(5), right(12))),
+    ("several helpers sharing a static field",
+      mainClass("    static double total = 0;\n    static void grow(double by) {\n        total = total + by;\n    }\n    static void draw() {\n        Turtle.forward(total);\n    }",
+        "        grow(3);\n        draw();\n        grow(4);\n        draw();"),
+      Seq(forward(3), forward(7)))
+  )
+
+  javaCorpus.foreach { (label, java, expected) =>
+    test(s"Java $label draws the same in every language and after every route back") {
+      assertRoundTrips(ProgrammingStateJavaStructured.fromRaw(java), all, Some(expected))
+    }
+  }
+
+  /** Every BeExpression survives chains through two other languages: A → B → C → A gives back A's program. */
+  private val chains = for { origin <- all; first <- all; second <- all if Set(origin, first, second).size == 3 } yield (origin, first, second)
+
+  javaCorpus.foreach { (label, java, expected) =>
+    test(s"Java $label survives every chain through two other languages") {
+      val source = converted(ProgrammingStateJavaStructured.fromRaw(java).toBeExpression, Java)
+      chains.filter(_._1 == Java).foreach { (origin, first, second) =>
+        val back = converted(converted(converted(source.toBeExpression, first).toBeExpression, second).toBeExpression, origin)
+        assertEquals(commands(back), expected.toList, s"$origin -> $first -> $second -> $origin")
+        val again = converted(converted(converted(back.toBeExpression, first).toBeExpression, second).toBeExpression, origin)
+        assertEquals(rendered(again, origin), rendered(back, origin), s"$origin -> $first -> $second -> $origin is not stable")
+      }
+    }
+  }
+
+  test("the Python and Snap forms of the Java corpus also survive every chain") {
+    javaCorpus.foreach { (label, java, expected) =>
+      chains.filterNot(_._1 == Java).foreach { (origin, first, second) =>
+        val start = converted(ProgrammingStateJavaStructured.fromRaw(java).toBeExpression, origin)
+        val back = converted(converted(converted(start.toBeExpression, first).toBeExpression, second).toBeExpression, origin)
+        assertEquals(commands(back), expected.toList, s"$label: $origin -> $first -> $second -> $origin")
+      }
+    }
+  }
 }

@@ -33,14 +33,11 @@ private[evadid] object ProgrammingTestRunner {
       observeComparison: Boolean = false, collectDrawing: Boolean = false,
       checkDrawingUsesRecursion: Boolean = false, drawingOwner: Option[String] = None): Future[Result] = {
     val source = program.pythonSource
-    val sourceLimit = if program.commandEntryPoint.isDefined then 131072 else 32768
-    if source == null || tests == null || source.length > sourceLimit || tests.trim.isEmpty || tests.length > 8192 then
+    if source == null || tests == null || source.length > 32768 || tests.trim.isEmpty || tests.length > 8192 then
       Future.successful(Result(BeTestResult.Error("The unit-test input is empty or exceeds its limits.")))
     else {
       val request = WorkerCommands.RunPythonRequest(script, context = Map(
         "_eva_source" -> ujson.Str(source), "_eva_tests" -> ujson.Str(tests),
-        "_eva_entry_point" -> program.commandEntryPoint.fold[ujson.Value](ujson.Null)(entryPoint =>
-          ujson.Obj("functionName" -> entryPoint.functionName, "methods" -> writeJs(entryPoint.methodIdsByName))),
         "_eva_observe_program" -> ujson.Bool(observeProgram),
         "_eva_publish_invocation" -> ujson.Bool(observeInvocation),
         "_eva_publish_command_comparison" -> ujson.Bool(observeComparison && observeInvocation),
@@ -102,8 +99,7 @@ private[evadid] object ProgrammingTestRunner {
     }
     val invocation = Option.when(observeInvocation && (drawingExpected || status == "failed" && reason == "assertion")) {
       value.obj.get("testInvocation").flatMap(ProgrammingTestInvocation.fromReport(_, observeComparison)).filter { invocation =>
-        invocation.target.forall(name => program.commandEntryPoint.exists(_.methodIdsByName.contains(name)) ||
-          program.sharedModule.exists(_.functions(name)))
+        invocation.target.forall(name => program.sharedModule.exists(_.functions(name)))
       }
     }.flatten
     def drawing(rows: ujson.Value): List[TurtleCommand[Double]] = {
@@ -143,14 +139,13 @@ private[evadid] object ProgrammingTestRunner {
       value.obj.get("drawingWithoutRecursion").filterNot(_ == ujson.Null).map(drawing), ranges)
   }.getOrElse(invalidResult)
 
-  private val script = """def _eva_evaluate(source, tests, entry_point, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None):
+  private val script = """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None):
     import ast
     import math
     import sys
 
     runs = 2 if check_drawing_recursion else 1
     budget = [250000 * runs, 4096 * runs, 10000]
-    compiled = isinstance(entry_point, dict)
     shared = isinstance(shared_module, dict)
     observed = [None]
     observation_allowed = [True]
@@ -203,14 +198,14 @@ private[evadid] object ProgrammingTestRunner {
                         isinstance(selected.slice, ast.Constant) and selected.slice.value == "commands"):
                     expected = ast.literal_eval(literal)
                     if type(expected) is list and all(type(command) is list for command in expected):
-                        invocation_capture["expected_commands"] = command_snapshot(evidence_commands(expected), 128)
+                        invocation_capture["expected_commands"] = command_snapshot(expected, 128)
             return call.func.id
         except Exception:
             invocation_capture["bad"] = True
 
     def invocation_arm(namespace, name):
         function = namespace.get(name)
-        if function is run_program or compiled and function is invoke or shared and function is run_function:
+        if function is run_program or shared and function is run_function:
             invocation_capture["expected"] = function.__code__
 
     def invocation_scalar(value):
@@ -254,7 +249,7 @@ private[evadid] object ProgrammingTestRunner {
                 record["complete"] = True
                 expected = invocation_capture["expected_commands"]
                 if expected is not None:
-                    actual = command_snapshot(evidence_commands(commands), 128)
+                    actual = command_snapshot(commands, 128)
                     if actual is not None and actual != expected:
                         index = next((i for i, pair in enumerate(zip(actual, expected)) if pair[0] != pair[1]), min(len(actual), len(expected)))
                         record["packet"]["commandComparison"] = {"actualCount": len(actual), "expectedCount": len(expected),
@@ -315,18 +310,10 @@ private[evadid] object ProgrammingTestRunner {
                 return None
         return tuple(tuple(command) for command in commands)
 
-    def evidence_commands(commands):
-        if not compiled:
-            return commands
-        # Java reports include a reserved zero for each parameterless pen control.
-        return [command[:1] if len(command) == 2 and command[0] in ("penup", "pendown")
-                and type(command[1]) in (int, float) and command[1] == 0 else command
-                for command in commands]
-
     def observe(commands):
         if not observe_program or not observation_allowed[0]:
             return
-        frozen = command_snapshot(evidence_commands(commands), 10000)
+        frozen = command_snapshot(commands, 10000)
         if frozen is None:
             suppress_observation()
             return
@@ -346,7 +333,7 @@ private[evadid] object ProgrammingTestRunner {
     try:
         student_code = compile(source, "<student-source>", "exec", optimize=0)
     except SyntaxError:
-        return result("error", "program-execution") if compiled else result("failed", "student-syntax")
+        return result("failed", "student-syntax")
     except BaseException:
         return result("error", "execution-limit")
 
@@ -422,7 +409,7 @@ private[evadid] object ProgrammingTestRunner {
         except (BudgetExceeded, MemoryError, RecursionError):
             return result("error", "execution-limit")
         except BaseException:
-            return result("error", "program-execution") if compiled else result("failed", "student-runtime")
+            return result("failed", "student-runtime")
 
         if any(remaining < 0 for remaining in budget):
             return result("error", "execution-limit")
@@ -555,39 +542,19 @@ private[evadid] object ProgrammingTestRunner {
                 raise ProgramExecutionError()
             return shared_call(name, arguments, captured, trace_calls)
 
-        def invoke(methodName=None, arguments=()):
-            captured_call = invocation_begin(methodName, arguments) if publish_invocation is True else None
-            if observe_program and (methodName is not None or arguments):
-                suppress_observation()
-            if not compiled or (methodName is not None and
-                    (type(methodName) is not str or methodName not in entry_point["methods"])):
-                raise ProgramExecutionError()
-            invocations[0] += 1
-            execute = student[entry_point["functionName"]]
-            method = None if methodName is None else entry_point["methods"][methodName]
-            invocation = execute(method, arguments)
-            if invocation.get("status") != "Completed":
-                raise ProgramExecutionError()
-            if methodName is None and not arguments:
-                observe(invocation["commands"])
-            if publish_invocation is True:
-                invocation_complete(captured_call, invocation["commands"])
-            return invocation
-
         def run_program(*, trace_calls=False):
             captured_call = invocation_begin(None, ()) if publish_invocation is True else None
             if shared:
                 return shared_call(None, (), captured_call, trace_calls)
             if trace_calls is not False:
                 raise ProgramExecutionError()
-            recorded = invoke()["commands"] if compiled else snapshot
-            if not compiled:
-                observe(recorded)
+            recorded = snapshot
+            observe(recorded)
             if publish_invocation is True:
                 invocation_complete(captured_call, recorded)
             return {"status": "Completed", "commands": [list(command) for command in recorded]}
 
-        namespace = {"run_function": run_function} if shared else {"run_java": invoke} if compiled else student
+        namespace = {"run_function": run_function} if shared else student
         namespace["run_program"] = run_program
         if publish_invocation is True:
             invocation_arm(namespace, invocation_name)
@@ -612,11 +579,11 @@ private[evadid] object ProgrammingTestRunner {
         except BaseException as error:
             cursor = error.__traceback__
             while cursor is not None:
-                if not compiled and cursor.tb_frame.f_code.co_filename == "<student-source>":
+                if cursor.tb_frame.f_code.co_filename == "<student-source>":
                     return result("failed", "student-runtime")
                 cursor = cursor.tb_next
             return result("error", "test-runtime")
-        if (compiled or shared) and invocations[0] == 0:
+        if shared and invocations[0] == 0:
             return result("error", "invalid-tests")
         if collect_drawing and (not shared or invocations[0] != 1):
             return result("error", "invalid-tests")
@@ -638,6 +605,6 @@ private[evadid] object ProgrammingTestRunner {
         else:
             sys.modules["turtle"] = previous[3]
 
-_eva_evaluate(_eva_source, _eva_tests, _eva_entry_point, _eva_turtle_primitives, _eva_observe_program, globals().get("_eva_publish_invocation", False), globals().get("_eva_publish_command_comparison", False), globals().get("_eva_shared_module"), globals().get("_eva_collect_drawing", False), globals().get("_eva_check_drawing_recursion", False), globals().get("_eva_drawing_owner"))
+_eva_evaluate(_eva_source, _eva_tests, _eva_turtle_primitives, _eva_observe_program, globals().get("_eva_publish_invocation", False), globals().get("_eva_publish_command_comparison", False), globals().get("_eva_shared_module"), globals().get("_eva_collect_drawing", False), globals().get("_eva_check_drawing_recursion", False), globals().get("_eva_drawing_owner"))
 """
 }

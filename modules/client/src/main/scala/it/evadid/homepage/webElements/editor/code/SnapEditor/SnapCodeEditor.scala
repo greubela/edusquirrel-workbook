@@ -9,7 +9,6 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, SnapLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
-import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.JavaTurtleSnapPrimitives
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
@@ -32,7 +31,6 @@ case class SnapCodeEditor(
     state.zoomLazy(SnapCodeEditor.shown)((current, value) => value.filter(_ => SnapCodeEditor.shownAsSnap(current)).getOrElse(current))
 
   private[SnapEditor] def mountEditorInto(canvas: Canvas, owner: Owner): Unit = {
-    JavaTurtleSnapPrimitives.install()
     impl.renderEditorInto(project, canvas, config)(using owner)
   }
 

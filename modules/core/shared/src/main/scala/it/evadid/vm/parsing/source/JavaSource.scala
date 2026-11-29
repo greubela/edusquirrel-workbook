@@ -3,7 +3,6 @@ package it.evadid.vm.parsing.source
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.compilation.java.turtle.JavaTurtleInputLimits
 import it.evadid.vm.parsing.java.clean.JavaParser
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.parsed.ParsedProgram
@@ -18,8 +17,8 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   lazy val syntax: Either[SyntaxFailure, JavaSyntax] = {
     val lines = SourceLines(source)
     def failure(message: String, offset: Int) = SyntaxFailure(message, offset, lines.line(offset), lines.column(offset))
-    JavaTurtleInputLimits.checkParserInput(source) match {
-      case Left(diagnostic) => Left(failure(diagnostic.message, diagnostic.range.fold(0)(_.start)))
+    JavaInputLimits.check(source) match {
+      case Left(limit) => Left(failure(limit.message, limit.offset))
       case Right(_) => JavaParser.parse(structured.masked).fold(
         stopped => Left(failure(s"Java Parsing Error: ${stopped.trace().longAggregateMsg}", stopped.index)),
         sourceMap => Right(JavaSyntax(structured, sourceMap)))

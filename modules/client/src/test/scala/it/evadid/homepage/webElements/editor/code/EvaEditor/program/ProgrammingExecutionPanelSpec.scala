@@ -63,6 +63,32 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }
   }
 
+  test("a Java class with helpers, a loop and a static field runs from the side panel through its BeExpression") {
+    val java = ProgrammingStateJavaStructured.fromRaw(
+      """public class Main {
+        |    static int count = 0;
+        |    static int twice(int n) {
+        |        return n * 2;
+        |    }
+        |    public static void main(String[] args) {
+        |        for (int i = 1; i <= 3; i++) {
+        |            count += twice(i);
+        |            System.out.println(count);
+        |        }
+        |        Turtle.forward(count);
+        |    }
+        |}""".stripMargin)
+    val fixture = Fixture(console)
+    val panel = fixture.panel(Val(java))
+    val close = mount(panel)
+    eventually(!run(panel.ref).disabled, "the worker analysed the Java program").flatMap { _ =>
+      run(panel.ref).click()
+      eventually(text(panel.ref, "[role=log]") == "2\n6\n12\n", panel.ref.textContent)
+    }.map { _ =>
+      assertEquals(fixture.requests.map(_.code).toList, List(java.toPythonCode), "the Python printed from the Java answer's BeExpression")
+    }.andThen(_ => close())
+  }
+
   test("a program without a Python form cannot run and says why") {
     val fixture = Fixture(console)
     val panel = fixture.panel(Val(ProgrammingState.fromRaw("class {", Java)))

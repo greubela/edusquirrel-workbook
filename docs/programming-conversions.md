@@ -44,12 +44,13 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 `BeExpression` represents definitions, calls, values and control flow independently
 of source language. `BeFunctionCall.target` distinguishes free calls, static methods,
 instance methods and constructors; receivers and members are explicit nodes. Printers
-supply target syntax such as Python's `self`. The tree contains no checked-Java runtime
-nodes or metadata that selects alternate semantics.
+supply target syntax such as Python's `self`. The tree contains no metadata that selects alternate semantics.
 
-Drawing and console execution are described in [analysis and execution](program-analysis-and-execution.md);
-`JavaTurtleCompiler`/`JavaTurtleInterpreter` are a separate checked-Java runtime that never
-selects conversion routes. Snap rejects object features without a supported representation. Source frontends own interpretation and
+Drawing and console execution are described in [analysis and execution](program-analysis-and-execution.md):
+every language is drawn by the BeExpression interpreter and run (the editor's run button, unit tests) as the Python
+printed from its BeExpression; there is no separate Java runtime. Java keeps integer division and remainder, but the
+shared numeric type has no fixed width, so `int` overflow is not preserved (conversions warn). The Java parser's input
+is bounded by `JavaInputLimits`. Snap rejects object features without a supported representation. Source frontends own interpretation and
 validation, printers own syntax: unsupported features are rejected or represented explicitly,
 never silently dropped, and UI components do not duplicate conversion dispatch. Extend supported
 subsets with semantic round-trip tests, not alternate interpreters or source replay.

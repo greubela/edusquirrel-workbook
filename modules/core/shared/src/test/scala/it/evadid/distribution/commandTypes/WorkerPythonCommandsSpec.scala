@@ -1,7 +1,6 @@
 package it.evadid.distribution.commandTypes
 
 import it.evadid.distribution.commandTypes.WorkerCommands.*
-import it.evadid.vm.simulation.java.{JavaTurtleInterpreter as T, JavaTurtleTrace as J}
 import munit.FunSuite
 import upickle.default.*
 

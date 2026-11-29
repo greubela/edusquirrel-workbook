@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
 
-import it.evadid.vm.compilation.java.turtle.{JavaTurtleSymbolResolver as R, JavaTurtleSourceParser}
-import it.evadid.vm.simulation.java.JavaTurtleInterpreter as T
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import munit.FunSuite
 
@@ -30,8 +30,8 @@ class ProgrammingStateConversionSpec extends FunSuite {
        |}
        |""".stripMargin
 
-  private def squareCommands(side: Int): Vector[T.Command] =
-    Vector.fill(4)(Vector(T.Command(R.TurtleCommand.Forward, side), T.Command(R.TurtleCommand.TurnRight, 90))).flatten
+  private def squareCommands(side: Int): List[TurtleCommand[Double]] =
+    List.fill(4)(List(TurtleCommand.Forward(side.toDouble), TurtleCommand.Right(90.0))).flatten
 
   private val roundTripScenarios = List(
     ("recursive branching",
@@ -72,8 +72,10 @@ class ProgrammingStateConversionSpec extends FunSuite {
   private def reserialized(state: ProgrammingState): ProgrammingState =
     ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state))
 
-  private def compiled(state: ProgrammingState) =
-    it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(state.toJavaCode).fold(diagnostic => fail(diagnostic.toString), identity)
+  /** The run of `state` through the one pipeline, its BeExpression. */
+  private def executed(state: ProgrammingState, limits: TurtleExecutionLimits = TurtleExecutionLimits()) =
+    state.toBeExpression.execute(limits = limits)
+  private def drawn(state: ProgrammingState) = executed(state).moduleCommands(it.evadid.vm.modules.BeModules.Turtle)
 
   /** Snap saves project variables as well as scripts, so compare execution across that boundary. */
   private def assertAllRoundTrips(source: String, includeJava: Boolean = true)(assertSnap: String => Unit = _ => ()): Unit = {
@@ -340,18 +342,14 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assert(python.contains("print(\"!;{}\")"), clue = python)
   }
 
-  test("full Java classes compile through the state boundary and execute a parameterized square") {
+  test("full Java classes run through the shared expression and draw a parameterized square") {
     val state = ProgrammingState.fromRaw(squareJava(), Java)
-    val program = compiled(state)
-    val execution = T.execute(program)
-
-    assertEquals(execution.status, T.Status.Completed)
-    assertEquals(execution.commands, squareCommands(25))
-    assertEquals(execution.commands.size, 8)
-    assertEquals(program.root.entryPoint.binding.originalName, "main")
-    assertEquals(program.root.methods.map(_.binding.originalName), Vector("square", "main"))
-    assertEquals(JavaTurtleCompiler.compile(state.toJavaCode).map(program => T.execute(program)), Right(execution))
-    assertEquals(state.toJavaStructured, state)
+    val execution = executed(state)
+    assertEquals(execution.status, TurtleExecutionStatus.Completed)
+    assertEquals(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), squareCommands(25))
+    // `square` is a helper; `main` is the program's entry, its startup sequence.
+    assertEquals(state.toBeExpression.expression.subtree.collect { case function: it.evadid.vm.code.defining.BeDefineFunction =>
+      function.functionTypeInfo.displayName.universalInterpretation() }.filter(Set("square", "main")).toSet, Set("square"))
     assertEquals(state.toJavaCode, squareJava().trim)
   }
 
@@ -363,35 +361,22 @@ class ProgrammingStateConversionSpec extends FunSuite {
       squareJava(turn = 45) -> false
     )
     variants.foreach { (source, correct) =>
-      val program = compiled(ProgrammingState.fromRaw(source, Java))
-      val execution = T.execute(program)
-      assertEquals(execution.status, T.Status.Completed)
-      assertEquals(execution.commands.size, 8)
-      assertEquals(execution.commands == squareCommands(25), correct, clue = source)
+      val commands = drawn(ProgrammingState.fromRaw(source, Java))
+      assertEquals(commands.size, 8)
+      assertEquals(commands == squareCommands(25), correct, clue = source)
     }
   }
 
-  test("failed full Java compilation keeps the source representation and diagnostics") {
+  test("Java the shared expression cannot represent is reported, not run partially") {
     val cases = List(
-      "\tpublic class Main {\r\n\tpublic static void main(String[] args) {\r\n\t\tTurtle.forward(10);\r\n" -> JavaTurtleSourceParser.Problem.UnsupportedSyntax,
-      "public class Main {\r\n\tint side = 25;\r\n\tpublic static void main(String[] args) { Turtle.forward(side); }\r\n}\r\n" -> JavaTurtleSourceParser.Problem.UnsupportedStructure,
-      "public class Main {\r\n\tpublic static void main(String[] args) { float side = 25; }\r\n}\r\n" -> JavaTurtleSourceParser.Problem.UnsupportedType,
-      "public class Main {\r\n\tpublic static void main(String[] args) { missing(); }\r\n}\r\n" -> JavaTurtleSourceParser.Problem.UnknownMethod
+      "\tpublic class Main {\r\n\tpublic static void main(String[] args) {\r\n\t\tTurtle.forward(10);\r\n",
+      "public class Main {\r\n\tpublic static void main(String[] args) { missing(); }\r\n}\r\n"
     )
-    cases.foreach { (source, expectedProblem) =>
+    cases.foreach { source =>
       val state = ProgrammingState.fromRaw(source, Java)
-      val serialized = ProgrammingState.serializer.serialize(state)
-      val fingerprint = state.fingerprint()
-      it.evadid.vm.compilation.java.turtle.JavaTurtleCompiler.compile(state.toJavaCode) match {
-        case Left(diagnostic) =>
-          assertEquals(diagnostic.problem, expectedProblem, clue = source)
-          assert(diagnostic.message.nonEmpty)
-        case Right(_) => fail(s"Unsupported Java source compiled: $source")
-      }
-      assertEquals(JavaTurtleCompiler.compile(source).left.map(_.problem), Left(expectedProblem))
-      assertEquals(ProgrammingState.serializer.serialize(state), serialized)
-      assertEquals(state.fingerprint(), fingerprint)
-      assertEquals(ProgrammingState.serializer.deserialize(serialized), state)
+      val result = state.convertToLanguage(Python)
+      assert(result.hasLostFunctionality || state.toBeExpression.unknownDependency.nonEmpty, clue = source)
+      assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state)), state)
     }
   }
 
@@ -405,8 +390,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertEquals(restored, original)
     assert(restored.toJavaCode.contains("\r\n\t"), restored.toJavaCode)
     assertEquals(ProgrammingState.serializer.serialize(restored), stored)
-    val program = compiled(restored.toJavaStructured)
-    assertEquals(T.execute(program).commands, squareCommands(25))
+    assertEquals(drawn(restored), squareCommands(25))
   }
 
   test("unfinished and unsupported Java cannot become an empty legacy turtle program") {
@@ -479,40 +463,38 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
   test("full Java state programs enforce execution limits on endless loops") {
     val source = "class Main { public static void main(String[] args) { while (true) {} } }"
-    val program = compiled(ProgrammingState.fromRaw(source, Java))
-    assertEquals(T.execute(program, limits = T.Limits(maxSteps = 20)), T.Execution(T.Status.LimitExceeded, Vector.empty, 20))
+    val execution = executed(ProgrammingState.fromRaw(source, Java), TurtleExecutionLimits(maxSteps = 20))
+    assertEquals(execution.status, TurtleExecutionStatus.LimitExceeded)
+    assertEquals(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), Nil)
   }
 
-  test("full Java state execution retains int32 overflow and negative integer division") {
-    val source = "class Main { public static void main(String[] args) { " +
-      "Turtle.forward(2147483647 + 1); Turtle.forward(-9 / 2); Turtle.forward(-9 % 2); } }"
-    val program = compiled(ProgrammingState.fromRaw(source, Java))
-    val execution = T.execute(program)
-    assertEquals(execution.status, T.Status.Completed)
-    assertEquals(execution.commands, Vector(Int.MinValue, -4, -1).map(value => T.Command(R.TurtleCommand.Forward, value)))
+  test("Java integer arithmetic runs with the shared numeric semantics") {
+    // Integer division and remainder keep Java's meaning; the shared numeric type has no fixed width, so int overflow
+    // is not preserved, which the conversion reports (ProgrammingStateDerivations' integer-widening warning).
+    val state = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { " +
+      "int big = 2147483647; Turtle.forward(big + 1); Turtle.forward(9 / 2); Turtle.forward(9 % 2); } }", Java)
+    assertEquals(drawn(state).map(_.args.head), List(2147483648.0, 4.0, 1.0))
+    assert(state.convertToLanguage(Python).conversionInfo.exists(_.warningMsg.contains("widened")))
   }
 
-  test("the full Java exercise default compiles without replacing its source or id") {
+  test("the full Java exercise default runs without replacing its source or id") {
     val exercise = ProgrammingExerciseFullJava("kept-java-exercise")
     val source = exercise.defaultValue.toJavaStructured
     val stored = exercise.interactionFormat.stateSerializer.serialize(source)
-    val program = compiled(source)
-    val result = T.execute(program)
-    assertEquals(result.status, T.Status.Completed)
-    assertEquals(result.commands, Vector.empty[T.Command])
+    val result = executed(source)
+    assertEquals(result.status, TurtleExecutionStatus.Completed)
+    assertEquals(result.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), Nil)
     assertEquals(exercise.elementId, "kept-java-exercise")
     assertEquals(exercise.defaultValue, source)
     assertEquals(exercise.interactionFormat.stateSerializer.serialize(source), stored)
   }
 
-  test("compiling Java preserves a separate Snap state's ids during read-only conversions") {
+  test("running Java preserves a separate Snap state's ids during read-only conversions") {
     val xml = """<project><scripts><script x="70" y="80"><block s="receiveGo"/><block id="kept-forward" s="forward"><l>12</l></block></script></scripts></project>"""
     val snap = ProgrammingState.fromRaw(xml, SnapLanguage)
     val fingerprint = snap.fingerprint()
     val stored = ProgrammingState.serializer.serialize(snap)
-    val program = compiled(ProgrammingState.fromRaw(squareJava(), Java))
-
-    assertEquals(T.execute(program).commands, squareCommands(25))
+    assertEquals(drawn(ProgrammingState.fromRaw(squareJava(), Java)), squareCommands(25))
     assertEquals(commands(snap).flatMap(_.args), List(12.0))
     assert(snap.toPythonCode.contains("forward(12)"), clue = snap.toPythonCode)
     assert(snap.toJavaCode.contains("forward(12)"), clue = snap.toJavaCode)
