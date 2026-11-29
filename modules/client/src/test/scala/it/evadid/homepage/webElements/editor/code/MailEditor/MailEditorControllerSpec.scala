@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.MailEditor
 
 import com.raquo.laminar.api.L.*
+import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.homepage.webElements.editor.MailEditor.{MailBody, MailEditorController}
 import it.evadid.workbook.interactions.emailSimulator.*
 import it.evadid.workbook.abstractions.InteractionFormat.MailInteractionFormat
@@ -8,6 +9,8 @@ import it.evadid.homepage.workbook.content.wip.PhishingMailboxData
 import munit.FunSuite
 
 import java.time.Instant
+import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.scalajs.js.timers.setTimeout
 
 class MailEditorControllerSpec extends FunSuite {
   private val at = Instant.parse("2026-11-28T12:00:00.123456789Z")
@@ -27,7 +30,7 @@ class MailEditorControllerSpec extends FunSuite {
 
   test("moves and unread marks are recorded as events and replay after a restore") {
     val c = controller(); val id = ids(c).head
-    val targets = List(MailFolder.ARCHIVE, MailFolder.MARKED, MailFolder.IN_PROGRESS, MailFolder.FINISHED, MailFolder.TRASH, MailFolder.INBOX)
+    val targets = List(MailFolder.ARCHIVE, MailFolder.MARKED, MailFolder.TRASH, MailFolder.INBOX)
     for (target <- targets) {
       c.selectMail(id); c.unread(); c.moveSelected(target)
       assertEquals(c.selection.now(), None)
@@ -50,6 +53,31 @@ class MailEditorControllerSpec extends FunSuite {
     assertEquals(c.notice.now(), "attachmentSimulated")
     assertEquals(c.state.now().mailEvents, Seq(ClickedOnLinkInMailEvent(attached.id, "https://bank.example.invalid", at),
       OpenedAttachmentEvent(attached.id, attached.attachment.get, at)))
+  }
+
+  private given ExecutionContext = ExecutionContext.global
+  private def after(millis: Int): Future[Unit] = { val done = Promise[Unit](); setTimeout(millis)(done.success(())); done.future }
+  private def hovers(c: MailEditorController) = c.state.now().mailEvents.collect { case h: HoveredOverLinkInMailEvent => h }
+
+  test("a link counts as checked only when pointed at for the dwell time without clicking") {
+    val clock = Var(at)
+    val c = new MailEditorController(Var(MailEditorState.initial(PhishingMailboxData.mails)), true, () => clock.now(), hoverDwellMillis = 30)
+    val owner = ManualOwner()
+    c.completedHovers.foreach(c.recordHover)(using owner)
+    val mail = c.state.now().allMails.head
+    val (bank, other) = ("https://bank.example.invalid", "https://other.invalid")
+    c.pointAtLink(mail, bank); c.leaveLink()
+    c.pointAtLink(mail, bank); c.followLink(mail, bank)
+    (for {
+      _ <- after(80)
+      _ = assertEquals(hovers(c), Nil, "a short hover and pointing on the way to a click are no check")
+      _ = { c.pointAtLink(mail, other); clock.set(at.plusSeconds(1)); c.pointAtLink(mail, other) }
+      _ <- after(80)
+    } yield {
+      assertEquals(hovers(c), Seq(HoveredOverLinkInMailEvent(mail.id, other, at)), "focus after pointing keeps the start")
+      assertEquals(c.hoverUrl.now(), other)
+      assertEquals(c.state.now().uncheckedLinkClicks.map(_.clickedDestination), Seq(bank))
+    }).andThen(_ => owner.killSubscriptions())
   }
 
   test("stale selection cannot act on messages moved by synchronization") {

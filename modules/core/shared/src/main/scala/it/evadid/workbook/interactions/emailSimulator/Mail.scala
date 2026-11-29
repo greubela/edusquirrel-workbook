@@ -16,8 +16,6 @@ enum MailFolder(val persistedName: String) {
   case INBOX extends MailFolder("inbox")
   case SENT extends MailFolder("sent")
   case MARKED extends MailFolder("marked")
-  case IN_PROGRESS extends MailFolder("inProgress")
-  case FINISHED extends MailFolder("finished")
   case ARCHIVE extends MailFolder("archive")
   case TRASH extends MailFolder("trash")
 

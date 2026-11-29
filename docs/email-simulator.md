@@ -14,7 +14,7 @@ package. Styles belong in `homepage/css/workbook/email-simulator.css`.
 
 Both elements use `MailEditorState` (`MailEditorFormat`/`MailInteractionFormat`):
 the initial `mails` plus the chain of `MailboxEvent`s (open, mark unread, move,
-link click, attachment open, send). Folders, read status, sent messages and the
+link hover, link click, attachment open, send). Folders, read status, sent messages and the
 sorting result are derived by replaying the chain; `withEvent` records only
 events that apply at their position, and `validateState` rejects saved chains
 that do not replay. `MailFolder` values persist as explicit names. Folders are
@@ -24,7 +24,10 @@ final placements, so repeated actions cannot inflate the result. Sent messages
 have no expected answer, and an empty mailbox does not pass a sorting exercise.
 
 The client `MailEditorController` turns UI actions into events on the bound
-answer Var. Selection and unsent compose drafts are transient; closing discards
+answer Var. A link hover is recorded only once the pointer or keyboard focus has
+rested on it for `hoverDwellMillis` without a click, so pointing on the way to a
+click is no check; `uncheckedLinkClicks` lists clicks whose destination was not
+checked in that mail before. Selection and unsent compose drafts are transient; closing discards
 unsent work. Sending only records a plain-text message in the local Sent folder.
 There is no mail transport.
 

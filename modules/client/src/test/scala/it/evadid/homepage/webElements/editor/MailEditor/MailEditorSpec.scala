@@ -33,7 +33,7 @@ class MailEditorSpec extends UiDomSuite {
     mounted(MailEditor(pageInfo, state, account = "me@school.example").getDomElement()) { root =>
       assertEquals(items(root).map(_.querySelector(".mail-sender").textContent), List("● Bank Security", "● Anna"))
       assert(one(root, ".mail-folder-summary").textContent.contains(loadingText(s"emailSimulator/${MailFolder.INBOX.labelKey}")))
-      assertEquals(all(root, ".mail-count").map(_.textContent), List("2", "0", "0", "0", "0", "1", "0"))
+      assertEquals(all(root, ".mail-count").map(_.textContent), List("2", "0", "0", "1", "0"))
       assert(root.textContent.contains(loadingText("emailSimulator/noSelection")))
       assert(isDisabled(action(root, "archive")), "nothing to archive without a selection")
 
@@ -96,6 +96,21 @@ class MailEditorSpec extends UiDomSuite {
     }
   }
 
+  test("resting on a link records the check of its destination; the click after it is a checked click") {
+    val state = inbox
+    mountedAsync(MailEditor(pageInfo, state).getDomElement()) { root =>
+      click(items(root).head)
+      val link = all(one(root, ".mail-body"), "button.mail-link").head
+      dispatch(link, "mouseenter")
+      eventually(state.now().mailEvents.exists(_.isInstanceOf[HoveredOverLinkInMailEvent]), "the hover is recorded").map { _ =>
+        click(link)
+        assertEquals(state.now().mailEvents.collect { case h: HoveredOverLinkInMailEvent => (h.mailId, h.hoveredDestination) },
+          Seq("m1" -> "https://bank.example.invalid/login"))
+        assertEquals(state.now().uncheckedLinkClicks, Nil)
+      }(using scala.concurrent.ExecutionContext.global)
+    }
+  }
+
   test("moving mails between folders, marking unread and restoring them") {
     val state = inbox
     mounted(MailEditor(pageInfo, state).getDomElement()) { root =>
@@ -120,19 +135,11 @@ class MailEditorSpec extends UiDomSuite {
       assertEquals(folder(state, "m2"), MailFolder.MARKED)
       click(folderButton(root, MailFolder.MARKED))
       click(items(root).head)
-      click(action(root, "progress"))
-      assertEquals(folder(state, "m2"), MailFolder.IN_PROGRESS)
-      click(folderButton(root, MailFolder.IN_PROGRESS))
-      click(items(root).head)
-      click(action(root, "finish"))
-      assertEquals(folder(state, "m2"), MailFolder.FINISHED)
-      click(folderButton(root, MailFolder.FINISHED))
-      click(items(root).head)
       click(action(root, "restore"))
       assertEquals(folder(state, "m2"), MailFolder.INBOX)
-      assertEquals(all(root, ".mail-count").map(_.textContent), List("1", "0", "0", "0", "0", "1", "1"))
+      assertEquals(all(root, ".mail-count").map(_.textContent), List("1", "0", "0", "1", "1"))
       assertEquals(state.now().mailEvents.collect { case e: MoveMailEvent => e.movedTo }, Seq(MailFolder.TRASH, MailFolder.ARCHIVE,
-        MailFolder.MARKED, MailFolder.IN_PROGRESS, MailFolder.FINISHED, MailFolder.INBOX), "the chain keeps every move")
+        MailFolder.MARKED, MailFolder.INBOX), "the chain keeps every move")
     }
   }
 

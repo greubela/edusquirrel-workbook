@@ -46,6 +46,17 @@ case class MailEditorState(mails: Seq[Mail], mailEvents: Seq[MailboxEvent] = Nil
       exerciseMails.count(m => m.expectedFolder.contains(folderOf(m.id))))
   }
 
+  /** Link clicks whose destination the learner had not checked in that mail before; the phishing risk the
+    * exercises teach to avoid.
+    */
+  lazy val uncheckedLinkClicks: Seq[ClickedOnLinkInMailEvent] = mailEvents.foldLeft((Set.empty[(String, String)],
+      Seq.empty[ClickedOnLinkInMailEvent])) {
+    case ((checked, unchecked), HoveredOverLinkInMailEvent(id, destination, _)) => (checked + (id -> destination), unchecked)
+    case ((checked, unchecked), click: ClickedOnLinkInMailEvent) =>
+      (checked, if (checked(click.mailId -> click.clickedDestination)) unchecked else unchecked :+ click)
+    case (result, _) => result
+  }._2
+
   /** Whether `event` applies to the mailbox as it is now. */
   def accepts(event: MailboxEvent): Boolean = event match {
     case SendMailEvent(mail, _) => mail.id.trim.nonEmpty && !mailsById.contains(mail.id) &&

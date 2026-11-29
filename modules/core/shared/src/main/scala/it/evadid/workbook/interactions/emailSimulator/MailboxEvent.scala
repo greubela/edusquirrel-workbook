@@ -23,6 +23,13 @@ case class MarkMailUnreadEvent(mailId: String, timestamp: Instant) extends Mailb
 @key("MoveMailEvent")
 case class MoveMailEvent(mailId: String, movedTo: MailFolder, timestamp: Instant) extends MailboxEvent derives ReadWriter
 
+/** The learner checked a link's real destination: the pointer or keyboard focus rested on it long enough to read
+  * it, without clicking. `timestamp` is when the check started.
+  */
+@key("HoveredOverLinkInMailEvent")
+case class HoveredOverLinkInMailEvent(mailId: String, hoveredDestination: String, timestamp: Instant)
+  extends MailboxEvent derives ReadWriter
+
 /** Following a link is only simulated; the event records the real destination the learner chose. */
 @key("ClickedOnLinkInMailEvent")
 case class ClickedOnLinkInMailEvent(mailId: String, clickedDestination: String, timestamp: Instant)

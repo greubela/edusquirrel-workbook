@@ -43,6 +43,16 @@ class MailSimulatorSpec extends FunSuite {
     assertEquals(replay(events.take(3)*).unreadMails, Set(mail))
   }
 
+  test("a click counts as checked only after a hover over the same destination in the same mail") {
+    val bank = "https://bank.example.invalid"
+    def click(id: String, to: String) = ClickedOnLinkInMailEvent(id, to, at)
+    val state = replay(click("1", bank), HoveredOverLinkInMailEvent("1", bank, at), click("1", bank),
+      click("1", "https://other.invalid"), click("2", bank))
+    assertEquals(state.uncheckedLinkClicks, Seq(click("1", bank), click("1", "https://other.invalid"), click("2", bank)))
+    assertEquals(state.mailEvents.count(_.isInstanceOf[HoveredOverLinkInMailEvent]), 1)
+    assertEquals(replay(HoveredOverLinkInMailEvent("missing", bank, at)), start)
+  }
+
   test("grading replays the events and uses final placement; sent mail has no expected answer") {
     assertEquals(start.sortingResult, MailSortingResult(2, 0, 0))
     assert(!MailEditorState.initial(Nil).sortingResult.passed)
@@ -63,7 +73,7 @@ class MailSimulatorSpec extends FunSuite {
     intercept[IllegalArgumentException](start.copy(mailEvents = Seq(MoveMailEvent("missing", MailFolder.TRASH, at))).validate())
     intercept[IllegalArgumentException](MailEditor("editor", Seq(mail)).validateState(
       MailEditorState(Seq(mail), Seq(MarkMailUnreadEvent("1", at)))))
-    replay(OpenMailEvent("1", at), MoveMailEvent("1", MailFolder.FINISHED, at)).validate()
+    replay(OpenMailEvent("1", at), MoveMailEvent("1", MailFolder.ARCHIVE, at)).validate()
   }
 
   test("draft validation catches missing and malformed inputs") {
@@ -88,13 +98,15 @@ class MailSimulatorSpec extends FunSuite {
   }
 
   test("the saved state is the event chain and round-trips through the format codec") {
-    val state = replay(OpenMailEvent("2", at), MoveMailEvent("2", MailFolder.IN_PROGRESS, at),
+    val state = replay(OpenMailEvent("2", at), MoveMailEvent("2", MailFolder.ARCHIVE, at),
+      HoveredOverLinkInMailEvent("2", "https://bank.example.invalid", at),
       ClickedOnLinkInMailEvent("2", "https://bank.example.invalid", at)).send(MailDraft("a@b.com", "s", "b"), "new", "me@x.org", at).toOption.get
     val json = MailEditorFormat.stateSerializer.serialize(state)
     assertEquals(MailEditorFormat.stateSerializer.deserialize(json), state)
     val events = ujson.read(json)("mailEvents").arr
-    assertEquals(events.map(_("$type").str).toSeq, Seq("OpenMailEvent", "MoveMailEvent", "ClickedOnLinkInMailEvent", "SendMailEvent"))
-    assertEquals(events(1)("movedTo").str, "inProgress")
+    assertEquals(events.map(_("$type").str).toSeq, Seq("OpenMailEvent", "MoveMailEvent", "HoveredOverLinkInMailEvent",
+      "ClickedOnLinkInMailEvent", "SendMailEvent"))
+    assertEquals(events(1)("movedTo").str, "archive")
     assertEquals(events(0)("timestamp").str, "2026-11-28T12:00:00.123456789Z")
     intercept[Exception](upickle.default.read[MailFolder](ujson.Str("Papierkorb")))
   }

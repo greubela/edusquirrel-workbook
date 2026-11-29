@@ -38,11 +38,11 @@ case class MailEditor(fullInfo: FullInfo, underlyingVar: Var[MailEditorState], a
     case Some(m) => div(cls := "mail-viewer",
       headerTag(h2(m.subject), p(strong(m.senderName), " <", m.sender, ">"),
         p(m.timestamp), p(text <-- labelText("to"), " ", (if (m.recipients.isEmpty) List(account) else m.recipients).mkString(", "))),
-      MailBody.render(m, hoverUrl, followLink(m, _)),
+      MailBody.render(m, pointAtLink(m, _), () => leaveLink(), followLink(m, _)),
       m.attachment.map(a => button(typ := "button", cls := "mail-attachment", text <-- labelText("attachment"), " ", a,
         onClick --> (_ => openAttachment(m, a)))).toList)
   }
-  override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()),
+  override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()), completedHovers --> recordHover,
     cls := "mail-simulator",
     headerTag(cls := "mail-toolbar",
       action("compose", Val(allowCompose))(beginDraft(MailDraft())),
@@ -51,8 +51,6 @@ case class MailEditor(fullInfo: FullInfo, underlyingVar: Var[MailEditorState], a
       action("reply", hasSelection.map(_ && allowCompose))(selectedNow.foreach(m => beginDraft(MailDraft.reply(m, MailBody.plainText(m))))),
       action("forward", hasSelection.map(_ && allowCompose))(selectedNow.foreach(m => beginDraft(MailDraft.forward(m, MailBody.plainText(m))))),
       moveAction("mark", MailFolder.MARKED),
-      moveAction("progress", MailFolder.IN_PROGRESS),
-      moveAction("finish", MailFolder.FINISHED),
       moveAction("archive", MailFolder.ARCHIVE),
       moveAction("delete", MailFolder.TRASH),
       action("unread", selected.combineWith(underlyingVar.signal).map((m, s) => m.exists(s.isRead)))(unread()),
@@ -92,10 +90,10 @@ case class MailEditor(fullInfo: FullInfo, underlyingVar: Var[MailEditorState], a
       })
   )
   override def dismissOnOutsideClick: Boolean = false
-  private def unmount(): Unit = { hoverUrl.set(""); cancelDraft() }
+  private def unmount(): Unit = { leaveLink(); cancelDraft() }
 }
 
 object MailEditor {
   val icons: Map[MailFolder, String] = Map(MailFolder.INBOX -> "📥", MailFolder.SENT -> "📤", MailFolder.MARKED -> "★",
-    MailFolder.IN_PROGRESS -> "⏳", MailFolder.FINISHED -> "✔", MailFolder.ARCHIVE -> "▣", MailFolder.TRASH -> "♲")
+    MailFolder.ARCHIVE -> "▣", MailFolder.TRASH -> "♲")
 }

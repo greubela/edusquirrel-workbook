@@ -17,8 +17,10 @@ object MailBody {
     template.content.asInstanceOf[dom.DocumentFragment]
   }
   def plainText(mail: Mail): String = if (mail.bodyHtml) fragment(mail.body).textContent else mail.body
-  /** `follow` receives the destination of a clicked link; following is only simulated. */
-  def render(mail: Mail, hover: Var[String], follow: String => Unit): Element = div(
+  /** Links report their destination to `point` while pointed at or focused, to `leave` afterwards and to `follow`
+    * when clicked; following is only simulated.
+    */
+  def render(mail: Mail, point: String => Unit, leave: () => Unit, follow: String => Unit): Element = div(
     cls := "mail-body", cls("mail-body--plain") := !mail.bodyHtml,
     onMountCallback { ctx =>
       if (!mail.bodyHtml) ctx.thisNode.ref.textContent = mail.body
@@ -34,10 +36,10 @@ object MailBody {
                 b.`type` = "button"; b.className = "mail-link"
                 val url = Option(original.getAttribute("href")).getOrElse("")
                 b.title = url
-                b.onmouseenter = _ => hover.set(url)
-                b.onmouseleave = _ => hover.set("")
-                b.onfocus = _ => hover.set(url)
-                b.onblur = _ => hover.set("")
+                b.onmouseenter = _ => point(url)
+                b.onmouseleave = _ => leave()
+                b.onfocus = _ => point(url)
+                b.onblur = _ => leave()
                 b.onclick = _ => follow(url)
                 b
               } else if (tag == "IMG") {
