@@ -259,7 +259,7 @@ class HomepageStateSpec extends EditorDomSuite {
           .map(command => read[DeleteInDbRequest](command.json))
         assertEquals(resets.size, 2)
         assert(resets.forall(request => request.allWorkbooks && request.usageContext.userId == fixture.user.user.personId))
-        assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Completed)
+        assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Idle)
       }
     }
   }
@@ -499,9 +499,11 @@ class HomepageStateSpec extends EditorDomSuite {
             assert(fixture.info.interactions.sync.resetState.isInstanceOf[SyncResetState.Failed])
             assertEquals(fixture.requests.now(), Vector.empty)
             fixture.failBlobReset.set(false)
-            fixture.info.interactions.sync.resetAllData().map { _ =>
-              assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Completed)
+            fixture.info.interactions.sync.resetAllData().flatMap { _ =>
+              assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Idle)
               assertEquals(fixture.requests.now().count(_.name == resetUserHistoriesDbCommand.name), 2)
+              fixture.requests.set(Vector.empty)
+              fixture.info.interactions.sync.storeAll(true).map(_ => assert(fixture.storeRequests.nonEmpty, "a successful reset resumes synchronization"))
             }
           }
         }
@@ -530,7 +532,7 @@ class HomepageStateSpec extends EditorDomSuite {
         fixture.info.interactions.sync.storeAll(true).flatMap { _ =>
           assertEquals(fixture.requests.now(), Vector.empty)
           release.success(())
-          reset.map(_ => assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Completed))
+          reset.map(_ => assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Idle))
         }
       }.andThen { case _ => release.trySuccess(()) }
     }

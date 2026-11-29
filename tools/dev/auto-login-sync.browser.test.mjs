@@ -159,7 +159,7 @@ test('automatic login restores answers; full reset clears every destination, pau
     assert.equal(await page.locator('.container-login').count(),0,'reload preserves cached authentication');
     assert((await historyKeys(page)).includes('unreadable-record-fixture'),'one unreadable record must not erase the store');
     await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
-    await page.locator('.workbook-user-menu-button').click();
+    await page.locator('.workbook-user-menu-button').click({modifiers:['Shift']});
     const reset=page.getByRole('menuitem',{name:'Alle gespeicherten Antworten zurücksetzen',exact:true});
     await reset.click();
     assert.equal(deleteAttempts,0,'dismissing confirmation performs no deletion');
@@ -176,7 +176,7 @@ test('automatic login restores answers; full reset clears every destination, pau
     assert.equal(requests.filter(r=>r.name==='sync-histories-to-db-request').length,storesAfterFailure);
     await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
     await page.getByRole('alert').filter({hasText:'Not every destination'}).waitFor();
-    await page.locator('.workbook-user-menu-button').click();
+    await page.locator('.workbook-user-menu-button').click({modifiers:['Shift']});
     failReset=false;
     await Promise.all([
       page.waitForEvent('framenavigated', frame => frame === page.mainFrame()),

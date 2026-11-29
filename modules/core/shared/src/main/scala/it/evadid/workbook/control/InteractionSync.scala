@@ -109,7 +109,7 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
   def ensureSynced(): Future[Unit] = resetState match {
     case SyncResetState.Running(completion) => completion
     case SyncResetState.Idle => fetchAndStore(forceFlush = true)
-    case _ => Future.unit
+    case SyncResetState.Failed(_) => Future.unit
   }
 
   /** Explicit synchronization of one interaction (e.g. its sync icon): writes and flushes its pending events, then
@@ -137,7 +137,8 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
   // RESET
 
   /** Deletes the user's histories in every destination of the current connection, across workbooks. The answers are
-    * bound anew from their defaults at once; until the reset has succeeded, synchronization stays paused for the user.
+    * bound anew from their defaults at once; until the reset has succeeded, synchronization stays paused for the user,
+    * and it resumes once every destination has confirmed the deletion.
     */
   def resetAllData(): Future[Unit] = {
     val state = info
@@ -155,7 +156,7 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
             SyncPhases.attempt(destination.handler.clearAllHistories(destination.usageContext)).map(_ => ()))))
         }
         reset.onComplete { result =>
-          updateUser(user)(_.copy(reset = result.fold(SyncResetState.Failed(_), _ => SyncResetState.Completed)))
+          updateUser(user)(_.copy(reset = result.fold(SyncResetState.Failed(_), _ => SyncResetState.Idle)))
           completion.tryComplete(result)
         }
         completion.future
