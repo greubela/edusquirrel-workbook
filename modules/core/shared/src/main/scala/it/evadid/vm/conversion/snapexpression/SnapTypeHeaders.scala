@@ -10,7 +10,7 @@ import it.evadid.vm.types.BeDataType
 /** Types Snap cannot show, kept in Snap's code-mapping headers, which Snap loads and saves unchanged and shows only
   * with its hidden codification setting:
   *
-  *  - a custom block's `<header>` holds its function's signature, e.g. `def koch(laenge: float, tiefe: int) -> int:`;
+  *  - a custom block's `<header>` holds its signature and `# local name: int` lines for its integer locals;
   *  - the scene's `<headers>` holds, under [[VariablesKey]], one `name: type` line per program variable.
   *
   * Types are written in Python's spelling (`int`, `float`, `bool`, `str`). A missing, unknown or damaged entry is
@@ -19,6 +19,11 @@ import it.evadid.vm.types.BeDataType
 object SnapTypeHeaders {
   /** The scene header key of the program variables' types. */
   val VariablesKey = "variables"
+
+  case class FunctionTypes(parameters: Map[String, BeDataType] = Map.empty, result: Option[BeDataType] = None,
+                           integerLocals: Set[String] = Set.empty)
+
+  private val LocalPrefix = "# local "
 
   private val spellings: Seq[(BeDataType, String)] =
     Seq(BeDataType.Int -> "int", BeDataType.Numeric -> "float", BeDataType.Boolean -> "bool", BeDataType.String -> "str")
@@ -41,23 +46,32 @@ object SnapTypeHeaders {
   private val Signature = (s"\\s*def\\s+($identifier)\\s*\\((.*)\\)\\s*(?:->\\s*($typeSpelling)\\s*)?:\\s*").r
   private val Typed = (s"\\s*($identifier)\\s*:\\s*($typeSpelling)\\s*").r
 
-  /** A function's signature with the types Snap can keep, or "" when it has none. */
-  def functionHeader(definition: BeDefineFunction): String = {
+  /** A function's signature and the integer locals that Snap would otherwise read as numeric. */
+  def functionHeader(definition: BeDefineFunction, localNames: Set[String]): String = {
     val parameters = definition.inputs.map(input => (SnapControlFlow.variableName(input), spelling(input.variableType)))
     val result = definition.outputs.flatMap(output => spelling(output.variableType))
-    if parameters.forall(_._2.isEmpty) && result.isEmpty then ""
+    val locals = definition.body.subtree.collect {
+      case variable: BeDefineVariable => variable
+      case BeAssignVariable(target, _) => target
+    }.groupMap(SnapControlFlow.variableName)(_.variableType).collect {
+      case (name, types) if localNames(name) && types.forall(_ == BeDataType.Int) => name
+    }.toList.sorted
+    if parameters.forall(_._2.isEmpty) && result.isEmpty && locals.isEmpty then ""
     else {
       val shown = parameters.map((name, typed) => typed.fold(name)(type_ => s"$name: $type_")).mkString(", ")
-      s"def ${SnapExpressionSupport.pythonNameOf(definition)}($shown)${result.fold("")(type_ => s" -> $type_")}:"
+      val signature = s"def ${SnapExpressionSupport.pythonNameOf(definition)}($shown)${result.fold("")(type_ => s" -> $type_")}:"
+      (signature +: locals.map(name => s"$LocalPrefix$name: int")).mkString("\n")
     }
   }
 
-  /** The parameter and result types a block header names; nothing for a header that is not a signature. */
-  def parseFunctionHeader(header: String): (Map[String, BeDataType], Option[BeDataType]) = header match {
-    case Signature(_, parameters, result) =>
+  def parseFunctionHeader(header: String): FunctionTypes = header.trim.linesIterator.toList match {
+    case Signature(_, parameters, result) :: annotations =>
       val typed = parameters.split(",").toSeq.collect { case Typed(name, type_) => dataType(type_).map(name -> _) }.flatten.toMap
-      (typed, Option(result).flatMap(dataType))
-    case _ => (Map.empty, None)
+      val locals = annotations.filter(_.startsWith(LocalPrefix)).map(_.stripPrefix(LocalPrefix)).collect {
+        case Typed(name, "int") => name
+      }.toSet
+      FunctionTypes(typed, Option(result).flatMap(dataType), locals)
+    case _ => FunctionTypes()
   }
 
   /** `name: type` lines for the program's variables of a type Snap can keep, or "" when there are none. */

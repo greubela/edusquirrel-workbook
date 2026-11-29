@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.expressionsnap
 
 import it.evadid.vm.conversion.snapxml.SnapXmlText
-import it.evadid.vm.conversion.snapexpression.SnapTypeHeaders
 
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
@@ -83,8 +82,7 @@ object SnapCustomBlockMerge {
   def planFor(defs: List[BeDefineFunction], newBlockCategory: BlockCategory = DefaultNewBlockCategory): CustomBlockPlans =
     new CustomBlockPlans(defs.map { defn =>
       freshPlan(SnapExpressionSupport.pythonNameOf(defn), defn.inputs.map(SnapControlFlow.variableName), newBlockCategory)
-        // The code-mapping header keeps the types Snap's slots cannot show.
-        .copy(blockType = blockTypeOf(defn), headerXml = s"<header>${SnapXmlText.escape(SnapTypeHeaders.functionHeader(defn))}</header>")
+        .copy(blockType = blockTypeOf(defn))
     })
 
   /** Snap's block type for a definition: one returning a truth value is a predicate, any other value a reporter. */
