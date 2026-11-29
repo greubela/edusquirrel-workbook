@@ -55,7 +55,7 @@ test('2026GdP1 opens from the catalogue, localizes its tasks and exposes the pro
     await page.getByText('alle Aufgaben grün zu bekommen', {exact:false}).waitFor();
     assert.equal(await page.locator('.section-block').count(), 4);
     await page.locator('.section-block').nth(1).click();
-    await page.getByText('Aufgabe 1 · Ein Quadrat von Hand', {exact:true}).waitFor();
+    await page.getByRole('heading', {name:'Aufgabe 1 · Ein Quadrat von Hand',exact:true}).waitFor();
     assert.equal(await page.locator('.workbook-body .interaction-element').count(), 5);
     await page.waitForFunction(() => document.querySelectorAll('.workbook-body .turtle-gradig-panel svg').length >= 4);
     const openButtons = () => page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i});
@@ -87,11 +87,28 @@ test('2026GdP1 opens from the catalogue, localizes its tasks and exposes the pro
     await page.waitForFunction(() => window.gdpIde?.world()?.worldCanvas.closest('dialog'));
     await page.waitForFunction(() => window.gdpIde?.currentSprite?.blockTemplates('Blocks')?.some(item => item?.gdpMakeBlock));
     assert.equal((await palette()).makeBlock, true, 'function tasks expose the native Make a block button');
+    const quadratTemplates = () => page.evaluate(() => gdpIde.currentSprite.freshPalette(gdpIde.currentCategory)
+      .contents.children.filter(morph => morph.isCustomBlock && morph.definition?.spec === 'quadrat').length);
+    await page.evaluate(() => {
+      const definition = new CustomBlockDefinition('quadrat');
+      definition.category = gdpIde.currentCategory;
+      definition.isGlobal = true;
+      gdpIde.stage.globalBlocks.push(definition);
+      gdpIde.flushPaletteCache();
+      gdpIde.refreshPalette();
+    });
+    assert.equal(await quadratTemplates(), 1, 'a new block appears once in its tab');
+    await page.locator('.fullscreen-close-button').click();
+    await page.evaluate(() => {window.gdpIde = null;});
+    await openButtons().nth(3).click();
+    await page.locator('dialog[open]').getByRole('tab', {name:'Snap!',exact:true}).click();
+    await page.waitForFunction(() => window.gdpIde?.stage?.globalBlocks.some(definition => definition.spec === 'quadrat'));
+    assert.equal(await quadratTemplates(), 1, 'a reopened block still appears once in its tab');
     await language('british-blue').evaluate(flag => flag.click());
     await page.locator('dialog[open]').getByText('Call this function to draw the squares.', {exact:false}).waitFor();
     await page.locator('.fullscreen-close-button').click();
     await page.locator('.section-block').nth(2).click();
-    await page.getByText('Task 7 · Size and orientation', {exact:true}).waitFor();
+    await page.getByRole('heading', {name:'Task 7 · Size and orientation',exact:true}).waitFor();
     assert.equal(await page.locator('.workbook-body .interaction-element').count(), 3);
     await page.waitForFunction(() => document.querySelectorAll('.workbook-body .turtle-gradig-panel svg').length >= 3);
     await mkdir(path.join(root,'tmp/work/gdp1'), {recursive:true});
@@ -101,7 +118,7 @@ test('2026GdP1 opens from the catalogue, localizes its tasks and exposes the pro
     await page.screenshot({path:path.join(root,'tmp/work/gdp1/parameters-mobile.png'),fullPage:true});
     await page.setViewportSize({width:1440,height:1000});
     await page.locator('.section-block').nth(3).click();
-    await page.getByText('Task 10 · Sudoku solver', {exact:true}).waitFor();
+    await page.getByRole('heading', {name:'Task 10 · Sudoku solver',exact:true}).waitFor();
     await page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).nth(2).click();
     await page.locator('dialog[open] .program-data-sudoku').waitFor();
     assert.equal(await page.locator('dialog[open] .program-data-sudoku td').count(), 81, 'the sudoku after main is shown beside the editor');

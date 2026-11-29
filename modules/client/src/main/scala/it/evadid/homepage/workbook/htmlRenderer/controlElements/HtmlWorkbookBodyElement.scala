@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.control.model.FullInfo
@@ -18,10 +20,9 @@ import org.scalajs.dom.HTMLDivElement
 
 case class HtmlWorkbookBodyElement(fullInfo: FullInfo, workbook: AllWorkbookInfo, user: AllUserInfo) extends HtmlAppElement {
 
-  //private val collapsed: Var[Boolean] = Var(true)
-
   val domElement: ReactiveHtmlElement[HTMLDivElement] = div(
     cls := "workbook-body",
+    WorkbookJumpRail(fullInfo, workbook.loadedWorkbook).getDomElement(),
     children <-- fullInfo.signals.activeSection.distinct.map(sectionContainer(workbook.loadedWorkbook, _))
   )
 
@@ -32,7 +33,7 @@ case class HtmlWorkbookBodyElement(fullInfo: FullInfo, workbook: AllWorkbookInfo
 
   private def sectionContainer(workbook: Workbook, currentlyActiveSection: Option[WorkbookSection]): Seq[Element] = currentlyActiveSection.match {
     case Some(s) => createDomSectionContent(s) ++ createDomSectionNavigation(workbook, s)
-    case None => List(span(text <-- fullInfo.signals.textSignal(LanguageMapContentId("basic/noSectionSelected"))))
+    case None => List(span(text <-- fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("NoSectionSelected"))))
   }
 
   private def createDomSectionNavigation(workbook: Workbook, currentSection: WorkbookSection): Seq[Element] = {
@@ -42,8 +43,8 @@ case class HtmlWorkbookBodyElement(fullInfo: FullInfo, workbook: AllWorkbookInfo
     val prevSection: Option[WorkbookSection] = if (sectionIndex > 0) Some(workbook.sections(sectionIndex - 1)) else None
     val nextSection: Option[WorkbookSection] = if (sectionIndex < workbook.sections.size - 1) Some(workbook.sections(sectionIndex + 1)) else None
 
-    val buttonPrev: HtmlButtonElement = HtmlButtonElement.withTextLabel(fullInfo, "basic/previousSection", _ => fullInfo.workbookNavigationControl.updateWorkbookConfig(_.copy(activeSection = prevSection)), ButtonConfig(prevSection.nonEmpty, List()))
-    val buttonNext: HtmlButtonElement = HtmlButtonElement.withTextLabel(fullInfo, "basic/nextSection", _ => fullInfo.workbookNavigationControl.updateWorkbookConfig(_.copy(activeSection = nextSection)), ButtonConfig(nextSection.nonEmpty, List()))
+    val buttonPrev: HtmlButtonElement = HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.WorkbookNavigation("PreviousSection"), _ => fullInfo.workbookNavigationControl.updateWorkbookConfig(_.copy(activeSection = prevSection)), ButtonConfig(prevSection.nonEmpty, List()))
+    val buttonNext: HtmlButtonElement = HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.WorkbookNavigation("NextSection"), _ => fullInfo.workbookNavigationControl.updateWorkbookConfig(_.copy(activeSection = nextSection)), ButtonConfig(nextSection.nonEmpty, List()))
 
     List(
       div(

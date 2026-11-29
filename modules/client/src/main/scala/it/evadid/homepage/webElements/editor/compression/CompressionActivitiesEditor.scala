@@ -15,7 +15,7 @@ import org.scalajs.dom
 case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment, locked: Signal[Boolean]) extends HtmlAppElement {
   private val lockedValue = Var(false)
   import CompressionExperimentView.{localized, format}
-  private def src(key: String): Signal[String] = localized(fullInfo, "src_" + key.replace('.', '_'))
+  private def src(key: String): Signal[String] = localized(fullInfo, CompressionExperimentView.sourceKey(key))
   private def action(key: String)(run: => Unit): Element = button(typ := "button", disabled <-- locked,
     text <-- src(key), onClick --> (_ => run))
   private def size(bytes: Long): String = if bytes >= 1024L * 1024 * 1024 then f"${bytes.toDouble / (1024L * 1024 * 1024)}%.2f GiB"
@@ -116,7 +116,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
       onMountCallback(ctx => EventStream.periodic(250).foreach(_ => if running.now() && !lockedValue.now() then transferStep())(using ctx.owner)),
       v.files.map((file,content) => detailsTag(summaryTag(file),pre(cls := "compression-output",content))),
       (0 until 4).map(i => detailsTag(summaryTag(text <-- src(s"widget.zipArchive.faq.$i.q")),
-        p(text <-- format(fullInfo, "src_" + s"widget.zipArchive.faq.$i.a".replace('.','_'), "sizeHint" -> s"${v.payload} / ${v.payload+320} Bytes").combineWith(localized(fullInfo, "managementOverhead")).map((text,overhead) => text.replace("{overhead}",overhead))))))
+        p(text <-- format(fullInfo, CompressionExperimentView.sourceKey(s"widget.zipArchive.faq.$i.a"), "sizeHint" -> s"${v.payload} / ${v.payload+320} Bytes").combineWith(localized(fullInfo, "managementOverhead")).map((text,overhead) => text.replace("{overhead}",overhead))))))
     case _: FileSimulation => div(p(text <-- localized(fullInfo, "modelAssumptions")), p(text <-- localized(fullInfo, "binaryUnits")),
       div(cls := "compression-controls", CompressionSimulation.tools.map { tool => button(typ := "button", disabled <-- locked,
         text <-- src(s"widget.filesystemSimulator.tools.$tool.label"),

@@ -2,7 +2,7 @@
 
 The workbook is built by `CreateMonksWorkbook`, launched at
 `homepage/monksWorkbook/index.html`, and localized through
-`resources/languageMaps/eva/monksworkbook/`.
+`resources/languageMaps/eva/monksWorkbook/`.
 
 Source: Andre Greubel, **Rekursion mit den Mönchen von Mons Komputarius**,
 version dated 29.04.2025, supplied as “2025 04 29 Rekursion Mönche angefangen.pdf”.

@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingReasonExercise
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import com.raquo.laminar.api.L.*
@@ -55,7 +57,7 @@ case class HtmlSortingReasonExerciseFullscreenElement(
       button(
         typ := "button",
         cls := "sorting-reason-form__confirm-button",
-        child.text <-- contentIdSignal(LanguageMapContentId("basic/sortingReasonConfirm")),
+        child.text <-- contentIdSignal(InteractionEditorLabel.SortingReasonEditor("Confirm")),
         onClick --> { _ =>
           stateVar.update { state =>
             state

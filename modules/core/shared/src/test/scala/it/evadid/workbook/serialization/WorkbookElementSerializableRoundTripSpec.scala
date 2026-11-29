@@ -66,7 +66,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     val section = WorkbookSection("section", WorkbookSection.WorkbookSectionMetadata(content("section/title")), List(input))
     val workbook = Workbook("workbook", Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), LanguageConfig(List(it.evadid.core.datastructures.language.AppLanguage.English))), List(section))
     val special = " Quotes: \"hello\"; backslash: \\; newline:\nGrüße )({} "
-    val inbox = InboxState.withMails(List(Mail("mail", "sender@example.test", special, special, special, MailFolder.Inbox, Some(special), "2026-10-08", expectedFolder = Some(MailFolder.Archive))))
+    val inbox = Seq(Mail("mail", "sender@example.test", special, special, special, Some(special), "2026-10-08", expectedFolder = Some(MailFolder.ARCHIVE)))
     List(
       it.evadid.workbook.interactions.compression.CompressionExperimentInteraction("compression", content("compression/title"),
         it.evadid.workbook.interactions.compression.RunLengthText(special)),
@@ -107,8 +107,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       SortListExercise("sort", ProgrammingState.fromRaw("def sortiere():\n    pass", Python), "sortiere", Seq(3, 1, 2), Seq(Seq(2, 1), Seq()),
         SortingMethod.BubbleSort, Seq(Python), Seq(ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, "sort-loop", content("test/loop"))),
         Some(content("exercise/sort")), ProgrammingEnvironment.of(ProgrammingLibrary.NumberList)),
-      MailEditor("mail-editor", inbox, special, allowCompose = false),
-      MailInteraction("mail-interaction", inbox, special, allowCompose = false),
+      MailboxInteraction("mailbox", inbox, special, allowCompose = true, imageDirectory = Some(special)),
       CreateQrCodeInteraction("qr", QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special)),
       TextInteraction("text-1"),
       it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading("text-feedback",

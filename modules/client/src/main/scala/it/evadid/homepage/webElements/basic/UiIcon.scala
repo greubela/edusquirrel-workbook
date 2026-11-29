@@ -13,6 +13,9 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Stop extends UiIcon("stop")
   case Download extends UiIcon("download")
   case Chevron extends UiIcon("chevron")
+  // Workbook navigation
+  case Outline extends UiIcon("outline")
+  case NextTask extends UiIcon("next-task")
   // Side panel
   case Task extends UiIcon("task")
   case Settings extends UiIcon("settings")

@@ -27,6 +27,25 @@ class SnapDetachedRoundTripSpec extends FunSuite {
     }
   }
 
+  test("each detached script becomes its own numbered function and stays a separate script") {
+    val separate = ProgrammingState.fromRaw(source.replace("</scripts>",
+      """<script x="300" y="40"><block s="turn"><l>15</l></block></script>
+        |<script x="300" y="200"><block s="forward"><l>7</l></block><block s="turn"><l>90</l></block></script>
+        |</scripts>""".stripMargin), SnapLanguage).toBeExpression
+    val python = separate.toPythonCode
+    assert(Seq("def unused_code():", "def unused_code_2():", "def unused_code_3():").forall(python.contains), python)
+    val java = separate.toJavaCode
+    assert(Seq("unusedCode()", "unusedCode2()", "unusedCode3()").forall(java.contains), java)
+    for converted <- Seq(separate.toPythonStructured.toBeExpression, separate.toJavaStructured.toBeExpression) do {
+      val snap = converted.toSnapScalaModel
+      val layout = TurtleStitchToBeExpressionParser.parseProjectWithLayout(SourceParsing.parse(snap.toSnapXml, SourceLanguage.Snap).project.toTry.get).canvasLayout
+      assertEquals(layout.scripts.filterNot(_.hasReceiveGo).map(_.callCount), List(1, 1, 2), snap.toSnapXml)
+      assertEquals(layout.scripts.map(_.y).distinct.size, layout.scripts.size, "stacked scripts do not share a position")
+      assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(10.0))
+      assertEquals(snap.toPythonCode, python)
+    }
+  }
+
   test("a project containing only loose blocks does not gain startup commands") {
     val loose = ProgrammingState.fromRaw(source.replace("<block s=\"receiveGo\"/>", ""), SnapLanguage).toBeExpression.toSnapScalaModel
     val layout = TurtleStitchToBeExpressionParser.parseProjectWithLayout(SourceParsing.parse(loose.toSnapXml, SourceLanguage.Snap).project.toTry.get).canvasLayout
@@ -44,7 +63,7 @@ class SnapDetachedRoundTripSpec extends FunSuite {
   }
 
   test("the reserved detached-code function cannot become a callable Snap block") {
-    val code = ProgrammingState.fromRaw("def unused_code():\n    forward(3)\nunused_code()\n", Python)
-    intercept[Exception](code.toSnapXml)
+    for name <- Seq("unused_code", "unused_code_2") do
+      intercept[Exception](ProgrammingState.fromRaw(s"def $name():\n    forward(3)\n$name()\n", Python).toSnapXml)
   }
 }

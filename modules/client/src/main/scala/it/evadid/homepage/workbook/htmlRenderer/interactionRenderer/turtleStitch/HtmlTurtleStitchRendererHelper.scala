@@ -1,6 +1,8 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
-import it.evadid.homepage.webElements.editor.code.CodeView
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
+import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.workbook.control.InteractionSignals.*
 
@@ -38,7 +40,7 @@ object HtmlTurtleStitchRendererHelper {
    * Basic Elements
    */
   def renderProjectEmpty(fullInfo: FullInfo): Element = {
-    div(text <-- fullInfo.signals.textSignal(LanguageMapContentId("TurtleStitch/showEmptyPreview")))
+    div(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.TurtleStitch("MissingUpload")))
   }
 
   /*
@@ -66,7 +68,7 @@ object HtmlTurtleStitchRendererHelper {
     text <-- fullInfo.signals.textSignal(label)
   )
 
-  def renderUploadButton(fullInfo: FullInfo, workbookInteraction: WorkbookInteractionElement[TurtleProjectFormat.type], label: LanguageMapContentId = LanguageMapContentId("TurtleStitch/uploadButton")): Element = {
+  def renderUploadButton(fullInfo: FullInfo, workbookInteraction: WorkbookInteractionElement[TurtleProjectFormat.type], label: LanguageMapContentId = InteractionEditorLabel.TurtleStitch("UploadButton")): Element = {
     HtmlTurtleStitchFileUploadCard(fullInfo, workbookInteraction, label).getDomElement()
   }
 

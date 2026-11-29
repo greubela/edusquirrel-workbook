@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import it.evadid.homepage.control.model.FullInfo
 
 import it.evadid.workbook.session.AllWorkbookInfo
@@ -125,8 +127,8 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
     open => fullInfo.displayControl.updateDisplay(_.copy(collapsedNavigation = !open)))
 
   private def createDomToggleButton(): Element = navigation.toggle(cls := "workbook-header-toggle",
-    span(child.text <-- collapsedSignal.combineWith(fullInfo.signals.textSignal(LanguageMapContentId("basic/showHeader")),
-      fullInfo.signals.textSignal(LanguageMapContentId("basic/hideHeader"))).map((collapsed, show, hide) => if collapsed then show else hide)))
+    span(child.text <-- collapsedSignal.combineWith(fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("ShowHeader")),
+      fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("HideHeader"))).map((collapsed, show, hide) => if collapsed then show else hide)))
 
   private def createTitleLine(workbook: Option[AllWorkbookInfo], user: Option[AllUserInfo]): Element = {
     if (workbook.isEmpty) {

@@ -84,7 +84,7 @@ test('the monk workbook can be solved section by section with every interaction 
       catch { await route.fulfill({status:404,body:'Not found'}); }
     });
     await routeCodeMirrorBundle(page);
-    const [labels, basic, editor] = await Promise.all(['monksworkbook/map-de.json', 'basic/map-de.json', 'blockeditor/map-de.json'].map(readMap));
+    const [labels, basic, editor] = await Promise.all(['monksWorkbook/map-de.json', 'basic/map-de.json', 'interactionEditor/map-de.json'].map(readMap));
 
     const body = page.locator('.workbook-body');
     const interaction = id => body.locator(`.interaction-element[data-element-id="${id}"]`);
@@ -119,7 +119,7 @@ test('the monk workbook can be solved section by section with every interaction 
       const right = interaction(id).locator('.matching-item--right');
       for (const [row, category] of categories.entries()) {
         await left.nth(row).click();
-        await right.getByText(labels['cat-' + category], {exact:true}).click();
+        await right.getByText(labels['recursionRole' + category], {exact:true}).click();
       }
       assert.equal(await interaction(id).locator('.matching-line').count(), categories.length);
       await check(id);
@@ -140,11 +140,11 @@ test('the monk workbook can be solved section by section with every interaction 
       await check(id);
     };
     const editorTask = task => async id => {
-      await interaction(id).getByRole('button', {name: basic.openEditor, exact: true}).click();
+      await interaction(id).getByRole('button', {name: editor['Editor-OpenEditor'], exact: true}).click();
       const dialog = page.locator('dialog[open]');
       await dialog.getByRole('tab', {name: 'Java', exact: true}).click();
       // These fixtures replace the whole program, rather than a class or method fragment.
-      await dialog.getByRole('tab', {name: editor.javaModeFull, exact: true}).click();
+      await dialog.getByRole('tab', {name: editor['CodeComponentEditor-ModeFull'], exact: true}).click();
       // Wait for native CodeMirror; its temporary fallback can disappear during fill.
       const code = dialog.locator('.java-function-editor__source .cm-content:visible');
       const submit = async source => {
@@ -163,8 +163,8 @@ test('the monk workbook can be solved section by section with every interaction 
         await submit(unusedKoch);
         await dialog.locator('.feedback-entry.feedback-status--incorrect').first().waitFor();
         await dialog.locator('.feedback-entry:not(.feedback-status--correct):not(.feedback-status--incorrect)').first().waitFor({state: 'hidden'});
-        await dialog.locator('.feedback-entry.feedback-status--correct').filter({hasText: basic.gradingShapeDescription}).waitFor();
-        const hidden = dialog.locator('.feedback-entry').filter({hasText: basic.gradingHiddenTest});
+        await dialog.locator('.feedback-entry.feedback-status--correct').filter({hasText: editor['ProgrammingEditor-ShapeGraderDescription']}).waitFor();
+        const hidden = dialog.locator('.feedback-entry').filter({hasText: basic['FeedbackPanel-HiddenTest']});
         await hidden.first().waitFor();
         assert.equal(await hidden.locator('time, .feedback-text').count(), 0);
         assert.equal(await dialog.locator('.feedback-score-chip.feedback-status--correct').count(), 0);
@@ -178,19 +178,19 @@ test('the monk workbook can be solved section by section with every interaction 
     // ---- the workbook in navigation order; every interaction of a section must be listed here
     const sections = [
       {title: 'welcomeTitle', tasks: {}},
-      {title: 'sec1title', tasks: {
+      {title: 'sec1Title', tasks: {
         'monks-theater': slideshow(13),
-        'monks-a1': reorder([...Array(8).keys()].map(i => `a1-item${i}`)),
+        'monks-a1': reorder([...Array(8).keys()].map(i => `cardStoryOrderItem${i}`)),
         'monks-a3': choice(1),
-        'monks-a4-match': matching('simplify', 'call', 'abort', 'combine', 'first'),
+        'monks-a4-match': matching('Simplify', 'Call', 'Abort', 'Combine', 'First'),
         'monks-a2': cells('3', '5', '5 4 2', '5'),
         'monks-an': choice(1),
         'monks-a8b': cells('6'), 'monks-a8c': choice(2),
         'monks-a7': choice(1, 3, 5),
         'monks-a6': choice(1, 3, 5)}},
-      {title: 'partc', tasks: {
+      {title: 'sec2Title', tasks: {
         'monks-counting-story': slideshow(4),
-        'monks-c1-match': matching('simplify', 'call', 'abort', 'none'),
+        'monks-c1-match': matching('Simplify', 'Call', 'Abort', 'None'),
         'monks-c2': cells('2', '1', '1', '1', '2', '2', '0', '3', '3'), 'monks-c2b': cells('4'),
         'monks-towerCode': choice(0),
         'monks-strichliste': choice(1, 2, 3, 5)}},
@@ -231,7 +231,7 @@ test('the monk workbook can be solved section by section with every interaction 
     const rows = page.locator('.likert-interaction .likert-row');
     assert.equal(await rows.count(), 11);
     for (let row = 0; row < 11; row++) await rows.nth(row).locator('input[type=radio]').nth(3).check();
-    const consent = page.locator('.interaction-element').filter({hasText: labels['survey-consent']}).locator('input[type=checkbox]');
+    const consent = page.locator('.interaction-element').filter({hasText: labels['surveyConsent']}).locator('input[type=checkbox]');
     assert.equal(await consent.isChecked(), false);
     await consent.check();
     assert.deepEqual(errors, []);

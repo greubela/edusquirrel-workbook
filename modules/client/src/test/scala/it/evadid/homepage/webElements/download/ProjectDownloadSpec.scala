@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, Rust, S
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.vm.simulation.data.DataWorld
 import com.raquo.laminar.api.L.{Val, Var}
-import it.evadid.homepage.webElements.editor.code.program.ProgrammingExecutionLabels
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
 import org.scalajs.dom
 

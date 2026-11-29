@@ -202,3 +202,132 @@
     background: var(--color-background-colored);
     border: var(--space-borders) solid var(--color-background-colored-accented);
 }
+
+/* NAVIGATION --> JUMP RAIL (WorkbookJumpRail): icon buttons fixed at the left edge, like a tool rail. The class and
+   attribute selectors outrank the page's general button rules. */
+
+.workbook-jump-rail {
+    position: fixed;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.workbook-jump-rail__anchor {
+    position: relative;
+}
+
+.workbook-jump-rail .workbook-jump-rail__button[type]:is(button, :hover, :focus) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 44px;
+    height: 40px;
+    padding: 0;
+    color: var(--color-text-inverse);
+    background: var(--color-text-secondary);
+    border: none;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    box-shadow: var(--shadow-button);
+    transform: none;
+}
+
+.workbook-jump-rail .workbook-jump-rail__button[type]:hover:not(:disabled),
+.workbook-jump-rail .workbook-jump-rail__button[aria-expanded="true"] {
+    background: var(--color-text-primary);
+}
+
+.workbook-jump-rail .workbook-jump-rail__button[type]:focus-visible {
+    box-shadow: var(--shadow-focus);
+}
+
+.workbook-jump-rail .workbook-jump-rail__button .collapsible__chevron {
+    width: 10px;
+    height: 10px;
+}
+
+.workbook-jump-rail .workbook-jump-rail__button[aria-expanded] .collapsible__chevron {
+    transform: rotate(-90deg);
+}
+
+.workbook-jump-rail .workbook-jump-rail__button[aria-expanded="true"] .collapsible__chevron {
+    transform: rotate(90deg);
+}
+
+/* The section's exercises open to the right of the rail. */
+.workbook-jump-rail__menu {
+    position: absolute;
+    left: calc(100% + var(--space-sm));
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 14rem;
+    max-width: min(24rem, calc(100vw - 72px));
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: var(--space-xs);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-medium);
+}
+
+.workbook-jump-rail__menu[hidden] {
+    display: none;
+}
+
+.workbook-jump-rail .workbook-jump-rail__item[type]:is(button, :hover, :focus) {
+    display: block;
+    width: 100%;
+    padding: var(--space-sm) var(--space-md);
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+    transform: none;
+}
+
+.workbook-jump-rail .workbook-jump-rail__item[type]:is(:hover, :focus-visible) {
+    background: var(--color-background-colored);
+}
+
+.workbook-jump-rail__empty {
+    padding: var(--space-sm) var(--space-md);
+    color: var(--color-text-secondary);
+}
+
+/* A revealed exercise is briefly outlined. */
+.workbook-jump-target {
+    animation: workbook-jump-highlight 1.6s ease-out;
+}
+
+@keyframes workbook-jump-highlight {
+    from { box-shadow: 0 0 0 4px var(--color-accent-primary); }
+    to { box-shadow: 0 0 0 4px transparent; }
+}
+
+/* On narrow screens the rail sits at the bottom left, its list opening upwards. */
+@media (max-width: 1100px) {
+    .workbook-jump-rail {
+        top: auto;
+        bottom: var(--space-lg);
+        transform: none;
+    }
+
+    .workbook-jump-rail__menu {
+        top: auto;
+        bottom: 0;
+        max-height: 60vh;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workbook-jump-target { animation: none; }
+}

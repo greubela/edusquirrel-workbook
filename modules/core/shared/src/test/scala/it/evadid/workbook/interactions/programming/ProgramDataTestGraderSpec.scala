@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, SnapLanguage}
@@ -109,7 +110,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
   }
 
   test("graders round-trip through the programming-test codec, including description arguments") {
-    val original = ProgramDataTestGrader("sort-0", LanguageMapContentId("basic/sortTestList"), "sortiere", Seq(1, 2),
+    val original = ProgramDataTestGrader("sort-0", InteractionEditorLabel.SortSteps("TestList"), "sortiere", Seq(1, 2),
       DataWorld(list = Vector(3, 1), sudoku = SudokuGrid.default), Seq(ListEquals(Seq(1, 3)), SudokuUnchanged, Returns(true)),
       publicDescriptionArguments = Map("list" -> "[3, 1]"))
     assertEquals(read[ProgrammingTestGrader](write[ProgrammingTestGrader](original)), original)

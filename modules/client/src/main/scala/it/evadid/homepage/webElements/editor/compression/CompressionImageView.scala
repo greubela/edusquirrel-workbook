@@ -28,7 +28,7 @@ case class CompressionImageView(fullInfo: FullInfo, imageResource: String, setti
       }
     div(cls := "compression-image-comparison",
       img(src := fullInfo.contentControl.fileFactory.relativeToTechnicalResources(imageResource).asUrlString,
-        alt <-- CompressionExperimentView.localized(fullInfo, "src_widget_blockSize_original"),cls := "compression-original-image"),
+        alt <-- CompressionExperimentView.localized(fullInfo, CompressionExperimentView.sourceKey("widget.blockSize.original")),cls := "compression-original-image"),
       div(cls := "compression-image-viewport", canvasTag(aria.label <-- CompressionExperimentView.localized(fullInfo, "imagePreview"),
         onMountCallback(ctx => {
           val canvas=ctx.thisNode.ref;val context=canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]

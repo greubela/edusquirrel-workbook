@@ -30,12 +30,12 @@ test('monk stories and revised tasks work with the current editor and interactio
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
     assert.equal(await page.locator('.section-block').count(), 6);
-    const labels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/monksworkbook/map-de.json'), 'utf8'));
+    const labels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/monksWorkbook/map-de.json'), 'utf8'));
     const basic = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/basic/map-de.json'), 'utf8'));
     const section = key => page.locator('.section-block').filter({hasText: labels[key]});
     assert.equal(await section('welcomeTitle').count(), 1);
     assert.equal(await section('finishTitle').count(), 1);
-    await section('sec1title').click();
+    await section('sec1Title').click();
     const counter = page.locator('.slide-deck-counter');
     await counter.getByText('1/13', {exact:true}).waitFor();
     const next = page.locator('.slide-deck-navigation button').last();
@@ -58,7 +58,7 @@ test('monk stories and revised tasks work with the current editor and interactio
     const choice = page.locator('.interaction-element:has(.choice-interaction input[type=radio])').first();
     await expand(choice);
     await choice.locator('input[type=radio]').nth(0).check();
-    await choice.locator('.feedback-score-chip').getByText(basic.gradingNotRun, {exact:true}).waitFor();
+    await choice.locator('.feedback-score-chip').getByText(basic['GradingStatus-NotRun'], {exact:true}).waitFor();
     await check(choice);
     await choice.locator('label.answer-part--wrong').waitFor();
     await choice.locator('input[type=radio]').nth(1).check();
@@ -111,7 +111,7 @@ test('monk stories and revised tasks work with the current editor and interactio
       [img.getBoundingClientRect().width, img.closest('.workbook-element').getBoundingClientRect().width]);
     console.log(`call stack figure: ${figureWidth}px of ${columnWidth}px`);
     assert(figureWidth > 720, `figure grows beyond its natural width: ${figureWidth}`);
-    await section('partc').click();
+    await section('sec2Title').click();
     await counter.getByText('1/4', {exact:true}).waitFor();
     await page.locator('.answer-table thead th').getByText('Zeitpunkt', {exact:true}).waitFor();
     await section('sec3Title').click();
@@ -140,8 +140,8 @@ test('monk stories and revised tasks work with the current editor and interactio
     // Python: a block being typed gets no automatic pass and stays as typed.
     // (Switching from Java generates the Python tab from the Java answer, which shows valid Python with pass.)
     await dialog.getByRole('tab', {name:'Python',exact:true}).click();
-    const editorLabels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/blockeditor/map-de.json'), 'utf8'));
-    await dialog.getByRole('tab', {name:editorLabels.pythonModeFull,exact:true}).click();
+    const editorLabels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/interactionEditor/map-de.json'), 'utf8'));
+    await dialog.getByRole('tab', {name:editorLabels['CodeComponentEditor-ModeFull'],exact:true}).click();
     await code.waitFor();
     const typed = 'import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        ';
     await code.fill(typed);
@@ -164,7 +164,7 @@ test('monk stories and revised tasks work with the current editor and interactio
     const agree = rows.first().locator('input[type=radio]').nth(4);
     await agree.check();
     assert(await agree.isChecked());
-    const consent = page.locator('.interaction-element').filter({hasText: labels['survey-consent']}).locator('input[type=checkbox]');
+    const consent = page.locator('.interaction-element').filter({hasText: labels['surveyConsent']}).locator('input[type=checkbox]');
     assert.equal(await consent.isChecked(), false);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

@@ -1,0 +1,80 @@
+package it.evadid.homepage.webElements.editor.code.ComponentEditor
+
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey, UmlEntityKind}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
+import it.evadid.homepage.webElements.editor.config.FractionalEditorMode as Mode
+
+/** What a [[CodeComponentEditor]] shows: its editing mode, the configuration's `mode`, and the entry selected in the
+  * class diagram of the answer (`diagram`).
+  *
+  * Both change together, in one transaction, only through the transitions of [[CodeComponentNavigation.Position]].
+  * The editor opens at the program's entry point `entry` in the configured mode ([[Position.initial]]). Choosing a
+  * class or member picks the matching mode; switching to a mode picks a matching entry; a function renamed or
+  * rewritten in Function Mode stays selected; a draft that grew beyond its entry widens the mode.
+  */
+final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeComponentNavigation.Position,
+    diagram: () => UmlClassDiagram) {
+  import CodeComponentNavigation.*
+
+  private val selected = Var(Option.empty[UmlEntityKey])
+  move(_ => Position.initial(entry, configuredMode.now(), diagram()))
+
+  val mode: Signal[Mode] = configuredMode.signal.distinct
+  val selection: Signal[Option[UmlEntityKey]] = selected.signal.distinct
+
+  private def move(transition: Position => Position): Unit = {
+    val next = transition(Position(configuredMode.now(), selected.now()))
+    Var.set(configuredMode -> next.mode, selected -> next.selection)
+  }
+
+  /** A click in the diagram, or an entry that was just added. */
+  val choose: Observer[UmlEntityKey] = Observer(key => move(_.choose(key)))
+
+  def switchTo(next: Mode): Unit = move(_.switchTo(next, diagram()))
+
+  /** Shows the whole draft of the editor of mode `from` once it holds several declarations. */
+  def widen(from: Mode, scope: Scope): Unit = move(_.widen(from, scope, diagram()))
+
+  /** Keeps the edited function, now at `key` of the answer, selected while its source changes in Function Mode. */
+  def follow(key: Option[UmlEntityKey]): Unit = move(_.follow(key))
+}
+
+object CodeComponentNavigation {
+  def isFunction(key: UmlEntityKey): Boolean = key.member.exists(_.kind == UmlEntityKind.Function)
+
+  final case class Position(mode: Mode, selection: Option[UmlEntityKey]) {
+    def choose(key: UmlEntityKey): Position = Position(if isFunction(key) then Mode.Function else Mode.Class, Some(key))
+
+    def switchTo(next: Mode, diagram: UmlClassDiagram): Position = next match {
+      case Mode.Class if selection.isEmpty => Position(next, diagram.classes.headOption.map(_.key))
+      case Mode.Function if !selection.exists(isFunction) =>
+        val owner = selection.flatMap(key => diagram.classes.find(_.name == key.className))
+        Position(next, owner.orElse(diagram.classes.headOption).flatMap(_.functions.headOption).map(_.key).orElse(selection))
+      case _ => copy(mode = next)
+    }
+
+    /** Class Mode shows the methods of one class, Full Mode any other combination; only the open editor widens. */
+    def widen(from: Mode, scope: Scope, diagram: UmlClassDiagram): Position =
+      if mode != from then this
+      else scope match {
+        case Scope.Owner if mode == Mode.Function =>
+          Position(Mode.Class, selection.flatMap(key => diagram.classes.find(_.name == key.className)).map(_.key).orElse(selection))
+        case _ => copy(mode = Mode.Program)
+      }
+
+    /** A function not found in the answer never falls back to its class. */
+    def follow(key: Option[UmlEntityKey]): Position =
+      if mode != Mode.Function then this
+      else key.filter(isFunction).fold(this)(found => copy(selection = Some(found)))
+  }
+
+  object Position {
+    /** The configured `mode` at the program's `entry` point. A program without an entry function opens where its
+      * entry point does (its main class, or the whole program) instead of Function Mode; any other mode is kept.
+      */
+    def initial(entry: Position, mode: Mode, diagram: UmlClassDiagram): Position =
+      if mode == Mode.Function && !entry.selection.exists(isFunction) then entry
+      else entry.switchTo(mode, diagram)
+  }
+}

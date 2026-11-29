@@ -5,6 +5,18 @@ The active tab follows the answer's representation; mounting never converts it
 implicitly. Ordinary edits update the mounted editor. Language/task switches replace
 it, and unmount releases its native handles, workers and subscriptions.
 
+## Packages (`webElements/editor/code`)
+
+| Package | Contents |
+| --- | --- |
+| `EvaEditor` | Eva, its tabs, settings and side tabs, `CodeView`, `EditorAppearance`; `program` (analysis, execution) and `worker` |
+| `ComponentEditor` | `CodeComponentEditor`, its navigation, fragment editors and UML diagram; `JavaEditor`, `PythonEditor` and the `codemirror` wrapper |
+| `SnapEditor` | The Snap! editor, previews and runtime |
+| `BlockEditor` | Eva's block editor |
+
+These are the reference programming editors. `FillInCodeEditor` (C fill-in tasks of the code-task
+toggle) is the only other code editor; SQL has its own `editor/sql` package.
+
 ## State and conversion
 
 Answers are `ProgrammingStateJavaStructured`, `ProgrammingStatePythonStructured`,
@@ -27,11 +39,11 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 
 | Component | Responsibility |
 | --- | --- |
-| `EvaEditorTab`, `EvaEditorConfig` | Language tabs (`HtmlTabElement`s) and their factories; only the selected editor is created |
+| `EvaEditorTab`, `EvaEditorConfig` | Language tabs (`HtmlTabElement`s) and their factories; only the selected editor is created. The config holds the languages, the Snap config and the `FractionalCodeEditorConfig` |
 | `EvaConversionController` | Availability checks, requested switches and outcomes; no DOM |
 | `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click requests the conversion |
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
-| `EvaConfigControls` | Selected editor's settings; `DiagramDisplay` is the class diagram's `Collapsible`, switched by its section header and the Show/Hide setting and collapsed on small screens |
+| `EvaConfigControls` | Selected editor's settings; `DiagramDisplay` is the class diagram's `Collapsible` over the configured `isShowing`, switched by its section header and the Show/Hide setting and collapsed on small screens |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab` and `EditorProgramOutputSideTab` |
@@ -49,20 +61,35 @@ Diagnostics and worker-generated flowcharts arrive through signals. The gutter r
 
 ## Structure editors
 
-`JavaComponentEditor` and `PythonComponentEditor` offer class, function and full-source views,
-creating only the selected one; `JavaMethodEditing`/`PythonMethodEditing` (core) locate and
-replace members on the parsed declarations. Class and function views are
-`FragmentCodeEditor[S, I]`s (`editor/code/fragment`) that splice a partial draft into a
-`FragmentRange` of the structured answer. A draft that grows beyond its declaration keeps its
-code and switches to the most local view that shows it (`FragmentCodeEditor.Scope`), never while
-brackets are open.
+`CodeComponentEditor[S]` (`editor/code/ComponentEditor`) edits Java and Python answers alike: a class
+diagram above class, function and full-source views, creating only the selected one. Its
+`CodeComponentLanguage[S]` supplies what differs: the diagram, the entry point, the language's
+fragment editors and the dialogs adding classes and members (`JavaComponentLanguage` with
+`JavaStructureDialog`, `PythonComponentLanguage` with `PythonStructureDialog`).
+`CodeComponentNavigation` changes mode and selection together.
+
+`FractionalCodeEditorConfig` (`editor/config`) holds everything the editor configures: the selected
+`FractionalEditorMode` (`Function`, `Class`, `Program`), the class diagram's `UmlDisplayConfig`
+(`isShowing`, `shouldShowPrivateMethods`, `showButtonsForAdding`) and the `CodeMirrorEditorConfig`.
+Eva passes a view of its configuration Var in `EvaEditorTab.Binding`; the editor writes mode and
+diagram changes back, so they survive language switches, and only languages and the Snap config
+rebuild the tabs. It opens at the program's entry point in the configured mode. Configured Function
+Mode on a program without an entry function opens its main Java class in Class Mode, otherwise Full
+Mode, and writes that mode back.
+
+`JavaMethodEditing`/`PythonMethodEditing` (core) locate and replace members on the parsed
+declarations. Class and function views are `FragmentCodeEditor[S, I]`s (`editor/code/ComponentEditor`)
+that splice a partial draft into a `FragmentRange` of the structured answer. A draft that grows
+beyond its declaration keeps its code and switches to the most local view that shows it
+(`FragmentCodeEditor.Scope`), never while brackets are open.
 
 Both languages share one UML model (`core.datastructures.uml`), derived by `JavaUmlDiagram` and
 `PythonUmlDiagram` and rendered by `UmlStructureSelector`. Program classes are editable;
 `ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
 
-Labels come from `blockeditor` language maps. Use `LabelSelection` or
-`JavaEditorLabels.select` for reactive text selection. Styles belong in dedicated CSS:
+Labels are `CodeComponentEditor`, `JavaEditor`, `PythonEditor`, `BlockEditor`, `ClassDiagram` and `EvaEditor`
+entries of the [interaction-editor map](language-maps.md#interaction-editor-labels). Use `LabelSelection` or
+`CodeComponentLabels.select` for reactive text selection. Styles belong in dedicated CSS:
 tabs, segmented groups and `sr-only` share `generic/controls.css`, whose colors come from the
 `--editor-*` theme tokens in `colors.css` inside an editor shell and from page tokens elsewhere.
 

@@ -1,5 +1,5 @@
 {
-  "imageLoadingMap": "[Image is loading!]",
-  "noSectionSelected": "[No section selected!]",
-  "missingContent": "[No Content Available]"
+  "WorkbookNavigation-NoSectionSelected": "[No section selected!]",
+  "ContentDisplay-ImageLoading": "[Image is loading!]",
+  "ContentDisplay-MissingContent": "[No Content Available]"
 }

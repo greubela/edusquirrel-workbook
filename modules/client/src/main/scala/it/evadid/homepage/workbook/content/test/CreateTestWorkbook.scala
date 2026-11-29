@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content.test
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.elements.display.ContentDisplay
 
@@ -14,7 +16,6 @@ import it.evadid.homepage.workbook.content.WorkbookFactory
 import it.evadid.homepage.workbook.content.wip.PhishingMailboxData
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, HintLabel, TaskLabel}
-import it.evadid.workbook.interactions.emailSimulator.MailInteraction
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingExercise, ProgrammingExerciseFullJava}
@@ -29,7 +30,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
 
   override def createWorkbook: Workbook = {
     workbook(
-      "TestWorkbook/WorkbookTitle",
+      "testWorkbook/WorkbookTitle",
       List(section1, section2, section3, section4, section5, section6, section7, section8, section9),
       User.AndreGreubel
     )
@@ -39,30 +40,30 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
     availableProgrammingLanguages = Seq(SnapLanguage, Python, Java, JavaScript))
 
   /** Language-map code in the selected programming language. */
-  lazy val section9: WorkbookSection = section("code-display-demo", "TestWorkbook/codeDisplaySection", List(
-    ContentDisplay("caesar-intro", LanguageMapContentId("TestWorkbook/caesarIntro")),
-    ContentDisplay("caesar-code", LanguageMapContentId("TestWorkbook/caesarCipher"))))
+  lazy val section9: WorkbookSection = section("code-display-demo", "testWorkbook/codeDisplaySection", List(
+    ContentDisplay("caesar-intro", LanguageMapContentId("testWorkbook/caesarIntro")),
+    ContentDisplay("caesar-code", LanguageMapContentId("testWorkbook/caesarCipher"))))
 
   lazy val section7: WorkbookSection = {
 
-    val instr = LanguageMapContentId("TestWorkbook/sec7ex1Instr")
-    val solut = LanguageMapContentId("TestWorkbook/sec7ex1Solution")
-    val scaff = LanguageMapContentId("TestWorkbook/sec7ex1scaff1instr")
-    val grade = LanguageMapContentId("TestWorkbook/sec7ex1grade1Instr")
+    val instr = LanguageMapContentId("testWorkbook/sec7ex1Instr")
+    val solut = LanguageMapContentId("testWorkbook/sec7ex1Solution")
+    val scaff = LanguageMapContentId("testWorkbook/sec7ex1scaff1instr")
+    val grade = LanguageMapContentId("testWorkbook/sec7ex1grade1Instr")
 
     val scaffData = ContentForLlmInteraction(
       scaff, Map(
-        LanguageMapContentId("TestWorkbook/sec7ex1scaff1stud1") -> LanguageMapContentId("TestWorkbook/sec7ex1scaff1resp1")
+        LanguageMapContentId("testWorkbook/sec7ex1scaff1stud1") -> LanguageMapContentId("testWorkbook/sec7ex1scaff1resp1")
       ))
     val gradeData1 = ContentForLlmInteraction(
       grade, Map(
-        LanguageMapContentId("TestWorkbook/sec7ex1grade1stud1") -> LanguageMapContentId("TestWorkbook/sec7ex1grade1resp1"),
-        LanguageMapContentId("TestWorkbook/sec7ex1grade1stud2") -> LanguageMapContentId("TestWorkbook/sec7ex1grade1resp2")
+        LanguageMapContentId("testWorkbook/sec7ex1grade1stud1") -> LanguageMapContentId("testWorkbook/sec7ex1grade1resp1"),
+        LanguageMapContentId("testWorkbook/sec7ex1grade1stud2") -> LanguageMapContentId("testWorkbook/sec7ex1grade1resp2")
       )
     )
 
-    section("text-feedback-demo", "TestWorkbook/sec7", List(
-      container("TestWorkbook/sec7cont1", List(
+    section("text-feedback-demo", "testWorkbook/sec7", List(
+      container("testWorkbook/sec7cont1", List(
         TextInputWithScaffoldingAndGrading(
           "demo-feedback-1",
           instr,
@@ -99,12 +100,12 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
         |}
         |""".stripMargin
 
-    val javaSquareInstructions = LanguageMapContentId("TestWorkbook/javaSquareInstructions")
+    val javaSquareInstructions = LanguageMapContentId("testWorkbook/javaSquareInstructions")
 
-    val cont1 = container("TestWorkbook/Sec1Cont1", List(
+    val cont1 = container("testWorkbook/Sec1Cont1", List(
       // 1
       ContentDisplay("instr-test-01",
-        LanguageMapContentId("TestWorkbook/Sec1Instr1")),
+        LanguageMapContentId("testWorkbook/sec1Instr1")),
       TurtleRecreateShapeInteraction(
         "turtle-recreate-1",
         ProgrammingStateSnapScalaModel.mini.toBeExpression,
@@ -118,7 +119,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
       ),
       // 2
       ContentDisplay("instr-test-02",
-        LanguageMapContentId("TestWorkbook/Sec1Instr2")),
+        LanguageMapContentId("testWorkbook/sec1Instr2")),
       TurtleRecreateShapeInteraction(
         "Turtle-Recreate-2",
         ProgrammingStateSnapScalaModel.mini.toBeExpression,
@@ -131,22 +132,22 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
         ))
       )
     ))
-    val cont2 = container("TestWorkbook/Sec1Cont1", List(
+    val cont2 = container("testWorkbook/Sec1Cont1", List(
       // 3
       ContentDisplay("instr-test-03",
-        LanguageMapContentId("TestWorkbook/Sec1Instr3")),
+        LanguageMapContentId("testWorkbook/sec1Instr3")),
       ProgrammingExercise("prog-1", editorPalette = ProgrammingEditorPalette.BeginnerTurtle),
 
       // 4
       ContentDisplay("instr-test-04",
-        LanguageMapContentId("TestWorkbook/Sec1Instr4")),
+        LanguageMapContentId("testWorkbook/sec1Instr4")),
 
       ContentDisplay("java-square-pilot-instructions", javaSquareInstructions),
       ProgrammingExerciseFullJava("java-square-pilot", startingProgram =
         startingProgramJava, hintTask = Some(javaSquareInstructions))
     ))
 
-    section("sec1Id", "TestWorkbook/Sec1", Seq[WorkbookElement](
+    section("sec1Id", "testWorkbook/Sec1", Seq[WorkbookElement](
       cont1, cont2
     ))
 
@@ -155,38 +156,38 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
   lazy val section2: WorkbookSection = {
     section(
       "sec2Id",
-      "TestWorkbook/sec2",
+      "testWorkbook/sec2",
       List(
         container(
-          "TestWorkbook/sec2cont1",
+          "testWorkbook/sec2cont1",
           List(
-            instructionLabeledPair("TestWorkbook/sec2cont1goalTitle", "TestWorkbook/sec2cont1goalText", GoalLabel),
-            instructionLabeledPair("TestWorkbook/sec2cont1instTitle", "TestWorkbook/sec2cont1instText", TaskLabel),
-            instructionLabeledPair("TestWorkbook/sec2cont1hintTitle", "TestWorkbook/sec2cont1hintText", HintLabel)
+            instructionLabeledPair("testWorkbook/sec2cont1goalTitle", "testWorkbook/sec2cont1goalText", GoalLabel),
+            instructionLabeledPair("testWorkbook/sec2cont1instTitle", "testWorkbook/sec2cont1instText", TaskLabel),
+            instructionLabeledPair("testWorkbook/sec2cont1hintTitle", "testWorkbook/sec2cont1hintText", HintLabel)
           )
         )
       )
     )
   }
 
-  lazy val section3: WorkbookSection = section("qr-summary", "basic/qrTitle", List(
-    container("basic/qrTitle", List(
-      instructionLabeledPair("basic/qrTitle", "basic/qrTask", TaskLabel),
+  lazy val section3: WorkbookSection = section("qr-summary", InteractionEditorLabel.QrEditor("Title").fullId, List(
+    container("interactionEditor/QrEditor-Title", List(
+      instructionLabeledPair("interactionEditor/QrEditor-Title", "testWorkbook/qrTask", TaskLabel),
       CreateQrCodeInteraction("qr-summary-create", QrCodeRequirements(minBytes = 32))
     ))
   ))
 
-  lazy val section4: WorkbookSection = section("mail-simulator", "emailSimulator/title", List(
-    container("emailSimulator/exerciseTitle", List(
-      contentDisplay("emailSimulator/instructions"),
-      contentDisplay("emailSimulator/practiceInstructions"),
-      MailInteraction("mail-simulator-demo", PhishingMailboxData.initialInbox, allowCompose = true)
+  lazy val section4: WorkbookSection = section("mail-simulator", InteractionEditorLabel.MailEditor("Title").fullId, List(
+    container("digitalWorkbooks/phishingMailboxExerciseTitle", List(
+      contentDisplay("digitalWorkbooks/phishingMailboxInstructions"),
+      contentDisplay("digitalWorkbooks/phishingMailboxPracticeInstructions"),
+      PhishingMailboxData.mailbox("mail-simulator-demo", allowCompose = true)
     ))
   ))
 
-  lazy val section6: WorkbookSection = section("sql-editor-demo", "TestWorkbook/sqlTitle", List(
-    container("TestWorkbook/sqlExerciseTitle", List(
-      contentDisplay("TestWorkbook/sqlInstructions"),
+  lazy val section6: WorkbookSection = section("sql-editor-demo", "testWorkbook/sqlTitle", List(
+    container("testWorkbook/sqlExerciseTitle", List(
+      contentDisplay("testWorkbook/sqlInstructions"),
       SqlCommandExercise(
         elementId = "sql-students-demo",
         databaseConfig = SqlDatabaseConfig("school_exercises"),

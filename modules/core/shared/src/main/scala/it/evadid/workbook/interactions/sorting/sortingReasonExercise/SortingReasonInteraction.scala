@@ -15,7 +15,7 @@ case class SortingReasonInteraction(
                                      override val elementId: String,
                                      fields: Seq[LanguageMapContentId],
                                      items: Seq[SortingReasonItem],
-                                     openButtonLabel: LanguageMapContentId = LanguageMapContentId("basic/startSortingReasonActivity")
+                                     openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingReasonEditor("Start")
                                    ) extends WorkbookInteractionElement[SortingReasonInteractionFormat.type] {
 
   override val associatedFactory = SortingReasonInteraction.factory

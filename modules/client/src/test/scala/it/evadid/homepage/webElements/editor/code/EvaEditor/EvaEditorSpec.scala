@@ -1,0 +1,279 @@
+package it.evadid.homepage.webElements.editor.code.EvaEditor
+
+import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+
+import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.editor.code.EvaEditor.*
+import it.evadid.workbook.interactions.programming.state.*
+import org.scalajs.dom
+import scala.concurrent.{Future, Promise}
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import scala.scalajs.js
+
+class EvaEditorSpec extends EditorDomSuite {
+  private val specLabels = EvaEditorLabels.fromContent(_ => Val("_"))
+
+  private class Fixture(source: ProgrammingState, languages: List[ProgrammingLanguage] = List(SnapLanguage, Python, Java)) {
+    val state = Var(source)
+    val created = Var(Vector.empty[ProgrammingLanguage])
+    val mounted = Var(Set.empty[ProgrammingLanguage])
+    val observed = Var(Vector.empty[(ProgrammingLanguage, ProgrammingState)])
+    val maximum = Var(0)
+    val choices = languages.distinct.map { lang => new EvaEditorTab {
+      override val language = lang
+      override def icon: UiIcon = UiIcon.Source
+      override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+        created.update(_ :+ lang)
+        HtmlAppElement(div(
+          dataAttr("spec-editor") := lang.name,
+          // Var updates inside the replacing transaction are deferred; the document shows what is mounted.
+          onMountCallback { _ =>
+            mounted.update(_ + lang)
+            maximum.update(_ max dom.document.querySelectorAll("[data-spec-editor]").length)
+          },
+          onUnmountCallback(_ => mounted.update(_ - lang)),
+          binding.answer.signal --> (value => observed.update(_ :+ (lang -> value)))
+        ))
+      }
+    }}
+    val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(specLabels), Some(choices))
+    val close = mount(editor.getDomElement())
+  }
+
+  test("startup creates only the matching editor; changes update it without creating another") {
+    val source = ProgrammingState.fromRaw("class Unfinished {", Java)
+    val f = new Fixture(source)
+    try {
+      assertEquals(f.created.now(), Vector(Java))
+      assertEquals(f.mounted.now(), Set[ProgrammingLanguage](Java))
+      val restored = ProgrammingState.fromRaw("class Restored {\n", Java)
+      f.state.set(restored)
+      assertEquals(f.created.now(), Vector(Java))
+      assertEquals(f.observed.now().last, Java -> restored)
+    } finally f.close()
+    assertEquals(f.mounted.now(), Set.empty)
+  }
+  test("startup follows each state representation independently of tab order") {
+    val sources = Seq[ProgrammingState](
+      ProgrammingState.fromRaw("unfinished(", Python),
+      ProgrammingStatePythonStructured.fromRaw("forward(1)"),
+      ProgrammingState.fromRaw("class Unfinished {", Java),
+      ProgrammingStateJavaStructured.fromRaw("class Drawing {}"),
+      ProgrammingStateSnapScalaModel.mini,
+      ProgrammingState.fromRaw("forward(1)", Python).toBeExpression)
+    sources.foreach { source =>
+      val f = new Fixture(source, List(Java, EvaLanguage, Python, SnapLanguage))
+      try {
+        assertEquals(f.editor.selectedLanguage, Some(source.associatedLanguage))
+        assertEquals(f.created.now(), Vector(source.associatedLanguage))
+        assertEquals(f.state.now(), source)
+      } finally f.close()
+    }
+  }
+
+  test("one toolbar line: the languages, then only the selected editor's controls; Snap adds none") {
+    def tab(lang: ProgrammingLanguage, controls: Boolean): EvaEditorTab = new EvaEditorTab {
+      override val language = lang
+      override def icon: UiIcon = UiIcon.Source
+      override def content(binding: EvaEditorTab.Binding): HtmlAppElement =
+        if controls then new HtmlAppElement with EvaToolbarControls {
+          override def getDomElement(): Element = div("editor")
+          override lazy val toolbarControls: Element = div(dataAttr("spec-controls") := lang.name)
+        } else HtmlAppElement(div("plain"))
+    }
+    val state = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw("class Drawing {}"))
+    val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(SnapLanguage, Java))), EvaTestContext.environment(specLabels),
+      Some(List(tab(SnapLanguage, controls = false), tab(Java, controls = true))))
+    val close = mount(editor.getDomElement())
+    def toolbar = dom.document.querySelector(".eva-editor__toolbar")
+    def controls = toolbar.querySelectorAll("[data-spec-controls]").toList.map(_.getAttribute("data-spec-controls"))
+    assertEquals(toolbar.querySelectorAll("[role=tablist]").length, 1)
+    assertEquals(controls, List("Java"))
+    state.set(ProgrammingStateSnapScalaModel.mini)
+    try assertEquals(controls, Nil) finally close()
+  }
+
+  test("a missing native tab leaves the answer intact until an external entity selects one") {
+    val source = ProgrammingStatePythonStructured.fromRaw("forward(1)")
+    val f = new Fixture(source, List(Java))
+    assertEquals(f.state.now(), source)
+    assertEquals(f.created.now(), Vector.empty)
+    assertEquals(f.editor.selectedLanguage, None)
+    f.editor.setActiveTab(Java).map { _ =>
+      assertEquals(f.editor.selectedLanguage, Some(Java))
+      assertEquals(f.state.now(), source.toJavaStructured)
+      assertEquals(f.created.now(), Vector(Java))
+    }.andThen { case _ => f.close() }
+  }
+
+  test("switching converts the central answer and replaces the editor; returning creates a fresh one") {
+    val source = ProgrammingState.fromRaw("forward(12)", Python)
+    val f = new Fixture(source)
+    f.editor.setActiveTab(Java).flatMap { _ =>
+      assertEquals(f.state.now(), source.toJavaStructured)
+      assertEquals(f.created.now(), Vector(Python, Java))
+      assertEquals(f.mounted.now(), Set[ProgrammingLanguage](Java))
+      f.editor.setActiveTab(Python)
+    }.map { _ =>
+      assertEquals(f.created.now(), Vector(Python, Java, Python))
+      assertEquals(f.mounted.now(), Set[ProgrammingLanguage](Python))
+      assert(f.maximum.now() <= 1)
+    }.andThen { case _ => f.close() }
+  }
+  test("switching tabs keeps a program built from reporters: Snap blocks, Java methods and back to Python") {
+    val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python)
+    def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
+    val expected = drawing(source)
+    assertEquals(expected.flatMap(_.args), List(10.0))
+    val f = new Fixture(source)
+    f.editor.setActiveTab(SnapLanguage).flatMap { _ =>
+      assertEquals(f.state.now().associatedLanguage, SnapLanguage)
+      assertEquals(drawing(f.state.now()), expected)
+      val types = f.state.now().toSnapScalaModel.toSnapScalaModel.model.root.descendants.collect {
+        case definition: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.BlockDefinition => definition.blockType.map(_.xml)
+      }
+      assertEquals(types.toSet, Set[Option[String]](Some("reporter"), Some("predicate")))
+      f.editor.setActiveTab(Java)
+    }.flatMap { _ =>
+      assert(f.state.now().toString.contains("static double double_(double x)"), f.state.now().toString)
+      assert(f.state.now().toString.contains("static boolean big(double n)"), f.state.now().toString)
+      assertEquals(drawing(f.state.now()), expected)
+      f.editor.setActiveTab(Python)
+    }.map { _ =>
+      assert(f.state.now().toString.contains("def double(x: float) -> float:"), f.state.now().toString)
+      assertEquals(drawing(f.state.now()), expected)
+      assertEquals(f.editor.error, None)
+    }.andThen { case _ => f.close() }
+  }
+
+  test("all central changes are observed without an editor-specific edit channel") {
+    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
+    try {
+      f.state.set(ProgrammingState.fromRaw("forward(2)", Python))
+      f.state.set(ProgrammingState.fromRaw("forward(3)", Python))
+      assertEquals(f.observed.now().map(_._2), Vector(ProgrammingState.fromRaw("forward(1)", Python),
+        ProgrammingState.fromRaw("forward(2)", Python), ProgrammingState.fromRaw("forward(3)", Python)))
+    } finally f.close()
+  }
+  test("failed conversion retains the draft and mounted editor") {
+    val source = ProgrammingState.fromRaw("class Unfinished {", Java)
+    val f = new Fixture(source)
+    f.editor.setActiveTab(Python).map { _ =>
+      assertEquals(f.state.now(), source)
+      assertEquals(f.created.now(), Vector(Java))
+      assertEquals(f.mounted.now(), Set[ProgrammingLanguage](Java))
+      assert(f.editor.error.nonEmpty)
+    }.andThen { case _ => f.close() }
+  }
+  test("external language restores replace the active editor and release its subscription") {
+    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
+    try {
+      f.state.set(ProgrammingState.fromRaw("unfinished class", Java))
+      val count = f.observed.now().count(_._1 == Python)
+      f.state.set(ProgrammingState.fromRaw("restored class", Java))
+      assertEquals(f.created.now(), Vector(Python, Java))
+      assertEquals(f.observed.now().count(_._1 == Python), count)
+      assertEquals(f.mounted.now(), Set[ProgrammingLanguage](Java))
+    } finally f.close()
+  }
+  test("the latest requested conversion wins") {
+    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
+    val first = f.editor.setActiveTab(Java)
+    val last = f.editor.setActiveTab(SnapLanguage)
+    Future.sequence(List(first, last)).map { _ =>
+      assertEquals(f.editor.selectedLanguage, Some(SnapLanguage))
+      assertEquals(f.created.now(), Vector(Python, SnapLanguage))
+    }.andThen { case _ => f.close() }
+  }
+  test("state changes and unmount cancel pending conversions, including A-to-B-to-A") {
+    val original = ProgrammingState.fromRaw("forward(1)", Python)
+    val f = new Fixture(original)
+    val pending = f.editor.setActiveTab(Java)
+    f.state.set(ProgrammingState.fromRaw("forward(2)", Python))
+    f.state.set(original)
+    pending.flatMap { _ =>
+      assertEquals(f.created.now(), Vector(Python))
+      val closed = f.editor.setActiveTab(Java)
+      f.close()
+      closed
+    }.map(_ => assertEquals(f.state.now(), original))
+  }
+  test("empty configurations do not create any editor") {
+    val f = new Fixture(ProgrammingState.fromRaw("unfinished(", Python), Nil)
+    try assertEquals(f.created.now(), Vector.empty) finally f.close()
+  }
+
+  private def tabsInDom: Seq[dom.Element] = {
+    val nodes = dom.document.querySelectorAll(".eva-editor .html-tabs__list button")
+    (0 until nodes.length).map(index => nodes.item(index).asInstanceOf[dom.Element])
+  }
+
+  private def tab(label: String): dom.Element =
+    tabsInDom.find(_.getAttribute("aria-label") == label).getOrElse(throw new AssertionError(s"Missing tab $label"))
+
+  private def click(element: dom.Element): Unit = element.asInstanceOf[js.Dynamic].click()
+
+  test("a blocked tab names the conversion failure and stays on the draft") {
+    val source = ProgrammingState.fromRaw("class Unfinished {", Java)
+    val f = new Fixture(source)
+    tabsInDom.filterNot(_.getAttribute("aria-selected") == "true").foreach(
+      _.asInstanceOf[dom.html.Element].focus())
+    laterOnPage(50).flatMap { _ =>
+      val blocked = tabsInDom.filter { button =>
+        button.getAttribute("aria-disabled") == "true" && button.getAttribute("title") != button.getAttribute("aria-label")
+      }
+      assert(blocked.nonEmpty)
+      assert(blocked.forall(_.getAttribute("aria-pressed") == null))
+      click(blocked.head)
+      laterOnPage(50)
+    }.map { _ =>
+      assertEquals(f.state.now(), source)
+      assert(f.editor.error.nonEmpty)
+      assert(dom.document.querySelector(".eva-editor__error") != null)
+    }.andThen { case _ => f.close() }
+  }
+
+  test("arrow keys move focus between tabs without switching the draft") {
+    val source = ProgrammingState.fromRaw("forward(1)", Python)
+    val f = new Fixture(source)
+    try {
+      val current = tab("Python")
+      assertEquals(current.getAttribute("role"), "tab")
+      assertEquals(current.getAttribute("aria-selected"), "true")
+      assertEquals(dom.document.querySelector(".eva-editor .html-tabs__list").getAttribute("role"), "tablist")
+      current.asInstanceOf[js.Dynamic].focus()
+      val event = js.Dynamic.newInstance(dom.window.asInstanceOf[js.Dynamic].KeyboardEvent)(
+        "keydown", js.Dynamic.literal(key = "ArrowRight", bubbles = true))
+      current.asInstanceOf[js.Dynamic].dispatchEvent(event)
+      assertEquals(dom.document.activeElement.asInstanceOf[dom.Element].getAttribute("aria-label"), "Java")
+      assertEquals(f.state.now(), source)
+      assertEquals(tab("Python").getAttribute("aria-selected"), "true")
+    } finally f.close()
+  }
+
+  private def laterOnPage(milliseconds: Int): Future[Unit] = {
+    val completed = Promise[Unit]()
+    dom.window.asInstanceOf[js.Dynamic].setTimeout(() => completed.success(()), milliseconds)
+    completed.future
+  }
+
+  test("the editor theme follows data-theme on the page") {
+    dom.document.documentElement.setAttribute("data-theme", "light")
+    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
+    laterOnPage(50).map { _ =>
+      assertEquals(dom.document.querySelector(".eva-editor").getAttribute("data-editor-theme"), "light")
+      assert(dom.document.querySelector(".editor-appearance__toggle") == null)
+      dom.document.documentElement.setAttribute("data-theme", "dark")
+      laterOnPage(50)
+    }.flatten.map { _ =>
+      assertEquals(dom.document.querySelector(".eva-editor").getAttribute("data-editor-theme"), "dark")
+    }.andThen { case _ =>
+      dom.document.documentElement.removeAttribute("data-theme")
+      f.close()
+    }
+  }
+}

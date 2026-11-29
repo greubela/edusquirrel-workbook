@@ -8,6 +8,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.sync.UpdateImportance.DEFAULT
+import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.reports.{CheckReport, GradingSummary, ScaffoldingReport}
 
 /** One shared snapshot per history update, independent of the number of mounted views. */
@@ -23,7 +24,10 @@ final class GradingReporter private (
 }
 
 object GradingReporter {
-  final case class Report(grading: GradingSummary, scaffolding: ScaffoldingReport, interacted: Boolean, checks: CheckReport)
+  final case class Report(grading: GradingSummary, scaffolding: ScaffoldingReport, interacted: Boolean, checks: CheckReport) {
+    /** Answered, and every authored test of the current answer passed. */
+    def finished: Boolean = interacted && (grading.total == 0 || grading.status == GradingStatus.Correct)
+  }
 
   /** Capture F here; views receive format-independent summaries without casts. */
   def apply[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], interactions: InteractionController): GradingReporter = {

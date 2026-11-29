@@ -34,7 +34,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val workbook = Workbook("data-tests", Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English))), Seq(section))
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
   }
-  private def text(key: String): Signal[String] = Val(Map("programDataFailed" -> "Failed:", "programDataUnavailable" -> "Unavailable:").getOrElse(key, key))
+  private def text(id: LanguageMapContentId): Signal[String] = Val(Map("programdata-failed" -> "Failed:", "programdata-unavailable" -> "Unavailable:").getOrElse(id.entryKey, id.entryKey))
   private def all(root: dom.Element, selector: String): Seq[String] =
     (0 until root.querySelectorAll(selector).length).map(root.querySelectorAll(selector)(_).textContent)
   private def java(main: String, methods: String = "") =
@@ -84,8 +84,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       assertEquals((0 until tabs.length).map(tabs(_).getAttribute("aria-selected")), Seq("true", "false", "false"),
         "the grading tab comes first and is selected, then Eva's settings and program output")
       assert(side.ref.querySelector(".program-data-preview") != null)
-      assert(side.ref.textContent.toLowerCase.contains("sidepanelinstructiontitle"), "the task card is shown")
-      assert(side.ref.textContent.toLowerCase.contains("programdatatitle"), side.ref.textContent)
+      assert(side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"), "the task card is shown")
+      assert(side.ref.textContent.toLowerCase.contains("programdata-title"), side.ref.textContent)
       assert(!side.ref.textContent.toLowerCase.contains("drawtitle"))
     } finally close()
   }
@@ -98,7 +98,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     try {
       assert(!side.ref.textContent.toLowerCase.contains("drawtitle"), side.ref.textContent)
       assert(side.ref.querySelector(".program-data-preview") == null)
-      assert(!side.ref.textContent.toLowerCase.contains("sidepanelinstructiontitle"))
+      assert(!side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"))
     } finally close()
   }
 
@@ -128,14 +128,14 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val sortCard = HtmlSortListExerciseRenderer.sortStepsCard(fullInfo, sortExercise, Var(sortExercise.initProgram)).getDomElement()
     val turtleCard = HtmlTurtleRecreateShapeRenderer.turtleStepsCard(fullInfo, Var(ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python)).signal,
       it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction.defaultEnvironment,
-      it.evadid.homepage.webElements.editor.code.worker.LocalWorker.analyzer()).getDomElement()
+      it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
     val close = mount(div(sortCard, turtleCard))
     (for {
       _ <- eventually(all(sortCard.ref, ".step-navigator__position") == Seq("1 / 1"), sortCard.ref.textContent)
       _ <- eventually(all(turtleCard.ref, ".step-navigator__position") == Seq("2 / 2"), turtleCard.ref.textContent)
     } yield {
       assert(sortCard.ref.querySelector(".sort-step-panel") != null && turtleCard.ref.querySelector(".turtle-step-panel") != null)
-      assert(sortCard.ref.textContent.toLowerCase.contains("sortstepstitle") && turtleCard.ref.textContent.toLowerCase.contains("turtlestepstitle"))
+      assert(sortCard.ref.textContent.toLowerCase.contains("sortsteps-title") && turtleCard.ref.textContent.toLowerCase.contains("turtlesteps-title"))
     }).andThen(_ => close())
   }
 

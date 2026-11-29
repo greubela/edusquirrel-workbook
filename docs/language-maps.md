@@ -24,6 +24,30 @@ rejects malformed values.
   single programming language (a German Python variant with German comments).
 - A template's runs of underscores are filled in order by the caller's values.
 
+## Interaction editor labels
+
+All labels of interaction editors and their parts (Eva, block, Java and Python
+editors, step panels, QR, sorting, matching, mail, …) are entries
+`<Editor>-<Key>` of the one `interactionEditor` group, e.g.
+`interactionEditor/MailEditor-Send`. Code names them only through
+[InteractionEditorLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/InteractionEditorLabel.scala)
+(`InteractionEditorLabel.MailEditor("Send")`); labels several editors share use
+`Editor-…`. Workbook content stays in the workbook's group.
+
+Group directories and workbook keys are camelCase (`monksWorkbook/cardStoryOrderItem0`); lookup ignores case,
+so this is for readability. Keys say what they hold (`sec2Ex1Instr3`, `towerTallyColumn0`) and, where a
+factory builds them, follow one rule there: Monks derives a task's keys from a descriptive stem while its
+element ID stays, and texts of the original compression edition are `source<DottedPath>`
+(`CompressionExperimentView.sourceKey`).
+
+The workbook chrome (navigation, jump rail, user menu, the shared feedback panel
+and status icons) has its labels in `basic`, grouped the same way by component:
+`basic/JumpRail-ToNextOpen`, named through
+[WorkbookLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/WorkbookLabel.scala).
+[ui-label-keys.test.mjs](../tools/dev/ui-label-keys.test.mjs) checks for both maps
+that every named label exists in German, English and Danish and that every entry
+is named.
+
 ## Model
 
 [LanguageMapContent](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageMapContent.scala)
@@ -54,7 +78,7 @@ a selection field, a key type and its `LanguageKey`.
   dimension, its default, else the current language if offered, else English or
   Python if offered, else its first language. The selection is page state only.
 - `HomepageControl.programmingLanguage` is the shared programming-language `Var`.
-  Every [CodeView](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/CodeView.scala)
+  Every [CodeView](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/CodeView.scala)
   shows tabs that set it, and the Eva editor converts the answer to it and sets it
   from its own tabs, so one choice applies everywhere. Both use the shared
   `HtmlTabbedElement` with a `ProgrammingLanguageTab` (icon and untranslated name).

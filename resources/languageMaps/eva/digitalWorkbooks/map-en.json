@@ -39,7 +39,6 @@
   "effectThreshold": "The threshold determines when the output is active.",
   "effectAlwaysRight": "Matching five examples guarantees correct decisions in every new situation.",
   "reflection": "Explain your solution. What can five matching examples tell us, and what can they not tell us?",
-  "unanswered": "Choose an answer.",
   "correct": "Correct.",
   "tryAgain": "Reconsider your selection.",
   "binaryTableTitle": "Encode the week as binary inputs",
@@ -311,5 +310,11 @@
   "plotRelationshipDirect": "Direct proportionality",
   "plotRelationshipOther": "Another relationship (explain in your answer)",
   "plotPredictedRelationship": "How would you classify your prediction?",
-  "plotObservedRelationship": "How would you classify your observations?"
+  "plotObservedRelationship": "How would you classify your observations?",
+  "phishingWorkbookTitle": "Recognizing phishing",
+  "phishingMailboxSectionTitle": "Inspect emails",
+  "phishingMailboxExerciseTitle": "Grandpa’s inbox",
+  "phishingMailboxPracticeTitle": "Write emails – simulation",
+  "phishingMailboxInstructions": {"html": "<p>Help Grandpa Jürgen inspect his 15 emails. Check the actual sender, message, link destinations and attachment names.</p><ul><li>Suspicious emails: <strong>Trash</strong>.</li><li>Genuine emails requiring action: <strong>Marked</strong>.</li><li>Genuine emails requiring no action: <strong>Archive</strong>.</li></ul><p>Hover or focus links to see their destination below. Check your sorting when finished. You can move messages back to the inbox. All messages, links and attachments are simulated.</p>"},
+  "phishingMailboxPracticeInstructions": "Compose, reply and forward here. Sending only stores a message in the local Sent folder. No real email is sent."
 }

@@ -13,8 +13,8 @@ import scala.scalajs.js
 /** The inline compression activities: written answers, reflections, bit flips, file inspection, transfers and the file simulator. */
 class CompressionActivitiesEditorSpec extends UiDomSuite {
   private given ExecutionContext = ExecutionContext.global
-  private def src(key: String) = loadingText("CompressionWorkbook/src_" + key.replace('.', '_'))
-  private def text(key: String) = loadingText(s"CompressionWorkbook/$key")
+  private def src(key: String) = loadingText("compressionWorkbook/" + it.evadid.homepage.webElements.editor.compression.CompressionExperimentView.sourceKey(key))
+  private def text(key: String) = loadingText(s"compressionWorkbook/$key")
   private def activity[T <: CompressionExperiment](initial: T, locked: Signal[Boolean] = Val(false)): (Var[CompressionExperiment], Element) = {
     val answer = Var[CompressionExperiment](initial)
     answer -> CompressionActivitiesEditor(pageInfo, answer, initial, locked).getDomElement()
@@ -87,7 +87,7 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
   }
 
   test("inspecting a document opens and closes the parts of the docx archive") {
-    val (answer, element) = activity(FileInspection("Bericht", formattedContent = Some(LanguageMapContentId("CompressionWorkbook/docx"))))
+    val (answer, element) = activity(FileInspection("Bericht", formattedContent = Some(LanguageMapContentId("compressionWorkbook/docx"))))
     mounted(element) { root =>
       assertEquals(one(root, "pre").textContent, "Bericht")
       val details = all(root, "details")
@@ -194,7 +194,7 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
   }
 
   test("a previous-answer comparison quotes the referenced written answer from the open workbook") {
-    val earlier = CompressionExperimentInteraction("earlier", LanguageMapContentId("CompressionWorkbook/earlier"), WrittenAnswer())
+    val earlier = CompressionExperimentInteraction("earlier", LanguageMapContentId("compressionWorkbook/earlier"), WrittenAnswer())
     inOpenWorkbook(earlier) {
       val (_, element) = activity(PreviousAnswer("earlier"))
       mounted(element) { root =>

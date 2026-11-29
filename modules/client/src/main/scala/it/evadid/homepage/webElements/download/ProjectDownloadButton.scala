@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.download
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.homepage.webElements.editor.code.program.ProgrammingExecutionLabels
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import it.evadid.core.util.InfoUtil

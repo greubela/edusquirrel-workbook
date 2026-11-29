@@ -1,6 +1,10 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
-import it.evadid.homepage.webElements.editor.code.CodeView
+import it.evadid.workbook.abstractions.WorkbookLabel
+
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
+import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.control.InteractionSignals.*
 
@@ -44,10 +48,10 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
       fullInfo.displayControl.setFullscreen(wrappedEditor)
     }
 
-    val button: HtmlButtonElement = HtmlButtonElement.withTextLabel(fullInfo, "basic/OpenEditor", event => buttonPressed())
-    val buttonCard = ElementCard(fullInfo, LanguageMapContentId("basic/openEditor"), button.getDomElement())
+    val button: HtmlButtonElement = HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"), event => buttonPressed())
+    val buttonCard = ElementCard(fullInfo, InteractionEditorLabel.Editor("OpenEditor"), button.getDomElement())
 
-    val canvasCard = ElementCard(fullInfo, LanguageMapContentId("basic/canvas"), CodeView.selectedProgram(boundVar.signal,
+    val canvasCard = ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"), CodeView.selectedProgram(boundVar.signal,
       fullInfo.homepage.programmingLanguage, Val(Seq(SnapLanguage, Python, Java)), workbookElement.environment,
       fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, editorConfig))
 
@@ -57,13 +61,13 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
       PrintToStdLogger.printEverything
     )
     val staticRendering = ElementCard(
-      fullInfo, LanguageMapContentId("basic/staticPreviewProgram"),
+      fullInfo, InteractionEditorLabel.ProgrammingEditor("StaticPreview"),
       Try(SvgLaminarRenderer.render(shapeLogger, VmToSvg.renderBeExpression(shapeLogger, boundVar.now().inEnvironment(workbookElement.environment).expression.expression)))
-        .getOrElse(div(child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("basic/gradingError"))))
+        .getOrElse(div(child.text <-- fullInfo.signals.textSignal(WorkbookLabel.GradingStatus("Error"))))
     )
 
     // Drawings are static: the worker derives them from the shared BeExpression for every language.
-    val runCard = ElementCard(fullInfo, LanguageMapContentId("basic/turtleOutput"),
+    val runCard = ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("TurtleOutput"),
       StaticTurtleDrawing(boundVar.signal, workbookElement.environment).getDomElement())
 
     AtomarLineRendering.cardLine(fullInfo, workbookElement,

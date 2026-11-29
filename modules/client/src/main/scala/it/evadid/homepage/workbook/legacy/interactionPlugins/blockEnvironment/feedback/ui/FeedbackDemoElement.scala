@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ui
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
@@ -8,7 +10,7 @@ import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.control.singletons.*
-import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.BlockFeedbackTestResultFormatter
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai.CommandLlmClient
@@ -334,7 +336,7 @@ object FeedbackDemoElement:
       fullInfo.loggerSystemInfo.uiAndDomLogger,
       pythonCodeVar,
       language = Python,
-      Var(CodeMirrorEditorConfig.Default), fullInfo.signals.textSignal(LanguageMapContentId("blockeditor/loading")),
+      Var(CodeMirrorEditorConfig.Default), fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")),
       diagnostics = editorDiagnostics.signal
     )
 

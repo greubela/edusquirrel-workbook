@@ -26,9 +26,21 @@ case class WorkbookSection
 
   val sectionId: String = elementId
 
+  /** The section's exercise containers in reading order, nested ones after their parent. */
+  lazy val exerciseContainers: Seq[ExerciseContainer] = WorkbookSection.containersIn(sectionContent)
+
+  /** The innermost exercise container holding `element`, if any. */
+  def containerOf(element: WorkbookElement): Option[ExerciseContainer] =
+    exerciseContainers.findLast(_.allChildrenFullSubtree.exists(_ eq element))
+
 }
 
 object WorkbookSection {
+  private def containersIn(elements: Seq[WorkbookElement]): Seq[ExerciseContainer] = elements.flatMap {
+    case container: ExerciseContainer => container +: containersIn(container.childrenOfThisElement)
+    case other => containersIn(other.childrenOfThisElement)
+  }
+
   given ReadWriter[WorkbookSection] = WorkbookElement.subtypeCodec
 
 

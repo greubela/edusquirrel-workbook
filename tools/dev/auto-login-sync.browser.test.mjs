@@ -134,7 +134,7 @@ test('automatic login restores answers; full reset clears every destination, pau
     await page.goto(origin+'/seed');await seed(page);
     await page.goto(origin+'/homepage/workbookDesign/');
     await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
-    const feedbackTitle = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/testworkbook/map-en.json'), 'utf8')).sec7;
+    const feedbackTitle = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/testWorkbook/map-en.json'), 'utf8')).sec7;
     await page.locator('.section-block').filter({hasText:feedbackTitle}).click();
     const input=page.locator('.text-input-feedback textarea');
     await input.waitFor();

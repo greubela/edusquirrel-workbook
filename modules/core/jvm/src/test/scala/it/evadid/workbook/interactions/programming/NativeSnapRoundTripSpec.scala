@@ -7,7 +7,7 @@ import munit.FunSuite
 /** A project built in the native Snap editor (`say-join-free-scripts.xml`): loops, a coordinate jump, `say`,
   * `say … for … secs` and `join` in a green-flag script, plus free scripts that never run. Through Python or
   * Java and back it keeps its program: `say` prints (`print`, `System.out.println`), `join` joins text, and the
-  * free scripts become the uncalled `unused_code` function and a free script again.
+  * free scripts become the uncalled functions `unused_code`, `unused_code_2` and separate free scripts again.
   */
 class NativeSnapRoundTripSpec extends FunSuite {
   private val native = ProgrammingState.fromRaw(NativeSnapFixtures.read("say-join-free-scripts.xml"), SnapLanguage)
@@ -35,8 +35,8 @@ class NativeSnapRoundTripSpec extends FunSuite {
     val main = block(python, "def main():")
     assert(main.contains("print(\"Hallo \" + str(3 + 5))"), python)
     assert(main.contains("turtle.goto(0, 0)") && main.contains("while not (3 < 5):") && main.contains("for i in range(1, 11):"), python)
-    val unused = block(python, "def unused_code():")
-    assertEquals(unused.linesIterator.map(_.trim).toList, List("print(\"Hallo!\")", "turtle.setheading(90)"))
+    assertEquals(block(python, "def unused_code():").linesIterator.map(_.trim).toList, List("print(\"Hallo!\")"))
+    assertEquals(block(python, "def unused_code_2():").linesIterator.map(_.trim).toList, List("turtle.setheading(90)"))
     assert(!main.contains("unused_code"), "free scripts never run")
   }
 
@@ -44,6 +44,7 @@ class NativeSnapRoundTripSpec extends FunSuite {
     val java = text(converted(native, Java), Java)
     assert(java.contains("System.out.println(\"Hallo \" + String.valueOf(3 + 5));"), java)
     assert(block(java, "static void unusedCode()").contains("System.out.println(\"Hallo!\");"), java)
+    assert(block(java, "static void unusedCode2()").contains("Turtle.setheading(90);"), java)
   }
 
   for (language <- Seq(Python, Java)) test(s"Snap -> $language -> Snap -> $language keeps the program") {
@@ -53,8 +54,8 @@ class NativeSnapRoundTripSpec extends FunSuite {
     assert(xml.contains("<block s=\"reportJoinWords\"><list><l>Hallo </l>"), s"text is joined in Snap:\n$xml")
     assert(xml.contains("<block s=\"bubble\"><l>Hallo!</l></block>"), xml)
     val scripts = "<script x=\"[^\"]*\" y=\"[^\"]*\">(<block s=\"[^\"]*\")".r.findAllMatchIn(xml).map(_.group(1)).toList
-    assertEquals(scripts.count(_ == "<block s=\"receiveGo\""), 1, s"one green-flag script and a free one:\n$xml")
-    assert(scripts.size == 2, xml)
+    assertEquals(scripts.count(_ == "<block s=\"receiveGo\""), 1, s"one green-flag script and two free ones:\n$xml")
+    assert(scripts.size == 3, xml)
     val again = converted(snap, language)
     assertEquals(text(again, language), text(converted(converted(again, SnapLanguage), language), language), "a second route changes nothing")
     for (state <- Seq(first, snap, again)) assertEquals(commands(state), commands(native), s"draws as the native project:\n$state")

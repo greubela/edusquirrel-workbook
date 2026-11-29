@@ -39,7 +39,6 @@
   "effectThreshold": "Tærskelværdien angiver, hvornår outputtet bliver aktivt.",
   "effectAlwaysRight": "Fem relevante eksempler garanterer, at der træffes rigtige beslutninger i enhver ny situation.",
   "reflection": "Forklar din løsning. Hvad kan fem gode eksempler fortælle os, og hvad kan de ikke fortælle os?",
-  "unanswered": "Vælg et svar.",
   "correct": "Ja.",
   "tryAgain": "Overvej dit valg.",
   "binaryTableTitle": "Vis ugen som binære input",
@@ -311,5 +310,11 @@
   "plotRelationshipDirect": "Direkte proportionalitet",
   "plotRelationshipOther": "Anden sammenhæng (forklares i svaret)",
   "plotPredictedRelationship": "Hvordan indordner du dine forudsigelser?",
-  "plotObservedRelationship": "Hvordan indordner du dine iagttagelser?"
+  "plotObservedRelationship": "Hvordan indordner du dine iagttagelser?",
+  "phishingWorkbookTitle": "Genkend phishing",
+  "phishingMailboxSectionTitle": "Undersøg e-mails",
+  "phishingMailboxExerciseTitle": "Bedstefars indbakke",
+  "phishingMailboxPracticeTitle": "Skriv e-mails – simulation",
+  "phishingMailboxInstructions": {"html": "<p>Hjælp bedstefar Jürgen med at undersøge sine 15 e-mails. Kontrollér den faktiske afsender, beskeden, linkenes mål og filnavnene.</p><ul><li>Mistænkelige beskeder: <strong>Papirkurv</strong>.</li><li>Troværdige beskeder, som bedstefar skal reagere på: <strong>Markeret</strong>.</li><li>Troværdige beskeder, som ikke kræver handling: <strong>Arkiv</strong>.</li></ul><p>Hold musen over links (eller vælg dem med Tab) for at se målet nederst. Kontrollér derefter din sortering. Du kan altid flytte beskeder tilbage til indbakken. Alle links, vedhæftninger og beskeder er simulerede.</p>"},
+  "phishingMailboxPracticeInstructions": "Her kan du skrive, besvare og videresende beskeder. Når du trykker på Send, gemmes beskeden kun i den lokale mappe Sendt. Der sendes ingen rigtig e-mail."
 }

@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
@@ -41,7 +42,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
             val verified = verifyChecks(currentState, evidence, context, locale)
 
             def noHint(entity: FeedbackEntity, info: Option[AdditionalInfoLlmScaffolding]) =
-              resolver.resolveTranslations(LanguageMapContentId("basic/programmingHintNoChange")).map { messages =>
+              resolver.resolveTranslations(InteractionEditorLabel.ProgrammingEditor("HintNoChange")).map { messages =>
                 val text = messages.contentIn(locale).map(_.asString).orElse(messages.contentIn(English).map(_.asString))
                   .filter(_.trim.nonEmpty).getOrElse(throw IllegalArgumentException("Missing programming hint message."))
                 verifyChecks(currentState, evidence, context, locale, requireHiddenChecksPassed = entity == FeedbackEntity.TestEntity)

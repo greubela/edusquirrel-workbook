@@ -50,7 +50,16 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
   override val languages: LanguageConfig = LanguageConfig(List(AppLanguage.German, AppLanguage.English), Some(AppLanguage.German),
     CreateMonksWorkbook.EditorLanguages, Some(AppLanguage.Java))
 
-  private def key(name: String): String = "monksworkbook/" + name
+  private def key(name: String): String = "monksWorkbook/" + name
+
+  /** The descriptive stem of each task's language-map keys (`<stem>Question`, `<stem>Option0`, …); the task ID
+    * itself stays the element ID, which identifies saved answers. */
+  private val labelStem: Map[String, String] = Map("a1" -> "cardStoryOrder", "a3" -> "finalCardOrder",
+    "a4" -> "cardRecursionRoles", "a2" -> "cardMonkCounts", "an" -> "cardTableAnalogy", "a8b" -> "cardMaxActiveCalls",
+    "a8c" -> "cardManyCards", "a7" -> "headMonkKnowledge", "a6" -> "heldCardStatements", "c0" -> "towerStory",
+    "c1" -> "towerRecursionRoles", "c2" -> "towerTally", "c2b" -> "towerCallCount", "towerCode" -> "towerJavaProgram",
+    "strichliste" -> "tallyStatements", "k1" -> "kochSegments")
+  private def stem(id: String): String = labelStem.getOrElse(id, throw IllegalArgumentException(s"No label stem for task $id"))
 
   private def lm(name: String): LanguageMapContentId = LanguageMapContentId(key(name))
 
@@ -72,45 +81,45 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
 
   /** Explanation of the Koch curve of the given depth, followed by its static picture and caption. */
   private def kochFigure(depth: Int): List[WorkbookElement] =
-    text("kochexplain" + depth) ::
-      figure("monks-image-koch-" + depth, "filekoch" + depth, "kochcaption" + depth, CopyrightInfo.plattformCopyrightInfo())
+    text("kochExplain" + depth) ::
+      figure("monks-image-koch-" + depth, "kochImage" + depth, "kochCaption" + depth, CopyrightInfo.plattformCopyrightInfo())
 
-  // ---- task builders: the task `id` determines its language-map keys
+  // ---- task builders: the task `id` is the element ID; its label stem determines the language-map keys
 
   private def text(name: String): WorkbookElement = contentDisplay(key(name))
 
-  private def prompt(id: String): WorkbookElement = text(id + "prompt")
+  private def prompt(id: String): WorkbookElement = text(stem(id) + "Prompt")
 
-  /** Options are `<id>-opt0..n-1` unless explicit option keys are given. */
+  /** Options are `<stem>Option0..n-1` unless explicit option keys are given. */
   private def choice(id: String, expected: List[Int], optionCount: Int, multiple: Boolean = false,
                      optionKeys: Option[List[String]] = None): WorkbookContentChoiceInteraction =
-    contentChoice("monks-" + id, lm(id + "-question"),
-      optionKeys.getOrElse(List.tabulate(optionCount)(i => s"$id-opt$i")).map(lm), multiple, Some(expected))
+    contentChoice("monks-" + id, lm(stem(id) + "Question"),
+      optionKeys.getOrElse(List.tabulate(optionCount)(i => s"${stem(id)}Option$i")).map(lm), multiple, Some(expected))
 
-  /** Matching task with connection lines: the statements `<id>-row<i>` on the left, the categories `cat-<c>` on
+  /** Matching task with connection lines: the statements `<stem>Row<i>` on the left, the categories `recursionRole<C>` on
    * the right; `answers` name the correct category for each statement. Categories may be used several times or
    * not at all, so unused categories act as distractors.
    */
   private def matching(id: String, categories: List[String], answers: List[String]): MatchingInteraction = {
     require(answers.forall(categories.contains), s"Unknown category in $id")
-    MatchingInteraction(s"monks-$id-match", None, answers.indices.map(i => lm(s"$id-row$i")).toList,
-      categories.map(c => lm("cat-" + c)), Some(answers.map(categories.indexOf)))
+    MatchingInteraction(s"monks-$id-match", None, answers.indices.map(i => lm(s"${stem(id)}Row$i")).toList,
+      categories.map(c => lm("recursionRole" + c.capitalize)), Some(answers.map(categories.indexOf)))
   }
 
   /** Free-input table. A cell lists accepted spellings separated by `|`; `columns` and `rowHeader` are full
    * language-map keys. */
   private def table(id: String, columns: List[String], answers: List[List[String]], rowHeader: String): AnswerTableInteraction =
-    AnswerTableInteraction("monks-" + id, lm(id + "-caption"),
-      answers.indices.map(i => lm(s"$id-row$i")).toList, columns.map(lm),
+    AnswerTableInteraction("monks-" + id, lm(stem(id) + "Caption"),
+      answers.indices.map(i => lm(s"${stem(id)}Row$i")).toList, columns.map(lm),
       answers.map(_.map(cell => EditableTableCell(expected = Some(cell.split('|').toList)))), Some(lm(rowHeader)))
 
   /** One question per row, answered in a single column. */
   private def singleColumn(id: String, answers: List[String]): AnswerTableInteraction =
-    table(id, List("answercolumn"), answers.map(List(_)), "questioncolumn")
+    table(id, List("answerColumn"), answers.map(List(_)), "questionColumn")
 
   /** `items` are listed in their correct order; the interaction shuffles them. */
   private def reorder(id: String, itemCount: Int): ReorderMapIdInteraction =
-    ReorderMapIdInteraction("monks-" + id, List.tabulate(itemCount)(i => lm(s"$id-item$i")), seed = id.hashCode.toLong)
+    ReorderMapIdInteraction("monks-" + id, List.tabulate(itemCount)(i => lm(s"${stem(id)}Item$i")), seed = id.hashCode.toLong)
 
   /** Editor task: the `lead` text followed by a Java turtle editor whose drawing is compared with the sample
    * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
@@ -142,57 +151,57 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
 
   // Building once makes IDs and state references stable across createWorkbook/createEverything calls.
   override lazy val createWorkbook: Workbook = workbook(
-    key("workbooktitle"),
+    key("workbookTitle"),
     List(
       section("welcomeTitle", key("welcomeTitle"), List(
-        container(key("welcomeTitle"), List(text("welcome"))))),
-      section("monks-story", key("sec1title"), List(
-        container(key("cont-1-1"), List(
+        container(key("welcomeTitle"), List(text("welcomeText"))))),
+      section("monks-story", key("sec1Title"), List(
+        container(key("cardStoryTitle"), List(
           text("introduction"),
           Slideshow("monks-theater", theaterScenes.map(panel)))),
-        container(key("cont-1-2"), List(
+        container(key("cardStoryTheoryTitle"), List(
           prompt("a1"),
           reorder("a1", 8),
           choice("a3", List(1), 4),
-          text("schemaintro"),
-          text("schemacode"),
-          text("a4pre"),
+          text("recursionSchemaIntro"),
+          text("recursionSchemaCode"),
+          text("cardRecursionRolesPrompt"),
           // "none" is a distractor: no scene belongs to it.
           matching("a4",
             List("abort", "simplify", "call", "combine", "first", "none"),
             List("simplify", "call", "abort", "combine", "first")))),
-        container(key("cont-1-3"), List(
+        container(key("recursionFlowTitle"), List(
           singleColumn("a2", List("3", "5", "5 4 2|5,4,2|5, 4, 2|5 , 4 , 2", "5")),
-          text("javaintro"),
-          text("javacode"),
+          text("cardJavaIntro"),
+          text("cardJavaCode"),
           choice("an", List(1), 4),
-          text("stackintro")) ++
-          figure("monks-image-callstack", "filecallstack", "stack-caption", FigureCopyright) ++ List(
+          text("callStackIntro")) ++
+          figure("monks-image-callstack", "callStackImage", "callStackCaption", FigureCopyright) ++ List(
           singleColumn("a8b", List("6")),
           choice("a8c", List(2), 4))),
-        container(key("cont-1-4"), List(
+        container(key("recursionPropertiesTitle"), List(
           choice("a7", List(1, 3, 5), 6, multiple = true),
           choice("a6", List(1, 3, 5), 6, multiple = true),
-          text("functionaloutro"))))),
+          text("functionalOutro"))))),
 
-      section("monks-tower", key("partc"), List(
-        container(key("partc"), List(
+      section("monks-tower", key("sec2Title"), List(
+        container(key("sec2Title"), List(
           prompt("c0"),
           Slideshow("monks-counting-story", countingScenes.map(panel)))),
-        container(key("cont-2-1"), List(
+        container(key("towerTheoryTitle"), List(
           prompt("c1"),
           // Rebuilding the tower is not part of the algorithm: the tally marks alone carry the result, so
           // "combine" is the distractor here.
           matching("c1",
             List("abort", "simplify", "call", "combine", "none"),
             List("simplify", "call", "abort", "none")),
-          table("c2", List("c2-col0", "c2-col1", "c2-col2"), List(List("2", "1", "1"), List("1", "2", "2"), List("0", "3", "3")),
-            "c2-rowheader"),
+          table("c2", List("towerTallyColumn0", "towerTallyColumn1", "towerTallyColumn2"),
+            List(List("2", "1", "1"), List("1", "2", "2"), List("0", "3", "3")), "towerTallyRowHeader"),
           singleColumn("c2b", List("4")),
           choice("towerCode", List(0), 3))),
-        container(key("cont-2-2"), List(
+        container(key("towerPropertiesTitle"), List(
           choice("strichliste", List(1, 2, 3, 5), 8, multiple = true),
-          text("sec2outro"))))),
+          text("sec2Outro"))))),
 
       section("monks-editor", key("sec3Title"), List(
         container(key("sec3Ex1Title"),
@@ -204,22 +213,22 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
       section("monks-koch", key("sec4Title"), List(
         container(key("sec4Ex1Title"),
           (0 to 2).toList.flatMap(kochFigure) ++ List(
-            table("k1", List("k1-col0", "k1-col1"),
-              List(List("1", "270"), List("4", "90"), List("16", "30"), List("64", "10")), "k1-rowheader"))),
+            table("k1", List("kochSegmentsColumn0", "kochSegmentsColumn1"),
+              List(List("1", "270"), List("4", "90"), List("16", "30"), List("64", "10")), "kochSegmentsRowHeader"))),
         container(key("sec4Ex2Title"),
           editorTask("k4", "sec4Ex2Instr1", Some(snowflakeTests), TurtleDrawingPolicy.Coverage) ++ List(text("sec4Ex2Instr2"))))),
 
       section("finishTitle", key("finishTitle"), List[WorkbookElement](
-        container(key("abschluss"), List(text("finish"))),
+        container(key("closingTitle"), List(text("closingText"))),
         // Optional survey. Consent is opt-in: the checkbox starts unchecked.
-        container(key("survey"), List(
-          text("survey-intro"),
-          checklist(key("survey-consent"), "monks-survey-consent"),
-          LikertScaleInteraction("monks-survey", None, List.tabulate(11)(i => lm(s"survey-item$i")),
-            List.tabulate(5)(i => lm(s"survey-scale$i"))),
-          text("survey-additional"),
+        container(key("surveyTitle"), List(
+          text("surveyIntro"),
+          checklist(key("surveyConsent"), "monks-survey-consent"),
+          LikertScaleInteraction("monks-survey", None, List.tabulate(11)(i => lm(s"surveyItem$i")),
+            List.tabulate(5)(i => lm(s"surveyScale$i"))),
+          text("surveyAdditional"),
           TextInteraction("free-feedback"))),
-        container(key("submit"), List(text("submitInstruction"), WorkbookSubmissionElement("monks-submission")))))
+        container(key("submitTitle"), List(text("submitInstruction"), WorkbookSubmissionElement("monks-submission")))))
     ),
     User.AndreGreubel
   )
@@ -246,21 +255,21 @@ object CreateMonksWorkbook {
   /** The theater and tower images are Minecraft screenshots whose author is unknown. */
   val ScreenshotCopyright: CopyrightInfo = CopyrightInfo(CopyrightInfo.UnknownLicence, CopyrightInfo.UnknownAuthorInfo())
 
-  /** Slide `number` of a story: image `<imagePrefix><number>` (two digits) and the lines `<linePrefix>-<number>-1..lineCount`,
-   * optionally preceded by the notice `<linePrefix>-notice-<number>`, which is shown above the lines without
+  /** Slide `number` of a story: image `<imagePrefix><number>` (two digits) and the lines `<linePrefix><number>Line1..lineCount`,
+   * optionally preceded by the notice `<linePrefix><number>Notice`, which is shown above the lines without
    * becoming the image caption. */
   private def storyScene(idPrefix: String, imagePrefix: String, linePrefix: String)(number: Int, lineCount: Int,
                          notice: Boolean = false): Scene =
-    Scene(idPrefix + number, f"$imagePrefix$number%02d", List.tabulate(lineCount)(line => s"$linePrefix-$number-${line + 1}"),
-      ScreenshotCopyright, Option.when(notice)(s"$linePrefix-notice-$number"))
+    Scene(idPrefix + number, f"$imagePrefix$number%02d", List.tabulate(lineCount)(line => s"$linePrefix${number}Line${line + 1}"),
+      ScreenshotCopyright, Option.when(notice)(s"$linePrefix${number}Notice"))
 
   /** The first two slides of the monks' story carry a notice. */
   val theaterScenes: List[Scene] =
     List(1 -> 3, 2 -> 2, 3 -> 15, 4 -> 8, 5 -> 3, 6 -> 4, 7 -> 3, 8 -> 3, 9 -> 5, 10 -> 2, 11 -> 1, 12 -> 9, 13 -> 1)
-      .map((number, lines) => storyScene("comp-scene", "filetheater", "computarius")(number, lines, notice = number <= 2))
+      .map((number, lines) => storyScene("comp-scene", "cardStoryImage", "cardStory")(number, lines, notice = number <= 2))
 
   val countingScenes: List[Scene] =
-    List(1 -> 8, 2 -> 3, 3 -> 1, 4 -> 5).map((number, lines) => storyScene("count-scene", "filetower", "counting")(number, lines))
+    List(1 -> 8, 2 -> 3, 3 -> 1, 4 -> 5).map((number, lines) => storyScene("count-scene", "towerStoryImage", "towerStory")(number, lines))
 
   /** Java starting code of the editor tasks. The recursive drawing tasks from E4 on prefill the building-brick
    * methods `stein`, `hoch`, `runter` and `springe` ([[EditorCode.helpers]]).

@@ -7,7 +7,7 @@ Programs are handled in two ways, independently of the editor language:
 | Engine | shared BeExpression (bounded interpreter, no side effects) | Pyodide in the workbook worker |
 | Provides | turtle run, called libraries, unknown dependencies and unsupported source (located Java/Python `warnings`), the Python form of the program | console output (stdout/stderr), network access, real Python semantics |
 | Entry point | [`ProgramAnalysis.of`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/ProgramAnalysis.scala)`(state, environment)` (core), `worker.programAnalysis` | `worker.runPython` with `PythonTurtleCalls.Ignored` |
-| Client | [`ProgramAnalyzer`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/program/ProgramAnalyzer.scala) | [`ProgramRunner`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/program/ProgramRunner.scala) |
+| Client | [`ProgramAnalyzer`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramAnalyzer.scala) | [`ProgramRunner`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramRunner.scala) |
 
 Drawings are always static: previews, step panels, graders and
 `StaticTurtleDrawing` use the BeExpression turtle commands of every language,
@@ -19,7 +19,7 @@ languages run as the Python their BeExpression prints. When no Python form exist
 Run and shows it.
 
 Static work is bounded, so the whole page shares one lazily created analysis worker
-([`SharedWorker.analysis`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/worker/SharedWorker.scala)):
+([`SharedWorker.analysis`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/worker/SharedWorker.scala)):
 `ProgramAnalyzer.shared` and the CodeMirror flowchart gutter use it through a
 `SharedWorkerCache` (an `AsyncDataCache` with a capacity), which shares identical requests,
 keeps recent results and retries failures. A stopped worker is replaced on the next request. Consumers ignore
@@ -29,7 +29,7 @@ edit terminates it.
 
 ```scala
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.editor.code.program.{ProgramAnalyzer, ProgramRunner}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunner}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
