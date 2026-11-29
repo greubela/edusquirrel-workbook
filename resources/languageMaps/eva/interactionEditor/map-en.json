@@ -241,5 +241,7 @@
   "TurtleStitch-UploadTitle": "Your Submission",
   "TurtleStitch-UploadButton": "Upload (XML)",
   "TurtleStitch-DownloadButton": "Download Shown Project",
-  "TurtleStitch-RedownloadProgram": "Download your submission"
+  "TurtleStitch-RedownloadProgram": "Download your submission",
+  "ClassDiagram-ExpandClass": "Expand class",
+  "ClassDiagram-CollapseClass": "Minimize class"
 }

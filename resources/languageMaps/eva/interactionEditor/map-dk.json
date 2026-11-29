@@ -241,5 +241,7 @@
   "TurtleStitch-UploadTitle": "Upload projekt",
   "TurtleStitch-UploadButton": "Upload TurtleStitch-projekt (XML)",
   "TurtleStitch-DownloadButton": "Download det viste projekt",
-  "TurtleStitch-RedownloadProgram": "Download din afgift"
+  "TurtleStitch-RedownloadProgram": "Download din afgift",
+  "ClassDiagram-ExpandClass": "Udvid klasse",
+  "ClassDiagram-CollapseClass": "Minimer klasse"
 }

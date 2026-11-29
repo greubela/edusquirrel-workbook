@@ -47,5 +47,7 @@
   "TurtleStitch-Expected": "Beklenen çıktı",
   "TurtleStitch-UploadTitle": "Proje yükle",
   "TurtleStitch-UploadButton": "TurtleStitch projesi yükle (XML)",
-  "TurtleStitch-DownloadButton": "Gösterilen projeyi indir"
+  "TurtleStitch-DownloadButton": "Gösterilen projeyi indir",
+  "ClassDiagram-ExpandClass": "Sınıfı genişlet",
+  "ClassDiagram-CollapseClass": "Sınıfı küçült"
 }

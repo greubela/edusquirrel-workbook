@@ -241,5 +241,7 @@
   "TurtleStitch-UploadButton": "Hochladen (XML)",
   "TurtleStitch-DownloadButton": "Gezeigtes Projekt Herunterladen",
   "TurtleStitch-RedownloadProgram": "Deine Abgabe herunterladen",
-  "ChatEditor-InputPlaceholder": "Frage hier eingeben"
+  "ChatEditor-InputPlaceholder": "Frage hier eingeben",
+  "ClassDiagram-ExpandClass": "Klasse aufklappen",
+  "ClassDiagram-CollapseClass": "Klasse minimieren"
 }

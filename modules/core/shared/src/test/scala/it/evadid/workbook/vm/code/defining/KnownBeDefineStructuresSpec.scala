@@ -36,8 +36,7 @@ class KnownBeDefineStructuresSpec extends FunSuite {
   test("turtle class is a sensible class definition with fully formed methods") {
     val expectedMethodNames = Set(
       "forward", "backward", "left", "right", "pen_up", "pen_down", "circle", "goto", "setheading", "speed", "color", "pensize",
-      "home", "running_stitch", "cross_stitch", "bean_stitch", "zigzag_stitch", "z_stitch", "satin_stitch", "tatami_stitch",
-      "jump_stitch", "tie_stitch", "trim_stitch", "stop_running"
+      "home"
     )
     val actualMethodNames = turtleClass.methods.map(_.functionTypeInfo.displayName.universalInterpretation()).toSet
 
@@ -109,5 +108,18 @@ class KnownBeDefineStructuresSpec extends FunSuite {
     assertEquals(KnownBeDefineStructures.byName("&&"), KnownBeDefineStructures.byName("and"))
     assertEquals(KnownBeDefineStructures.byName("||"), KnownBeDefineStructures.byName("or"))
     assertEquals(KnownBeDefineStructures.byName("!"), KnownBeDefineStructures.byName("not"))
+  }
+
+  test("the offered Turtle dependency contains only real Python turtle commands") {
+    val pythonApi = Set("forward", "backward", "left", "right", "penup", "pendown", "circle", "goto",
+      "setheading", "speed", "color", "pensize", "home", "setx", "sety", "dot", "showturtle", "hideturtle", "reset", "clear")
+    val names = turtleClass.methods.map(_.functionTypeInfo.displayName.universalInterpretation()).map {
+      case "pen_up" => "penup"
+      case "pen_down" => "pendown"
+      case other => other
+    }.toSet
+    assertEquals(names, pythonApi)
+    // Queries such as towards() must not masquerade as commands that rotate the turtle.
+    assert(!names.contains("towards"))
   }
 }

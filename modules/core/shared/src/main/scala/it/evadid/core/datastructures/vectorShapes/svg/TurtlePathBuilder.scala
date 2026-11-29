@@ -158,8 +158,8 @@ case class TurtlePathBuilder[T : Fractional](
   /** CPython's `turtle.circle`: chords between points on the circle, with a half turn before and after,
     * so the turtle ends exactly on the circle. `turnLeft = false` mirrors it for `arc_right`.
     */
-  private def drawArc(radius: T, extentDeg: T, turnLeft: Boolean): TurtlePathBuilder[T] = {
-    val (steps, length, turn) = TurtlePathBuilder.arcSteps(radius.toDouble, extentDeg.toDouble, turnLeft)
+  private def drawArc(radius: T, extentDeg: T, turnLeft: Boolean, explicitSteps: Option[Int] = None): TurtlePathBuilder[T] = {
+    val (steps, length, turn) = TurtlePathBuilder.arcSteps(radius.toDouble, extentDeg.toDouble, turnLeft, explicitSteps)
     val halfTurn = SvgPathBuilder.fromDouble[T](turn / 2)
     val stepTurn = SvgPathBuilder.fromDouble[T](turn)
     val stepLength = SvgPathBuilder.fromDouble[T](length)
@@ -183,7 +183,13 @@ case class TurtlePathBuilder[T : Fractional](
       case Goto(x, y) => goto(x, y)
       case ArcLeft(radius, extent) => arcLeft(radius, extent)
       case ArcRight(radius, extent) => arcRight(radius, extent)
-      case Circle(radius, extent, _) => circle(radius, extent.getOrElse(fromInt(360)))
+      case Circle(radius, extent, steps) =>
+        val count = steps.map { value =>
+          val number = value.toDouble
+          require(number.isFinite && number >= 1 && number <= Int.MaxValue && number == math.rint(number), "Circle steps must be a positive integer")
+          number.toInt
+        }
+        drawArc(radius, extent.getOrElse(fromInt(360)), turnLeft = true, count)
       case Color(color) => setPenColor(color)
       case Stitch(mode, _, _) => setStitchMode(mode.name.universalInterpretation())
       case PenUp => penUp()
@@ -204,8 +210,9 @@ object TurtlePathBuilder {
   val SnapHeadingDeg: Double = 90
 
   /** Steps, chord length and turn per step of CPython's `turtle.circle(radius, extent)`; shared by the Java `Turtle`. */
-  def arcSteps(radius: Double, extent: Double, turnLeft: Boolean): (Int, Double, Double) = {
-    val steps = 1 + (math.min(11 + math.abs(radius) / 6.0, 59.0) * math.abs(extent) / 360.0).toInt
+  def arcSteps(radius: Double, extent: Double, turnLeft: Boolean, explicitSteps: Option[Int] = None): (Int, Double, Double) = {
+    require(explicitSteps.forall(_ > 0), "Circle steps must be a positive integer")
+    val steps = explicitSteps.getOrElse(1 + (math.min(11 + math.abs(radius) / 6.0, 59.0) * math.abs(extent) / 360.0).toInt)
     val turn = extent / steps
     val length = 2 * radius * math.sin(math.toRadians(turn / 2))
     val (signedLength, signedTurn) = if radius < 0 then (-length, -turn) else (length, turn)

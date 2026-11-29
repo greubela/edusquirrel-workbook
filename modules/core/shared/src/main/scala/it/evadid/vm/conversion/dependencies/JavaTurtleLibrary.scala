@@ -44,13 +44,16 @@ object JavaTurtleLibrary {
       case "sety" => s"moveTo(posX, ${inputs.head});"
       case "setheading" => s"heading = ${inputs.head};"
       case "home" => "moveTo(0, 0);\n    heading = 0;"
-      case "towards" => s"heading = Math.toDegrees(Math.atan2(${inputs(1)} - posY, ${inputs(0)} - posX));"
-      case "circle" => s"arc(${inputs.head}, 360, true);"
-      case "arc_left" => s"arc(${inputs(0)}, ${inputs(1)}, true);"
-      case "arc_right" => s"arc(${inputs(0)}, ${inputs(1)}, false);"
-      case "clear" => "segments.clear();\n    repaint();"
-      case "reset" => "segments.clear();\n    posX = 0;\n    posY = 0;\n    heading = 0;\n    penIsDown = true;\n    repaint();"
-      case _ => "// Pen, speed and embroidery settings do not change the drawn path."
+      case "circle" => s"circle(${inputs.head}, 360);"
+      case "color" => s"penColor = parseColor(${inputs.head});"
+      case "pensize" => s"penWidth = (float) ${inputs.head};"
+      case "dot" => s"marks.add(new Mark(posX, posY, posX, posY, penColor, (float) ${inputs.head}, true));\n    repaint();"
+      case "showturtle" => "turtleVisible = true;\n    repaint();"
+      case "hideturtle" => "turtleVisible = false;\n    repaint();"
+      case "speed" => s"animationSpeed = ${inputs.head} >= 0.5 && ${inputs.head} < 10.5 ? (int) Math.rint(${inputs.head}) : 0;"
+      case "clear" => "marks.clear();\n    repaint();"
+      case "reset" => "marks.clear();\n    posX = 0;\n    posY = 0;\n    heading = 0;\n    penIsDown = true;\n    penColor = java.awt.Color.BLACK;\n    penWidth = 1;\n    turtleVisible = true;\n    animationSpeed = 3;\n    repaint();"
+      case other => throw IllegalArgumentException(s"No Java turtle implementation for $other")
     }
   }
 
@@ -60,20 +63,25 @@ object JavaTurtleLibrary {
   }
 
   private val support =
-    """private static final java.util.List<double[]> segments = new java.util.concurrent.CopyOnWriteArrayList<>();
+    """private record Mark(double x1, double y1, double x2, double y2, java.awt.Color color, float width, boolean dot) {}
+      |private static final java.util.List<Mark> marks = new java.util.concurrent.CopyOnWriteArrayList<>();
       |private static double posX = 0;
       |private static double posY = 0;
       |private static double heading = 0;
       |private static boolean penIsDown = true;
+      |private static java.awt.Color penColor = java.awt.Color.BLACK;
+      |private static float penWidth = 1;
+      |private static boolean turtleVisible = true;
+      |private static int animationSpeed = 3;
       |private static javax.swing.JFrame window;
       |
       |/** The drawn segments as {x1, y1, x2, y2}, with y pointing up. */
       |public static java.util.List<double[]> segments() {
-      |    return segments;
+      |    return marks.stream().filter(mark -> !mark.dot()).map(mark -> new double[] {mark.x1(), mark.y1(), mark.x2(), mark.y2()}).toList();
       |}
       |
       |private static void moveTo(double x, double y) {
-      |    if (penIsDown) segments.add(new double[] {posX, posY, x, y});
+      |    if (penIsDown) marks.add(new Mark(posX, posY, x, y, penColor, penWidth, false));
       |    posX = x;
       |    posY = y;
       |    repaint();
@@ -84,19 +92,46 @@ object JavaTurtleLibrary {
       |    moveTo(posX + distance * Math.cos(radians), posY + distance * Math.sin(radians));
       |}
       |
-      |/** As Python's turtle.circle (and the shared TurtlePathBuilder.arcSteps): chords with a half turn at both ends. */
-      |private static void arc(double radius, double extent, boolean left) {
+      |public static void circle(double radius, double extent) {
       |    int steps = 1 + (int) (Math.min(11 + Math.abs(radius) / 6.0, 59.0) * Math.abs(extent) / 360.0);
+      |    circle(radius, extent, steps);
+      |}
+      |
+      |/** CPython's turtle.circle: chords with a half turn at both ends. */
+      |public static void circle(double radius, double extent, double stepsValue) {
+      |    if (!Double.isFinite(stepsValue) || stepsValue < 1 || stepsValue > Integer.MAX_VALUE || stepsValue != Math.rint(stepsValue))
+      |        throw new IllegalArgumentException("Circle steps must be a positive integer");
+      |    int steps = (int) stepsValue;
       |    double turn = extent / steps;
       |    double length = 2 * radius * Math.sin(Math.toRadians(turn / 2));
       |    if (radius < 0) { length = -length; turn = -turn; }
-      |    if (!left) turn = -turn;
       |    heading += turn / 2;
       |    for (int step = 0; step < steps; step++) {
       |        move(length);
       |        heading += turn;
       |    }
       |    heading -= turn / 2;
+      |}
+      |
+      |private static java.awt.Color parseColor(String value) {
+      |    String name = value.trim().toLowerCase(java.util.Locale.ROOT);
+      |    if (name.matches("#[0-9a-f]{3}"))
+      |        name = "#" + name.charAt(1) + name.charAt(1) + name.charAt(2) + name.charAt(2) + name.charAt(3) + name.charAt(3);
+      |    if (name.matches("#[0-9a-f]{6}")) return java.awt.Color.decode(name);
+      |    return switch (name) {
+      |        case "black" -> java.awt.Color.BLACK;
+      |        case "white" -> java.awt.Color.WHITE;
+      |        case "red" -> java.awt.Color.RED;
+      |        case "green" -> java.awt.Color.GREEN;
+      |        case "blue" -> java.awt.Color.BLUE;
+      |        case "yellow" -> java.awt.Color.YELLOW;
+      |        case "cyan" -> java.awt.Color.CYAN;
+      |        case "magenta" -> java.awt.Color.MAGENTA;
+      |        case "orange" -> new java.awt.Color(255, 165, 0);
+      |        case "purple" -> new java.awt.Color(160, 32, 240);
+      |        case "gray", "grey" -> new java.awt.Color(190, 190, 190);
+      |        default -> throw new IllegalArgumentException("Unsupported turtle color: " + value + "; use #RRGGBB");
+      |    };
       |}
       |
       |private static void repaint() {
@@ -110,9 +145,24 @@ object JavaTurtleLibrary {
       |                super.paintComponent(graphics);
       |                double centerX = getWidth() / 2.0;
       |                double centerY = getHeight() / 2.0;
-      |                for (double[] segment : segments) {
-      |                    graphics.drawLine((int) Math.round(centerX + segment[0]), (int) Math.round(centerY - segment[1]),
-      |                        (int) Math.round(centerX + segment[2]), (int) Math.round(centerY - segment[3]));
+      |                java.awt.Graphics2D drawing = (java.awt.Graphics2D) graphics;
+      |                for (Mark mark : marks) {
+      |                    drawing.setColor(mark.color());
+      |                    drawing.setStroke(new java.awt.BasicStroke(Math.max(0.1f, mark.width()), java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+      |                    if (mark.dot()) drawing.fill(new java.awt.geom.Ellipse2D.Double(centerX + mark.x1() - mark.width() / 2,
+      |                        centerY - mark.y1() - mark.width() / 2, mark.width(), mark.width()));
+      |                    else drawing.draw(new java.awt.geom.Line2D.Double(centerX + mark.x1(), centerY - mark.y1(), centerX + mark.x2(), centerY - mark.y2()));
+      |                }
+      |                if (turtleVisible) {
+      |                    double angle = Math.toRadians(heading);
+      |                    java.awt.geom.Path2D turtle = new java.awt.geom.Path2D.Double();
+      |                    turtle.moveTo(centerX + posX + 8 * Math.cos(angle), centerY - posY - 8 * Math.sin(angle));
+      |                    turtle.lineTo(centerX + posX + 6 * Math.cos(angle + 2.5), centerY - posY - 6 * Math.sin(angle + 2.5));
+      |                    turtle.lineTo(centerX + posX + 6 * Math.cos(angle - 2.5), centerY - posY - 6 * Math.sin(angle - 2.5));
+      |                    turtle.closePath();
+      |                    drawing.setColor(penColor);
+      |                    drawing.setStroke(new java.awt.BasicStroke(1));
+      |                    drawing.draw(turtle);
       |                }
       |            }
       |        });
@@ -120,6 +170,10 @@ object JavaTurtleLibrary {
       |        window.setVisible(true);
       |    }
       |    window.repaint();
+      |    if (animationSpeed > 0) {
+      |        try { Thread.sleep((11 - animationSpeed) * 4L); }
+      |        catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+      |    }
       |}""".stripMargin
 
   lazy val source: String = withMethods(Nil)

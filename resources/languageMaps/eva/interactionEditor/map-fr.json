@@ -47,5 +47,7 @@
   "TurtleStitch-Expected": "Résultat attendu",
   "TurtleStitch-UploadTitle": "Téléverser le projet",
   "TurtleStitch-UploadButton": "Téléverser le projet TurtleStitch (XML)",
-  "TurtleStitch-DownloadButton": "Télécharger le projet affiché"
+  "TurtleStitch-DownloadButton": "Télécharger le projet affiché",
+  "ClassDiagram-ExpandClass": "Développer la classe",
+  "ClassDiagram-CollapseClass": "Réduire la classe"
 }

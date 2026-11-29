@@ -24,14 +24,14 @@ class JavaTurtleLibrarySpec extends FunSuite {
     import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.*
     val commands = ProgrammingState.fromRaw(python, Python).toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap {
       case arc @ (_: ArcLeft[Double] | _: ArcRight[Double] | _: Circle[Double]) =>
-        val (radius, extent, left) = arc match {
-          case ArcLeft(radius, extent) => (radius, extent, true)
-          case ArcRight(radius, extent) => (radius, extent, false)
-          case Circle(radius, extent, _) => (radius, extent.getOrElse(360.0), true)
+        val (radius, extent, left, steps) = arc match {
+          case ArcLeft(radius, extent) => (radius, extent, true, None)
+          case ArcRight(radius, extent) => (radius, extent, false, None)
+          case Circle(radius, extent, steps) => (radius, extent.getOrElse(360.0), true, steps.map(_.toInt))
           case _ => throw IllegalStateException()
         }
-        val (steps, length, turn) = TurtlePathBuilder.arcSteps(radius, extent, left)
-        (Left(turn / 2) +: List.fill(steps)(List(Forward(length), Left(turn))).flatten) :+ Left(-turn / 2)
+        val (count, length, turn) = TurtlePathBuilder.arcSteps(radius, extent, left, steps)
+        (Left(turn / 2) +: List.fill(count)(List(Forward(length), Left(turn))).flatten) :+ Left(-turn / 2)
       case other => List(other)
     }
     segmentsOf(commands)
@@ -63,11 +63,12 @@ class JavaTurtleLibrarySpec extends FunSuite {
   }
 
   test("circles and arcs follow Python's turtle.circle in both: the same chords, ending exactly on the circle") {
-    List("circle(20)\nforward(5)\n", "arc_left(30, 90)\nforward(10)\n", "arc_right(15, 180)\nforward(10)\n",
+    List("circle(20)\nforward(5)\n", "circle(30, 90)\nforward(10)\n", "circle(-15, 180)\nforward(10)\n",
+        "circle(20, 360, 4)\nforward(5)\n",
         "circle(-10)\nforward(5)\n").foreach { python =>
       assertEquals(rounded(javaSegments(python)), rounded(simulatedArcSegments(python)), python)
     }
-    val quarter = javaSegments("arc_left(30, 90)\n")
+    val quarter = javaSegments("circle(30, 90)\n")
     assertEquals(quarter.size, 1 + ((11 + 30 / 6.0) * 0.25).toInt, "CPython's step count")
     assertEqualsDouble(quarter.last(2), 30.0, 1e-9)
     assertEqualsDouble(quarter.last(3), 30.0, 1e-9)
@@ -84,5 +85,42 @@ class JavaTurtleLibrarySpec extends FunSuite {
     }
     assert(!source.contains("public static void left(") && !source.contains("public static void goto("),
       "Java uses turnLeft and setPosition; goto is reserved")
+  }
+
+  test("Java turtle preserves stroke settings, dots, visibility and reset defaults") {
+    val source = it.evadid.vm.conversion.dependencies.JavaTurtleLibrary.source
+    val program = """class Main {
+      |  public static void main(String[] args) {
+      |    Turtle.color("#123456");
+      |    Turtle.pensize(4);
+      |    Turtle.forward(10);
+      |    Turtle.dot(6);
+      |    Turtle.hideturtle();
+      |    Turtle.speed(7);
+      |  }
+      |}
+      |""".stripMargin + source
+    JavaTestRuntime.compileAndRun(program) { loader =>
+      val turtle = loader.loadClass("Turtle")
+      def field(name: String): Any = {
+        val value = turtle.getDeclaredField(name)
+        value.setAccessible(true)
+        value.get(null)
+      }
+      assertEquals(field("penColor"), new java.awt.Color(0x123456))
+      assertEquals(field("penWidth"), 4.0f)
+      assertEquals(field("turtleVisible"), false)
+      assertEquals(field("animationSpeed"), 7)
+      assertEquals(field("marks").asInstanceOf[java.util.List[?]].size, 2)
+      assertEquals(JavaTestRuntime.turtleSegments(loader), Vector(Vector(0.0, 0.0, 10.0, 0.0)))
+      val reset = turtle.getDeclaredMethod("reset")
+      reset.setAccessible(true)
+      reset.invoke(null)
+      assertEquals(field("penColor"), java.awt.Color.BLACK)
+      assertEquals(field("penWidth"), 1.0f)
+      assertEquals(field("turtleVisible"), true)
+      assertEquals(field("animationSpeed"), 3)
+      assertEquals(field("marks").asInstanceOf[java.util.List[?]].size, 0)
+    }
   }
 }

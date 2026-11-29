@@ -56,10 +56,10 @@ enum ProgrammingEditorPalette(val layout: PaletteLayout) derives ReadWriter:
   case BeginnerTurtle extends ProgrammingEditorPalette(PaletteLayout.Mixed(List(
     "receiveGo", "doRepeat", "forward", "turn", "gotoXY", "setHeading", "clear", "up", "down"
   )))
-  /** Embroidery workbook palette (Python-compatible plus stitch blocks). */
+  /** Embroidery workbook palette: motion, pen and control structures. */
   @upickle.implicits.key("Embroidery")
   case Embroidery extends ProgrammingEditorPalette(PaletteLayout.CatalogTabs(List(
-    PaletteTab.Motion, PaletteTab.Pen, PaletteTab.Embroidery, PaletteTab.Control
+    PaletteTab.Motion, PaletteTab.Pen, PaletteTab.Control
   )))
   /** List exercises: control, operators, variables and own blocks, plus the number-list blocks. */
   @upickle.implicits.key("NumberList")

@@ -104,7 +104,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     val parsed = calls("circle(10, 180)\ncircle(20)\nrunning_stitch()")
     assertEquals(signature.inputs.size, 1)
     assertEquals(parsed.find(call => name(call) == "running_stitch").get.parameterValueMap.size, 0)
-    assertEquals(TurtleCommand.resolveTurtleMethod("running_stitch").get.inputs.size, 1)
+    assertEquals(TurtleCommand.resolveTurtleMethod("running_stitch"), None)
   }
   test("a user class named turtle cannot acquire native library semantics") {
     val parsed = calls("class turtle:\n    @staticmethod\n    def forward(n: float):\n        pass\nturtle.forward(5)\n")

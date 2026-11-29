@@ -104,7 +104,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       assert(turtle.classList.contains("uml-class--library"))
       assertEquals(turtle.querySelector(".uml-class__stereotype").textContent, "«library»")
       assertEquals(turtle.getAttribute("title"), "view only")
-      assertEquals(turtle.querySelectorAll("button").length, 0)
+      assertEquals(turtle.querySelectorAll("button.uml-entry").length, 0)
       assertEquals(turtle.querySelectorAll(".spec-footer").length, 0)
       assert(turtle.querySelectorAll(".uml-entry--readonly").length > 1)
       assertEquals(dom.document.querySelectorAll(".spec-footer").length, 1)
@@ -170,5 +170,30 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       unmount()
       owner.killSubscriptions()
     }
+  }
+
+  test("class collapse is independent of selection and survives updates to the same class") {
+    val source = Var(state)
+    val selection = Var(Option.empty[UmlEntityKey])
+    val selector = UmlStructureSelector(source.signal.map(JavaUmlDiagram(_)), selection.signal,
+      selection.writer.contramap(Some(_)), labels = labels)
+    val unmount = mount(selector.getDomElement())
+    try {
+      def box(name: String) = dom.document.querySelector(s".uml-class[data-uml-class='$name']")
+      def toggle = box("Coach").querySelector(".uml-class__toggle").asInstanceOf[dom.HTMLButtonElement]
+      assertEquals(toggle.getAttribute("aria-expanded"), "true")
+      toggle.click()
+      assert(box("Coach").classList.contains("uml-class--collapsed"))
+      assert(!box("Player").classList.contains("uml-class--collapsed"))
+      assertEquals(toggle.getAttribute("aria-expanded"), "false")
+      assertEquals(selection.now(), None)
+      source.set(ProgrammingStateJavaStructured.fromRaw(coach.replace("experience = 3", "experience = 4") + "\n" + player))
+      assert(box("Coach").classList.contains("uml-class--collapsed"))
+      toggle.click()
+      assert(!box("Coach").classList.contains("uml-class--collapsed"))
+      assertEquals(toggle.getAttribute("aria-expanded"), "true")
+      assertEquals(box("Coach").querySelectorAll(".uml-class__attributes li").length, 3)
+      assertEquals(selection.now(), None)
+    } finally unmount()
   }
 }

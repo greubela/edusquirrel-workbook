@@ -243,10 +243,10 @@ class SnapExpressionSupportSpec extends FunSuite {
     assert(!python.contains("for 0 in range"), clue = python)
   }
 
-  test("applyPython accepts named for-range, arithmetic args, and stitches") {
+  test("applyPython accepts named for-range, arithmetic args, and turtle settings") {
     val source =
       """receive_go()
-        |running_stitch(10)
+        |pensize(2)
         |for i in range(1, 4 + 1):
         |    forward(i * 10)
         |    turn_left(90)
@@ -254,7 +254,7 @@ class SnapExpressionSupportSpec extends FunSuite {
         |home()
         |""".stripMargin
     val xml = snapXml(source)
-    assertBlocks(xml, "doFor", "reportVariadicProduct", "turnLeft", "runningStitch", "setColor", "home")
+    assertBlocks(xml, "doFor", "reportVariadicProduct", "turnLeft", "setSize", "setColor", "home")
     assertContains(printedPython(source), "for i in range(1, 5):", "forward(i * 10)")
   }
 

@@ -6,7 +6,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
-/** TurtleStitch's embroidery, circle, home and backward primitives, which the bundled Snap lacks.
+/** Turtle circle, home and backward primitives, which the bundled Snap lacks.
   *
   * Snap rebuilds its primitive table with `SpriteMorph.prototype.initBlocks()` whenever a loaded project
   * has a `<primitives>` element, as every saved project does. The primitives therefore follow every
@@ -37,10 +37,6 @@ object SnapExtraPrimitives {
 
   private def inject(prototype: js.Dynamic): Unit = {
     val blocks = prototype.selectDynamic("blocks")
-    val blockColor = prototype.selectDynamic("blockColor")
-    if !SnapJs.isAbsent(blockColor) &&
-        (SnapJs.isAbsent(blockColor.selectDynamic("embroidery"))) then
-      blockColor.updateDynamic("embroidery")(js.Dynamic.newInstance(js.Dynamic.global.Color)(0, 120, 0))
     SnapTurtleCatalog.ExtraPrimitives.foreach { primitive =>
       primitive.extraSpec.foreach { spec =>
         val info = js.Dynamic.literal(`type` = "command", category = spec.category, spec = spec.spec,

@@ -197,7 +197,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("attributes and constructors are added to the chosen class; deletions preserve the other members") {
     val state = answer()
     mountedAsync(view(editor(state))) { root =>
-      def box = all(root, ".uml-class").find(_.querySelector(".uml-class__header").textContent == "Helper").get
+      def box = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == "Helper").get
       def dialog = one(root, "dialog")
       def input(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
       click(buttonNamed(box, "New attribute"))
@@ -244,14 +244,14 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"),
       config = allShown, analyzer = LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
-      def box(name: String) = all(root, ".uml-class").find(_.querySelector(".uml-class__header").textContent.endsWith(name))
+      def box(name: String) = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == name)
       eventually(box("ScoreBoard").nonEmpty, "the analysis adds the external classes").map { _ =>
-        assertEquals(all(root, ".uml-class").map(_.querySelector(".uml-class__header").textContent),
-          List("Main", "«library»System", "«library»PrintStream", "«unknown»Score", "«unknown»ScoreBoard"))
+        assertEquals(all(root, ".uml-class").map(_.getAttribute("data-uml-class")),
+          List("Main", "System", "PrintStream", "Score", "ScoreBoard"))
         assert(box("PrintStream").get.classList.contains("uml-class--library"))
         assertEquals(box("ScoreBoard").get.getAttribute("title"), english("classdiagram-unknownclasshint"))
         assertEquals(all(box("Score").get, ".uml-entry").map(_.textContent), List("Score", "+board: ScoreBoard"))
-        assertEquals(all(box("ScoreBoard").get, "button").size, 0)
+        assertEquals(all(box("ScoreBoard").get, "button.uml-entry").size, 0)
         // Only the program's own class has an "Add function" footer.
         assertEquals(withText(root, ".uml-class__actions button", english("javaeditor-addfunction")).size, 1)
       }.flatMap { _ =>
@@ -273,7 +273,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       environment = ProgrammingEnvironment.of(ProgrammingLibrary.System), analyzer = LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
       eventually(all(root, ".uml-class--unknown").nonEmpty, "the analysis marks the turtle unknown").map { _ =>
-        assertEquals(all(root, ".uml-class--unknown").map(_.querySelector(".uml-class__header").textContent), List("«unknown»Turtle"))
+        assertEquals(all(root, ".uml-class--unknown").map(_.getAttribute("data-uml-class")), List("Turtle"))
       }
     }
   }

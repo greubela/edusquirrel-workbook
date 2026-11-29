@@ -89,7 +89,15 @@ class NativeSnapFormatSpec extends FunSuite {
       .map(_.getFileName.toString).filter(_.endsWith(".xml")).toVector finally published.close()
     names.foreach { name =>
       val original = ProgrammingState.fromRaw(Files.readString(NativeSnapFixtures.embroideryProjects.resolve(name), StandardCharsets.UTF_8), SnapLanguage)
-      assertEquals(python(ProgrammingState.fromRaw(NativeSnapFixtures.read(name), SnapLanguage)), python(original), name)
+      val before = scala.util.Try(python(original)).toEither
+      val after = scala.util.Try(python(ProgrammingState.fromRaw(NativeSnapFixtures.read(name), SnapLanguage))).toEither
+      before match {
+        case Right(source) => assertEquals(after, Right(source), name)
+        case Left(error: it.evadid.vm.code.errors.ProgrammingConversionException) =>
+          assert(error.getMessage.contains("Unsupported Snap blocks"), error.getMessage)
+          assertEquals(after.left.map(_.getMessage), Left(error.getMessage), name)
+        case Left(error) => throw error
+      }
     }
   }
 
