@@ -18,54 +18,46 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
 
 
 
-  def deriveScaffoldingSymbol(report: ScaffoldingReport): Element = {
+  /** The scaffolding icon, one stable element following `report` (see [[InteractionInfoPanel.statusIcon]]). */
+  def scaffoldingIcon(report: Signal[ScaffoldingReport]): Element = {
     import ScaffoldingReport.Status
     if !gradingReporter.isScaffoldingSupported then div()
-    else {
-      val icon = report.status match {
-        case Status.NotRequested => createScaffoldingNothing()
-        case Status.Pending => createScaffoldingLoading()
-        case Status.Error => createScaffoldingError()
-        case Status.Ready => createScaffoldingFinished()
-      }
-      val tooltip = report.feedback match {
-        case Some(content) => laminarHelper.plaintextStringSignal(content)
-        case None => laminarHelper.plaintextStringSignal(report.status match {
-          case Status.NotRequested => "basic/requestScaffoldingHint"
-          case Status.Pending => "basic/scaffoldingLoading"
-          case Status.Error => "basic/scaffoldingError"
-          case Status.Ready => "basic/scaffoldingReady"
-        })
-      }
-      InteractionInfoPanel.infoPanelIcon(fullInfo, "scaffolding-info", icon, tooltip, Some(_ => onScaffoldingRequested())).amend(
-        role := "img", tabIndex := 0, aria.label <-- tooltip,
-        span(aria.hidden := true, child.text <-- laminarHelper.plaintextStringSignal("basic/scaffoldingLabel")))
-    }
+    else InteractionInfoPanel.statusIcon(fullInfo, "scaffolding-info", report, (current: ScaffoldingReport) => current.status match {
+      case Status.NotRequested => ("not-requested", () => createScaffoldingNothing())
+      case Status.Pending => ("pending", () => createScaffoldingLoading())
+      case Status.Error => ("error", () => createScaffoldingError())
+      case Status.Ready => ("ready", () => createScaffoldingFinished())
+    }, current => current.feedback match {
+      case Some(content) => laminarHelper.plaintextStringSignal(content)
+      case None => laminarHelper.plaintextStringSignal(current.status match {
+        case Status.NotRequested => "basic/requestScaffoldingHint"
+        case Status.Pending => "basic/scaffoldingLoading"
+        case Status.Error => "basic/scaffoldingError"
+        case Status.Ready => "basic/scaffoldingReady"
+      })
+    }, "basic/scaffoldingLabel", () => onScaffoldingRequested())
   }
 
-  def deriveGradingSymbol(report: GradingSummary): Element = {
+  /** The grading icon, one stable element following `summary` (see [[InteractionInfoPanel.statusIcon]]). */
+  def gradingIcon(summary: Signal[GradingSummary]): Element = {
     import it.evadid.workbook.abstractions.grading.GradingStatus.*
     if !gradingReporter.isGradingSupported then div()
-    else {
-      val icon = report.status match {
-        case NotRequested => createGradingUnrequested()
-        case NotFinished => createGradingLoading()
-        case TestError(_) => createGradingTestError()
-        case Incorrect => createGradingNonePassed()
-        case Correct => createGradingAllPassed()
-        case PartiallyCorrect => createGradingSomePassed()
-      }
+    else InteractionInfoPanel.statusIcon(fullInfo, "grading-info", summary, (report: GradingSummary) => report.status match {
+      case NotRequested => ("not-requested", () => createGradingUnrequested())
+      case NotFinished => ("not-finished", () => createGradingLoading())
+      case TestError(_) => ("test-error", () => createGradingTestError())
+      case Incorrect => ("incorrect", () => createGradingNonePassed())
+      case Correct => ("correct", () => createGradingAllPassed())
+      case PartiallyCorrect => ("partially-correct", () => createGradingSomePassed())
+    }, report => {
       val (key, arguments) = report.status match {
         case NotRequested => ("basic/gradingInfoTooltipStart", Seq(report.total.toString))
         case NotFinished => ("basic/gradingInfoTooltipUnfinished", Seq(report.unfinished.toString, report.correct.toString, report.total.toString))
         case TestError(_) => ("basic/gradingInfoTooltipError", Seq(report.retries.toString, report.correct.toString, report.total.toString))
         case _ => ("basic/gradingInfoTooltipNrCorrect", Seq(report.correct.toString, report.total.toString))
       }
-      val tooltip = laminarHelper.contentIdStringSignal(key, PLAINTEXT_UNDERSCORE_REPLACABLE, arguments)
-      InteractionInfoPanel.infoPanelIcon(fullInfo, "grading-info", icon, tooltip, Some(_ => onGradingRequested())).amend(
-        role := "img", tabIndex := 0, aria.label <-- tooltip,
-        span(aria.hidden := true, child.text <-- laminarHelper.plaintextStringSignal("basic/gradingInfoLabel")))
-    }
+      laminarHelper.contentIdStringSignal(key, PLAINTEXT_UNDERSCORE_REPLACABLE, arguments)
+    }, "basic/gradingInfoLabel", () => onGradingRequested())
   }
 
   def onScaffoldingRequested(): Unit = {
