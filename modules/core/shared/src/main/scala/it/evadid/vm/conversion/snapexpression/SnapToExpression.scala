@@ -30,14 +30,15 @@ object SnapToExpression {
     val definitions = top.collect { case definition: BeDefineFunction => definition }
     val statements = SnapExpressionSupport.scriptStatements(top)
     val (active, detached, _) = parsed.canvasLayout.scripts.foldLeft(
-      (List.empty[BeExpression], List.empty[BeExpression], statements)) { case ((active, detached, remaining), script) =>
+      (List.empty[BeExpression], List.empty[List[BeExpression]], statements)) { case ((active, detached, remaining), script) =>
       val (body, rest) = remaining.splitAt(script.callCount)
       if script.hasReceiveGo then (active ++ body, detached, rest)
-      else (active, detached ++ body, rest)
+      else (active, detached :+ body, rest)
     }
-    val unused = Option.when(detached.nonEmpty)(BeDefineFunction(
-      inputs = Nil, outputs = None, body = BeSequence.optionalBody(detached),
-      functionTypeInfo = BeDefineFunction.functionInfo(it.evadid.vm.BeProgram.unusedCodeName)))
+    // Each detached script becomes its own uncalled function, so converting back keeps the scripts apart.
+    val unused = detached.filter(_.nonEmpty).zipWithIndex.map { (body, index) => BeDefineFunction(
+      inputs = Nil, outputs = None, body = BeSequence.optionalBody(body),
+      functionTypeInfo = BeDefineFunction.functionInfo(it.evadid.vm.BeProgram.unusedCodeName(index + 1))) }
     val startup = if parsed.canvasLayout.isEmpty then statements else active
     // The exporter declares variables with defaults even when startup initializes them.
     // Re-importing those declarations must not prepend another redundant assignment, and the
@@ -62,6 +63,6 @@ object SnapToExpression {
       val target = BeDefineVariable(BeEntityName.fromCodeString(variable.name), BeDataType.AnyType)
       BeAssignVariable(target, BeUseValue(BeDataValueLiteral(literal), None))
     }
-    parsed.copy(expression = BeStartProgram(BeSequence.optionalBody(variables.toList ++ initial ++ definitions ++ unused.toList ++ rest)))
+    parsed.copy(expression = BeStartProgram(BeSequence.optionalBody(variables.toList ++ initial ++ definitions ++ unused ++ rest)))
   }
 }

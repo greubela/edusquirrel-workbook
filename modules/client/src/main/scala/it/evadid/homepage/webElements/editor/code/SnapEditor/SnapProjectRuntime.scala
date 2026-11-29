@@ -32,14 +32,12 @@ private[SnapEditor] object SnapProjectRuntime:
           body.updateDynamic("inputs")(names.toJSArray)
     }
 
-  def customBlockDefinitions(ide: IDEMorph): List[js.Dynamic] = {
-    def definitionsOf(owner: js.Dynamic, field: String): List[js.Dynamic] =
-      if SnapJs.isAbsent(owner) then Nil
-      else
-        val blocks = owner.selectDynamic(field)
-        if SnapJs.isAbsent(blocks) then Nil
-        else blocks.asInstanceOf[js.Array[js.Dynamic]].toList
+  /** The custom block definitions in `owner.field` (`globalBlocks` of the stage, `customBlocks` of a sprite). */
+  def definitionsOf(owner: js.Dynamic, field: String): List[js.Dynamic] =
+    SnapJs.present(owner).flatMap(value => SnapJs.present(value.selectDynamic(field)))
+      .toList.flatMap(_.asInstanceOf[js.Array[js.Dynamic]].toList)
 
+  def customBlockDefinitions(ide: IDEMorph): List[js.Dynamic] = {
     val dynamicIde = ide.asInstanceOf[js.Dynamic]
     definitionsOf(dynamicIde.selectDynamic("stage"), "globalBlocks") ++
       definitionsOf(dynamicIde.selectDynamic("currentSprite"), "customBlocks")
