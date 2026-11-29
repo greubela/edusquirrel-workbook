@@ -50,11 +50,11 @@ class CommandLogWriterSpec extends munit.FunSuite {
 
   private val learner = User("Learner", "user-learner", "learner@example.invalid")
 
-  test("feedback command logs store the request and the requesting account, without the API key") {
+  test("feedback command logs store the request and the verified account, without the API key") {
     val prompt = "learner source Grüße\nreturn a + b;"
     val system = "feedback instructions"
     val configuration = LlmConfiguration("https://llm.example", "model", Some("private-api-key"), Some(256))
-    val request = FeedbackLlmRequest(prompt, system, Some(configuration), programmingHint = true)
+    val request = FeedbackLlmRequest(prompt, system, Some(configuration), programmingHint = true, user = Some(learner))
     val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name,
       writeJs(request).obj.addOne("private-unknown-key" -> ujson.Str("private-extra-value")))
     val original = ujson.write(command.json)
@@ -74,11 +74,14 @@ class CommandLogWriterSpec extends munit.FunSuite {
     }
   }
 
-  test("feedback command logs without a verified account name the Anonymous user") {
-    val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(FeedbackLlmRequest("prompt", "system")))
-    val (writes, _) = logged(command, 1)
+  test("feedback command logs keep a local account in the payload and name the Anonymous user as userid") {
+    val local = User.createNewUser("Local Learner", "local@example.invalid")
+    val request = FeedbackLlmRequest("prompt", "system", user = Some(local))
+    val (writes, _) = logged(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request)), 1)
     assertEquals(writes.head(5), User.Anonymous.id)
-    assertEquals(read[FeedbackLlmRequest](ujson.read(writes.head(4))("json")), FeedbackLlmRequest("prompt", "system"))
+    assertEquals(read[FeedbackLlmRequest](ujson.read(writes.head(4))("json")), request)
+    val (anonymous, _) = logged(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(FeedbackLlmRequest("prompt", "system"))), 1)
+    assertEquals(anonymous.head(5), User.Anonymous.id)
   }
 
   test("a failed feedback log warns with prompt lengths only") {

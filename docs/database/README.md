@@ -110,7 +110,8 @@ whose case fixes the written columns. `Audit` tables (default `commandLog`; hist
 select `syncedLog`) store the command's `commandLogFilter` copy, else the privacy-filtered
 command, and the verified account's ID, else `user-unknown` (Anonymous), as `userid`; custom
 audit tables need the same writable columns. `feedback-llm-request` rows store the full
-request without the LLM API key; text logs keep only its prompt lengths. `SessionSubmission` (`submissionLog`) stores `timestamp`, `ipAddress`,
+request without the LLM API key, including the client's current account (also a local one)
+as `user`; text logs keep only its prompt lengths. `SessionSubmission` (`submissionLog`) stores `timestamp`, `ipAddress`,
 `userid` and the submitted `SessionData` without credentials as `sessionDataSerialized` JSON.
 `None` disables database logging. Logging failure warns without preventing commands from
 executing. Anonymous logging grants no authorization.

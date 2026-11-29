@@ -97,7 +97,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       MessengerModel(Seq(Message("question?", MessengerModel.pAgent, at))), Some(LlmConfiguration("https://llm.example", "model", None))),
       Message("answer", MessengerModel.pAgent, at)),
     Sample(LLMCommands.feedbackLlmCommandFactory, LLMCommands.FeedbackLlmRequest("{\"task\":\"t\"}", "system",
-      Some(LlmConfiguration("https://llm.example", "model", Some("key"), Some(256)))), "{\"hints\":[]}"),
+      Some(LlmConfiguration("https://llm.example", "model", Some("key"), Some(256))), user = Some(User("Local Learner", "local-id", "local@example.invalid"))), "{\"hints\":[]}"),
     Sample(SqlEditorCommands.execute, SqlEditorCommands.Request(SqlDatabaseConfig("school_exercises"), Some("SELECT name FROM pupil;")),
       SqlEditorCommands.Response(SqlEditorCommands.Status.Ready, "", Seq(SqlEditorCommands.Result(Seq("name"), Seq(Seq(Some("Ada"), None)))),
         Seq(SqlEditorCommands.Table("pupil", Seq(SqlEditorCommands.Column("name", "VARCHAR", nullable = true, primaryKey = false)), Nil)))),

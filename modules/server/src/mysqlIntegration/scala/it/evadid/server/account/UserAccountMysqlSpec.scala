@@ -263,7 +263,7 @@ class UserAccountMysqlSpec extends FunSuite {
   test("feedback requests are logged with the requesting account and without the API key") {
     val token = register().token.get
     val request = LLMCommands.FeedbackLlmRequest("learner answer", "instructions",
-      Some(it.evadid.llm.LlmConfiguration("https://llm.example", "model", Some("private-api-key"))))
+      Some(it.evadid.llm.LlmConfiguration("https://llm.example", "model", Some("private-api-key"))), user = Some(alice))
     val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request))
     logged(command, Instant.now(), Some(token.info.user), InetAddress.getLoopbackAddress)
     val List(List(name, userId, _, payload)) = logRows("commandLog")
@@ -272,6 +272,15 @@ class UserAccountMysqlSpec extends FunSuite {
       request.copy(llmConfiguration = request.llmConfiguration.map(_.copy(apiKey = None))))
     assert(!payload.contains("private-api-key"))
     assertEquals(logRows("syncedLog"), Nil)
+  }
+
+  test("a feedback request of a local account is logged under Anonymous with the account in its payload") {
+    val local = User.createNewUser("Local Learner", "local@example.invalid")
+    val request = LLMCommands.FeedbackLlmRequest("learner answer", "instructions", user = Some(local))
+    logged(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request)), Instant.now(), None, InetAddress.getLoopbackAddress)
+    val List(List(_, userId, _, payload)) = logRows("commandLog")
+    assertEquals(userId, User.Anonymous.id)
+    assertEquals(read[LLMCommands.FeedbackLlmRequest](ujson.read(payload)("json")).user, Some(local))
   }
 
   test("an anonymous submission is logged once in submissionLog, without credentials and outside commandLog") {
