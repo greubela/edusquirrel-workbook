@@ -87,6 +87,23 @@ test('2026GdP1 opens from the catalogue, localizes its tasks and exposes the pro
     await page.waitForFunction(() => window.gdpIde?.world()?.worldCanvas.closest('dialog'));
     await page.waitForFunction(() => window.gdpIde?.currentSprite?.blockTemplates('Blocks')?.some(item => item?.gdpMakeBlock));
     assert.equal((await palette()).makeBlock, true, 'function tasks expose the native Make a block button');
+    const quadratTemplates = () => page.evaluate(() => gdpIde.currentSprite.freshPalette(gdpIde.currentCategory)
+      .contents.children.filter(morph => morph.isCustomBlock && morph.definition?.spec === 'quadrat').length);
+    await page.evaluate(() => {
+      const definition = new CustomBlockDefinition('quadrat');
+      definition.category = gdpIde.currentCategory;
+      definition.isGlobal = true;
+      gdpIde.stage.globalBlocks.push(definition);
+      gdpIde.flushPaletteCache();
+      gdpIde.refreshPalette();
+    });
+    assert.equal(await quadratTemplates(), 1, 'a new block appears once in its tab');
+    await page.locator('.fullscreen-close-button').click();
+    await page.evaluate(() => {window.gdpIde = null;});
+    await openButtons().nth(3).click();
+    await page.locator('dialog[open]').getByRole('tab', {name:'Snap!',exact:true}).click();
+    await page.waitForFunction(() => window.gdpIde?.stage?.globalBlocks.some(definition => definition.spec === 'quadrat'));
+    assert.equal(await quadratTemplates(), 1, 'a reopened block still appears once in its tab');
     await language('british-blue').evaluate(flag => flag.click());
     await page.locator('dialog[open]').getByText('Call this function to draw the squares.', {exact:false}).waitFor();
     await page.locator('.fullscreen-close-button').click();

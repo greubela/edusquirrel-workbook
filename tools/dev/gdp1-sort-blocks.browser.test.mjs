@@ -59,9 +59,10 @@ test('2026GdP1 sorting offers Snap number-list blocks that run in Snap and read 
     await page.locator('dialog[open]').getByRole('tab', {name:'Snap!',exact:true}).click();
     await page.waitForFunction(count => (window.gdpIde?.currentSprite?.blockTemplates('Blocks') ?? [])
       .filter(item => item?.isCustomBlock).length >= count, listBlocks.length);
-    assert.deepEqual(await page.evaluate(() => gdpIde.currentSprite.blockTemplates('Blocks')
+    // The palette Snap shows: the tab's templates, then the custom blocks Snap appends for the tab.
+    assert.deepEqual(await page.evaluate(() => gdpIde.currentSprite.freshPalette('Blocks').contents.children
       .filter(item => item?.isCustomBlock).map(item => item.definition.spec)), [...listBlocks, 'sortiere'],
-      'the sort task offers the number-list blocks next to the own sortiere block');
+      'the sort task offers the number-list blocks next to the own sortiere block, each once');
     // The blocks really work in Snap: swap, then store the length and a read item, on the default list 7,3,9,1,5.
     const list = await page.evaluate(async () => {
       const definition = start => gdpIde.stage.globalBlocks.find(block => block.spec.startsWith(start));

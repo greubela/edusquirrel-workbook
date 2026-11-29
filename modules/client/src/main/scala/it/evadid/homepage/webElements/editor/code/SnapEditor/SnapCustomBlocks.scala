@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import it.evadid.facades.Snap.*
 import it.evadid.workbook.interactions.programming.state.snap.*
 import scala.scalajs.js
+import scala.scalajs.js.JSConverters.*
 
 import SnapProjectRuntime.*
 
@@ -38,44 +39,34 @@ private[SnapEditor] object SnapCustomBlocks:
 
   /** The palette template of a module block, from its installed definition. */
   def moduleTemplateBlock(ide: IDEMorph, block: SnapModuleBlocks.ModuleBlock): Option[BlockMorph] =
-    customBlockDefinitions(ide).find(moduleBlockOf(_).contains(block)).flatMap { definition =>
-      try
-        val template = definition.applyDynamic("templateInstance")()
-        Option.when(!SnapJs.isAbsent(template))(template.asInstanceOf[BlockMorph])
-      catch case _: Throwable => None
-    }
+    customBlockDefinitions(ide).find(moduleBlockOf(_).contains(block)).flatMap(templateOf).map(_.asInstanceOf[BlockMorph])
 
   /**
-   * Snap's native palette appends `customBlockTemplatesForCategory(category)`.
-   * Our exercise `blockTemplates` override must do the same, otherwise Apply
-   * (which reinstalls libraries after `rawOpenProjectString`) hides every
-   * Make-a-Block definition from the tab it belongs to.
-   *
-   * Walk `globalBlocks` from the IDE we already hold instead of calling Snap's
-   * helper: that helper uses `parentThatIsA(IDE_Morph)`, which is empty while
-   * the sprite is being reparented during `rawOpen` + library reinstall.
+   * Replaces Snap's `customBlockTemplatesForCategory` on the exercise sprite and stage. Snap's palette
+   * (`freshPalette`) appends these templates after a category's primitives, so the exercise `blockTemplates`
+   * must not list custom blocks as well: a block would show twice as soon as Snap rebuilt its primitive cache
+   * (e.g. when the editor reopens). Snap's own helper finds global blocks through `parentThatIsA(IDE_Morph)`,
+   * which is empty while `rawOpen` reparents the sprite; this one reads them from the IDE it was installed for.
    */
-  def paletteItems(ide: IDEMorph, category: String): List[js.Any] = {
-    def blocksOf(owner: js.Dynamic, field: String): List[js.Dynamic] =
-      if SnapJs.isAbsent(owner) then Nil
-      else
-        val blocks = owner.selectDynamic(field)
-        if SnapJs.isAbsent(blocks) then Nil
-        else blocks.asInstanceOf[js.Array[js.Dynamic]].toList
+  def templatesForCategory(ide: IDEMorph): js.ThisFunction2[js.Dynamic, String, js.UndefOr[Boolean], js.Array[js.Any]] =
+    (owner: js.Dynamic, category: String, includeHidden: js.UndefOr[Boolean]) =>
+      def templates(definitions: List[js.Dynamic]): List[js.Any] =
+        definitions.filter(shownIn(category, includeHidden.getOrElse(false))).flatMap { definition =>
+          val space = if isSet(definition.selectDynamic("spaceAbove")) then List[js.Any]("-") else Nil
+          templateOf(definition).toList.flatMap(space :+ _)
+        }
+      val locals = definitionsOf(owner, "customBlocks")
+      val separator = if locals.nonEmpty then List[js.Any]("=") else Nil
+      (templates(definitionsOf(ide.asInstanceOf[js.Dynamic].selectDynamic("stage"), "globalBlocks")) ++
+        separator ++ templates(locals)).toJSArray
 
-    val stage = ide.asInstanceOf[js.Dynamic].selectDynamic("stage")
-    val sprite = ide.currentSprite.asInstanceOf[js.Dynamic]
-    (blocksOf(stage, "globalBlocks") ++ blocksOf(sprite, "customBlocks")).flatMap { definition =>
-      val current = definition.selectDynamic("category")
-      val currentName = if SnapJs.isAbsent(current) then "" else current.toString
-      val helper = definition.selectDynamic("isHelper")
-      val isHelper = !SnapJs.isAbsent(helper) && helper.asInstanceOf[Boolean]
-      if currentName != category || isHelper then Nil
-      else
-        try
-          val template = definition.applyDynamic("templateInstance")()
-          if SnapJs.isAbsent(template) then Nil
-          else List(template.asInstanceOf[js.Any])
-        catch case _: Throwable => Nil
-    }
-  }
+  /** Whether Snap lists `definition` in `category`; helper blocks only when hidden blocks are included. */
+  private def shownIn(category: String, includeHidden: Boolean)(definition: js.Dynamic): Boolean =
+    (includeHidden || !isSet(definition.selectDynamic("isHelper"))) &&
+      SnapJs.present(definition.selectDynamic("category")).exists(_.toString == category)
+
+  private def templateOf(definition: js.Dynamic): Option[js.Dynamic] =
+    try SnapJs.present(definition.applyDynamic("templateInstance")())
+    catch case _: Throwable => None
+
+  private def isSet(flag: js.Dynamic): Boolean = !SnapJs.isAbsent(flag) && flag.asInstanceOf[Boolean]
