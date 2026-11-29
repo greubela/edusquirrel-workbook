@@ -64,7 +64,7 @@ class EvaEditorSpec extends EditorDomSuite {
       ProgrammingStateSnapScalaModel.mini,
       ProgrammingStateRaw(Python, "forward(1)").toBeExpression)
     sources.foreach { source =>
-      val f = new Fixture(source, List(Java, BlockDisplay, Python, SnapLanguage))
+      val f = new Fixture(source, List(Java, EvaLanguage, Python, SnapLanguage))
       try {
         assertEquals(f.editor.selectedLanguage, Some(source.associatedLanguage))
         assertEquals(f.created.now(), Vector(source.associatedLanguage))

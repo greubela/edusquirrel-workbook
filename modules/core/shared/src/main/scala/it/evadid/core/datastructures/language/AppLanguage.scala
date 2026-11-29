@@ -34,6 +34,7 @@ object AppLanguage {
   
   sealed trait HumanLanguage(val name: String, val nameAbbr: String) extends AppLanguage
 
+  /** `fileEnding` (without the dot) names the files of downloaded projects in this language. */
   sealed trait ProgrammingLanguage(val name: String, val fileEnding: String, val asJsLanguage: Option[String]) extends AppLanguage
 
   sealed trait SpecialLanguage(val name: String) extends AppLanguage
@@ -45,7 +46,7 @@ object AppLanguage {
   def allLanguages: Set[AppLanguage] = humanLanguages ++ programmingLanguages ++ List(UniversalLanguage)
 
   val humanLanguages: Set[HumanLanguage] = Set(English, German, French, Ukrainian, Russian, Turkish, Danish, Spanish)
-  val programmingLanguages: Set[ProgrammingLanguage] = Set(SnapLanguage, Python, Java, JavaScript, Rust, Lisp, Cpp, C, SQL, BlockDisplay)
+  val programmingLanguages: Set[ProgrammingLanguage] = Set(SnapLanguage, Python, Java, JavaScript, Rust, Lisp, Cpp, C, SQL, EvaLanguage)
 
 
 
@@ -66,7 +67,7 @@ object AppLanguage {
   case object Spanish extends HumanLanguage("Spanish", "ES")
 
 
-  case object SnapLanguage extends ProgrammingLanguage("Snap", ".xml", None)
+  case object SnapLanguage extends ProgrammingLanguage("Snap", "xml", None)
 
   case object Python extends ProgrammingLanguage("Python", "py", Some("python"))
 
@@ -84,7 +85,7 @@ object AppLanguage {
 
   case object SQL extends ProgrammingLanguage("SQL", "sql", Some("sql"))
 
-  case object BlockDisplay extends ProgrammingLanguage("Block Display", "bd", None)
+  case object EvaLanguage extends ProgrammingLanguage("Eva Language", "evacode", None)
 
   val turtleStitchLangMap: Map[HumanLanguage, String] = Map(
     English -> "en",

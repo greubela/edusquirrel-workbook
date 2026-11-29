@@ -123,6 +123,7 @@ built-in, and Java uses `Math.*` where Python imports from `math`/`random`.
 
 ## Project downloads
 
-`ProjectExport` produces BlueJ Java projects, Python `main.py` or Snap XML with required
-libraries and exercise data; single-file projects download as that file, others as a ZIP
-(`ZipArchive`). `InfoUtil.downloadName` names every download (time, then subject).
+`ProjectExport` produces BlueJ Java projects, Python `main.py`, Snap XML or the Eva expression
+state (`ProgrammingState.serializer` JSON) with required libraries and exercise data; file endings
+are `ProgrammingLanguage.fileEnding` (`java`, `py`, `xml`, `evacode`). Single-file projects download
+as that file, others as a ZIP (`ZipArchive`). `InfoUtil.downloadName` names every download (time, then subject).

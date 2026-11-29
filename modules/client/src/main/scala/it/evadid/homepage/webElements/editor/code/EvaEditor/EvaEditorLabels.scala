@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaEditorLabels
 import it.evadid.homepage.webElements.editor.code.program.{ProgrammingExecutionLabels, SourceWarningLabels}
-import it.evadid.homepage.webElements.editor.blocks.BlockEditorLabels
+import it.evadid.homepage.webElements.editor.code.evaBlocks.BlockEditorLabels
 
 /** UI strings for Eva; supply via [[fromContent]] from a workbook renderer. */
 final case class EvaEditorLabels(

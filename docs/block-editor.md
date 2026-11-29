@@ -1,21 +1,34 @@
 # Block editor
 
 Eva's **Blocks** tab edits the language-neutral expression representation
-(`ProgrammingStateBeExpression`, language `BlockDisplay`) as nested blocks.
-Its editor, [`BlockProgramEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/blocks/BlockProgramEditor.scala),
-works on a `Var[BeProgram]`; the Eva tab binds it to the central answer with `bimap`:
+(`ProgrammingStateBeExpression`, language `EvaLanguage`) as nested blocks.
+Its editor, [`BlockProgramEditor`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/evaBlocks/BlockProgramEditor.scala),
+works on a `Var[BeProgram]`; its Eva tab binds it to the central answer through
+`ProgrammingStateView`:
 
 ```scala
-val program = state.bimap {
+val program = ProgrammingStateView(answer, inactive = BeProgram.empty) {
   case ProgrammingStateBeExpression(expression) => BeProgram(expression)
-  case _ => BeProgram.empty // inactive while Eva switches to another language
 }(edited => ProgrammingStateBeExpression(edited.fullProgram))
 BlockProgramEditor(program, BeBlockLibrary.turtle, labels.blocks, humanLanguage)
 ```
 
-Every edit replaces the program in that Var. Drag state, the view options and the
-value draft are the editor's transient `Var`s. Other tabs convert from the same
+Every edit replaces the program in that Var. Other tabs convert from the same
 `BeExpression`; there is no Python or regex step between the blocks and the drawing.
+
+## Client parts (`editor.code.evaBlocks`)
+
+`BlockProgramEditor` only composes the drawing signals and these parts:
+
+| Part | Responsibility |
+| --- | --- |
+| `BlockDragging` | Pure hit testing, accepted slots, drop/discard/append decisions. |
+| `BlockDragController` | The transient `Press`: drags, drop target, slot highlight, value clicks. |
+| `BlockValueEditor` | The value popup and its draft. |
+| `BlockLibraryPanel` | Templates, keyboard append and drag previews. |
+| `BlockViewToolbar` | View options (`BlockView`). |
+| `BlockWorkspace` | The mounted drawing and client/drawing/workspace coordinates. |
+| `BlockDrawing` | Laid-out drawings and their decorated SVG images. |
 
 ## Editing (core, `vm.editing`)
 

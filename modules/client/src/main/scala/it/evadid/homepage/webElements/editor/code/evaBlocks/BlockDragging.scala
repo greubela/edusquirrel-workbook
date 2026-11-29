@@ -1,10 +1,11 @@
-package it.evadid.homepage.webElements.editor.blocks
+package it.evadid.homepage.webElements.editor.code.evaBlocks
 
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.core.datastructures.vectorShapes.blocks.BlockRole
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.editing.{BeNodePath, BeProgramEditing, BeSequenceSlot}
+import it.evadid.vm.types.BeChildRole.BodySequence
 
 /** What a pointer press picked up: a library template or a statement of the program. */
 enum DragSource {
@@ -65,5 +66,12 @@ object BlockDragging {
   def discard(program: BeProgram, source: DragSource): Either[String, BeProgram] = source match {
     case DragSource.Moving(path, _) => BeProgramEditing.remove(program, path)
     case DragSource.Template(_) => Right(program)
+  }
+
+  /** Keyboard alternative to dragging: the template appended to the end of the main program, if it fits there. */
+  def appended(program: BeProgram, template: BeExpression): Option[BeProgram] = {
+    val main = BeNodePath.root / BodySequence(0)
+    BeProgramEditing.slots(program).filter(_.sequence == main).lastOption
+      .flatMap(slot => BeProgramEditing.insert(program, slot, template).toOption)
   }
 }

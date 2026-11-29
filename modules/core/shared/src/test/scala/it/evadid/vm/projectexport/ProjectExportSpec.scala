@@ -2,9 +2,9 @@ package it.evadid.vm.projectexport
 
 import it.evadid.core.util.InfoUtil
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage, Rust}
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, Rust}
 import it.evadid.vm.simulation.data.{DataWorld, SudokuGrid}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured, ProgrammingStateRaw}
 import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
@@ -152,10 +152,13 @@ class ProjectExportSpec extends FunSuite {
     assert(java.contains("Main.java") && java("NumberList.java").contains("{3, 1}"), java.keySet)
   }
 
-  test("Snap exports the project XML; unfinished Java still exports; unsupported languages explain the problem") {
+  test("Snap exports the project XML, Eva the expression state; unfinished Java still exports; unsupported languages explain the problem") {
     val snap = ProjectExport.forLanguage(ProgrammingStateRaw(Python, "forward(10)\n"), SnapLanguage, "Zeichnung").toOption.get
     assertEquals(snap.files.map(_.path), Seq("Zeichnung.xml"))
     assert(snap.files.head.content.contains("<project"))
+    val eva = ProjectExport.forLanguage(ProgrammingStateRaw(Python, "forward(10)\n"), EvaLanguage, "Zeichnung").toOption.get
+    assertEquals(eva.files.map(_.path), Seq("Zeichnung.evacode"))
+    assertEquals(ProgrammingState.serializer.deserialize(eva.files.head.content), ProgrammingStateRaw(Python, "forward(10)\n").toBeExpression)
     assert(ProjectExport.forLanguage(pythonSort, Rust, "x").left.exists(_.contains("not supported")))
     // Unfinished code still exports, so the student can finish it in the IDE.
     val broken = JavaProjectExport.blueJ(ProgrammingStateRaw(Java, "public class Main { void broken( }"), "x")
