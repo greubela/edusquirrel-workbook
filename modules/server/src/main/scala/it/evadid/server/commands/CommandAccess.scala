@@ -35,8 +35,11 @@ object CommandAccess {
     def allows(request: I, user: Option[User]): Boolean = user.exists(_.mail == mail(request))
   }
 
-  /** The request's arrival: when and from where it was received, and the verified account, if any. */
-  final case class RequestContext(received: Instant, remoteAddress: InetAddress, user: Option[User])
+  /** The request's arrival: when and from where it was received, and the verified account, if any. `logRow` completes
+    * once the arrival log is written, with the row's key for logs that are updated afterwards (see [[CommandLogWriter]]).
+    */
+  final case class RequestContext(received: Instant, remoteAddress: InetAddress, user: Option[User],
+                                  logRow: Future[Option[Long]] = Future.successful(None))
 
   /** A command, its access rule and its handler. A handler without login is offered to anonymous requests. */
   final case class Handler[I, O](factory: ExecutionCommandFactory[I, O], access: CommandAccess[I],

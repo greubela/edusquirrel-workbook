@@ -56,6 +56,10 @@ transaction and the unique keys reject concurrent duplicates, and an update cann
 account's address. Checking a login code never creates one (`getTokenFromDb`); requesting a code
 does (`ensureTokenInDb`). SMTP delivery runs after database work has released its connection.
 
+`user.mailVerified` starts at 0 for every account. Only an action that proves access to the
+address sets it: currently logging in with a mailed login code (`AccountRows.markMailVerified`);
+signed-token logins leave it unchanged. An account update that changes the address resets it to 0.
+
 ## Diagnosing failures
 
 SMTP failures distinguish rejected authentication/delivery, DNS, connection,
