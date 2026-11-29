@@ -47,7 +47,7 @@ and [docs/database/interaction-history.md](docs/database/interaction-history.md)
 
 ## Browser tests in agent containers
 
-`npm run test:workbooks` launches Chromium with its sandbox enabled, which fails as root in agent containers ("Chromium sandboxing failed!"). Do not disable the sandbox in the repository; point `CHROMIUM_PATH` at an ignored wrapper around the container's preinstalled Chromium instead (GitHub runners keep the sandbox):
+`npm run test:workbooks` launches Chromium with its sandbox enabled, which fails as root in agent containers ("Chromium sandboxing failed!"). Do not disable the sandbox in the repository; point `CHROMIUM_PATH` at a wrapper that adds `--no-sandbox` instead (GitHub runners keep the sandbox). The cloud environment's setup script installs `/usr/local/bin/chromium-nosandbox` and an `sbt` command; elsewhere, create the wrapper in ignored `tmp/work/tooling/`:
 
 ```bash
 mkdir -p tmp/work/tooling
