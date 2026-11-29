@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.evacuation.EvacuationSimulationEditor
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.evacuation.EvacuationSimulationInteraction
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 
@@ -20,7 +20,7 @@ case object EvacuationSimulationRenderer extends LineBasedRenderingFactory[Evacu
       text <-- state.signal.combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/evacuationSimulationPreview")))
         .map((value, template) => template.replace("{runs}", value.measurements.size.toString)
           .replace("{people}", value.floor.people.size.toString).replace("{exits}", value.floor.exitCount.toString)))
-    AtomarLineRendering.editorCardLine(fullInfo, e, ElementCard(fullInfo, LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), preview),
+    AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), preview,
       () => EvacuationSimulationEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal))
   }
 }

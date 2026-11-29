@@ -98,7 +98,7 @@ private[source] object PythonStructureStep {
       start -> (if end < 0 then source.length else end)
     }
     val code = lines.filter((start, end) => source.substring(start, end).trim.nonEmpty)
-    KnownDependencies.all.flatMap(_.definition(Python)).flatMap { definition =>
+    KnownDependencies.pythonLibraryDefinitions.flatMap { definition =>
       val wanted = definition.linesIterator.map(_.trim).filter(_.nonEmpty).toVector
       code.indices.find(first => code.slice(first, first + wanted.size).map((start, end) => source.substring(start, end).trim) == wanted)
         .map(first => code(first)._1 -> math.min(source.length, code(first + wanted.size - 1)._2 + 1))

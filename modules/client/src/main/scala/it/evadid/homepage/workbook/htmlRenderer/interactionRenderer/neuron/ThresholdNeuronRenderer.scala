@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.webElements.editor.neuron.ThresholdNeuronEditor
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.neuron.ThresholdNeuronInteraction
 import it.evadid.workbook.sync.UpdateImportance
 
@@ -19,7 +19,7 @@ case object ThresholdNeuronRenderer extends LineBasedRenderingFactory[ThresholdN
     val summary = p(cls := "neuron-preview", role := "status", text <-- state.signal.map(p => e.matches(p).count(identity))
       .combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/neuronProgress")))
       .map((count, text) => text.replace("{count}", count.toString).replace("{total}", e.examples.size.toString)))
-    AtomarLineRendering.editorCardLine(fullInfo, e, ElementCard(fullInfo, LanguageMapContentId("digitalWorkbooks/neuronTitle"), summary),
-      () => ThresholdNeuronEditor(fullInfo, state, e.inputLabels, e.examples, e.initial), editorFirst = true)
+    AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/neuronTitle"), summary,
+      () => ThresholdNeuronEditor(fullInfo, state, e.inputLabels, e.examples, e.initial))
   }
 }

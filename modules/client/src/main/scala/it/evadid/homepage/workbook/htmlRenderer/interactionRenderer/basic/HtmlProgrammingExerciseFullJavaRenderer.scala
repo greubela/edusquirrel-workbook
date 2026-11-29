@@ -1,74 +1,41 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
-import it.evadid.workbook.abstractions.InteractionEditorLabel
-
-import it.evadid.workbook.control.InteractionSignals.*
-
+import com.raquo.laminar.api.L.Var
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.homepage.control.model.FullInfo
-
-import it.evadid.workbook.sync.UpdateImportance
-
-
-import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
-import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorConfig
-import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementSingle
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
-import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, GradingSidePanel, WorkbookEvaEditor}
-import it.evadid.workbook.abstractions.scaffolding.AdditionalInfoLlmScaffolding
-import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.CompareShapePreview
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, ProgrammingExerciseLine}
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExerciseFullJava
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingPolicy
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.homepage.control.info.interaction.GradingReporter
-import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.sync.UpdateImportance
 
+/** A Java-only exercise: the shared programming line; beside the editor, the program's data and the comparison with
+  * a target drawing, where the exercise has them.
+  */
 case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFactory[ProgrammingExerciseFullJava] {
-  private[homepage] def editorState(fullInfo: FullInfo, element: ProgrammingExerciseFullJava): Var[ProgrammingState] =
-    fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
+  private val config = EvaEditorConfig(enabledLanguages = List(AppLanguage.Java))
 
-  private[homepage] def createNewEditor(
-                                         fullInfo: FullInfo,
-                                         element: ProgrammingExerciseFullJava,
-                                         boundVar: Var[ProgrammingState],
-                                         gradingReporter: GradingReporter
-                                       ):
-  EditorWithSidePanel = {
-
-    val previewCards = element.dataView.toSeq.map { view =>
+  private def sideCards(fullInfo: FullInfo, element: ProgrammingExerciseFullJava, answer: Var[ProgrammingState]): Seq[ElementCard] =
+    element.dataView.toSeq.map { view =>
       ElementCard(fullInfo, InteractionEditorLabel.ProgramData("Title"),
-        new ProgramDataPreview(boundVar, view, id => fullInfo.signals.textSignal(id)).getDomElement())
-    } ++ element.gradingElements.collect {
-      case grader: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader =>
-        ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
-          it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.CompareShapePreview(
-            fullInfo, boundVar.signal, grader.desiredResult, grader.comparisonPolicy, element.environment).getDomElement())
+        new ProgramDataPreview(answer, view, id => fullInfo.signals.textSignal(id)).getDomElement())
+    } ++ element.gradingElements.collect { case grader: RecreateShapeGrader =>
+      ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
+        CompareShapePreview(fullInfo, answer.signal, grader.desiredResult, grader.comparisonPolicy, element.environment).getDomElement())
     }
-    val instruction = element.instructionText.map(WorkbookEvaEditor.instruction(element.elementId, _))
-    val evaEditor = WorkbookEvaEditor(fullInfo, element, boundVar, EvaEditorConfig(enabledLanguages = List(AppLanguage.Java)))
-    EditorWithSidePanel(evaEditor, GradingSidePanel(fullInfo, element, instruction, gradingReporter, previewCards))
-  }
 
-  override protected def createRendering(fullInfo: FullInfo, workbookElement: ProgrammingExerciseFullJava): AtomarLineRendering = {
-    val boundVar = editorState(fullInfo, workbookElement)
-    val gradingReporter = fullInfo.reporters.reportersFor(workbookElement).grading
+  private[homepage] def editor(fullInfo: FullInfo, element: ProgrammingExerciseFullJava, answer: Var[ProgrammingState]): EditorWithSidePanel =
+    ProgrammingExerciseLine.editor(fullInfo, element, answer, config, element.instructionText, sideCards(fullInfo, element, answer))
 
-    val openButton = HtmlButtonElement.withTextLabel(
-      fullInfo, InteractionEditorLabel.Editor("OpenEditor"), _ => fullInfo.displayControl.setFullscreen(createNewEditor(fullInfo, workbookElement, boundVar, gradingReporter))
-    )
-    val buttonCard = ElementCard(fullInfo, InteractionEditorLabel.Editor("OpenEditor"), openButton.getDomElement())
-    val editorCard = ElementCard(
-      fullInfo, InteractionEditorLabel.ProgrammingEditor("StaticPreview"),
-      div(
-        cls := "java-full-editor-preview",
-        h3("Java program"),
-        pre(code(child.text <-- boundVar.signal.map(_.toJavaCode)))
-      )
-    )
-
-    AtomarLineRendering.cardLine(fullInfo, workbookElement, List(buttonCard, editorCard))
+  override protected def createRendering(fullInfo: FullInfo, element: ProgrammingExerciseFullJava): AtomarLineRendering = {
+    val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
+    ProgrammingExerciseLine(fullInfo, element, answer, config, element.instructionText,
+      sideCards = () => sideCards(fullInfo, element, answer))
   }
 }

@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
-import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
+import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment, ProgrammingLibrary}
 import it.evadid.vm.test.BeTestSuite
 import it.evadid.workbook.interactions.programming.{ProgrammingExerciseEnvironment, ProgrammingTestGrader}
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -36,7 +36,9 @@ case class TurtleRecreateShapeInteraction
   testSuite: Option[BeTestSuite] = None
 ) extends WorkbookInteractionElement[TurtleRecreateShapeInteractionFormat.type] with ProgrammingExerciseEnvironment {
 
-  override val defaultValue: ProgrammingState = initProgram
+  /** The starting program uses the environment's libraries (turtle and console output by default), so every editor
+    * offers them from the start. */
+  override val defaultValue: ProgrammingState = initProgram.withDependencies(KnownDependencies.ofLibraries(environment))
 
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
   override val associatedFactory: WorkbookElementFactory[TurtleRecreateShapeInteraction] = TurtleRecreateShapeInteraction.factory

@@ -46,8 +46,8 @@
 }
 
 .editor-appearance .code-mirror-editor > .cm-editor,
-.editor-appearance .code-mirror-editor > .code-mirror-editor__fallback,
-.editor-appearance .eva-editor__content .code-mirror-editor > .code-mirror-editor__fallback {
+.editor-appearance .code-mirror-editor > .code-mirror-editor__fallback:is(*, :hover, :focus),
+.editor-appearance .eva-editor__content .code-mirror-editor > .code-mirror-editor__fallback:is(*, :hover, :focus) {
     background: var(--editor-code-surface);
     color: var(--editor-code-ink);
 }
@@ -101,7 +101,7 @@
 }
 
 @media (pointer: coarse) {
-    .editor-appearance .code-mirror-editor > .code-mirror-editor__fallback { font-size: 16px; }
+    .editor-appearance .code-mirror-editor > .code-mirror-editor__fallback:is(*, :hover, :focus) { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -208,7 +208,9 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         assertEquals(restored, original)
         assertEquals(restored.elementId, original.elementId)
         assertEquals(restored.comparisonPolicy, policy)
-        assertEquals(restored.defaultValue, source)
+        assertEquals(restored.initProgram, source)
+        assertEquals(restored.defaultValue, source.withDependencies(
+          it.evadid.vm.conversion.dependencies.KnownDependencies.ofLibraries(original.environment)), "the draft gains only the libraries")
         val saved = original.interactionFormat.stateSerializer.serialize(source)
         assertEquals(restored.interactionFormat.stateSerializer.serialize(source), saved)
         assertEquals(restored.interactionFormat.stateSerializer.deserialize(saved), source)

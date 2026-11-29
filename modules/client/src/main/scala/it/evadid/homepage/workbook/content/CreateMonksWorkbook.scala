@@ -379,11 +379,11 @@ object CreateMonksWorkbook {
           |""", withHelpers = true),
       "k4" -> program(
         """    static void koch(double laenge, int tiefe) {
-          |        // TODO
+          |        Turtle.forward(laenge);
           |    }
           |
           |    public static void main(String[] args) {
-          |        // TODO
+          |        koch(270, 3);
           |    }
           |"""))
 

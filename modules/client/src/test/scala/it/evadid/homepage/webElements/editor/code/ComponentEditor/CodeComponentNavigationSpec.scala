@@ -70,6 +70,15 @@ class CodeComponentNavigationSpec extends FunSuite {
     assertEquals(Position(Mode.Function, Some(main)).switchTo(Mode.Program, diagram), Position(Mode.Program, Some(main)))
   }
 
+  test("the diagram highlights what the mode shows; the selection is kept for the next switch".tag(DesignDecision)) {
+    assertEquals(Position(Mode.Function, Some(main)).highlight(diagram), Some(main))
+    assertEquals(Position(Mode.Class, Some(main)).highlight(diagram), Some(key("Main")), "Class Mode highlights the function's class")
+    assertEquals(Position(Mode.Class, Some(helper)).highlight(diagram), Some(helper))
+    assertEquals(Position(Mode.Program, Some(main)).highlight(diagram), None, "Full Mode highlights nothing")
+    assertEquals(Position(Mode.Program, Some(main)).switchTo(Mode.Function, diagram), Position(Mode.Function, Some(main)),
+      "switching back continues at the function")
+  }
+
   test("a draft holding several declarations widens the open editor's mode") {
     val function = Position(Mode.Function, Some(main))
     assertEquals(function.widen(Mode.Function, Scope.Owner, diagram), Position(Mode.Class, Some(key("Main"))))

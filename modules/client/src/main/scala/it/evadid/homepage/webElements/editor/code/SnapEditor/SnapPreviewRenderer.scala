@@ -80,5 +80,20 @@ private[SnapEditor] object SnapPreviewRenderer:
       }
     }
     try render
-    finally restore.foreach(_())
+    finally {
+      restore.foreach(_())
+      if restore.isEmpty then skipKeyboardAutofocus()
+    }
   }
+
+  /** Morphic inserts its shared keyboard textarea with `autofocus` at the top of the body. When nothing has focus
+    * (a clicked tab keeps none in Safari and Firefox), the browser's next autofocus pass focuses it and may scroll the
+    * page to its top. A preview takes no keyboard input, so the new textarea stays disabled, and thereby skipped,
+    * until that pass is over.
+    */
+  private def skipKeyboardAutofocus(): Unit =
+    Option(dom.document.getElementById("morphic_keyboard")).map(_.asInstanceOf[dom.HTMLTextAreaElement]).foreach { keyboard =>
+      keyboard.autofocus = false
+      keyboard.disabled = true
+      dom.window.requestAnimationFrame(_ => dom.window.requestAnimationFrame(_ => keyboard.disabled = false))
+    }

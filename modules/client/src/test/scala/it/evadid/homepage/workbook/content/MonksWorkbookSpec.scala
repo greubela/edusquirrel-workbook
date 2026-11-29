@@ -116,6 +116,12 @@ class MonksWorkbookSpec extends FunSuite {
     assert(tasks.filterNot(_ == snowflake).forall(task => task.testSuite.isEmpty && task.comparisonPolicy == TurtleDrawingPolicy.Strokes))
   }
 
+  test("the snowflake starts with a koch method drawing one straight line, called by main with 270 and depth 3") {
+    val code = CreateMonksWorkbook.EditorCode("k4")
+    assert(code.contains("koch(270, 3);") && code.contains("Turtle.forward(laenge);"), code)
+    assertEquals(ProgrammingStateJavaStructured.fromRaw(code).toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 1)
+  }
+
   editorIds.foreach { id =>
     test(s"$id starting code parses into the shared BeExpression and converts to Snap") {
       val code = CreateMonksWorkbook.EditorCode(id)
@@ -218,10 +224,14 @@ class MonksWorkbookSpec extends FunSuite {
                                 |koch(270, 2);
                                 |Turtle.turnRight(120);""".stripMargin
 
+  /** The snowflake's starting code with `curve` as the body of `koch` and `main` as the body of `main`. */
+  private def snowflake(curve: String, main: String): String =
+    CreateMonksWorkbook.EditorCode("k4").replace("Turtle.forward(laenge);", curve).replace("koch(270, 3);", main)
+
   test("the snowflake preview colors complete, subdivided and incomplete Java drawings") {
     val target = CreateMonksWorkbook.editorTarget("k4")
     def preview(curve: String) = {
-      val source = CreateMonksWorkbook.EditorCode("k4").replaceFirst("// TODO", curve).replaceFirst("// TODO", snowflakeMain)
+      val source = snowflake(curve, snowflakeMain)
       val analysis = ProgramAnalysis.of(ProgrammingStateJavaStructured.fromRaw(source), TurtleRecreateShapeInteraction.defaultEnvironment)
       val commands = analysis.completedCommands.fold(fail(_), identity)
       TurtleDrawingGrading.assess(commands, target, TurtleDrawingPolicy.Coverage)
@@ -237,9 +247,9 @@ class MonksWorkbookSpec extends FunSuite {
     assert(wrong.scene.lines.exists(_.result == TurtleJsxGraphRenderer.LineResult.Missing))
   }
 
-  List("k4" -> List(kochBody, snowflakeMain)).foreach { (id, bodies) =>
+  List("k4").foreach { id =>
     test(s"$id solved with the sample Koch method draws the target, also after switching through Snap") {
-      val code = bodies.foldLeft(CreateMonksWorkbook.EditorCode(id))((source, body) => source.replaceFirst("// TODO", body))
+      val code = snowflake(kochBody, snowflakeMain)
       val execution = checked(code)
       assertEquals(execution.status, it.evadid.vm.simulation.turtle.TurtleExecutionStatus.Completed)
       val expected = CreateMonksWorkbook.editorTarget(id).toTurtleProgram

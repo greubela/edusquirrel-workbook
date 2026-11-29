@@ -17,6 +17,19 @@ object SourceText {
     lines.map(_.drop(indent)).mkString("\n").trim
   }
 
+  /** A [[dedent]]ed declaration `draft` at the indentation (and final line break) of the declaration `original`. */
+  def indentedLike(draft: String, original: String): String = {
+    val indent = original.takeWhile(c => c == ' ' || c == '\t')
+    val body = draft.linesIterator.map(line => if line.isEmpty then "" else indent + line).mkString("\n")
+    body + (if original.endsWith("\n") then "\n" else "")
+  }
+
+  /** The start of the line `offset` is on, when only spaces and tabs precede `offset` there; otherwise `offset`. */
+  def indentationStart(source: String, offset: Int): Int = {
+    val lineStart = source.lastIndexOf('\n', offset - 1) + 1
+    if source.substring(lineStart, offset).forall(c => c == ' ' || c == '\t') then lineStart else offset
+  }
+
   /** Indents every non-empty line, so blank lines carry no trailing whitespace. */
   def indent(source: String, spaces: Int = 4): String =
     source.linesIterator.map(line => if line.isEmpty then line else " " * spaces + line).mkString("\n")

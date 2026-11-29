@@ -5,7 +5,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.mailbox.MailboxEditor
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.editorSidePanel.InteractionInfoSidebar
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -19,7 +19,7 @@ case object HtmlMailboxRenderer extends LineBasedRenderingFactory[MailboxInterac
     val reporter = fullInfo.reporters.reportersFor(element).grading
     // Messages that a failed check found in a wrong folder are marked until the answer changes.
     val misplaced = reporter.checks.map(_.wrongParts.flatMap(element.mails.lift).map(_.id)).distinct
-    AtomarLineRendering.editorCardLine(fullInfo, element, ElementCard(fullInfo, InteractionEditorLabel.MailEditor("Title"), preview(fullInfo, state)),
+    AtomarLineRendering.editorCardLine(fullInfo, element, InteractionEditorLabel.MailEditor("Title"), preview(fullInfo, state),
       () => MailboxFullscreen(MailboxEditor(fullInfo, element, state, misplaced), InteractionInfoSidebar(fullInfo, element, reporter)))
   }
 

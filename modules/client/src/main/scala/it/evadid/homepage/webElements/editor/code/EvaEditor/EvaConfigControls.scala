@@ -16,6 +16,13 @@ object EvaConfigControls {
   def setting(label: Signal[String], control: Element): Element =
     fieldSet(legend(child.text <-- label), control)
 
+  /** A labelled On/Off pair that sets `value`. */
+  def switch(label: Signal[String], value: Var[Boolean], on: Signal[String], off: Signal[String]): Element =
+    setting(label, EvaToolbarControls.segments(label, "group", Seq(true -> on, false -> off).map { (choice, caption) =>
+      button(typ := "button", aria.pressed <-- value.signal.map(current => (current == choice).toString),
+        child.text <-- caption, onClick --> (_ => value.set(choice)))
+    }))
+
   /** Whether an editor's class diagram is expanded (`shown`, a view of the editor's configuration): its section's
     * header and the Show/Hide setting switch the same [[Collapsible]]. On a small screen (narrow, or low like a
     * laptop) it starts collapsed and collapses again after each entry chosen in it, so the source keeps the space;

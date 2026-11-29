@@ -47,7 +47,7 @@ final class PythonFunctionEditor(
     memberWidening(source, range, drafted(source, range).map(_.span))
 
   override protected def present(stored: String): String = SourceText.dedent(stored)
-  override protected def store(draft: String, stored: String): String = PythonMethodEditing.indented(draft, stored)
+  override protected def store(draft: String, stored: String): String = SourceText.indentedLike(draft, stored)
   override protected def cssClass: String = "java-function-editor__method"
 }
 
