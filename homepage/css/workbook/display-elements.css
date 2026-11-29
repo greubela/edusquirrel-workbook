@@ -1,0 +1,155 @@
+/* Display elements inside workbook content: labeled instructions, slide decks, collapsible and multi-column panels.
+   Page layout and navigation live in workbook-structure.css. */
+
+/* --- Labeled instruction pair (title + body) --- */
+
+/* RenderingWithLabel: the label type's class sets the accent of the bar and the title. */
+.instruction-goal { --instruction-accent: var(--color-accent-success); }
+.instruction-task { --instruction-accent: var(--color-accent-primary); }
+.instruction-hint { --instruction-accent: var(--color-text-muted-light); }
+.instruction-safety { --instruction-accent: var(--color-accent-error); }
+
+.exercise-instruction {
+    border-left: var(--space-sm) solid var(--instruction-accent);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: var(--space-md) var(--space-lg);
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.labeled_container_label {
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--instruction-accent);
+    margin-bottom: var(--space-xs);
+}
+
+.labeled_container_content {
+    line-height: 1.6;
+}
+
+.instruction-content p {
+    margin: 0 0 var(--space-md) 0;
+}
+
+.instruction-content p:last-child {
+    margin-bottom: 0;
+}
+
+.instruction-content ul {
+    margin-top: 0;
+}
+
+/* --- Slide deck styling --- */
+.slide-deck-navigation {
+    position: sticky;
+    bottom: var(--space-sm);
+    z-index: 10;
+    width: fit-content;
+    margin: 0 auto;
+    padding: var(--space-sm) var(--space-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-md);
+    border: 1px solid var(--color-container-border-inactive);
+    border-radius: var(--radius-md);
+    background: var(--color-interaction-background);
+    box-shadow: var(--shadow-button);
+    flex-shrink: 0;
+}
+.slide-deck-counter {
+    min-width: 72px;
+    text-align: center;
+    font-weight: 700;
+    color: var(--color-container-accent);
+    letter-spacing: 0.02em;
+}
+
+.slide-deck-container {
+    margin: var(--space-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    background: var(--color-interaction-background);
+    overflow-anchor: none;
+}
+
+.slide-deck-image {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    background: var(--color-surface-base);
+    border: 1px solid var(--color-container-border-passive);
+    border-radius: var(--radius-md);
+    padding: var(--space-md);
+}
+
+.slide-deck-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+}
+
+/* Markdown lists and paragraphs inside labeled instruction bodies. */
+.workbook-element.exercise-instruction .labeled_container_content ul {
+    margin: 0.5em 0;
+    padding-left: 2rem;
+}
+
+.workbook-element.exercise-instruction .labeled_container_content li {
+    margin-bottom: 0.3em;
+    list-style-type: disc;
+}
+
+.workbook-element.exercise-instruction .labeled_container_content p {
+    margin: 0.5em 0;
+}
+
+/* --- Collapsible Instruction Element --- */
+.collapsible-instruction {
+    margin: var(--space-md) 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+}
+
+.collapsible-instruction > .collapsible__header { font-weight: 600; color: var(--color-text-secondary); }
+
+.collapsible-instruction > .collapsible__body {
+    padding: 0 var(--space-md) var(--space-sm);
+    color: var(--color-text-primary);
+    line-height: 1.6;
+}
+
+/* Shared display composition, including image-and-description slideshow panels. */
+.workbook-exercise-group {
+    display: grid;
+    gap: var(--space-lg);
+}
+
+.workbook-two-column-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-lg);
+    align-items: start;
+}
+
+.workbook-two-column-panel > div,
+.workbook-exercise-group > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .workbook-two-column-panel {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
