@@ -165,13 +165,14 @@ credentials from client-visible cause chains.
 `sync.resetAllData()` drains registered operations, deletes the current user's histories
 across all workbooks from every configured backend destination, and clears each
 configured local answer store without decoding records. Authentication and
-unrelated caches survive. Reset also works from the catalogue.
+unrelated caches survive. Reset also works from the catalogue; its user-menu entry is
+hidden unless the menu is opened with Shift.
 
 Partial failure keeps sync paused until retry, including across navigation and
 credential changes. A different user has separate reset state; late completions
 cannot change it. Normal user switches start the replacement immediately, while
-a running reset finishes first because it clears shared local stores. Successful
-reset reloads the page. User changes and full resets start a new session, whose feedback
+a running reset finishes first because it clears shared local stores. A successful
+reset returns the user to `Idle`, so sync resumes, and reloads the page. User changes and full resets start a new session, whose feedback
 caches are new, so stale completions cannot publish into it.
 
 ## Verification

@@ -29,13 +29,15 @@ import it.evadid.workbook.sync.SyncResetState
 case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbookInfo], curUser: Option[AllUserInfo]) extends HtmlAppElement {
 
   private val isOpen: Var[Boolean] = Var(false)
+  /** Rarely needed entries (session connections, full reset) are hidden unless the menu is opened with Shift. */
+  private val showsHiddenOptions: Var[Boolean] = Var(false)
   private val credentialsOpen = Var(false)
 
 
   private val resetState = fullInfo.interactions.resetStateSignal
   private val resetLabel: Signal[String] = LabelSelection(resetState,
     Seq(WorkbookLabel.UserMenu("ResetAllData"), WorkbookLabel.UserMenu("ResetAllDataRunning"), WorkbookLabel.UserMenu("ResetAllDataRetry")), id => fullInfo.signals.textSignal(id)) {
-      case SyncResetState.Idle | SyncResetState.Completed => Some(WorkbookLabel.UserMenu("ResetAllData"))
+      case SyncResetState.Idle => Some(WorkbookLabel.UserMenu("ResetAllData"))
       case _: SyncResetState.Running => Some(WorkbookLabel.UserMenu("ResetAllDataRunning"))
       case _: SyncResetState.Failed => Some(WorkbookLabel.UserMenu("ResetAllDataRetry"))
     }
@@ -102,9 +104,9 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
     List(
       HtmlDropdownMenu.menuLabel(userNameOrNobodySignal),
       HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("DownloadEverything"), _ => downloadAll())
-    ) ++ Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData())).toSeq ++ List(
+    ) ++ Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData(), showsHiddenOptions.signal)).toSeq ++ List(
       HtmlDropdownMenu.menuItem(fullInfo, "login/buttonLocalUpload", _ => uploadInput.ref.click()),
-      HtmlDropdownMenu.menuItem(Val("Session connections"), _ => { closeMenu(); credentialsOpen.set(true) }),
+      HtmlDropdownMenu.menuItem(Val("Session connections"), _ => { closeMenu(); credentialsOpen.set(true) }, showsHiddenOptions.signal),
       HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Logout"), _ => logout())
     )
 
@@ -129,6 +131,7 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
       title <-- currentUserInitials.map(name => s"Benutzermenü für $name öffnen"),
       onClick --> { event =>
         event.stopPropagation()
+        showsHiddenOptions.set(event.shiftKey)
         isOpen.update(!_)
       },
       span(cls := "workbook-user-menu-icon", child.text <-- currentUserInitials),

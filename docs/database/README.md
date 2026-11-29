@@ -89,7 +89,7 @@ versus retention and per-context batching.
 
 `AllUserInfo.credentials: UserCredentials` holds session tokens, an optional database
 connection and optional `LlmConfiguration`. The user menu's **Session connections**
-form edits these; request construction chooses session configuration or the destination
+form (hidden unless the menu is opened with Shift) edits these; request construction chooses session configuration or the destination
 definition directly. Credentials survive reload in the browser's IndexedDB login cache,
 with backend-token validation, and logout removes them. Account rows, localStorage
 `SavedUserPreferences`, exports and command logs exclude credentials, including

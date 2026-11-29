@@ -52,11 +52,13 @@ object HtmlDropdownMenu {
 
   def menuItem(fullInfo: FullInfo, id: String, onAction: MouseEvent => Any): HtmlAppElement = menuItem(strSignal(fullInfo, LanguageMapContentId(id)), onAction)
 
-  def menuItem(label: Signal[String], onAction: MouseEvent => Any = _ => ()): HtmlAppElement = new HtmlAppElement {
+  /** A menu entry; it stays in the menu but is `hidden` while `visible` is false. */
+  def menuItem(label: Signal[String], onAction: MouseEvent => Any = _ => (), visible: Signal[Boolean] = Val(true)): HtmlAppElement = new HtmlAppElement {
     private val domElement: Element = div(
       cls := "dropdown-menu-element dropdown-menu-item",
       role := "menuitem",
       typ := "button",
+      hidden <-- visible.map(!_),
       onClick --> { event => onAction(event) },
       child.text <-- label
     )

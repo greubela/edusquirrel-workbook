@@ -10,6 +10,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTrace
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseEnvironment
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.sync.UpdateImportance
 
 /** The single way workbook renderers create Eva: page logging, localized labels, the display language, the
   * exercise's programming environment and its id, which names project downloads.
@@ -24,7 +25,8 @@ object WorkbookEvaEditor {
       fullInfo.signals.currentLanguage,
       exercise.environment,
       exercise.elementId,
-      Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger)))
+      Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger)),
+      Some(() => fullInfo.interactions.setStateFromUserInteraction(exercise, exercise.defaultValue, UpdateImportance.MAJOR)))
 
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: Exercise[F], answer: Var[ProgrammingState], config: EvaEditorConfig)
       (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =
