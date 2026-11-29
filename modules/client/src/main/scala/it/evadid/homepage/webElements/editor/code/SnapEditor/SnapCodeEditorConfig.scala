@@ -26,7 +26,6 @@ enum SnapCategoryColor(val snapKey: String):
   case Operators extends SnapCategoryColor("operators")
   case Variables extends SnapCategoryColor("variables")
   case Other extends SnapCategoryColor("other")
-  case Embroidery extends SnapCategoryColor("embroidery")
 
 /** One named, ordered and allow-listed palette tab. An empty tab is valid.
  *
@@ -191,7 +190,6 @@ object SnapCodeEditorConfig:
     tab match
       case SnapTurtleCatalog.PaletteTab.Motion => SnapCategoryColor.Motion
       case SnapTurtleCatalog.PaletteTab.Pen => SnapCategoryColor.Pen
-      case SnapTurtleCatalog.PaletteTab.Embroidery => SnapCategoryColor.Embroidery
       case SnapTurtleCatalog.PaletteTab.Control => SnapCategoryColor.Control
       case SnapTurtleCatalog.PaletteTab.Operators => SnapCategoryColor.Operators
       case SnapTurtleCatalog.PaletteTab.Variables => SnapCategoryColor.Variables

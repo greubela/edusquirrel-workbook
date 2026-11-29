@@ -105,7 +105,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(turtle.querySelector(".uml-class__stereotype").textContent, "«" + english("classdiagram-libraryclass") + "»")
         assert(all(turtle, ".uml-entry").exists(_.textContent == "+forward(distance)"))
         assertEquals(all(turtle, ".uml-entry--implied").map(_.textContent), List("+spin(arg0)"))
-        assertEquals(all(turtle, "button").size, 0)
+        assertEquals(all(turtle, "button.uml-entry").size, 0)
         assert(box("foo").get.classList.contains("uml-class--unknown"))
         assertEquals(all(box("foo").get, ".uml-entry--implied").map(_.getAttribute("title")), List(english("classdiagram-impliedmemberhint")))
       }
@@ -117,7 +117,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     mountedAsync(view(editor(state))) { root =>
       def dialog = one(root, "dialog")
       def field(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
-      def box = all(root, ".uml-class").find(_.querySelector(".uml-class__header").textContent == "Box").get
+      def box = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == "Box").get
       val key = BeEntityName.fromCodeString("Box")
       click(buttonNamed(root, "Add class"))
       typeInto(field("Name"), "class")

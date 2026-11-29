@@ -8,8 +8,8 @@ class SnapCodeEditorConfigSpec extends FunSuite {
 
   test("PythonCompatibleSnapCategories lists only Python-safe tabs in order") {
     val tabs = SnapCodeEditorConfig.PythonCompatibleSnapCategories
-    assertEquals(tabs.map(_.name), List("Motion", "Pen", "Embroidery", "Control", "Operators", "Variables"))
-    assertEquals(tabs.map(_.color), List(SnapCategoryColor.Motion, SnapCategoryColor.Pen, SnapCategoryColor.Embroidery,
+    assertEquals(tabs.map(_.name), List("Motion", "Pen", "Control", "Operators", "Variables"))
+    assertEquals(tabs.map(_.color), List(SnapCategoryColor.Motion, SnapCategoryColor.Pen,
       SnapCategoryColor.Control, SnapCategoryColor.Operators, SnapCategoryColor.Variables))
   }
 
@@ -27,7 +27,7 @@ class SnapCodeEditorConfigSpec extends FunSuite {
     )
     assertEquals(SnapCodeEditorConfig.pythonCompatibleBlockSelectors, SnapPaletteCatalog.pythonCompatibleSelectorSet)
     val selectors = SnapCodeEditorConfig.pythonCompatibleBlockSelectors
-    List("turnLeft", "setColor", "runningStitch", "doFor", "reportVariadicSum", "circle", "home", "backward")
+    List("turnLeft", "setColor", "doFor", "reportVariadicSum", "circle", "home", "backward")
       .foreach(selector => assert(selectors.contains(selector), selector))
   }
 
@@ -112,10 +112,10 @@ class SnapCodeEditorConfigSpec extends FunSuite {
     }
   }
 
-  test("Embroidery uses only its four declared categories and their block lists") {
+  test("Embroidery uses motion, pen and control without stitch blocks") {
     val config = SnapCodeEditorConfig.forPalette(ProgrammingEditorPalette.Embroidery)
-    assertEquals(config.libraryTabs.map(_.name), List("Motion", "Pen", "Embroidery", "Control"))
-    assert(config.libraryTabs.flatMap(_.selectableElements).exists(_.id == "runningStitch"))
+    assertEquals(config.libraryTabs.map(_.name), List("Motion", "Pen", "Control"))
+    assert(!config.libraryTabs.flatMap(_.selectableElements).exists(_.id == "runningStitch"))
     assert(!config.libraryTabs.exists(_.includeVariableControls))
   }
 

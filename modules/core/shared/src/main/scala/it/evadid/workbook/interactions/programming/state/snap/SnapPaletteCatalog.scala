@@ -6,7 +6,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.
 
 /**
  * Composes turtle primitives with Snap control/operator/variable language blocks
- * for the Python-compatible editor palette. Turtle catalog stays embroidery/motion/pen;
+ * for the Python-compatible editor palette. Turtle catalog provides motion and pen blocks;
  * control-flow selectors live in [[SnapControlFlow]].
  */
 object SnapPaletteCatalog {
@@ -14,7 +14,6 @@ object SnapPaletteCatalog {
   val TabOrder: Seq[PaletteTab] = List(
     PaletteTab.Motion,
     PaletteTab.Pen,
-    PaletteTab.Embroidery,
     PaletteTab.Control,
     PaletteTab.Operators,
     PaletteTab.Variables
@@ -28,7 +27,7 @@ object SnapPaletteCatalog {
 
   def selectorsForTab(tab: PaletteTab): Seq[String] =
     tab match
-      case PaletteTab.Motion | PaletteTab.Pen | PaletteTab.Embroidery =>
+      case PaletteTab.Motion | PaletteTab.Pen =>
         SnapTurtleCatalog.primitivesForTab(tab).map(_.snapSelector)
       case PaletteTab.Control =>
         SnapTurtleCatalog.primitivesForTab(tab).map(_.snapSelector) ++ ControlLanguageSelectors

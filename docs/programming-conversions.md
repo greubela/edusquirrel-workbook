@@ -39,6 +39,11 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
 
+The offered Turtle commands are the shared subset in `TurtleCommand.turtleClass`, with real Python `turtle` names
+and a generated Java implementation. Stitch commands, custom arc functions and queries misrepresented as commands
+are excluded. Use `circle(radius, extent, steps)` for arcs/polygons. Exported Java supports `#RRGGBB`/`#RGB` colours
+and common named colours; movement, pen settings, dots and reset are retained.
+
 ## Neutral object model
 
 `BeExpression` represents definitions, calls, values and control flow independently

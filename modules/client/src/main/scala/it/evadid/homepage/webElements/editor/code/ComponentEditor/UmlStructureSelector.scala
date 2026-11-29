@@ -16,7 +16,7 @@ import it.evadid.core.datastructures.uml.*
   * It shows the `selection` it is given and reports clicks to `choose`; the owner decides what is selected.
   * Only the program's own classes are clickable and get the `classFooter`. Library and unknown classes are
   * read-only boxes under a stereotype; implied members (used, but defined nowhere) are marked in any box. Private
-  * methods are listed while `showPrivateMethods` holds.
+  * methods are listed while `showPrivateMethods` holds. Every class can collapse to its title without changing selection.
   */
 case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     selection: Signal[Option[UmlEntityKey]],
@@ -95,8 +95,11 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
 
   private def renderClass(umlClass: Signal[UmlClass], origin: UmlClassOrigin): Element = {
     val texts = labels.of(origin)
+    val collapsed = Var(false)
+    val toggleLabel = collapsed.signal.flatMapSwitch(value => if value then labels.expandClass else labels.collapseClass)
     sectionTag(
       cls := "uml-class",
+      cls("uml-class--collapsed") <-- collapsed.signal,
       dataAttr("uml-class") <-- umlClass.map(_.name),
       onMountCallback(context => watch(context.thisNode.ref, context.owner)),
       cls(s"uml-class--${origin.toString.toLowerCase}") := !origin.editable,
@@ -105,7 +108,14 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       div(cls := "uml-class__header",
         child.maybe <-- umlClass.map(value => Option.when(value.isInterface)(span(cls := "uml-class__stereotype", "«interface»"))),
         texts.fold(emptyMod)((name, _) => span(cls := "uml-class__stereotype", child.text <-- name.map(value => s"«$value»"))),
-        entry(origin, umlClass.map(_.key), umlClass.map(_.name), cls("uml-entry--abstract") <-- umlClass.map(_.isAbstract))),
+        div(cls := "uml-class__title",
+          entry(origin, umlClass.map(_.key), umlClass.map(_.name), cls("uml-entry--abstract") <-- umlClass.map(_.isAbstract)),
+          button(tpe := "button", cls := "uml-class__toggle",
+            aria.expanded <-- collapsed.signal.map(value => !value),
+            aria.label <-- toggleLabel.combineWith(umlClass.map(_.name)).map((action, name) => s"$action: $name"),
+            title <-- toggleLabel,
+            child.text <-- collapsed.signal.map(value => if value then "+" else "−"),
+            onClick --> (_ => collapsed.update(!_))))),
       compartment(origin, "uml-class__attributes", umlClass.map(_.attributes)),
       compartment(origin, "uml-class__functions", umlClass.map(_.functions).combineWith(showPrivateMethods).map((functions, showPrivate) =>
         if showPrivate then functions else functions.filterNot(_.visibility == UmlVisibility.Private))),
@@ -143,6 +153,8 @@ object UmlStructureSelector {
       case UmlClassOrigin.Unknown => Some(text(label("UnknownClass")) -> text(label("UnknownClassHint")))
     }
     def impliedHint: Signal[String] = text(label("ImpliedMemberHint"))
+    def expandClass: Signal[String] = text(label("ExpandClass"))
+    def collapseClass: Signal[String] = text(label("CollapseClass"))
     private def label(key: String) = InteractionEditorLabel.ClassDiagram(key)
   }
 }

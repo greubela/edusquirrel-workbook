@@ -3,7 +3,7 @@ package it.evadid.core.datastructures.vectorShapes.svg
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.types.BeDataType
-import it.evadid.vm.types.BeDataType.{Boolean as BooleanType, Numeric as NumericType, String as StringType, Unit as UnitType}
+import it.evadid.vm.types.BeDataType.{Numeric as NumericType, String as StringType, Unit as UnitType}
 import upickle.default.*
 
 /** Typed drawing operations. Text aliases and argument lists are decoded at language boundaries. */
@@ -260,23 +260,9 @@ object TurtleCommand {
     ("color", List("value" -> StringType), Some(UnitType)),
     ("pensize", List("width" -> NumericType), Some(UnitType)),
     ("home", Nil, Some(UnitType)),
-    ("runningStitch", List("steps" -> NumericType), Some(UnitType)),
-    ("crossStitch", List("width" -> NumericType, "height" -> NumericType, "center" -> BooleanType), Some(UnitType)),
-    ("beanStitch", List("length" -> NumericType), Some(UnitType)),
-    ("zigzagStitch", List("density" -> NumericType, "width" -> NumericType, "center" -> BooleanType), Some(UnitType)),
-    ("ZStitch", List("density" -> NumericType, "width" -> NumericType, "center" -> BooleanType), Some(UnitType)),
-    ("satinStitch", List("width" -> NumericType, "center" -> BooleanType), Some(UnitType)),
-    ("tatamiStitch", List("width" -> NumericType, "interval" -> NumericType, "center" -> BooleanType), Some(UnitType)),
-    ("jumpStitch", List("enabled" -> BooleanType), Some(UnitType)),
-    ("tieStitch", Nil, Some(UnitType)),
-    ("trimStitch", Nil, Some(UnitType)),
-    ("stopRunning", Nil, Some(UnitType)),
     ("setx", List("x" -> NumericType), Some(UnitType)),
     ("sety", List("y" -> NumericType), Some(UnitType)),
-    ("towards", List("x" -> NumericType, "y" -> NumericType), Some(UnitType)),
     ("dot", List("size" -> NumericType), Some(UnitType)),
-    ("arc_left", List("radius" -> NumericType, "extent" -> NumericType), Some(UnitType)),
-    ("arc_right", List("radius" -> NumericType, "extent" -> NumericType), Some(UnitType)),
     ("showturtle", Nil, Some(UnitType)),
     ("hideturtle", Nil, Some(UnitType)),
     ("reset", Nil, Some(UnitType)),
