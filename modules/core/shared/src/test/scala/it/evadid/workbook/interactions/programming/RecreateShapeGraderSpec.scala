@@ -32,8 +32,8 @@ class RecreateShapeGraderSpec extends FunSuite {
       TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0"))
     import it.evadid.vm.conversion.dependencies.KnownDependencies
     assert(interaction.initProgram.usesDependencies.isEmpty)
-    assert(Set(KnownDependencies.turtle, KnownDependencies.system).subsetOf(interaction.defaultValue.usesDependencies),
-      interaction.defaultValue.usesDependencies)
+    assertEquals(interaction.defaultValue.usesDependencies, Set(KnownDependencies.turtle, KnownDependencies.system),
+      "one System module covers the output and the error stream")
   }
 
   test("interaction grading follows its drawing policy for travel and subdivision") {
