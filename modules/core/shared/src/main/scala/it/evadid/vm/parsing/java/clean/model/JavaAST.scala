@@ -80,6 +80,10 @@ object JavaAST {
   case class JavaSwitchStatement(selector: JavaExpression, cases: Seq[JavaSwitchCase]) extends JavaStatement {
     override def getChildren(): Seq[GenericAST] = selector +: cases
   }
+  /** A switch expression's result, e.g. `yield 3;`. */
+  case class JavaYieldStatement(expression: JavaExpression) extends JavaStatement {
+    override def getChildren(): Seq[GenericAST] = Seq(expression)
+  }
   /** One switch branch: its `labels` (none for `default`) and the statements up to the next label. */
   case class JavaSwitchCase(labels: Seq[JavaExpression], body: JavaExecutionBlock) extends JavaAST {
     override def getChildren(): Seq[GenericAST] = labels :+ body
@@ -162,6 +166,14 @@ object JavaAST {
   /** A lambda, e.g. `x -> x + 1` or `(a, b) -> { return a; }`; an expression body is a block of that one expression. */
   case class JavaLambdaExpression(parameters: Seq[String], body: JavaExecutionBlock) extends JavaExpression {
     override def getChildren(): Seq[GenericAST] = Seq(body)
+  }
+  /** A switch used as a value, e.g. `switch (day) { case 1 -> 5; default -> { yield 3; } }`. */
+  case class JavaSwitchExpression(selector: JavaExpression, cases: Seq[JavaSwitchCase]) extends JavaExpression {
+    override def getChildren(): Seq[GenericAST] = selector +: cases
+  }
+  /** A method reference, e.g. `System.out::println`, `this::draw` or `int[]::new` (whose `receiver` is the array type). */
+  case class JavaMethodReference(receiver: Either[JavaType[?], JavaExpression], name: String) extends JavaExpression {
+    override def getChildren(): Seq[GenericAST] = receiver.toSeq
   }
   /** A conditional expression, e.g. `ready ? 1 : 0`. */
   case class JavaConditionalExpression(condition: JavaExpression, whenTrue: JavaExpression, whenFalse: JavaExpression) extends JavaExpression {

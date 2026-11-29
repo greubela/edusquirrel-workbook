@@ -90,7 +90,7 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
     else P(ws ~ (compoundStatement(depth) | simpleStatement | unparsable) ~ ws)
 
   def simpleStatement[$: P]: P[Node[JavaStatement]] = P(
-    packageStatement | importStatement | returnStatement | throwStatement | breakStatement | continueStatement |
+    packageStatement | importStatement | returnStatement | throwStatement | yieldStatement | breakStatement | continueStatement |
       variableDeclaration | assignment | expressionStatement | emptyStatement
   )
 
@@ -136,6 +136,11 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
       node(JavaThrowStatement(value.value), range, Seq(value))
     }
 
+  def yieldStatement[$: P]: P[Node[JavaYieldStatement]] =
+    captured(P(keyword("yield") ~ ws1 ~ expression ~ ws ~ SEMI)).map { (range, value) =>
+      node(JavaYieldStatement(value.value), range, Seq(value))
+    }
+
   def breakStatement[$: P]: P[Node[JavaStatement]] = leaf(P(keyword("break") ~ ws ~ SEMI).map(_ => JavaBreakStatement))
 
   def continueStatement[$: P]: P[Node[JavaStatement]] = leaf(P(keyword("continue") ~ ws ~ SEMI).map(_ => JavaContinueStatement))
@@ -163,10 +168,19 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
     }
 
   def switchStatement[$: P](depth: Int): P[Node[JavaSwitchStatement]] =
-    if depth >= maxBodyDepth then P(Fail)
-    else captured(P(keyword("switch") ~ ws ~ LPAR ~ ws ~ expression ~ ws ~ RPAR ~ ws ~ LBRACE ~ switchCase(depth + 1).rep ~ ws ~ RBRACE)).map {
+    captured(switchParts(depth)).map {
       case (range, (selector, cases)) => node(JavaSwitchStatement(selector.value, cases.map(_.value)), range, selector +: cases)
     }
+
+  /** Switch expression bodies restart the depth count, like lambda bodies. */
+  def switchExpression[$: P]: P[Node[JavaSwitchExpression]] =
+    captured(switchParts(0)).map {
+      case (range, (selector, cases)) => node(JavaSwitchExpression(selector.value, cases.map(_.value)), range, selector +: cases)
+    }
+
+  private def switchParts[$: P](depth: Int): P[(Node[JavaExpression], Seq[Node[JavaSwitchCase]])] =
+    if depth >= maxBodyDepth then P(Fail)
+    else P(keyword("switch") ~ ws ~ LPAR ~ ws ~ expression ~ ws ~ RPAR ~ ws ~ LBRACE ~ switchCase(depth + 1).rep ~ ws ~ RBRACE)
 
   private def switchLabel[$: P]: P[Seq[Node[JavaExpression]]] =
     P(keyword("case") ~ ws1 ~ conditional.rep(1, sep = ws ~ COMMA ~ ws) | keyword("default").map(_ => Seq.empty))
@@ -307,8 +321,17 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
       node(JavaCastExpression(javaType, operand.value), range, Seq(operand))
     }
 
+  /** A primary, a method reference on it (`System.out::println`) or one on an array type (`int[]::new`). */
+  private def referencedPrimary[$: P]: P[Node[JavaExpression]] =
+    captured(P(javaType.filter(_.isInstanceOf[JAVA_ARRAY[?]]) ~ ws ~ "::" ~ ws ~ (NAME | keyword("new").!))).map {
+      case (range, (owner, name)) => node(JavaMethodReference(Left(owner), name), range)
+    } | P(primary ~ captured(P(ws ~ "::" ~ ws ~ (NAME | keyword("new").!))).?).map {
+      case (receiver, None) => receiver
+      case (receiver, Some((range, name))) => node(JavaMethodReference(Right(receiver.value), name), joined(receiver, range), Seq(receiver))
+    }
+
   private def postfix[$: P]: P[Node[JavaExpression]] =
-    P(primary ~ (ws ~ captured(operator("++", "--"))).rep).map { (operand, operators) =>
+    P(referencedPrimary ~ (ws ~ captured(operator("++", "--"))).rep).map { (operand, operators) =>
       operators.foldLeft(operand) { case (expression, (range, operator)) =>
         node(JavaUpdateExpression(expression.value, operator, prefix = false), joined(expression, range), Seq(expression))
       }
@@ -329,7 +352,7 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
     trailers.foldLeft(base) { case (receiver, applyTrailer) => applyTrailer(receiver) }
   }
 
-  def atom[$: P]: P[Node[JavaExpression]] = P(newExpression | arrayCreation | literal | parenthesized | targetAtom)
+  def atom[$: P]: P[Node[JavaExpression]] = P(switchExpression | newExpression | arrayCreation | literal | parenthesized | targetAtom)
 
   def parenthesized[$: P]: P[Node[JavaExpression]] =
     captured(P(LPAR ~ ws ~ expression ~ ws ~ RPAR)).map { (range, expression) =>
