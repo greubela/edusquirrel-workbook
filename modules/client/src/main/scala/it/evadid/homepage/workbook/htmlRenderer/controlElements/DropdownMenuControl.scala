@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -32,17 +34,17 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
 
   private val resetState = fullInfo.interactions.resetStateSignal
   private val resetLabel: Signal[String] = LabelSelection(resetState,
-    Seq("basic/resetAllData", "basic/resetAllDataRunning", "basic/resetAllDataRetry"), key => fullInfo.signals.textSignal(LanguageMapContentId(key))) {
-      case SyncResetState.Idle | SyncResetState.Completed => Some("basic/resetAllData")
-      case _: SyncResetState.Running => Some("basic/resetAllDataRunning")
-      case _: SyncResetState.Failed => Some("basic/resetAllDataRetry")
+    Seq(WorkbookLabel.UserMenu("ResetAllData"), WorkbookLabel.UserMenu("ResetAllDataRunning"), WorkbookLabel.UserMenu("ResetAllDataRetry")), id => fullInfo.signals.textSignal(id)) {
+      case SyncResetState.Idle | SyncResetState.Completed => Some(WorkbookLabel.UserMenu("ResetAllData"))
+      case _: SyncResetState.Running => Some(WorkbookLabel.UserMenu("ResetAllDataRunning"))
+      case _: SyncResetState.Failed => Some(WorkbookLabel.UserMenu("ResetAllDataRetry"))
     }
 
   private def resetOwner = fullInfo.signals.user.now().map(_.user.personId)
 
   private def resetAllData(): Unit = {
     val message = fullInfo.homepageInfoNow().languageMapStore.languageMaps
-      .get(LanguageMapContentId("basic/resetAllDataConfirm"))
+      .get(WorkbookLabel.UserMenu("ResetAllDataConfirm"))
       .flatMap(_.resolve(fullInfo.signals.languageSelection.now())).map(_.asString)
       .getOrElse("Clear all configured local answer stores and delete your saved answers and feedback across all workbooks? This cannot be undone.")
     if !resetState.now().isInstanceOf[SyncResetState.Running] && dom.window.confirm(message) then {
@@ -79,7 +81,7 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
 
 
   private val userNameOrNobodySignal: Signal[String] =
-    fullInfo.signals.user.map(_.map(_.user.name)).combineWith(fullInfo.signals.textSignal(LanguageMapContentId("basic/noUserLoggedIn")))
+    fullInfo.signals.user.map(_.map(_.user.name)).combineWith(fullInfo.signals.textSignal(WorkbookLabel.UserMenu("NoUserLoggedIn")))
       .map((name, nobody) => name.getOrElse(nobody))
 
   private val menu: HtmlDropdownMenu = HtmlDropdownMenu(isOpen,
@@ -99,18 +101,18 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
   private def createSessionMenu(): Seq[HtmlAppElement] =
     List(
       HtmlDropdownMenu.menuLabel(userNameOrNobodySignal),
-      HtmlDropdownMenu.menuItem(fullInfo, "basic/downloadEverything", _ => downloadAll())
+      HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("DownloadEverything"), _ => downloadAll())
     ) ++ Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData())).toSeq ++ List(
       HtmlDropdownMenu.menuItem(fullInfo, "login/buttonLocalUpload", _ => uploadInput.ref.click()),
       HtmlDropdownMenu.menuItem(Val("Session connections"), _ => { closeMenu(); credentialsOpen.set(true) }),
-      HtmlDropdownMenu.menuItem(fullInfo, "basic/logout", _ => logout())
+      HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Logout"), _ => logout())
     )
 
 
 
   /*private def createDemoMenu(): Seq[HtmlAppElement] = {
     List(
-      HtmlDropdownMenu.menuLabel(fullInfo.signals.textSignal(LanguageMapContentId("basic/switchUser")))
+      HtmlDropdownMenu.menuLabel(fullInfo.signals.textSignal(WorkbookLabel.UserMenu("SwitchUser")))
     ) ++
       HomepageDefaults.selectableUsers.map(user => HtmlDropdownMenu.menuItem(Var(user.user.name).signal, _ => switchUser(Some(user))))
   }*/
@@ -119,7 +121,7 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
     cls := "workbook-user-menu",
     uploadInput,
     child.maybe <-- resetState.map(state => Option.when(state.isInstanceOf[SyncResetState.Failed])(
-      p(role := "alert", child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("basic/resetAllDataError"))))),
+      p(role := "alert", child.text <-- fullInfo.signals.textSignal(WorkbookLabel.UserMenu("ResetAllDataError"))))),
     div(
       cls := "workbook-user-menu-button",
       typ := "button",

@@ -1,12 +1,14 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import org.scalajs.dom
 import scala.scalajs.js
 
 class StepNavigatorSpec extends EditorDomSuite {
-  private def text(key: String): Signal[String] = Val(if key == "stepPosition" then "Step {step} of {total}" else key)
+  private def text(id: LanguageMapContentId): Signal[String] = Val(if id.entryKey == "stepnavigator-position" then "Step {step} of {total}" else id.entryKey)
 
   private final class Fixture(initialTotal: Int) {
     val total = Var(initialTotal)
@@ -25,15 +27,15 @@ class StepNavigatorSpec extends EditorDomSuite {
     val close = mount(fixture.element)
     try {
       assertEquals((fixture.shown.now(), fixture.position), (3, "3 / 3"))
-      assert(fixture.button("stepNext").disabled && fixture.button("stepLast").disabled)
-      fixture.button("stepPrevious").click()
+      assert(fixture.button("stepnavigator-next").disabled && fixture.button("stepnavigator-last").disabled)
+      fixture.button("stepnavigator-previous").click()
       assertEquals(fixture.shown.now(), 2)
-      fixture.button("stepFirst").click()
+      fixture.button("stepnavigator-first").click()
       assertEquals((fixture.shown.now(), fixture.position), (0, "0 / 3"))
-      assert(fixture.button("stepFirst").disabled && fixture.button("stepPrevious").disabled && !fixture.button("stepNext").disabled)
-      fixture.button("stepNext").click()
+      assert(fixture.button("stepnavigator-first").disabled && fixture.button("stepnavigator-previous").disabled && !fixture.button("stepnavigator-next").disabled)
+      fixture.button("stepnavigator-next").click()
       assertEquals(fixture.shown.now(), 1)
-      fixture.button("stepLast").click()
+      fixture.button("stepnavigator-last").click()
       assertEquals(fixture.shown.now(), 3)
     } finally close()
   }
@@ -63,12 +65,12 @@ class StepNavigatorSpec extends EditorDomSuite {
     val fixture = Fixture(5)
     val close = mount(fixture.element)
     try {
-      fixture.button("stepFirst").click()
+      fixture.button("stepnavigator-first").click()
       fixture.total.set(7)
       assertEquals((fixture.shown.now(), fixture.position), (7, "7 / 7"))
       fixture.total.set(0)
       assertEquals(fixture.shown.now(), 0)
-      assert(fixture.button("stepPrevious").disabled && fixture.button("stepNext").disabled)
+      assert(fixture.button("stepnavigator-previous").disabled && fixture.button("stepnavigator-next").disabled)
     } finally close()
   }
 }

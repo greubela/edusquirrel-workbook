@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.qr
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.control.model.FullInfo
@@ -16,13 +18,13 @@ case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: Qr
   private val editorState = new QrCodeEditorState(state)
   import editorState.*
 
-  private def labelText(id: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$id"))
-  private def choice(labelId: String, current: Var[Option[Int]], choices: Range): Element = label(
+  private def labelText(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
+  private def choice(labelId: LanguageMapContentId, current: Var[Option[Int]], choices: Range): Element = label(
     span(text <-- labelText(labelId)),
     select(
       value <-- current.signal.map(_.fold("")(_.toString)),
       onChange.mapToValue --> { v => current.set(v.toIntOption); updateCode() },
-      option(value := "", text <-- labelText("qrAutomatic")),
+      option(value := "", text <-- labelText(InteractionEditorLabel.QrEditor("Automatic"))),
       choices.map(i => option(value := i.toString, i.toString))
     )
   )
@@ -35,30 +37,30 @@ case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: Qr
         errorCorrection.set(code.config.errorCorrection)
       }(using ctx.owner)
     },
-    h2(text <-- labelText("qrTitle")),
+    h2(text <-- labelText(InteractionEditorLabel.QrEditor("Title"))),
     div(cls := "qr-editor__controls",
-      label(span(text <-- labelText("qrText")), textArea(
+      label(span(text <-- labelText(InteractionEditorLabel.QrEditor("Text"))), textArea(
         rows := 5,
         value <-- draft.signal,
         onInput.mapToValue --> { v => draft.set(v); updateCode() }
       )),
       div(cls := "qr-editor__options",
-        label(span(text <-- labelText("qrErrorCorrection")), select(
+        label(span(text <-- labelText(InteractionEditorLabel.QrEditor("ErrorCorrection"))), select(
           value <-- errorCorrection.signal.map(_.toString),
           onChange.mapToValue --> { v => errorCorrection.set(QrErrorCorrection.valueOf(v)); updateCode() },
           QrErrorCorrection.values.toList.map(e => option(value := e.toString, e.toString))
         )),
-        choice("qrVersion", versionChoice, 1 to 40),
-        choice("qrMask", maskChoice, 0 to 7)
+        choice(InteractionEditorLabel.QrEditor("Version"), versionChoice, 1 to 40),
+        choice(InteractionEditorLabel.QrEditor("Mask"), maskChoice, 0 to 7)
       ),
       p(cls := "qr-editor__error", role := "alert",
         child <-- error.signal.map(invalid => if invalid then
-          span(text <-- labelText("qrTooLarge")) else span())
+          span(text <-- labelText(InteractionEditorLabel.QrEditor("TooLarge"))) else span())
       )
     ),
     div(cls := "qr-editor__result",
       child <-- error.signal.map(invalid => if invalid then
-        div(cls := "qr-editor__invalid", text <-- labelText("qrInvalidPreview"))
+        div(cls := "qr-editor__invalid", text <-- labelText(InteractionEditorLabel.QrEditor("InvalidPreview")))
       else QrCodeView.preview(fullInfo, state.signal, requirements))
     )
   )
@@ -88,7 +90,7 @@ object QrCodeView {
       child <-- code.map(symbol),
       ul(cls := "qr-legend",
         children <-- code.map(q => QrCodeRegion.values.toList.filter(region => region != QrCodeRegion.Separator && q.regions.flatten.contains(region)).map(region =>
-          li(cls := regionClass(region), text <-- fullInfo.signals.textSignal(LanguageMapContentId(s"basic/qrRegion${region.toString}")))
+          li(cls := regionClass(region), text <-- fullInfo.signals.textSignal(InteractionEditorLabel.QrEditor(s"Region${region.toString}")))
         ))
       ),
       p(text <-- code.map(q => s"${q.byteCount} bytes · v${q.config.version} · ${q.config.errorCorrection} · mask ${q.config.mask}")),
@@ -96,7 +98,7 @@ object QrCodeView {
         children <-- code.map(q => requirements.evaluate(q).map(result =>
           p(cls := (if result.passed then "qr-requirement is-passed" else "qr-requirement"),
             span(if result.passed then "✓ " else "○ "),
-            span(text <-- fullInfo.signals.textSignal(LanguageMapContentId(result.labelId))),
+            span(text <-- fullInfo.signals.textSignal(result.label)),
             s": ${result.expected}"
           )
         ).toList)

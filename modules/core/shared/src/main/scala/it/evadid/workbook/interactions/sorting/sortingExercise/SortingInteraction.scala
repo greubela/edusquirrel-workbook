@@ -13,7 +13,7 @@ import upickle.default.*
 
 case class SortingInteraction(
                                override val elementId: String, fields: Seq[LanguageMapContentId], items: Seq[SortingItem],
-                               openButtonLabel: LanguageMapContentId = LanguageMapContentId("basic/startSortingActivity")
+                               openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingEditor("Start")
                              ) extends WorkbookInteractionElement[SortingInteractionFormat.type] {
 
   override val associatedFactory = SortingInteraction.factory

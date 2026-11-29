@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.basic
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -18,12 +20,12 @@ import scala.util.{Failure, Success}
 /** An image whose loading states come from `images`; nothing is observed while the element is unmounted. */
 case class HtmlImageElement(fullInfo: FullInfo, images: Signal[AsyncDataState[?, FullImage]], underlyingImage: Option[WorkbookImageElement] = None) extends HtmlAppElement {
 
-  private def message(id: String): Element = div(text <-- fullInfo.signals.textSignal(LanguageMapContentId(id)))
+  private def message(id: LanguageMapContentId): Element = div(text <-- fullInfo.signals.textSignal(id))
 
   def render(img: AsyncDataState[?, FullImage]): Element = img.match {
     case AsyncDataSuccess(img) => img.newDomImage
-    case AsyncDataLoading(_) => message("basic/imageLoadingMap")
-    case AsyncDataFailed(_, _) => message("basic/missingContent")
+    case AsyncDataLoading(_) => message(WorkbookLabel.ContentDisplay("ImageLoading"))
+    case AsyncDataFailed(_, _) => message(WorkbookLabel.ContentDisplay("MissingContent"))
   }
 
   /** The element ID lets workbook styles address a single figure. */

@@ -1,5 +1,9 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionInfoPanelIcons.FeedbackIcon
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
@@ -11,13 +15,13 @@ private[interactionInfo] object FeedbackPresentation {
     arguments.foldLeft(template) { case (text, (name, value)) => text.replace(s"{$name}", value) }
 
   /** Visual tone shared by status chips, result rows and the CSS modifier `feedback-status--<tone>`. */
-  enum Tone(val css: String, val icon: FeedbackIcon, val labelKey: String) {
-    case Correct extends Tone("correct", FeedbackIcon.Passed, "gradingGroupCorrect")
-    case Partial extends Tone("partial", FeedbackIcon.Partial, "gradingPartiallyCorrect")
-    case Incorrect extends Tone("incorrect", FeedbackIcon.Failed, "gradingGroupIncorrect")
-    case Pending extends Tone("pending", FeedbackIcon.Pending, "gradingGroupPending")
-    case Error extends Tone("error", FeedbackIcon.Error, "gradingGroupError")
-    case Neutral extends Tone("neutral", FeedbackIcon.NotRun, "gradingGroupNotRequested")
+  enum Tone(val css: String, val icon: FeedbackIcon, val label: LanguageMapContentId) {
+    case Correct extends Tone("correct", FeedbackIcon.Passed, WorkbookLabel.GradingStatus("Correct"))
+    case Partial extends Tone("partial", FeedbackIcon.Partial, WorkbookLabel.GradingStatus("PartiallyCorrect"))
+    case Incorrect extends Tone("incorrect", FeedbackIcon.Failed, WorkbookLabel.GradingStatus("Incorrect"))
+    case Pending extends Tone("pending", FeedbackIcon.Pending, WorkbookLabel.GradingStatus("Pending"))
+    case Error extends Tone("error", FeedbackIcon.Error, WorkbookLabel.GradingStatus("ExecutionError"))
+    case Neutral extends Tone("neutral", FeedbackIcon.NotRun, WorkbookLabel.GradingStatus("NotRequested"))
   }
 
   extension (group: GradingSummary.Group) {
@@ -35,12 +39,12 @@ private[interactionInfo] object FeedbackPresentation {
     /** Partial results stay in the incorrect group but keep their own label and icon. */
     def tone: Tone = if partial then Tone.Partial else entry.group.tone
     /** Student-facing status word of one result row. */
-    def statusKey: String = if partial then "gradingPartiallyCorrect" else entry.group match {
-      case GradingSummary.Group.Correct => "gradingGroupCorrect"
-      case GradingSummary.Group.Incorrect => "gradingGroupIncorrect"
-      case GradingSummary.Group.Pending => "gradingLoading"
-      case GradingSummary.Group.Error => "gradingError"
-      case GradingSummary.Group.NotRequested => "gradingNotRun"
+    def statusLabel: LanguageMapContentId = if partial then WorkbookLabel.GradingStatus("PartiallyCorrect") else entry.group match {
+      case GradingSummary.Group.Correct => WorkbookLabel.GradingStatus("Correct")
+      case GradingSummary.Group.Incorrect => WorkbookLabel.GradingStatus("Incorrect")
+      case GradingSummary.Group.Pending => WorkbookLabel.GradingStatus("Loading")
+      case GradingSummary.Group.Error => WorkbookLabel.GradingStatus("Error")
+      case GradingSummary.Group.NotRequested => WorkbookLabel.GradingStatus("NotRun")
     }
   }
 
@@ -63,18 +67,18 @@ private[interactionInfo] object FeedbackPresentation {
   }
 
   extension (status: ScaffoldingReport.Status) {
-    def labelKey: String = status match {
-      case ScaffoldingReport.Status.NotRequested => "gradingGroupNotRequested"
-      case ScaffoldingReport.Status.Pending => "scaffoldingLoading"
-      case ScaffoldingReport.Status.Error => "gradingGroupError"
-      case ScaffoldingReport.Status.Ready => "scaffoldingReady"
+    def label: LanguageMapContentId = status match {
+      case ScaffoldingReport.Status.NotRequested => WorkbookLabel.GradingStatus("NotRequested")
+      case ScaffoldingReport.Status.Pending => WorkbookLabel.ScaffoldingStatus("Loading")
+      case ScaffoldingReport.Status.Error => WorkbookLabel.GradingStatus("ExecutionError")
+      case ScaffoldingReport.Status.Ready => WorkbookLabel.ScaffoldingStatus("Ready")
     }
     /** Explanatory text shown while no hint content exists. */
-    def messageKey: String = status match {
-      case ScaffoldingReport.Status.NotRequested => "requestScaffoldingHint"
-      case ScaffoldingReport.Status.Pending => "scaffoldingLoading"
-      case ScaffoldingReport.Status.Error => "scaffoldingError"
-      case ScaffoldingReport.Status.Ready => "scaffoldingReady"
+    def message: LanguageMapContentId = status match {
+      case ScaffoldingReport.Status.NotRequested => WorkbookLabel.ScaffoldingStatus("RequestHint")
+      case ScaffoldingReport.Status.Pending => WorkbookLabel.ScaffoldingStatus("Loading")
+      case ScaffoldingReport.Status.Error => WorkbookLabel.ScaffoldingStatus("Error")
+      case ScaffoldingReport.Status.Ready => WorkbookLabel.ScaffoldingStatus("Ready")
     }
     def tone: Tone = status match {
       case ScaffoldingReport.Status.NotRequested => Tone.Neutral

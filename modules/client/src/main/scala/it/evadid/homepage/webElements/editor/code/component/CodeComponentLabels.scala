@@ -1,13 +1,13 @@
 package it.evadid.homepage.webElements.editor.code.component
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.code.EvaEditor.uml.UmlStructureSelector
 import it.evadid.homepage.webElements.editor.code.program.SourceWarningLabels
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 
-/** UI strings of [[CodeComponentEditor]], resolved from the `blockeditor` language map: the shared [[Key]]s and
-  * the entries naming the language (`languageKeys`).
-  */
-final class CodeComponentLabels(text: String => Signal[String], languageKeys: CodeComponentLabels.LanguageKeys) {
+/** UI strings of [[CodeComponentEditor]]: the shared [[Key]]s and the labels naming the language (`languageLabels`). */
+final class CodeComponentLabels(text: LanguageMapContentId => Signal[String], languageLabels: CodeComponentLabels.LanguageLabels) {
   import CodeComponentLabels.Key
   val warnings: SourceWarningLabels = SourceWarningLabels(text)
   val uml: UmlStructureSelector.OriginLabels = UmlStructureSelector.OriginLabels(text)
@@ -15,11 +15,11 @@ final class CodeComponentLabels(text: String => Signal[String], languageKeys: Co
   def apply(key: Key): Signal[String] = text(key.entry)
 
   /** The diagram's accessible name, e.g. "Java classes and members". */
-  def navigation: Signal[String] = text(languageKeys.navigation)
+  def navigation: Signal[String] = text(languageLabels.navigation)
   /** The mode tabs' accessible name. */
-  def modes: Signal[String] = text(languageKeys.modes)
+  def modes: Signal[String] = text(languageLabels.modes)
   /** The heading of the full source. */
-  def sourceHeading: Signal[String] = text(languageKeys.sourceHeading)
+  def sourceHeading: Signal[String] = text(languageLabels.sourceHeading)
 
   /** Every shared label, so that a state-dependent text is one `map` rather than a switch between label signals. */
   lazy val all: Signal[Map[Key, String]] = Signal.combineSeq(Key.values.toSeq.map(key => apply(key).map(key -> _))).map(_.toMap)
@@ -29,17 +29,22 @@ final class CodeComponentLabels(text: String => Signal[String], languageKeys: Co
 }
 
 object CodeComponentLabels {
-  /** Map entries whose text names the language. */
-  final case class LanguageKeys(navigation: String, modes: String, sourceHeading: String)
+  /** Labels whose text names the language. */
+  final case class LanguageLabels(navigation: LanguageMapContentId, modes: LanguageMapContentId, sourceHeading: LanguageMapContentId)
 
-  /** Entries of the `blockeditor` language map shared by all languages; each name is its map key. */
+  /** The labels all languages share; each name is its key in the `CodeComponentEditor` or `ClassDiagram` labels. */
   enum Key {
-    case javaShowClasses, javaHideClasses, classDiagram, classDiagramHint, javaTaskReference
-    case javaNoClasses, javaNoClassesHint
-    case javaModeClass, javaModeFunction, javaModeFull
-    case javaViewFunction, javaViewClass, javaViewSource, javaViewEmpty
-    case javaSelectionHeading, javaEditsKept, javaChooseEntry, javaChooseEntryHint, javaDraftWarning
+    case ShowClasses, HideClasses, ClassDiagram, ClassDiagramHint, TaskReference
+    case NoClasses, NoClassesHint
+    case ModeClass, ModeFunction, ModeFull
+    case ViewFunction, ViewClass, ViewSource, ViewEmpty
+    case SelectionHeading, EditsKept, ChooseEntry, ChooseEntryHint, DraftWarning
 
-    def entry: String = toString
+    def entry: LanguageMapContentId = this match {
+      case ShowClasses | HideClasses => InteractionEditorLabel.ClassDiagram(toString)
+      case ClassDiagram => InteractionEditorLabel.ClassDiagram("Title")
+      case ClassDiagramHint => InteractionEditorLabel.ClassDiagram("Hint")
+      case _ => InteractionEditorLabel.CodeComponentEditor(toString)
+    }
   }
 }

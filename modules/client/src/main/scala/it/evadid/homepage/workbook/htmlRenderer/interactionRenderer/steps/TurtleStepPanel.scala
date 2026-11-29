@@ -1,5 +1,9 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
@@ -23,7 +27,7 @@ import scala.concurrent.duration.FiniteDuration
  * same JSXGraph board as the comparison panel: earlier strokes are drawn, the current step's strokes are
  * highlighted, later strokes stay faint (so the view keeps its bounds), and a marker shows the turtle.
  */
-final class TurtleStepPanel(source: Signal[ProgrammingState], text: String => Signal[String], environment: ProgrammingEnvironment,
+final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapContentId => Signal[String], environment: ProgrammingEnvironment,
     delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, frame: Seq[Point[Double]] = Nil) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
@@ -40,19 +44,19 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: String => Si
   private val navigator = new StepNavigator(commands.map(_.size), text)
 
   override def getDomElement(): Element = div(cls := "step-panel turtle-step-panel",
-    rendering.status(id => text(id.entryKey)),
+    rendering.status(text),
     // Each program and step gets a fresh board in its default view.
     TurtleJsxGraphRenderer.render(commands.combineWith(navigator.step).map((all, step) => TurtleStepPanel.scene(all, step).copy(frame = frame)), "Turtle steps"),
     navigator.element,
-    p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(commands.combineWith(navigator.step), Seq("turtleStepStart", "stepCommand"), text) { (all, step) =>
-      Some(if step == 0 then "turtleStepStart" -> Nil
-        else "stepCommand" -> Seq("step" -> step.toString, "command" -> TurtleStepPanel.describe(all(step - 1))))
+    p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(commands.combineWith(navigator.step), Seq(InteractionEditorLabel.TurtleSteps("Start"), InteractionEditorLabel.TurtleSteps("Command")), text) { (all, step) =>
+      Some(if step == 0 then InteractionEditorLabel.TurtleSteps("Start") -> Nil
+        else InteractionEditorLabel.TurtleSteps("Command") -> Seq("step" -> step.toString, "command" -> TurtleStepPanel.describe(all(step - 1))))
     }),
     child.maybe <-- executions.map {
-      case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- text("programDataUnavailable").map(prefix => s"$prefix $message")))
+      case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Unavailable")).map(prefix => s"$prefix $message")))
       case Some(Right(run)) => run.status match {
-        case TurtleExecutionStatus.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- text("programDataFailed").map(prefix => s"$prefix $message")))
-        case TurtleExecutionStatus.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text("programDataLimit")))
+        case TurtleExecutionStatus.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Failed")).map(prefix => s"$prefix $message")))
+        case TurtleExecutionStatus.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Limit"))))
         case _ => None
       }
       case None => None

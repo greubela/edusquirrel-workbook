@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.codeTaskToggle
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -29,31 +31,31 @@ object HtmlCodeTaskToggleRenderer extends LineBasedRenderingFactory[CodeTaskTogg
       codeState = advancedCodeVar,
       resetTemplate = interaction.advancedCodeTemplate,
       title = fullInfo.signals.textSignal(interaction.codeEditorTitle),
-      loadingLabel = fullInfo.signals.textSignal(LanguageMapContentId("blockeditor/loading")),
-      todoLegend = fullInfo.signals.textSignal(LanguageMapContentId("basic/codeTodoLegend")),
-      checkButtonLabel = fullInfo.signals.textSignal(LanguageMapContentId("basic/checkCode")),
-      resetButtonLabel = fullInfo.signals.textSignal(LanguageMapContentId("basic/resetCode")),
-      resetConfirmMessage = fullInfo.signals.textSignal(LanguageMapContentId("basic/resetCodeConfirm")),
-      resetConfirmYes = fullInfo.signals.textSignal(LanguageMapContentId("basic/resetCodeConfirmYes")),
-      resetConfirmNo = fullInfo.signals.textSignal(LanguageMapContentId("basic/resetCodeConfirmNo")),
-      incompleteIntroId = LanguageMapContentId("basic/advancedCodeFeedbackIncomplete"),
+      loadingLabel = fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")),
+      todoLegend = fullInfo.signals.textSignal(InteractionEditorLabel.CodeTaskToggle("TodoLegend")),
+      checkButtonLabel = fullInfo.signals.textSignal(InteractionEditorLabel.CodeTaskToggle("Check")),
+      resetButtonLabel = fullInfo.signals.textSignal(InteractionEditorLabel.CodeTaskToggle("Reset")),
+      resetConfirmMessage = fullInfo.signals.textSignal(InteractionEditorLabel.CodeTaskToggle("ResetConfirm")),
+      resetConfirmYes = fullInfo.signals.textSignal(InteractionEditorLabel.CodeTaskToggle("ResetConfirmYes")),
+      resetConfirmNo = fullInfo.signals.textSignal(InteractionEditorLabel.CodeTaskToggle("ResetConfirmNo")),
+      incompleteIntroId = InteractionEditorLabel.CodeTaskToggle("AdvancedFeedbackIncomplete"),
       successMessageId = interaction.advancedSuccessMessage,
       requirements = interaction.advancedRequirements,
       resolveText = fullInfo.signals.textSignal,
       language = interaction.reorder.programmingLanguage
     )
 
-    def modeButton(labelId: String, beginner: Boolean): Element = button(
+    def modeButton(labelId: LanguageMapContentId, beginner: Boolean): Element = button(
       cls := "mode-toggle__btn",
       cls("mode-toggle__btn--active") <-- stateVar.signal.map(_.isBeginnerMode == beginner),
-      text <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId)),
+      text <-- fullInfo.signals.textSignal(labelId),
       onClick --> { _ => stateVar.update(_.copy(isBeginnerMode = beginner)) }
     )
 
     // Only the selected editor exists; switching modes creates the other one from the saved answer.
     val dom = div(
       cls := "task-box",
-      div(cls := "mode-toggle", modeButton("basic/beginnerMode", beginner = true), modeButton("basic/advancedMode", beginner = false)),
+      div(cls := "mode-toggle", modeButton(InteractionEditorLabel.CodeTaskToggle("BeginnerMode"), beginner = true), modeButton(InteractionEditorLabel.CodeTaskToggle("AdvancedMode"), beginner = false)),
       child <-- stateVar.signal.map(_.isBeginnerMode).distinct.map(beginner => if beginner then reorderEditor() else codeEditor())
     )
 

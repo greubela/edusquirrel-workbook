@@ -20,8 +20,8 @@ class EvaConversionTextsSpec extends FunSuite {
     val owner = ManualOwner()
     val failure = Var(Option.empty[EvaConversionFailure])
     val labels = EvaEditorLabels.fromContent(id => Val(id.entryKey match {
-      case "conversionunsupported" => "Nicht übertragbar"
-      case "conversionline" => "Zeile {line}"
+      case "evaeditor-conversionunsupported" => "Nicht übertragbar"
+      case "evaeditor-conversionline" => "Zeile {line}"
       case other => other
     }))
     val diagnostics = EvaTestContext(labels, failure.signal).conversionDiagnostics.observe(using owner)

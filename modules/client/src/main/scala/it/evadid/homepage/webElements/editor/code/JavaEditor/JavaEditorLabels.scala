@@ -3,14 +3,13 @@ package it.evadid.homepage.webElements.editor.code.JavaEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.code.component.CodeComponentLabels
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 
-/** UI strings of the Java component editor, resolved from the `blockeditor` language map: the shared
-  * [[component]] labels and those of [[JavaStructureDialog]].
-  */
-final class JavaEditorLabels(text: String => Signal[String]) {
+/** UI strings of the Java component editor: the shared [[component]] labels and those of [[JavaStructureDialog]]. */
+final class JavaEditorLabels(text: LanguageMapContentId => Signal[String]) {
   import JavaEditorLabels.Key
-  val component: CodeComponentLabels =
-    CodeComponentLabels(text, CodeComponentLabels.LanguageKeys("javaNavigation", "javaModes", "javaSourceHeading"))
+  val component: CodeComponentLabels = CodeComponentLabels(text, CodeComponentLabels.LanguageLabels(
+    InteractionEditorLabel.JavaEditor("Navigation"), InteractionEditorLabel.JavaEditor("Modes"), InteractionEditorLabel.JavaEditor("SourceHeading")))
 
   def apply(key: Key): Signal[String] = text(key.entry)
 
@@ -19,17 +18,19 @@ final class JavaEditorLabels(text: String => Signal[String]) {
 }
 
 object JavaEditorLabels {
-  /** Entries of the `blockeditor` language map; each name is its map key. */
+  /** The dialogs' labels; each name is its key in the `JavaEditor` or shared `Editor` labels. */
   enum Key {
-    case javaDelete, javaAddAttribute, javaEditAttribute, javaAttributeName, javaAttributeType, javaInitializer, javaVisibility, javaAddConstructor, javaAssignFields, javaFieldExists
-    case javaAddClass, javaAddFunction
-    case javaClassName, javaFunctionName, javaReturnType, javaParameters, javaStaticMethod, cancel
-    case javaInvalidClassName, javaClassExists, javaClassNotAdded
-    case javaInvalidFunctionName, javaMissingReturnType, javaFunctionNotAdded
+    case Delete, AddAttribute, EditAttribute, AttributeName, AttributeType, Initializer, Visibility, AddConstructor, AssignFields, FieldExists
+    case AddClass, AddFunction
+    case ClassName, FunctionName, ReturnType, Parameters, StaticMethod, Cancel
+    case InvalidClassName, ClassExists, ClassNotAdded
+    case InvalidFunctionName, MissingReturnType, FunctionNotAdded
 
-    def entry: String = toString
+    def entry: LanguageMapContentId = this match {
+      case Cancel => InteractionEditorLabel.Editor("Cancel")
+      case _ => InteractionEditorLabel.JavaEditor(toString)
+    }
   }
 
-  def fromContent(text: LanguageMapContentId => Signal[String]): JavaEditorLabels =
-    JavaEditorLabels(key => text(LanguageMapContentId("blockeditor", key)))
+  def fromContent(text: LanguageMapContentId => Signal[String]): JavaEditorLabels = JavaEditorLabels(text)
 }

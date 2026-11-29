@@ -75,7 +75,8 @@ Both languages share one UML model (`core.datastructures.uml`), derived by `Java
 `PythonUmlDiagram` and rendered by `UmlStructureSelector`. Program classes are editable;
 `ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
 
-Labels come from `blockeditor` language maps. Use `LabelSelection` or
+Labels are `CodeComponentEditor`, `JavaEditor`, `PythonEditor`, `BlockEditor`, `ClassDiagram` and `EvaEditor`
+entries of the [interaction-editor map](language-maps.md#interaction-editor-labels). Use `LabelSelection` or
 `CodeComponentLabels.select` for reactive text selection. Styles belong in dedicated CSS:
 tabs, segmented groups and `sr-only` share `generic/controls.css`, whose colors come from the
 `--editor-*` theme tokens in `colors.css` inside an editor shell and from page tokens elsewhere.

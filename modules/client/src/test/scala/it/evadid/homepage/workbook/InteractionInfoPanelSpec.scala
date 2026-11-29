@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.workbook.abstractions.WorkbookLabel
 import java.time.Instant
 
 
@@ -91,7 +92,7 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     val element = InteractionInfoPanel.statusIcon(fullInfo, "test-info", report.signal,
       (done: Boolean) => if done then ("done", () => InteractionInfoPanelIcons.createGradingAllPassed())
         else ("open", () => InteractionInfoPanelIcons.createGradingUnrequested()),
-      done => Val(if done then "done" else "open"), "basic/gradingInfoLabel", () => activations.update(_ + 1))
+      done => Val(if done then "done" else "open"), WorkbookLabel.GradingIcon("Label"), () => activations.update(_ + 1))
     val close = mount(element)
     try {
       val svg = element.ref.querySelector("svg")

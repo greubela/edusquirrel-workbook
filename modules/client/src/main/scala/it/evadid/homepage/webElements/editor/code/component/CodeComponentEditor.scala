@@ -120,20 +120,20 @@ final class CodeComponentEditor[S](
   /** The class diagram's section; its header collapses it like the setting does. */
   private def renderDiagram(): Element =
     navTag(aria.label <-- labels.navigation, cls := "java-function-editor__diagram-section",
-      display.section.header(sectionTitle(labels(Key.classDiagram), labels(Key.classDiagramHint))),
+      display.section.header(sectionTitle(labels(Key.ClassDiagram), labels(Key.ClassDiagramHint))),
       display.section.body(
         // A disabled fieldset disables the diagram's buttons while the source has unfinished brackets or comments.
         fieldSet(cls := "java-component-editor__diagram", disabled <-- structureReady.map(!_),
           diagram.getDomElement()),
         child.maybe <-- classDiagram.map(_.editable.classes.isEmpty).distinct.map(empty => Option.when(empty)(
           div(cls := "java-function-editor__empty-diagram",
-            strong(child.text <-- labels(Key.javaNoClasses)), span(child.text <-- labels(Key.javaNoClassesHint)))))))
+            strong(child.text <-- labels(Key.NoClasses)), span(child.text <-- labels(Key.NoClassesHint)))))))
 
   private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String], sourceHeading: String): String = view match {
     case Panel.Source => sourceHeading
     case Panel.Function => key.fold("")(language.heading(_, ofFunction = true))
     case Panel.Class => key.fold("")(language.heading(_, ofFunction = false))
-    case Panel.Empty => texts(Key.javaSelectionHeading)
+    case Panel.Empty => texts(Key.SelectionHeading)
   }
 
   private def renderWorkspace(): Element =
@@ -141,7 +141,7 @@ final class CodeComponentEditor[S](
       div(cls := "java-function-editor__workspace-heading",
         div(h3(cls := "java-function-editor__section-title",
             child.text <-- panel.combineWith(navigation.selection, labels.all, labels.sourceHeading).map(heading)),
-          p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.javaEditsKept))),
+          p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.EditsKept))),
         span(cls := "java-function-editor__sync sr-only", role := "status", aria.live := "polite",
           child.text <-- labels.select(panel)(_.status))),
       div(cls := "java-function-editor__editor-panel",
@@ -150,12 +150,12 @@ final class CodeComponentEditor[S](
           case Panel.Function => functionEditor.getDomElement()
           case Panel.Class => classEditor.getDomElement()
           case Panel.Empty => div(cls := "java-function-editor__editor-placeholder",
-            strong(child.text <-- labels(Key.javaChooseEntry)),
-            span(child.text <-- labels(Key.javaChooseEntryHint)))
+            strong(child.text <-- labels(Key.ChooseEntry)),
+            span(child.text <-- labels(Key.ChooseEntryHint)))
         },
         span(cls <-- structureReady.map(if _ then "java-function-editor__draft-warning java-function-editor__draft-warning--hidden"
             else "java-function-editor__draft-warning"),
-          child.text <-- labels(Key.javaDraftWarning))))
+          child.text <-- labels(Key.DraftWarning))))
 
   /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
@@ -167,7 +167,7 @@ final class CodeComponentEditor[S](
 
   /** Showing or hiding the class diagram. */
   override def configControls: Element =
-    display.setting(labels(Key.classDiagram), labels(Key.javaShowClasses), labels(Key.javaHideClasses))
+    display.setting(labels(Key.ClassDiagram), labels(Key.ShowClasses), labels(Key.HideClasses))
 
   /** The editors follow the selection; the selection follows the function edited in Function Mode, and the mode
     * widens to show a draft that holds several declarations.
@@ -189,7 +189,7 @@ final class CodeComponentEditor[S](
       renderDiagram(),
       renderWorkspace(),
       reference.fold[Modifier[HtmlElement]](emptyMod) { renderReference =>
-        asideTag(cls := "java-function-editor__reference", aria.label <-- labels(Key.javaTaskReference), renderReference())
+        asideTag(cls := "java-function-editor__reference", aria.label <-- labels(Key.TaskReference), renderReference())
       },
       structure.dialog)
 }
@@ -202,10 +202,10 @@ object CodeComponentEditor {
       span(cls := "java-function-editor__section-hint", child.text <-- hint))
 
   private enum Panel(val status: Key) {
-    case Function extends Panel(Key.javaViewFunction)
-    case Class extends Panel(Key.javaViewClass)
-    case Source extends Panel(Key.javaViewSource)
-    case Empty extends Panel(Key.javaViewEmpty)
+    case Function extends Panel(Key.ViewFunction)
+    case Class extends Panel(Key.ViewClass)
+    case Source extends Panel(Key.ViewSource)
+    case Empty extends Panel(Key.ViewEmpty)
   }
 
   private def modeIcon(mode: Mode): UiIcon = mode match {
@@ -215,9 +215,9 @@ object CodeComponentEditor {
   }
 
   private def modeLabel(mode: Mode): Key = mode match {
-    case Mode.Function => Key.javaModeFunction
-    case Mode.Class => Key.javaModeClass
-    case Mode.Program => Key.javaModeFull
+    case Mode.Function => Key.ModeFunction
+    case Mode.Class => Key.ModeClass
+    case Mode.Program => Key.ModeFull
   }
 
   /** The Eva tab of `tabLanguage`, editing the answer as `S` (its `view` of Eva's answer) with `componentLanguage`. */

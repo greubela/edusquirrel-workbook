@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaEditorLabels
@@ -25,18 +27,18 @@ final case class EvaEditorLabels(
 
 object EvaEditorLabels {
   def fromContent(text: LanguageMapContentId => Signal[String]): EvaEditorLabels = EvaEditorLabels(
-    unavailable = text(LanguageMapContentId("blockeditor/unavailable")),
-    languages = text(LanguageMapContentId("blockeditor/languages")),
-    switchFailed = text(LanguageMapContentId("blockeditor/switchFailed")),
-    loading = text(LanguageMapContentId("blockeditor/loading")),
-    configTab = text(LanguageMapContentId("blockeditor/configTab")),
-    noSettings = text(LanguageMapContentId("blockeditor/noSettings")),
-    outputTab = text(LanguageMapContentId("blockeditor/outputTab")),
-    conversion = Signal.combine(text(LanguageMapContentId("blockeditor/conversionUnparsable")),
-      text(LanguageMapContentId("blockeditor/conversionUnsupported")), text(LanguageMapContentId("blockeditor/conversionLine")),
-      text(LanguageMapContentId("blockeditor/conversionWarnings"))).map(EvaConversionTexts.apply),
+    unavailable = text(InteractionEditorLabel.EvaEditor("Unavailable")),
+    languages = text(InteractionEditorLabel.EvaEditor("Languages")),
+    switchFailed = text(InteractionEditorLabel.EvaEditor("SwitchFailed")),
+    loading = text(InteractionEditorLabel.EvaEditor("Loading")),
+    configTab = text(InteractionEditorLabel.EvaEditor("ConfigTab")),
+    noSettings = text(InteractionEditorLabel.EvaEditor("NoSettings")),
+    outputTab = text(InteractionEditorLabel.EvaEditor("OutputTab")),
+    conversion = Signal.combine(text(InteractionEditorLabel.EvaEditor("ConversionUnparsable")),
+      text(InteractionEditorLabel.EvaEditor("ConversionUnsupported")), text(InteractionEditorLabel.EvaEditor("ConversionLine")),
+      text(InteractionEditorLabel.EvaEditor("ConversionWarnings"))).map(EvaConversionTexts.apply),
     execution = ProgrammingExecutionLabels.fromContent(text),
-    sourceWarnings = SourceWarningLabels(key => text(LanguageMapContentId("blockeditor", key))),
+    sourceWarnings = SourceWarningLabels(text),
     blocks = BlockEditorLabels.fromContent(text),
     python = new it.evadid.homepage.webElements.editor.code.PythonEditor.PythonEditorLabels(text),
     java = JavaEditorLabels.fromContent(text)

@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingExercise
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -14,7 +16,7 @@ import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteractio
 
 object HtmlSortingInteractionRenderer extends LineBasedRenderingFactory[SortingInteraction] {
 
-  private val errorCountLabelId = LanguageMapContentId("basic/sortingLastErrorCount")
+  private val errorCountLabelId = InteractionEditorLabel.SortingEditor("LastErrorCount")
 
   override protected def createRendering(fullInfo: FullInfo, interaction: SortingInteraction): AtomarLineRendering = {
     val errorCountSignal =

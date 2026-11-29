@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -37,11 +39,11 @@ case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFa
   EditorWithSidePanel = {
 
     val previewCards = element.dataView.toSeq.map { view =>
-      ElementCard(fullInfo, LanguageMapContentId("basic/programDataTitle"),
-        new ProgramDataPreview(boundVar, view, key => fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))).getDomElement())
+      ElementCard(fullInfo, InteractionEditorLabel.ProgramData("Title"),
+        new ProgramDataPreview(boundVar, view, id => fullInfo.signals.textSignal(id)).getDomElement())
     } ++ element.gradingElements.collect {
       case grader: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader =>
-        ElementCard(fullInfo, LanguageMapContentId("basic/turtleGradingPanel"),
+        ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
           it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.CompareShapePreview(
             fullInfo, boundVar.signal, grader.desiredResult, grader.comparisonPolicy, element.environment).getDomElement())
     }
@@ -55,11 +57,11 @@ case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFa
     val gradingReporter = fullInfo.reporters.reportersFor(workbookElement).grading
 
     val openButton = HtmlButtonElement.withTextLabel(
-      fullInfo, "basic/OpenEditor", _ => fullInfo.displayControl.setFullscreen(createNewEditor(fullInfo, workbookElement, boundVar, gradingReporter))
+      fullInfo, InteractionEditorLabel.Editor("OpenEditor"), _ => fullInfo.displayControl.setFullscreen(createNewEditor(fullInfo, workbookElement, boundVar, gradingReporter))
     )
-    val buttonCard = ElementCard(fullInfo, LanguageMapContentId("basic/openEditor"), openButton.getDomElement())
+    val buttonCard = ElementCard(fullInfo, InteractionEditorLabel.Editor("OpenEditor"), openButton.getDomElement())
     val editorCard = ElementCard(
-      fullInfo, LanguageMapContentId("basic/staticPreviewProgram"),
+      fullInfo, InteractionEditorLabel.ProgrammingEditor("StaticPreview"),
       div(
         cls := "java-full-editor-preview",
         h3("Java program"),

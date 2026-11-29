@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingExercise
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
@@ -32,7 +34,7 @@ final class SortingBoard[S <: SortingAttempt[S]](
   private val draggingItemIndex: Var[Option[Int]] = Var(None)
   private val errorPopupContentId: Var[Option[LanguageMapContentId]] = Var(None)
 
-  private def text(id: String): Signal[String] = contentIdSignal(LanguageMapContentId(id))
+  private def text(id: LanguageMapContentId): Signal[String] = contentIdSignal(id)
   private def contentIdSignal(contentId: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(contentId)
   private def current: Signal[S] = stateVar.signal.map(_.sanitized(itemCount, fieldCount))
 
@@ -126,27 +128,27 @@ final class SortingBoard[S <: SortingAttempt[S]](
       cls := "sorting-exercise-fullscreen__toolbar",
       span(
         cls := "sorting-exercise-fullscreen__session-errors",
-        child.text <-- stateVar.signal.combineWith(text("basic/sortingSessionErrorCount"))
+        child.text <-- stateVar.signal.combineWith(text(InteractionEditorLabel.SortingEditor("SessionErrorCount")))
           .map((state, template) => template.replace("{count}", state.sessionErrorCount.toString))
       ),
       button(
         typ := "button",
         cls := "sorting-exercise-fullscreen__reset-button",
-        child.text <-- text("basic/sortingResetExercise"),
+        child.text <-- text(InteractionEditorLabel.SortingEditor("ResetExercise")),
         onClick --> (_ => finalizeAndReset())
       )
     ),
     div(cls := s"sorting-fields sorting-fields--cols-$gridColumns", fields.indices.map(renderFieldCard)),
     div(
       cls := "sorting-source",
-      div(cls := "sorting-source__label", child.text <-- text("basic/sortingCurrentTerm")),
+      div(cls := "sorting-source__label", child.text <-- text(InteractionEditorLabel.SortingEditor("CurrentTerm"))),
       sourceExtras,
       div(cls := "sorting-source__items", children <-- current.map(renderSourceItems))
     ),
     div(
       cls := "sorting-success-banner",
       cls("is-visible") <-- current.map(_.isComplete(itemCount, fieldCount)),
-      child.text <-- text("basic/sortingFeedbackSuccess")
+      child.text <-- text(InteractionEditorLabel.SortingEditor("FeedbackSuccess"))
     ),
     div(
       cls := "sorting-error-popup",
@@ -157,7 +159,7 @@ final class SortingBoard[S <: SortingAttempt[S]](
         button(
           typ := "button",
           cls := "sorting-error-popup__button",
-          child.text <-- text("basic/sortingErrorPopupOk"),
+          child.text <-- text(InteractionEditorLabel.SortingEditor("ErrorPopupOk")),
           onClick --> (_ => errorPopupContentId.set(None))
         )
       )

@@ -43,10 +43,10 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     super.afterAll()
   }
 
-  /** The English `blockeditor` map, so the assertions read the texts users see. */
-  private lazy val english: Map[String, String] = upickle.default.read[Map[String, String]](
-    js.Dynamic.global.selectDynamic("require")("fs").readFileSync("resources/languageMaps/eva/blockeditor/map-en.json", "utf8")
-      .asInstanceOf[String]).map((key, value) => key.toLowerCase -> value)
+  /** The English `interactionEditor` map, so the assertions read the texts users see. */
+  private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
+    .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
+    .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
   private lazy val labels = JavaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
   private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(ProgrammingStateJavaStructured(source))
@@ -242,17 +242,17 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(all(root, ".uml-class").map(_.querySelector(".uml-class__header").textContent),
           List("Main", "«library»System", "«library»PrintStream", "«unknown»Score", "«unknown»ScoreBoard"))
         assert(box("PrintStream").get.classList.contains("uml-class--library"))
-        assertEquals(box("ScoreBoard").get.getAttribute("title"), english("umlunknownclasshint"))
+        assertEquals(box("ScoreBoard").get.getAttribute("title"), english("classdiagram-unknownclasshint"))
         assertEquals(all(box("Score").get, ".uml-entry").map(_.textContent), List("Score", "+board: ScoreBoard"))
         assertEquals(all(box("ScoreBoard").get, "button").size, 0)
         // Only the program's own class has an "Add function" footer.
-        assertEquals(withText(root, ".uml-class__actions button", english("javaaddfunction")).size, 1)
+        assertEquals(withText(root, ".uml-class__actions button", english("javaeditor-addfunction")).size, 1)
       }.flatMap { _ =>
         val owner = com.raquo.airstream.ownership.ManualOwner()
         val warnings = component.warnings.observe(using owner)
         eventually(warnings.now().nonEmpty, "the analysis locates the unknown use").map { _ =>
           assertEquals(warnings.now().map(mark => (mark.line, mark.fromCh, mark.toCh, mark.severity, mark.message)),
-            Seq((4, Some(4), Some(20), "warning", english("sourceunknownuse").replace("{name}", "Score.board.show"))))
+            Seq((4, Some(4), Some(20), "warning", english("sourcewarning-unknownuse").replace("{name}", "Score.board.show"))))
           owner.killSubscriptions()
         }
       }

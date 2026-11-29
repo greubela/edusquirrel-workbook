@@ -1,5 +1,7 @@
 package it.evadid.workbook.abstractions.scaffolding
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.distribution.command.SerializedException
@@ -33,6 +35,6 @@ object ScaffoldingStatus {
   @upickle.implicits.key("ScaffoldingRequestedButNotFinished")
   case class ScaffoldingRequestedButNotFinished() extends ScaffoldingStatus derives ReadWriter {
 
-    def getInfoString: Either[LanguageMap[HumanLanguage], LanguageMapContentId] = Right(LanguageMapContentId("basic/scaffoldingLoading"))
+    def getInfoString: Either[LanguageMap[HumanLanguage], LanguageMapContentId] = Right(WorkbookLabel.ScaffoldingStatus("Loading"))
   }
 }

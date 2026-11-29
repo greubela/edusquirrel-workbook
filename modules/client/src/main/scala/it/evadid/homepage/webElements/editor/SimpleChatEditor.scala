@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 
 import it.evadid.homepage.control.model.FullInfo
 
@@ -44,8 +46,8 @@ case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], edi
     children <-- answer.signal.map(_.orderedMessages.map(renderMessage))
   )
 
-  private lazy val sendButton: HtmlAppElement = HtmlButtonElement.withTextLabel(fullInfo, "basic/messengerEditorSendMessageButton", _ => sendCurrentMessage(), ButtonConfig(true, List("messenger-send-button")))
-  private lazy val textEditorConfig: TextEditorConfig = TextEditorConfig(false, 2, 80, LanguageMapContentId("basic/messengereditorinputplaceholder"), List("messenger-input"))
+  private lazy val sendButton: HtmlAppElement = HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.ChatEditor("SendButton"), _ => sendCurrentMessage(), ButtonConfig(true, List("messenger-send-button")))
+  private lazy val textEditorConfig: TextEditorConfig = TextEditorConfig(false, 2, 80, InteractionEditorLabel.ChatEditor("InputPlaceholder"), List("messenger-input"))
   private lazy val inputEditor: SimpleTextEditor = SimpleTextEditor(fullInfo, messageInput, Var(textEditorConfig))
 
   private lazy val inputArea: Element = {

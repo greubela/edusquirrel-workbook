@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.editor.MailEditor
+package it.evadid.homepage.webElements.editor.mailbox
 
 import com.raquo.laminar.api.L.*
 import org.scalajs.dom
@@ -10,14 +10,16 @@ object MailBody {
   private val allowed = Set("P", "DIV", "SPAN", "BR", "STRONG", "B", "EM", "I", "U", "H1", "H2", "H3", "H4", "UL", "OL", "LI", "TABLE", "TBODY", "THEAD", "TR", "TD", "TH", "BLOCKQUOTE", "HR")
   private val discard = Set("SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "FORM", "INPUT", "VIDEO", "AUDIO", "LINK", "META", "BASE")
   def allowedImage(value: String): Boolean = value.toLowerCase.matches("pics/[A-Za-z0-9_.-]+\\.(png|jpg|jpeg|gif|webp)") && !value.contains("..")
-  private val imageRoot = "../../resources/workbookresources/phishing/Arbeitsheft_Phishing/E-Mail-Simulation/"
   private def fragment(html: String): dom.DocumentFragment = {
     val template = dom.document.createElement("template").asInstanceOf[js.Dynamic]
     template.innerHTML = html
     template.content.asInstanceOf[dom.DocumentFragment]
   }
   def plainText(mail: Mail): String = if (mail.bodyHtml) fragment(mail.body).textContent else mail.body
-  def render(mail: Mail, hover: Var[String], notice: Var[String]): Element = div(
+  /** Links report their destination to `point` while pointed at or focused, to `leave` afterwards and to `follow`
+    * when clicked; following is only simulated. `imageUrl` locates an allowed image, or is `None` without image directory.
+    */
+  def render(mail: Mail, imageUrl: String => Option[String], point: String => Unit, leave: () => Unit, follow: String => Unit): Element = div(
     cls := "mail-body", cls("mail-body--plain") := !mail.bodyHtml,
     onMountCallback { ctx =>
       if (!mail.bodyHtml) ctx.thisNode.ref.textContent = mail.body
@@ -33,17 +35,18 @@ object MailBody {
                 b.`type` = "button"; b.className = "mail-link"
                 val url = Option(original.getAttribute("href")).getOrElse("")
                 b.title = url
-                b.onmouseenter = _ => hover.set(url)
-                b.onmouseleave = _ => hover.set("")
-                b.onfocus = _ => hover.set(url)
-                b.onblur = _ => hover.set("")
-                b.onclick = _ => { hover.set(url); notice.set("linkSimulated") }
+                b.onmouseenter = _ => point(url)
+                b.onmouseleave = _ => leave()
+                b.onfocus = _ => point(url)
+                b.onblur = _ => leave()
+                b.onclick = _ => follow(url)
                 b
               } else if (tag == "IMG") {
                 val src = Option(original.getAttribute("src")).getOrElse("")
-                if (allowedImage(src)) {
+                val url = Option.when(allowedImage(src))(imageUrl(src)).flatten
+                if (url.isDefined) {
                   val img = dom.document.createElement("img").asInstanceOf[dom.html.Image]
-                  img.src = imageRoot + src; img.alt = Option(original.getAttribute("alt")).getOrElse("")
+                  img.src = url.get; img.alt = Option(original.getAttribute("alt")).getOrElse("")
                   img
                 } else {
                   val replacement = dom.document.createElement("span")

@@ -72,7 +72,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assert(!sidebar.ref.outerHTML.contains("1999-01-01"))
         val rows = sidebar.ref.querySelectorAll(".feedback-entry")
         assertEquals(rows.length, 2)
-        assert(rows(1).textContent.toLowerCase.contains("gradinghiddentest"), clues(rows(1).textContent)) // the hidden-test label, not its description
+        assert(rows(1).textContent.toLowerCase.contains("feedbackpanel-hiddentest"), clues(rows(1).textContent)) // the hidden-test label, not its description
         assertEquals(rows(1).querySelectorAll(".feedback-date, .feedback-text").length, 0)
         fullInfo.displayControl.changeHumanLanguage(English)
         assert(sidebar.ref.textContent.contains("Public feedback"))

@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.qr
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -15,7 +17,7 @@ import it.evadid.workbook.sync.UpdateImportance
 case object CreateQrCodeInteractionRenderer extends LineBasedRenderingFactory[CreateQrCodeInteraction] {
   override protected def createRendering(fullInfo: FullInfo, element: CreateQrCodeInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
-    AtomarLineRendering.editorCardLine(fullInfo, element, ElementCard(fullInfo, LanguageMapContentId("basic/qrTitle"), QrCodeView.preview(fullInfo, state.signal, element.requirements)),
+    AtomarLineRendering.editorCardLine(fullInfo, element, ElementCard(fullInfo, InteractionEditorLabel.QrEditor("Title"), QrCodeView.preview(fullInfo, state.signal, element.requirements)),
       () => QrCodeEditor(fullInfo, state, element.requirements), editorFirst = true)
   }
 }

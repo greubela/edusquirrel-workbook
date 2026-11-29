@@ -52,8 +52,8 @@ object AtomarLineRendering {
     */
   def editorCardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, preview: ElementCard, openEditor: () => HtmlAppElement, editorFirst: Boolean = false)
       : AtomarLineRendering = {
-    val open = ElementCard(fullInfo, LanguageMapContentId("basic/openEditor"),
-      HtmlButtonElement.withTextLabel(fullInfo, "basic/OpenEditor", _ => fullInfo.displayControl.setFullscreen(openEditor())).getDomElement())
+    val open = ElementCard(fullInfo, InteractionEditorLabel.Editor("OpenEditor"),
+      HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"), _ => fullInfo.displayControl.setFullscreen(openEditor())).getDomElement())
     cardLine(fullInfo, workbookElement, if editorFirst then List(open, preview) else List(preview, open))
   }
 

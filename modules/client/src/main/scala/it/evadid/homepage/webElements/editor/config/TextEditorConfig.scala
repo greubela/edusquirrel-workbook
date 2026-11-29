@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.config
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig;
 
@@ -19,7 +21,7 @@ object TextEditorConfig {
       monospace = false,
       rowsCount = 4,
       colsCount = 110,
-      placeholder = LanguageMapContentId("basic/textEditorPlaceholder"),
+      placeholder = InteractionEditorLabel.TextEditor("Placeholder"),
       configCssClasses = List()
     )
 }

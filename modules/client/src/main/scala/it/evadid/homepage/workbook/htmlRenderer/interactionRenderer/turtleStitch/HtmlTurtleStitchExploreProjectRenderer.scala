@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
@@ -13,8 +15,8 @@ object HtmlTurtleStitchExploreProjectRenderer extends LineBasedRenderingFactory[
   override protected def createRendering(fullInfo: FullInfo, workbookElement: TurtleStitchExploreProjectElement): AtomarLineRendering = {
     val contentCard1: Seq[Element] = List(
       HtmlTurtleStitchRendererHelper.renderProjectPreviewImage(fullInfo, workbookElement.projectPathRelToResources),
-      HtmlTurtleStitchRendererHelper.renderDownloadButton(fullInfo, LanguageMapContentId("TurtleStitch/downloadButton"), workbookElement.projectPathRelToResources)
+      HtmlTurtleStitchRendererHelper.renderDownloadButton(fullInfo, InteractionEditorLabel.TurtleStitch("DownloadButton"), workbookElement.projectPathRelToResources)
     )
-    AtomarLineRendering.cardLine(fullInfo, workbookElement, List(ElementCard(fullInfo, LanguageMapContentId("TurtleStitch/providedProjectLabel"), contentCard1)))
+    AtomarLineRendering.cardLine(fullInfo, workbookElement, List(ElementCard(fullInfo, InteractionEditorLabel.TurtleStitch("ProvidedProject"), contentCard1)))
   }
 }

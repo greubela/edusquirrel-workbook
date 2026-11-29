@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import com.raquo.laminar.api.L.*
@@ -22,13 +24,13 @@ case class IconSync[F <: InteractionFormat](fullInfo: FullInfo, workbookInteract
       case Status.Synced => ("synced", () => createCloudFullySyncedSvg())
     }, report => {
       val (key, arguments) = report.status match {
-        case Status.Disabled => ("basic/syncInfoTooltipDisabled", Seq.empty)
-        case Status.Unsynced => ("basic/syncInfoTooltipWarning", Seq(report.total.toString))
-        case Status.Partial => ("basic/syncInfoTooltipPartial", Seq(report.confirmed.toString, report.total.toString))
-        case Status.Synced => ("basic/syncInfoTooltipFull", Seq(report.total.toString))
+        case Status.Disabled => (WorkbookLabel.SyncIcon("TooltipDisabled"), Seq.empty[String])
+        case Status.Unsynced => (WorkbookLabel.SyncIcon("TooltipWarning"), Seq(report.total.toString))
+        case Status.Partial => (WorkbookLabel.SyncIcon("TooltipPartial"), Seq(report.confirmed.toString, report.total.toString))
+        case Status.Synced => (WorkbookLabel.SyncIcon("TooltipFull"), Seq(report.total.toString))
       }
-      fullInfo.signals.textSignal(LanguageMapContentId(key), arguments)
-    }, "basic/syncInfoLabel", () => onSyncRequested())
+      fullInfo.signals.textSignal(key, arguments)
+    }, WorkbookLabel.SyncIcon("Label"), () => onSyncRequested())
   }
 
   /** Like the grading icon, a click starts the work: the current answer is committed and synchronized. */
