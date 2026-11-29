@@ -15,7 +15,8 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
   *  - A function that returns a value without declaring a result takes the one type its returned values
   *    share, otherwise `AnyValue`; it never stays a function returning nothing.
   *
-  * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped.
+  * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped. Whole numbers
+  * count as numbers here: inferred types are `Numeric`, so only declared types are `Integer`.
   */
 object ParsedTypeInference {
   private val arithmetic = Set("+", "-", "*", "/", "//", "%", "fmod", "quotient", "**")
@@ -63,13 +64,18 @@ object ParsedTypeInference {
         arguments.zipWithIndex.collect { case (E.Name(`name`), index) => argumentType(callee, index, functions) }
       case E.Binary(operator, left, right) if arithmetic(operator) && operator != "+" =>
         Seq(left, right).collect { case E.Name(`name`) => Some(ParsedType.Numeric) }
-      case E.Binary("+", E.Name(`name`), other) => Seq(typeOf(other, Map.empty, functions).filter(_ == ParsedType.Numeric))
-      case E.Binary("+", other, E.Name(`name`)) => Seq(typeOf(other, Map.empty, functions).filter(_ == ParsedType.Numeric))
+      case E.Binary("+", E.Name(`name`), other) => Seq(typeOf(other, Map.empty, functions).filter(isNumber).map(_ => ParsedType.Numeric))
+      case E.Binary("+", other, E.Name(`name`)) => Seq(typeOf(other, Map.empty, functions).filter(isNumber).map(_ => ParsedType.Numeric))
       case _ => Nil
     }
 
+  private def isNumber(parsed: ParsedType): Boolean = parsed == ParsedType.Numeric || parsed == ParsedType.Integer
+
+  /** Evidence for an untyped declaration: a whole number counts as a number. */
+  private def asEvidence(parsed: ParsedType): ParsedType = if parsed == ParsedType.Integer then ParsedType.Numeric else parsed
+
   private def argumentType(callee: String, index: Int, functions: Map[String, S.FunctionDef]): Option[ParsedType] =
-    functions.get(callee).flatMap(_.parameters.lift(index).flatMap(_.typeHint))
+    functions.get(callee).flatMap(_.parameters.lift(index).flatMap(_.typeHint)).map(asEvidence)
       .orElse(known(callee).flatMap(_.inputs.lift(index)).flatMap(input => parsedType(input.variableType)))
 
   private def known(name: String): Option[BeDefineFunction] =
@@ -85,9 +91,9 @@ object ParsedTypeInference {
   private def typeOf(expression: ParsedExpression, locals: Map[String, ParsedType], functions: Map[String, S.FunctionDef]): Option[ParsedType] =
     expression match {
       case E.Literal(raw) => parsedType(BeUseValue(BeDataValueLiteral(raw), None).staticInformationExpression.staticType)
-      case E.Name(name) => locals.get(name)
+      case E.Name(name) => locals.get(name).map(asEvidence)
       case E.Unary(operator, _) if logic(operator) => Some(ParsedType.Boolean)
-      case E.Unary("-", operand) => typeOf(operand, locals, functions).filter(_ == ParsedType.Numeric)
+      case E.Unary("-", operand) => typeOf(operand, locals, functions).filter(isNumber)
       case E.Binary(operator, _, _) if logic(operator) => Some(ParsedType.Boolean)
       case E.Binary(operator, left, right) if arithmetic(operator) =>
         (typeOf(left, locals, functions), typeOf(right, locals, functions)) match {
@@ -96,7 +102,7 @@ object ParsedTypeInference {
           case _ => None
         }
       case E.Call(Seq(callee), _) =>
-        functions.get(callee).flatMap(_.returnType).filterNot(_ == ParsedType.AnyValue)
+        functions.get(callee).flatMap(_.returnType).filterNot(_ == ParsedType.AnyValue).map(asEvidence)
           .orElse(known(callee).flatMap(_.outputs).flatMap(output => parsedType(output.variableType)))
       case _ => None
     }

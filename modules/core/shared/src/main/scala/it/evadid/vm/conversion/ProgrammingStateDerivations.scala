@@ -82,11 +82,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
       val integerDeclaration = "(for\\s*\\(\\s*)?\\b(?:byte|short|int|long)\\s+[A-Za-z_$\\u00C0-\\uFFFF]".r
       val numericWarnings = Option.when(source.associatedLanguage == Java && language != Java &&
           integerDeclaration.findAllMatchIn(javaSource.structured.codeMasked).exists(_.group(1) == null)) {
-        ConversionInfo("Java integer types were widened to shared numeric values; fixed-width overflow is not preserved.",
-          it.evadid.util.logging.LoggingLevel.WARN, true)
-      }.toSeq ++ Option.when(source.associatedLanguage == Python && language != Python &&
-          "(?::|->)\\s*int\\b".r.findFirstIn(pythonSource.structured.codeMasked).nonEmpty) {
-        ConversionInfo("Python int hints were widened to shared numeric values; whole numbers may become decimal numbers.",
+        ConversionInfo("Java integer types stay whole numbers, but their fixed-width overflow is not preserved.",
           it.evadid.util.logging.LoggingLevel.WARN, true)
       }.toSeq
       val droppedComments = Option.when(language == SnapLanguage && source.associatedLanguage != SnapLanguage &&

@@ -37,7 +37,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   private val logger = Logger.withNameAndPrefixes(Some("python-component-test"), PrintToStdLogger.printNothing)
   /** Private methods and the adding buttons are hidden by default; these tests use them unless they configure otherwise. */
   private def editor(state: Var[ProgrammingStatePythonStructured],
-      config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = true, showButtonsForAdding = true))),
+      config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))),
       analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) =
     CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"), config = config, analyzer = analyzer)
 
@@ -76,16 +76,19 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("the configuration hides private methods and the adding buttons, and receives the chosen mode") {
-    val state = Var(ProgrammingStatePythonStructured.fromRaw("class Box:\n    def __secret(self):\n        return 1\n    def size(self):\n        return 2\n"))
-    val config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = false, showButtonsForAdding = false)))
+  test("the configuration hides private members (attributes and methods) and the adding buttons, and receives the chosen mode") {
+    val state = Var(ProgrammingStatePythonStructured.fromRaw("class Box:\n    def __init__(self):\n        self.__hidden_count = 0\n        self.width = 1\n    def __secret(self):\n        return 1\n    def size(self):\n        return 2\n"))
+    val config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = false, showStructureButtons = false)))
     mounted(view(editor(state, config))) { root =>
       def entries = all(root, ".uml-entry").map(_.textContent)
       assert(!entries.exists(_.contains("__secret")), entries)
+      assert(!entries.exists(_.contains("__hidden_count")), entries)
       assert(entries.exists(_.contains("size")), entries)
+      assert(entries.exists(_.contains("width")), entries)
       assert(withText(root, "button", "Add").isEmpty)
-      config.update(_.copy(umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = true, showButtonsForAdding = true)))
+      config.update(_.copy(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
       assert(entries.exists(_.contains("__secret")), entries)
+      assert(entries.exists(_.contains("__hidden_count")), entries)
       assert(withText(root, "button", "Add class").nonEmpty)
       click(buttonNamed(root, "Full Mode"))
       assertEquals(config.now().mode, FractionalEditorMode.Program)

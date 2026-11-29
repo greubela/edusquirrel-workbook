@@ -43,7 +43,7 @@ object SnapControlFlow {
   val OperatorPaletteOrder: Seq[String] = ("reportBoolean" +: ArithmeticSelectorOrder) ++ ComparisonAndLogicOrder
 
   final class VariableInterner {
-    private val byName = scala.collection.mutable.LinkedHashMap.empty[String, BeDefineVariable]
+    private[SnapControlFlow] val byName = scala.collection.mutable.LinkedHashMap.empty[String, BeDefineVariable]
 
     def intern(rawName: String): BeDefineVariable = {
       val name = rawName.trim
@@ -68,9 +68,13 @@ object SnapControlFlow {
   }
 
   object VariableInterner {
-    def fromNames(names: Iterable[String]): VariableInterner = {
+    def fromNames(names: Iterable[String]): VariableInterner = fromNames(names, Map.empty)
+
+    /** Variables named `names`, of the type `types` keeps for a name, else untyped. */
+    def fromNames(names: Iterable[String], types: Map[String, BeDataType]): VariableInterner = {
       val interner = new VariableInterner
       interner.internAll(names)
+      interner.byName.mapValuesInPlace((name, variable) => types.get(name).fold(variable)(typed => variable.copy(variableType = typed)))
       interner
     }
   }
@@ -429,8 +433,15 @@ object SnapControlFlow {
   val RandomUpperBound: String = "0.9999999999999999"
 
   /** `sqrt(value)` and `random()`, which Snap writes as `sqrt of` and `pick random`. */
+  /** `sqrt`, `random` and a whole-number truncation `int(x)` of a repeatable number: Snap shows the truncation as
+    * `sign of x × floor of (abs of x)`, which [[it.evadid.vm.conversion.turtlestitchexpression]] reads back.
+    */
   def isMathReporter(call: BeFunctionCall): Boolean =
-    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random))
+    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random)) || isTruncation(call)
+
+  def isTruncation(call: BeFunctionCall): Boolean =
+    call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&
+      call.arguments.head.staticInformationExpression.staticType != BeDataType.String
 
   /** `sqrt(value)` or `random()` as the program's built-in call. */
   def mathCall(name: String, arguments: List[BeExpression]): BeFunctionCall = {

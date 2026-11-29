@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.expressionsnap
 
+import it.evadid.vm.conversion.snapexpression.SnapTypeHeaders
 import it.evadid.vm.conversion.snapxml.SnapXmlText
 
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
@@ -55,8 +56,11 @@ object SnapProjectXml {
     val globalVariables = renderGlobalVariables(sceneVariables) + SnapModuleBlocks.variableXml(moduleBlocks)
     val blockDefinitions = renderBlockDefinitions(functionDefs, plans, sceneVariables.map(_._1).toSet) + moduleBlocks.map(_.definitionXml).mkString
     val palette = renderPalette(plans)
+    // The scene's code-mapping headers keep the variables' types, which Snap's variables do not have.
+    val typeHeader = SnapTypeHeaders.variablesHeader(expression)
+    val headers = if typeHeader.isEmpty then "" else s"<${SnapTypeHeaders.VariablesKey}>${SnapXmlText.escape(typeHeader)}</${SnapTypeHeaders.VariablesKey}>"
 
-    s"""<project name="$projectName" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="$projectName"><notes></notes>$palette<hidden></hidden><headers></headers><code></code><blocks>$blockDefinitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360" costume="0" color="255,255,255,1" tempo="60" threadsafe="false" penlog="false" volume="100" pan="0" lines="round" ternary="false" hyperops="true" codify="false" inheritance="true" sublistIDs="false" id="6"><costumes><list struct="atomic" id="7"></list></costumes><sounds><list struct="atomic" id="8"></list></sounds><variables></variables><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1" x="0" y="0" heading="90" scale="0.1" volume="100" pan="0" rotation="1" draggable="true" hidden="true" costume="0" color="0,0,0,1" pen="tip" id="13"><costumes><list struct="atomic" id="14"></list></costumes><sounds><list struct="atomic" id="15"></list></sounds><blocks></blocks><variables></variables><scripts>$xmlScripts</scripts></sprite></sprites></stage><variables>$globalVariables</variables></scene></scenes><creator>anonymous</creator><origCreator></origCreator><origName></origName></project>"""
+    s"""<project name="$projectName" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="$projectName"><notes></notes>$palette<hidden></hidden><headers>$headers</headers><code></code><blocks>$blockDefinitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360" costume="0" color="255,255,255,1" tempo="60" threadsafe="false" penlog="false" volume="100" pan="0" lines="round" ternary="false" hyperops="true" codify="false" inheritance="true" sublistIDs="false" id="6"><costumes><list struct="atomic" id="7"></list></costumes><sounds><list struct="atomic" id="8"></list></sounds><variables></variables><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1" x="0" y="0" heading="90" scale="0.1" volume="100" pan="0" rotation="1" draggable="true" hidden="true" costume="0" color="0,0,0,1" pen="tip" id="13"><costumes><list struct="atomic" id="14"></list></costumes><sounds><list struct="atomic" id="15"></list></sounds><blocks></blocks><variables></variables><scripts>$xmlScripts</scripts></sprite></sprites></stage><variables>$globalVariables</variables></scene></scenes><creator>anonymous</creator><origCreator></origCreator><origName></origName></project>"""
   }
 
   /**
@@ -393,9 +397,16 @@ object SnapProjectXml {
     case _ => """<block s="reportTrue"></block>"""
   }
 
-  /** `sqrt of value`, or `pick random` over [0, 1) for `random()`. */
+  /** `sqrt of value`, `pick random` over [0, 1) for `random()`, or `int(x)` as `sign of x × floor of (abs of x)`,
+    * which truncates towards zero like `int`.
+    */
   private def renderMath(call: BeFunctionCall)(using RenderContext): String =
-    if call.funcDef.intrinsic.contains(BeIntrinsic.Random) then
+    if SnapControlFlow.isTruncation(call) then {
+      def monadic(name: String, inner: String) = s"""<block s="reportMonadic"><l><option>$name</option></l>$inner</block>"""
+      val value = renderConditionValue(call.arguments.head)
+      s"""<block s="reportVariadicProduct"><list>${monadic("sign", value)}${monadic("floor", monadic("abs", value))}</list></block>"""
+    }
+    else if call.funcDef.intrinsic.contains(BeIntrinsic.Random) then
       s"""<block s="reportRandom"><l>0</l><l>${SnapControlFlow.RandomUpperBound}</l></block>"""
     else s"""<block s="reportMonadic"><l><option>sqrt</option></l>${call.arguments.map(renderConditionValue).mkString}</block>"""
 

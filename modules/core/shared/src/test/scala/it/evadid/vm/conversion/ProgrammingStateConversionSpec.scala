@@ -336,7 +336,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
         |draw(2);
         |""".stripMargin
     val python = ProgrammingState.fromRaw(java, Java).toPythonCode
-    assert(python.contains("def draw(count: float):"), clue = python)
+    assert(python.contains("def draw(count: int):"), clue = python)
     assert(python.contains("while (i < count) and True:"), clue = python)
     assert(python.contains("i = i + 1"), clue = python)
     assert(python.contains("print(\"!;{}\")"), clue = python)
@@ -470,11 +470,11 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
   test("Java integer arithmetic runs with the shared numeric semantics") {
     // Integer division and remainder keep Java's meaning; the shared numeric type has no fixed width, so int overflow
-    // is not preserved, which the conversion reports (ProgrammingStateDerivations' integer-widening warning).
+    // is not preserved, which the conversion reports (ProgrammingStateDerivations' overflow warning).
     val state = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { " +
       "int big = 2147483647; Turtle.forward(big + 1); Turtle.forward(9 / 2); Turtle.forward(9 % 2); } }", Java)
     assertEquals(drawn(state).map(_.args.head), List(2147483648.0, 4.0, 1.0))
-    assert(state.convertToLanguage(Python).conversionInfo.exists(_.warningMsg.contains("widened")))
+    assert(state.convertToLanguage(Python).conversionInfo.exists(_.warningMsg.contains("overflow is not preserved")))
   }
 
   test("the full Java exercise default runs without replacing its source or id") {
@@ -565,15 +565,16 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertEquals(normalized(converted.toBeExpression), converted.toPythonCode.trim)
   }
 
-  test("Python int hints convert with a widening warning, which hints in comments and strings do not cause") {
+  test("Python int hints convert without a warning and stay whole numbers in Java and through Snap") {
     val hinted = ProgrammingState.fromRaw("def side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n", Python)
     Seq(Java, SnapLanguage).foreach { target =>
       val result = hinted.convertToLanguage(target)
       assert(result.finalState.nonEmpty, result.conversionInfo.toString)
-      assert(result.conversionInfo.exists(_.warningMsg.startsWith("Python int hints were widened")), s"$target: ${result.conversionInfo}")
+      assert(!result.hasLostFunctionality, s"$target: ${result.conversionInfo}")
     }
-    val plain = ProgrammingState.fromRaw("# length: int\nprint(\"x: int\")\nforward(10)\n", Python).convertToLanguage(Java)
-    assert(!plain.conversionInfo.exists(_.warningMsg.startsWith("Python int hints")), plain.conversionInfo.toString)
+    assert(hinted.toJavaStructured.toString.contains("static int side(int length)"), hinted.toJavaStructured.toString)
+    val viaSnap = hinted.toSnapScalaModel.toPythonStructured.toString
+    assert(viaSnap.contains("def side(length: int) -> int:"), viaSnap)
   }
 
   test("uninitialized Java variables retain their annotations") {

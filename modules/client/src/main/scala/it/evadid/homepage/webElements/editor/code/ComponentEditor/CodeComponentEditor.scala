@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentL
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{addingButtonsShownVar, codeMirrorConfigVar, diagramShownVar, modeVar, privateMethodsShownVar}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{structureButtonsShownVar, codeMirrorConfigVar, diagramShownVar, modeVar, privateMembersShownVar}
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.code.defining.BeUnknownDependency
@@ -61,24 +61,24 @@ final class CodeComponentEditor[S](
   private val structureReady = state.signal.map(current => sources.sources(current).forall((_, code) => sources.balanced(code))).distinct
 
   private val umlConfig = config.signal.map(_.umlConfig).distinct
-  private val addingShown = umlConfig.map(_.showButtonsForAdding).distinct
+  private val structureButtonsShown = umlConfig.map(_.showStructureButtons).distinct
   private val editorConfig = config.codeMirrorConfigVar
 
   private def editableDiagram(): UmlClassDiagram = language.diagram(state.now()).editable
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), () => editableDiagram())
-  private val structure = language.structure(state, navigation.choose)
+  private val structure = language.structure(state, navigation.choose, structureButtonsShown)
 
   private def actionButton(action: CodeComponentLanguage.Action, modifiers: Modifier[HtmlElement]*): Element =
     button(typ := "button", cls := "java-function-editor__button", child.text <-- action.label, onClick --> (_ => action.run()), modifiers)
 
   private val diagram = UmlStructureSelector(classDiagram.combineWith(externalClasses).map(_.including(_)), navigation.highlighted, navigation.choose,
     classFooter = umlClass => div(
-      children <-- navigation.highlighted.map(_.filter(key => key.className == umlClass.name && isFunction(key)))
-        .map(_.toSeq.flatMap(structure.functionActions(umlClass, _)).map(actionButton(_))),
-      children <-- addingShown.map(shown => if shown then structure.addMembers(umlClass).map(actionButton(_, disabled <-- structureReady.map(!_))) else Nil)),
-    trailing = child.maybe <-- addingShown.map(shown => Option.when(shown)(
+      children <-- navigation.highlighted.map(_.filter(key => key.className == umlClass.name && isFunction(key))).combineWith(structureButtonsShown)
+        .map((selected, shown) => if shown then selected.toSeq.flatMap(structure.functionActions(umlClass, _)).map(actionButton(_)) else Nil),
+      children <-- structureButtonsShown.map(shown => if shown then structure.addMembers(umlClass).map(actionButton(_, disabled <-- structureReady.map(!_))) else Nil)),
+    trailing = child.maybe <-- structureButtonsShown.map(shown => Option.when(shown)(
       actionButton(structure.addClass, cls := "uml-add-class", disabled <-- structureReady.map(!_)))),
-    showPrivateMethods = umlConfig.map(_.shouldShowPrivateMethods),
+    showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers),
     labels = labels.uml)
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
@@ -169,11 +169,11 @@ final class CodeComponentEditor[S](
         disabled <-- structureReady.map(ready => !ready && choice != Mode.Program),
         onClick --> (_ => navigation.switchTo(choice))) }))
 
-  /** Showing or hiding the class diagram, its private methods and its adding buttons. */
+  /** Showing or hiding the class diagram, its private members and its adding buttons. */
   override def configControls: Element = div(
     display.setting(labels(Key.ClassDiagram), labels(Key.ShowClasses), labels(Key.HideClasses)),
-    EvaConfigControls.switch(labels(Key.PrivateMethods), config.privateMethodsShownVar, labels(Key.Shown), labels(Key.Hidden)),
-    EvaConfigControls.switch(labels(Key.AddingButtons), config.addingButtonsShownVar, labels(Key.Shown), labels(Key.Hidden)))
+    EvaConfigControls.switch(labels(Key.PrivateMembers), config.privateMembersShownVar, labels(Key.Shown), labels(Key.Hidden)),
+    EvaConfigControls.switch(labels(Key.StructureButtons), config.structureButtonsShownVar, labels(Key.Shown), labels(Key.Hidden)))
 
   /** The editors follow the selection; the selection follows the function edited in Function Mode, and the mode
     * widens to show a draft that holds several declarations.

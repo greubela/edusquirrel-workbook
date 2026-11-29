@@ -122,11 +122,11 @@ class ParsedStructureSpec extends FunSuite {
     assertEquals(outlineOf(ProgrammingState.fromRaw(javaSource.toJavaCode + "\n" + modulo, Java)), expected)
   }
 
-  test("Snap builds the same tree with untyped variables") {
+  test("Snap builds the same tree, its scene header keeping the variables' types") {
     val python = "limit = 10\ntotal = 0\nwhile total < limit:\n    total = total * 2 + 1\nif total > 12:\n    forward(total - limit)\nelse:\n    turn_left(total % 4)\n"
     val snap = ProgrammingState.fromRaw(python, Python).toSnapScalaModel
     assert(snap.toSnapXml.contains("<block s=\"doUntil\">"), snap.toSnapXml)
-    assertEquals(outlineOf(snap), "[limit: any = 10; total: any = 0; while [(total < limit)] [total: any = ((total * 2) + 1)]; " +
+    assertEquals(outlineOf(snap), "[limit: num = 10; total: num = 0; while [(total < limit)] [total: num = ((total * 2) + 1)]; " +
       "if [(total > 12)] [turtle.forward((total - limit))] else [turtle.left((total % 4))]]")
   }
 

@@ -490,7 +490,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
   }
 
   private def parsedType(value: JavaType[?]): ParsedType = value match {
-    case _: (JAVA_INTEGER.type | JAVA_INTEGER_HEX.type | JAVA_INTEGER_OCT.type | JAVA_INTEGER_BIN.type | JAVA_FLOAT.type) => ParsedType.Numeric
+    case _: (JAVA_INTEGER.type | JAVA_INTEGER_HEX.type | JAVA_INTEGER_OCT.type | JAVA_INTEGER_BIN.type) => ParsedType.Integer
+    case JAVA_FLOAT => ParsedType.Numeric
     case JAVA_BOOL => ParsedType.Boolean
     case JAVA_STRING => ParsedType.Text
     case JAVA_ANY => ParsedType.AnyValue

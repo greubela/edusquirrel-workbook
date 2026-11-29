@@ -231,8 +231,11 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
         case ("quotient", Seq(_, _)) => s"(double) ${arguments.head} / ${arguments(1)}"
         case ("/", Seq(_, _)) =>
           val divisor = arguments(1)
+          // Division is true division; with two whole-number operands Java would truncate.
           if arguments.head.matches("[0-9]+") then s"${arguments.head}.0 / $divisor"
-          else if divisor.matches("[0-9]+") then s"${arguments.head} / $divisor.0" else s"${arguments.head} / $divisor"
+          else if divisor.matches("[0-9]+") then s"${arguments.head} / $divisor.0"
+          else if values.forall(_.staticInformationExpression.staticType == it.evadid.vm.types.BeDataType.Int) then s"(double) ${arguments.head} / $divisor"
+          else s"${arguments.head} / $divisor"
         case ("**", Seq(_, _)) => s"Math.pow(${arguments.head}, ${arguments(1)})"
         case ("==" | "!=", Seq(left, right)) if JavaSpelling.isText(left) || JavaSpelling.isText(right) =>
           val (receiver, other) = if JavaSpelling.isText(left) then (arguments.head, arguments(1)) else (arguments(1), arguments.head)

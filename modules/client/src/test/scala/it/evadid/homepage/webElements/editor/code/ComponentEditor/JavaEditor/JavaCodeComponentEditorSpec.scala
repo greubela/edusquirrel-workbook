@@ -51,8 +51,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private lazy val labels = JavaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
   private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(ProgrammingStateJavaStructured.fromRaw(source))
-  /** Private methods and the adding buttons are hidden by default; these tests use them. */
-  private def allShown = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = true, showButtonsForAdding = true)))
+  /** Private members and the buttons adding and removing entries are hidden by default; these tests use them. */
+  private def allShown = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
   private def editor(state: Var[ProgrammingStateJavaStructured], reference: Option[() => Element] = None) =
     CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown, reference = reference)
   /** The editor below the toolbar controls Eva shows above it. */
@@ -279,17 +279,31 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("the configuration selects the mode and the diagram's contents; the editor writes its view back into it") {
-    val state = answer("public class Main {\n  public static void main(String[] args) {}\n\n  private void hidden() {}\n}")
+    val state = answer("public class Main {\n  private int secretCount = 0;\n  public int width = 1;\n  public static void main(String[] args) {}\n\n  private void hidden() {}\n}")
     val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Program,
-      umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = false, showButtonsForAdding = false)))
+      umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = false, showStructureButtons = false)))
     mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = config))) { root =>
       def entries = all(root, ".uml-entry").map(_.textContent)
       def addButtons = all(root, ".java-component-editor__diagram button").map(_.textContent).filter(_.matches("(Add|New) .*"))
       assertEquals(status(root), "Full source")
       assert(!entries.exists(_.contains("hidden")), entries)
+      assert(!entries.exists(_.contains("secretCount")), "private attributes are hidden too: " + entries)
+      assert(entries.exists(_.contains("width")), entries)
       assertEquals(addButtons, Nil)
-      config.update(_.copy(umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = true, showButtonsForAdding = true)))
+      // Removing is hidden like adding: no Delete under a chosen method, none in the attribute dialog.
+      def deleteButtons = all(root, "button").filter(_.textContent == "Delete")
+      click(entry(root, "+main(args: String[]): void"))
+      assertEquals(deleteButtons, Nil)
+      click(entry(root, "+width: int"))
+      assert(root.querySelector("dialog") != null, "attributes can still be edited")
+      assertEquals(deleteButtons, Nil)
+      config.update(_.copy(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
+      assertEquals(deleteButtons.size, 1, "the open attribute dialog offers Delete")
+      click(buttonNamed(one(root, "dialog"), "Cancel"))
+      click(entry(root, "+main(args: String[]): void"))
+      assertEquals(deleteButtons.size, 1, "the chosen method offers Delete")
       assert(entries.contains("-hidden(): void"), entries)
+      assert(entries.exists(_.contains("secretCount")), entries)
       assertEquals(addButtons, List("New attribute", "New constructor", "Add function", "Add class"))
       click(buttonNamed(root, "Class Mode"))
       assertEquals(config.now().mode, FractionalEditorMode.Class)

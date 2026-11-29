@@ -62,8 +62,9 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
     code.flatMap(found => JavaUmlDiagram(state).key(function.className, Some(found)))
   }
 
-  override def structure(state: Var[ProgrammingStateJavaStructured], reveal: Observer[UmlEntityKey]): CodeComponentLanguage.Structure =
-    JavaStructureDialog(state, dialogLabels, reveal)
+  override def structure(state: Var[ProgrammingStateJavaStructured], reveal: Observer[UmlEntityKey],
+      removingShown: Signal[Boolean]): CodeComponentLanguage.Structure =
+    JavaStructureDialog(state, dialogLabels, reveal, removingShown)
 }
 
 object JavaComponentLanguage {

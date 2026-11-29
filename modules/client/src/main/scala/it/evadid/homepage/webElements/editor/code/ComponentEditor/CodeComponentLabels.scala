@@ -34,14 +34,14 @@ object CodeComponentLabels {
   /** The labels all languages share; each name is its key in the `CodeComponentEditor` or `ClassDiagram` labels. */
   enum Key {
     case ShowClasses, HideClasses, ClassDiagram, ClassDiagramHint, TaskReference
-    case PrivateMethods, AddingButtons, Shown, Hidden
+    case PrivateMembers, StructureButtons, Shown, Hidden
     case NoClasses, NoClassesHint
     case ModeClass, ModeFunction, ModeFull
     case ViewFunction, ViewClass, ViewSource, ViewEmpty
     case SelectionHeading, EditsKept, ChooseEntry, ChooseEntryHint, DraftWarning
 
     def entry: LanguageMapContentId = this match {
-      case ShowClasses | HideClasses | PrivateMethods | AddingButtons | Shown | Hidden => InteractionEditorLabel.ClassDiagram(toString)
+      case ShowClasses | HideClasses | PrivateMembers | StructureButtons | Shown | Hidden => InteractionEditorLabel.ClassDiagram(toString)
       case ClassDiagram => InteractionEditorLabel.ClassDiagram("Title")
       case ClassDiagramHint => InteractionEditorLabel.ClassDiagram("Hint")
       case _ => InteractionEditorLabel.CodeComponentEditor(toString)

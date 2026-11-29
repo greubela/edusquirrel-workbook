@@ -43,8 +43,10 @@ trait CodeComponentLanguage[S] {
   /** The diagram entry of `function`, as edited into `state`. */
   def functionKey(state: S, function: Function): Option[UmlEntityKey]
 
-  /** The dialogs adding to `state`; an added entry is shown through `reveal`. */
-  def structure(state: Var[S], reveal: Observer[UmlEntityKey]): CodeComponentLanguage.Structure
+  /** The dialogs adding to `state`; an added entry is shown through `reveal`. Their buttons removing entries are
+    * offered only while `removingShown` holds.
+    */
+  def structure(state: Var[S], reveal: Observer[UmlEntityKey], removingShown: Signal[Boolean]): CodeComponentLanguage.Structure
 }
 
 object CodeComponentLanguage {
@@ -58,7 +60,7 @@ object CodeComponentLanguage {
     def addClass: Action
     /** The buttons adding members to the program's class `umlClass`. */
     def addMembers(umlClass: UmlClass): Seq[Action]
-    /** The buttons acting on the selected function `key` of `umlClass`. */
+    /** The buttons changing the selected function `key` of `umlClass` (removing it); shown with the adding buttons. */
     def functionActions(umlClass: UmlClass, key: UmlEntityKey): Seq[Action] = Nil
     /** Called when the attribute `name` of the class stored under `className` is chosen. */
     def chooseAttribute(className: BeEntityName, name: String): Unit = ()
