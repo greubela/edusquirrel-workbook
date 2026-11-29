@@ -144,7 +144,7 @@ test('the monk workbook can be solved section by section with every interaction 
       const dialog = page.locator('dialog[open]');
       await dialog.getByRole('tab', {name: 'Java', exact: true}).click();
       // These fixtures replace the whole program, rather than a class or method fragment.
-      await dialog.getByRole('tab', {name: editor['JavaEditor-ModeFull'], exact: true}).click();
+      await dialog.getByRole('tab', {name: editor['CodeComponentEditor-ModeFull'], exact: true}).click();
       // Wait for native CodeMirror; its temporary fallback can disappear during fill.
       const code = dialog.locator('.java-function-editor__source .cm-content:visible');
       const submit = async source => {
