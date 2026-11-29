@@ -9,7 +9,7 @@ import it.evadid.homepage.webElements.editor.code.program.ProgramAnalyzer
 import it.evadid.vm.analysis.SourceWarning
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.UiIcons
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.EditorAppearance
 import it.evadid.homepage.webElements.editor.code.fragment.FragmentCodeEditor
@@ -138,14 +138,17 @@ final class JavaComponentEditor(
     navigation.widen(mode, scope)
   }
 
-  private def renderDiagram(navigationId: String): Element =
-    navTag(idAttr := navigationId, aria.label <-- labels(Key.javaNavigation), cls := "java-function-editor__diagram-section",
-      // A disabled fieldset disables the diagram's buttons while the source has unfinished brackets or comments.
-      fieldSet(cls := "java-component-editor__diagram", disabled <-- structureReady.map(!_),
-        diagram.getDomElement()),
-      child.maybe <-- classDiagram.map(_.editable.classes.isEmpty).distinct.map(empty => Option.when(empty)(
-        div(cls := "java-function-editor__empty-diagram",
-          strong(child.text <-- labels(Key.javaNoClasses)), span(child.text <-- labels(Key.javaNoClassesHint))))))
+  /** The class diagram's section; its header collapses it like the setting does. */
+  private def renderDiagram(): Element =
+    navTag(aria.label <-- labels(Key.javaNavigation), cls := "java-function-editor__diagram-section",
+      structure.section.header(JavaComponentEditor.sectionTitle(labels(Key.classDiagram), labels(Key.classDiagramHint))),
+      structure.section.body(
+        // A disabled fieldset disables the diagram's buttons while the source has unfinished brackets or comments.
+        fieldSet(cls := "java-component-editor__diagram", disabled <-- structureReady.map(!_),
+          diagram.getDomElement()),
+        child.maybe <-- classDiagram.map(_.editable.classes.isEmpty).distinct.map(empty => Option.when(empty)(
+          div(cls := "java-function-editor__empty-diagram",
+            strong(child.text <-- labels(Key.javaNoClasses)), span(child.text <-- labels(Key.javaNoClassesHint)))))))
 
   private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String]): String = view match {
     case Panel.Source => texts(Key.javaSourceHeading)
@@ -175,25 +178,24 @@ final class JavaComponentEditor(
             else "java-function-editor__draft-warning"),
           child.text <-- labels(Key.javaDraftWarning))))
 
-  private val navigationId = s"java-navigation-${UUID.randomUUID()}"
 
-  private def modeIcon(mode: Mode): UiIcons.Icon = mode match {
-    case Mode.Function => UiIcons.function
-    case Mode.Class => UiIcons.classes
-    case Mode.Full => UiIcons.source
+  private def modeIcon(mode: Mode): UiIcon = mode match {
+    case Mode.Function => UiIcon.Function
+    case Mode.Class => UiIcon.Classes
+    case Mode.Full => UiIcon.Source
   }
 
   /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.segments(labels(Key.javaModes), "tablist", Mode.values.toSeq.map { choice =>
-      button(typ := "button", role := "tab", modeIcon(choice), span(child.text <-- labels(choice.label)),
+      button(typ := "button", role := "tab", modeIcon(choice).element, span(child.text <-- labels(choice.label)),
         aria.selected <-- navigation.mode.map(_ == choice),
         disabled <-- structureReady.map(ready => !ready && choice != Mode.Full),
         onClick --> (_ => navigation.switchTo(choice))) }))
 
   /** Showing or hiding the class diagram. */
   override def configControls: Element =
-    structure.setting(labels(Key.classDiagram), labels(Key.javaShowClasses), labels(Key.javaHideClasses), navigationId)
+    structure.setting(labels(Key.classDiagram), labels(Key.javaShowClasses), labels(Key.javaHideClasses))
 
   /** The editors follow the selection; the selection follows the function edited in Function Mode, and the mode
     * widens to show a draft that holds several declarations.
@@ -208,14 +210,11 @@ final class JavaComponentEditor(
 
   override def getDomElement(): Element =
     div(
-      cls <-- structure.open.map { open =>
-        "java-function-based-editor java-component-editor editor-appearance" +
-          (if reference.isDefined then " java-function-based-editor--with-reference" else "") +
-          (if open then "" else " java-function-based-editor--structure-collapsed")
-      },
+      cls := "java-function-based-editor java-component-editor editor-appearance" +
+        (if reference.isDefined then " java-function-based-editor--with-reference" else ""),
       dataAttr("editor-theme") <-- presentation.theme,
       binders,
-      renderDiagram(navigationId),
+      renderDiagram(),
       renderWorkspace(),
       reference.fold[Modifier[HtmlElement]](emptyMod) { renderReference =>
         asideTag(cls := "java-function-editor__reference", aria.label <-- labels(Key.javaTaskReference), renderReference())
@@ -224,6 +223,11 @@ final class JavaComponentEditor(
 }
 
 object JavaComponentEditor {
+  /** A collapsible section's header text: title and hint, styled like the source's heading. */
+  private[code] def sectionTitle(title: Signal[String], hint: Signal[String]): Element =
+    span(cls := "java-function-editor__section-heading",
+      span(cls := "java-function-editor__section-title", child.text <-- title),
+      span(cls := "java-function-editor__section-hint", child.text <-- hint))
 
 
   private enum Panel(val status: Key) {
@@ -246,7 +250,7 @@ object JavaComponentEditor {
   def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = Java
     override val css = " eva-editor--java"
-    override def icon: UiIcons.Icon = UiIcons.java
+    override def icon: UiIcon = UiIcon.Java
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val context = binding.context
       val structured = ProgrammingStateView(binding.answer, inactive = ProgrammingStateJavaStructured(Map.empty)) {

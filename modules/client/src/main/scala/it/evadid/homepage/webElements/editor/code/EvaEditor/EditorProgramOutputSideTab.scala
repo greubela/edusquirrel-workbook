@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.UiIcons
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.download.ProjectDownloadButton
 import it.evadid.homepage.webElements.editor.code.program.ProgrammingExecutionPanel
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -12,7 +12,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 final class EditorProgramOutputSideTab(answer: Signal[ProgrammingState], environment: EvaEditorEnvironment) extends EvaSideTab {
   override val tabKey: String = "eva-program-output"
   override def caption(context: Any): Signal[String] = environment.labels.outputTab
-  override def icon: UiIcons.Icon = UiIcons.console
+  override def icon: UiIcon = UiIcon.Console
 
   override protected def body: Modifier[HtmlElement] =
     ProgrammingExecutionPanel(answer, environment.programming, environment.labels.execution,

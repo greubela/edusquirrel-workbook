@@ -67,7 +67,11 @@ tabs that start with the task's `EditorGradingSideTab` and continue with the edi
 [`HtmlTabbedElement`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlTabbedElement.scala)
 with `HtmlTabElement`s (styled by `homepage/css/generic/controls.css`), so tabs share
 their look, keyboard behavior and lifetime: only the selected tab's content exists. Every
-tab has an icon, drawn inline by `UiIcons` (language logos are workbook assets). The side
+tab has a `UiIcon`: an SVG file in `resources/icons/`, drawn as a CSS mask in the text
+color (logos keep their colors). Everything that expands and collapses (cards, instructions,
+feedback details, the navigation, Eva's class diagram) uses
+[`Collapsible`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/Collapsible.scala):
+a header or toggle button with the shared chevron, `aria-expanded` and a hidden body. The side
 panel is an editor shell: in the dark editor theme `colors.css` maps the page's semantic
 tokens to the editor's, so task, previews and feedback follow it. Panels and cards use
 `--radius-md`, the controls inside them `--radius-sm`.

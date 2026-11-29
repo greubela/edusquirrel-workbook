@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -22,7 +23,7 @@ class EvaEditorSpec extends EditorDomSuite {
     val maximum = Var(0)
     val choices = languages.distinct.map { lang => new EvaEditorTab {
       override val language = lang
-      override def icon: it.evadid.homepage.webElements.basic.UiIcons.Icon = it.evadid.homepage.webElements.basic.UiIcons.source
+      override def icon: UiIcon = UiIcon.Source
       override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
         created.update(_ :+ lang)
         HtmlAppElement(div(
@@ -75,7 +76,7 @@ class EvaEditorSpec extends EditorDomSuite {
   test("one toolbar line: the languages, then only the selected editor's controls; Snap adds none") {
     def tab(lang: ProgrammingLanguage, controls: Boolean): EvaEditorTab = new EvaEditorTab {
       override val language = lang
-      override def icon: it.evadid.homepage.webElements.basic.UiIcons.Icon = it.evadid.homepage.webElements.basic.UiIcons.source
+      override def icon: UiIcon = UiIcon.Source
       override def content(binding: EvaEditorTab.Binding): HtmlAppElement =
         if controls then new HtmlAppElement with EvaToolbarControls {
           override def getDomElement(): Element = div("editor")

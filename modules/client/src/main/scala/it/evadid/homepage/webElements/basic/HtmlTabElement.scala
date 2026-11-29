@@ -15,8 +15,8 @@ trait HtmlTabElement[-C] {
     */
   def caption(context: C): Signal[String]
   def showCaption: Boolean = true
-  /** Every tab has an icon: an inline SVG from [[UiIcons]] or a language's logo shipped with the workbook. */
-  def icon: UiIcons.Icon
+  /** Every tab has an icon from the workbook's icon files ([[UiIcon]]). */
+  def icon: UiIcon
 
   /** Creates the tab's content when the tab is selected; unselecting it unmounts and releases the content. */
   def content(context: C): HtmlAppElement

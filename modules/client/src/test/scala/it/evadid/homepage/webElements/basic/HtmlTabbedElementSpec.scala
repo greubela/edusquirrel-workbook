@@ -9,7 +9,7 @@ class HtmlTabbedElementSpec extends UiDomSuite {
   /** A tab whose content records its creations and mounts. */
   private final class Recording(val tabKey: String, created: Var[Vector[String]], mountedTabs: Var[Set[String]]) extends HtmlTabElement[String] {
     override def caption(context: String): Signal[String] = Val(s"$context $tabKey")
-    override def icon: UiIcons.Icon = UiIcons.task
+    override def icon: UiIcon = UiIcon.Task
     override def content(context: String): HtmlAppElement = {
       created.update(_ :+ tabKey)
       HtmlAppElement(div(dataAttr("spec-content") := tabKey,
@@ -36,7 +36,7 @@ class HtmlTabbedElementSpec extends UiDomSuite {
       assertEquals(f.created.now(), Vector("first"))
       assertEquals(f.mountedTabs.now(), Set("first"))
       assertEquals(tabNamed(root, "first").getAttribute("aria-selected"), "true")
-      assertEquals(all(root, "[role=tab]").map(tab => (tab.querySelector("svg.ui-icon") != null, tab.querySelector(".html-tabs__caption").textContent)),
+      assertEquals(all(root, "[role=tab]").map(tab => (tab.querySelector(".ui-icon") != null, tab.querySelector(".html-tabs__caption").textContent)),
         List(true -> "Tab first", true -> "Tab second", true -> "Tab third"), "every tab shows its inline icon and caption")
       assertEquals(one(root, "[role=tabpanel]").getAttribute("aria-labelledby"), tabNamed(root, "first").id)
       click(tabNamed(root, "third"))

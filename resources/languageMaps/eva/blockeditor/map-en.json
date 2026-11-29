@@ -101,5 +101,6 @@
   "pythonInvalidDeclaration": "The declaration is invalid or its name is already in use.",
   "configTab": "Settings",
   "noSettings": "This editor has no settings.",
-  "outputTab": "Program output"
+  "outputTab": "Program output",
+  "classDiagramHint": "Choose a class or function to edit it."
 }

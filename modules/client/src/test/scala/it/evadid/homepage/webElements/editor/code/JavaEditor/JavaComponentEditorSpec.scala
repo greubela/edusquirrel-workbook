@@ -114,7 +114,12 @@ class JavaComponentEditorSpec extends UiDomSuite {
         click(toggle)
         assertEquals(toggle.getAttribute("aria-pressed"), "true")
         assertEquals(buttonNamed(root, "Show classes").getAttribute("aria-pressed"), "false")
-        assert(one(root, ".java-component-editor").classList.contains("java-function-based-editor--structure-collapsed"))
+        val header = one(root, ".java-function-editor__diagram-section > .collapsible__header")
+        assertEquals(header.getAttribute("aria-expanded"), "false", "the header shows the setting's state")
+        assert(one(root, ".java-function-editor__diagram-section > .collapsible__body").hasAttribute("hidden"))
+        click(header)
+        assertEquals(buttonNamed(root, "Show classes").getAttribute("aria-pressed"), "true", "the header expands it again")
+        assert(!one(root, ".java-function-editor__diagram-section > .collapsible__body").hasAttribute("hidden"))
       }
     }
   }

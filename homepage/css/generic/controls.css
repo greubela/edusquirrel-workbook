@@ -1,5 +1,5 @@
 /* Shared controls: the tabs of every HtmlTabbedElement (Eva's languages, the editor side panel), Eva's segmented
-   groups (editing modes, settings, console actions), icons and visually hidden text. Inside an editor shell
+   groups (editing modes, settings, console actions), collapsible sections, icons and visually hidden text. Inside an editor shell
    (.editor-appearance) the controls take its theme's colors; elsewhere the page's. Panels and cards use
    --radius-md, controls inside them --radius-sm. */
 .html-tabs {
@@ -130,7 +130,42 @@
     display: block;
     width: 18px;
     height: 18px;
+    background: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
 }
+
+/* Logos keep their own colors. */
+.ui-icon--logo {
+    width: 24px;
+    background: var(--icon) center / contain no-repeat;
+    -webkit-mask: none;
+    mask: none;
+}
+
+/* Collapsible sections: a full-width header button with a chevron, pointing right while collapsed. The attribute
+   keeps the page's general button rules from framing the header. */
+.collapsible__header[aria-expanded]:is(button, :hover, :focus) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    width: 100%;
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.collapsible__header[aria-expanded]:hover { background: var(--editor-hover, var(--color-background-colored)); }
+.collapsible__header[aria-expanded]:focus-visible { outline: 2px solid var(--editor-focus, var(--color-focus)); outline-offset: -2px; }
+.collapsible__chevron { transition: transform 120ms ease; }
+[aria-expanded="false"] > .collapsible__chevron { transform: rotate(-90deg); }
+.collapsible__body[hidden] { display: none; }
 
 .sr-only {
     position: absolute;
