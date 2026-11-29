@@ -75,6 +75,10 @@ class PersistedHistorySnapshotSpec extends EditorDomSuite {
 
   test("published formats are covered") {
     assert(samples.size >= 10, samples.map(_.interactionFormat.name).toString)
+    val published = factories.flatMap((_, factory) => factory(null).createWorkbook.allInteractionsInThisInstance)
+    published.foreach(interaction => interaction.annotationElements.foreach(annotator =>
+      assert(interaction.interactionFormat.annotationFormats.contains(annotator.format),
+        s"${interaction.keyForSerialization} generates ${annotator.format.name}, which ${interaction.interactionFormat.name} does not list")))
   }
 
   test("saved histories keep their persisted schema for every format") {

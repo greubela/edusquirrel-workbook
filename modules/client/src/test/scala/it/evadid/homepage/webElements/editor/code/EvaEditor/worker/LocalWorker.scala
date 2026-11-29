@@ -16,7 +16,7 @@ import scala.scalajs.js
 /** A stand-in for worker.js in specs: requests are answered by local execution clients (e.g. the core analysis),
   * through the same message protocol and [[WebWorkerExecutionClient]] the page uses.
   */
-final class LocalWorker(executor: ExecutionClient) {
+final class LocalWorker(executor: ExecutionClient, timeoutMilliseconds: Double = 5000) {
   private val logger = Logger.withNameAndPrefixes(Some("local-worker"), PrintToStdLogger.printNothing)
   val received = ListBuffer.empty[String]
   var terminated = false
@@ -36,7 +36,7 @@ final class LocalWorker(executor: ExecutionClient) {
   private def deliver(reply: WorkerExecutionProtocol.Reply): Unit =
     if !terminated then raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
       js.Dynamic.literal(data = write(reply)).asInstanceOf[dom.MessageEvent])
-  lazy val client: WebWorkerExecutionClient = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds = 5000)
+  lazy val client: WebWorkerExecutionClient = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds)
 }
 
 object LocalWorker {
@@ -51,8 +51,8 @@ object LocalWorker {
   /** Creates a fresh worker per call, as a superseded or failed request discards its worker. */
   final class Factory(executor: ExecutionClient) {
     val created = ListBuffer.empty[LocalWorker]
-    def apply(): WebWorkerExecutionClient = {
-      val worker = LocalWorker(executor)
+    def apply(timeoutMilliseconds: Double = 5000): WebWorkerExecutionClient = {
+      val worker = LocalWorker(executor, timeoutMilliseconds)
       created += worker
       worker.client
     }

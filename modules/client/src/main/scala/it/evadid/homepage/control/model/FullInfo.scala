@@ -119,9 +119,9 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo) {
 
       override def futureExecutionContext: ExecutionContext = ExecutionContext.global
 
-      /** A new workbook worker; programs may run as long as two minutes. */
-      override def isolatedExecution(): Option[IsolatedExecution] = {
-        val worker = WorkbookWorker.create(120000)
+      /** A new workbook worker whose requests may take `timeout`. */
+      override def isolatedExecution(timeout: scala.concurrent.duration.FiniteDuration): Option[IsolatedExecution] = {
+        val worker = WorkbookWorker.create(timeout.toMillis.toDouble)
         Some(IsolatedExecution(worker, () => worker.close()))
       }
     }

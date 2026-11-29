@@ -1,5 +1,6 @@
 package it.evadid.workbook.abstractions.grading
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.abstractions.{FeedbackEntity, GraderReference, InteractionFormat}
@@ -61,7 +62,7 @@ trait WorkbookInteractionGrader[T, GA] {
 
   def importance: GradingImportance
 
-  def runningBehavior: GraderRunningBehavior
+  def runningBehavior: FeedbackRunningBehavior
 
   def gradingEntity: FeedbackEntity
 

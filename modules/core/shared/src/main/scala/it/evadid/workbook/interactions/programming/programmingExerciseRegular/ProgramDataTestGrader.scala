@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
@@ -80,7 +81,7 @@ case class ProgramDataTestGrader(
   override def inEnvironment(environment: ProgrammingEnvironment): ProgramDataTestGrader = copy(environment = environment)
   require(testId.nonEmpty && testId == testId.trim, "A data test needs a nonempty ID.")
   require(expectations.nonEmpty, "A data test needs at least one expectation.")
-  override val runningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
+  override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)

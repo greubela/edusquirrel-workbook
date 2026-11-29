@@ -1,6 +1,6 @@
 package it.evadid.distribution.clients
 
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, ExecutionTimedOut, SerializedException}
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.facades.Workers
 import it.evadid.distribution.formats.ExecutionClientResponse
@@ -38,7 +38,10 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
       case None =>
         val id = (requests.now().nextId + 1).toString
         val promise = Promise[ExecutionClientResponse]()
-        val timer = setTimeout(timeoutMilliseconds) { stop(SerializedException(s"Worker request $id (${command.name}) timed out")) }
+        // A worker that runs past the limit is terminated, which also stops a program that never ends.
+        val timer = setTimeout(timeoutMilliseconds) {
+          stop(ExecutionTimedOut(command.name, scala.concurrent.duration.FiniteDuration(timeoutMilliseconds.toLong, scala.concurrent.duration.MILLISECONDS)))
+        }
         requests.update(current => current.copy(nextId = current.nextId + 1, pending = current.pending + (id -> Pending(command, promise, timer, progress))))
         Try(transport.postMessage(write(Request(id, command)))).failed.foreach(stop)
         promise.future

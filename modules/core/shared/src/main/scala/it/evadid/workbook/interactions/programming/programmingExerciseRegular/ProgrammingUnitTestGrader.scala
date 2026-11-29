@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
@@ -46,7 +47,7 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
   require(!publishCommandComparison || publishInvocationArguments, "A public command comparison requires its invocation arguments.")
   require(drawingTest.isEmpty || sharedProgramEnvironment.nonEmpty, "A drawing test needs a shared program invocation.")
 
-  override val runningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
+  override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override def inEnvironment(environment: ProgrammingEnvironment): ProgrammingUnitTestGrader =

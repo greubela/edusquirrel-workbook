@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, WorkbookContent}
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -43,7 +44,7 @@ case class TurtleCommandUsageGrader(
   private val canonicalCommand = TurtleCommand.resolveCanonicalNames(command)
     .getOrElse(throw IllegalArgumentException(s"Unknown turtle command: ${command.universalInterpretation()}"))
 
-  override val runningBehavior: GraderRunningBehavior = GraderRunningBehavior.RUN_ON_AT_LEAST_MINOR
+  override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity: FeedbackEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, contextInformation: ExecutionContextInformation)

@@ -61,7 +61,15 @@ class WorkerExecutionTest extends FunSuite {
   test("timeout terminates a stalled worker and fails concurrent requests") {
     val fake = new Fake; val worker = client(fake, 5)
     val a = worker.executeResponse(logger,command); val b = worker.executeResponse(logger,command)
-    a.failed.zip(b.failed).map { (_,_) => assert(fake.terminated); assert(!worker.canExecuteCommand(command)) }
+    a.failed.zip(b.failed).map { (error,_) =>
+      assert(fake.terminated); assert(!worker.canExecuteCommand(command))
+      error match {
+        case timedOut: it.evadid.distribution.command.ExecutionTimedOut =>
+          assertEquals(timedOut.command, "test")
+          assertEquals(timedOut.limit, scala.concurrent.duration.FiniteDuration(5, scala.concurrent.duration.MILLISECONDS))
+        case other => fail(s"expected a typed timeout, got $other")
+      }
+    }
   }
   test("unsupported commands are rejected before being posted") {
     val fake = new Fake; val worker = client(fake)

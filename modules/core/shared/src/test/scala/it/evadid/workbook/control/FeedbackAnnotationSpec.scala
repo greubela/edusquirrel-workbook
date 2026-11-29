@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
 import it.evadid.workbook.abstractions.annotation.*
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.history.events.{AnnotationGeneratedEvent, AnnotationRequestedEvent}
 import it.evadid.workbook.interactions.basic.TextInteraction
@@ -28,7 +28,9 @@ class FeedbackAnnotationSpec extends FunSuite {
   private def trace(messages: String*) = ProgramTrace.of(messages.map(entry))
 
   /** An annotator whose runs the test drives: it reports parts and completes, fails or observes cancellation. */
-  private final class DrivenTrace(throwing: Boolean = false) extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
+  private final class DrivenTrace(throwing: Boolean = false,
+      override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
+      extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
     final class Run(val state: ProgrammingState, val partial: ProgramTrace => Unit) {
       val result = Promise[ProgramTrace]()
       val cancelled = State(false)
@@ -157,29 +159,33 @@ class FeedbackAnnotationSpec extends FunSuite {
     }
   }
 
-  test("changing the answer stops the run of the earlier answer; the new answer has no annotation yet") {
+  test("changing the answer leaves the earlier answer's run going; its result is recorded for that answer") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
     annotator.last.partial(trace("old"))
     value.answer(second)
-    assert(annotator.last.cancelled.now())
-    assertEquals(value.state(second), None)
+    assert(!annotator.last.cancelled.now())
+    assertEquals(value.state(second), None, "the new answer has no annotation yet")
+    annotator.last.result.success(trace("old", "done"))
     pending.map { record =>
-      assertEquals(record.status, AnnotationStatus.Stopped)
-      assertEquals(value.history.completedAnnotation(ProgramTraceFormat, first).map(_.value), Some(trace("old")))
+      assertEquals(record.status, AnnotationStatus.Completed)
+      assertEquals(value.history.completedAnnotation(ProgramTraceFormat, first).map(_.value), Some(trace("old", "done")))
+      value.answer(first)
+      assertEquals(value.state(first).map(_.isInstanceOf[AnnotationState.Generated[?]]), Some(true), "it returns with its answer")
     }
   }
 
-  test("a new session stops the previous session's runs, which publish nothing into it") {
+  test("a new session leaves the previous session's runs going; they record nothing into it") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
     value.controller.bind(InteractionScope(UsageContext("program", "workbook", "next user"),
       value.controller.info.interactions, SyncConnection.offline))
-    assert(annotator.last.cancelled.now())
+    assert(!annotator.last.cancelled.now())
+    annotator.last.result.success(trace("private"))
     pending.map { record =>
-      assertEquals(record.status, AnnotationStatus.Stopped)
+      assertEquals(record.status, AnnotationStatus.Completed)
       assert(value.history.annotationEvents.isEmpty, "the next user's history stays empty")
       assertEquals(value.state(), None)
     }
@@ -218,5 +224,37 @@ class FeedbackAnnotationSpec extends FunSuite {
     annotator.last.partial(trace("a"))
     annotator.last.result.success(trace("a"))
     pending.map(_ => assertEquals(observed.now().lastOption, Some(0), s"a running annotation appears and ends: ${observed.now()}"))
+  }
+
+  test("an annotator that runs automatically annotates answers of at least MINOR importance, reusing recorded results") {
+    val third = ProgrammingState.fromRaw("print(3)\n", Python)
+    val annotator = DrivenTrace(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)
+    val value = exercise(annotator)
+    assertEquals(annotator.runs.now().map(_.state), Vector(first), "committing the default answer (DEFAULT to MAJOR) runs it")
+    annotator.last.result.success(trace("1"))
+    value.answer(second)
+    assertEquals(annotator.runs.now().map(_.state), Vector(first, second), "a changed MAJOR answer is annotated")
+    val earlier = annotator.last
+    value.controller.setStateFromUserInteraction(value.interaction, third, UpdateImportance.TEMPORARY)
+    assertEquals(annotator.runs.now().size, 2, "typing (TEMPORARY) does not run")
+    assert(!earlier.cancelled.now(), "a change does not stop the earlier answer's run")
+    value.controller.setStateFromUserInteraction(value.interaction, third, UpdateImportance.MINOR)
+    assertEquals(annotator.runs.now().map(_.state), Vector(first, second, third), "committing the typed answer runs it")
+    value.controller.setStateFromUserInteraction(value.interaction, third, UpdateImportance.MAJOR)
+    assertEquals(annotator.runs.now().size, 3, "a running annotation of the answer is joined")
+    value.answer(first)
+    assertEquals(annotator.runs.now().size, 3, "the recorded annotation of an answer is reused")
+    assertEquals(value.state(first).map(_.isInstanceOf[AnnotationState.Generated[?]]), Some(true))
+    earlier.result.success(trace("2"))
+    assertEquals(value.history.completedAnnotation(ProgramTraceFormat, second).map(_.value), Some(trace("2")),
+      "the earlier answer's run is recorded for it")
+  }
+
+  test("an annotator that runs only on request is not started by answer changes") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    value.answer(second)
+    assert(annotator.runs.now().isEmpty)
+    assertEquals(value.state(second), None)
   }
 }

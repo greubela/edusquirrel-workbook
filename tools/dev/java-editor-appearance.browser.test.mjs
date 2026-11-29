@@ -351,14 +351,10 @@ test('Java method editing and theme changes preserve source and undo history', a
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText('class Main { static void main(String[] args) { System.out.println("tick"); Turtle.forward(5); while (true) { } } }');
     const execution = sidePanel.locator('.programming-execution');
-    // A click before the edit is committed runs the previous program, and the edit then clears the console.
-    for (let attempt = 0; ; attempt++) {
-      await execution.getByRole('button', {name:'Run',exact:true}).click();
-      const streamed = await page.waitForFunction(() => document.querySelector('dialog[open] [role=log]')?.textContent === 'tick\nTurtle -> forward(5)\n',
-        null, {timeout: 10000}).then(() => true, () => false);
-      if (streamed) break;
-      assert(attempt < 3, 'the endless program streams its output');
-    }
+    // Leaving the editor commits the edit, which runs the program without a click (traces run on MINOR changes).
+    await sidePanel.locator('[role=log]').click();
+    await page.waitForFunction(() => document.querySelector('dialog[open] [role=log]')?.textContent === 'tick\nTurtle -> forward(5)\n');
+    assert(await execution.getByRole('button', {name:'Run',exact:true}).isDisabled(), 'Run waits while the program runs');
     assert(!await execution.getByRole('button', {name:'Stop',exact:true}).isDisabled(), 'the program is still running');
     await execution.getByRole('button', {name:'Stop',exact:true}).click();
     await page.waitForFunction(() => document.querySelector('dialog[open] .programming-execution button:disabled')?.textContent.includes('Stop'));

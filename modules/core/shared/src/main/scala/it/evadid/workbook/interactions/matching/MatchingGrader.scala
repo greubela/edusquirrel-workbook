@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.matching
 
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.abstractions.ExecutionContextInformation
@@ -15,7 +16,7 @@ case class MatchingGrader(expected: Seq[Int], rightCount: Int)
   extends WorkbookInteractionGrader[MatchingInteractionState, Int] derives ReadWriter {
   def persistedType: String = MatchingGrader.codec.persistedType
   override val importance = GradingImportance.REQUIRED_TEST
-  override val runningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
+  override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: MatchingInteractionState, context: ExecutionContextInformation): Future[GradingResult[MatchingInteractionState, Int]] = Future {

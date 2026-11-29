@@ -42,7 +42,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   /** One programming exercise starting at `program`; `python` stands in for Pyodide and may report parts. */
   private final class Fixture(program: ProgrammingState,
-      python: (RunPythonRequest, ExecutionProgress) => Future[RunPythonResult] = (request, _) => console(request)) {
+      python: (RunPythonRequest, ExecutionProgress) => Future[RunPythonResult] = (request, _) => console(request),
+      annotator: ProgramTraceAnnotator = ProgramTraceAnnotator(ProgrammingEnvironment.all)) {
     val requests = State(Vector.empty[RunPythonRequest])
     private val executor = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.environment))),
@@ -53,8 +54,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       def availableExecutionClients: Seq[ExecutionClient] = Nil
       def languageMapIdResolver = None
       def futureExecutionContext: ExecutionContext = queue
-      override def isolatedExecution(): Option[IsolatedExecution] = {
-        val worker = runWorkers()
+      override def isolatedExecution(timeout: scala.concurrent.duration.FiniteDuration): Option[IsolatedExecution] = {
+        val worker = runWorkers(timeout.toMillis.toDouble)
         Some(IsolatedExecution(worker, () => worker.close()))
       }
     }
@@ -63,7 +64,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       override val defaultValue = program
       override lazy val childrenOfThisElement = List.empty[WorkbookElement]
       override val associatedFactory = TextInteraction.factory
-      override val annotationElements = List(ProgramTraceAnnotator(ProgrammingEnvironment.all))
+      override val annotationElements = List(annotator)
     }
     val interactions: InteractionController = InteractionController(State(InteractionInfo.empty(usage)))
     interactions.bind(InteractionScope(usage, Seq(interaction), SyncConnection.offline.copy(execution = execution)))
@@ -137,6 +138,25 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
+  test("a program that runs past its time limit is stopped: its worker is terminated and the console says why") {
+    import scala.concurrent.duration.DurationInt
+    val fixture = Fixture(ProgrammingState.fromRaw("while True:\n    print('tick')\n", Python), (_, progress) => {
+      progress.send(Seq(entry(ProgramLogKind.Output, "tick\n")))
+      Promise[RunPythonResult]().future
+    }, ProgramTraceAnnotator(ProgrammingEnvironment.all, 200.millis))
+    val panel = fixture.panel()
+    val close = mount(panel)
+    eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
+      run(panel.ref).click()
+      eventually(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
+    }.map { _ =>
+      assert(log(panel.ref).startsWith("tick\n"), log(panel.ref))
+      assertEquals(panel.ref.querySelector(".program-console__error").textContent, ProgramTraceAnnotator.timedOut(200.millis))
+      assert(fixture.runWorkers.created.forall(_.terminated), "the endless loop's worker is terminated")
+      assert(!run(panel.ref).disabled, "the program can run again")
+    }.andThen(_ => close())
+  }
+
   test("a failed run shows what it logged, then its reason as an error") {
     val fixture = Fixture(ProgrammingState.fromRaw("print(1/0)\n", Python), (_, progress) => {
       progress.send(Seq(entry(ProgramLogKind.Output, "partial")))
@@ -153,27 +173,32 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
-  test("the trace belongs to its answer: editing stops the run and shows the new answer's empty console; remounting keeps a trace") {
-    val never = Promise[RunPythonResult]()
-    val fixture = Fixture(ProgrammingState.fromRaw("while True:\n    pass\n", Python), (request, progress) =>
-      if request.code.contains("while") then { progress.send(Seq(entry(ProgramLogKind.Output, "old\n"))); never.future } else console(request))
+  test("the trace belongs to its answer: committed answers run automatically, earlier runs go on, and remounting keeps the trace") {
+    val earlier = Promise[RunPythonResult]()
+    val looping = ProgrammingState.fromRaw("print('old')\nwhile True:\n    pass\n", Python)
+    val fixture = Fixture(ProgrammingState.fromRaw("pass\n", Python), (request, progress) =>
+      if request.code.contains("while") then { progress.send(Seq(entry(ProgramLogKind.Output, "old\n"))); earlier.future } else console(request))
     val panel = fixture.panel()
     val close = mount(panel)
-    eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
-      run(panel.ref).click()
-      eventually(log(panel.ref) == "old\n", panel.ref.textContent)
-    }.flatMap { _ =>
+    fixture.setAnswer(looping)
+    eventually(log(panel.ref) == "old\n", "the committed answer runs without a click: " + panel.ref.textContent).flatMap { _ =>
       fixture.setAnswer(ProgrammingState.fromRaw("print(2)\n", Python))
-      assert(fixture.runWorkers.created.head.terminated, "the run of the earlier answer is stopped")
-      eventually(log(panel.ref) == "" && !run(panel.ref).disabled, panel.ref.textContent)
+      assert(!fixture.runWorkers.created.head.terminated, "the earlier answer's run goes on")
+      eventually(log(panel.ref) == "2\n", "the next answer runs too: " + panel.ref.textContent)
     }.flatMap { _ =>
-      run(panel.ref).click()
-      eventually(log(panel.ref) == "2\n", panel.ref.textContent)
+      earlier.success(RunPythonResult(ujson.Null, Seq(entry(ProgramLogKind.Output, "old\n"), entry(ProgramLogKind.Output, "end\n")), Nil))
+      eventually(fixture.history.completedAnnotation(ProgramTraceFormat, looping).exists(_.status == AnnotationStatus.Completed),
+        "the earlier run is recorded for its answer")
     }.flatMap { _ =>
+      assertEquals(log(panel.ref), "2\n", "the console shows the current answer's trace")
+      fixture.setAnswer(looping)
+      eventually(log(panel.ref) == "old\nend\n", "the earlier answer returns with its trace, without running again")
+    }.flatMap { _ =>
+      assertEquals(fixture.requests.now().size, 2)
       close()
       val again = fixture.panel()
       val closeAgain = mount(again)
-      eventually(log(again.ref) == "2\n", "a new panel shows the recorded trace").andThen(_ => closeAgain())
+      eventually(log(again.ref) == "old\nend\n", "a new panel shows the recorded trace").andThen(_ => closeAgain())
     }
   }
 

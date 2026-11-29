@@ -156,7 +156,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
 
   /** The annotator of `format` with its buffer; the format determines the value type of both. */
   private def annotatorOf[A](format: AnnotationFormat[InteractionStateType, A]): Option[(Annotator[A], StreamedResults[InteractionStateType, A])] =
-    interaction.annotationElements.find(_.format == format).map(annotator =>
+    interaction.annotationElements.find(annotator => annotator.format == format && interaction.interactionFormat.annotationFormats.contains(format)).map(annotator =>
       (annotator.asInstanceOf[Annotator[A]], annotationBuffers(format).asInstanceOf[StreamedResults[InteractionStateType, A]]))
 
   /** Every change of the running annotations of `format`, for views that show their parts. */
@@ -209,15 +209,19 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
         result.future
     }
 
+  /** Annotates the current answer with each annotator that runs automatically for answers of `importance`, reusing
+    * recorded annotations.
+    */
+  def annotateAutomatically(importance: UpdateImportance): Unit =
+    interaction.annotationElements.filter(_.runningBehavior.runsAutomatically(importance)).foreach(annotateAutomatically)
+
+  private def annotateAutomatically[A](annotator: Annotator[A]): Unit =
+    getOrCalculateAnnotation(annotator.format).failed.foreach(error =>
+      target.execution.futureExecutionContext.reportFailure(error))(using ExecutionContext.parasitic)
+
   /** Stops the running annotation of `format` for the current answer, recording what it buffered as stopped. */
   def stopAnnotation(format: AnnotationFormat[InteractionStateType, ?]): Unit =
     currentAnswer.foreach(forState => stopAnnotations((state, running) => state == forState && running == format))
-
-  /** Stops the running annotations of answers other than `current`, as their answer changed. */
-  def stopAnnotationsOtherThan(current: InteractionStateType): Unit = stopAnnotations((state, _) => state != current)
-
-  /** Stops every running annotation, as the session ends. */
-  def stopAnnotations(): Unit = stopAnnotations((_, _) => true)
 
   private def stopAnnotations(selected: (InteractionStateType, AnnotationFormat[?, ?]) => Boolean): Unit =
     annotationBuffers.toSeq.flatMap((format, buffer) => buffer.keys.filter(selected(_, format)).flatMap(buffer.running(_)))

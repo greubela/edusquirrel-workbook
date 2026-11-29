@@ -25,6 +25,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
   private final class Isolated(python: (RunPythonRequest, Seq[ProgramLogEvent] => Unit) => Future[RunPythonResult]) {
     val requests = State(Vector.empty[RunPythonRequest])
     val closed = State(0)
+    val timeouts = State(Vector.empty[scala.concurrent.duration.FiniteDuration])
     private val client = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.environment))),
       WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => {
@@ -32,7 +33,10 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
         python(request, progress.send(_))
       })))
     val execution: ExecutionContextInformation = new TestExecutionContext() {
-      override def isolatedExecution(): Option[IsolatedExecution] = Some(IsolatedExecution(client, () => closed.update(_ + 1)))
+      override def isolatedExecution(timeout: scala.concurrent.duration.FiniteDuration): Option[IsolatedExecution] = {
+        timeouts.update(_ :+ timeout)
+        Some(IsolatedExecution(client, () => closed.update(_ + 1)))
+      }
     }
   }
 
@@ -68,5 +72,29 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     assertEquals(isolated.closed.now(), 1)
     annotator.annotate(ProgrammingState.fromRaw("print(1)\n", Python), TestExecutionContext(), _ => ()).result.failed
       .map(error => assert(error.getMessage.contains("worker"), error.getMessage))
+  }
+
+  test("the run's worker gets the annotator's time limit; a run past it fails with a reason saying so") {
+    import scala.concurrent.duration.DurationInt
+    val analysis = WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.environment)))
+    val stalled = it.evadid.distribution.clients.TimingOutExecutionClient(WorkerCommands.runPython.name, 3.seconds)
+    val client = it.evadid.distribution.clients.RoutedExecutionClient(command => if command.name == WorkerCommands.runPython.name then stalled else analysis)
+    val timeouts = State(Vector.empty[scala.concurrent.duration.FiniteDuration])
+    val closed = State(0)
+    val execution = new TestExecutionContext() {
+      override def isolatedExecution(timeout: scala.concurrent.duration.FiniteDuration): Option[IsolatedExecution] = {
+        timeouts.update(_ :+ timeout)
+        Some(IsolatedExecution(client, () => closed.update(_ + 1)))
+      }
+    }
+    assertEquals(annotator.timeout, ProgramTraceAnnotator.defaultTimeout)
+    intercept[IllegalArgumentException](ProgramTraceAnnotator(ProgrammingEnvironment.all, 0.seconds))
+    ProgramTraceAnnotator(ProgrammingEnvironment.all, 3.seconds).annotate(ProgrammingState.fromRaw("while True:\n    print('tick')\n", Python),
+      execution, _ => ()).result.failed.map { error =>
+      assertEquals(timeouts.now(), Vector(3.seconds))
+      assertEquals(error.getMessage, ProgramTraceAnnotator.timedOut(3.seconds))
+      assert(error.getMessage.contains("3 seconds"), error.getMessage)
+      assertEquals(closed.now(), 1)
+    }
   }
 }

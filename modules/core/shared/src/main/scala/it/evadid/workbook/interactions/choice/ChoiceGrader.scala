@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.choice
 
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
@@ -11,7 +12,7 @@ import scala.concurrent.Future
 import upickle.default.ReadWriter
 
 case class ChoiceGrader(options: Seq[ChoiceOptionWorkbookContent], allowMultiple: Boolean,
-    runningBehavior: GraderRunningBehavior) extends WorkbookInteractionGrader[ChoiceState, Unit] derives ReadWriter {
+    runningBehavior: FeedbackRunningBehavior) extends WorkbookInteractionGrader[ChoiceState, Unit] derives ReadWriter {
   def persistedType: String = ChoiceGrader.codec.persistedType
   override val importance = GradingImportance.REQUIRED_TEST
   override val gradingEntity = FeedbackEntity.TestEntity

@@ -1,10 +1,10 @@
-package it.evadid.workbook.abstractions.grading
+package it.evadid.workbook.abstractions
 
 import it.evadid.workbook.sync.UpdateImportance
 import upickle.default.*
 
-/** When a grader runs without an explicit request (e.g. the check button, which always runs it). */
-enum GraderRunningBehavior derives ReadWriter {
+/** When a grader or annotator runs without an explicit request (e.g. the check button, which always runs it). */
+enum FeedbackRunningBehavior derives ReadWriter {
   /** After every change of the answer. */
   @upickle.implicits.key("RUN_ALWAYS")
   case RUN_ALWAYS

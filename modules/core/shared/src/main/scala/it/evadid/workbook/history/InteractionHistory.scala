@@ -47,6 +47,8 @@ case class InteractionHistory[F <: InteractionFormat](
   lazy val annotationEvents: Set[AnnotationEvent[F]] = events.values.collect {
     case event: AnnotationEvent[F] => event
   }
+  // Annotations are only of the formats the history's format lists.
+  annotationEvents.foreach(InteractionFormat.requireSupported(format, _))
 
   /** The recorded answers with their importance and time. */
   lazy val answerStates: Set[InteractionState[InteractionFormat.State[F]]] =

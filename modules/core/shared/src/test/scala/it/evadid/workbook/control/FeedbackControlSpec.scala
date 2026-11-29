@@ -1,5 +1,6 @@
 package it.evadid.workbook.control
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.history.InteractionHistory
 
 import it.evadid.workbook.model.InteractionScope
@@ -33,7 +34,7 @@ class FeedbackControlSpec extends FunSuite {
 
   private class CountingGrader(status: GradingStatus = GradingStatus.Correct, failFirst: Boolean = false,
       synchronous: Boolean = false, gate: Option[Promise[Unit]] = None, retryGate: Option[Promise[Unit]] = None,
-      behavior: GraderRunningBehavior = GraderRunningBehavior.RUN_ALWAYS) extends WorkbookInteractionGrader[String, MessengerModel] {
+      behavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ALWAYS) extends WorkbookInteractionGrader[String, MessengerModel] {
     override val key = java.util.UUID.randomUUID().toString
     override val persistedType = "CountingTestGrader"
     val calls = State(0)
@@ -109,8 +110,8 @@ class FeedbackControlSpec extends FunSuite {
 
   test("unrequested grading follows each grader's behaviour for the answer's importance; a request always grades") {
     val onEveryChange = new CountingGrader()
-    val onMinor = new CountingGrader(behavior = GraderRunningBehavior.RUN_ON_AT_LEAST_MINOR)
-    val manual = new CountingGrader(behavior = GraderRunningBehavior.RUN_ONLY_MANUALLY)
+    val onMinor = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)
+    val manual = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
     val value = variable(List(onEveryChange, onMinor, manual))
     def statuses(graded: GradedState[String, MessengerModel]) =
       List(onEveryChange, onMinor, manual).map(grader => graded.graderResultMap(grader).gradingStatus.isCorrect)
@@ -163,7 +164,7 @@ class FeedbackControlSpec extends FunSuite {
 
   test("a forced request retries an error and grades a missing grader in one attempt") {
     val failed = new CountingGrader(failFirst = true)
-    val manual = new CountingGrader(behavior = GraderRunningBehavior.RUN_ONLY_MANUALLY)
+    val manual = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
     val value = variable(List(failed, manual))
     value.control.getOrCalculateGrading().flatMap { automatic =>
       assert(automatic.graderResultMap(failed).gradingStatus.isError)
@@ -180,7 +181,7 @@ class FeedbackControlSpec extends FunSuite {
     val gate = Promise[Unit]()
     val automatic = new CountingGrader(gate = Some(gate))
     val manual = new CountingGrader() {
-      override val runningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
+      override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
     }
     val value = variable(List(automatic, manual))
     val first = value.control.getOrCalculateGrading()

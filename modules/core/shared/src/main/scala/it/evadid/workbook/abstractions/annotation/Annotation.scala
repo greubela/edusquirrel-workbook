@@ -1,7 +1,7 @@
 package it.evadid.workbook.abstractions.annotation
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, StateReference}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, StateReference}
 import upickle.default.*
 
 import java.time.Instant
@@ -52,6 +52,9 @@ enum AnnotationState[+A] {
   */
 trait WorkbookInteractionAnnotator[S, A] {
   def format: AnnotationFormat[S, A]
+
+  /** Whether a changed answer is annotated without a request, as graders can grade it; by default only on request. */
+  def runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
 
   /** Starts generating the annotation of `state`; parts go to `partial` as they arrive. */
   def annotate(state: S, execution: ExecutionContextInformation, partial: A => Unit): AnnotationRun[A]

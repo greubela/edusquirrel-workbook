@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.reorderExercise
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
@@ -34,7 +35,7 @@ case class ReorderCodeGrader(lines: Seq[String], orderConstraints: Seq[(Int, Int
     extends WorkbookInteractionGrader[ReorderInteractionState[String], Unit] derives ReadWriter {
   def persistedType: String = ReorderCodeGrader.codec.persistedType
   override val importance = GradingImportance.REQUIRED_TEST
-  override val runningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
+  override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
   override protected def handleGrading(state: ReorderInteractionState[String], context: ExecutionContextInformation) = Future {
     require(state.elements == lines && state.correctOrder == lines.indices, "Stored reorder content does not match the exercise")
@@ -50,7 +51,7 @@ case class ReorderMapIdGrader(ids: Seq[LanguageMapContentId])
     extends WorkbookInteractionGrader[ReorderInteractionState[LanguageMapContentId], Unit] derives ReadWriter {
   def persistedType: String = ReorderMapIdGrader.codec.persistedType
   override val importance = GradingImportance.REQUIRED_TEST
-  override val runningBehavior = GraderRunningBehavior.RUN_ONLY_MANUALLY
+  override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
   override protected def handleGrading(state: ReorderInteractionState[LanguageMapContentId], context: ExecutionContextInformation) = Future {
     require(state.elements == ids && state.correctOrder == ids.indices, "Stored reorder content does not match the exercise")

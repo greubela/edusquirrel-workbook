@@ -109,10 +109,13 @@ An annotation is feedback that describes an answer rather than judging it, such 
 run. An [`AnnotationFormat`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/AnnotationFormat.scala)`[S, A]`
 is a sealed singleton like an interaction format: a stable name (`ProgramTrace`), the codec of its value `A` and how
 parts build it (`empty`, `append`). It is typed by the state it annotates, so one format serves every interaction
-format with that state. An interaction configures at most one
+format with that state; each interaction format lists the annotation formats its histories may hold
+(`annotationFormats`, e.g. `ProgramTrace` for the four program formats), and histories reject others when built or
+read. An interaction configures at most one
 [`WorkbookInteractionAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/Annotation.scala)
 per format in `annotationElements`; it generates the value with the execution context, reports parts and can be
-cancelled.
+cancelled. Like a grader, it has a `FeedbackRunningBehavior`: the controller annotates a changed answer (or one whose
+importance changed) when the behaviour allows, reusing a recorded or running annotation.
 
 `FeedbackControl` handles annotations like grading and hints: `getOrCalculateAnnotation(format, force)` joins a
 running request or reuses the recorded result unless forced, records `AnnotationRequestedEvent`, keeps parts in a
@@ -120,8 +123,9 @@ running request or reuses the recorded result unless forced, records `Annotation
 and records `AnnotationGeneratedEvent` with an `AnnotationRecord` (`Completed`, `Stopped` with the parts so far, or
 `Failed` with its reason). Parts never enter the history. `getCurrentStateOfAnnotation` and
 `InteractionSignals.annotationSignal` show the buffer while a request runs in this session and the history
-otherwise (`Requested`, `Running`, `Generated`). `stopAnnotation` stops a run; a changed answer or a new session
-stops runs of the earlier one. `StreamedResults` is generic, so hints can adopt it once they stream.
+otherwise (`Requested`, `Running`, `Generated`). `stopAnnotation` stops a run. Runs of an earlier answer continue
+after a change and are recorded for that answer; runs of a previous session continue but record nothing into the new
+one. `StreamedResults` is generic, so hints can adopt it once they stream.
 
 ## Verification
 

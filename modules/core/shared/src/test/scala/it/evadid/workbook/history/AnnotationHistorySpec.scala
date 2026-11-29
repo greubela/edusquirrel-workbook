@@ -83,4 +83,17 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(parts, trace)
     intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0))
   }
+
+  test("interaction formats list the annotations their histories may hold; others are rejected when added or read") {
+    assertEquals(InteractionFormat.knownFormats.filter(_.annotationFormats.nonEmpty).map(_.name).toSet, Set("ProgrammingExerciseFormat",
+      "ProgrammingExerciseWithLlmScaffoldingAndGrading", "TurtleRecreateShapeInteractionFormat", "SortListExerciseFormat"))
+    assertEquals(format.annotationFormats, Seq(ProgramTraceFormat))
+    type T = InteractionFormat.TextInteractionFormat.type
+    val text = InteractionFormat.TextInteractionFormat
+    val foreign = AnnotationRequestedEvent[T](InteractionFormat.referenceOf(text, "answer"), at, ProgramTraceFormat)
+    intercept[IllegalArgumentException](InteractionHistory.empty(text).addEvent(foreign))
+    // A saved event of an unlisted annotation cannot be read into the history.
+    val saved = ujson.read(codecs.eventSerializer.serialize(AnnotationRequestedEvent[F](ref(program), at, ProgramTraceFormat))).render()
+    intercept[IllegalArgumentException](InteractionFormat.codecsFor(text).eventSerializer.deserialize(saved))
+  }
 }

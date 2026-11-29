@@ -1,5 +1,6 @@
 package it.evadid.server.events.submission
 
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -7,7 +8,8 @@ import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookCon
 import it.evadid.core.datastructures.user.{User, UserConfig}
 import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.{ChoiceInteractionFormat, TextInteractionFormat}
-import it.evadid.workbook.abstractions.grading.{GraderRunningBehavior, GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
@@ -30,7 +32,7 @@ object SubmissionFixtures {
 
   val essay: TextInteraction = TextInteraction("essay")
   val quiz: WorkbookContentChoiceInteraction = WorkbookContentChoiceInteraction("quiz",
-    ChoiceConfig(id("prompt"), Some(false), GraderRunningBehavior.RUN_ALWAYS),
+    ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS),
     Seq(ChoiceOptionWorkbookContent(WorkbookContent(id("right")), Some(GradingForChoice(GradingStatus.Correct, id("yes")))),
       ChoiceOptionWorkbookContent(WorkbookContent(id("wrong")), Some(GradingForChoice(GradingStatus.Incorrect, id("no"))))))
   val untouched: TextInteraction = TextInteraction("untouched")
