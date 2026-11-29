@@ -1,0 +1,19 @@
+/* Stylesheet entry of every workbook page; it holds no rules of its own. The order is the cascade order.
+   Page frame and navigation stay apart from the styles of specific content and interactions. */
+
+/* Shared client components, then the page frame and navigation */
+@import url("../client-components.css");
+@import url("workbook-structure.css");
+@import url("workbook-header.css");
+@import url("workbook-catalog.css");
+
+/* Workbook content: display elements, interactions and their editors */
+@import url("display-elements.css");
+@import url("../editors.css");
+@import url("workbook-interactions.css");
+@import url("evacuation-editor.css");
+@import url("compression-editor.css");
+@import url("../JavaFunctionEditor.css");
+@import url("../messenger.css");
+@import url("email-simulator.css");
+@import url("digital-workbooks.css");
