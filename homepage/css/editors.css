@@ -1,3 +1,4 @@
+@import url("generic/controls.css");
 @import url("qr-editor.css");
 @import url("editor-appearance.css");
 @import url("block-editor.css");
@@ -20,7 +21,8 @@
        container, would size the column itself and could never shrink again. */
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    gap: var(--space-md);
+    /* The language tabs join the editor below them. */
+    gap: 0 var(--space-md);
     padding: var(--space-md);
 }
 
@@ -29,18 +31,6 @@
     padding: var(--space-sm) var(--space-md);
     color: var(--color-text-primary);
     overflow-wrap: anywhere;
-}
-
-.eva-editor__sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
 }
 
 .code-editor__loading,
@@ -54,72 +44,23 @@
     outline-offset: -2px;
 }
 
-/* One line of segmented groups: languages, then the selected editor's modes and diagram display. */
+/* Eva's tab header: one line of segmented groups, the languages, then the selected editor's modes. */
 .eva-editor__toolbar {
     grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     gap: var(--space-sm);
     /* Leave room for the dialog's close button. */
     padding-right: calc(var(--space-2xl) + var(--space-lg));
 }
 
 .eva-editor__controls { display: contents; }
-
-/* Each group stays one row; on narrow screens it scrolls instead of stacking its buttons. */
-.eva-editor__segments {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: var(--space-sm);
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.eva-editor__segments button {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xs);
-    cursor: pointer;
-}
-
-.eva-editor__action-icon { flex: 0 0 auto; width: 16px; height: 16px; }
+.eva-editor__toolbar > .eva-editor__segments,
+.eva-editor__controls > .eva-editor__segments { margin-bottom: var(--space-xs); }
+/* Conversion notices go above the tabs, which stay joined to the editor. */
+.eva-editor__toolbar > .eva-editor__error { order: -1; }
 .eva-editor__download { display: contents; }
-
-.eva-editor .eva-editor__segments button {
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border-soft);
-    background: var(--color-surface-base);
-    color: var(--color-text-secondary);
-    line-height: 1.4;
-}
-
-.eva-editor .eva-editor__segments button:hover:not([aria-disabled="true"], :disabled) {
-    background: var(--color-background-colored);
-    border-color: var(--color-accent-active);
-}
-
-.eva-editor .eva-editor__segments button:is([aria-selected="true"], [aria-pressed="true"]) {
-    background: var(--color-background-colored);
-    border-color: var(--color-accent-strong);
-    color: var(--color-accent-strong);
-    font-weight: 700;
-}
-
-.eva-editor .eva-editor__segments button:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: var(--space-xs);
-}
-
-.eva-editor .eva-editor__segments button:is([aria-disabled="true"], :disabled) {
-    color: var(--color-text-muted-light);
-    cursor: not-allowed;
-}
 
 .eva-editor__content,
 .be-program-snap-renderer {
@@ -127,7 +68,7 @@
     min-height: 0;
     overflow: hidden;
     border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--color-surface-base);
 }
 
@@ -348,10 +289,33 @@
 
 [data-editor-theme="dark"] .cm-flowchart-row > svg { filter: invert(1) hue-rotate(180deg); }
 
-.eva-editor__workspace { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.eva-editor__workspace > .eva-editor__content { flex: 1; min-height: 0; }
-.programming-execution { flex: 0 0 auto; max-height: 30%; overflow: auto; padding: var(--space-sm); border-top: var(--space-borders) solid var(--editor-border); }
-.programming-execution pre { margin: var(--space-sm) 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.programming-execution__actions { width: fit-content; }
-.programming-execution__run:not(:disabled) .eva-editor__action-icon { color: var(--editor-accent); fill: currentColor; }
-.programming-execution__errors { color: var(--color-accent-error); }
+/* Eva's side tabs (settings, console) share its shell; their groups and texts stack. */
+.eva-side-tab,
+.eva-side-tab :is(.programming-execution, fieldset) {
+    display: grid;
+    gap: var(--space-sm);
+    min-width: 0;
+    margin: 0;
+}
+.eva-side-tab fieldset { padding: 0; border: 0; }
+.eva-side-tab legend { padding: 0; font-weight: 600; }
+.eva-side-tab p { margin: 0; color: var(--editor-muted); }
+.eva-side-tab .eva-editor__segments { width: fit-content; flex-wrap: wrap; }
+
+/* The read-only console: printed output, then the error stream. */
+.program-console {
+    min-height: 12rem;
+    max-height: 60vh;
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    overflow: auto;
+    border: 1px solid var(--editor-border);
+    border-radius: var(--radius-md);
+    background: var(--editor-console-surface);
+    color: var(--editor-console-ink);
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.program-console:focus-visible { outline: 2px solid var(--editor-focus); outline-offset: 2px; }
+.program-console__error { color: var(--editor-console-error); }

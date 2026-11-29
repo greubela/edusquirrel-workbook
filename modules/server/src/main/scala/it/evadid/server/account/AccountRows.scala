@@ -26,13 +26,24 @@ final class AccountRows(connection: Connection, logger: Logger) {
   def readUserInfoFromDb(userId: String): Option[UserInDatabase] =
     statements.query(selectUserById, userId)(readUser).flatten.headOption
 
-  /** Inserts a new account; false when its ID or mail address is already taken. */
+  /** Inserts a new, mail-unverified account; false when its ID or mail address is already taken. */
   def insertUser(user: User, userConfig: UserConfig): Boolean =
     statements.updateUnlessDuplicate(insertUserSql, user.id, user.name, normalizedMail(user.mail), userConfig.withoutCredentials.toJson)
 
-  /** Updates an existing account; false when it does not exist or the new mail address belongs to another account. */
+  /** Updates an existing account; false when it does not exist or the new mail address belongs to another account.
+    * A changed mail address is unverified again.
+    */
   def updateUser(user: User, userConfig: UserConfig): Boolean =
-    statements.updateUnlessDuplicate(updateUserSql, user.name, normalizedMail(user.mail), userConfig.withoutCredentials.toJson, user.id)
+    statements.updateUnlessDuplicate(updateUserSql, normalizedMail(user.mail), user.name, normalizedMail(user.mail),
+      userConfig.withoutCredentials.toJson, user.id)
+
+  /** Whether the account proved access to its mail address; `None` for an unknown account. */
+  def isMailVerified(userId: String): Option[Boolean] =
+    statements.query(selectMailVerified, userId)(_.getBoolean("mailVerified")).headOption
+
+  /** Records that the account proved access to its current mail address, e.g. by logging in with a mailed code. */
+  def markMailVerified(userId: String): Boolean =
+    statements.update(markMailVerifiedSql, userId) > 0
 
   /** The stored login code, if one exists and is readable; never creates one. */
   def getTokenFromDb(userId: String): Option[SingleAccessToken] =
@@ -87,7 +98,11 @@ object AccountRows {
   private val selectUserById = "SELECT `id`, `name`, `mail`, `config` FROM `user` WHERE `id` = ?"
   private val selectUserByMail = "SELECT `id`, `name`, `mail`, `config` FROM `user` WHERE `mail` = ?"
   private val insertUserSql = "INSERT INTO `user` (`id`, `name`, `mail`, `config`) VALUES (?, ?, ?, ?)"
-  private val updateUserSql = "UPDATE `user` SET `name` = ?, `mail` = ?, `config` = ? WHERE `id` = ?"
+  /** MySQL assigns left to right, so `mailVerified` compares the stored address before `mail` is replaced. */
+  private val updateUserSql =
+    "UPDATE `user` SET `mailVerified` = `mailVerified` AND `mail` = ?, `name` = ?, `mail` = ?, `config` = ? WHERE `id` = ?"
+  private val selectMailVerified = "SELECT `mailVerified` FROM `user` WHERE `id` = ?"
+  private val markMailVerifiedSql = "UPDATE `user` SET `mailVerified` = TRUE WHERE `id` = ?"
   private val selectToken = "SELECT `token`, `tokenExpires` FROM `loginTokens` WHERE `userId` = ?"
   private val upsertTokenSql =
     """INSERT INTO `loginTokens` (`userId`, `token`, `tokenExpires`)

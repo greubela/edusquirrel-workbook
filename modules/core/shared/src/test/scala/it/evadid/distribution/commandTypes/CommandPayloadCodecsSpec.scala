@@ -32,7 +32,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     def getChildrenFile(name: String, childCopyright: CopyrightInfo): Option[FileDescription] = None
   }
 
-  test("command log destinations come from registered definitions, with a default, sync and submission override") {
+  test("command log destinations come from registered definitions, with a default, sync, feedback and submission override") {
     import it.evadid.sql.CommandLog
     val syncNames = Set(SQLCommands.StoreToDbCommand.name, SQLCommands.bulkStoreToDbCommand.name, SQLCommands.fetchEventsFromDbCommand.name, SQLCommands.clearValuesDbCommand.name, SQLCommands.resetUserHistoriesDbCommand.name)
     val definitions = ExecutionCommandFactory.knownCommands
@@ -41,6 +41,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
       val expected = Some(
         if syncNames.contains(definition.name) then CommandLog.SyncAudit
         else if definition.name == SubmissionCommands.submitSessionCommand.name then CommandLog.SessionSubmission
+        else if definition.name == LLMCommands.feedbackLlmCommandFactory.name then CommandLog.FeedbackLlmAudit
         else CommandLog.CommandAudit)
       assertEquals(definition.storeLogIntoTable, expected)
       assertEquals(ExecutionCommand(definition.name, ujson.Obj()).storeLogIntoTable, expected)

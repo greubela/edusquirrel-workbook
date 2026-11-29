@@ -40,12 +40,16 @@ class ProjectDownloadSpec extends EditorDomSuite {
     val state = Var[ProgrammingState](ProgrammingStateRaw(Python, "print(1)\n"))
     val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("Download"))
     val close = mount(ProjectDownloadButton(state.signal, labels, "brick-task", recorder, () => it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
-    val button = dom.document.querySelector(".programming-execution__download").asInstanceOf[dom.html.Button]
+    val button = dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button]
     try {
       button.click()
       assertEquals(recorder.saved.map(_._1), Vector("2026-11-27_13-05-09_brick-task.py"), "named after the time and the exercise id")
       state.set(ProgrammingStateRaw(Python, "forward(1)").toBeExpression)
-      assert(button.disabled, "block display has no project format")
+      button.click()
+      assertEquals(recorder.saved.map(_._1).last, "2026-11-27_13-05-09_brick-task.evacode", "the Eva expression is saved as an evacode file")
+      assertEquals(recorder.saved.last._2, "application/json")
+      state.set(ProgrammingStateRaw(Rust, "fn main() {}"))
+      assert(button.disabled, "Rust has no project format")
     } finally close()
   }
 

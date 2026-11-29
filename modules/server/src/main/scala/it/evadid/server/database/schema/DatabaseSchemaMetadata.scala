@@ -32,9 +32,9 @@ private[database] object DatabaseSchemaMetadata {
     rows(metadata.getColumns(catalog, null, "%", "%")) { row =>
       val table = row.getString("TABLE_NAME")
       val columnName = row.getString("COLUMN_NAME")
-      val dataType = row.getString("TYPE_NAME").toUpperCase
-      val baseType = dataType.stripSuffix(" UNSIGNED")
       val detail = details(table -> columnName)
+      val dataType = if detail.sqlType.equalsIgnoreCase("tinyint(1)") then booleanType else row.getString("TYPE_NAME").toUpperCase
+      val baseType = dataType.stripSuffix(" UNSIGNED")
       table -> Column(columnName, baseType, dataType, Some(row.getInt("COLUMN_SIZE")),
         nullable = row.getInt("NULLABLE") == DatabaseMetaData.columnNullable,
         autoIncrement = row.getString("IS_AUTOINCREMENT") == "YES",

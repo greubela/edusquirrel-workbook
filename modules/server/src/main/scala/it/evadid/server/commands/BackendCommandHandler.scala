@@ -39,7 +39,7 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
 
   private val handlers: Seq[Handler[?, ?]] = Seq(
     Handler(LLMCommands.completeLLMCommandFactory, Public, (request, _, _) => llm.handleLlmChatRequest(request)),
-    Handler(LLMCommands.feedbackLlmCommandFactory, Public, (request, _, _) => llm.handleFeedbackLlmRequest(request)),
+    Handler(LLMCommands.feedbackLlmCommandFactory, Public, (request, context, logger) => feedback(request, context, logger)),
     Handler(UserCommands.loginCommand, Public, (request, _, logger) => accounts.handleLoginCommand(request, logger)),
     Handler(UserCommands.createAccountCommand, Public, (request, _, logger) => accounts.handleCreateAccountCommand(request, logger)),
     Handler(UserCommands.authMailCommand, Public, (request, _, logger) => accounts.requestAuthMail(request, logger)),
@@ -60,13 +60,26 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
       (request, _, logger) => accounts.handleUpdateAccountCommand(request, logger))
   )
 
+  /** Calls the provider only once the arrival row is written (or failed to be written), so a request is logged even
+    * if handling fails or the server stops, then adds the reported token counts to that row.
+    */
+  private def feedback(request: LLMCommands.FeedbackLlmRequest, context: RequestContext, logger: Logger): Future[String] = {
+    given ExecutionContext = ExecutionContext.global
+    context.logRow.flatMap { row =>
+      llm.handleFeedbackLlmRequest(request).map { completion =>
+        row.foreach(commandLog.recordTokens(_, completion.usage, logger))
+        completion.text
+      }
+    }
+  }
+
   /** Fails, rather than throws, for an unnamed command or one that needs an account the request does not have. */
   def handleExecution(commandReceived: Instant, executionCommand: ExecutionCommand, verifiedToken: Option[SignedToken],
                       remoteAddress: InetAddress, logger: Logger): Future[ExecutionClientResponse] = Future.delegate {
     require(executionCommand.name.trim.nonEmpty, "ExecutionCommand.name must not be empty")
     logReceivedCommand(executionCommand, logger)
-    val context = RequestContext(commandReceived, remoteAddress, verifiedToken.map(_.info.user))
-    commandLog.record(executionCommand, context, logger)
+    val arrival = RequestContext(commandReceived, remoteAddress, verifiedToken.map(_.info.user))
+    val context = arrival.copy(logRow = commandLog.record(executionCommand, arrival, logger))
     context.user match {
       case Some(user) => logger.logInfo(s"User is authorized as user ${user.name} (${user.id} @ ${user.mail})")
       case None => logger.logInfo("No authorized user found, only a subset of handlers are available!")

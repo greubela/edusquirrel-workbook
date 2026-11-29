@@ -22,7 +22,7 @@ object LanguageMapContentView {
           case code: LanguageMapContent.Code => Some(CodeView.authored(code))
           case _ => None
         }, fullInfo.signals.languageMapSignal(contentId).map(codeLanguages), fullInfo.homepage.programmingLanguage,
-          fullInfo.signals.currentLanguage, SnapCodeEditorConfig())
+          fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, SnapCodeEditorConfig())
         case false => div(child <-- content.map(text))
       }
     )

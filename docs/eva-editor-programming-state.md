@@ -10,7 +10,7 @@ it, and unmount releases its native handles, workers and subscriptions.
 Prefer `ProgrammingStateJavaStructured`, `ProgrammingStatePythonStructured` and
 `ProgrammingStateSnapScalaModel` for answers. `ProgrammingStateRaw` is for text/XML
 boundaries; unfinished Java/Python can remain in structured states. Expression states
-use `BlockDisplay`. See [programming conversions](programming-conversions.md) and
+use `EvaLanguage`. See [programming conversions](programming-conversions.md) and
 [source parsing](source-parsing.md).
 
 The central Var is authoritative ([state rules](state-and-serialization.md)).
@@ -27,14 +27,16 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 
 | Component | Responsibility |
 | --- | --- |
-| `EvaEditorTab`, `EvaEditorConfig` | Language metadata and factories; only the selected editor is created |
+| `EvaEditorTab`, `EvaEditorConfig` | Language tabs (`HtmlTabElement`s) and their factories; only the selected editor is created |
 | `EvaConversionController` | Availability checks, requested switches and outcomes; no DOM |
-| `EvaLanguageTabs` | Accessible, localized tab list |
-| `EvaToolbarControls` | Selected editor's modes and class-diagram toggle, shown after the language tabs in Eva's single toolbar line (Snap adds none); `DiagramDisplay` hides the diagram on small screens |
+| `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click requests the conversion |
+| `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
+| `EvaConfigControls` | Selected editor's settings; `DiagramDisplay` is the class diagram's `Collapsible`, switched by its section header and the Show/Hide setting and collapsed on small screens |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
-| `EditorWithWorkbookPanel` | Task instructions, grading, hints and drawing previews |
-| `ProgrammingExecutionPanel` | Console below Eva, observing the committed answer; its action bar holds Run, Stop and `ProjectDownloadButton` |
+| `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab` and `EditorProgramOutputSideTab` |
+| `EvaSideTab` | Base of Eva's side tabs (settings, program output); the side panel supplies Eva's shell and theme |
+| `ProgrammingExecutionPanel` | Program output tab: Run, Stop and `ProjectDownloadButton`, then an always-shown read-only console with stdout and stderr, observing the committed answer |
 
 Panels receive the central answer and task configuration directly. They do not read
 state back from editors or use an activation protocol; drawings and the console follow
@@ -60,7 +62,9 @@ Both languages share one UML model (`core.datastructures.uml`), derived by `Java
 `ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
 
 Labels come from `blockeditor` language maps. Use `LabelSelection` or
-`JavaEditorLabels.select` for reactive text selection. Styles belong in dedicated CSS.
+`JavaEditorLabels.select` for reactive text selection. Styles belong in dedicated CSS:
+tabs, segmented groups and `sr-only` share `generic/controls.css`, whose colors come from the
+`--editor-*` theme tokens in `colors.css` inside an editor shell and from page tokens elsewhere.
 
 Current codecs preserve structured answers and lossless Snap models; no historical
 schema aliases are supported. Scala tests cover state/conversion/lifetime contracts;

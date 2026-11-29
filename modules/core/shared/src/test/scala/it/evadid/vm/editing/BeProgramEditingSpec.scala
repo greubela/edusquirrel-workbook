@@ -2,7 +2,7 @@ package it.evadid.vm.editing
 
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.core.datastructures.language.AppLanguage.{BlockDisplay, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Python}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeRepeatNr, BeWhile}
@@ -143,8 +143,8 @@ class BeProgramEditingSpec extends FunSuite {
 
   test("expression states are edited in the block representation") {
     val state = ProgrammingStateRaw(Python, "forward(10)\n").toBeExpression
-    assertEquals(state.associatedLanguage, BlockDisplay)
-    val converted = ProgrammingStateRaw(Python, "forward(10)\n").convertToLanguage(BlockDisplay).finalState
+    assertEquals(state.associatedLanguage, EvaLanguage)
+    val converted = ProgrammingStateRaw(Python, "forward(10)\n").convertToLanguage(EvaLanguage).finalState
     assertEquals(converted, Some(state))
     assert(state.convertToLanguage(Python).finalState.get.toString.contains("forward(10)"))
   }

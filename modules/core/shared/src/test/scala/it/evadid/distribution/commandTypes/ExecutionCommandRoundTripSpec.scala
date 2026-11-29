@@ -99,7 +99,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       MessengerModel(Seq(Message("question?", MessengerModel.pAgent, at))), Some(LlmConfiguration("https://llm.example", "model", None))),
       Message("answer", MessengerModel.pAgent, at)),
     Sample(LLMCommands.feedbackLlmCommandFactory, LLMCommands.FeedbackLlmRequest("{\"task\":\"t\"}", "system",
-      Some(LlmConfiguration("https://llm.example", "model", Some("key"), Some(256)))), "{\"hints\":[]}"),
+      Some(LlmConfiguration("https://llm.example", "model", Some("key"), Some(256))), user = Some(User("Local Learner", "local-id", "local@example.invalid"))), "{\"hints\":[]}"),
     Sample(SqlEditorCommands.execute, SqlEditorCommands.Request(SqlDatabaseConfig("school_exercises"), Some("SELECT name FROM pupil;")),
       SqlEditorCommands.Response(SqlEditorCommands.Status.Ready, "", Seq(SqlEditorCommands.Result(Seq("name"), Seq(Seq(Some("Ada"), None)))),
         Seq(SqlEditorCommands.Table("pupil", Seq(SqlEditorCommands.Column("name", "VARCHAR", nullable = true, primaryKey = false)), Nil)))),
@@ -146,5 +146,18 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       assertEquals(logged.stripPrivacySensitiveInformation(), logged, sample.name)
       assertEquals(write(command), before, s"${sample.name}: stripping a log copy never changes the command itself")
     }
+  }
+
+  test("audit copies of every command are valid JSON and leave the command unchanged; feedback audits keep the request without its API key") {
+    samples.foreach { sample =>
+      val before = write(sample.command)
+      val audited = sample.command.forCommandLog()
+      assertEquals(read[ExecutionCommand](write(audited)), audited, sample.name)
+      assertEquals(write(sample.command), before, sample.name)
+    }
+    val feedback = LLMCommands.FeedbackLlmRequest("{\"task\":\"t\"}", "system", Some(LlmConfiguration("https://llm.example", "model", Some("private-key"))))
+    val audited = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(feedback)).forCommandLog().json
+    assertEquals(read[LLMCommands.FeedbackLlmRequest](audited), feedback.copy(llmConfiguration = feedback.llmConfiguration.map(_.copy(apiKey = None))))
+    assert(!write(audited).contains("private-key"))
   }
 }

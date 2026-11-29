@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.content.test
 import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.elements.display.ContentDisplay
 
-import it.evadid.core.datastructures.language.AppLanguage.{BlockDisplay, English, German, Java, JavaScript, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, Java, JavaScript, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{MaxCommandUsage, RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleRecreateShapeInteraction}
 import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
 import it.evadid.core.datastructures.geometry.{Line, Point}
@@ -111,7 +111,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
         exp1,
         TurtleDrawingPolicy.Strokes,
         Some(RecreateTurtleDidacticConfig(
-          List(SnapLanguage, Python, Java, BlockDisplay),
+          List(SnapLanguage, Python, Java, EvaLanguage),
           ProgrammingEditorPalette.BeginnerTurtle,
           MaxCommandUsage(occurrencesInCode = Map("forward" -> 5))
         ))
@@ -125,7 +125,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
         exp2,
         TurtleDrawingPolicy.Strokes,
         Some(RecreateTurtleDidacticConfig(
-          List(SnapLanguage, Python, Java, BlockDisplay),
+          List(SnapLanguage, Python, Java, EvaLanguage),
           ProgrammingEditorPalette.BeginnerTurtle,
           MaxCommandUsage(occurrencesInCode = Map("forward" -> 2))
         ))

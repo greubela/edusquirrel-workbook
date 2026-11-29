@@ -61,6 +61,20 @@ the page instance. `AtomarLineRendering.editorCardLine` builds the common
 
 Create only the selected editor. Closing fullscreen unmounts it; native handles
 and subscriptions belong to that mount. Reopening starts from the saved answer.
+Fullscreen programming editors open as an `EditorWithSidePanel`: the editor beside
+tabs that start with the task's `EditorGradingSideTab` and continue with the editor's
+`SimpleWebEditor.sideTabs`. Every tabbed component uses
+[`HtmlTabbedElement`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlTabbedElement.scala)
+with `HtmlTabElement`s (styled by `homepage/css/generic/controls.css`), so tabs share
+their look, keyboard behavior and lifetime: only the selected tab's content exists. Every
+tab has a `UiIcon`: an SVG file in `resources/icons/`, drawn as a CSS mask in the text
+color (logos keep their colors). Everything that expands and collapses (cards, instructions,
+feedback details, the navigation, Eva's class diagram) uses
+[`Collapsible`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/Collapsible.scala):
+a header or toggle button with the shared chevron, `aria-expanded` and a hidden body. The side
+panel is an editor shell: in the dark editor theme `colors.css` maps the page's semantic
+tokens to the editor's, so task, previews and feedback follow it. Panels and cards use
+`--radius-md`, the controls inside them `--radius-sm`.
 Decide explicitly which incomplete drafts are saved: QR keeps invalid text local,
 whereas answer tables save entered strings.
 

@@ -48,7 +48,7 @@ class CodeViewSpec extends EditorDomSuite {
 
   test("the chosen language is shown when offered, otherwise the first offered one, and tabs set the choice") {
     val choice = Var[ProgrammingLanguage](Java)
-    val view = CodeView.selectedProgram(Val(python), choice, Val(Seq[ProgrammingLanguage](Python, Java)), environment, Val(English))
+    val view = CodeView.selectedProgram(Val(python), choice, Val(Seq[ProgrammingLanguage](Python, Java)), environment, Val("Languages"), Val(English))
     val close = mount(view)
     def selected = Option(view.ref.querySelector("[role=tab][aria-selected=true]")).map(_.textContent).getOrElse("")
     def code = Option(view.ref.querySelector(".code-mirror-display__fallback")).map(_.textContent).getOrElse("")

@@ -56,7 +56,8 @@ a selection field, a key type and its `LanguageKey`.
 - `HomepageControl.programmingLanguage` is the shared programming-language `Var`.
   Every [CodeView](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/CodeView.scala)
   shows tabs that set it, and the Eva editor converts the answer to it and sets it
-  from its own tabs, so one choice applies everywhere.
+  from its own tabs, so one choice applies everywhere. Both use the shared
+  `HtmlTabbedElement` with a `ProgrammingLanguageTab` (icon and untranslated name).
 - Read content with `HomepageSignalInfo.contentSignal(id)` or its text with
   `textSignal(id)` (`textSignal(id, values)` fills a template).
 - `ContentDisplay` renders through

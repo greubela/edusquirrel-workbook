@@ -157,10 +157,10 @@ test('monk stories and revised tasks work with the current editor and interactio
     await page.locator('.fullscreen-close-button').click();
     await section('sec4Title').click();
     assert.equal(await page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).count(), 1);
-    // Survey: eight statements on a five point scale; consent is opt-in.
+    // Survey: eleven statements on a five point scale; consent is opt-in.
     await section('finishTitle').click();
     const rows = page.locator('.likert-interaction .likert-row');
-    assert.equal(await rows.count(), 8);
+    assert.equal(await rows.count(), 11);
     const agree = rows.first().locator('input[type=radio]').nth(4);
     await agree.check();
     assert(await agree.isChecked());

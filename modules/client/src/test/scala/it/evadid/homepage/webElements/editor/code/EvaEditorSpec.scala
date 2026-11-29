@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -22,7 +23,8 @@ class EvaEditorSpec extends EditorDomSuite {
     val maximum = Var(0)
     val choices = languages.distinct.map { lang => new EvaEditorTab {
       override val language = lang
-      override def create(bound: Var[ProgrammingState], context: EvaEditorContext): HtmlAppElement = {
+      override def icon: UiIcon = UiIcon.Source
+      override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
         created.update(_ :+ lang)
         HtmlAppElement(div(
           dataAttr("spec-editor") := lang.name,
@@ -32,7 +34,7 @@ class EvaEditorSpec extends EditorDomSuite {
             maximum.update(_ max dom.document.querySelectorAll("[data-spec-editor]").length)
           },
           onUnmountCallback(_ => mounted.update(_ - lang)),
-          bound.signal --> (value => observed.update(_ :+ (lang -> value)))
+          binding.answer.signal --> (value => observed.update(_ :+ (lang -> value)))
         ))
       }
     }}
@@ -62,7 +64,7 @@ class EvaEditorSpec extends EditorDomSuite {
       ProgrammingStateSnapScalaModel.mini,
       ProgrammingStateRaw(Python, "forward(1)").toBeExpression)
     sources.foreach { source =>
-      val f = new Fixture(source, List(Java, BlockDisplay, Python, SnapLanguage))
+      val f = new Fixture(source, List(Java, EvaLanguage, Python, SnapLanguage))
       try {
         assertEquals(f.editor.selectedLanguage, Some(source.associatedLanguage))
         assertEquals(f.created.now(), Vector(source.associatedLanguage))
@@ -74,7 +76,8 @@ class EvaEditorSpec extends EditorDomSuite {
   test("one toolbar line: the languages, then only the selected editor's controls; Snap adds none") {
     def tab(lang: ProgrammingLanguage, controls: Boolean): EvaEditorTab = new EvaEditorTab {
       override val language = lang
-      override def create(bound: Var[ProgrammingState], context: EvaEditorContext): HtmlAppElement =
+      override def icon: UiIcon = UiIcon.Source
+      override def content(binding: EvaEditorTab.Binding): HtmlAppElement =
         if controls then new HtmlAppElement with EvaToolbarControls {
           override def getDomElement(): Element = div("editor")
           override lazy val toolbarControls: Element = div(dataAttr("spec-controls") := lang.name)
@@ -203,7 +206,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   private def tabsInDom: Seq[dom.Element] = {
-    val nodes = dom.document.querySelectorAll(".eva-editor__tabs button")
+    val nodes = dom.document.querySelectorAll(".eva-editor .html-tabs__list button")
     (0 until nodes.length).map(index => nodes.item(index).asInstanceOf[dom.Element])
   }
 
@@ -239,7 +242,7 @@ class EvaEditorSpec extends EditorDomSuite {
       val current = tab("Python")
       assertEquals(current.getAttribute("role"), "tab")
       assertEquals(current.getAttribute("aria-selected"), "true")
-      assertEquals(dom.document.querySelector(".eva-editor__tabs").getAttribute("role"), "tablist")
+      assertEquals(dom.document.querySelector(".eva-editor .html-tabs__list").getAttribute("role"), "tablist")
       current.asInstanceOf[js.Dynamic].focus()
       val event = js.Dynamic.newInstance(dom.window.asInstanceOf[js.Dynamic].KeyboardEvent)(
         "keydown", js.Dynamic.literal(key = "ArrowRight", bubbles = true))

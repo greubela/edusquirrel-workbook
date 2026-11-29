@@ -1,0 +1,36 @@
+package it.evadid.homepage.webElements.basic
+
+import com.raquo.laminar.api.L.*
+import it.evadid.facades.BrowserLoading
+
+/** The workbook's icons, each an SVG file in `resources/icons/`. A single-colour icon is drawn as a CSS mask in the
+  * current text colour, so it follows the theme and the control's state; a `logo` keeps its own colours. Both are
+  * sized by `.ui-icon` and hidden from assistive technology, which reads the control's label instead.
+  */
+enum UiIcon(val file: String, val logo: Boolean = false) {
+  // Actions
+  case Run extends UiIcon("run")
+  case Stop extends UiIcon("stop")
+  case Download extends UiIcon("download")
+  case Chevron extends UiIcon("chevron")
+  // Side panel
+  case Task extends UiIcon("task")
+  case Settings extends UiIcon("settings")
+  case Console extends UiIcon("console")
+  // Languages and editing modes
+  case Java extends UiIcon("java")
+  case Python extends UiIcon("python", logo = true)
+  case Snap extends UiIcon("snap", logo = true)
+  case JavaScript extends UiIcon("javascript")
+  case Blocks extends UiIcon("blocks")
+  case Function extends UiIcon("function")
+  case Classes extends UiIcon("classes")
+  case Source extends UiIcon("source")
+
+  /** The icon's file, served with the workbook. */
+  def url: String = BrowserLoading.resource(s"icons/$file.svg")
+
+  /** A new element showing the icon. */
+  def element: HtmlElement = span(cls := (if logo then "ui-icon ui-icon--logo" else "ui-icon"), aria.hidden := true,
+    styleAttr := s"--icon: url(\"$url\")")
+}

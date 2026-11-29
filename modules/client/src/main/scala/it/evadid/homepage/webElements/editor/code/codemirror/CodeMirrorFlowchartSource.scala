@@ -6,6 +6,7 @@ import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.homepage.webElements.editor.code.worker.{SharedWorker, SharedWorkerCache}
 
 import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** A language's flowchart gutter: charts of the editor's text, computed asynchronously. A language without a
   * source shows no gutter rather than an approximation.
@@ -19,7 +20,7 @@ object CodeMirrorFlowchartSource {
   private def charted(language: ProgrammingLanguage): CodeMirrorFlowchartSource = new CodeMirrorFlowchartSource {
     private val charts = SharedWorkerCache(WorkerCommands.flowchart, WorkerCommands.FlowchartRequest(language, _: String),
       SharedWorker.analysis, capacity = 8)
-    override def chart(source: String): Future[FlowchartGutter.Chart] = charts(source)
+    override def chart(source: String): Future[FlowchartGutter.Chart] = charts.loadAsFuture(source)
   }
 
   lazy val python: CodeMirrorFlowchartSource = charted(Python)

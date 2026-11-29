@@ -1,9 +1,11 @@
 package it.evadid.distribution.commandTypes
 
 import it.evadid.core.datastructures.chat.*
+import it.evadid.core.datastructures.user.User
 import it.evadid.distribution.command.ExecutionCommandFactory
 import upickle.default.*
 import it.evadid.llm.LlmConfiguration
+import it.evadid.sql.CommandLog
 
 object LLMCommands {
 
@@ -16,8 +18,9 @@ object LLMCommands {
     "complete-llm-request", privacyFilter = Some(_ => ujson.Obj("redacted" -> true))
   )
 
+  /** `user` is the requesting account as the client knows it, also a local one; it is logged, never used for access. */
   case class FeedbackLlmRequest(prompt: String, systemPrompt: String,
-      llmConfiguration: Option[LlmConfiguration] = None, programmingHint: Boolean = false)
+      llmConfiguration: Option[LlmConfiguration] = None, programmingHint: Boolean = false, user: Option[User] = None)
 
   object FeedbackLlmRequest {
     private val fields: ReadWriter[FeedbackLlmRequest] = macroRW
@@ -32,21 +35,33 @@ object LLMCommands {
         .getOrElse(throw IllegalArgumentException("Invalid feedback request.")))
   }
 
+  /** Text logs keep only the prompt lengths, since diagnostic output can reach the client. */
+  private def feedbackLengthsForLog(payload: ujson.Value): ujson.Value = {
+    def length(field: String): ujson.Value = payload.objOpt.flatMap { fields =>
+      fields.get(field).flatMap(_.strOpt).filter(_ != null).map(value => ujson.Num(value.length)).orElse {
+        Option.when(fields.get("redacted").contains(ujson.Bool(true)))(fields.get(field + "Length")).flatten.filter {
+          case ujson.Num(value) => value >= 0 && value <= Int.MaxValue && value % 1 == 0
+          case _ => false
+        }
+      }
+    }.getOrElse(ujson.Null)
+    ujson.Obj("redacted" -> true, "promptLength" -> length("prompt"), "systemPromptLength" -> length("systemPrompt"))
+  }
+
+  /** The `feedbackLlmLog` row stores the decoded request, including the account it names, without its API key; the row's
+    * `userid` stays the verified account or Anonymous. A malformed request stores only the prompt lengths.
+    */
+  private def feedbackRequestForCommandLog(payload: ujson.Value): ujson.Value =
+    scala.util.Try(read[FeedbackLlmRequest](payload)).toOption
+      .fold(feedbackLengthsForLog(payload))(request =>
+        writeJs(request.copy(llmConfiguration = request.llmConfiguration.map(_.copy(apiKey = None)))))
+
   lazy val feedbackLlmCommandFactory: ExecutionCommandFactory[FeedbackLlmRequest, String] =
     ExecutionCommandFactory[FeedbackLlmRequest, String](
       "feedback-llm-request",
-      privacyFilter = Some { payload =>
-        def length(field: String): ujson.Value = payload.objOpt.flatMap { fields =>
-          fields.get(field).flatMap(_.strOpt).filter(_ != null).map(value => ujson.Num(value.length)).orElse {
-            Option.when(fields.get("redacted").contains(ujson.Bool(true)))(fields.get(field + "Length")).flatten.filter {
-              case ujson.Num(value) => value >= 0 && value <= Int.MaxValue && value % 1 == 0
-              case _ => false
-            }
-          }
-        }.getOrElse(ujson.Null)
-        ujson.Obj("redacted" -> true, "promptLength" -> length("prompt"), "systemPromptLength" -> length("systemPrompt"))
-      }
+      privacyFilter = Some(feedbackLengthsForLog),
+      storeLogIntoTable = Some(CommandLog.FeedbackLlmAudit),
+      commandLogFilter = Some(feedbackRequestForCommandLog)
     )
-
 
 }

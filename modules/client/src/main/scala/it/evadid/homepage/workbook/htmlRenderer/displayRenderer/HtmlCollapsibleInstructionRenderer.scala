@@ -3,51 +3,19 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.Collapsible
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.elements.display.CollapsibleInstructionElement
 
+/** An instruction whose title expands and collapses its text ([[Collapsible]]). */
 object HtmlCollapsibleInstructionRenderer extends LineBasedRenderingFactory[CollapsibleInstructionElement] {
 
   override protected def createRendering(fullInfo: FullInfo, workbookElement: CollapsibleInstructionElement): AtomarLineRendering = {
-    val collapsedVar = Var(workbookElement.initiallyCollapsed)
-
-    val toggleIconSignal: Signal[String] = collapsedVar.signal.map {
-      case true  => "+"
-      case false => "\u2212"
-    }
-
-    val bodyClsSignal: Signal[String] = collapsedVar.signal.map {
-      case true  => "collapsible-body collapsible-body--collapsed"
-      case false => "collapsible-body collapsible-body--expanded"
-    }
-
-    val dom: Element =
-      div(
-        cls := "collapsible-instruction",
-        div(
-          cls := "collapsible-header",
-          onClick --> { _ => collapsedVar.update(!_) },
-          span(
-            cls := "collapsible-toggle-icon",
-            child.text <-- toggleIconSignal
-          ),
-          span(
-            cls := "collapsible-title",
-            text <-- fullInfo.signals.textSignal(workbookElement.titleLabel)
-          )
-        ),
-        div(
-          cls <-- bodyClsSignal,
-          child <-- fullInfo.signals.textSignal(workbookElement.bodyContent).map { bodyText =>
-            div(
-              cls := "collapsible-body__text",
-              bodyText
-            )
-          }
-        )
-      )
-
+    val dom: HtmlElement = Collapsible(initiallyExpanded = !workbookElement.initiallyCollapsed).section(
+      span(child.text <-- fullInfo.signals.textSignal(workbookElement.titleLabel)),
+      p(child.text <-- fullInfo.signals.textSignal(workbookElement.bodyContent)))
+    dom.amend(cls := "collapsible-instruction")
     AtomarLineRendering.basicLine(fullInfo, workbookElement, dom, "collapsible-instruction")
   }
 }

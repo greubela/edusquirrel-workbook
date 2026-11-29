@@ -6,6 +6,7 @@ import it.evadid.workbook.model.InteractionScope
 
 
 import it.evadid.llm.LlmConfiguration
+import it.evadid.core.datastructures.user.User
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.homepage.control.info.interaction.InteractionReporterRegistry
@@ -104,6 +105,8 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo) {
     val token = info.userInfo.flatMap(_.credentials.signedBackendToken)
     new ExecutionContextInformation() {
       override val llmConfiguration: Option[LlmConfiguration] = info.userInfo.flatMap(_.credentials.llmApiConfig)
+
+      override val user: Option[User] = info.userInfo.map(_.user)
 
       override lazy val availableExecutionClients: Seq[ExecutionClient] = List(defaults.workerExecuter, defaults.backendExecutorWithCredentials(token))
 

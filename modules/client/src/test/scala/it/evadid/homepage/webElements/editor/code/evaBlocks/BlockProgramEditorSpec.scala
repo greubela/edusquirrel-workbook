@@ -1,11 +1,11 @@
-package it.evadid.homepage.webElements.editor.blocks
+package it.evadid.homepage.webElements.editor.code.evaBlocks
 
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.core.datastructures.language.AppLanguage.{BlockDisplay, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Python}
 import it.evadid.core.datastructures.vectorShapes.blocks.{BeExpressionBlocks, BlockElements, BlockRole, BlockView}
 import it.evadid.homepage.webElements.editor.code.EditorAppearance
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -56,6 +56,13 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     assertEquals(BeProgramEditing.slots(discarded), Seq(BeSequenceSlot(main, 0), BeSequenceSlot(main, 1)))
   }
 
+  test("appending a template adds it to the end of the main program") {
+    val template = BeBlockLibrary.turtle.templates.head.statement
+    val appended = BlockDragging.appended(program, template).get
+    assertEquals(BeProgramEditing.find(appended, main / ExpressionInSequence(2)), Some(template))
+    assertEquals(BeProgramEditing.find(appended, main / ExpressionInSequence(1) / BodySequence(0) / ExpressionInSequence(1)), None)
+  }
+
   test("a press only becomes a drag past the threshold and only with a source") {
     val start = Point(10.0, 10.0)
     val press = Press(Some(DragSource.Template(program.fullProgram)), None, start, start, false, None)
@@ -66,12 +73,13 @@ class BlockProgramEditorSpec extends EditorDomSuite {
 
   test("the Eva tab edits the central answer's expression representation") {
     val tab = BlockProgramEditor.forEvaTab()
-    assertEquals(tab.language, BlockDisplay)
+    assertEquals(tab.language, EvaLanguage)
     val converted = tab.convert(ProgrammingStateRaw(Python, "forward(100)\n"), it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all).finalState.get
-    assertEquals(converted.associatedLanguage, BlockDisplay)
+    assertEquals(converted.associatedLanguage, EvaLanguage)
     val state = Var[ProgrammingState](converted)
-    val unmount = mount(tab.create(state, it.evadid.homepage.webElements.editor.code.EvaTestContext(
-      it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey)))).getDomElement())
+    val unmount = mount(tab.content(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab.Binding(state,
+      it.evadid.homepage.webElements.editor.code.EvaTestContext(
+        it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey))))).getDomElement())
     try {
       def statements = dom.document.querySelectorAll(".block-editor__drawing [data-block-role=statement]").length
       assertEquals(statements, 1)

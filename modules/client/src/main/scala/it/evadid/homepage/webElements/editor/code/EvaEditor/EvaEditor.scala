@@ -3,20 +3,20 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.download.ProjectDownloadButton
+import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EditorAppearance
-import it.evadid.homepage.webElements.editor.code.program.ProgrammingExecutionPanel
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.Future
 
-/** One language editor bound to the answer, with one toolbar line above it (language tabs, then the editor's
-  * [[EvaToolbarControls]]) and the console with Run, Stop and the project download below it.
+/** One language editor bound to the answer, in an [[HtmlTabbedElement]] of the configured languages: the language
+  * tabs, then the editor's [[EvaToolbarControls]], form one toolbar line above it. Beside it, Eva adds its settings
+  * ([[EditorConfigSideTab]]) and the console with the project download ([[EditorProgramOutputSideTab]]).
   *
-  * Each typing editor publishes after a pause, focus loss, page hiding or unmount. Language switching is
-  * [[EvaConversionController]]'s, the tab list [[EvaLanguageTabs]]'. The configured languages determine the
-  * tabs; a configuration change rebuilds the tabs and the editor.
+  * Each typing editor publishes after a pause, focus loss, page hiding or unmount. The selected tab follows the
+  * answer's representation; choosing another one is [[EvaConversionController]]'s conversion. The configured
+  * languages determine the tabs; a configuration change rebuilds the tabs and the editor.
   */
 final case class EvaEditor(
     underlyingVar: Var[ProgrammingState],
@@ -40,8 +40,16 @@ final case class EvaEditor(
   private val selected = underlyingVar.signal.combineWith(tabsSignal).map((source, current) =>
     current.find(_.language == source.associatedLanguage)).distinct
 
-  /** The selected tab's editor, created once per selection and shared by the toolbar and the workspace. */
-  private val editor: Signal[Option[HtmlAppElement]] = selected.map(_.map(_.create(underlyingVar, context)))
+  private val languageTabs = HtmlTabbedElement[EvaEditorTab.Binding, EvaEditorTab](
+    tabsSignal, EvaEditorTab.Binding(underlyingVar, context), selected, choose, environment.labels.languages,
+    unavailable = tab => conversion.blockedBy(tab).combineWith(environment.labels.conversion).map((failure, texts) => failure.map(texts.describe)),
+    prepare = conversion.check(_),
+    placeholder = () => div(child.text <-- environment.labels.unavailable))
+
+  /** The selected tab's editor, created once per selection and shared by the toolbar, the workspace and the
+    * configuration tab.
+    */
+  private val editor: Signal[Option[HtmlAppElement]] = languageTabs.selectedContent
 
   def selectedLanguage: Option[ProgrammingLanguage] = tabs.find(_.language == underlyingVar.now().associatedLanguage).map(_.language)
 
@@ -51,38 +59,34 @@ final case class EvaEditor(
   def setActiveTab(language: ProgrammingLanguage): Future[Unit] =
     tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo)
 
+  /** A tab click sets the workbook's language when there is one (which then converts the answer), else converts. */
   private def choose(tab: EvaEditorTab): Unit = language.fold(conversion.switchTo(tab))(_.set(tab.language))
+
+  override def sideTabs: Seq[HtmlTabElement[Any]] =
+    Seq(EditorConfigSideTab(editor, environment.labels), EditorProgramOutputSideTab(underlyingVar.signal, environment))
 
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {
       case (Some(result), prefix, texts) => EvaConversionFailure.of(result) match {
         case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", s"$prefix: ${texts.describe(failure)}"))
         // A successful switch may lose functionality; the details are technical, the heading localized.
-        case None => Option.when(result.conversionInfo.nonEmpty)(div(cls := "instruction-callout instruction-callout--warning",
+        case None => Option.when(result.conversionInfo.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
           role := "status", strong(texts.warnings), result.conversionInfo.map(info => div(info.warningMsg))))
       }
       case _ => None
     }
 
-  override def getDomElement(): Element = div(
-    cls <-- selected.map(tab => "eva-editor editor-appearance" + tab.fold("")(_.css)),
-    dataAttr("editor-theme") <-- appearance.theme,
-    conversion.binders,
-    language.map(_.signal.distinct --> (chosen => tabs.find(_.language == chosen).foreach(conversion.switchTo))),
-    onMountCallback(context => appearance.watch(context.owner)),
-    div(cls := "eva-editor__toolbar",
-      child <-- tabsSignal.map(current => EvaLanguageTabs(current, selected, conversion, environment.labels, choose).element),
+  override def getDomElement(): Element = languageTabs.element(
+    root = Seq(
+      cls <-- selected.map(tab => "eva-editor editor-appearance" + tab.fold("")(_.css)),
+      dataAttr("editor-theme") <-- appearance.theme,
+      conversion.binders,
+      language.map(_.signal.distinct --> (chosen => tabs.find(_.language == chosen).foreach(conversion.switchTo))),
+      onMountCallback(context => appearance.watch(context.owner))),
+    header = Seq(cls := "eva-editor__toolbar",
       child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }),
       child.maybe <-- conversionNotice),
-    div(cls := "eva-editor__workspace",
-      div(cls := "eva-editor__content", child <-- editor.map {
-        case Some(current) => current.getDomElement()
-        case None => div(child.text <-- environment.labels.unavailable)
-      }),
-      // The console runs what was committed, never the keystrokes of an unfinished token.
-      ProgrammingExecutionPanel(underlyingVar.signal, environment.programming, environment.labels.execution,
-        actions = Seq(ProjectDownloadButton(underlyingVar.signal, environment.labels.execution, environment.projectName)))
-        .getDomElement()))
+    panelModifiers = Seq(cls := "eva-editor__content"))
 
   override def dismissOnOutsideClick: Boolean = false
 }

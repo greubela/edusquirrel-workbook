@@ -80,6 +80,9 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val side = HtmlProgrammingExerciseFullJavaRenderer.createNewEditor(fullInfo, element, state, GradingReporter(element, fullInfo.interactions)).sidePanel.getDomElement()
     val close = mount(side)
     try {
+      val tabs = side.ref.querySelectorAll("[role=tab]")
+      assertEquals((0 until tabs.length).map(tabs(_).getAttribute("aria-selected")), Seq("true", "false", "false"),
+        "the grading tab comes first and is selected, then Eva's settings and program output")
       assert(side.ref.querySelector(".program-data-preview") != null)
       assert(side.ref.textContent.toLowerCase.contains("sidepanelinstructiontitle"), "the task card is shown")
       assert(side.ref.textContent.toLowerCase.contains("programdatatitle"), side.ref.textContent)

@@ -73,7 +73,7 @@ class MonksWorkbookSpec extends FunSuite {
       assertEquals(matching.gradingElements.size, 1, matching.elementId)
     }
     val survey = elements.collect { case scale: LikertScaleInteraction => scale }
-    assertEquals(survey.map(scale => (scale.elementId, scale.statements.size, scale.scale.size)), Seq(("monks-survey", 8, 5)))
+    assertEquals(survey.map(scale => (scale.elementId, scale.statements.size, scale.scale.size)), Seq(("monks-survey", 11, 5)))
     assert(survey.head.gradingElements.isEmpty)
     val consent = elements.collect { case box: LabeledCheckboxInteraction if box.elementId == "monks-survey-consent" => box }
     assertEquals(consent.map(_.defaultValue), Seq(false))

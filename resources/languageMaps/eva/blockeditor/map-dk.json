@@ -98,5 +98,9 @@
   "pythonType": "Type (valgfri)",
   "pythonInitializer": "Startværdi",
   "pythonStatic": "Statisk metode",
-  "pythonInvalidDeclaration": "Deklarationen er ugyldig, eller navnet er allerede i brug."
+  "pythonInvalidDeclaration": "Deklarationen er ugyldig, eller navnet er allerede i brug.",
+  "configTab": "Indstillinger",
+  "noSettings": "Denne editor har ingen indstillinger.",
+  "outputTab": "Programoutput",
+  "classDiagramHint": "Vælg en klasse eller funktion for at redigere den."
 }

@@ -260,8 +260,8 @@ dialog {
     overflow-wrap: anywhere;
 }
 
-/* Fullscreen editor with workbook side panel. */
-.editor-with-panel {
+/* Fullscreen editor with its tabbed side panel (task and feedback, then the editor's own tabs). */
+.editor-with-side-panel {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
@@ -274,15 +274,26 @@ dialog {
     gap: var(--space-md);
 }
 
-.fullscreen-sidepanel {
+.editor-side-panel {
     grid-column: 2;
     grid-row: 1;
-    min-width: 0;
-    min-height: 0;
-    overflow: auto;
     padding: var(--space-sm);
+}
+
+.editor-side-panel > .html-tabs__panel {
+    display: grid;
+    align-content: start;
+    gap: var(--space-md);
+    padding: var(--space-sm);
+    overflow: auto;
+    border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-md);
-    background: var(--color-background-workarea-display);
+    background: var(--color-surface-base);
+}
+
+/* The narrow panel wraps its tabs instead of hiding some behind a scroll. */
+.editor-side-panel > .html-tabs__header > .html-tabs__list {
+    flex-wrap: wrap;
 }
 
 .side-panel-instruction,
@@ -292,26 +303,8 @@ dialog {
     margin-bottom: var(--space-md);
 }
 
-/* Headline of a collapsible card: the whole label toggles the content. */
-.element-card-toggle {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    width: 100%;
-    padding: 0;
-    border: none;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.element-card-toggle-icon {
-    width: 1ch;
-    flex: none;
-    text-align: center;
-}
+/* A collapsible card's whole headline is its header. */
+.element-card-label > .collapsible__header[aria-expanded]:is(button, :hover, :focus) { padding: 0; background: transparent; }
 
 .fullscreen-editor {
     grid-column: 1;
@@ -983,63 +976,18 @@ textarea.workbook-interaction {
 /* --- Collapsible Instruction Element --- */
 .collapsible-instruction {
     margin: var(--space-md) 0;
-}
-
-.collapsible-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    cursor: pointer;
-    user-select: none;
-    padding: var(--space-sm) var(--space-md);
-    background: var(--color-surface-muted);
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-sm);
-    transition: background 0.2s ease;
-}
-
-.collapsible-header:hover {
-    background: var(--color-surface-base);
-}
-
-.collapsible-toggle-icon {
-    font-size: 1.1rem;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--color-text-muted-light);
-    min-width: 1.2rem;
-    text-align: center;
-    flex-shrink: 0;
-}
-
-.collapsible-title {
-    font-weight: 600;
-    color: var(--color-text-secondary);
-    font-size: 0.92rem;
-}
-
-.collapsible-body {
     overflow: hidden;
-    transition: max-height 0.3s ease, opacity 0.25s ease, padding 0.25s ease;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
 }
 
-.collapsible-body--collapsed {
-    max-height: 0;
-    opacity: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-}
+.collapsible-instruction > .collapsible__header { font-weight: 600; color: var(--color-text-secondary); }
 
-.collapsible-body--expanded {
-    max-height: 2000px;
-    opacity: 1;
-    padding: var(--space-md) var(--space-md) var(--space-sm);
-}
-
-.collapsible-body__text {
-    line-height: 1.6;
+.collapsible-instruction > .collapsible__body {
+    padding: 0 var(--space-md) var(--space-sm);
     color: var(--color-text-primary);
-    font-size: 0.92rem;
+    line-height: 1.6;
 }
 
 /* Shared display composition, including image-and-description slideshow panels. */
@@ -1257,15 +1205,6 @@ textarea.workbook-interaction {
 
 .matching-board--dragging .matching-line__hit {
     pointer-events: none;
-}
-
-.matching-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
 }
 
 /* ---- Likert scale survey matrix (HtmlLikertScaleRenderer) ---- */

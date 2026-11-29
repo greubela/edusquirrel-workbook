@@ -8,7 +8,7 @@ import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, SnapLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorLabels, EvaEditorTab}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.JavaTurtleSnapPrimitives
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.interactions.programming.state.*
@@ -134,8 +134,10 @@ object SnapCodeEditor {
 
   def forEvaTab(config: SnapCodeEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = SnapLanguage
-    override def create(state: Var[ProgrammingState], context: EvaEditorContext): HtmlAppElement =
-      SnapCodeEditor(context.logger, state, config, SnapMorphicSession(), context.loading,
+    override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+      val context = binding.context
+      SnapCodeEditor(context.logger, binding.answer, config, SnapMorphicSession(), context.loading,
         context.environment.humanLanguage, context.conversionMarker.map(_.isDefined))
+    }
   }
 }

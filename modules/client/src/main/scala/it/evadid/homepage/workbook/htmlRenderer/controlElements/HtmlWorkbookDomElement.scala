@@ -5,6 +5,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.workbook.session.AllWorkbookInfo
 import it.evadid.homepage.webElements.basic.PageScrollLock
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.Collapsible
 import com.raquo.laminar.keys.EventProp
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -81,6 +82,7 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   private def createDomElement(bodyDom: Element): Seq[Element] = List(
     div(
       cls := "workbook-header",
+      idAttr := navigation.bodyId,
       children <-- headerChildren
     ),
     bodyDom,
@@ -118,16 +120,13 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   }
 
 
-  private def createDomToggleButton(): Element = div(
-    cls := "workbook-header-toggle",
-    onClick --> { _ => fullInfo.displayControl.updateDisplay(displayInfo => displayInfo.copy(collapsedNavigation = !displayInfo.collapsedNavigation)) },
-    span(
-      child <-- collapsedSignal.map { c =>
-        if (c) span(text <-- fullInfo.signals.textSignal(LanguageMapContentId("basic/showHeader")))
-        else span(text <-- fullInfo.signals.textSignal(LanguageMapContentId("basic/hideHeader")))
-      }
-    )
-  )
+  /** The navigation collapses to its toggle; the page's display settings keep the state. */
+  private lazy val navigation = new Collapsible(collapsedSignal.map(!_),
+    open => fullInfo.displayControl.updateDisplay(_.copy(collapsedNavigation = !open)))
+
+  private def createDomToggleButton(): Element = navigation.toggle(cls := "workbook-header-toggle",
+    span(child.text <-- collapsedSignal.combineWith(fullInfo.signals.textSignal(LanguageMapContentId("basic/showHeader")),
+      fullInfo.signals.textSignal(LanguageMapContentId("basic/hideHeader"))).map((collapsed, show, hide) => if collapsed then show else hide)))
 
   private def createTitleLine(workbook: Option[AllWorkbookInfo], user: Option[AllUserInfo]): Element = {
     if (workbook.isEmpty) {

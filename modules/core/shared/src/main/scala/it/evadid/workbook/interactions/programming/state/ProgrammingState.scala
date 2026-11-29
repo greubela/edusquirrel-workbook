@@ -4,7 +4,7 @@ import it.evadid.vm.parsing.source.{SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
-import it.evadid.core.datastructures.language.AppLanguage.{BlockDisplay, Java, Python, SnapLanguage, ProgrammingLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
 import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic, TurtleGraphic}
 import java.util.concurrent.atomic.AtomicReference
@@ -55,7 +55,7 @@ sealed trait ProgrammingState {
     case _: ProgrammingStateSnapScalaModel => SnapLanguage
     case _: ProgrammingStateJavaStructured => Java
     case _: ProgrammingStatePythonStructured => Python
-    case _: ProgrammingStateBeExpression => BlockDisplay
+    case _: ProgrammingStateBeExpression => EvaLanguage
   }
 
   def fingerprint(): String = this match {

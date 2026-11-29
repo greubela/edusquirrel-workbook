@@ -448,6 +448,16 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     }
   }
 
+  test("schema inspection accepts BOOLEAN columns and rejects them stored as another integer type") {
+    MysqlTestDatabase.withConnection { connection =>
+      assertEquals(DatabaseSchemaInspector.inspect(connection).conflicts, Nil)
+      Using.resource(connection.createStatement())(_.executeUpdate(
+        "ALTER TABLE `user` MODIFY `mailVerified` TINYINT NOT NULL DEFAULT 0"))
+      val report = DatabaseSchemaInspector.inspect(connection)
+      assert(report.conflicts.exists(conflict => conflict.contains("mailVerified") && conflict.contains("type differs")), report.toString)
+    }
+  }
+
   test("the single setup script creates every required table in an empty database") {
     MysqlTestDatabase.withConnection { connection =>
       MysqlTestDatabase.clearSchema(connection)
@@ -455,7 +465,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
         DatabaseSqlScripts.statements.foreach(sql => statement.executeUpdate(sql.toString))
       }
       val report = DatabaseSchemaInspector.inspect(connection)
-      assertEquals(report.existingTables, (RelationalFormat.tables ++ BlobFormat.tables).map(_.name).toSet ++ Set("user", "loginTokens", "commandLog", "syncedLog", "submissionLog"))
+      assertEquals(report.existingTables, (RelationalFormat.tables ++ BlobFormat.tables).map(_.name).toSet ++ Set("user", "loginTokens", "commandLog", "syncedLog", "feedbackLlmLog", "submissionLog"))
       assertEquals(report.conflicts, Nil)
       assert(!DatabaseSchemaSetup.setupIfEmpty(connection, logger).created)
     }

@@ -30,7 +30,10 @@ import scala.util.{Failure, Success}
 
 object FeedbackDemoElement:
 
-  private def demoLlmClient(fullInfo: FullInfo) = CommandLlmClient(fullInfo.backendExecutor, fullInfo.workbookContextInformation.llmConfiguration)
+  private def demoLlmClient(fullInfo: FullInfo) = {
+    val context = fullInfo.workbookContextInformation
+    CommandLlmClient(fullInfo.backendExecutor, context.llmConfiguration, context.user)
+  }
 
   private val defaultLanguage: HumanLanguage = AppLanguage.English
 

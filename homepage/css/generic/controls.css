@@ -1,0 +1,180 @@
+/* Shared controls: the tabs of every HtmlTabbedElement (Eva's languages, the editor side panel), Eva's segmented
+   groups (editing modes, settings, console actions), collapsible sections, icons and visually hidden text. Inside an editor shell
+   (.editor-appearance) the controls take its theme's colors; elsewhere the page's. Panels and cards use
+   --radius-md, controls inside them --radius-sm. */
+.html-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+    min-height: 0;
+}
+
+.html-tabs__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    min-width: 0;
+}
+
+.html-tabs__panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* The first tab, when selected, continues straight into the panel's left edge. */
+.html-tabs:has(> .html-tabs__header > .html-tabs__list > button:first-child[aria-selected="true"]) > .html-tabs__panel {
+    border-start-start-radius: 0;
+}
+
+/* Tab lists and segmented groups take their colors from these aliases: an editor shell's theme, else the page. */
+:is(.html-tabs__list, .eva-editor__segments)[role] {
+    --control-border: var(--editor-border, var(--color-border-soft));
+    --control-selected: var(--editor-code-surface, var(--color-surface-base));
+    --control-hover: var(--editor-hover, var(--color-background-colored));
+    --control-ink: var(--editor-ink, var(--color-text-primary));
+    --control-muted: var(--editor-muted, var(--color-text-secondary));
+    --control-accent: var(--editor-accent, var(--color-accent-strong));
+    --control-focus: var(--editor-focus, var(--color-focus));
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: var(--space-xs);
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+/* The states are listed and every group has a role, so that these rules outrank the page's general button rules
+   (colors.css, imported again by later stylesheets), which would otherwise resize focused controls. */
+:is(.html-tabs__list, .eva-editor__segments)[role] :is(button, button:hover, button:focus) {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--control-muted);
+    font: inherit;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+:is(.html-tabs__list, .eva-editor__segments)[role] button:hover:not([aria-disabled="true"], :disabled) {
+    background: var(--control-hover);
+    color: var(--control-ink);
+}
+
+:is(.html-tabs__list, .eva-editor__segments)[role] button:focus-visible {
+    outline: 2px solid var(--control-focus);
+    outline-offset: -2px;
+}
+
+:is(.html-tabs__list, .eva-editor__segments)[role] button:is([aria-disabled="true"], :disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Tabs are folder tabs: the selected one takes the panel's surface, joins the panel below it and is underlined. */
+.html-tabs__list[role] :is(button, button:hover, button:focus) {
+    margin-bottom: -1px;
+    border-bottom: 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.html-tabs__list[role] button[aria-selected="true"] {
+    position: relative;
+    z-index: 1;
+    border-color: var(--control-border);
+    background: var(--control-selected) linear-gradient(var(--control-ink), var(--control-ink))
+        no-repeat center bottom 5px / calc(100% - 24px) 2px;
+    color: var(--control-ink);
+    font-weight: 600;
+}
+
+/* Segmented groups (editing modes, settings, actions) are rows of outlined buttons; the chosen one is accented. */
+.eva-editor__segments[role] :is(button, button:hover, button:focus) {
+    border-color: var(--control-border);
+}
+
+.eva-editor__segments[role] button[aria-selected="true"],
+.eva-editor__segments[role] button[aria-pressed="true"] {
+    border-color: var(--control-accent);
+    background: var(--control-selected);
+    color: var(--control-accent);
+    font-weight: 600;
+}
+
+/* Narrow tab lists name only the selected tab; the others keep their icon, title and accessible name. */
+.html-tabs__header { container-type: inline-size; }
+
+@container (max-width: 24rem) {
+    .html-tabs__list button:not([aria-selected="true"]) > .html-tabs__caption { display: none; }
+}
+
+@media (pointer: coarse) {
+    :is(.html-tabs__list, .eva-editor__segments)[role] button { min-height: 44px; }
+}
+
+.ui-icon {
+    flex: none;
+    display: block;
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+/* Logos keep their own colors. */
+.ui-icon--logo {
+    width: 24px;
+    background: var(--icon) center / contain no-repeat;
+    -webkit-mask: none;
+    mask: none;
+}
+
+/* Collapsible sections: a full-width header button with a chevron, pointing right while collapsed. The attribute
+   keeps the page's general button rules from framing the header. */
+.collapsible__header[aria-expanded]:is(button, :hover, :focus) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    width: 100%;
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.collapsible__header[aria-expanded]:hover { background: var(--editor-hover, var(--color-background-colored)); }
+.collapsible__header[aria-expanded]:focus-visible { outline: 2px solid var(--editor-focus, var(--color-focus)); outline-offset: -2px; }
+.collapsible__chevron { transition: transform 120ms ease; }
+[aria-expanded="false"] > .collapsible__chevron { transform: rotate(-90deg); }
+.collapsible__body[hidden] { display: none; }
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

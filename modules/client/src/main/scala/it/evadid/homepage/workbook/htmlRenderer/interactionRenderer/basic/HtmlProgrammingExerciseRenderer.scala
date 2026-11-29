@@ -19,7 +19,7 @@ import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfi
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.StaticTurtleDrawing
-import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithWorkbookPanel, WorkbookEvaEditor}
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, GradingSidePanel, WorkbookEvaEditor}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.workbook.interactions.programming.state.*
@@ -40,7 +40,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     def editor = WorkbookEvaEditor(fullInfo, workbookElement, boundVar, EvaEditorConfig(snapConfig = editorConfig))
 
     def buttonPressed(): Unit = {
-      val wrappedEditor = EditorWithWorkbookPanel(fullInfo, workbookElement, None, gradingReporter, List(), editor)
+      val wrappedEditor = EditorWithSidePanel(editor, GradingSidePanel(fullInfo, workbookElement, None, gradingReporter, Nil))
       fullInfo.displayControl.setFullscreen(wrappedEditor)
     }
 
@@ -48,7 +48,8 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     val buttonCard = ElementCard(fullInfo, LanguageMapContentId("basic/openEditor"), button.getDomElement())
 
     val canvasCard = ElementCard(fullInfo, LanguageMapContentId("basic/canvas"), CodeView.selectedProgram(boundVar.signal,
-      fullInfo.homepage.programmingLanguage, Val(Seq(SnapLanguage, Python, Java)), workbookElement.environment, fullInfo.signals.currentLanguage, editorConfig))
+      fullInfo.homepage.programmingLanguage, Val(Seq(SnapLanguage, Python, Java)), workbookElement.environment,
+      fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, editorConfig))
 
     // static preview based on the custom display engine (not working yet, for test purposes)
     val shapeLogger = Logger.withNameAndPrefixes(

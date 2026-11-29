@@ -1,0 +1,108 @@
+package it.evadid.homepage.webElements.basic
+
+import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.HtmlAppElement
+import org.scalajs.dom
+
+import java.util.UUID
+
+/** Tabs with one content panel, shared by every tabbed component so that all look and behave alike: a WAI-ARIA
+  * tab list with a roving tab stop (arrow keys, Home and End move the focus; a click selects), then the panel holding
+  * the selected tab's content. Only that content exists; it is created once per selection.
+  *
+  * The owner decides what is selected: `selected` may follow authoritative state (Eva derives it from the answer) and
+  * `select` may complete asynchronously. A tab with an `unavailable` reason is marked disabled and explains why;
+  * hovering or focusing a tab lets the owner `prepare` its selection. [[HtmlTabbedElement.selectable]] keeps the
+  * selection itself.
+  */
+final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
+    tabs: Signal[Seq[T]],
+    context: C,
+    selected: Signal[Option[T]],
+    select: T => Unit,
+    label: Signal[String],
+    unavailable: T => Signal[Option[String]] = (_: T) => Val(None),
+    prepare: T => Unit = (_: T) => (),
+    placeholder: () => Element = () => div()
+) extends HtmlAppElement {
+  private val listId = s"tabs-${UUID.randomUUID()}"
+  private val panelId = s"$listId-panel"
+  private val focused = Var(Option.empty[String])
+  private val current = selected.distinct
+
+  /** The selected tab's content, created once per selection and shared by the panel and any other observer. */
+  val selectedContent: Signal[Option[HtmlAppElement]] = current.map(_.map(_.content(context)))
+
+  private def tabId(tab: HtmlTabElement[?]): String = s"$listId-${tab.tabKey.replaceAll("[^A-Za-z0-9_-]", "-")}"
+
+  private def focus(tab: T): Unit = {
+    focused.set(Some(tab.tabKey))
+    Option(dom.document.getElementById(tabId(tab))).foreach(_.asInstanceOf[dom.html.Element].focus())
+  }
+
+  private def move(all: Seq[T], from: String, direction: Int): Unit = if all.nonEmpty then {
+    val index = all.indexWhere(_.tabKey == from).max(0)
+    focus(all(Math.floorMod(index + direction, all.length)))
+  }
+
+  private def tabButton(tab: T, all: Seq[T], active: Signal[Option[String]]): Element = {
+    val reason = unavailable(tab)
+    val reasonId = s"${tabId(tab)}-reason"
+    val caption = tab.caption(context)
+    button(
+      typ := "button", role := "tab", cls := "html-tabs__tab", idAttr := tabId(tab),
+      aria.label <-- caption,
+      title <-- reason.combineWith(caption).map((blocked, text) => blocked.getOrElse(text)),
+      aria.selected <-- current.map(_.exists(_.tabKey == tab.tabKey)),
+      aria.controls := panelId,
+      aria.disabled <-- reason.map(_.nonEmpty),
+      aria.describedBy := reasonId,
+      tabIndex <-- active.map(key => if key.contains(tab.tabKey) then 0 else -1),
+      tab.icon.element, Option.when(tab.showCaption)(span(cls := "html-tabs__caption", child.text <-- caption)),
+      span(idAttr := reasonId, cls := "sr-only", child.text <-- reason.map(_.getOrElse(""))),
+      onKeyDown.compose(_.withCurrentValueOf(active)) --> { (event, key) =>
+        val from = key.getOrElse(tab.tabKey)
+        event.key match {
+          case "ArrowRight" | "ArrowDown" => event.preventDefault(); move(all, from, 1)
+          case "ArrowLeft" | "ArrowUp" => event.preventDefault(); move(all, from, -1)
+          case "Home" => event.preventDefault(); all.headOption.foreach(focus)
+          case "End" => event.preventDefault(); all.lastOption.foreach(focus)
+          case _ => ()
+        }
+      },
+      onFocus --> (_ => prepare(tab)),
+      onPointerEnter --> (_ => prepare(tab)),
+      onClick --> (_ => select(tab)))
+  }
+
+  /** The tab list. The focused tab holds the tab stop; otherwise the selected one, otherwise the first. */
+  def tabList: Element = {
+    val active = focused.signal.combineWith(current, tabs).map((focus, chosen, all) =>
+      focus.filter(key => all.exists(_.tabKey == key)).orElse(chosen.map(_.tabKey)).orElse(all.headOption.map(_.tabKey)))
+    div(cls := "html-tabs__list", role := "tablist", aria.label <-- label,
+      current.changes --> (_ => focused.set(None)),
+      children <-- tabs.map(all => all.map(tabButton(_, all, active))))
+  }
+
+  /** The panel showing the selected tab's content, or `placeholder` while no tab is selected. */
+  def panel(modifiers: Modifier[HtmlElement]*): Element =
+    div(cls := "html-tabs__panel", role := "tabpanel", idAttr := panelId,
+      aria.labelledBy <-- current.map(_.fold("")(tabId)),
+      modifiers,
+      child <-- selectedContent.map(_.fold(placeholder())(_.getDomElement())))
+
+  /** The header line (tab list, then `header` controls) above the panel; `root` styles the whole element. */
+  def element(root: Seq[Modifier[HtmlElement]] = Nil, header: Seq[Modifier[HtmlElement]] = Nil,
+      panelModifiers: Seq[Modifier[HtmlElement]] = Nil): Element =
+    div(cls := "html-tabs", root, div(cls := "html-tabs__header", tabList, header), panel(panelModifiers*))
+
+  override def getDomElement(): Element = element()
+}
+
+object HtmlTabbedElement {
+  /** Fixed tabs that are selected by a click, the first one initially. */
+  def selectable[C, T <: HtmlTabElement[C]](tabs: Seq[T], context: C, label: Signal[String]): HtmlTabbedElement[C, T] = {
+    val chosen = Var(tabs.headOption)
+    HtmlTabbedElement(Val(tabs), context, chosen.signal, tab => chosen.set(Some(tab)), label)
+  }
+}

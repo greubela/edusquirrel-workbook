@@ -19,7 +19,7 @@ import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfi
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementSingle
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
-import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithWorkbookPanel, WorkbookEvaEditor}
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, GradingSidePanel, WorkbookEvaEditor}
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction
 import it.evadid.homepage.webElements.editor.code.program.ProgramAnalyzer
@@ -57,7 +57,8 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
     }
 
     def createCodePreview(): Element = CodeView.selectedProgram(boundVar.signal, fullInfo.homepage.programmingLanguage,
-      Val(workbookElement.exerciseConfig.allowedEditorLanguages), workbookElement.environment, fullInfo.signals.currentLanguage)
+      Val(workbookElement.exerciseConfig.allowedEditorLanguages), workbookElement.environment,
+      fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage)
 
     def createEditor(): HtmlAppElement = {
 
@@ -65,10 +66,8 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
       val useConfig: SnapCodeEditorConfig = SnapCodeEditorConfig.forPalette(workbookElement.exerciseConfig.availablePalette)
       val evaEditor = WorkbookEvaEditor(fullInfo, workbookElement, boundVar,
         EvaEditorConfig(enabledLanguages = workbookElement.exerciseConfig.allowedEditorLanguages, snapConfig = useConfig))
-      val editor = EditorWithWorkbookPanel(fullInfo, workbookElement, Some(associatedInstruction), gradingReporter,
-        List(createShapeGradingCard, turtleStepsCard(fullInfo, boundVar.signal, workbookElement.environment, frame = framePoints(shapeGrader.desiredResult))), evaEditor)
-
-      editor
+      EditorWithSidePanel(evaEditor, GradingSidePanel(fullInfo, workbookElement, Some(associatedInstruction), gradingReporter,
+        List(createShapeGradingCard, turtleStepsCard(fullInfo, boundVar.signal, workbookElement.environment, frame = framePoints(shapeGrader.desiredResult)))))
     }
 
     def openEditorButtonPressed(): Unit = {

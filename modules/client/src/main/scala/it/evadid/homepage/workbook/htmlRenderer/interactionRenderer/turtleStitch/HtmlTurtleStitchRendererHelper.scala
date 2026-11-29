@@ -101,7 +101,8 @@ object HtmlTurtleStitchRendererHelper {
       div(
         cls := "preview-content",
         child <-- xml.map(_.fold(emptyNode)(xml => CodeView.selectedProgram(Val(ProgrammingStateRaw(SnapLanguage, xml)),
-          fullInfo.homepage.programmingLanguage, offered, ProgrammingEnvironment.all, fullInfo.signals.currentLanguage, SnapCodeEditorConfig.Testing)))
+          fullInfo.homepage.programmingLanguage, offered, ProgrammingEnvironment.all,
+          fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, SnapCodeEditorConfig.Testing)))
       )
     )
 

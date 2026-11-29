@@ -9,7 +9,7 @@ class DatabaseSqlScriptsSpec extends FunSuite {
     val historyTables = (DatabaseHistoryFormat.BlobFormat.tables ++ DatabaseHistoryFormat.RelationalFormat.tables).map(_.name).toSet
     assert(historyTables.subsetOf(tables))
     assertEquals(DatabaseSqlScripts.name, "setup.sql")
-    assertEquals(tables, historyTables ++ Set("user", "loginTokens", "commandLog", "syncedLog", "submissionLog"))
+    assertEquals(tables, historyTables ++ Set("user", "loginTokens", "commandLog", "syncedLog", "feedbackLlmLog", "submissionLog"))
   }
   test("the standalone script creates tables only inside the selected database") {
     val sql = scala.util.Using.resource(scala.io.Source.fromResource(DatabaseSqlScripts.name))(_.mkString)
@@ -37,4 +37,14 @@ class DatabaseSqlScriptsSpec extends FunSuite {
     }
   }
 
+  test("BOOLEAN columns are compared as BOOLEAN, distinct from other integer types") {
+    val user = DatabaseSchema.fromScripts(Set("user")).head
+    val verified = user.columns.find(_.name == "mailVerified").getOrElse(fail("user.mailVerified is missing"))
+    assertEquals((verified.dataType, verified.nullable), (DatabaseSchema.booleanType, false))
+    val synonym = net.sf.jsqlparser.parser.CCJSqlParserUtil.parse("CREATE TABLE flags (a BOOL NOT NULL, b TINYINT NOT NULL)") match {
+      case table: net.sf.jsqlparser.statement.create.table.CreateTable => DatabaseSchema.fromDefinition(table)
+      case other => fail(s"unexpected statement $other")
+    }
+    assertEquals(synonym.columns.map(_.dataType), Seq(DatabaseSchema.booleanType, "TINYINT"))
+  }
 }

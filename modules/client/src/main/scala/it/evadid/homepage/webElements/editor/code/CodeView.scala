@@ -2,7 +2,9 @@ package it.evadid.homepage.webElements.editor.code
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.core.datastructures.language.LanguageMapContent
+import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId}
+import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.HtmlTabbedElement
 import it.evadid.homepage.webElements.editor.code.SnapEditor.{SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
 import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorDisplay
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
@@ -29,6 +31,9 @@ object CodeView {
       case Source(language, _) => language
     }
   }
+
+  /** The accessible name of a code view's language tabs, as in the editor. */
+  val tabsLabel: LanguageMapContentId = LanguageMapContentId("blockeditor/languages")
 
   /** The languages a program preview shows: blocks or converted source. */
   val previewLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java)
@@ -68,37 +73,42 @@ object CodeView {
     * conversion runs asynchronously; the previous view stays until the next one is ready.
     */
   def selectedProgram(state: Signal[ProgrammingState], choice: Var[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]],
-                      environment: ProgrammingEnvironment, humanLanguage: Signal[HumanLanguage],
+                      environment: ProgrammingEnvironment, label: Signal[String], humanLanguage: Signal[HumanLanguage],
                       snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig()): Element = {
     val languages = offered.map(_.filter(previewLanguages.contains)).distinct
     val shown = state.combineWith(choice.signal, languages).distinct.flatMapSwitch { (current, language, available) =>
       val target = if available.contains(language) then language else available.headOption.getOrElse(SnapLanguage)
       EventStream.fromFuture(Future(program(current, target, environment)))
     }.map(Option(_)).toSignal(None)
-    apply(shown, languages, choice, humanLanguage, snapConfig)
+    apply(shown, languages, choice, label, humanLanguage, snapConfig)
   }
 
-  /** The view of `shown` (nothing until it is known) with tabs for `languages` that set `choice`. The view is rebuilt
-    * only when the kind or language changes, so edits update it in place. Code follows the workbook's light style.
+  /** The view of `shown` (nothing until it is known) with tabs for `languages`, named `label`, that set `choice`.
+    * The tab of the shown language is selected; its view is created once per language, so edits update it in place.
+    * Code follows the workbook's light style.
     */
   def apply(shown: Signal[Option[Shown]], languages: Signal[Seq[ProgrammingLanguage]], choice: Var[ProgrammingLanguage],
-            humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig): Element = {
-    val current = shown.map(_.getOrElse(Shown.Source(Python, "")))
-    div(
-      cls := "code-view", dataAttr("editor-theme") := "light",
-      child.maybe <-- languages.map(_.nonEmpty).distinct.map(Option.when(_)(
-        ProgrammingLanguageTabs(languages, shown.combineWith(choice.signal).map((value, chosen) => value.fold(chosen)(_.language)).distinct, choice))),
-      child <-- shown.map(_.map(_.language)).distinct.map {
-        case None => emptyNode
-        case Some(SnapLanguage) => SnapPreviewEditor(current.map {
-          case Shown.Blocks(state) => state
-          case Shown.Source(language, code) => ProgrammingStateRaw(language, code)
-        }, snapConfig, SnapMorphicSession(), humanLanguage).getDomElement()
-        case Some(language) => CodeMirrorDisplay(current.map {
-          case Shown.Source(_, code) => code
-          case Shown.Blocks(_) => ""
-        }, language).getDomElement()
-      }
-    )
+            label: Signal[String], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig): Element = {
+    val tabs = HtmlTabbedElement[Panel, LanguageTab](languages.map(_.map(LanguageTab(_))),
+      Panel(shown.map(_.getOrElse(Shown.Source(Python, ""))), humanLanguage, snapConfig),
+      shown.map(_.map(value => LanguageTab(value.language))), tab => choice.set(tab.language), label)
+    div(cls := "code-view editor-appearance", dataAttr("editor-theme") := "light",
+      child.maybe <-- languages.map(_.nonEmpty).distinct.map(Option.when(_)(tabs.tabList)),
+      tabs.panel())
+  }
+
+  /** What every tab of a code view shows: the current program, in the tab's language once it is converted. */
+  private final case class Panel(shown: Signal[Shown], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig)
+
+  private final case class LanguageTab(language: ProgrammingLanguage) extends ProgrammingLanguageTab[Panel] {
+    override def content(panel: Panel): HtmlAppElement =
+      if language == SnapLanguage then SnapPreviewEditor(panel.shown.map {
+        case Shown.Blocks(state) => state
+        case Shown.Source(language, code) => ProgrammingStateRaw(language, code)
+      }, panel.snapConfig, SnapMorphicSession(), panel.humanLanguage)
+      else CodeMirrorDisplay(panel.shown.map {
+        case Shown.Source(_, code) => code
+        case Shown.Blocks(_) => ""
+      }, language)
   }
 }

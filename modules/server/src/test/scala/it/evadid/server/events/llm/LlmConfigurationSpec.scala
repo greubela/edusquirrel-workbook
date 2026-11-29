@@ -28,7 +28,7 @@ class LlmConfigurationSpec extends FunSuite {
     val captured = new java.util.concurrent.LinkedBlockingQueue[(String, String)]()
     server.createContext("/chat", exchange => {
       captured.add((exchange.getRequestHeaders.getFirst("Authorization"), new String(exchange.getRequestBody.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)))
-      val body = """{"choices":[{"message":{"content":"fixture response"}}]}""".getBytes(java.nio.charset.StandardCharsets.UTF_8)
+      val body = """{"choices":[{"message":{"content":"fixture response"}}],"usage":{"prompt_tokens":17,"completion_tokens":5}}""".getBytes(java.nio.charset.StandardCharsets.UTF_8)
       exchange.sendResponseHeaders(200, body.length)
       exchange.getResponseBody.write(body)
       exchange.close()
@@ -37,7 +37,8 @@ class LlmConfigurationSpec extends FunSuite {
     try {
       val config = LlmConfiguration(s"http://127.0.0.1:${server.getAddress.getPort}/chat", "own-model", Some("session-secret"), Some(123))
       val request = FeedbackLlmRequest("question", "instructions", Some(config))
-      assertEquals(Await.result(completion.handleFeedbackLlmRequest(request), 10.seconds), "fixture response")
+      assertEquals(Await.result(completion.handleFeedbackLlmRequest(request), 10.seconds),
+        LlmCompletion.Completion("fixture response", LlmCompletion.TokenUsage(Some(17), Some(5))))
       val (authorization, body) = captured.poll(1, java.util.concurrent.TimeUnit.SECONDS)
       assertEquals(authorization, "Bearer session-secret")
       val json = ujson.read(body)
@@ -46,8 +47,11 @@ class LlmConfigurationSpec extends FunSuite {
       val logged = it.evadid.distribution.command.ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).stripPrivacySensitiveInformation().json.toString
       assert(!logged.contains("session-secret"))
       assert(!logged.contains("question"))
+      val audited = it.evadid.distribution.command.ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).forCommandLog().json.toString
+      assert(audited.contains("question"))
+      assert(!audited.contains("session-secret"))
       val hint = request.copy(llmConfiguration = Some(config.copy(model = "gpt-5")), programmingHint = true)
-      assertEquals(Await.result(completion.handleFeedbackLlmRequest(hint), 10.seconds), "fixture response")
+      assertEquals(Await.result(completion.handleFeedbackLlmRequest(hint), 10.seconds).text, "fixture response")
       val hintBody = ujson.read(captured.poll(1, java.util.concurrent.TimeUnit.SECONDS)._2)
       assertEquals(hintBody("model").str, "gpt-5")
       assertEquals(hintBody("max_completion_tokens").num, 123d)

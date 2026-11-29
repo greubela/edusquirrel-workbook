@@ -3,6 +3,7 @@ package it.evadid.server.account
 import it.evadid.core.datastructures.user.UserCredentials
 import it.evadid.server.commands.{CommandAccess, CommandLogWriter}
 import it.evadid.server.database.MysqlTestDatabase
+import it.evadid.server.events.llm.LlmCompletion
 import it.evadid.server.events.mail.MailSender
 
 import it.evadid.core.datastructures.user.{AllUserInfo, User, UserConfig}
@@ -45,7 +46,7 @@ class UserAccountMysqlSpec extends FunSuite {
 
   private def await[A](result: Future[A]): A = Await.result(result, 10.seconds)
 
-  private def logged(command: ExecutionCommand, received: Instant, user: Option[User], address: InetAddress): Unit =
+  private def logged(command: ExecutionCommand, received: Instant, user: Option[User], address: InetAddress): Option[Long] =
     await(commandLog.record(command, CommandAccess.RequestContext(received, address, user), logger))
 
   private def register(user: User = alice): CreateAccountResponse =
@@ -69,6 +70,7 @@ class UserAccountMysqlSpec extends FunSuite {
       statement.executeUpdate("DELETE FROM `submissionLog`")
       statement.executeUpdate("DELETE FROM `syncedLog`")
       statement.executeUpdate("DELETE FROM `commandLog`")
+      statement.executeUpdate("DELETE FROM `feedbackLlmLog`")
       statement.executeUpdate("DELETE FROM `loginTokens`")
       statement.executeUpdate("DELETE FROM `user`")
     }
@@ -85,6 +87,8 @@ class UserAccountMysqlSpec extends FunSuite {
       assertEquals(control.findUserWithMail("ALICE@EXAMPLE.INVALID"), Some(expected))
       assertEquals(control.readUserInfoFromDb("missing"), None)
       assertEquals(control.findUserWithMail("missing@example.invalid"), None)
+      assertEquals(control.isMailVerified(alice.id), Some(false))
+      assertEquals(control.isMailVerified("missing"), None)
     }
   }
 
@@ -144,6 +148,7 @@ class UserAccountMysqlSpec extends FunSuite {
   test("account updates persist changed identity and settings without modifying another account") {
     assert(register().accountCreated)
     assert(register(bob).accountCreated)
+    queries(control => List(alice.id, bob.id).foreach(id => assert(control.markMailVerified(id))))
     val changed = alice.copy(name = "Updated ' name", mail = "Changed@Example.Invalid")
     val settings = UserConfig(Nil, isOnlineAccount = true)
     val response = await(accounts.handleUpdateAccountCommand(
@@ -154,6 +159,10 @@ class UserAccountMysqlSpec extends FunSuite {
       assertEquals(control.findUserWithMail(alice.mail), None)
       assertEquals(control.readUserInfoFromDb(alice.id), Some(UserInDatabase(normalized(changed), settings)))
       assertEquals(control.readUserInfoFromDb(bob.id), Some(UserInDatabase(bob, config)))
+      assertEquals(control.isMailVerified(alice.id), Some(false))
+      assertEquals(control.isMailVerified(bob.id), Some(true))
+      assert(control.updateUser(bob.copy(name = "Bob renamed", mail = "BOB@example.invalid"), config))
+      assertEquals(control.isMailVerified(bob.id), Some(true))
     }
   }
 
@@ -196,6 +205,7 @@ class UserAccountMysqlSpec extends FunSuite {
     queries(_.upsertToken(alice.id, token))
     assert(!login(alice.mail, token.copy(token = "wrong")).loginSucceeded)
     assert(!login(bob.mail, token).loginSucceeded)
+    assertEquals(queries(control => List(alice.id, bob.id).map(control.isMailVerified)), List(Some(false), Some(false)))
     val unknown = login("missing@example.invalid", token)
     assert(!unknown.userKnown)
     assert(!unknown.loginSucceeded)
@@ -204,6 +214,7 @@ class UserAccountMysqlSpec extends FunSuite {
     assertEquals(response.allUserInfo.map(_.user), Some(normalized(alice)))
     assertEquals(response.allUserInfo.map(_.config), Some(config))
     assert(response.allUserInfo.flatMap(_.credentials.signedBackendToken).exists(tokens.isTokenValid(logger, _)))
+    assertEquals(queries(control => List(alice.id, bob.id).map(control.isMailVerified)), List(Some(true), Some(false)))
 
     queries(_.upsertToken(alice.id, token.copy(expires = Instant.now().minus(Duration.ofDays(1)))))
     assert(!login(alice.mail, token).loginSucceeded)
@@ -215,6 +226,7 @@ class UserAccountMysqlSpec extends FunSuite {
     def signedLogin(mail: String): LoginResponse = await(accounts.handleLoginCommand(
       LoginRequest(mail, Right(token)), logger))
     assert(signedLogin(alice.mail).loginSucceeded)
+    assertEquals(queries(_.isMailVerified(alice.id)), Some(false))
     assert(!signedLogin(bob.mail).loginSucceeded)
     assert(!signedLogin("missing@example.invalid").loginSucceeded)
   }
@@ -260,15 +272,49 @@ class UserAccountMysqlSpec extends FunSuite {
     assertEquals(logRows("syncedLog").map(_.take(3)), List(List(sync.name, User.Anonymous.id, "192.0.2.12")))
   }
 
-  test("logging preserves privacy filtering") {
-    val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name,
-      ujson.Obj("prompt" -> "private learner answer", "systemPrompt" -> "private instructions"))
-    logged(command, Instant.now(), None, InetAddress.getLoopbackAddress)
-    val payload = logRows("commandLog").head(3)
-    assert(ujson.read(payload)("json")("redacted").bool)
-    assert(!payload.contains("private"))
-    assertEquals(logRows("commandLog").size, 1)
+  test("feedback requests are logged in feedbackLlmLog with the requesting account, without the API key, and get token counts later") {
+    val token = register().token.get
+    val request = LLMCommands.FeedbackLlmRequest("learner answer", "instructions",
+      Some(it.evadid.llm.LlmConfiguration("https://llm.example", "model", Some("private-api-key"))), user = Some(alice))
+    val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request))
+    val row = logged(command, Instant.now(), Some(token.info.user), InetAddress.getLoopbackAddress)
+    assert(row.nonEmpty)
+    val List(List(name, userId, _, payload)) = logRows("feedbackLlmLog")
+    assertEquals((name, userId), (command.name, alice.id))
+    assertEquals(read[LLMCommands.FeedbackLlmRequest](ujson.read(payload)("json")),
+      request.copy(llmConfiguration = request.llmConfiguration.map(_.copy(apiKey = None))))
+    assert(!payload.contains("private-api-key"))
+    assertEquals(feedbackRows, List((Some(alice.id), None, None)))
+    assertEquals(logRows("commandLog"), Nil)
     assertEquals(logRows("syncedLog"), Nil)
+    await(commandLog.recordTokens(row.get, LlmCompletion.TokenUsage(Some(120), Some(34)), logger))
+    assertEquals(feedbackRows, List((Some(alice.id), Some(120L), Some(34L))))
+    await(commandLog.recordTokens(row.get, LlmCompletion.TokenUsage(Some(120), None), logger))
+    assertEquals(feedbackRows, List((Some(alice.id), Some(120L), None)))
+  }
+
+  /** `userIdInRequest`, `inputTokenForRequest` and `outputTokenForRequest` of every `feedbackLlmLog` row. */
+  private def feedbackRows: List[(Option[String], Option[Long], Option[Long])] = withDatabase { connection =>
+    Using.resource(connection.createStatement()) { statement =>
+      Using.resource(statement.executeQuery(
+        "SELECT `userIdInRequest`, `inputTokenForRequest`, `outputTokenForRequest` FROM `feedbackLlmLog` ORDER BY `id`")) { rows =>
+        def count(column: Int): Option[Long] = Option(rows.getObject(column)).map(_ => rows.getLong(column))
+        Iterator.continually(rows.next()).takeWhile(identity).map(_ => (Option(rows.getString(1)), count(2), count(3))).toList
+      }
+    }
+  }
+
+  test("a feedback request of a local account is logged under Anonymous with the account in its payload and userIdInRequest") {
+    val local = User.createNewUser("Local Learner", "local@example.invalid")
+    val request = LLMCommands.FeedbackLlmRequest("learner answer", "instructions", user = Some(local))
+    logged(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request)), Instant.now(), None, InetAddress.getLoopbackAddress)
+    val List(List(_, userId, _, payload)) = logRows("feedbackLlmLog")
+    assertEquals(userId, User.Anonymous.id)
+    assertEquals(read[LLMCommands.FeedbackLlmRequest](ujson.read(payload)("json")).user, Some(local))
+    assertEquals(feedbackRows, List((Some(local.id), None, None)))
+    logged(ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request.copy(user = None))),
+      Instant.now(), None, InetAddress.getLoopbackAddress)
+    assertEquals(feedbackRows.map(_._1), List(Some(local.id), None))
   }
 
   test("an anonymous submission is logged once in submissionLog, without credentials and outside commandLog") {
