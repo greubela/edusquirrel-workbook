@@ -299,11 +299,6 @@ dialog {
     background: var(--color-surface-base);
 }
 
-/* The narrow panel wraps its tabs instead of hiding some behind a scroll. */
-.editor-side-panel > .html-tabs__header > .html-tabs__list {
-    flex-wrap: wrap;
-}
-
 .side-panel-instruction,
 .side-panel-modules {
     display: grid;

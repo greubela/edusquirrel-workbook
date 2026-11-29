@@ -10,11 +10,10 @@ trait HtmlTabElement[-C] {
   /** Distinguishes the tab within its tabbed element and names its DOM ids. */
   def tabKey: String
 
-  /** The tab's accessible name, shown beside its icon unless `showCaption` is false; narrow tab lists show it for
-    * the selected tab only.
+  /** The tab's accessible name, shown beside its icon; where the captions do not fit, only the selected tab shows
+    * its caption.
     */
   def caption(context: C): Signal[String]
-  def showCaption: Boolean = true
   /** Every tab has an icon from the workbook's icon files ([[UiIcon]]). */
   def icon: UiIcon
 

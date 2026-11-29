@@ -258,8 +258,13 @@ test('Java method editing and theme changes preserve source and undo history', a
     await editor.locator('.cm-content').click();
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
     assert.equal(await page.evaluate(() => appearanceProbe.view.state.doc.toString()), original, 'undo survives theme changes');
-    const diagramEntry = label => editor.locator('.uml-entry').filter({hasText: label});
-    const box = editor.locator('.uml-class').first();
+    // The class diagram is a side tab, its classes on top of each other.
+    const diagramPanel = page.locator('dialog[open] .editor-side-panel');
+    const openDiagram = () => diagramPanel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
+    await openDiagram();
+    assert.equal(await editor.locator('.uml-class').count(), 0, 'the editor itself shows no diagram');
+    const diagramEntry = label => diagramPanel.locator('.uml-entry').filter({hasText: label});
+    const box = diagramPanel.locator('.uml-class').first();
     const classEntry = box.locator('.uml-class__header .uml-entry');
     const collapseClass = box.locator('.uml-class__toggle');
     if (await collapseClass.getAttribute('aria-expanded') !== 'true') await collapseClass.click();
@@ -296,6 +301,9 @@ test('Java method editing and theme changes preserve source and undo history', a
     assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), original,
     'diagram navigation preserves the full program');
+    const boxes = await diagramPanel.locator('.uml-class').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
+    for (let index = 1; index < boxes.length; index++)
+      assert(boxes[index].top >= boxes[index - 1].bottom - 1, 'the classes stand on top of each other');
     await page.locator('.fullscreen-close-button').click();
     await open.last().click();
     await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
@@ -305,11 +313,11 @@ test('Java method editing and theme changes preserve source and undo history', a
     async function addMethod(name, parameters, isStatic) {
       const sidePanel = page.locator('dialog[open] .editor-side-panel');
       await sidePanel.getByRole('tab', {name: 'Settings', exact: true}).click();
-      await sidePanel.locator('.eva-side-tab').getByRole('button', {name: 'Show classes', exact: true}).click();
       // The adding buttons are hidden by default.
       await sidePanel.locator('.eva-side-tab fieldset').filter({hasText: 'Buttons for adding'})
         .getByRole('button', {name: 'Show', exact: true}).click();
-      await editor.locator('.uml-class').filter({has: page.getByRole('button', {name:'Drawing',exact:true})}).getByRole('button', {name: 'Add function', exact: true}).click();
+      await openDiagram();
+      await diagramPanel.locator('.uml-class').filter({has: page.getByRole('button', {name:'Drawing',exact:true})}).getByRole('button', {name: 'Add function', exact: true}).click();
       const dialog = page.getByRole('dialog', {name: 'Add function', exact: true});
       const staticOption = dialog.getByRole('checkbox', {name: 'Static method', exact: true});
       await staticOption.setChecked(isStatic);
@@ -467,8 +475,8 @@ test('language tabs follow the current draft and commit converted representation
     await checkTabs(true);
     const unsupported = spaced.replace('public static void main', 'public void main');
     await writeSource(unsupported);
-    // Instance main is an ordinary method: its unsupported array parameter cannot disappear.
-    await checkTabs(false);
+    // Instance main is an ordinary method; its array parameter is a list in Python. Snap has no class blocks.
+    await checkTabs(true, false);
     const instanceOnly = unsupported.replace('void main(String[] args)', 'void draw()');
     await writeSource(instanceOnly);
     // A parameter-free instance method is representable in Python; Snap has no class blocks.

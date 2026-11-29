@@ -43,11 +43,12 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | `EvaConversionController` | Availability checks, requested switches and outcomes; no DOM |
 | `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click requests the conversion |
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
-| `EvaConfigControls` | Selected editor's settings; `DiagramDisplay` is the class diagram's `Collapsible` over the configured `isShowing`, switched by its section header and the Show/Hide setting and collapsed on small screens; `switch` is a Show/Hide pair over a Boolean view (private members, adding buttons) |
+| `EvaConfigControls` | Selected editor's settings; `switch` is a Show/Hide pair over a Boolean view (the class diagram's private members, adding buttons) |
+| `EvaClassDiagramControls` | Selected editor's class diagram, shown by `EditorClassDiagramSideTab` with its classes on top of each other; choosing an entry opens it in the editor |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
-| `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab` and `EditorProgramOutputSideTab` |
-| `EvaSideTab` | Base of Eva's side tabs (settings, program output); the side panel supplies Eva's shell and theme |
+| `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab`, `EditorClassDiagramSideTab` and `EditorProgramOutputSideTab` |
+| `EvaSideTab` | Base of Eva's side tabs (settings, class diagram, program output); the side panel supplies Eva's shell and theme |
 | `ProgrammingExecutionPanel` | Program output tab: Run, Stop and `ProjectDownloadButton`, then an always-shown, full-height read-only console with the run's log (output, errors, traced calls), showing the trace annotation of the committed answer, which the exercise's `FeedbackControl` runs (`ProgramTraceSource`); without a trace source Eva has no output tab |
 
 Panels receive the central answer and task configuration directly. They do not read
@@ -61,8 +62,8 @@ Diagnostics and worker-generated flowcharts arrive through signals. The gutter r
 
 ## Structure editors
 
-`CodeComponentEditor[S]` (`editor/code/ComponentEditor`) edits Java and Python answers alike: a class
-diagram above class, function and full-source views, creating only the selected one. Its
+`CodeComponentEditor[S]` (`editor/code/ComponentEditor`) edits Java and Python answers alike: class, function
+and full-source views, creating only the selected one, and the class diagram for Eva's class diagram tab. Its
 `CodeComponentLanguage[S]` supplies what differs: the diagram, the entry point, the language's
 fragment editors and the dialogs adding classes and members (`JavaComponentLanguage` with
 `JavaStructureDialog`, `PythonComponentLanguage` with `PythonStructureDialog`).
@@ -72,7 +73,7 @@ while the selection is kept for the next switch.
 
 `FractionalCodeEditorConfig` (`editor/config`) holds everything the editor configures: the selected
 `FractionalEditorMode` (`Function`, `Class`, `Program`), the class diagram's `UmlDisplayConfig`
-(`isShowing`, `shouldShowPrivateMembers`, `showStructureButtons`; private members (attributes and methods) and adding buttons are
+(`shouldShowPrivateMembers`, `showStructureButtons`; private members (attributes and methods) and adding buttons are
 hidden by default and shown from the settings tab) and the `CodeMirrorEditorConfig`.
 Eva passes a view of its configuration Var in `EvaEditorTab.Binding`; the editor writes mode and
 diagram changes back, so they survive language switches, and only languages and the Snap config

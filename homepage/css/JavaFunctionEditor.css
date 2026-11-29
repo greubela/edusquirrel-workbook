@@ -5,9 +5,9 @@
     position: relative;
     display: grid;
     flex: 1 1 auto;
-    grid-template-columns: 218px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
-    grid-template-areas: "navigation workspace";
+    grid-template-areas: "workspace";
     gap: 12px;
     width: 100%;
     height: 100%;
@@ -32,12 +32,9 @@
     box-shadow: none;
 }
 .java-function-editor__section-hint { margin-top: 4px !important; color: var(--editor-muted); font-size: 13px; }
-.java-function-editor__diagram-section,
 .java-function-editor__workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.java-function-editor__diagram-section { grid-area: navigation; }
 .java-function-editor__workspace { grid-area: workspace; }
-/* The class diagram and the source are cards with the same heading. */
-.java-function-editor__diagram-section,
+/* The source is a card under its heading. */
 .java-function-editor__workspace {
     overflow: hidden;
     border: 1px solid var(--editor-border);
@@ -47,12 +44,8 @@
 }
 
 .java-function-editor__workspace-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-.java-function-editor__workspace-heading,
-.java-function-editor__diagram-section > .collapsible__header[aria-expanded]:is(button, :hover, :focus) { padding: 12px 14px; border-bottom: 1px solid var(--editor-border); }
+.java-function-editor__workspace-heading { padding: 12px 14px; border-bottom: 1px solid var(--editor-border); }
 .java-function-editor__workspace-heading { background: var(--editor-code-surface); }
-.java-function-editor__diagram-section > .collapsible__header[aria-expanded="false"]:is(button, :hover, :focus) { border-bottom: 0; }
-.java-function-editor__section-heading { display: grid; min-width: 0; text-align: start; }
-.java-function-editor__diagram-section > .collapsible__body { min-height: 0; max-height: 30vh; padding: 6px; overflow: auto; scrollbar-color: var(--editor-scrollbar) transparent; scrollbar-width: thin; }
 .java-function-editor__section-title { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 
 .java-function-editor__workspace-heading > div { min-width: 0; }
@@ -144,12 +137,12 @@
 .java-function-editor__dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .java-function-editor__method-option { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 .java-function-based-editor .java-function-editor__method-option input { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--editor-accent, var(--color-focus)); }
-.java-function-based-editor--with-reference { grid-template-columns: 218px minmax(0, 1fr) minmax(280px, 320px); grid-template-areas: "navigation workspace reference"; }
+.java-function-based-editor--with-reference { grid-template-columns: minmax(0, 1fr) minmax(280px, 320px); grid-template-areas: "workspace reference"; }
 .java-component-editor__diagram { min-width: 0; margin: 0; padding: 0; border: 0; }
 .java-component-editor__diagram:disabled { opacity: 0.55; }
 
 @media (max-width: 1024px) {
-    .java-function-based-editor--with-reference { grid-template-columns: 202px minmax(0, 1fr) 280px; }
+    .java-function-based-editor--with-reference { grid-template-columns: minmax(0, 1fr) 280px; }
 }
 @media (max-width: 760px) {
     .java-function-based-editor,
@@ -157,7 +150,6 @@
 
     .java-function-based-editor { grid-template-rows: minmax(0, 1fr); grid-template-areas: "workspace"; }
     .java-function-based-editor--with-reference { grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: "workspace" "reference"; }
-    .java-function-editor__diagram-section .java-function-editor__section-hint { display: none; }
     .java-function-editor__workspace-heading .java-function-editor__section-hint { display: none; }
     .java-function-editor__workspace-heading { padding: 8px; gap: 6px; }
     .java-function-editor__workspace-heading > div:first-child { display: none; }
@@ -188,20 +180,18 @@
     .java-function-based-editor .java-function-editor__field input { font-size: 16px; }
 }
 
-/* Diagram and source form one vertical workspace; the diagram's header collapses it to its heading. */
+/* The source fills the workspace; the class diagram is Eva's side tab. */
 .java-function-based-editor.java-component-editor {
     grid-template-columns: minmax(0, 1fr);
-    /* Shrink the diagram before it consumes the code editor's usable height. */
-    grid-template-rows: minmax(0, auto) minmax(var(--editor-workspace-min-height), 1fr);
-    grid-template-areas: "navigation" "workspace";
+    grid-template-rows: minmax(var(--editor-workspace-min-height), 1fr);
+    grid-template-areas: "workspace";
 }
 @media (min-width: 761px) {
-    .java-component-editor.java-function-based-editor--with-reference { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "navigation reference" "workspace reference"; }
+    .java-component-editor.java-function-based-editor--with-reference { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "workspace reference"; }
 }
 
 /* Python uses the shared class boxes and editor controls in a vertical workspace. */
 .python-component-editor { display: flex; flex-direction: column; min-height: 0; height: 100%; gap: var(--space-sm); }
-.python-component-editor > .java-function-editor__diagram-section { flex: 0 0 auto; }
 .python-component-editor > .java-function-editor__workspace { flex: 1; min-height: 0; }
 .python-component-editor .java-function-editor__method { flex: 1; min-height: 0; }
 .python-component-editor button:not(.uml-entry) { padding: var(--space-sm) var(--space-md); color: var(--editor-code-ink); background: var(--editor-code-surface); border: var(--space-borders) solid var(--editor-border); cursor: pointer; }

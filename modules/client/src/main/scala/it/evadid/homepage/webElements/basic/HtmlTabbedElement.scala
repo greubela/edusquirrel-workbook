@@ -58,7 +58,7 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
       aria.disabled <-- reason.map(_.nonEmpty),
       aria.describedBy := reasonId,
       tabIndex <-- active.map(key => if key.contains(tab.tabKey) then 0 else -1),
-      tab.icon.element, Option.when(tab.showCaption)(span(cls := "html-tabs__caption", child.text <-- caption)),
+      tab.icon.element, span(cls := "html-tabs__caption", child.text <-- caption),
       span(idAttr := reasonId, cls := "sr-only", child.text <-- reason.map(_.getOrElse(""))),
       onKeyDown.compose(_.withCurrentValueOf(active)) --> { (event, key) =>
         val from = key.getOrElse(tab.tabKey)
@@ -75,11 +75,43 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
       onClick --> (_ => select(tab)))
   }
 
+  /** The width the tab list needs with every caption, measured while it was too narrow for them; `None` while they fit. */
+  private val compactBelow = Var(Option.empty[Double])
+
+  /** Every tab shows its icon and caption; when the list is too narrow for all captions, only the selected tab keeps
+    * its caption, until the list's room fits them again.
+    */
+  private def fitCaptions(list: dom.html.Element): Unit = {
+    // The header's content box: its padding keeps room for controls beside it, such as a dialog's close button.
+    val room = Option(list.parentElement).fold(list.clientWidth.toDouble) { header =>
+      val style = dom.window.getComputedStyle(header)
+      header.clientWidth - style.paddingLeft.stripSuffix("px").toDoubleOption.getOrElse(0.0) -
+        style.paddingRight.stripSuffix("px").toDoubleOption.getOrElse(0.0)
+    }
+    compactBelow.now() match {
+      case None if list.scrollWidth > list.clientWidth + 1 => compactBelow.set(Some(list.scrollWidth.toDouble))
+      case Some(needed) if room > needed + 1 => compactBelow.set(None)
+      case _ => ()
+    }
+  }
+
+  private def watchWidth(list: dom.html.Element, owner: com.raquo.airstream.ownership.Owner): Unit =
+    if scalajs.js.typeOf(scalajs.js.Dynamic.global.ResizeObserver) == "function" then {
+      val observer = new dom.ResizeObserver((_, _) => fitCaptions(list))
+      observer.observe(list)
+      Option(list.parentElement).foreach(observer.observe)
+      new com.raquo.airstream.ownership.Subscription(owner, () => observer.disconnect())
+    }
+
   /** The tab list. The focused tab holds the tab stop; otherwise the selected one, otherwise the first. */
   def tabList: Element = {
     val active = focused.signal.combineWith(current, tabs).map((focus, chosen, all) =>
       focus.filter(key => all.exists(_.tabKey == key)).orElse(chosen.map(_.tabKey)).orElse(all.headOption.map(_.tabKey)))
     div(cls := "html-tabs__list", role := "tablist", aria.label <-- label,
+      cls("html-tabs__list--compact") <-- compactBelow.signal.map(_.nonEmpty),
+      onMountCallback(context => watchWidth(context.thisNode.ref, context.owner)),
+      // New tabs or captions change the width the list needs.
+      inContext(list => tabs.changes.mergeWith(label.changes).delay(0) --> (_ => { compactBelow.set(None); fitCaptions(list.ref) })),
       current.changes --> (_ => focused.set(None)),
       children <-- tabs.map(all => all.map(tabButton(_, all, active))))
   }

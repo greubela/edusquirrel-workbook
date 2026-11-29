@@ -80,8 +80,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val close = mount(side)
     try {
       val tabs = side.ref.querySelectorAll("[role=tab]")
-      assertEquals((0 until tabs.length).map(tabs(_).getAttribute("aria-selected")), Seq("true", "false", "false"),
-        "the grading tab comes first and is selected, then Eva's settings and program output")
+      assertEquals((0 until tabs.length).map(tabs(_).getAttribute("aria-selected")), Seq("true", "false", "false", "false"),
+        "the grading tab comes first and is selected, then Eva's settings, class diagram and program output")
       assert(side.ref.querySelector(".program-data-preview") != null)
       assert(side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"), "the task card is shown")
       assert(side.ref.textContent.toLowerCase.contains("programdata-title"), side.ref.textContent)
