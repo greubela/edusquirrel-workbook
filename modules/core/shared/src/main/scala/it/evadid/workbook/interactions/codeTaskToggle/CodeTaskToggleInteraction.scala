@@ -22,7 +22,7 @@ case class CodeTaskToggleInteraction(
                                       codeEditorTitle: LanguageMapContentId,
                                       advancedCodeTemplate: String,
                                       advancedRequirements: Seq[AdvancedCodeRequirement] = Nil,
-                                      advancedSuccessMessage: LanguageMapContentId = LanguageMapContentId("basic/advancedCodeFeedbackSuccess")
+                                      advancedSuccessMessage: LanguageMapContentId = InteractionEditorLabel.CodeTaskToggle("AdvancedFeedbackSuccess")
                                     ) extends WorkbookInteractionElement[CodeTaskToggleInteractionFormat.type] {
 
   override val associatedFactory = CodeTaskToggleInteraction.factory

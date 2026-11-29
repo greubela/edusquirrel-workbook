@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -34,8 +36,8 @@ case object HtmlSortListExerciseRenderer extends LineBasedRenderingFactory[SortL
 
   /** Overview card and editor side module replaying the sort function's list operations. */
   private[homepage] def sortStepsCard(fullInfo: FullInfo, element: SortListExercise, boundVar: Var[ProgrammingState]): ElementCard =
-    ElementCard(fullInfo, LanguageMapContentId("basic/sortStepsTitle"), new SortStepPanel(boundVar, element.sortFunction, element.exampleList,
-      key => fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))).getDomElement())
+    ElementCard(fullInfo, InteractionEditorLabel.SortSteps("Title"), new SortStepPanel(boundVar, element.sortFunction, element.exampleList,
+      id => fullInfo.signals.textSignal(id)).getDomElement())
 
   override protected def createRendering(fullInfo: FullInfo, element: SortListExercise): AtomarLineRendering = {
     val boundVar = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
@@ -49,10 +51,10 @@ case object HtmlSortListExerciseRenderer extends LineBasedRenderingFactory[SortL
       fullInfo.displayControl.setFullscreen(EditorWithSidePanel(editor, GradingSidePanel(fullInfo, element, instruction, gradingReporter, List(stepsCard))))
     }
 
-    val open = HtmlButtonElement.withTextLabel(fullInfo, "basic/OpenEditor", _ => openEditor())
+    val open = HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"), _ => openEditor())
     AtomarLineRendering.cardLine(fullInfo, element, List(
-      ElementCard(fullInfo, LanguageMapContentId("basic/openEditor"), open.getDomElement()),
-      ElementCard(fullInfo, LanguageMapContentId("basic/staticPreviewProgram"),
+      ElementCard(fullInfo, InteractionEditorLabel.Editor("OpenEditor"), open.getDomElement()),
+      ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("StaticPreview"),
         div(cls := "java-full-editor-preview", pre(code(child.text <-- boundVar.signal.map(source))))),
       stepsCard))
   }

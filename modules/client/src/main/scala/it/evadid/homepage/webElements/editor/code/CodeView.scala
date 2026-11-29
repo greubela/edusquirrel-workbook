@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId}
@@ -33,7 +35,7 @@ object CodeView {
   }
 
   /** The accessible name of a code view's language tabs, as in the editor. */
-  val tabsLabel: LanguageMapContentId = LanguageMapContentId("blockeditor/languages")
+  val tabsLabel: LanguageMapContentId = InteractionEditorLabel.EvaEditor("Languages")
 
   /** The languages a program preview shows: blocks or converted source. */
   val previewLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java)

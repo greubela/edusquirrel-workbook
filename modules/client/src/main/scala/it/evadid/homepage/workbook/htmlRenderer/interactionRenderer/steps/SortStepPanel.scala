@@ -1,5 +1,9 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -17,7 +21,7 @@ import scala.util.control.NonFatal
  * positions the current step read or changed.
  */
 final class SortStepPanel(state: Var[ProgrammingState], sortFunction: String, example: Seq[Int],
-    text: String => Signal[String]) extends HtmlAppElement {
+    text: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
   private val showReads = Var(false)
 
@@ -41,7 +45,7 @@ final class SortStepPanel(state: Var[ProgrammingState], sortFunction: String, ex
     val low = (values :+ 0).min
     val range = ((values :+ 0).max - low).max(1)
     val sortedAtEnd = step == replay.steps.size && values == values.sorted
-    ol(cls := s"sort-steps${if sortedAtEnd then " sort-steps--sorted" else ""}", aria.label <-- text("programDataList"),
+    ol(cls := s"sort-steps${if sortedAtEnd then " sort-steps--sorted" else ""}", aria.label <-- text(InteractionEditorLabel.ProgramData("List")),
       values.zipWithIndex.map { (value, index) =>
         val emphasis = if changed(index) then " sort-bar--changed" else if reads(index) then " sort-bar--read" else ""
         li(cls := s"sort-bar$emphasis",
@@ -52,14 +56,14 @@ final class SortStepPanel(state: Var[ProgrammingState], sortFunction: String, ex
       })
   }
 
-  private def caption(replay: SortStepPanel.Replay, step: Int): (String, Seq[(String, String)]) =
-    if step == 0 then "sortStepStart" -> Nil
+  private def caption(replay: SortStepPanel.Replay, step: Int): (LanguageMapContentId, Seq[(String, String)]) =
+    if step == 0 then InteractionEditorLabel.SortSteps("Start") -> Nil
     else {
       val (key, values) = replay.steps(step - 1) match {
-        case ListCommand.Get(index, value) => ("sortStepGet", Map("index" -> index, "value" -> value))
-        case ListCommand.Set(index, value) => ("sortStepSet", Map("index" -> index, "value" -> value))
-        case ListCommand.Swap(first, second) => ("sortStepSwap", Map("first" -> first, "second" -> second))
-        case ListCommand.Length(length) => ("sortStepLength", Map("length" -> length))
+        case ListCommand.Get(index, value) => (InteractionEditorLabel.SortSteps("Get"), Map("index" -> index, "value" -> value))
+        case ListCommand.Set(index, value) => (InteractionEditorLabel.SortSteps("Set"), Map("index" -> index, "value" -> value))
+        case ListCommand.Swap(first, second) => (InteractionEditorLabel.SortSteps("Swap"), Map("first" -> first, "second" -> second))
+        case ListCommand.Length(length) => (InteractionEditorLabel.SortSteps("Length"), Map("length" -> length))
       }
       key -> values.toSeq.map((name, value) => name -> value.toString)
     }
@@ -68,21 +72,21 @@ final class SortStepPanel(state: Var[ProgrammingState], sortFunction: String, ex
     child <-- replay.combineWith(navigator.step).map(bars),
     navigator.element,
     p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(replay.combineWith(navigator.step),
-      Seq("sortStepStart", "sortStepGet", "sortStepSet", "sortStepSwap", "sortStepLength"), text)((replay, step) => Some(caption(replay, step)))),
+      Seq(InteractionEditorLabel.SortSteps("Start"), InteractionEditorLabel.SortSteps("Get"), InteractionEditorLabel.SortSteps("Set"), InteractionEditorLabel.SortSteps("Swap"), InteractionEditorLabel.SortSteps("Length")), text)((replay, step) => Some(caption(replay, step)))),
     div(cls := "step-panel__footer",
       label(cls := "step-panel__toggle",
         input(typ := "checkbox", checked <-- showReads.signal, onChange.mapToChecked --> showReads.writer),
-        span(child.text <-- text("sortShowReads"))),
-      span(cls := "step-panel__stats", child.text <-- replay.combineWith(text("sortStepStats")).map { (value, template) =>
+        span(child.text <-- text(InteractionEditorLabel.SortSteps("ShowReads")))),
+      span(cls := "step-panel__stats", child.text <-- replay.combineWith(text(InteractionEditorLabel.SortSteps("Stats"))).map { (value, template) =>
         template.replace("{swaps}", value.count(_.isInstanceOf[ListCommand.Swap]).toString)
           .replace("{sets}", value.count(_.isInstanceOf[ListCommand.Set]).toString)
           .replace("{reads}", value.count(command => command.isInstanceOf[ListCommand.Get]).toString)
       })),
     child.maybe <-- executions.map {
-      case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- text("programDataUnavailable").map(prefix => s"$prefix $message")))
+      case Some(Left(message)) => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Unavailable")).map(prefix => s"$prefix $message")))
       case Some(Right(execution)) => execution.status match {
-        case TurtleExecutionStatus.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- text("programDataFailed").map(prefix => s"$prefix $message")))
-        case TurtleExecutionStatus.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text("programDataLimit")))
+        case TurtleExecutionStatus.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Failed")).map(prefix => s"$prefix $message")))
+        case TurtleExecutionStatus.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Limit"))))
         case _ => None
       }
       case None => None

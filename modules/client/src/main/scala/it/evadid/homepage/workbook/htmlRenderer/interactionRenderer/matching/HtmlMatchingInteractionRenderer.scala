@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -48,7 +50,6 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
 
   private val DragThreshold = 6.0
 
-  private def basicLabel(key: String): LanguageMapContentId = LanguageMapContentId("basic/" + key)
 
   private def curve(from: Point, to: Point): String = {
     val dx = math.max(24.0, (to.x - from.x) / 2)
@@ -154,8 +155,8 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
         button(typ := "button", cls := "matching-remove",
           visibility <-- connectionOf(index).map(connection => if connection.isEmpty then "hidden" else "visible"),
           disabled <-- locked.signal.combineWith(connectionOf(index)).map((isLocked, connection) => isLocked || connection.isEmpty),
-          aria.label <-- fullInfo.signals.textSignal(basicLabel("matchingRemove")),
-          title <-- fullInfo.signals.textSignal(basicLabel("matchingRemove")),
+          aria.label <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("Remove"))),
+          title <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("Remove"))),
           onClick --> (_ => connect(index, None)),
           "×"),
         button(typ := "button", cls := "matching-item matching-item--left",
@@ -166,7 +167,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
           // Screen readers hear the current connection; sighted users see the line.
           child.maybe <-- connectionOf(index).map(_.map { rightIndex =>
             span(cls := "sr-only",
-              text <-- fullInfo.signals.textSignal(basicLabel("matchingConnectedTo"))
+              text <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("ConnectedTo")))
                 .combineWith(fullInfo.signals.textSignal(e.right(rightIndex)))
                 .map((prefix, category) => s" ($prefix: $category)"))
           }),
@@ -188,14 +189,14 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
           // Wide invisible stroke on top makes the thin line easy to hit.
           svg.path(svg.cls := "matching-line__hit", svg.d := path,
             onClick --> (_ => connect(connection.left, None)),
-            svg.titleTag(text <-- fullInfo.signals.textSignal(basicLabel("matchingRemove")))))
+            svg.titleTag(text <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("Remove"))))))
       }),
       child.maybe <-- pendingLine.map(_.map((from, to) =>
         svg.path(svg.cls := "matching-line__stroke matching-line__stroke--pending", svg.d := curve(from, to)))))
 
     val content = div(cls := "workbook-interaction matching-interaction",
       e.instruction.map(id => div(cls := "matching-instruction", InlineMarkdown.element(fullInfo.signals.textSignal(id)))),
-      p(cls := "matching-hint", text <-- fullInfo.signals.textSignal(basicLabel("matchingHint"))),
+      p(cls := "matching-hint", text <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("Hint")))),
       div(cls := "matching-board",
         cls("matching-board--dragging") <-- drag.signal.map(_.exists(_.drawing)),
         onMountCallback { context =>

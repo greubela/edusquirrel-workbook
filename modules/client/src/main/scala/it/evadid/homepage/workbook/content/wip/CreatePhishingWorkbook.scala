@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.content.WorkbookFactory
-import it.evadid.workbook.interactions.emailSimulator.{MailEditor, MailInteraction}
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.interactions.text.*
 import it.evadid.workbook.elements.structure.Workbook
@@ -14,16 +13,16 @@ case class CreatePhishingWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
   override def workbookId: String = "workbookPhishing"
   private def reflections(keys: String*) = keys.toList.flatMap(key => List(
     contentDisplay(s"digitalWorkbooks/$key"), createTextInput(s"phishing-$key")))
-  override def createWorkbook: Workbook = workbook("emailSimulator/workbookTitle", List(
-    section("phishing-mailbox", "emailSimulator/sectionTitle", List(
-      container("emailSimulator/exerciseTitle", List(
+  override def createWorkbook: Workbook = workbook("digitalWorkbooks/phishingWorkbookTitle", List(
+    section("phishing-mailbox", "digitalWorkbooks/phishingMailboxSectionTitle", List(
+      container("digitalWorkbooks/phishingMailboxExerciseTitle", List(
         contentDisplay("digitalWorkbooks/phishingAdaptationScope"),
-        contentDisplay("emailSimulator/instructions"),
-        MailInteraction("phishing-original-mailbox", PhishingMailboxData.initialInbox)
+        contentDisplay("digitalWorkbooks/phishingMailboxInstructions"),
+        PhishingMailboxData.mailbox("phishing-original-mailbox")
       )),
-      container("emailSimulator/practiceTitle", List(
-        contentDisplay("emailSimulator/practiceInstructions"),
-        MailEditor("phishing-local-practice")
+      container("digitalWorkbooks/phishingMailboxPracticeTitle", List(
+        contentDisplay("digitalWorkbooks/phishingMailboxPracticeInstructions"),
+        PhishingMailboxData.practiceMailbox("phishing-local-practice")
       ))
     )),
     section("phishing-warning-signs", "digitalWorkbooks/phishingWarningTitle", List(container("digitalWorkbooks/phishingWarningTitle", List(

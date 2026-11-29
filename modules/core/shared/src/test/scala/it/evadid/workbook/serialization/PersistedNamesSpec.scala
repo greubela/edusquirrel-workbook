@@ -27,7 +27,8 @@ class PersistedNamesSpec extends FunSuite {
   test("grader types are saved under distinct declared names") {
     assertEquals(WorkbookInteractionGrader.knownCodecs.map(_.persistedType).toSet, Set("ChoiceGrader", "ReorderCodeGrader",
       "ReorderMapIdGrader", "TableCellGrader", "SlideshowGrader", "RecreateShapeGrader", "TurtleCommandUsageGrader",
-      "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "MatchingGrader"))
+      "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "MatchingGrader",
+      "MailSortingGrader", "MailLinkCheckGrader"))
     assertEquals(WorkbookInteractionGrader.knownCodecs.map(_.persistedType).distinct.size, WorkbookInteractionGrader.knownCodecs.size)
     val json = writeJs[Grader](SlideshowGrader(true))
     assertEquals(json("serializedType").str, "SlideshowGrader")

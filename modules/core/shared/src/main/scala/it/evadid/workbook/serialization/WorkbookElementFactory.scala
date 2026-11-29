@@ -20,7 +20,7 @@ import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, Workbook, WorkbookSection}
-import it.evadid.workbook.interactions.emailSimulator.{MailEditor, MailInteraction}
+import it.evadid.workbook.interactions.emailSimulator.MailboxInteraction
 import upickle.default
 import upickle.default.*
 
@@ -124,7 +124,7 @@ object WorkbookElementFactory {
     "ExerciseGroup" -> ExerciseGroup.factory,
     "CompressionExperimentInteraction" -> CompressionExperimentInteraction.factory,
     "CreateQrCodeInteraction" -> CreateQrCodeInteraction.factory,
-    "MailInteraction" -> MailInteraction.factory,
+    "MailboxInteraction" -> MailboxInteraction.factory,
     "WorkbookContentChoiceInteraction" -> WorkbookContentChoiceInteraction.factory,
     "AnswerTableInteraction" -> AnswerTableInteraction.factory,
     "CoordinatePlotInteraction" -> CoordinatePlotInteraction.factory,
@@ -136,7 +136,6 @@ object WorkbookElementFactory {
     "EvacuationConstructFloorInteraction" -> EvacuationConstructFloorInteraction.factory,
     "UnicodeComparisonInteraction" -> UnicodeComparisonInteraction.factory,
     "ThresholdNeuronInteraction" -> ThresholdNeuronInteraction.factory,
-    "MailEditor" -> MailEditor.factory,
     "Workbook" -> Workbook.factory,
     "LabeledWorkbookElement" -> LabeledWorkbookElement.factory,
     "CollapsibleInstructionElement" -> CollapsibleInstructionElement.factory,

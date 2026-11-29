@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.PythonEditor
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.vm.editing.ProgramEntryPoint
 
 import com.raquo.laminar.api.L.{label as labelTag, *}
@@ -71,40 +73,40 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
     val module = className == PythonMethodEditing.module
     val identifier = name.now().trim
     val validName = PythonMethodEditing.validName(identifier)
-    val result = if kind == "pythonAddClass" then {
+    val result = if kind == "AddClass" then {
       val key = BeEntityName.fromCodeString(identifier)
       Option.when(validName && !current.definedClasses.contains(key) && PythonMethodEditing.valid(s"class $identifier:\n    pass\n"))(
         current.copy(definedClasses = current.definedClasses.updated(key, s"class $identifier:\n    pass\n")))
     } else PythonMethodEditing.source(current, className).flatMap { code =>
-      val functionName = if kind == "pythonAddConstructor" then "__init__" else identifier
+      val functionName = if kind == "AddConstructor" then "__init__" else identifier
       val ownParameters = parameters.now().trim
       val receiver = if module || static.now() then "" else "self" + (if ownParameters.nonEmpty then ", " else "")
       val returns = annotation.now().trim match { case "" | "None" => ""; case value => " -> " + value }
       val decorator = if static.now() && !module then "@staticmethod\n" else ""
-      val declaration = if kind == "pythonAddAttribute" then
+      val declaration = if kind == "AddAttribute" then
         identifier + Option.when(annotation.now().trim.nonEmpty)(": " + annotation.now().trim).getOrElse("") +
           " = " + Option(initializer.now().trim).filter(_.nonEmpty).getOrElse("None")
       else {
         val skeleton = s"${decorator}def $functionName($receiver$ownParameters)$returns:\n    pass"
         val parsed = SourceParsing.parse(skeleton, SourceLanguage.Python).structured.functions.headOption
-        val assignments = if kind == "pythonAddConstructor" then parsed.toSeq.flatMap(_.parameters).filterNot(_.name == "self")
+        val assignments = if kind == "AddConstructor" then parsed.toSeq.flatMap(_.parameters).filterNot(_.name == "self")
           .map(p => s"    self.${p.name} = ${p.name}").mkString("\n") else ""
         if assignments.nonEmpty then skeleton.stripSuffix("    pass") + assignments else skeleton
       }
       val next = PythonMethodEditing.insert(code, declaration, module)
-      val duplicate = if kind == "pythonAddAttribute" then PythonUmlDiagram(current).classes.find(_.sourceKey == className)
+      val duplicate = if kind == "AddAttribute" then PythonUmlDiagram(current).classes.find(_.sourceKey == className)
         .exists(_.attributes.exists(_.name == identifier))
       else PythonMethodEditing.functions(code, module).exists(_.name == functionName)
-      Option.when((validName || kind == "pythonAddConstructor") && !duplicate && PythonMethodEditing.valid(next))(
+      Option.when((validName || kind == "AddConstructor") && !duplicate && PythonMethodEditing.valid(next))(
         PythonMethodEditing.updated(current, className, next))
     }
     result match {
       case Some(next) =>
         state.set(next); dialog.set(None)
-        val key = if kind == "pythonAddClass" then BeEntityName.fromCodeString(identifier) else className
+        val key = if kind == "AddClass" then BeEntityName.fromCodeString(identifier) else className
         val model = PythonUmlDiagram(next).classes.find(_.sourceKey == key)
-        val member = if kind == "pythonAddFunction" || kind == "pythonAddConstructor" then
-          model.flatMap(_.functions.find(_.name == (if kind == "pythonAddConstructor" then "__init__" else identifier))).map(_.key)
+        val member = if kind == "AddFunction" || kind == "AddConstructor" then
+          model.flatMap(_.functions.find(_.name == (if kind == "AddConstructor" then "__init__" else identifier))).map(_.key)
         else None
         model.foreach(clazz => choose(member.getOrElse(clazz.key)))
       case _ => error.set(true)
@@ -119,15 +121,15 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
     onUnmountCallback(node => node.ref.asInstanceOf[dom.html.Dialog].close()), PageScrollLock.whileMounted,
     new EventProp[dom.Event]("cancel") --> { event => event.preventDefault(); dialog.set(None) },
     h2(child.text <-- labels(kind)),
-    Option.when(kind != "pythonAddConstructor")(inputField("pythonName", name)),
-    Option.when(kind == "pythonAddFunction" || kind == "pythonAddConstructor")(inputField("pythonParameters", parameters)),
-    Option.when(kind == "pythonAddFunction" || kind == "pythonAddAttribute")(inputField("pythonType", annotation)),
-    Option.when(kind == "pythonAddAttribute")(inputField("pythonInitializer", initializer)),
-    Option.when(kind == "pythonAddFunction" && owner.now() != PythonMethodEditing.module)(labelTag(
-      input(typ := "checkbox", checked <-- static.signal, onChange.mapToChecked --> static.writer), span(child.text <-- labels("pythonStatic")))),
-    p(role := "alert", child.text <-- error.signal.combineWith(labels("pythonInvalidDeclaration")).map((bad, message) => if bad then message else "")),
+    Option.when(kind != "AddConstructor")(inputField("Name", name)),
+    Option.when(kind == "AddFunction" || kind == "AddConstructor")(inputField("Parameters", parameters)),
+    Option.when(kind == "AddFunction" || kind == "AddAttribute")(inputField("Type", annotation)),
+    Option.when(kind == "AddAttribute")(inputField("Initializer", initializer)),
+    Option.when(kind == "AddFunction" && owner.now() != PythonMethodEditing.module)(labelTag(
+      input(typ := "checkbox", checked <-- static.signal, onChange.mapToChecked --> static.writer), span(child.text <-- labels("Static")))),
+    p(role := "alert", child.text <-- error.signal.combineWith(labels("InvalidDeclaration")).map((bad, message) => if bad then message else "")),
     div(cls := "java-function-editor__dialog-actions",
-      button(typ := "button", child.text <-- labels("cancel"), onClick --> (_ => dialog.set(None))),
+      button(typ := "button", child.text <-- labels(InteractionEditorLabel.Editor("Cancel")), onClick --> (_ => dialog.set(None))),
       button(typ := "button", child.text <-- labels(kind), onClick --> (_ => submit(kind)))))
 
   /** The editor of the selected entry, created for this selection and released when another one is chosen. */
@@ -157,13 +159,14 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
 
   /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
-    EvaToolbarControls.segments(labels("pythonModes"), "tablist", Seq("function", "class", "full").map(value =>
-      button(typ := "button", role := "tab", PythonComponentEditor.modeIcon(value).element, span(child.text <-- labels("pythonMode" + value.capitalize)),
+    EvaToolbarControls.segments(labels("Modes"), "tablist", Seq("function", "class", "full").map(value =>
+      button(typ := "button", role := "tab", PythonComponentEditor.modeIcon(value).element, span(child.text <-- labels("Mode" + value.capitalize)),
         aria.selected <-- mode.signal.map(_ == value), onClick --> (_ => mode.set(value))))))
 
   /** Showing or hiding the class diagram. */
   override def configControls: Element =
-    structure.setting(labels("classDiagram"), labels("javaShowClasses"), labels("javaHideClasses"))
+    structure.setting(labels(InteractionEditorLabel.ClassDiagram("Title")), labels(InteractionEditorLabel.ClassDiagram("ShowClasses")),
+      labels(InteractionEditorLabel.ClassDiagram("HideClasses")))
 
   override def getDomElement(): Element = div(cls := "java-function-based-editor python-component-editor",
     structure.binders(selection.signal.changes),
@@ -178,16 +181,16 @@ final class PythonComponentEditor(state: Var[ProgrammingStatePythonStructured], 
           mode.set("full")
       }
     },
-    navTag(cls := "java-function-editor__diagram-section", aria.label <-- labels("classDiagram"),
+    navTag(cls := "java-function-editor__diagram-section", aria.label <-- labels(InteractionEditorLabel.ClassDiagram("Title")),
       structure.section.header(it.evadid.homepage.webElements.editor.code.JavaEditor.JavaComponentEditor.sectionTitle(
-        labels("classDiagram"), labels("classDiagramHint"))),
+        labels(InteractionEditorLabel.ClassDiagram("Title")), labels(InteractionEditorLabel.ClassDiagram("Hint")))),
       structure.section.body(new UmlStructureSelector(diagram, selection.signal, Observer(choose), classFooter = clazz => div(
-      button(typ := "button", child.text <-- labels("pythonAddFunction"), onClick --> (_ => open("pythonAddFunction", clazz.sourceKey))),
-      button(typ := "button", child.text <-- labels("pythonAddAttribute"), onClick --> (_ => open("pythonAddAttribute", clazz.sourceKey))),
-      Option.when(clazz.sourceKey != PythonMethodEditing.module)(button(typ := "button", child.text <-- labels("pythonAddConstructor"),
-        onClick --> (_ => open("pythonAddConstructor", clazz.sourceKey))))),
-      trailing = button(typ := "button", cls := "uml-add-class", child.text <-- labels("pythonAddClass"), onClick --> (_ => open("pythonAddClass", PythonMethodEditing.module))),
-      labels = UmlStructureSelector.OriginLabels(labels(_))).getDomElement())),
+      button(typ := "button", child.text <-- labels("AddFunction"), onClick --> (_ => open("AddFunction", clazz.sourceKey))),
+      button(typ := "button", child.text <-- labels("AddAttribute"), onClick --> (_ => open("AddAttribute", clazz.sourceKey))),
+      Option.when(clazz.sourceKey != PythonMethodEditing.module)(button(typ := "button", child.text <-- labels("AddConstructor"),
+        onClick --> (_ => open("AddConstructor", clazz.sourceKey))))),
+      trailing = button(typ := "button", cls := "uml-add-class", child.text <-- labels("AddClass"), onClick --> (_ => open("AddClass", PythonMethodEditing.module))),
+      labels = labels.classDiagram).getDomElement())),
     div(cls := "java-function-editor__workspace", child <-- selection.signal.combineWith(mode.signal).distinct.map(sourceEditor)),
     child.maybe <-- dialog.signal.map(_.map(renderDialog)))
 

@@ -67,7 +67,7 @@ final class JavaComponentEditor(
   private val diagram = UmlStructureSelector(classDiagram.combineWith(externalClasses).map(_.including(_)), navigation.selection, navigation.choose,
     classFooter = clazz => div(
       child.maybe <-- navigation.selection.map(_.filter(key => key.className == clazz.name && isFunction(key))).map(_.map { key =>
-        button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.javaDelete),
+        button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.Delete),
           onClick --> { _ =>
             for code <- state.now().definedClasses.get(clazz.sourceKey); entity <- JavaUmlDiagram(state.now()).entity(key);
               owner <- SourceParsing.parse(code, SourceLanguage.Java).structured.programClasses.headOption;
@@ -78,13 +78,13 @@ final class JavaComponentEditor(
             }
           })
       }),
-      button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.javaAddAttribute),
+      button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.AddAttribute),
         disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addField(clazz.sourceKey))),
-      Option.when(!clazz.isInterface)(button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.javaAddConstructor),
+      Option.when(!clazz.isInterface)(button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.AddConstructor),
         disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addConstructor(clazz.sourceKey)))),
-      button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.javaAddFunction),
+      button(typ := "button", cls := "java-function-editor__button", child.text <-- labels(Key.AddFunction),
       disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addFunction(clazz.sourceKey)))),
-    trailing = button(typ := "button", cls := "java-function-editor__button uml-add-class", child.text <-- labels(Key.javaAddClass),
+    trailing = button(typ := "button", cls := "java-function-editor__button uml-add-class", child.text <-- labels(Key.AddClass),
       disabled <-- structureReady.map(!_), onClick --> (_ => dialog.addClass())),
     labels = labels.uml)
   private val dialog = JavaStructureDialog(state, labels, navigation.reveal)
@@ -140,21 +140,21 @@ final class JavaComponentEditor(
 
   /** The class diagram's section; its header collapses it like the setting does. */
   private def renderDiagram(): Element =
-    navTag(aria.label <-- labels(Key.javaNavigation), cls := "java-function-editor__diagram-section",
-      structure.section.header(JavaComponentEditor.sectionTitle(labels(Key.classDiagram), labels(Key.classDiagramHint))),
+    navTag(aria.label <-- labels(Key.Navigation), cls := "java-function-editor__diagram-section",
+      structure.section.header(JavaComponentEditor.sectionTitle(labels(Key.ClassDiagram), labels(Key.ClassDiagramHint))),
       structure.section.body(
         // A disabled fieldset disables the diagram's buttons while the source has unfinished brackets or comments.
         fieldSet(cls := "java-component-editor__diagram", disabled <-- structureReady.map(!_),
           diagram.getDomElement()),
         child.maybe <-- classDiagram.map(_.editable.classes.isEmpty).distinct.map(empty => Option.when(empty)(
           div(cls := "java-function-editor__empty-diagram",
-            strong(child.text <-- labels(Key.javaNoClasses)), span(child.text <-- labels(Key.javaNoClassesHint)))))))
+            strong(child.text <-- labels(Key.NoClasses)), span(child.text <-- labels(Key.NoClassesHint)))))))
 
   private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String]): String = view match {
-    case Panel.Source => texts(Key.javaSourceHeading)
+    case Panel.Source => texts(Key.SourceHeading)
     case Panel.Function => key.flatMap(selected => selected.member.map(member => s"${selected.className}.${member.name}")).getOrElse("")
     case Panel.Class => key.fold("")(selected => s"class ${selected.className}")
-    case Panel.Empty => texts(Key.javaSelectionHeading)
+    case Panel.Empty => texts(Key.SelectionHeading)
   }
 
   private def renderWorkspace(): Element =
@@ -162,7 +162,7 @@ final class JavaComponentEditor(
       div(cls := "java-function-editor__workspace-heading",
         div(h3(cls := "java-function-editor__section-title",
             child.text <-- panel.combineWith(navigation.selection, labels.all).map(heading)),
-          p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.javaEditsKept))),
+          p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.EditsKept))),
         span(cls := "java-function-editor__sync sr-only", role := "status", aria.live := "polite",
           child.text <-- labels.select(panel)(_.status))),
       div(cls := "java-function-editor__editor-panel",
@@ -171,12 +171,12 @@ final class JavaComponentEditor(
           case Panel.Function => functionEditor.getDomElement()
           case Panel.Class => classEditor.getDomElement()
           case Panel.Empty => div(cls := "java-function-editor__editor-placeholder",
-            strong(child.text <-- labels(Key.javaChooseEntry)),
-            span(child.text <-- labels(Key.javaChooseEntryHint)))
+            strong(child.text <-- labels(Key.ChooseEntry)),
+            span(child.text <-- labels(Key.ChooseEntryHint)))
         },
         span(cls <-- structureReady.map(if _ then "java-function-editor__draft-warning java-function-editor__draft-warning--hidden"
             else "java-function-editor__draft-warning"),
-          child.text <-- labels(Key.javaDraftWarning))))
+          child.text <-- labels(Key.DraftWarning))))
 
 
   private def modeIcon(mode: Mode): UiIcon = mode match {
@@ -187,7 +187,7 @@ final class JavaComponentEditor(
 
   /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
-    EvaToolbarControls.segments(labels(Key.javaModes), "tablist", Mode.values.toSeq.map { choice =>
+    EvaToolbarControls.segments(labels(Key.Modes), "tablist", Mode.values.toSeq.map { choice =>
       button(typ := "button", role := "tab", modeIcon(choice).element, span(child.text <-- labels(choice.label)),
         aria.selected <-- navigation.mode.map(_ == choice),
         disabled <-- structureReady.map(ready => !ready && choice != Mode.Full),
@@ -195,7 +195,7 @@ final class JavaComponentEditor(
 
   /** Showing or hiding the class diagram. */
   override def configControls: Element =
-    structure.setting(labels(Key.classDiagram), labels(Key.javaShowClasses), labels(Key.javaHideClasses))
+    structure.setting(labels(Key.ClassDiagram), labels(Key.ShowClasses), labels(Key.HideClasses))
 
   /** The editors follow the selection; the selection follows the function edited in Function Mode, and the mode
     * widens to show a draft that holds several declarations.
@@ -217,7 +217,7 @@ final class JavaComponentEditor(
       renderDiagram(),
       renderWorkspace(),
       reference.fold[Modifier[HtmlElement]](emptyMod) { renderReference =>
-        asideTag(cls := "java-function-editor__reference", aria.label <-- labels(Key.javaTaskReference), renderReference())
+        asideTag(cls := "java-function-editor__reference", aria.label <-- labels(Key.TaskReference), renderReference())
       },
       dialog.node)
 }
@@ -231,10 +231,10 @@ object JavaComponentEditor {
 
 
   private enum Panel(val status: Key) {
-    case Function extends Panel(Key.javaViewFunction)
-    case Class extends Panel(Key.javaViewClass)
-    case Source extends Panel(Key.javaViewSource)
-    case Empty extends Panel(Key.javaViewEmpty)
+    case Function extends Panel(Key.ViewFunction)
+    case Class extends Panel(Key.ViewClass)
+    case Source extends Panel(Key.ViewSource)
+    case Empty extends Panel(Key.ViewEmpty)
   }
 
   def forEvaTab(config: CodeMirrorEditorConfig): EvaEditorTab = new EvaEditorTab {

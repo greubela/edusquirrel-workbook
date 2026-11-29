@@ -31,7 +31,7 @@ test('the jump rail lists the section\'s exercises and finds the next unfinished
     await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
     const basic = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/basic/map-de.json'), 'utf8'));
     const labels = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/monksworkbook/map-de.json'), 'utf8'));
-    const rail = page.getByRole('navigation', {name: basic.jumpNavigation});
+    const rail = page.getByRole('navigation', {name: basic['JumpRail-Navigation']});
     const activeSection = () => page.locator('.section-block.active .section-block-description').textContent();
     // The revealed element lies in the viewport, below the sticky header.
     const revealed = async elementId => {
@@ -46,7 +46,7 @@ test('the jump rail lists the section\'s exercises and finds the next unfinished
 
     // From the last section, the next unfinished interaction is the first one of the workbook.
     await page.locator('.section-block').filter({hasText: labels.finishTitle}).click();
-    const next = rail.getByRole('button', {name: basic.jumpToNextOpen});
+    const next = rail.getByRole('button', {name: basic['JumpRail-ToNextOpen']});
     await next.click();
     const firstSection = await activeSection();
     assert.notEqual(firstSection, labels.finishTitle);
@@ -55,7 +55,7 @@ test('the jump rail lists the section\'s exercises and finds the next unfinished
     await revealed(firstOpen);
 
     // The list holds the current section's exercise containers; choosing one reveals it and closes the list.
-    const toggle = rail.getByRole('button', {name: basic.jumpToExercise});
+    const toggle = rail.getByRole('button', {name: basic['JumpRail-ToExercise']});
     await toggle.click();
     const menu = rail.getByRole('menu');
     const items = menu.getByRole('menuitem');

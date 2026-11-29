@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.{Element, Val}
 import it.evadid.homepage.webElements.editor.code.CodeView
 import it.evadid.workbook.control.InteractionSignals.*
@@ -31,9 +33,9 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
   private[homepage] def turtleStepsCard(fullInfo: FullInfo, source: com.raquo.laminar.api.L.Signal[it.evadid.workbook.interactions.programming.state.ProgrammingState],
       environment: ProgrammingEnvironment, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
       frame: Seq[it.evadid.core.datastructures.geometry.Point[Double]] = Nil): ElementCard =
-    ElementCard(fullInfo, LanguageMapContentId("basic/turtleStepsTitle"),
+    ElementCard(fullInfo, InteractionEditorLabel.TurtleSteps("Title"),
       new it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel(source,
-        key => fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key")), environment, analyzer = analyzer, frame = frame).getDomElement())
+        id => fullInfo.signals.textSignal(id), environment, analyzer = analyzer, frame = frame).getDomElement())
 
   private def framePoints(target: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic) =
     scala.util.Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)
@@ -49,10 +51,10 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
     val shapeGradingPreview = CompareShapePreview(fullInfo, boundVar.signal, shapeGrader.desiredResult, shapeGrader.comparisonPolicy, workbookElement.environment)
 
     val associatedInstruction = WorkbookEvaEditor.instruction(workbookElement.elementId,
-      workbookElement.instructionText.getOrElse(LanguageMapContentId("turtlestitch/instructionRecreateShape")))
+      workbookElement.instructionText.getOrElse(InteractionEditorLabel.TurtleStitch("RecreateShapeInstruction")))
 
     def createShapeGradingCard: ElementCard = {
-      ElementCard(fullInfo, LanguageMapContentId("basic/turtleGradingPanel"),
+      ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
         shapeGradingPreview.getDomElement())
     }
 
@@ -75,10 +77,10 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
     }
 
     def createCards(): Seq[ElementCard] = {
-      val buttonContent = HtmlButtonElement.withTextLabel(fullInfo, "basic/OpenEditor", event => openEditorButtonPressed())
+      val buttonContent = HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"), event => openEditorButtonPressed())
       List(
-        ElementCard(fullInfo, LanguageMapContentId("basic/openEditor"), buttonContent.getDomElement()),
-        ElementCard(fullInfo, LanguageMapContentId("basic/canvas"), createCodePreview()),
+        ElementCard(fullInfo, InteractionEditorLabel.Editor("OpenEditor"), buttonContent.getDomElement()),
+        ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"), createCodePreview()),
         createShapeGradingCard
       )
     }

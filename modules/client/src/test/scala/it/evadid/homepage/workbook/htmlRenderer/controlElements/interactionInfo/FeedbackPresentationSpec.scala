@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.workbook.abstractions.WorkbookLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -29,10 +30,10 @@ class FeedbackPresentationSpec extends EditorDomSuite {
     val result = summary(exercise, GradingStatus.Correct, GradingStatus.PartiallyCorrect, GradingStatus.Incorrect,
       GradingStatus.NotFinished, GradingStatus.TestError(it.evadid.distribution.command.SerializedException("x")), GradingStatus.NotRequested)
     assertEquals(result.entries.map(_.tone), Seq(Tone.Correct, Tone.Partial, Tone.Incorrect, Tone.Pending, Tone.Error, Tone.Neutral))
-    assertEquals(result.entries.map(_.statusKey), Seq("gradingGroupCorrect", "gradingPartiallyCorrect", "gradingGroupIncorrect",
-      "gradingLoading", "gradingError", "gradingNotRun"))
+    assertEquals(result.entries.map(_.statusLabel), Seq("Correct", "PartiallyCorrect", "Incorrect", "Loading", "Error", "NotRun")
+      .map(WorkbookLabel.GradingStatus(_)))
     assertEquals(result.toneCounts, Tone.values.toSeq.map(_ -> 1))
-    assert(Tone.values.forall(tone => tone.css.nonEmpty && tone.labelKey.startsWith("grading")))
+    assert(Tone.values.forall(tone => tone.css.nonEmpty && tone.label.entryKey.startsWith("gradingstatus-")))
   }
 
   test("the overall tone shows partial credit instead of a plain failure") {
@@ -48,9 +49,9 @@ class FeedbackPresentationSpec extends EditorDomSuite {
 
   test("hint states map to labels, explanations and tones") {
     import ScaffoldingReport.Status
-    assertEquals(Status.values.toSeq.map(_.messageKey), Seq("requestScaffoldingHint", "scaffoldingLoading", "scaffoldingError", "scaffoldingReady"))
+    assertEquals(Status.values.toSeq.map(_.message), Seq("RequestHint", "Loading", "Error", "Ready").map(WorkbookLabel.ScaffoldingStatus(_)))
     assertEquals(Status.values.toSeq.map(_.tone), Seq(Tone.Neutral, Tone.Pending, Tone.Error, Tone.Correct))
-    assertEquals(Status.Ready.labelKey, "scaffoldingReady")
+    assertEquals(Status.Ready.label, WorkbookLabel.ScaffoldingStatus("Ready"))
   }
 
   test("AI criteria are titled as one assessment, or numbered when there are several") {
@@ -61,10 +62,10 @@ class FeedbackPresentationSpec extends EditorDomSuite {
         .map(panel.ref.querySelectorAll(".feedback-test-description")(_).textContent.toLowerCase)
       finally close()
     }
-    assert(titles(criteria(1)).forall(_.contains("gradingaiassessment")), titles(criteria(1)))
+    assert(titles(criteria(1)).forall(_.contains("feedbackpanel-aiassessment")), titles(criteria(1)))
     val numbered = titles(criteria(2))
     assertEquals(numbered.size, 2)
-    assert(numbered.forall(_.contains("gradingaicriterion")), numbered)
+    assert(numbered.forall(_.contains("feedbackpanel-aicriterion")), numbered)
   }
 
   test("the action bar offers checking for graded exercises and hints only where a hint task exists") {

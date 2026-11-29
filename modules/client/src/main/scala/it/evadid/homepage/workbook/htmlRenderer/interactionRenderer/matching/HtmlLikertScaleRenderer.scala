@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -21,7 +23,7 @@ object HtmlLikertScaleRenderer extends LineBasedRenderingFactory[LikertScaleInte
   override protected def createRendering(fullInfo: FullInfo, e: LikertScaleInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val locked = e.isDisabledState.toAirstreamVar
-    val clearLabel = fullInfo.signals.textSignal(LanguageMapContentId("basic/likertClear"))
+    val clearLabel = fullInfo.signals.textSignal(InteractionEditorLabel.LikertScale("Clear"))
 
     def rating(row: Int): Signal[Option[Int]] =
       state.signal.map(_.selectedRightIndex(row, e.statements.size, e.scale.size)).distinct

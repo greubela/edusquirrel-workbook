@@ -48,6 +48,9 @@ object HtmlButtonElement {
     HtmlButtonElement(elementSignal, "button-labeled", handleOnAction, config)
   }
 
+  def withTextLabel(fullInfo: FullInfo, contentId: LanguageMapContentId, handleOnAction: MouseEvent => Any): HtmlButtonElement =
+    withTextLabel(fullInfo, contentId, handleOnAction, stdConfig)
+
   def withTextLabel(fullInfo: FullInfo, contentId: LanguageMapContentId, handleOnAction: MouseEvent => Any, config: ButtonConfig): HtmlButtonElement = {
     withTextLabel(fullInfo, contentId, handleOnAction, Signal.fromValue(config))
   }

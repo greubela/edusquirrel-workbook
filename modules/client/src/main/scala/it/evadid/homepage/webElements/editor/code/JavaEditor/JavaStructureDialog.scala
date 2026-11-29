@@ -49,16 +49,16 @@ final class JavaStructureDialog(
       close()
       val added = if function then ownerOf(edited).toSeq.flatMap(_.functions).find(method => !before.contains(method.code)).map(_.code) else None
       reveal(className, added)
-    } else error.set(Some(Key.javaFunctionNotAdded))
+    } else error.set(Some(Key.FunctionNotAdded))
   }
 
   private def saveField(className: BeEntityName, previous: Option[it.evadid.vm.parsing.source.JavaFieldStructured], fields: FieldFields): Unit =
     for text <- sourceOf(className); owner <- ownerOf(text) do {
       val currentField = previous.flatMap(old => owner.fields.find(field => field.name == old.name && field.code == old.code))
-      if previous.nonEmpty && (currentField.isEmpty || owner.fields.count(_.span == currentField.get.span) != 1) then error.set(Some(Key.javaFunctionNotAdded))
-      else if !validName(fields.name.trim) || fields.javaType.trim.isEmpty then error.set(Some(Key.javaInvalidFunctionName))
+      if previous.nonEmpty && (currentField.isEmpty || owner.fields.count(_.span == currentField.get.span) != 1) then error.set(Some(Key.FunctionNotAdded))
+      else if !validName(fields.name.trim) || fields.javaType.trim.isEmpty then error.set(Some(Key.InvalidFunctionName))
       else if owner.fields.exists(field => field.name == fields.name.trim && !previous.exists(_.name == field.name)) then
-        error.set(Some(Key.javaFieldExists))
+        error.set(Some(Key.FieldExists))
       else {
         val declaration = s"${fields.visibility} ${if fields.isStatic then "static " else ""}${fields.javaType.trim} ${fields.name.trim}" +
           Option.when(fields.initializer.trim.nonEmpty)(s" = ${fields.initializer.trim}").getOrElse("") + ";"
@@ -79,7 +79,7 @@ final class JavaStructureDialog(
             .map(parameter => s"    this.${parameter.name} = ${parameter.name};").mkString("\n") else ""
           val complete = s"public ${owner.name}($parameters) {\n$assignments\n  }"
           commitMember(className, insertMethod(text, owner, complete), true, text)
-        case _ => error.set(Some(Key.javaFunctionNotAdded))
+        case _ => error.set(Some(Key.FunctionNotAdded))
       }
     }
 
@@ -96,23 +96,23 @@ final class JavaStructureDialog(
   private def submitClass(name: String): Unit = {
     val current = state.now()
     val key = BeEntityName.fromCodeString(name)
-    if !validName(name) then error.set(Some(Key.javaInvalidClassName))
-    else if current.definedClasses.keys.exists(it.evadid.homepage.webElements.editor.code.fragment.FragmentSource.sameName(_, key)) then error.set(Some(Key.javaClassExists))
+    if !validName(name) then error.set(Some(Key.InvalidClassName))
+    else if current.definedClasses.keys.exists(it.evadid.homepage.webElements.editor.code.fragment.FragmentSource.sameName(_, key)) then error.set(Some(Key.ClassExists))
     else {
       val next = ProgrammingStateJavaStructured(VectorMap.from(current.definedClasses) + (key -> s"class $name {\n}"))
       if parses(next.toString) then {
         state.set(next)
         close()
         reveal(key, None)
-      } else error.set(Some(Key.javaClassNotAdded))
+      } else error.set(Some(Key.ClassNotAdded))
     }
   }
 
   private def submitFunction(className: BeEntityName, fields: MethodFields): Unit = {
     val current = state.now()
     val name = fields.name.trim
-    if !validName(name) then error.set(Some(Key.javaInvalidFunctionName))
-    else if fields.returnType.trim.isEmpty then error.set(Some(Key.javaMissingReturnType))
+    if !validName(name) then error.set(Some(Key.InvalidFunctionName))
+    else if fields.returnType.trim.isEmpty then error.set(Some(Key.MissingReturnType))
     else for {
       text <- current.definedClasses.get(className)
       target <- discover(text).headOption
@@ -125,41 +125,41 @@ final class JavaStructureDialog(
         reveal(className, discover(edited).flatMap(_.functions)
           .find(method => method.span.start >= closingBrace(target) && method.name == name)
           .map(_.code))
-      } else error.set(Some(Key.javaFunctionNotAdded))
+      } else error.set(Some(Key.FunctionNotAdded))
     }
   }
 
   private def render(current: Request): Element = {
     val (caption, fields, submit) = current match {
       case Request.AddClass(name) =>
-        (Key.javaAddClass, field(Key.javaClassName, name), () => submitClass(name.now().trim))
-      case Request.Field(className, previous, draft) => (if previous.isEmpty then Key.javaAddAttribute else Key.javaEditAttribute,
+        (Key.AddClass, field(Key.ClassName, name), () => submitClass(name.now().trim))
+      case Request.Field(className, previous, draft) => (if previous.isEmpty then Key.AddAttribute else Key.EditAttribute,
         div(cls := "java-function-editor__dialog-fields",
-          field(Key.javaAttributeName, draft.zoomLazy(_.name)((v, n) => v.copy(name = n))),
-          field(Key.javaAttributeType, draft.zoomLazy(_.javaType)((v, n) => v.copy(javaType = n))),
-          field(Key.javaInitializer, draft.zoomLazy(_.initializer)((v, n) => v.copy(initializer = n))),
-          labelTag(cls := "java-function-editor__field", span(child.text <-- labels(Key.javaVisibility)),
+          field(Key.AttributeName, draft.zoomLazy(_.name)((v, n) => v.copy(name = n))),
+          field(Key.AttributeType, draft.zoomLazy(_.javaType)((v, n) => v.copy(javaType = n))),
+          field(Key.Initializer, draft.zoomLazy(_.initializer)((v, n) => v.copy(initializer = n))),
+          labelTag(cls := "java-function-editor__field", span(child.text <-- labels(Key.Visibility)),
             select(value <-- draft.signal.map(_.visibility), onChange.mapToValue --> (next => draft.update(_.copy(visibility = next))),
               Seq("public", "protected", "private", "").map(v => option(value := v, if v.isEmpty then "~" else v)))),
           labelTag(input(typ := "checkbox", checked <-- draft.signal.map(_.isStatic),
-            onChange.mapToChecked --> (next => draft.update(_.copy(isStatic = next)))), span(child.text <-- labels(Key.javaStaticMethod)))),
+            onChange.mapToChecked --> (next => draft.update(_.copy(isStatic = next)))), span(child.text <-- labels(Key.StaticMethod)))),
         () => saveField(className, previous, draft.now()))
-      case Request.Constructor(className, parameters, assign) => (Key.javaAddConstructor,
-        div(cls := "java-function-editor__dialog-fields", field(Key.javaParameters, parameters),
+      case Request.Constructor(className, parameters, assign) => (Key.AddConstructor,
+        div(cls := "java-function-editor__dialog-fields", field(Key.Parameters, parameters),
           labelTag(input(typ := "checkbox", checked <-- assign.signal, onChange.mapToChecked --> assign.writer),
-            span(child.text <-- labels(Key.javaAssignFields)))), () => submitConstructor(className, parameters.now(), assign.now()))
-      case Request.AddFunction(className, method) => (Key.javaAddFunction, div(cls := "java-function-editor__dialog-fields",
-        field(Key.javaFunctionName, method.zoomLazy(_.name)((value, next) => value.copy(name = next))),
-        field(Key.javaReturnType, method.zoomLazy(_.returnType)((value, next) => value.copy(returnType = next))),
-        field(Key.javaParameters, method.zoomLazy(_.parameters)((value, next) => value.copy(parameters = next))),
+            span(child.text <-- labels(Key.AssignFields)))), () => submitConstructor(className, parameters.now(), assign.now()))
+      case Request.AddFunction(className, method) => (Key.AddFunction, div(cls := "java-function-editor__dialog-fields",
+        field(Key.FunctionName, method.zoomLazy(_.name)((value, next) => value.copy(name = next))),
+        field(Key.ReturnType, method.zoomLazy(_.returnType)((value, next) => value.copy(returnType = next))),
+        field(Key.Parameters, method.zoomLazy(_.parameters)((value, next) => value.copy(parameters = next))),
         labelTag(cls := "java-function-editor__method-option",
           input(typ := "checkbox", checked <-- method.signal.map(_.isStatic),
             onChange.mapToChecked --> (checked => method.update(_.copy(isStatic = checked)))),
-          span(child.text <-- labels(Key.javaStaticMethod)))), () => submitFunction(className, method.now()))
+          span(child.text <-- labels(Key.StaticMethod)))), () => submitFunction(className, method.now()))
     }
     val deleteButton: Option[Element] = current match {
           case Request.Field(className, Some(old), _) => Some(button(typ := "button", cls := "java-function-editor__button",
-            child.text <-- labels(Key.javaDelete), onClick --> { _ =>
+            child.text <-- labels(Key.Delete), onClick --> { _ =>
               for text <- sourceOf(className); owner <- ownerOf(text); field <- owner.fields.find(field => field.name == old.name && field.code == old.code)
                 if owner.fields.count(_.span == field.span) == 1 do
                 commitMember(className, text.substring(0, field.span.start) + text.substring(field.span.end), false, text)
@@ -182,7 +182,7 @@ final class JavaStructureDialog(
       div(cls := "java-function-editor__dialog-actions",
         deleteButton,
         button(typ := "button", cls := "java-function-editor__button java-function-editor__button--secondary",
-          child.text <-- labels(Key.cancel), onClick --> (_ => close())),
+          child.text <-- labels(Key.Cancel), onClick --> (_ => close())),
         button(typ := "button", cls := "java-function-editor__button java-function-editor__button--primary",
           child.text <-- labels(caption), onClick --> (_ => submit()))))
   }

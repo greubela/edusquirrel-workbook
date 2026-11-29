@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import com.raquo.laminar.api.L.*
@@ -8,6 +10,7 @@ import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.homepage.control.info.interaction.GradingReporter
+import FeedbackPresentation.message
 
 
 case class IconGradingAndScaffolding[F <: InteractionFormat](
@@ -28,13 +31,8 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
       case Status.Ready => ("ready", () => createScaffoldingFinished())
     }, current => current.feedback match {
       case Some(feedback) => fullInfo.signals.languageSelection.map(feedback.resolveText)
-      case None => fullInfo.signals.textSignal(LanguageMapContentId(current.status match {
-        case Status.NotRequested => "basic/requestScaffoldingHint"
-        case Status.Pending => "basic/scaffoldingLoading"
-        case Status.Error => "basic/scaffoldingError"
-        case Status.Ready => "basic/scaffoldingReady"
-      }))
-    }, "basic/scaffoldingLabel", () => onScaffoldingRequested())
+      case None => fullInfo.signals.textSignal(current.status.message)
+    }, WorkbookLabel.ScaffoldingStatus("Label"), () => onScaffoldingRequested())
   }
 
   /** The grading icon, one stable element following `summary` (see [[InteractionInfoPanel.statusIcon]]). */
@@ -50,13 +48,13 @@ case class IconGradingAndScaffolding[F <: InteractionFormat](
       case PartiallyCorrect => ("partially-correct", () => createGradingSomePassed())
     }, report => {
       val (key, arguments) = report.status match {
-        case NotRequested => ("basic/gradingInfoTooltipStart", Seq(report.total.toString))
-        case NotFinished => ("basic/gradingInfoTooltipUnfinished", Seq(report.unfinished.toString, report.correct.toString, report.total.toString))
-        case TestError(_) => ("basic/gradingInfoTooltipError", Seq(report.retries.toString, report.correct.toString, report.total.toString))
-        case _ => ("basic/gradingInfoTooltipNrCorrect", Seq(report.correct.toString, report.total.toString))
+        case NotRequested => (WorkbookLabel.GradingIcon("TooltipStart"), Seq(report.total.toString))
+        case NotFinished => (WorkbookLabel.GradingIcon("TooltipUnfinished"), Seq(report.unfinished.toString, report.correct.toString, report.total.toString))
+        case TestError(_) => (WorkbookLabel.GradingIcon("TooltipError"), Seq(report.retries.toString, report.correct.toString, report.total.toString))
+        case _ => (WorkbookLabel.GradingIcon("TooltipNrCorrect"), Seq(report.correct.toString, report.total.toString))
       }
-      fullInfo.signals.textSignal(LanguageMapContentId(key), arguments)
-    }, "basic/gradingInfoLabel", () => onGradingRequested())
+      fullInfo.signals.textSignal(key, arguments)
+    }, WorkbookLabel.GradingIcon("Label"), () => onGradingRequested())
   }
 
   def onScaffoldingRequested(): Unit = {

@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.Collapsible
 import com.raquo.laminar.codecs.BooleanAsIsCodec
@@ -43,7 +45,7 @@ object FeedbackPanels {
     val details = Collapsible(initiallyExpanded = false)
     val toggle = details.toggle(cls := "feedback-action feedback-details-toggle",
       span(cls := "feedback-button-label", child.text <-- LabelSelection(details.expanded,
-        Seq("gradingDetailsHide", "gradingDetailsShow"), view.label)(open => Some(if open then "gradingDetailsHide" else "gradingDetailsShow"))))
+        Seq(WorkbookLabel.FeedbackPanel("DetailsHide"), WorkbookLabel.FeedbackPanel("DetailsShow")), view.label)(open => Some(if open then WorkbookLabel.FeedbackPanel("DetailsHide") else WorkbookLabel.FeedbackPanel("DetailsShow")))))
     Seq(div(cls := barCss, actions(view, Some(toggle))),
       details.body(cls := "feedback-details", statusLine(view), gradingCard(view, Placement.Overview))) ++
       hintCard(view, Placement.Overview).toSeq
@@ -61,17 +63,17 @@ object FeedbackPanels {
     val canHint = view.interaction.scaffoldingElement.nonEmpty
     div(cls := "feedback-actions",
       Option.when(canGrade)(button(typ := "button", cls := "feedback-action feedback-action--primary",
-        title <-- view.label("gradingRequest"),
-        createFeedbackIcon(FeedbackIcon.Check), span(cls := "feedback-button-label", child.text <-- view.label("gradingRequest")),
+        title <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")),
+        createFeedbackIcon(FeedbackIcon.Check), span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest"))),
         disabled <-- view.grading.combineWith(view.disabled).map((grading, disabled) => disabled || grading.pending),
         onClick --> (_ => view.requestGrading()))),
       Option.when(canHint) {
         val status = view.scaffolding.map(_.status).distinct
         val pending = status.map(_ == ScaffoldingReport.Status.Pending)
-        val actionText = LabelSelection(status, Seq("scaffoldingLoading", "scaffoldingRetry", "scaffoldingRequest"), view.label) {
-          case ScaffoldingReport.Status.Pending => Some("scaffoldingLoading")
-          case ScaffoldingReport.Status.Error => Some("scaffoldingRetry")
-          case _ => Some("scaffoldingRequest")
+        val actionText = LabelSelection(status, Seq(WorkbookLabel.ScaffoldingStatus("Loading"), WorkbookLabel.FeedbackPanel("ScaffoldingRetry"), WorkbookLabel.FeedbackPanel("ScaffoldingRequest")), view.label) {
+          case ScaffoldingReport.Status.Pending => Some(WorkbookLabel.ScaffoldingStatus("Loading"))
+          case ScaffoldingReport.Status.Error => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRetry"))
+          case _ => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRequest"))
         }
         button(typ := "button", tone(status.map(_.tone), "feedback-action scaffolding-info"),
           title <-- view.scaffoldingText, aria.busy <-- pending,
@@ -92,21 +94,21 @@ object FeedbackPanels {
   private def statusLine[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element = {
     val canGrade = view.interaction.gradingElements.nonEmpty
     val canHint = view.interaction.scaffoldingElement.nonEmpty
-    val scoreText = view.grading.combineWith(view.label("gradingCompactScore")).map { (state, template) =>
+    val scoreText = view.grading.combineWith(view.label(WorkbookLabel.FeedbackPanel("CompactScore"))).map { (state, template) =>
       template.replace("{correct}", state.correct.toString).replace("{total}", state.total.toString)
     }
     val hintStatus = hintStatusText(view)
-      .combineWith(view.label("scaffoldingLabel")).map((status, label) => s"$label: $status")
+      .combineWith(view.label(WorkbookLabel.ScaffoldingStatus("Label"))).map((status, label) => s"$label: $status")
     div(cls := "feedback-status-line", role := "status", aria.live := "polite",
       Option.when(canGrade)(span(tone(view.grading.map(_.tone), "feedback-chip feedback-score-chip"),
         title <-- scoreText, aria.label <-- scoreText,
         toneIcon(view.grading.map(_.tone)),
-        span(cls := "feedback-chip__text", child.text <-- view.grading.combineWith(view.label("gradingNotRun")).map { (state, notRun) =>
+        span(cls := "feedback-chip__text", child.text <-- view.grading.combineWith(view.label(WorkbookLabel.GradingStatus("NotRun"))).map { (state, notRun) =>
           if state.notRequested == state.total then notRun else s"${state.correct}/${state.total}"
         }),
         progressTag(cls := "feedback-progress", aria.hidden := true,
           maxAttr <-- view.grading.map(_.total.max(1).toString), value <-- view.grading.map(_.correct.toString)))),
-      Option.when(canGrade)(child.maybe <-- view.grading.combineWith(view.label("gradingCompactUnavailable")).map { (state, template) =>
+      Option.when(canGrade)(child.maybe <-- view.grading.combineWith(view.label(WorkbookLabel.FeedbackPanel("CompactUnavailable"))).map { (state, template) =>
         Option.when(state.unavailable > 0 && state.unavailable < state.total) {
           val text = template.replace("{count}", state.unavailable.toString)
           span(cls := "feedback-chip feedback-status--neutral", title := text, aria.label := text,
@@ -121,13 +123,13 @@ object FeedbackPanels {
 
   /** The label of the hint's status, e.g. "pending". */
   private def hintStatusText[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[String] =
-    LabelSelection(view.scaffolding, ScaffoldingReport.Status.values.map(_.labelKey), view.label)(result => Some(view.scaffoldingLabel(result)))
+    LabelSelection(view.scaffolding, ScaffoldingReport.Status.values.map(_.label), view.label)(result => Some(view.scaffoldingLabel(result)))
 
   /** Counts per nonempty result tone, shown in the header so a collapsed section stays informative. */
   private def groupChips[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element =
     span(cls := "feedback-group-chips", children <-- view.grading.map { state =>
       state.toneCounts.toList.map { (resultTone, count) =>
-        val text = view.label(resultTone.labelKey).map(label => s"$label: $count")
+        val text = view.label(resultTone.label).map(label => s"$label: $count")
         span(cls := s"feedback-chip feedback-chip--compact feedback-status--${resultTone.css}",
           title <-- text, aria.label <-- text,
           createFeedbackIcon(resultTone.icon), span(cls := "feedback-chip__text", count.toString))
@@ -142,7 +144,7 @@ object FeedbackPanels {
         div(cls := "feedback-entry__heading",
           span(cls := "feedback-test-description", child.text <-- view.title(entry)),
           span(cls := "feedback-entry__meta",
-            span(cls := "feedback-entry__status", child.text <-- view.label(entry.statusKey)),
+            span(cls := "feedback-entry__status", child.text <-- view.label(entry.statusLabel)),
             time.map(at => timeTag(cls := "feedback-date", htmlAttr("datetime", com.raquo.laminar.codecs.StringAsIsCodec) := at.toString,
               title := InfoUtil.localDateTime(at).format(dateFormat), InfoUtil.localDateTime(at).format(timeFormat))))),
         view.feedback(entry).map(text => p(cls := "feedback-text", child.text <-- text))))
@@ -154,7 +156,7 @@ object FeedbackPanels {
       val sectionCss = s"feedback-section feedback-grading feedback-section--${placement.css}"
       val header = Seq(
         span(cls := "feedback-summary__icon", createFeedbackIcon(FeedbackIcon.Grading)),
-        h3(cls := "feedback-summary__title", child.text <-- view.label("SidepanelGradingTitle")),
+        h3(cls := "feedback-summary__title", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingTitle"))),
         groupChips(view))
       val entries = ul(cls := "feedback-entries feedback-section-content",
         children <-- view.grading.map(_.entries.map(entryRow(view, _))))
@@ -177,9 +179,9 @@ object FeedbackPanels {
         openProp <-- (if placement == Placement.Overview then ready else requested),
         summaryTag(cls := "feedback-summary",
           span(cls := "feedback-summary__icon", createFeedbackIcon(FeedbackIcon.Hint)),
-          h3(cls := "feedback-summary__title", child.text <-- view.label("SidepanelScaffoldingTitle")),
+          h3(cls := "feedback-summary__title", child.text <-- view.label(WorkbookLabel.FeedbackPanel("ScaffoldingTitle"))),
           child.maybe <-- view.scaffolding.map(_.isAiHint).distinct.map(show =>
-            Option.when(show)(span(cls := "ai-badge", child.text <-- view.label("aiBadge")))),
+            Option.when(show)(span(cls := "ai-badge", child.text <-- view.label(WorkbookLabel.FeedbackPanel("AiBadge"))))),
           span(tone(view.scaffolding.map(_.status.tone), "feedback-chip feedback-chip--compact"),
             toneIcon(view.scaffolding.map(_.status.tone)),
             span(cls := "feedback-chip__text", child.text <-- hintStatusText(view)))),

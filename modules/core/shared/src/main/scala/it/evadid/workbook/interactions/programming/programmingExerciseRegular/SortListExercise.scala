@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.simulation.data.DataWorld
 import it.evadid.workbook.abstractions.InteractionFormat.SortListExerciseFormat
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
@@ -63,7 +64,7 @@ case class SortListExercise(
   }
 
   val sortTests: Seq[ProgramDataTestGrader] = testLists.zipWithIndex.map { (list, index) =>
-    ProgramDataTestGrader(s"$elementId-sort-$index", LanguageMapContentId("basic/sortTestList"), sortFunction, Nil,
+    ProgramDataTestGrader(s"$elementId-sort-$index", InteractionEditorLabel.SortSteps("TestList"), sortFunction, Nil,
       DataWorld(list = list.toVector), DataExpectation.ListEquals(list.sorted) +: methodExpectations(list),
       publicDescriptionArguments = Map("list" -> list.mkString("[", ", ", "]")))
   }

@@ -9,8 +9,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStr
 import org.scalajs.dom
 
 class UmlStructureSelectorSpec extends EditorDomSuite {
-  private val labels = UmlStructureSelector.OriginLabels(key => Val(Map("umlLibraryClass" -> "library", "umlLibraryClassHint" -> "view only",
-    "umlUnknownClass" -> "unknown", "umlImpliedMemberHint" -> "implied").getOrElse(key, key)))
+  private val labels = UmlStructureSelector.OriginLabels(id => Val(Map("classdiagram-libraryclass" -> "library", "classdiagram-libraryclasshint" -> "view only",
+    "classdiagram-unknownclass" -> "unknown", "classdiagram-impliedmemberhint" -> "implied").getOrElse(id.entryKey, id.entryKey)))
   private val coach =
     """public class Coach {
       |    public String name;
