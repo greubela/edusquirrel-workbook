@@ -28,7 +28,7 @@ object SnapControlFlow {
 
   /** Variable commands in palette order; reading a variable is the `reportGetVar` reporter. */
   val VariableCommandOrder: Seq[String] = List("doSetVar", "doChangeVar")
-  val VariableSelectors: Set[String] = VariableCommandOrder.toSet + "reportGetVar"
+  val VariableSelectors: Set[String] = VariableCommandOrder.toSet ++ Set("reportGetVar", "doDeclareVariables")
 
   val ArithmeticSelectorOrder: Seq[String] =
     List("reportVariadicSum", "reportDifference", "reportVariadicProduct", "reportQuotient", "reportModulus", "reportPower")
@@ -58,6 +58,13 @@ object SnapControlFlow {
       }
 
     def names: List[String] = byName.keys.toList
+
+    def withBindings(variables: Seq[BeDefineVariable]): VariableInterner = {
+      val scoped = new VariableInterner
+      scoped.byName ++= byName
+      variables.foreach(variable => scoped.byName.update(variableName(variable), variable))
+      scoped
+    }
   }
 
   object VariableInterner {
@@ -334,7 +341,7 @@ object SnapControlFlow {
    * Scene variables in walk order, with the first literal assignment when one exists.
    * A later read does not replace that literal; a name that is only read has none.
    */
-  def declaredVariables(expression: BeExpression): List[(String, Option[String])] = {
+  def declaredVariables(expression: BeExpression, includeFunctions: Boolean = true): List[(String, Option[String])] = {
     val order = scala.collection.mutable.LinkedHashSet.empty[String]
     val literals = scala.collection.mutable.LinkedHashMap.empty[String, String]
     def note(name: String): Unit =
@@ -357,6 +364,8 @@ object SnapControlFlow {
         note(variableName(variable))
       case call: BeFunctionCall =>
         call.arguments.foreach(walk)
+      case BeReturn(value) =>
+        value.foreach(walk)
       case ifElse: BeIfElse =>
         ifElse.condition.body.foreach(walk)
         ifElse.thenBody.body.foreach(walk)
@@ -365,14 +374,14 @@ object SnapControlFlow {
         whileExpr.condition.body.foreach(walk)
         whileExpr.body.body.foreach(walk)
       case repeat: BeRepeatNr =>
+        walk(repeat.amount)
         repeat.body.body.foreach(walk)
       case forExpr: BeFor =>
         note(variableName(forExpr.variable))
         walk(forExpr.start)
         walk(forExpr.end)
         forExpr.body.body.foreach(walk)
-      case defn: BeDefineFunction =>
-        // Parameters belong to the definition's own scope, not to the scene variables.
+      case defn: BeDefineFunction if includeFunctions || BeProgram.isUnusedCode(defn) =>
         walk(defn.body)
       case seq: BeSequence =>
         seq.body.foreach(walk)

@@ -66,7 +66,10 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   private def statement(parsed: ParsedStatement): ParseStep[BeExpression] = parsed match {
     case definition: S.ClassDef => buildClass(definition)
     case definition: S.FunctionDef => buildFunction(definition)
-    case S.Declare(name, typeHint) => defineVariable(name, dataType(typeHint))
+    case S.Declare(name, typeHint, initial) => for {
+      variable <- defineVariable(name, dataType(typeHint))
+      value <- ParseStep.traverse(initial.toList)(expression)
+    } yield variable.copy(initValue = value.headOption)
     // Assignments bind to module variables already; `global` makes sure the module variable exists.
     case S.Global(names) =>
       ParseStep.traverse(names)(name => ParseStep(_.moduleVariable(name, BeDataType.AnyType))).map(_ => BeExpression.pass)

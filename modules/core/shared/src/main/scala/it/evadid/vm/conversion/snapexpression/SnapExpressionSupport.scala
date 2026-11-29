@@ -38,7 +38,8 @@ object SnapExpressionSupport {
 
   def isScriptStatement(expression: BeExpression): Boolean =
     expression match
-      case _: BeDefineFunction | _: BeDefineVariable => false
+      case _: BeDefineFunction => false
+      case variable: BeDefineVariable => variable.initValue.nonEmpty
       // Snap scripts have no comment statements; ConversionResult reports that comments are dropped.
       case _: it.evadid.vm.code.errors.BeSingleLineComment => false
       // The green-flag hat is Snap execution metadata, not Python source.

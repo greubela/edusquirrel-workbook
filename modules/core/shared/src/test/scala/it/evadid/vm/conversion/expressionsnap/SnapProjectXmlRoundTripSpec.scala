@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.expressionsnap
 
-import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
 import munit.FunSuite
 
@@ -30,5 +30,48 @@ class SnapProjectXmlRoundTripSpec extends FunSuite {
     val python = ProgrammingStateRaw(Python, "def ready():\n    return 1\nif ready() == 1:\n    forward(5)\n")
     assertEquals(commands(python.toSnapXml), commands(python))
     assertEquals(commands(python).map(_.args), List(List(5.0)))
+  }
+
+  test("recursive custom blocks keep their numeric locals across calls") {
+    val java = ProgrammingStateRaw(Java,
+      """class Main {
+        |    public static void main(String[] args) { draw(81, 2); }
+        |    static void draw(double size, int depth) {
+        |        if (depth == 0) { Turtle.forward(size); return; }
+        |        double part = size / 3.0;
+        |        int remaining = depth - 1;
+        |        draw(part, remaining);
+        |        draw(part, remaining);
+        |    }
+        |}""".stripMargin)
+    val snap = java.toSnapXml
+    val result = snap.toJava
+    assertEquals(commands(java).map(_.args), List.fill(4)(List(9.0)))
+    assertEquals(commands(snap), commands(java))
+    assertEquals(commands(result), commands(java))
+    assert(result.code.contains("double part"), result.code)
+    assert(!result.code.contains("static Object"), result.code)
+  }
+
+  test("integer division that Snap cannot represent leaves the Java source intact") {
+    val java = ProgrammingStateRaw(Java,
+      "class Main { public static void main(String[] args) { draw(7); draw(-7); } " +
+      "static void draw(int steps) { int half = steps / 2; Turtle.forward(half); } }")
+    val result = java.convertToLanguage(SnapLanguage)
+    assertEquals(commands(java).map(_.args), List(List(3.0), List(-3.0)))
+    assertEquals(result.finalState, None)
+    assert(result.hasLostFunctionality)
+    assertEquals(java.toJava.code, java.code)
+  }
+
+  test("two custom blocks can each have a local variable with the same name") {
+    val java = ProgrammingStateRaw(Java, """class Main {
+      |    public static void main(String[] args) { first(); }
+      |    static void first() { double step = 7; second(); Turtle.forward(step); }
+      |    static void second() { double step = 3; Turtle.forward(step); }
+      |}""".stripMargin)
+    val snap = java.toSnapXml
+    for state <- Seq(java, snap, snap.toJava) do
+      assertEquals(commands(state).map(_.args), List(List(3.0), List(7.0)))
   }
 }

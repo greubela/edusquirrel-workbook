@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.{child, div, *}
-import org.scalajs.dom.{HTMLDivElement, MouseEvent}
+import org.scalajs.dom.HTMLDivElement
 import com.raquo.laminar.nodes.{ReactiveHtmlElement, ReactiveSvgElement}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -32,8 +32,8 @@ case class InteractionInfoPanel[F <: InteractionFormat](
   lazy val domElement: Element = {
     div(cls <-- classSignalCss,
       div(cls := "interaction-info__icons",
-        div(cls := "grading-report-icon", child <-- gradingReporter.summary.map(iconGradingScaffolding.deriveGradingSymbol)),
-        div(cls := "scaffolding-report-icon", child <-- gradingReporter.scaffolding.map(iconGradingScaffolding.deriveScaffoldingSymbol)),
+        div(cls := "grading-report-icon", iconGradingScaffolding.gradingIcon(gradingReporter.summary)),
+        div(cls := "scaffolding-report-icon", iconGradingScaffolding.scaffoldingIcon(gradingReporter.scaffolding)),
         div(cls := "sync-report-icon", iconSync.element),
         child.maybe <-- gradingReporter.report.map(report =>
           Option.when(report.checks.tracked && report.grading.status.isCorrect)(attemptsTracker(report.checks.failedChecks + 1))),
@@ -59,16 +59,22 @@ object InteractionInfoPanel {
 
   protected val interactionInfoCssString: String = "interaction-element-info"
 
-  /* Tooltip functionality */
-
-  def infoPanelIcon(fullInfo: FullInfo, additionalCssStr: String, svgIcon: ReactiveSvgElement[org.scalajs.dom.SVGSVGElement], tooltipSignal: Signal[String], onMouseClick: Option[MouseEvent => Any]): ReactiveHtmlElement[HTMLDivElement] = {
-    div(
-      cls := s"info-svg-container ${additionalCssStr} ${if (onMouseClick.nonEmpty) "clickable" else ""}",
-      LaminarRenderHelper(fullInfo).createTooltip(tooltipSignal),
-      svgIcon,
-      onClick --> (mouseEvent => if (onMouseClick.nonEmpty) onMouseClick.get.apply(mouseEvent))
-    )
+  /** A clickable status icon as one stable element: only its SVG, tooltip and label follow the report. Pressing it
+   * can change the report (an editor writes its typed text on blur); a replaced element would lose the click.
+   * `icon` names the SVG for a report, so the SVG is rebuilt only when that name changes.
+   */
+  def statusIcon[R](fullInfo: FullInfo, cssClass: String, report: Signal[R], icon: R => (String, () => ReactiveSvgElement[org.scalajs.dom.SVGSVGElement]),
+      tooltip: R => Signal[String], labelKey: String, onActivate: () => Unit): ReactiveHtmlElement[HTMLDivElement] = {
+    val helper = LaminarRenderHelper(fullInfo)
+    val tooltipText = report.flatMapSwitch(tooltip)
+    div(cls := s"info-svg-container $cssClass clickable", role := "button", tabIndex := 0,
+      helper.createTooltip(tooltipText), aria.label <-- tooltipText,
+      child <-- report.map(icon).distinctBy(_._1).map(_._2()),
+      span(aria.hidden := true, child.text <-- helper.plaintextStringSignal(labelKey)),
+      onClick --> (_ => onActivate()),
+      onKeyDown.filter(event => event.key == "Enter" || event.key == " ") --> { event =>
+        event.preventDefault()
+        onActivate()
+      })
   }
-
-
 }

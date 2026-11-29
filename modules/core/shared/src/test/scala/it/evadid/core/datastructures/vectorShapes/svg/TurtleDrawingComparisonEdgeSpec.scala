@@ -7,6 +7,19 @@ import munit.FunSuite
 class TurtleDrawingComparisonEdgeSpec extends FunSuite {
   private def p(x: Double, y: Double) = Point(x, y)
 
+  test("coverage accepts split strokes and rejects gaps and far-away endpoints") {
+    val stroke = Segment(p(0, 0), p(10, 0))
+    val halves = Seq(Segment(p(0, 0), p(5, 0)), Segment(p(10, 0), p(5, 0)))
+    val gap = Seq(halves.head, Segment(p(8, 0), p(10, 0)))
+    val overshoot = Segment(stroke.from, p(1e12, 0))
+    for against <- Seq(halves, gap, Seq.empty) do {
+      val original = compareSegments(Seq(stroke), against, 0.25)
+      assertEquals(TurtleDrawingComparison.uncoveredSegments(Seq(stroke), against, 0.25), original.missing)
+      assertEquals(TurtleDrawingComparison.uncoveredSegments(against, Seq(stroke), 0.25), original.extra)
+    }
+    assertEquals(TurtleDrawingComparison.uncoveredSegments(Seq(overshoot), halves, 0.25), Seq(overshoot))
+  }
+
   test("comparing against nothing reports every segment with the finite deviation of the other side") {
     val drawn = Seq(Segment(p(0, 0), p(10, 0)))
     val onlyTarget = compareSegments(drawn, Nil, 2.0)

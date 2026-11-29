@@ -44,8 +44,7 @@ object ParsedStatement {
   /** Python `global a, b`: the enclosing function assigns these module variables. */
   final case class Global(names: Seq[String]) extends ParsedStatement
 
-  /** A declaration without a value, such as Python `x: float` or Java `double x;`. */
-  final case class Declare(name: String, typeHint: ParsedType) extends ParsedStatement
+  final case class Declare(name: String, typeHint: ParsedType, initial: Option[ParsedExpression] = None) extends ParsedStatement
 
   final case class Assign(name: String, typeHint: Option[ParsedType], value: ParsedExpression) extends ParsedStatement
 

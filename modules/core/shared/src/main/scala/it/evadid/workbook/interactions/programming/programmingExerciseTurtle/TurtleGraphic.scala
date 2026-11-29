@@ -136,6 +136,22 @@ object TurtleGraphic {
     (traced.movements.toList, traced.angles.toList)
   }
 
+  /** Whether every surviving pen stroke was drawn during a selected call. */
+  def drawnOnlyWithin(program: Seq[TurtleCommand[Double]], ranges: Seq[(Int, Int)]): Boolean = {
+    val selected = scala.collection.immutable.BitSet.fromSpecific(ranges.iterator.flatMap((start, end) => start until end))
+    val (_, inside, outside) = program.iterator.zipWithIndex.foldLeft((TraceState(), false, false)) {
+      case ((state, inside, outside), (command, index)) =>
+        val next = state.execute(command)
+        command match {
+          case TurtleCommand.Clear | TurtleCommand.Reset => (next, false, false)
+          case _ =>
+            val ink = next.movements.view.drop(state.movements.size).exists(!_.jump)
+            (next, inside || ink && selected(index), outside || ink && !selected(index))
+        }
+    }
+    inside && !outside
+  }
+
   /** A turtle graphic represented directly by an SVG path D string.
    * The SVG path is converted to turtle commands when needed.
    */

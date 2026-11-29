@@ -13,6 +13,36 @@ class ProgramAnalysisSpec extends FunSuite {
     assert(ProgramAnalysis.of(ProgrammingStateRaw(Java, "class {")).python.isLeft)
   }
 
+  test("comment-only Java blocks remain runnable Python suites") {
+    val source = """class Marker {}
+      |class Main {
+      |  static void later() {
+      |    // TODO
+      |    // keep both comments
+      |  }
+      |  static void main(String[] args) {
+      |    if (true) { // then
+      |    } else if (false) { // next
+      |    } else { // otherwise
+      |    }
+      |    for (int i = 0; i < 1; i++) { // loop
+      |    }
+      |    while (false) { // waiting
+      |    }
+      |    later();
+      |    System.out.println("#done");
+      |  }
+      |}""".stripMargin
+    val python = ProgramAnalysis.of(ProgrammingStateJavaStructured(source)).python.fold(fail(_), identity)
+    assert(python.contains("class Marker:\n    pass"), python)
+    assert(python.contains("def later():\n    # TODO\n    # keep both comments\n    pass"), python)
+    Seq("then", "next", "otherwise", "loop", "waiting").foreach { comment =>
+      assert(python.contains(s"        # $comment\n        pass"), python)
+    }
+    assertEquals(python.linesIterator.count(_.trim == "pass"), 7)
+    assert(python.contains("    later()\n    print(\"#done\")"), python)
+  }
+
   test("static facts come from the shared BeExpression") {
     val drawing = ProgramAnalysis.of(ProgrammingStateRaw(Python, "for _ in range(2):\n    forward(10)\n    right(90)\n"))
     assertEquals(drawing.drawing.map(_.size), Right(4))

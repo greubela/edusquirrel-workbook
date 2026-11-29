@@ -101,6 +101,18 @@ object TurtleDrawingComparison {
       )
   }
 
+  /** Grading needs the uncovered strokes, without calculating the largest deviation. */
+  def uncoveredSegments(segments: Seq[Segment], against: Seq[Segment], tolerance: Double): Seq[Segment] = {
+    def near(point: Point[Double], segment: Segment): Boolean = pointToSegment(point, segment) <= tolerance
+    def covered(point: Point[Double]): Boolean = against.exists(near(point, _))
+    val step = math.max(tolerance / 2.0, 1e-6)
+    segments.filterNot { segment =>
+      // If both ends are close to the same straight stroke, its entire length is covered.
+      against.exists(other => near(segment.from, other) && near(segment.to, other)) ||
+        (covered(segment.from) && covered(segment.to) && sample(segment, step).forall(covered))
+    }
+  }
+
   /** Segments that have at least one sample farther than `tolerance` from `against`. */
   private def uncovered(
       segments: Seq[Segment],
@@ -117,16 +129,16 @@ object TurtleDrawingComparison {
     (bad, maxDeviation)
   }
 
-  private def sample(segment: Segment, step: Double): Seq[Point[Double]] = {
+  private def sample(segment: Segment, step: Double): Iterator[Point[Double]] = {
     val length = segment.length
     val pieces = math.max(1, math.ceil(length / step).toInt)
-    (0 to pieces).map { index =>
+    Iterator.range(0, pieces).map { index =>
       val t = index.toDouble / pieces
       Point(
         segment.from.x + (segment.to.x - segment.from.x) * t,
         segment.from.y + (segment.to.y - segment.from.y) * t
       )
-    }.toList
+    } ++ Iterator.single(segment.to)
   }
 
   private def minDistance(point: Point[Double], segments: Seq[Segment]): Double =

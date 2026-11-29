@@ -2,9 +2,11 @@ package it.evadid.vm.conversion.javaexpression
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.tree.BeExpressionReference
+import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
 import it.evadid.vm.compilation.java.turtle.{JavaTurtleCompiler, JavaTurtleInputLimits, JavaTurtleProgram, JavaTurtleSourceParser}
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.conversion.expressionjava.JavaSpelling
@@ -35,7 +37,20 @@ object JavaToExpression {
   def convert(syntax: JavaSyntax, neutral: ParsedProgram, environment: ProgrammingEnvironment): (ProgrammingStateBeExpression, ParsedProgramBuilder.Result) = {
     syntax.readable.left.foreach(error => throw error)
     val built = ParsedProgramBuilder(Java, environment).build(neutral)
-    ProgrammingStateBeExpression(BeStartProgram(built.expression)) -> built
+    val body = built.expression.body
+    val methods = body.collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }.toSet
+    // Java initializes fields in order, with all static methods already in scope.
+    val (beforeInitializer, fromInitializer) = body.span {
+      case BeDefineVariable(_, _, Some(value)) => !value.subtree.exists {
+        case BeFunctionCall(BeCallTarget.Function(definition), _) => methods(definition.functionTypeInfo.displayName)
+        case _ => false
+      }
+      case _ => true
+    }
+    val (functions, statements) = fromInitializer.partition(_.isInstanceOf[BeDefineFunction])
+    val ordered = if functions.isEmpty then built else
+      built.copy(expression = built.expression.copy(body = beforeInitializer ++ functions ++ statements))
+    ProgrammingStateBeExpression(BeStartProgram(ordered.expression)) -> ordered
   }
 
   /** The language-neutral program of the step-2 syntax tree. */
@@ -101,8 +116,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     }
     val declarations = members.filterNot(_ eq main).flatMap {
       case field: JavaVariableDeclaration =>
-        Seq(field.value.fold[ParsedStatement](S.Declare(field.name, parsedType(field.javaType)))(value =>
-          S.Assign(field.name, Some(parsedType(field.javaType)), expression(value, scope))))
+        Seq(S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope))))
       case method: JavaMethodDef => Seq(function(method, ParsedFunctionKind.Function, scope))
       case other => Seq(S.Unsupported(other.toString, "Unsupported class member", unparsable = false))
     }
