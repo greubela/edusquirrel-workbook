@@ -4,7 +4,7 @@ import path from 'node:path';
 import {chromium} from 'playwright';
 const root=path.resolve(import.meta.dirname,'../..');
 const source=path.join(root,'resources/programs/20260907Datenkompression');
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||chromium.executablePath(),args:['--no-sandbox']});
 try {
  const page=await browser.newPage({viewport:{width:1100,height:900}});
  await page.setContent('<div id="widget-s2-jpeg-slideshow"></div>');
