@@ -210,7 +210,7 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
         container(key("survey"), List(
           text("survey-intro"),
           checklist(key("survey-consent"), "monks-survey-consent"),
-          LikertScaleInteraction("monks-survey", None, List.tabulate(8)(i => lm(s"survey-item$i")),
+          LikertScaleInteraction("monks-survey", None, List.tabulate(11)(i => lm(s"survey-item$i")),
             List.tabulate(5)(i => lm(s"survey-scale$i"))),
           text("survey-additional"),
           TextInteraction("free-feedback"))),
