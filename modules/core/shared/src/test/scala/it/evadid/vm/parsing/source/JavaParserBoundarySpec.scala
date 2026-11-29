@@ -88,4 +88,17 @@ class JavaParserBoundarySpec extends FunSuite {
       case _ => false
     }))
   }
+
+  test("mixed unbraced and braced bodies stop at the grammar depth limit") {
+    Seq(
+      "try { return; } finally { return; }",
+      "switch (0) { default: switch (0) { default: return; } }").foreach { body =>
+      val within = program("if (true) " * 28 + body)
+      assert(syntax(within).readable.isRight, body)
+      val beyond = program("if (true) " * 29 + body)
+      assertEquals(JavaInputLimits.check(beyond), Right(()), body)
+      val rejected = SourceParsing.parse(beyond, SourceLanguage.Java).syntax
+      assert(rejected.isLeft || rejected.toOption.exists(_.readable.isLeft), body)
+    }
+  }
 }

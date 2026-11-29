@@ -100,4 +100,30 @@ class JavaCallArithmeticSpec extends FunSuite {
     assert(unsupported.exists(_.originalSource.contains("unverified")), source)
     assert(!parsed.programExecution.completed)
   }
+
+  test("a Java Python Java round trip reparses located expressions and preserves execution") {
+    val source = program("""// Negative division and grouped arithmetic
+      |int value = amount() / 2;
+      |if ((value < 0)) {
+      |  System.out.println((value + 1) * 2);
+      |} else {
+      |  System.out.println(0);
+      |}""".stripMargin, "static int amount() { return -7; }")
+    val original = ProgrammingStateJavaStructured.fromRaw(source).toBeExpression
+    val returned = original.toPythonStructured.toBeExpression.toJavaStructured
+    val java = returned.toJavaCode
+    val syntax = it.evadid.vm.parsing.source.SourceParsing.parse(java,
+      it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Java).syntax.toOption.get
+    assert(syntax.unreadable.isEmpty, java)
+    assert(syntax.functions.nonEmpty, java)
+    syntax.functions.foreach { function =>
+      val range = function.node.range
+      assert(java.substring(range.start, range.end).contains(function.node.value.name), java)
+    }
+    Seq(original, returned.toBeExpression).foreach { state =>
+      assert(!state.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), java)
+      assert(state.programExecution.completed, java)
+      assertEquals(state.programExecution.stdout, "-4\n", java)
+    }
+  }
 }

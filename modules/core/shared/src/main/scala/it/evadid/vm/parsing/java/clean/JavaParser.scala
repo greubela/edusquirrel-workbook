@@ -14,7 +14,7 @@ import it.evadid.vm.parsing.java.clean.JavaSourceMap.{Node, SourceRange}
   * tree in which parentheses and `//` comments are kept as nodes.
   */
 private[parsing] object JavaParser {
-  private val grammar = new JavaGrammar(retainParentheses = true, trackLocations = true, retainComments = true)
+  private val grammar = new JavaGrammar
 
   def parse(source: String): Either[Parsed.Failure, JavaSourceMap] =
     fastparse.parse(source, c => grammar.javaProgram(using c)) match {
@@ -23,17 +23,15 @@ private[parsing] object JavaParser {
     }
 }
 
-private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, retainComments: Boolean) {
-  private val emptyRange = SourceRange(0, 0)
+private class JavaGrammar {
   private val maxBodyDepth = 32
 
   private def captured[A, $: P](rule: => P[A]): P[(SourceRange, A)] =
-    if trackLocations then P(Index ~ rule ~ Index).map { (start, value, end) => (SourceRange(start, end), value) }
-    else rule.map(value => (emptyRange, value))
+    P(Index ~ rule ~ Index).map { (start, value, end) => (SourceRange(start, end), value) }
 
   private def node[A <: JavaAST](value: A, range: SourceRange,
       children: => Seq[Node[JavaAST]] = Seq.empty): Node[A] =
-    Node(value, range, if trackLocations then children.toVector else Vector.empty)
+    Node(value, range, children.toVector)
 
   private def leaf[A <: JavaAST, $: P](rule: => P[A]): P[Node[A]] =
     captured(rule).map { (range, value) => node(value, range) }
@@ -41,7 +39,7 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
   private def joined(left: Node[?], right: SourceRange): SourceRange = SourceRange(left.range.start, right.end)
 
   private def withRange[A <: JavaAST](value: Node[A], range: SourceRange): Node[A] =
-    if trackLocations then value.copy(range = range) else value
+    value.copy(range = range)
 
   // ==========================================
   // 1. HELPER
@@ -51,7 +49,7 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
   private def ws1[$: P]: P[Unit] = P((WS | LINE_COMMENT | BLOCK_COMMENT).rep(1))
 
   /** Space between statements; line comments are statements of their own when retained. */
-  private def gap[$: P]: P[Unit] = if retainComments then P((WS | BLOCK_COMMENT).rep) else ws
+  private def gap[$: P]: P[Unit] = P((WS | BLOCK_COMMENT).rep)
 
   def commentStatement[$: P]: P[Node[JavaStatement]] =
     leaf(P("//" ~ CharsWhile(ch => ch != '\n' && ch != '\r', 0).!).map(text => JavaCommentStatement(text.trim)))
@@ -86,8 +84,7 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
   // ==========================================
 
   def statement[$: P](depth: Int): P[Node[JavaStatement]] =
-    if retainComments then P(gap ~ (commentStatement | compoundStatement(depth) | simpleStatement | unparsable) ~ gap)
-    else P(ws ~ (compoundStatement(depth) | simpleStatement | unparsable) ~ ws)
+    P(gap ~ (commentStatement | compoundStatement(depth) | simpleStatement | unparsable) ~ gap)
 
   def simpleStatement[$: P]: P[Node[JavaStatement]] = P(
     packageStatement | importStatement | returnStatement | throwStatement | yieldStatement | breakStatement | continueStatement |
@@ -356,8 +353,7 @@ private class JavaGrammar(retainParentheses: Boolean, trackLocations: Boolean, r
 
   def parenthesized[$: P]: P[Node[JavaExpression]] =
     captured(P(LPAR ~ ws ~ expression ~ ws ~ RPAR)).map { (range, expression) =>
-      if retainParentheses then node(JavaParenthesizedExpression(expression.value), range, Seq(expression))
-      else withRange(expression, range)
+      node(JavaParenthesizedExpression(expression.value), range, Seq(expression))
     }
 
   private def trailer[$: P]: P[Node[JavaExpression] => Node[JavaExpression]] = P(attributeTrailer | callTrailer | subscriptTrailer)
