@@ -302,6 +302,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   def dataType(parsed: ParsedType): BeDataType = parsed match {
     case ParsedType.AnyValue => BeDataType.AnyType
+    case ParsedType.Integer => BeDataType.Int
     case ParsedType.Numeric => BeDataType.Numeric
     case ParsedType.Boolean => BeDataType.Boolean
     case ParsedType.Text => BeDataType.String

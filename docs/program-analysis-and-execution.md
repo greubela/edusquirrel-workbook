@@ -5,7 +5,7 @@ Programs are handled in two ways, independently of the editor language:
 | | Static | Dynamic |
 | --- | --- | --- |
 | Engine | shared BeExpression (bounded interpreter, no side effects) | Pyodide in the workbook worker |
-| Provides | turtle run, called libraries, unknown dependencies and unsupported source (located Java/Python `warnings`), the Python form of the program | console log (output, errors, traced turtle calls), network access, real Python semantics |
+| Provides | turtle run, called libraries, unknown dependencies and unsupported source (located Java/Python `warnings`), the Python form of the program | console log (output, errors, traced turtle and program function calls), network access, real Python semantics |
 | Entry point | [`ProgramAnalysis.of`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/ProgramAnalysis.scala)`(state, environment)` (core), `worker.programAnalysis` | `worker.runPython` with `PythonTurtleCalls.Traced` |
 | Client | [`ProgramAnalyzer`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramAnalyzer.scala) | the trace annotation of the answer, see below |
 
@@ -57,7 +57,8 @@ A run's result carries one ordered log of
 entries as text arrives, and with `PythonTurtleCalls.Traced` the turtle stub of
 [`PythonConsoleProgram`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/PythonConsoleProgram.scala)
 adds a `Call` entry such as `Turtle -> forward(100)` through a JavaScript module, flushing both streams first so
-the order holds. Calls stop entering the log after `JobOutput.maxCalls`, marked once.
+the order holds. A profile hook also logs each call of a function the program defines, with its arguments: `square(100)`,
+a method as `Box -> grow(3)` and a constructor as `Box(2)` (not special methods, generators, lambdas or comprehensions). Calls stop entering the log after `JobOutput.maxCalls`, marked once.
 
 The log streams while the program runs: the runtime sends new entries as `ExecutionProgress` of the request,
 which the annotator passes on as parts of its annotation. Python blocks the worker's event loop, so entries are sent as they are recorded

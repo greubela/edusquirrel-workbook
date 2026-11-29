@@ -65,7 +65,7 @@ class PythonToParsedSpec extends FunSuite {
 
   test("functions keep typed parameters while decorated or async functions are unsupported") {
     assertEquals(parse("def area(w: float, h: int) -> float:\n    return w * h\n"), Seq(S.FunctionDef("area",
-      Seq(ParsedParameter("w", Some(ParsedType.Numeric)), ParsedParameter("h", Some(ParsedType.Numeric))), Some(ParsedType.Numeric),
+      Seq(ParsedParameter("w", Some(ParsedType.Numeric)), ParsedParameter("h", Some(ParsedType.Integer))), Some(ParsedType.Numeric),
       Seq(S.Return(Some(E.Binary("*", E.Name("w"), E.Name("h"))))), ParsedFunctionKind.Function)))
     parse("@cache\ndef area():\n    return 1\n") match {
       case Seq(S.Unsupported(_, reason, false, _)) => assertEquals(reason, "Decorators are not supported outside classes")
@@ -77,7 +77,7 @@ class PythonToParsedSpec extends FunSuite {
     val hints = parse("a: str\nb: None\nc: int | str\nd: date\ne: Turtle\nf: Any\ng: Number\nh: void\n").collect {
       case S.Declare(_, hint, _) => hint
     }
-    assertEquals(hints, Seq(ParsedType.Text, ParsedType.Unit, ParsedType.Union(Seq(ParsedType.Numeric, ParsedType.Text)),
+    assertEquals(hints, Seq(ParsedType.Text, ParsedType.Unit, ParsedType.Union(Seq(ParsedType.Integer, ParsedType.Text)),
       ParsedType.Date, ParsedType.Named("Turtle"), ParsedType.AnyValue, ParsedType.Numeric, ParsedType.Unit))
   }
 

@@ -13,9 +13,11 @@ import it.evadid.vm.parsing.source.SourceSpan
   */
 final case class ParsedProgram(statements: Seq[ParsedStatement])
 
-/** Declared types; the adapters map language spellings (`int`, `double`, `float`, …) onto these. */
+/** Declared types; the adapters map language spellings onto these: whole numbers (`int`, `long`, Python `int`) to
+  * `Integer`, other numbers (`double`, `float`) to `Numeric`, so a round trip keeps a whole-number type whole.
+  */
 enum ParsedType {
-  case AnyValue, Numeric, Boolean, Text, Date, Unit
+  case AnyValue, Integer, Numeric, Boolean, Text, Date, Unit
   case Named(name: String)
   case Union(options: Seq[ParsedType])
 }

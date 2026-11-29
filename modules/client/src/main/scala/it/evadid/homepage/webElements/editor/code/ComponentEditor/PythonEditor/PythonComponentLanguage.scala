@@ -60,7 +60,9 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
     PythonUmlDiagram(state).classes.find(_.sourceKey == function.owner).flatMap(_.functions.map(_.key).find(_.member.exists(member =>
       member.name == function.name && member.occurrence == function.occurrence)))
 
-  override def structure(state: Var[ProgrammingStatePythonStructured], reveal: Observer[UmlEntityKey]): CodeComponentLanguage.Structure =
+  /** Python's dialogs only add entries. */
+  override def structure(state: Var[ProgrammingStatePythonStructured], reveal: Observer[UmlEntityKey],
+      removingShown: Signal[Boolean]): CodeComponentLanguage.Structure =
     PythonStructureDialog(state, dialogLabels, reveal)
 }
 

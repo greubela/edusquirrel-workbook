@@ -5,7 +5,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 /** Runs a Python file with console-only turtle methods, restoring the interpreter's module afterward. */
 object PythonConsoleProgram {
   /** The JavaScript module through which [[PythonTurtleCalls.Traced]] calls reach the run's log: its
-    * `call(receiver, call)` records `receiver -> call`.
+    * `call(receiver, call)` records `receiver -> call`, or only `call` without a receiver.
     */
   val traceModule = "_edusquirrel_console"
 
@@ -13,7 +13,10 @@ object PythonConsoleProgram {
   val turtleReceiver = "Turtle"
 
   /** `source` with a stub `turtle` module whose calls print themselves ([[PythonTurtleCalls.Logged]]) or enter the
-    * run's log through [[traceModule]] ([[PythonTurtleCalls.Traced]]).
+    * run's log through [[traceModule]] ([[PythonTurtleCalls.Traced]]). Traced runs also log each call of a function
+    * the program defines, with its arguments: `square(100)`, a method as `Box -> size(2)` (without `self`), a
+    * constructor as `Box(1)`. Special methods other than constructors, generators, coroutines, lambdas and
+    * comprehensions are not logged.
     */
   def wrap(source: String, calls: PythonTurtleCalls): String = {
     require(calls != PythonTurtleCalls.Native, "Native turtle calls run the source as written")
@@ -27,6 +30,36 @@ object PythonConsoleProgram {
        |    import builtins
        |    if $traced:
        |        import $traceModule as console
+       |    def shown(value):
+       |        try:
+       |            return builtins.repr(value)
+       |        except Exception:
+       |            return "?"
+       |    def trace_function(frame, event, arg):
+       |        code = frame.f_code
+       |        name = code.co_name
+       |        # Only calls of the program's own functions (CO_OPTIMIZED; class bodies are not), and not generators or
+       |        # coroutines, which would repeat at every resumption.
+       |        if event != "call" or code.co_filename != "<workbook>" or name.startswith("<") or not code.co_flags & 0x1 or code.co_flags & 0x2A0:
+       |            return
+       |        if name.startswith("__") and name.endswith("__") and name != "__init__":
+       |            return
+       |        local = frame.f_locals
+       |        parameters = list(code.co_varnames[:code.co_argcount + code.co_kwonlyargcount])
+       |        owner = ""
+       |        if parameters and parameters[0] == "self" and "self" in local:
+       |            owner = builtins.type(local["self"]).__name__
+       |            parameters = parameters[1:]
+       |        elif parameters and parameters[0] == "cls" and builtins.isinstance(local.get("cls"), builtins.type):
+       |            owner = local["cls"].__name__
+       |            parameters = parameters[1:]
+       |        arguments = ", ".join(shown(local[parameter]) for parameter in parameters if parameter in local)
+       |        sys.stdout.flush()
+       |        sys.stderr.flush()
+       |        if name == "__init__" and owner:
+       |            console.call("", owner + "(" + arguments + ")")
+       |        else:
+       |            console.call(owner, name + "(" + arguments + ")")
        |    turtle = types.ModuleType("turtle")
        |    def logged_call(name):
        |        def call(*args, **kwargs):
@@ -53,8 +86,12 @@ object PythonConsoleProgram {
        |        namespace.setdefault(name, getattr(turtle, name))
        |    sys.modules["turtle"] = turtle
        |    try:
+       |        if $traced:
+       |            sys.setprofile(trace_function)
        |        exec(compile($literal, "<workbook>", "exec"), namespace, namespace)
        |    finally:
+       |        if $traced:
+       |            sys.setprofile(None)
        |        if had_previous:
        |            sys.modules["turtle"] = previous
        |        else:

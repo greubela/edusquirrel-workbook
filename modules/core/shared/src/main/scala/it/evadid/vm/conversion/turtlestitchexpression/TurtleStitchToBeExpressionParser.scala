@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
+import it.evadid.vm.conversion.snapexpression.SnapTypeHeaders
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapexpression.SnapInputCodec
@@ -63,7 +64,7 @@ object TurtleStitchToBeExpressionParser {
   /** Failures propagate: a program that cannot be read is never replaced by an empty one. */
   def parseProjectWithLayout(loaded: Project): ParseWithLayout = {
     val project = withoutModuleLibraries(loaded)
-    val interner = SnapControlFlow.VariableInterner.fromNames(project.variables.map(_.name.trim).filter(_.nonEmpty))
+    val interner = SnapControlFlow.VariableInterner.fromNames(project.variables.map(_.name.trim).filter(_.nonEmpty), project.variableTypes)
     withVars(interner) {
       val phaseOne = buildDefinitions(project)
       val scriptParses = parsePhaseTwoScripts(project, phaseOne)
@@ -182,11 +183,14 @@ object TurtleStitchToBeExpressionParser {
     val phaseOneStubs = PhaseOneResult(stubs, stubMap, Nil)
     val userDefinitions = customDefs.flatMap { defn =>
       stubMap.get(customSignature(defn)).map { stub =>
-        val parameters = customParameters(defn, stub)
+        val (headerTypes, headerResult) = defn.codeHeader.fold((Map.empty[String, BeDataType], Option.empty[BeDataType]))(SnapTypeHeaders.parseFunctionHeader)
+        val parameters = customParameters(defn, stub).map(parameter =>
+          headerTypes.get(SnapControlFlow.variableName(parameter)).fold(parameter)(typed => parameter.copy(variableType = typed)))
         val body = defn.body.headOption.map(parseDefinitionBody(_, parameters, phaseOneStubs)).getOrElse(BeSequence.optionalBody(Nil))
         BeDefineFunction(
           parameters,
-          reportedResult(defn.blockType, reportedType(body)),
+          // The header keeps the declared result type; without it, the type all reports share.
+          reportedResult(defn.blockType, headerResult.getOrElse(reportedType(body))),
           body,
           BeDefineFunction.functionInfo(BeEntityName.fromUniversalNameInParts(SnapTurtleCatalog.pythonNameFromCustomSpec(defn.spec)))
         )
@@ -304,8 +308,32 @@ object TurtleStitchToBeExpressionParser {
     }
   }
 
+  /** `sign of x × floor of (abs of x)`: the truncation `int(x)` as Snap shows it. */
+  private object Truncation {
+    def unapply(block: BlockLike): Option[InputValue] = {
+      def monadic(input: InputValue, name: String) = input match {
+        case NestedBlock(PrimitiveBlock(Some("reportMonadic"), _, Vector(Literal(`name`), operand), _)) => Some(operand)
+        case _ => None
+      }
+      block match {
+        case PrimitiveBlock(Some("reportVariadicProduct"), _, Vector(ListLiteral(Vector(sign, floor))), _) =>
+          for {
+            value <- monadic(sign, "sign")
+            magnitude <- monadic(floor, "floor")
+            same <- monadic(magnitude, "abs") if same == value
+          } yield value
+        case _ => None
+      }
+    }
+  }
+
   private def parseBlock(block: BlockLike, phaseOne: PhaseOneResult): Option[BeExpression] =
     block match
+      case Truncation(value) =>
+        val operand = parseInputValue(value, None, phaseOne)
+        if !SnapControlFlow.passiveOperand(operand) then
+          throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported("A truncation needs a repeatable number.")
+        Some(SnapControlFlow.mathCall("int", List(operand)))
       case SignedRemainder(left, right) =>
         val operands = List(left, right).map(parseInputValue(_, None, phaseOne))
         val call = SnapControlFlow.operatorCall("fmod", operands)

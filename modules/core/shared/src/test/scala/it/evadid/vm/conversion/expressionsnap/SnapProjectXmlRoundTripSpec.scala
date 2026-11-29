@@ -53,14 +53,19 @@ class SnapProjectXmlRoundTripSpec extends FunSuite {
     assert(!result.toJavaCode.contains("static Object"), result.toJavaCode)
   }
 
-  test("integer division that Snap cannot represent leaves the Java source intact") {
+  test("integer division truncates towards zero through Snap's sign, floor and abs, and comes back as int") {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(7); draw(-7); } " +
       "static void draw(int steps) { int half = steps / 2; Turtle.forward(half); } }", Java)
     val result = java.convertToLanguage(SnapLanguage)
+    // Only the general warning remains that Java's fixed-width overflow is not preserved.
+    assert(result.conversionInfo.forall(_.warningMsg.contains("overflow")), result.conversionInfo.toString)
+    val snap = result.finalState.getOrElse(fail(result.conversionInfo.toString))
+    val back = snap.toJavaStructured
     assertEquals(commands(java).map(_.args), List(List(3.0), List(-3.0)))
-    assertEquals(result.finalState, None)
-    assert(result.hasLostFunctionality)
+    assertEquals(commands(snap), commands(java), "-7 / 2 is -3, not floor's -4")
+    assertEquals(commands(back), commands(java))
+    assert(back.toJavaCode.contains("int steps"), back.toJavaCode)
   }
 
   test("two custom blocks can each have a local variable with the same name") {

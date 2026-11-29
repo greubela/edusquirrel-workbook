@@ -753,7 +753,7 @@ class PythonParserSpec extends FunSuite {
     assertEquals(attributeNames, Set("level", "role", "name", "age"))
 
     val attributeTypes = clazz.attributes.map(attr => snakeName(attr.name) -> attr.variableType).toMap
-    assertEquals(attributeTypes("level"), BeDataType.Numeric)
+    assertEquals(attributeTypes("level"), BeDataType.Int, "an int attribute stays a whole number")
     assert(attributeTypes("role").formatTypeForDisplay.getInLanguage(Python).contains("str"))
     assert(attributeTypes("name").formatTypeForDisplay.getInLanguage(Python).contains("str"))
     assertEquals(attributeTypes("age"), BeDataType.AnyType)

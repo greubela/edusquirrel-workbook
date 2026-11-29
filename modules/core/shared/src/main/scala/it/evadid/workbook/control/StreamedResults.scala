@@ -17,6 +17,8 @@ final class StreamedResults[K, A](append: (A, A) => A) {
   import StreamedResults.Running
 
   private val state = State(Map.empty[K, Running[A]])
+  /** Start order; clocks may give requests started together the same time. */
+  private val started = State(0L)
 
   /** Every change of the running requests. */
   def observable: ObservableValue[Map[K, Running[A]]] = state.observable
@@ -28,9 +30,12 @@ final class StreamedResults[K, A](append: (A, A) => A) {
     * parts with [[add]] and ends with [[end]].
     */
   def start(key: K, initial: A, at: Instant = Instant.now()): Running[A] = {
-    val started = Running(initial, at, new StreamedResults.Request)
-    state.synchronized(state.update(_.updated(key, started)))
-    started
+    state.synchronized {
+      started.update(_ + 1)
+      val request = Running(initial, at, new StreamedResults.Request, started.now())
+      state.update(_.updated(key, request))
+      request
+    }
   }
 
   /** Whether the request still runs. */
@@ -54,6 +59,6 @@ object StreamedResults {
   /** The identity of one request. */
   final class Request
 
-  /** A running request: what arrived so far and when it started. */
-  final case class Running[A](value: A, since: Instant, request: Request)
+  /** A running request: what arrived so far, when it started and its place in the order of starts. */
+  final case class Running[A](value: A, since: Instant, request: Request, order: Long)
 }

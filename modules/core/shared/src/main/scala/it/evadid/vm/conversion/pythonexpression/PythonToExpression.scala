@@ -369,7 +369,8 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
   }
 
   private def parsedType(value: PythonType[?]): ParsedType = value match {
-    case _: (PYTHON_INTEGER.type | PYTHON_INTEGER_HEX.type | PYTHON_INTEGER_OCT.type | PYTHON_INTEGER_BIN.type | PYTHON_FLOAT.type) => ParsedType.Numeric
+    case _: (PYTHON_INTEGER.type | PYTHON_INTEGER_HEX.type | PYTHON_INTEGER_OCT.type | PYTHON_INTEGER_BIN.type) => ParsedType.Integer
+    case PYTHON_FLOAT => ParsedType.Numeric
     case PYTHON_BOOL => ParsedType.Boolean
     case PYTHON_STRING => ParsedType.Text
     case PYTHON_NONE => ParsedType.Unit

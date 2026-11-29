@@ -43,7 +43,7 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | `EvaConversionController` | Availability checks, requested switches and outcomes; no DOM |
 | `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click requests the conversion |
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
-| `EvaConfigControls` | Selected editor's settings; `DiagramDisplay` is the class diagram's `Collapsible` over the configured `isShowing`, switched by its section header and the Show/Hide setting and collapsed on small screens; `switch` is a Show/Hide pair over a Boolean view (private methods, adding buttons) |
+| `EvaConfigControls` | Selected editor's settings; `DiagramDisplay` is the class diagram's `Collapsible` over the configured `isShowing`, switched by its section header and the Show/Hide setting and collapsed on small screens; `switch` is a Show/Hide pair over a Boolean view (private members, adding buttons) |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab` and `EditorProgramOutputSideTab` |
@@ -72,7 +72,7 @@ while the selection is kept for the next switch.
 
 `FractionalCodeEditorConfig` (`editor/config`) holds everything the editor configures: the selected
 `FractionalEditorMode` (`Function`, `Class`, `Program`), the class diagram's `UmlDisplayConfig`
-(`isShowing`, `shouldShowPrivateMethods`, `showButtonsForAdding`; private methods and adding buttons are
+(`isShowing`, `shouldShowPrivateMembers`, `showStructureButtons`; private members (attributes and methods) and adding buttons are
 hidden by default and shown from the settings tab) and the `CodeMirrorEditorConfig`.
 Eva passes a view of its configuration Var in `EvaEditorTab.Binding`; the editor writes mode and
 diagram changes back, so they survive language switches, and only languages and the Snap config

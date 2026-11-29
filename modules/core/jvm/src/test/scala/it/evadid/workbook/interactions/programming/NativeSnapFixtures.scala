@@ -29,7 +29,11 @@ object NativeSnapFixtures {
     "py-power" -> ProgrammingState.fromRaw("side = 2\nforward(side ** 3)\nright(90)\n", Python),
     "py-reporters" -> ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 10\n\ndef fact(n: float) -> float:\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nif big(double(fact(3))):\n    forward(double(5))\n", Python),
     "py-print" -> ProgrammingState.fromRaw("name = \"Ada\"\nprint(\"Hello \" + name)\n", Python),
-    "java-loop" -> ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i < 4; i++) {\n      forward(40);\n      right(90);\n    }\n  }\n}\n", Java))
+    "java-loop" -> ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i < 4; i++) {\n      forward(40);\n      right(90);\n    }\n  }\n}\n", Java),
+    // Types Snap cannot show live in its code-mapping headers, which the native editor must keep.
+    "java-types" -> ProgrammingState.fromRaw("class Main {\n    static int count = 3;\n    static double size = 2.5;\n\n    static int twice(int n) {\n" +
+      "        return n * 2;\n    }\n\n    static void koch(double laenge, int tiefe) {\n        Turtle.forward(laenge * tiefe);\n    }\n\n" +
+      "    public static void main(String[] args) {\n        koch(twice(count) * size, 1);\n    }\n}\n", Java))
 
   def read(name: String): String = Files.readString(directory.resolve(name), StandardCharsets.UTF_8)
   def all: Vector[String] = {

@@ -23,7 +23,8 @@ import scala.collection.immutable.VectorMap
 final class JavaStructureDialog(
     state: Var[ProgrammingStateJavaStructured],
     labels: JavaEditorLabels,
-    show: Observer[UmlEntityKey]
+    show: Observer[UmlEntityKey],
+    removingShown: Signal[Boolean]
 ) extends Structure {
   import JavaMethodEditing.*
   import JavaStructureDialog.*
@@ -214,7 +215,8 @@ final class JavaStructureDialog(
       p(cls := "java-function-editor__dialog-error", role := "alert",
         child.text <-- error.signal.combineWith(labels.all).map((key, texts) => key.fold("")(texts))),
       div(cls := "java-function-editor__dialog-actions",
-        deleteButton,
+        // Like the diagram's removing buttons, Delete is offered only with the structure buttons.
+        child.maybe <-- removingShown.map(shown => deleteButton.filter(_ => shown)),
         button(typ := "button", cls := "java-function-editor__button java-function-editor__button--secondary",
           child.text <-- labels(Key.Cancel), onClick --> (_ => close())),
         button(typ := "button", cls := "java-function-editor__button java-function-editor__button--primary",

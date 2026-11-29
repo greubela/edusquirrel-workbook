@@ -34,6 +34,6 @@ object ProgramLogEvent {
       case (kind, message) if message.nonEmpty => ProgramLogEvent(at, kind, message)
     }
 
-  /** The message of a call of `method` on `receiver` with the call's argument text. */
-  def callMessage(receiver: String, call: String): String = s"$receiver -> $call"
+  /** The message of a call on `receiver`, e.g. `Turtle -> forward(100)`, or of `call` alone without a receiver. */
+  def callMessage(receiver: String, call: String): String = if receiver.isEmpty then call else s"$receiver -> $call"
 }
