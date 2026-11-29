@@ -106,7 +106,7 @@ class FeedbackAnnotationSpec extends FunSuite {
     }
   }
 
-  test("requests join a running one, reuse a recorded result, and a forced request generates anew") {
+  test("requests join a running one and reuse a completed result; a forced request generates only a stopped one anew") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val one = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
@@ -119,6 +119,13 @@ class FeedbackAnnotationSpec extends FunSuite {
     }.flatMap { reused =>
       assertEquals(annotator.runs.now().size, 1, "the recorded result is reused")
       assertEquals(reused.value, trace("1"))
+      value.control.getOrCalculateAnnotation(ProgramTraceFormat, force = true)
+    }.flatMap { again =>
+      assertEquals(annotator.runs.now().size, 1, "a forced request keeps the unchanged answer's completed result")
+      assertEquals(again.value, trace("1"))
+      // A stopped result is generated anew.
+      value.controller.updateHistory(value.interaction)(_.addAnnotation(AnnotationRecord(value.history.referenceOf(first),
+        ProgramTraceFormat, AnnotationStatus.Stopped, trace("half"), Instant.now())))
       val forced = value.control.getOrCalculateAnnotation(ProgramTraceFormat, force = true)
       assertEquals(annotator.runs.now().size, 2)
       value.state() match {
@@ -129,7 +136,10 @@ class FeedbackAnnotationSpec extends FunSuite {
       forced
     }.map { latest =>
       assertEquals(latest.value, trace("2"))
-      assertEquals(value.history.completedAnnotation(ProgramTraceFormat, first).map(_.value), Some(trace("2")), "the latest result wins")
+      assert(value.history.annotationEvents.exists {
+        case event: AnnotationGeneratedEvent[?] => event.record.value == trace("2") && event.record.status == AnnotationStatus.Completed
+        case _ => false
+      }, "the new run is recorded")
     }
   }
 
