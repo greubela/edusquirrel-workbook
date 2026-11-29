@@ -20,8 +20,6 @@
 .evacuation-experiment label { display: flex; flex-direction: column; gap: var(--space-sm); }
 .evacuation-error { color: var(--color-accent-error); }
 .evacuation-measurements { overflow-x: auto; }
-.evacuation-measurements table { border-collapse: collapse; width: 100%; }
-.evacuation-measurements th, .evacuation-measurements td { text-align: start; padding: var(--space-sm); border: 1px solid var(--color-border-soft); }
 
 .evacuation-experiment .evacuation-tools label { min-width: 0; max-width: 100%; }
 .evacuation-experiment .evacuation-tools input, .evacuation-experiment .evacuation-tools select { box-sizing: border-box; min-width: 0; max-width: 100%; }

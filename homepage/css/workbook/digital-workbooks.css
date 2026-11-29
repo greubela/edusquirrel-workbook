@@ -29,9 +29,9 @@
 .unicode-comparison .unicode-controls textarea:focus-visible { outline: 2px solid var(--color-accent-active); outline-offset: 2px; }
 
 /* Data and answer tables. */
-:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot) table { width: 100%; border-collapse: collapse; }
+:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements) table { width: 100%; border-collapse: collapse; }
 :is(.neuron-results, .answer-table, .hash-results) caption { text-align: start; font-weight: 600; margin-block: var(--space-sm); }
-:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .unicode-tables) :is(th, td) { padding: var(--space-sm); border: 1px solid var(--color-border-soft); text-align: start; }
+:is(.neuron-results, .answer-table, .hash-results, .coordinate-plot, .evacuation-measurements, .unicode-tables) :is(th, td) { padding: var(--space-sm); border: 1px solid var(--color-border-soft); text-align: start; }
 :is(.neuron-results, .answer-table, .coordinate-plot) thead, .answer-table tbody th { background: var(--color-surface-muted); }
 
 .choice-interaction label { display: flex; align-items: start; gap: var(--space-sm); margin-block: var(--space-sm); cursor: pointer; }
