@@ -3,7 +3,9 @@
 
 /* Read-only code in the selected programming language (CodeView); the workbook line supplies the spacing. */
 
+/* Code reads from the left, also inside the centered card lines. */
 .code-view {
+    text-align: start;
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);

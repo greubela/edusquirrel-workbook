@@ -10,12 +10,13 @@ enum FractionalEditorMode {
 }
 
 /** The class diagram above a fractional code editor: whether it is expanded, whether it lists private methods and
-  * whether its classes offer buttons that add classes and members.
+  * whether its classes offer buttons that add classes and members. The diagram starts compact: public members only,
+  * without adding buttons; the editor's settings show the rest.
   */
 final case class UmlDisplayConfig(
     isShowing: Boolean = true,
-    shouldShowPrivateMethods: Boolean = true,
-    showButtonsForAdding: Boolean = true
+    shouldShowPrivateMethods: Boolean = false,
+    showButtonsForAdding: Boolean = false
 )
 
 /** Everything configurable in the Java and Python structure editors: the selected view, the class diagram and the
@@ -36,6 +37,10 @@ object FractionalCodeEditorConfig {
     def modeVar: Var[FractionalEditorMode] = config.zoomLazy(_.mode)((current, mode) => current.copy(mode = mode))
     def diagramShownVar: Var[Boolean] = config.zoomLazy(_.umlConfig.isShowing)((current, shown) =>
       current.copy(umlConfig = current.umlConfig.copy(isShowing = shown)))
+    def privateMethodsShownVar: Var[Boolean] = config.zoomLazy(_.umlConfig.shouldShowPrivateMethods)((current, shown) =>
+      current.copy(umlConfig = current.umlConfig.copy(shouldShowPrivateMethods = shown)))
+    def addingButtonsShownVar: Var[Boolean] = config.zoomLazy(_.umlConfig.showButtonsForAdding)((current, shown) =>
+      current.copy(umlConfig = current.umlConfig.copy(showButtonsForAdding = shown)))
     def codeMirrorConfigVar: Var[CodeMirrorEditorConfig] =
       config.zoomLazy(_.codeMirrorConfig)((current, codeMirror) => current.copy(codeMirrorConfig = codeMirror))
   }

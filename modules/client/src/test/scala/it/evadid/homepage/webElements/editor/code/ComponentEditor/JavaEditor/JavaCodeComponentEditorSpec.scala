@@ -51,8 +51,10 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private lazy val labels = JavaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
   private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(ProgrammingStateJavaStructured.fromRaw(source))
+  /** Private methods and the adding buttons are hidden by default; these tests use them. */
+  private def allShown = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = true, showButtonsForAdding = true)))
   private def editor(state: Var[ProgrammingStateJavaStructured], reference: Option[() => Element] = None) =
-    CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), reference = reference)
+    CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown, reference = reference)
   /** The editor below the toolbar controls Eva shows above it. */
   private def view(component: CodeComponentEditor[?]) = div(component.toolbarControls, component.configControls, component.getDomElement())
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
@@ -76,11 +78,12 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       // The program's two classes and, from the answer's own dependencies, the Turtle library it calls.
       assertEquals(all(root, ".uml-class").size, 3)
       assertEquals(all(root, ".uml-class--library").size, 1)
-      typeInto(field(root), "public static void main(String[] args) {\n    forward(20);\n  }")
+      // The method is edited without its class indentation, which is kept in the answer.
+      typeInto(field(root), "public static void main(String[] args) {\n  forward(20);\n}")
       eventually(classCode(state, "Main").contains("forward(20)"), "method written").flatMap { _ =>
         assertEquals(classCode(state, "Main"), mainClass.replace("forward(10)", "forward(20)"))
         assertEquals(classCode(state, "Helper"), helperClass)
-        typeInto(field(root), "public static void main(String[] args) {\n    forward(")
+        typeInto(field(root), "public static void main(String[] args) {\n  forward(")
         eventually(classCode(state, "Main").contains("forward(\n"), "unfinished draft kept")
       }.map { _ =>
         assert(!one(root, ".java-function-editor__draft-warning").classList.contains("java-function-editor__draft-warning--hidden"))
@@ -239,7 +242,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = answer("public class Main {\n  public static void main(String[] args) {\n    System.out.println(1);\n" +
       "    Score.board.show(2);\n  }\n}")
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"),
-      analyzer = LocalWorker.analyzer())
+      config = allShown, analyzer = LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
       def box(name: String) = all(root, ".uml-class").find(_.querySelector(".uml-class__header").textContent.endsWith(name))
       eventually(box("ScoreBoard").nonEmpty, "the analysis adds the external classes").map { _ =>
@@ -285,7 +288,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(status(root), "Full source")
       assert(!entries.exists(_.contains("hidden")), entries)
       assertEquals(addButtons, Nil)
-      config.update(_.copy(umlConfig = UmlDisplayConfig()))
+      config.update(_.copy(umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = true, showButtonsForAdding = true)))
       assert(entries.contains("-hidden(): void"), entries)
       assertEquals(addButtons, List("New attribute", "New constructor", "Add function", "Add class"))
       click(buttonNamed(root, "Class Mode"))

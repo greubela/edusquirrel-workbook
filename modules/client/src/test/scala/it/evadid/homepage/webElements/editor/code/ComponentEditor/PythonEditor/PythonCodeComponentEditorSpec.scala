@@ -35,7 +35,9 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
   private lazy val labels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
   private val logger = Logger.withNameAndPrefixes(Some("python-component-test"), PrintToStdLogger.printNothing)
-  private def editor(state: Var[ProgrammingStatePythonStructured], config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
+  /** Private methods and the adding buttons are hidden by default; these tests use them unless they configure otherwise. */
+  private def editor(state: Var[ProgrammingStatePythonStructured],
+      config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = true, showButtonsForAdding = true))),
       analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) =
     CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"), config = config, analyzer = analyzer)
 
@@ -82,7 +84,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       assert(!entries.exists(_.contains("__secret")), entries)
       assert(entries.exists(_.contains("size")), entries)
       assert(withText(root, "button", "Add").isEmpty)
-      config.update(_.copy(umlConfig = UmlDisplayConfig()))
+      config.update(_.copy(umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = true, showButtonsForAdding = true)))
       assert(entries.exists(_.contains("__secret")), entries)
       assert(withText(root, "button", "Add class").nonEmpty)
       click(buttonNamed(root, "Full Mode"))

@@ -56,8 +56,13 @@ def qrControls(fullInfo: FullInfo, element: CreateQrCodeInteraction): Element = 
 
 Renderers, editors and UI elements receive the page's `FullInfo` as an explicit
 first parameter; only the composition root (`HtmlFullWorkbookApp`, startup) holds
-the page instance. `AtomarLineRendering.editorCardLine` builds the common
-"preview + open editor" line.
+the page instance. An editable interaction's overview shows one card: its preview on top,
+the button opening the editor below (`AtomarLineRendering.editorCard`, or `editorCardLine` for a
+line holding only that card). Programming exercises share one rendering,
+[`ProgrammingExerciseLine`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/ProgrammingExerciseLine.scala):
+that card with the answer's `CodeView`, then the exercise's own overview cards; the button opens Eva
+beside the grading side panel with the task and the exercise's side cards. Renderers supply only Eva's
+configuration, the task text and their cards.
 
 Create only the selected editor. Closing fullscreen unmounts it; native handles
 and subscriptions belong to that mount. Reopening starts from the saved answer.

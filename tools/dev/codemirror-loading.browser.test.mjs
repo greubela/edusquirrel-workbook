@@ -60,7 +60,8 @@ test('slow CodeMirror loading leaves the app usable, shares one load and ignores
     release();
     await page.waitForFunction(() => !!window.EduSquirrelCodeMirror);
     await page.waitForTimeout(300);
-    assert.equal(await page.locator('.cm-editor').count(), 0, 'resolved load cannot mount a stale Python tab');
+    // The overview's read-only program card may show Python with CodeMirror; the editor must not.
+    assert.equal(await dialog.locator('.cm-editor').count(), 0, 'resolved load cannot mount a stale Python tab');
     await dialog.getByRole('tab', {name:'Python',exact:true}).click();
     await dialog.getByRole('tab', {name:/^(Full Mode|Gesamtmodus)$/}).click();
     await dialog.locator('.cm-editor').waitFor();

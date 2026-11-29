@@ -1,7 +1,7 @@
 package it.evadid.vm.editing
 
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{JavaFunctionStructured, PythonFunctionStructured}
+import it.evadid.vm.parsing.source.{JavaFunctionStructured, PythonFunctionStructured, SourceText}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 
@@ -70,7 +70,9 @@ object ProgramEntryPoint {
 
   /** The source a preview shows: the entry method or class rather than the whole program. */
   def javaSource(state: ProgrammingStateJavaStructured): String = java(state) match {
-    case Java.Method(name, function) => state.definedClasses(name).substring(function.span.start, function.span.end)
+    case Java.Method(name, function) =>
+      val code = state.definedClasses(name)
+      SourceText.dedent(code.substring(SourceText.indentationStart(code, function.span.start), function.span.end))
     case Java.Class(name) => state.definedClasses(name)
     case Java.Whole => state.toString
   }

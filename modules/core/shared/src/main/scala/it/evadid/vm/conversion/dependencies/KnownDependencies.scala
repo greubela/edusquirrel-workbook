@@ -137,6 +137,10 @@ object KnownDependencies {
     "SystemErrors" -> systemErrors, "SquareRoot" -> squareRoot, "Random" -> random, "WorkbookMath" -> modulo,
     "IeeeDivide" -> ieeeDivide, "SignedRemainder" -> signedRemainderImport)
 
+  /** The dependencies of `environment`'s libraries: what a program in it may use from the start. */
+  def ofLibraries(environment: ProgrammingEnvironment): Set[BeDependency] =
+    byIntrinsic.collect { case (intrinsic, dependency) if environment.libraries.exists(_.intrinsics(intrinsic)) => dependency }.toSet
+
   /** `dependencies` that `environment` provides, in registry order: the libraries a program's views show. */
   def providedIn(dependencies: Set[BeDependency], environment: ProgrammingEnvironment): Seq[BeDependency] =
     byKey.map(_._2).filter(dependency => dependencies.exists(_ eq dependency) &&

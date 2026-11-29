@@ -422,8 +422,6 @@
 .program-data-sudoku__cell--placed { color: var(--color-accent-strong); background: var(--feedback-pending-surface); }
 
 /* Static source preview of full Java exercises: code reads left-aligned and scrolls when long. */
-.java-full-editor-preview { width: 100%; text-align: start; }
-.java-full-editor-preview pre { max-height: 22rem; margin: 0; overflow: auto; font-size: 0.8rem; }
 
 /* STEP-BY-STEP PANELS: turtle drawing and sorting replays share the navigator */
 

@@ -6,7 +6,6 @@ import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.homepage.control.info.interaction.GradingReporter
 
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -77,7 +76,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     val element = ProgrammingExerciseFullJava("java-data", instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(ExerciseDataView.NumberList))
     load(element)
     val state: Var[ProgrammingState] = Var(java("NumberList.swap(0, 1);"))
-    val side = HtmlProgrammingExerciseFullJavaRenderer.createNewEditor(fullInfo, element, state, GradingReporter(element, fullInfo.interactions)).sidePanel.getDomElement()
+    val side = HtmlProgrammingExerciseFullJavaRenderer.editor(fullInfo, element, state).sidePanel.getDomElement()
     val close = mount(side)
     try {
       val tabs = side.ref.querySelectorAll("[role=tab]")
@@ -93,7 +92,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   test("full Java exercises without a data view or shape grader do not invent a drawing panel") {
     val element = ProgrammingExerciseFullJava("java-drawing")
     load(element)
-    val side = HtmlProgrammingExerciseFullJavaRenderer.createNewEditor(fullInfo, element, Var(java("")), GradingReporter(element, fullInfo.interactions)).sidePanel.getDomElement()
+    val side = HtmlProgrammingExerciseFullJavaRenderer.editor(fullInfo, element, Var(java(""))).sidePanel.getDomElement()
     val close = mount(side)
     try {
       assert(!side.ref.textContent.toLowerCase.contains("drawtitle"), side.ref.textContent)
@@ -105,22 +104,15 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   private val sortExercise = SortListExercise("sort-renderer", ProgrammingState.fromRaw("def sortiere():\n    NumberList.swap(0, 1)\n", Python),
     "sortiere", exampleList = Seq(2, 1, 3), testLists = Seq(Seq(2, 1), Seq(3, 1, 2)))
 
-  test("the sort exercise overview shows the source, the replay and one result row per test list") {
+  test("the sort exercise overview shows the program above the editor button, the replay and one result row per test list") {
     load(sortExercise)
     val element = HtmlSortListExerciseRenderer.renderAppElement(fullInfo, sortExercise).getDomElement()
     val close = mount(element)
     eventually(all(element.ref, ".step-navigator__position") == Seq("1 / 1"), element.ref.textContent).map { _ =>
-      assert(all(element.ref, ".java-full-editor-preview").exists(_.contains("def sortiere()")))
+      assert(element.ref.querySelector(".editor-card > .code-view + .editor-card__actions button") != null, "one card: program, then the button")
       assertEquals(element.ref.querySelectorAll(".feedback-panel .feedback-entry").length, 2)
       assertEquals(all(element.ref, ".sort-bar__value"), Seq("1", "2", "3"))
     }.andThen(_ => close())
-  }
-
-  test("the sort overview shows a Snap answer as Python, with its number-list blocks as NumberList calls") {
-    val blocks = ProgrammingState.fromRaw(sortExercise.initProgram.toSnapXml, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage)
-    val shown = HtmlSortListExerciseRenderer.source(blocks)
-    assert(shown.contains("NumberList.swap(0, 1)") && !shown.contains("<project"), shown)
-    assertEquals(HtmlSortListExerciseRenderer.source(sortExercise.initProgram), "def sortiere():\n    NumberList.swap(0, 1)")
   }
 
   test("the editor side modules replay sorting and turtle drawings") {
