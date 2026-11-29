@@ -1,8 +1,8 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaComponentEditor
-import it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentEditor
+import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaComponentLanguage
+import it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentLanguage
 import it.evadid.homepage.webElements.editor.code.evaBlocks.BlockProgramEditor
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditor
@@ -30,9 +30,9 @@ object EvaEditorConfig {
     */
   def tabs(languages: Seq[ProgrammingLanguage], snapConfig: SnapCodeEditorConfig): Seq[EvaEditorTab] =
     languages.distinct.map {
-      case Python => PythonComponentEditor.forEvaTab
+      case Python => PythonComponentLanguage.forEvaTab
       case SnapLanguage => SnapCodeEditor.forEvaTab(snapConfig)
-      case Java => JavaComponentEditor.forEvaTab
+      case Java => JavaComponentLanguage.forEvaTab
       case EvaLanguage => BlockProgramEditor.forEvaTab()
       case language => throw UnsupportedOperationException(s"No editor is available for '$language'.")
     }

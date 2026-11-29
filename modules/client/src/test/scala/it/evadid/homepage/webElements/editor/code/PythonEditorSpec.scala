@@ -234,7 +234,7 @@ class PythonEditorSpec extends EditorDomSuite {
   }
 
   test("the Eva Python tab in Full Mode shows Python answers as text and stores edits as structured Python") {
-    val tab = it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentEditor.forEvaTab
+    val tab = it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentLanguage.forEvaTab
     assertEquals(tab.language, Python)
     val answer = Var[ProgrammingState](ProgrammingStateRaw(Python, "print('raw')"))
     val close = mount(tab.content(EvaEditorTab.Binding(answer,

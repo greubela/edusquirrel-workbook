@@ -1,0 +1,64 @@
+package it.evadid.homepage.webElements.editor.code.component
+
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram, UmlEntityKey}
+import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.fragment.{FragmentCodeEditor, FragmentSource}
+import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
+import it.evadid.util.logging.Logger
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.naming.BeEntityName
+
+/** What [[CodeComponentEditor]] needs to know about one language's structured answer `S`: its class diagram, its
+  * entry point, its class and function editors and the dialogs that add classes and members.
+  */
+trait CodeComponentLanguage[S] {
+  /** Identifies a function for the function editor. */
+  type Function
+
+  def sources: FragmentSource[S]
+  def labels: CodeComponentLabels
+  /** The editor's CSS modifier class. */
+  def css: String
+
+  def diagram(state: S): UmlClassDiagram
+  /** The read-only classes of the libraries and unknown names the analysed program uses. */
+  def external(analysis: ProgramAnalysis): UmlClassDiagram
+  /** Where the program starts, in the mode that shows it. */
+  def entryPoint(state: S): CodeComponentNavigation.Position
+  /** The structured answer of the printed program `source`. */
+  def parse(source: String): S
+  /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor. */
+  def heading(key: UmlEntityKey, ofFunction: Boolean): String
+
+  def functionEditor(logger: Logger, state: Var[S], loading: Signal[String], config: Var[CodeMirrorEditorConfig],
+      diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[S, Function]
+  def classEditor(logger: Logger, state: Var[S], loading: Signal[String], config: Var[CodeMirrorEditorConfig],
+      diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[S, BeEntityName]
+
+  /** The function of the diagram entry `key` in `state`. */
+  def function(state: S, key: UmlEntityKey): Option[Function]
+  /** The diagram entry of `function`, as edited into `state`. */
+  def functionKey(state: S, function: Function): Option[UmlEntityKey]
+
+  /** The dialogs adding to `state`; an added entry is shown through `reveal`. */
+  def structure(state: Var[S], reveal: Observer[UmlEntityKey]): CodeComponentLanguage.Structure
+}
+
+object CodeComponentLanguage {
+  /** A button of the class diagram. */
+  final case class Action(label: Signal[String], run: () => Unit)
+
+  /** A language's dialogs and the diagram buttons opening them. */
+  trait Structure {
+    /** The open dialog, if any. */
+    def dialog: Modifier[HtmlElement]
+    def addClass: Action
+    /** The buttons adding members to the program's class `umlClass`. */
+    def addMembers(umlClass: UmlClass): Seq[Action]
+    /** The buttons acting on the selected function `key` of `umlClass`. */
+    def functionActions(umlClass: UmlClass, key: UmlEntityKey): Seq[Action] = Nil
+    /** Called when the attribute `name` of the class stored under `className` is chosen. */
+    def chooseAttribute(className: BeEntityName, name: String): Unit = ()
+  }
+}

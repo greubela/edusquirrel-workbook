@@ -49,26 +49,34 @@ Diagnostics and worker-generated flowcharts arrive through signals. The gutter r
 
 ## Structure editors
 
-`JavaComponentEditor` and `PythonComponentEditor` offer class, function and full-source views,
-creating only the selected one. `FractionalCodeEditorConfig` (`editor/config`) holds everything they
-configure: the selected `FractionalEditorMode` (`Function`, `Class`, `Program`), the class diagram's
-`UmlDisplayConfig` (`isShowing`, `shouldShowPrivateMethods`, `showButtonsForAdding`) and the
-`CodeMirrorEditorConfig` of their CodeMirror editors. Eva passes a view of its configuration Var in
-`EvaEditorTab.Binding`, so the editors open in the configured mode at the program's entry point,
-write mode and diagram changes back, and keep them across language switches; only languages and the
-Snap config rebuild the tabs. `JavaMethodEditing`/`PythonMethodEditing` (core) locate and
-replace members on the parsed declarations. Class and function views are
-`FragmentCodeEditor[S, I]`s (`editor/code/fragment`) that splice a partial draft into a
-`FragmentRange` of the structured answer. A draft that grows beyond its declaration keeps its
-code and switches to the most local view that shows it (`FragmentCodeEditor.Scope`), never while
-brackets are open.
+`CodeComponentEditor[S]` (`editor/code/component`) edits Java and Python answers alike: a class
+diagram above class, function and full-source views, creating only the selected one. Its
+`CodeComponentLanguage[S]` supplies what differs: the diagram, the entry point, the language's
+fragment editors and the dialogs adding classes and members (`JavaComponentLanguage` with
+`JavaStructureDialog`, `PythonComponentLanguage` with `PythonStructureDialog`).
+`CodeComponentNavigation` changes mode and selection together.
+
+`FractionalCodeEditorConfig` (`editor/config`) holds everything the editor configures: the selected
+`FractionalEditorMode` (`Function`, `Class`, `Program`), the class diagram's `UmlDisplayConfig`
+(`isShowing`, `shouldShowPrivateMethods`, `showButtonsForAdding`) and the `CodeMirrorEditorConfig`.
+Eva passes a view of its configuration Var in `EvaEditorTab.Binding`; the editor writes mode and
+diagram changes back, so they survive language switches, and only languages and the Snap config
+rebuild the tabs. It opens at the program's entry point in the configured mode. Configured Function
+Mode on a program without an entry function opens its main Java class in Class Mode, otherwise Full
+Mode, and writes that mode back.
+
+`JavaMethodEditing`/`PythonMethodEditing` (core) locate and replace members on the parsed
+declarations. Class and function views are `FragmentCodeEditor[S, I]`s (`editor/code/fragment`)
+that splice a partial draft into a `FragmentRange` of the structured answer. A draft that grows
+beyond its declaration keeps its code and switches to the most local view that shows it
+(`FragmentCodeEditor.Scope`), never while brackets are open.
 
 Both languages share one UML model (`core.datastructures.uml`), derived by `JavaUmlDiagram` and
 `PythonUmlDiagram` and rendered by `UmlStructureSelector`. Program classes are editable;
 `ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
 
 Labels come from `blockeditor` language maps. Use `LabelSelection` or
-`JavaEditorLabels.select` for reactive text selection. Styles belong in dedicated CSS:
+`CodeComponentLabels.select` for reactive text selection. Styles belong in dedicated CSS:
 tabs, segmented groups and `sr-only` share `generic/controls.css`, whose colors come from the
 `--editor-*` theme tokens in `colors.css` inside an editor shell and from page tokens elsewhere.
 

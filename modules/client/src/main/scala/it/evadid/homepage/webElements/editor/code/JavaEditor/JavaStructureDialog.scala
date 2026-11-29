@@ -2,48 +2,83 @@ package it.evadid.homepage.webElements.editor.code.JavaEditor
 
 import it.evadid.vm.editing.JavaMethodEditing
 import com.raquo.laminar.api.L.{label as labelTag, *}
+import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.basic.PageScrollLock
 import it.evadid.homepage.webElements.editor.code.JavaEditor.JavaEditorLabels.Key
+import it.evadid.homepage.webElements.editor.code.component.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.parsing.source.SourceParsing
+import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.structure.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 import org.scalajs.dom
 
 import scala.collection.immutable.VectorMap
 
-/** The modal dialogs that add a class or a function to a structured Java answer.
+/** The modal dialogs that add a class or a member to a structured Java answer or edit an attribute, and the deletion
+  * of a selected method.
   *
-  * A successful request writes the extended answer to `state` and passes the new entry to `reveal`: its class and,
-  * for a function, the function's source.
+  * A successful request writes the extended answer to `state` and passes the new entry to `show`.
   */
 final class JavaStructureDialog(
     state: Var[ProgrammingStateJavaStructured],
     labels: JavaEditorLabels,
-    reveal: (BeEntityName, Option[String]) => Unit
-) {
+    show: Observer[UmlEntityKey]
+) extends Structure {
   import JavaMethodEditing.*
   import JavaStructureDialog.*
+
+  /** Shows the class stored under `className` or, when `functionCode` names one, its function. */
+  private def reveal(className: BeEntityName, functionCode: Option[String]): Unit =
+    JavaUmlDiagram(state.now()).editable.key(className, functionCode).foreach(show.onNext)
+
+  override def addClass: Action = Action(labels(Key.javaAddClass), () => addClassDialog())
+
+  override def addMembers(umlClass: UmlClass): Seq[Action] =
+    Seq(Action(labels(Key.javaAddAttribute), () => addField(umlClass.sourceKey))) ++
+      Option.when(!umlClass.isInterface)(Action(labels(Key.javaAddConstructor), () => addConstructor(umlClass.sourceKey))) :+
+      Action(labels(Key.javaAddFunction), () => addFunction(umlClass.sourceKey))
+
+  override def functionActions(umlClass: UmlClass, key: UmlEntityKey): Seq[Action] =
+    Seq(Action(labels(Key.javaDelete), () => deleteFunction(umlClass.sourceKey, key)))
+
+  /** An attribute opens its dialog when its declaration is unique in its class. */
+  override def chooseAttribute(className: BeEntityName, name: String): Unit =
+    state.now().definedClasses.get(className).foreach { code =>
+      val owner = SourceParsing.parse(code, SourceLanguage.Java).structured.classes.headOption
+      owner.flatMap(_.fields.find(_.name == name)).filter(field => owner.get.fields.count(_.span == field.span) == 1)
+        .foreach(editField(className, _))
+    }
+
+  private def deleteFunction(className: BeEntityName, key: UmlEntityKey): Unit =
+    for code <- state.now().definedClasses.get(className); entity <- JavaUmlDiagram(state.now()).entity(key);
+      owner <- SourceParsing.parse(code, SourceLanguage.Java).structured.programClasses.headOption;
+      method <- owner.functions.find(_.code.trim == entity.fullCode.trim) do {
+      state.update(current => ProgrammingStateJavaStructured(current.definedClasses.updated(className,
+        code.substring(0, method.span.start) + code.substring(method.span.end))))
+      reveal(className, None)
+    }
 
   private val request = Var(Option.empty[Request])
   private val error = Var(Option.empty[Key])
 
-  def addClass(): Unit = open(Request.AddClass(Var("")))
+  private def addClassDialog(): Unit = open(Request.AddClass(Var("")))
 
-  def addFunction(className: BeEntityName): Unit = open(Request.AddFunction(className, Var(MethodFields())))
+  private def addFunction(className: BeEntityName): Unit = open(Request.AddFunction(className, Var(MethodFields())))
 
-  def addField(className: BeEntityName): Unit = open(Request.Field(className, None, Var(FieldFields())))
+  private def addField(className: BeEntityName): Unit = open(Request.Field(className, None, Var(FieldFields())))
 
-  def editField(className: BeEntityName, field: it.evadid.vm.parsing.source.JavaFieldStructured): Unit =
+  private def editField(className: BeEntityName, field: it.evadid.vm.parsing.source.JavaFieldStructured): Unit =
     open(Request.Field(className, Some(field), Var(FieldFields(field.name, field.javaType,
       field.initializer.getOrElse(""), field.modifiers.find(Set("public", "private", "protected")).getOrElse(""), field.isStatic))))
 
-  def addConstructor(className: BeEntityName): Unit = open(Request.Constructor(className, Var(""), Var(true)))
+  private def addConstructor(className: BeEntityName): Unit = open(Request.Constructor(className, Var(""), Var(true)))
 
   private def sourceOf(className: BeEntityName) = state.now().definedClasses.get(className)
   private def ownerOf(text: String) = discover(text).headOption
 
   private def commitMember(className: BeEntityName, edited: String, function: Boolean, before: String): Unit = {
-    val parsed = it.evadid.vm.parsing.source.SourceParsing.parse(edited,
-      it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Java)
+    val parsed = SourceParsing.parse(edited, SourceLanguage.Java)
     if parsed.structured.balanced && parsed.syntax.isRight && ownerOf(edited).nonEmpty then {
       state.update(current => ProgrammingStateJavaStructured(current.definedClasses.updated(className, edited)))
       close()
@@ -83,8 +118,7 @@ final class JavaStructureDialog(
       }
     }
 
-  /** The open dialog, if any. */
-  val node: Modifier[HtmlElement] = child <-- request.signal.map(_.fold(emptyNode)(render))
+  override val dialog: Modifier[HtmlElement] = child <-- request.signal.map(_.fold(emptyNode)(render))
 
   private def open(next: Request): Unit = {
     error.set(None)

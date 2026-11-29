@@ -10,6 +10,7 @@ import it.evadid.homepage.webElements.basic.HtmlTabbedElement
 import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaTestContext}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorLabels}
 import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.component.CodeComponentEditor
 import it.evadid.homepage.webElements.editor.code.worker.LocalWorker
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.util.logging.Logger
@@ -22,8 +23,8 @@ import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 
-/** The UML diagram selects what the class or function editor below it shows. */
-class JavaComponentEditorSpec extends UiDomSuite {
+/** The UML diagram of a Java answer selects what the class or function editor below it shows. */
+class JavaCodeComponentEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
   private val logger = Logger.withNameAndPrefixes(Some("java-component-test"), PrintToStdLogger.printNothing)
   private val mainClass = "public class Main {\n  public static void main(String[] args) {\n    forward(10);\n  }\n\n" +
@@ -50,9 +51,9 @@ class JavaComponentEditorSpec extends UiDomSuite {
 
   private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(ProgrammingStateJavaStructured(source))
   private def editor(state: Var[ProgrammingStateJavaStructured], reference: Option[() => Element] = None) =
-    new JavaComponentEditor(logger, state, labels, Val("Loading"), reference = reference)
+    CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), reference = reference)
   /** The editor below the toolbar controls Eva shows above it. */
-  private def view(component: JavaComponentEditor) = div(component.toolbarControls, component.configControls, component.getDomElement())
+  private def view(component: CodeComponentEditor[?]) = div(component.toolbarControls, component.configControls, component.getDomElement())
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
   private def heading(root: dom.Element) = one(root, ".java-function-editor__workspace-heading h3").textContent
   private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
@@ -233,7 +234,7 @@ class JavaComponentEditorSpec extends UiDomSuite {
   test("libraries and unknown classes the program uses appear as read-only boxes after the worker's analysis") {
     val state = answer("public class Main {\n  public static void main(String[] args) {\n    System.out.println(1);\n" +
       "    Score.board.show(2);\n  }\n}")
-    val component = new JavaComponentEditor(logger, state, labels, Val("Loading"),
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"),
       analyzer = LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
       def box(name: String) = all(root, ".uml-class").find(_.querySelector(".uml-class__header").textContent.endsWith(name))
@@ -261,7 +262,7 @@ class JavaComponentEditorSpec extends UiDomSuite {
   test("the exercise environment decides which libraries exist: an excluded turtle is an unknown class") {
     import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
     val state = answer("public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}")
-    val component = new JavaComponentEditor(logger, state, labels, Val("Loading"),
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"),
       environment = ProgrammingEnvironment.of(ProgrammingLibrary.System), analyzer = LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
       eventually(all(root, ".uml-class--unknown").nonEmpty, "the analysis marks the turtle unknown").map { _ =>
@@ -274,7 +275,7 @@ class JavaComponentEditorSpec extends UiDomSuite {
     val state = answer("public class Main {\n  public static void main(String[] args) {}\n\n  private void hidden() {}\n}")
     val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Program,
       umlConfig = UmlDisplayConfig(shouldShowPrivateMethods = false, showButtonsForAdding = false)))
-    mounted(view(new JavaComponentEditor(logger, state, labels, Val("Loading"), config = config))) { root =>
+    mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = config))) { root =>
       def entries = all(root, ".uml-entry").map(_.textContent)
       def addButtons = all(root, ".java-component-editor__diagram button").map(_.textContent).filter(_.matches("(Add|New) .*"))
       assertEquals(status(root), "Full source")
@@ -358,7 +359,7 @@ class JavaComponentEditorSpec extends UiDomSuite {
     AirstreamError.registerUnhandledErrorCallback(collectErrors)
     val state = Var[ProgrammingState](ProgrammingStateJavaStructured("class Main { static void main(String[] args) { forward(10); } }"))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(evaLabels),
-      Some(List(JavaComponentEditor.forEvaTab, it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentEditor.forEvaTab)))
+      Some(List(JavaComponentLanguage.forEvaTab, it.evadid.homepage.webElements.editor.code.PythonEditor.PythonComponentLanguage.forEvaTab)))
     val close = mount(eva.getDomElement())
     eva.setActiveTab(Python).flatMap { _ =>
       assert(state.now().isInstanceOf[ProgrammingStatePythonStructured])
