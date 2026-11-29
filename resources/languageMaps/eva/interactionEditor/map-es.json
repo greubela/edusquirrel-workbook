@@ -40,9 +40,7 @@
   "EvaEditor-ConversionUnsupported": "Esta construcción no se puede convertir al otro lenguaje",
   "EvaEditor-ConversionLine": "línea {line}",
   "EvaEditor-ConversionWarnings": "Convertido con cambios:",
-  "TurtleStitch-RecreateShapeInstruction": {
-    "markdown": "¡Reproduce la figura con un programa!"
-  },
+  "TurtleStitch-RecreateShapeInstruction": {"markdown": "¡Reproduce la figura con un programa!"},
   "TurtleStitch-ProvidedProject": "Proyecto proporcionado",
   "TurtleStitch-UploadedProject": "Proyecto subido (vista previa del código)",
   "TurtleStitch-MissingUpload": "Proyecto subido (faltante)",

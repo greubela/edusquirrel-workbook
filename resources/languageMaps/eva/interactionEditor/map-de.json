@@ -228,9 +228,7 @@
   "MailEditor-LinkCheckGraderDescription": "Linkziele vor dem Anklicken geprüft",
   "MailEditor-LinkCheckGraderPassed": "Du hast vor jedem Klick das Linkziel geprüft.",
   "MailEditor-LinkCheckGraderFailed": "Ohne vorherige Prüfung des Ziels angeklickte Links: {count}. Fahre vor dem Klicken mit der Maus über den Link.",
-  "TurtleStitch-RecreateShapeInstruction": {
-    "markdown": "Programmiere die Figur nach!"
-  },
+  "TurtleStitch-RecreateShapeInstruction": {"markdown": "Programmiere die Figur nach!"},
   "TurtleStitch-ProvidedProject": "Vorgegebenes Projekt",
   "TurtleStitch-UploadedProject": "Vorschau: Hochgeladenes Programm",
   "TurtleStitch-MissingUpload": "[Kein Projekt hochgeladen]",

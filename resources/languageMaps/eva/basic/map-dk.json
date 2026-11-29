@@ -51,29 +51,15 @@
   "ScaffoldingStatus-RequestHint": "Klik for at få et tip baseret på din aktuelle løsning",
   "ScaffoldingStatus-Ready": "Klar",
   "GradingIcon-Label": "Tests",
-  "GradingIcon-TooltipStart": {
-    "template": "Klik for at starte _ tests!"
-  },
-  "GradingIcon-TooltipUnfinished": {
-    "template": "Venter på _ resultater (indtil videre _ / _ bestået)"
-  },
-  "GradingIcon-TooltipError": {
-    "template": "Fejl under udførelse af _ tests (i alt _ / _ bestået)"
-  },
-  "GradingIcon-TooltipNrCorrect": {
-    "template": "Aktuelt _ / _ tests bestået"
-  },
+  "GradingIcon-TooltipStart": {"template": "Klik for at starte _ tests!"},
+  "GradingIcon-TooltipUnfinished": {"template": "Venter på _ resultater (indtil videre _ / _ bestået)"},
+  "GradingIcon-TooltipError": {"template": "Fejl under udførelse af _ tests (i alt _ / _ bestået)"},
+  "GradingIcon-TooltipNrCorrect": {"template": "Aktuelt _ / _ tests bestået"},
   "SyncIcon-Label": "Synkronisering",
-  "SyncIcon-TooltipPartial": {
-    "template": "Synkroniseret med _ / _ kilder"
-  },
-  "SyncIcon-TooltipFull": {
-    "template": "Synkroniseret med alle _ kilder"
-  },
+  "SyncIcon-TooltipPartial": {"template": "Synkroniseret med _ / _ kilder"},
+  "SyncIcon-TooltipFull": {"template": "Synkroniseret med alle _ kilder"},
   "SyncIcon-TooltipDisabled": "Synkronisering deaktiveret",
-  "SyncIcon-TooltipWarning": {
-    "template": "Ikke synkroniseret med nogen af de_ kilder"
-  },
+  "SyncIcon-TooltipWarning": {"template": "Ikke synkroniseret med nogen af de_ kilder"},
   "InteractionInfo-Attempt": "forsøg",
   "InteractionInfo-Attempts": "forsøg",
   "InteractionInfo-AttemptsTooltip": "Løst. Kontrollerede svar indtil den korrekte løsning: {count}"
