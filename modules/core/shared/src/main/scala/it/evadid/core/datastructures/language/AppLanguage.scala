@@ -84,7 +84,7 @@ object AppLanguage {
 
   case object SQL extends ProgrammingLanguage("SQL", "sql", Some("sql"))
 
-  case object EvaLanguage extends ProgrammingLanguage("Eva Language", "eva", None)
+  case object EvaLanguage extends ProgrammingLanguage("Eva Language", "evacode", None)
 
   val turtleStitchLangMap: Map[HumanLanguage, String] = Map(
     English -> "en",
