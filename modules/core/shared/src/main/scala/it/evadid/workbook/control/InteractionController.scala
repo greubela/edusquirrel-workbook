@@ -40,16 +40,26 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
 
   private val observed = State(store.now())
 
-  /** Reactions to a change within one session; a new session starts without them. */
+  /** Reactions to a change within one session; a new session starts without them and stops the previous session's
+    * annotations.
+    */
   private def afterChange(previous: InteractionInfo, next: InteractionInfo): Unit =
     if previous.session == next.session then next.entries.foreach { (key, entry) =>
       previous.entries.get(key).filter(_ ne entry).foreach { before =>
         if before.history != entry.history then sync.requestStore(key)
         val current = entry.currentState
-        if before.currentValue != current.value && entry.interaction.gradingElements.exists(_.shouldRunGrader(false, current.updateImportance)) then
-          feedback(entry.interaction).getOrCalculateGrading()
+        if before.currentValue != current.value then {
+          // An annotation of an answer that changed meanwhile no longer describes the answer being edited.
+          if entry.interaction.annotationElements.nonEmpty then stopSupersededAnnotations(entry.interaction)
+          if entry.interaction.gradingElements.exists(_.shouldRunGrader(false, current.updateImportance)) then
+            feedback(entry.interaction).getOrCalculateGrading()
+        }
       }
     }
+    else feedbacks.now().collect { case ((session, _), control) if session == previous.session => control }.foreach(_.stopAnnotations())
+
+  private def stopSupersededAnnotations[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Unit =
+    feedback(interaction).stopAnnotationsOtherThan(info.currentValueOf(interaction))
 
   // READS
 

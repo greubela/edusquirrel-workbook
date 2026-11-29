@@ -4,6 +4,7 @@ import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, Stat
 import it.evadid.workbook.abstractions.grading.GradingRecord
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingRecord
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationState}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.history.events.*
@@ -43,6 +44,9 @@ case class InteractionHistory[F <: InteractionFormat](
   lazy val scaffoldingEvents: Set[ScaffoldingEvent[F]] = events.values.collect {
     case event: ScaffoldingEvent[F] => event
   }
+  lazy val annotationEvents: Set[AnnotationEvent[F]] = events.values.collect {
+    case event: AnnotationEvent[F] => event
+  }
 
   /** The recorded answers with their importance and time. */
   lazy val answerStates: Set[InteractionState[InteractionFormat.State[F]]] =
@@ -62,7 +66,7 @@ case class InteractionHistory[F <: InteractionFormat](
     val answers = InteractionEvents.latestTies(cleanedHistory().answerEvents)
     val states = answers.map(stateOf)
     answers.map(event => event: InteractionEvent[F]) ++
-      (gradingEvents ++ scaffoldingEvents).filter(event => states(event.state))
+      (gradingEvents ++ scaffoldingEvents ++ annotationEvents).filter(event => states(event.state))
   }
 
   def timestampLastChanged: Option[Instant] = events.timestampLastChanged
@@ -109,6 +113,17 @@ case class InteractionHistory[F <: InteractionFormat](
       case _ => addEvent(ScaffoldingCompletedEvent(record))
     }
   }
+  /** Records that an annotation of `format` was requested for `state`. */
+  def addAnnotationRequest(state: InteractionFormat.State[F], format: AnnotationFormat[?, ?], timestamp: Instant): InteractionHistory[F] =
+    addEvent(AnnotationRequestedEvent(referenceOf(state), timestamp, format))
+  /** Records a generated annotation; an equal record is recorded once. */
+  def addAnnotation(record: AnnotationRecord[?]): InteractionHistory[F] =
+    if annotationEvents.exists {
+      case event: AnnotationGeneratedEvent[F] => event.record == record
+      case _ => false
+    } then this
+    else addEvent(AnnotationGeneratedEvent(record))
+
   def addScaffoldings(results: Iterable[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]]): InteractionHistory[F] =
     results.foldLeft(this)(_.addScaffolding(_))
 
@@ -149,6 +164,26 @@ case class InteractionHistory[F <: InteractionFormat](
     if latest.exists(_.isInstanceOf[ScaffoldingCompletedEvent[F]]) then completedScaffolding(state)
     else latest.collectFirst { case event: ScaffoldingStartedEvent[F] =>
       ScaffoldingResult(state, ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), event.scaffoldingEntity, None, event.timestamp)
+    }
+  }
+
+  /** The latest generated annotation of `format` for `state`. */
+  def completedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F]): Option[AnnotationRecord[A]] = {
+    val answer = referenceOf(state)
+    // The format determines the value's type.
+    annotationEvents.collect { case event: AnnotationGeneratedEvent[F] if event.state == answer && event.format == format => event.record }
+      .maxByOption(_.time).map(_.asInstanceOf[AnnotationRecord[A]])
+  }
+
+  /** The latest annotation of `format` for `state`: generated, or only requested; a result wins a timestamp tie. */
+  def annotationForState[A](format: AnnotationFormat[InteractionFormat.State[F], A],
+      state: InteractionFormat.State[F]): Option[AnnotationState[A]] = {
+    val answer = referenceOf(state)
+    val latest = InteractionEvents.latestTies(annotationEvents.filter(event => event.state == answer && event.format == format))
+    latest.collect { case event: AnnotationGeneratedEvent[F] => event.record }.maxByOption(_.time) match {
+      // The format determines the value's type.
+      case Some(record) => Some(AnnotationState.Generated(record.status, record.value.asInstanceOf[A], record.time))
+      case None => latest.headOption.map(event => AnnotationState.Requested(event.timestamp))
     }
   }
 

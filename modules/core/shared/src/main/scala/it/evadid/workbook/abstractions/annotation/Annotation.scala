@@ -1,0 +1,61 @@
+package it.evadid.workbook.abstractions.annotation
+
+import it.evadid.core.util.io.serializer.DefaultSerializer.given
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, StateReference}
+import upickle.default.*
+
+import java.time.Instant
+import scala.concurrent.Future
+
+/** How the generation of an annotation ended. */
+enum AnnotationStatus derives ReadWriter {
+  @upickle.implicits.key("Completed")
+  case Completed
+  /** Stopped on request, or because its answer changed; the value holds what arrived until then. */
+  @upickle.implicits.key("Stopped")
+  case Stopped
+  /** The value holds what arrived before the failure. */
+  @upickle.implicits.key("Failed")
+  case Failed(message: String)
+}
+
+/** A generated annotation as saved in a history. It refers to its answer instead of copying it. */
+final case class AnnotationRecord[A](state: StateReference, format: AnnotationFormat[?, A], status: AnnotationStatus,
+    value: A, time: Instant)
+
+object AnnotationRecord {
+  /** The value is saved with its format's codec; the format's name selects that codec when reading. */
+  given ReadWriter[AnnotationRecord[?]] = readwriter[ujson.Value].bimap[AnnotationRecord[?]](record => encode(record), decode)
+
+  private def encode[A](record: AnnotationRecord[A]): ujson.Value = ujson.Obj(
+    "state" -> writeJs(record.state), "format" -> record.format.name, "status" -> writeJs(record.status),
+    "value" -> writeJs(record.value)(using record.format.codec), "time" -> writeJs(record.time))
+
+  private def decode(json: ujson.Value): AnnotationRecord[?] = typed(AnnotationFormat.fromName(json("format").str), json)
+
+  private def typed[A](format: AnnotationFormat[?, A], json: ujson.Value): AnnotationRecord[A] = AnnotationRecord(
+    read[StateReference](json("state")), format, read[AnnotationStatus](json("status")),
+    read[A](json("value"))(using format.codec), read[Instant](json("time")))
+}
+
+/** What is known about one annotation of one answer. */
+enum AnnotationState[+A] {
+  /** Recorded as requested without a result here: it runs in another session, or its session ended first. */
+  case Requested(since: Instant)
+  /** Running in this session; `partial` holds the parts that arrived so far. */
+  case Running(partial: A, since: Instant)
+  case Generated(status: AnnotationStatus, value: A, at: Instant)
+}
+
+/** Generates annotations of one format for an interaction's answers. Configured on the interaction element next to
+  * its graders, at most one per format; [[it.evadid.workbook.control.FeedbackControl]] calls it.
+  */
+trait WorkbookInteractionAnnotator[S, A] {
+  def format: AnnotationFormat[S, A]
+
+  /** Starts generating the annotation of `state`; parts go to `partial` as they arrive. */
+  def annotate(state: S, execution: ExecutionContextInformation, partial: A => Unit): AnnotationRun[A]
+}
+
+/** A started generation: its complete result, and how to stop it. Once stopped, `result` may never complete. */
+final case class AnnotationRun[A](result: Future[A], cancel: () => Unit)

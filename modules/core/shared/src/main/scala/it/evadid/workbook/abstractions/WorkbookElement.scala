@@ -75,6 +75,8 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
 
   val gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] = List()
   val scaffoldingElement: Option[WorkbookInteractionScaffolder[InteractionStateType, GradingInfoType, ScaffoldingInfoType]] = None
+  /** The annotations this interaction can generate for its answers, at most one per format. */
+  val annotationElements: Seq[it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator[InteractionStateType, ?]] = List()
 
 }
 

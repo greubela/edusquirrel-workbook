@@ -88,8 +88,11 @@ object InteractionFormat {
     private given gradingCompletedRW: ReadWriter[GradingCompletedEvent[F]] = macroRW
     private given scaffoldingStartedRW: ReadWriter[ScaffoldingStartedEvent[F]] = macroRW
     private given scaffoldingCompletedRW: ReadWriter[ScaffoldingCompletedEvent[F]] = macroRW
+    private given annotationRequestedRW: ReadWriter[AnnotationRequestedEvent[F]] = macroRW
+    private given annotationGeneratedRW: ReadWriter[AnnotationGeneratedEvent[F]] = macroRW
     private val taggedEventRW: ReadWriter[InteractionEvent[F]] = ReadWriter.merge(
-      answerRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW)
+      answerRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW,
+      annotationRequestedRW, annotationGeneratedRW)
     // Never create a new identity while decoding a saved event with a missing ID; EventId validates the format.
     private given eventRW: ReadWriter[InteractionEvent[F]] = readwriter[ujson.Value].bimap[InteractionEvent[F]](
       event => writeJs(event)(using taggedEventRW),
