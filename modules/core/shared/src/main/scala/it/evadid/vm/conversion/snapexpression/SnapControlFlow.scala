@@ -461,7 +461,7 @@ object SnapControlFlow {
   /** Problems of a call that stands alone as a command; inputs are checked by [[isSupportedValue]]. */
   private def callProblems(call: BeFunctionCall, userFunctions: Map[String, Int]): Option[String] = {
     val name = SnapExpressionSupport.pythonName(call)
-    if name == BeProgram.unusedCodeName.universalInterpretation() then
+    if BeProgram.isUnusedCodeName(name) then
       Some("unusedCode is reserved for detached scripts and cannot be called")
     else if SnapModuleBlocks.of(call.funcDef).nonEmpty then moduleCallProblems(call, userFunctions)
     else if !call.target.isInstanceOf[BeCallTarget.Function] &&

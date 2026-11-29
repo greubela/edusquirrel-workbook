@@ -18,10 +18,20 @@ case class BeProgram(fullProgram: BeExpression) {
 }
 
 object BeProgram {
-  /** Reserved source representation of Snap scripts that have no startup hat. */
-  val unusedCodeName = BeEntityName.fromCodeString("unusedCode")
+  /** Reserved source name of the `number`th Snap script without a startup hat (counted from 1):
+    * `unused_code`, `unused_code_2`, … in Python and `unusedCode`, `unusedCode2`, … in Java.
+    */
+  def unusedCodeName(number: Int): BeEntityName =
+    BeEntityName.fromUniversalNameInParts(if number == 1 then "unused_code" else s"unused_code_$number")
+
+  /** Java's `unusedCode2` reads back as `unused_code2`, so the separator before the number is optional. */
+  private val UnusedCodeUniversalName = "unused_code(?:_?[0-9]+)?".r
+
+  /** Whether a universal (snake case) name is reserved for a script without a startup hat. */
+  def isUnusedCodeName(universalName: String): Boolean = UnusedCodeUniversalName.matches(universalName)
+
   def isUnusedCode(function: BeDefineFunction): Boolean =
-    function.functionTypeInfo.displayName.universalInterpretation() == unusedCodeName.universalInterpretation()
+    isUnusedCodeName(function.functionTypeInfo.displayName.universalInterpretation())
 
   lazy val empty: BeProgram = BeProgram(BeStartProgram(BeExpression.pass))
 

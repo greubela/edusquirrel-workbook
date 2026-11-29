@@ -112,8 +112,9 @@ module initializers may become fields; other initialization stays in execution o
 Python module assignments retain annotations and `global` declarations. A parameterless
 `main` called once as the final top-level statement lowers back to startup.
 
-Detached Snap scripts use the reserved, uncalled `unusedCode` function and export as
-loose blocks. Empty source remains an empty program across all conversions, including
+Each detached Snap script becomes its own reserved, uncalled function (`unused_code`,
+`unused_code_2`, … in Python; `unusedCode`, `unusedCode2`, … in Java; see `BeProgram.unusedCodeName`)
+and exports as a separate loose script, so scripts are never merged. Empty source remains an empty program across all conversions, including
 a green flag in Snap. `StructuredProgrammingStateSpec` tests these contracts.
 
 Language-specific spellings are printer concerns: Snap slots hold a string's text (never its
