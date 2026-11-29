@@ -45,7 +45,8 @@ object JavaFlowchartGutter {
     def position(node: JavaSourceMap.Node[JavaAST], depth: Int): List[Positioned] = node.value match {
       case _: JavaProgram | _: StatementWithLineNumber | _: JavaExecutionBlock => items(node.children, depth)
       case _: JavaCommentStatement | JavaEmptyStatement | _: JavaImportStatement | _: JavaPackageStatement => Nil
-      case _: JavaUnparsableStatement | JavaBreakStatement | JavaContinueStatement | _: JavaTryStatement => throw Unsupported()
+      case _: JavaUnparsableStatement | JavaBreakStatement | JavaContinueStatement | _: JavaTryStatement | _: JavaDoWhileStatement |
+           _: JavaForEachStatement | _: JavaSwitchStatement => throw Unsupported()
       case _: JavaClassDef => List(Positioned(line(node), text(node), depth, items(block(node).children, depth + 1), kind = "class"))
       case _: JavaMethodDef => List(Positioned(line(node), text(node), depth, items(block(node).children, depth + 1), kind = "function"))
       case JavaIfStatement(_, _, elseBlock) =>

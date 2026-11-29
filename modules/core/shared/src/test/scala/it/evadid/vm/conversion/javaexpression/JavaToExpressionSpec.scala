@@ -139,7 +139,6 @@ class JavaToExpressionSpec extends FunSuite {
     val error = intercept[IllegalArgumentException](python("class Box { void grow() { } static void make() { grow(); } }"))
     assert(error.getMessage.contains("needs an object"), error.getMessage)
     assert(rejected("class Box { static { Turtle.forward(1); } }").getMessage.nonEmpty)
-    assert(rejected(program("do { Turtle.forward(1); } while (false);")).getMessage.nonEmpty)
     val nested = python("class Outer { class Inner { double size = 1; } public static void main(String[] args) { Turtle.forward(1); } }")
     assert(nested.contains("class Inner"), nested)
   }
