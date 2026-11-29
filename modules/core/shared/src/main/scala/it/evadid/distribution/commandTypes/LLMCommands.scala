@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.user.User
 import it.evadid.distribution.command.ExecutionCommandFactory
 import upickle.default.*
 import it.evadid.llm.LlmConfiguration
+import it.evadid.sql.CommandLog
 
 object LLMCommands {
 
@@ -47,7 +48,7 @@ object LLMCommands {
     ujson.Obj("redacted" -> true, "promptLength" -> length("prompt"), "systemPromptLength" -> length("systemPrompt"))
   }
 
-  /** The `commandLog` row stores the decoded request, including the account it names, without its API key; the row's
+  /** The `feedbackLlmLog` row stores the decoded request, including the account it names, without its API key; the row's
     * `userid` stays the verified account or Anonymous. A malformed request stores only the prompt lengths.
     */
   private def feedbackRequestForCommandLog(payload: ujson.Value): ujson.Value =
@@ -59,6 +60,7 @@ object LLMCommands {
     ExecutionCommandFactory[FeedbackLlmRequest, String](
       "feedback-llm-request",
       privacyFilter = Some(feedbackLengthsForLog),
+      storeLogIntoTable = Some(CommandLog.FeedbackLlmAudit),
       commandLogFilter = Some(feedbackRequestForCommandLog)
     )
 

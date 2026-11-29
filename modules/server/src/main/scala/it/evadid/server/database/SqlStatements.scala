@@ -3,7 +3,7 @@ package it.evadid.server.database
 import it.evadid.core.util.io.ParsingContext
 import it.evadid.util.logging.Logger
 import it.evadid.core.util.io.serializer.DefaultSerializer
-import java.sql.{Connection, PreparedStatement, ResultSet, SQLException}
+import java.sql.{Connection, PreparedStatement, ResultSet, SQLException, Statement}
 import java.time.Instant
 import scala.util.Using
 
@@ -23,13 +23,20 @@ final class SqlStatements(connection: Connection, logger: Logger) {
     catch case error: SQLException if error.getErrorCode == duplicateKeyErrorCode => false
   }
 
+  /** Runs an INSERT into a table with an auto-increment key; returns the generated key of the written row. */
+  def insertReturningKey(sql: String, values: Value*): Option[Long] =
+    prepared(sql, values, connection.prepareStatement(_, Statement.RETURN_GENERATED_KEYS)) { statement =>
+      if statement.executeUpdate() > 0 then rows(statement.getGeneratedKeys)(_.getLong(1)).headOption else None
+    }
+
   def query[A](sql: String, values: Value*)(read: ResultSet => A): Seq[A] =
     prepared(sql, values)(statement => rows(statement.executeQuery())(read))
 
-  private def prepared[A](sql: String, values: Seq[Value])(run: PreparedStatement => A): A =
+  private def prepared[A](sql: String, values: Seq[Value], prepare: String => PreparedStatement = connection.prepareStatement)
+                          (run: PreparedStatement => A): A =
     SqlFailure(s"executing SQL ${ParsingContext.preview(sql)}", logger) {
       require(values.forall(_ != null), "SQL parameters must not be null")
-      Using.resource(connection.prepareStatement(sql)) { statement =>
+      Using.resource(prepare(sql)) { statement =>
         values.zipWithIndex.foreach((value, index) => bind(statement, index + 1, value))
         run(statement)
       }
