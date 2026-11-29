@@ -1,10 +1,9 @@
-package it.evadid.homepage.webElements.editor.code.MailEditor
+package it.evadid.homepage.webElements.editor.mailbox
 
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.ManualOwner
-import it.evadid.homepage.webElements.editor.MailEditor.{MailBody, MailEditorController}
 import it.evadid.workbook.interactions.emailSimulator.*
-import it.evadid.workbook.abstractions.InteractionFormat.MailInteractionFormat
+import it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat
 import it.evadid.homepage.workbook.content.wip.PhishingMailboxData
 import munit.FunSuite
 
@@ -12,11 +11,11 @@ import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js.timers.setTimeout
 
-class MailEditorControllerSpec extends FunSuite {
+class MailboxEditorControllerSpec extends FunSuite {
   private val at = Instant.parse("2026-11-28T12:00:00.123456789Z")
-  private def controller(compose: Boolean = true): MailEditorController = new MailEditorController(
-    Var(MailEditorState.initial(PhishingMailboxData.mails)), compose, () => at)
-  private def ids(c: MailEditorController) = c.state.now().allMails.map(_.id)
+  private def controller(compose: Boolean = true): MailboxEditorController = new MailboxEditorController(
+    Var(MailboxState.initial(PhishingMailboxData.mails)), compose, () => at)
+  private def ids(c: MailboxEditorController) = c.state.now().allMails.map(_.id)
 
   test("selection opens a message once; navigation clears selection without changing mail order") {
     val c = controller(); val start = ids(c)
@@ -38,7 +37,7 @@ class MailEditorControllerSpec extends FunSuite {
       assertEquals(c.state.now().folderOf(id), target)
     }
     assertEquals(c.state.now().mailEvents.collect { case MoveMailEvent(_, to, _) => to }, targets)
-    val restored = MailInteractionFormat.stateSerializer.deserialize(MailInteractionFormat.stateSerializer.serialize(c.state.now()))
+    val restored = MailboxFormat.stateSerializer.deserialize(MailboxFormat.stateSerializer.serialize(c.state.now()))
     assertEquals(restored, c.state.now())
     restored.validate()
     assert(restored.isRead(restored.mailById(id).get))
@@ -48,20 +47,20 @@ class MailEditorControllerSpec extends FunSuite {
     val c = controller()
     val attached = c.state.now().allMails.find(_.attachment.isDefined).get
     c.followLink(attached, "https://bank.example.invalid")
-    assertEquals(c.notice.now(), "linkSimulated"); assertEquals(c.hoverUrl.now(), "https://bank.example.invalid")
+    assertEquals(c.notice.now(), MailNotice.LinkSimulated); assertEquals(c.hoverUrl.now(), "https://bank.example.invalid")
     c.openAttachment(attached, attached.attachment.get)
-    assertEquals(c.notice.now(), "attachmentSimulated")
+    assertEquals(c.notice.now(), MailNotice.AttachmentSimulated)
     assertEquals(c.state.now().mailEvents, Seq(ClickedOnLinkInMailEvent(attached.id, "https://bank.example.invalid", at),
       OpenedAttachmentEvent(attached.id, attached.attachment.get, at)))
   }
 
   private given ExecutionContext = ExecutionContext.global
   private def after(millis: Int): Future[Unit] = { val done = Promise[Unit](); setTimeout(millis)(done.success(())); done.future }
-  private def hovers(c: MailEditorController) = c.state.now().mailEvents.collect { case h: HoveredOverLinkInMailEvent => h }
+  private def hovers(c: MailboxEditorController) = c.state.now().mailEvents.collect { case h: HoveredOverLinkInMailEvent => h }
 
   test("a link counts as checked only when pointed at for the dwell time without clicking") {
     val clock = Var(at)
-    val c = new MailEditorController(Var(MailEditorState.initial(PhishingMailboxData.mails)), true, () => clock.now(), hoverDwellMillis = 30)
+    val c = new MailboxEditorController(Var(MailboxState.initial(PhishingMailboxData.mails)), true, () => clock.now(), hoverDwellMillis = 30)
     val owner = ManualOwner()
     c.completedHovers.foreach(c.recordHover)(using owner)
     val mail = c.state.now().allMails.head
@@ -99,7 +98,7 @@ class MailEditorControllerSpec extends FunSuite {
   test("invalid drafts stay visible; sending and cancellation only affect local state") {
     val c = controller(); val start = c.state.now()
     c.beginDraft(MailDraft()); assert(!c.send("new", "me@example.com"))
-    assertEquals(c.notice.now(), "invalidRecipient"); assert(c.draft.now().isDefined)
+    assertEquals(c.notice.now(), MailNotice.DraftRejected(MailDraftError.InvalidRecipient)); assert(c.draft.now().isDefined)
     assertEquals(c.state.now(), start)
     c.cancelDraft(); assertEquals(c.state.now(), start)
     c.beginDraft(MailDraft("a@b.com", "s", "b")); assert(c.send("new", "me@example.com"))
@@ -109,7 +108,7 @@ class MailEditorControllerSpec extends FunSuite {
   }
 
   test("all 15 original examples retain independent expected placement and simulated attachments") {
-    val inbox = MailEditorState.initial(PhishingMailboxData.mails)
+    val inbox = MailboxState.initial(PhishingMailboxData.mails)
     assertEquals(inbox.mails.size, 15)
     assertEquals(inbox.mailsIn(MailFolder.INBOX).size, 15)
     assert(inbox.mails.forall(m => m.bodyHtml && m.expectedFolder.isDefined))

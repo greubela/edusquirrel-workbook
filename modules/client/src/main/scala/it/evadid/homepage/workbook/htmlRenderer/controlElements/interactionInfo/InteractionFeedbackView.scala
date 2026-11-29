@@ -11,6 +11,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{P
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, RecreateShapeGrader, TurtleCommandUsageGrader}
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.workbook.interactions.matching.MatchingGrader
+import it.evadid.workbook.interactions.emailSimulator.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo, MailboxLabel}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.homepage.webElements.basic.LabelSelection
@@ -39,6 +40,8 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       .map(fullInfo.signals.textSignal).getOrElse(Val(grader.testId))
     case _: RecreateShapeGrader => label("gradingShapeDescription")
     case _: MatchingGrader => label("gradingMatchingDescription")
+    case _: MailSortingGrader => helper.plaintextStringSignal(MailboxLabel("gradingSortingDescription"))
+    case _: MailLinkCheckGrader => helper.plaintextStringSignal(MailboxLabel("gradingLinkCheckDescription"))
     case grader: TurtleCommandUsageGrader =>
       val measure = if grader.measure == CommandUsageMeasure.OccurrencesInCode then "gradingUsageCode" else "gradingUsageExecution"
       label(measure).map(template => template.replace("{command}", grader.command.universalInterpretation())
@@ -63,6 +66,13 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       // The text names the number of correct connections; the matching renderer marks the wrong ones.
       case (grader: MatchingGrader, Some(correct: Int)) => Some(label("gradingMatchingCount")
         .map(_.replace("{correct}", correct.toString).replace("{total}", grader.expected.size.toString)))
+      case (_: MailSortingGrader, Some(MailboxGradingInfo(sorting, _))) =>
+        Some(fullInfo.signals.textSignal(MailboxLabel(if sorting.completed then "gradingSortingCount" else "gradingSortingIncomplete"))
+          .map(_.replace("{correct}", sorting.correct.toString).replace("{sorted}", sorting.sorted.toString)
+            .replace("{total}", sorting.total.toString)))
+      case (_: MailLinkCheckGrader, Some(MailboxGradingInfo(_, unchecked))) =>
+        Some(fullInfo.signals.textSignal(MailboxLabel(if unchecked == 0 then "gradingLinksChecked" else "gradingLinksUnchecked"))
+          .map(_.replace("{count}", unchecked.toString)))
       case _ => entry.result.flatMap(_.feedbackInformation).map(fullInfo.signals.textSignal)
     }
 

@@ -25,8 +25,8 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingExerc
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingReasonExercise.HtmlSortingReasonInteractionRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{HtmlTurtleRecreateShapeRenderer, HtmlTurtleStitchExploreProjectRenderer, HtmlTurtleStitchRecreateShapeRendererLegacy}
 import it.evadid.homepage.workbook.htmlRenderer.structureRenderer.*
-import it.evadid.workbook.interactions.emailSimulator.{MailEditor, MailInteraction}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.emailSimulator.{HtmlMailEditorRenderer, HtmlMailInteractionRenderer}
+import it.evadid.workbook.interactions.emailSimulator.MailboxInteraction
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.emailSimulator.HtmlMailboxRenderer
 import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.qr.CreateQrCodeInteractionRenderer
 import it.evadid.workbook.abstractions.WorkbookElement
@@ -135,8 +135,7 @@ object HtmlRenderFactory {
       case p: CoordinatePlotInteraction => CoordinatePlotRenderer.renderWorkbookElement(fullInfo, p)
       case c: WorkbookContentChoiceInteraction => WorkbookContentChoiceInteractionRenderer.renderWorkbookElement(fullInfo, c)
       case n: ThresholdNeuronInteraction => ThresholdNeuronRenderer.renderWorkbookElement(fullInfo, n)
-      case m: MailInteraction => HtmlMailInteractionRenderer.renderWorkbookElement(fullInfo, m)
-      case m: MailEditor => HtmlMailEditorRenderer.renderWorkbookElement(fullInfo, m)
+      case m: MailboxInteraction => HtmlMailboxRenderer.renderWorkbookElement(fullInfo, m)
       case q: CreateQrCodeInteraction => CreateQrCodeInteractionRenderer.renderWorkbookElement(fullInfo, q)
       case i: TextInteraction => HtmlSimpleTextInteractionRenderer.renderWorkbookElement(fullInfo, i)
       case i: LabeledCheckboxInteraction => HtmlBasicCheckboxRenderer.renderWorkbookElement(fullInfo, i)

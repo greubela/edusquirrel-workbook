@@ -10,11 +10,14 @@ case class MailSortingResult(total: Int, sorted: Int, correct: Int) derives Read
   def passed: Boolean = completed && correct == total
 }
 
+/** The grading information of [[it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat]], shared by its graders. */
+case class MailboxGradingInfo(sorting: MailSortingResult, uncheckedLinkClicks: Int) derives ReadWriter
+
 /** The saved answer of a mailbox: its initial messages and the chain of the learner's actions on them. Folders,
   * read status, sent messages and the sorting result are all derived by replaying `mailEvents`. Only events that
   * apply to the mailbox at their position are recorded, so a replayed state always equals the saved one.
   */
-case class MailEditorState(mails: Seq[Mail], mailEvents: Seq[MailboxEvent] = Nil) derives ReadWriter {
+case class MailboxState(mails: Seq[Mail], mailEvents: Seq[MailboxEvent] = Nil) derives ReadWriter {
   /** The initial messages followed by those sent locally, in sending order. */
   lazy val allMails: Seq[Mail] = mails ++ mailEvents.collect { case SendMailEvent(mail, _) => mail }
   private lazy val mailsById: Map[String, Mail] = allMails.map(m => m.id -> m).toMap
@@ -68,14 +71,17 @@ case class MailEditorState(mails: Seq[Mail], mailEvents: Seq[MailboxEvent] = Nil
   }
 
   /** This state followed by `event`, or unchanged if the event does not apply. */
-  def withEvent(event: MailboxEvent): MailEditorState =
+  def withEvent(event: MailboxEvent): MailboxState =
     if (accepts(event)) copy(mailEvents = mailEvents :+ event) else this
 
+  /** What the graders report: the sorting result and the link clicks without a prior check. */
+  lazy val gradingInfo: MailboxGradingInfo = MailboxGradingInfo(sortingResult, uncheckedLinkClicks.size)
+
   /** Sending validates the draft and records it as a plain-text message from `account`. */
-  def send(draft: MailDraft, id: String, account: String, timestamp: Instant): Either[String, MailEditorState] =
+  def send(draft: MailDraft, id: String, account: String, timestamp: Instant): Either[MailDraftError, MailboxState] =
     draft.validationError.map(Left(_)).getOrElse {
       val event = SendMailEvent(draft.toMail(id, account, InfoUtil.datetimeFormattedForMail(timestamp)), timestamp)
-      Either.cond(accepts(event), withEvent(event), "duplicateId")
+      Either.cond(accepts(event), withEvent(event), MailDraftError.DuplicateId)
     }
 
   /** Fails unless the initial messages are well-formed and every event applies at its position. */
@@ -83,17 +89,17 @@ case class MailEditorState(mails: Seq[Mail], mailEvents: Seq[MailboxEvent] = Nil
     require(mails.map(_.id).distinct.size == mails.size, "Mail IDs must be unique")
     require(mails.forall(_.expectedFolder.forall(MailFolder.sortingTargets.contains)), "Expected folder must be a sorting target")
     require(mails.forall(m => m.initialFolder != MailFolder.SENT || m.expectedFolder.isEmpty), "Sent mails have no expected folder")
-    require(MailEditorState.replay(mails, mailEvents) == this, "Mail events do not apply to this mailbox")
+    require(MailboxState.replay(mails, mailEvents) == this, "Mail events do not apply to this mailbox")
   }
 }
 
-object MailEditorState {
-  def initial(mails: Seq[Mail]): MailEditorState = {
-    val state = MailEditorState(mails)
+object MailboxState {
+  def initial(mails: Seq[Mail]): MailboxState = {
+    val state = MailboxState(mails)
     state.validate()
     state
   }
   /** Records the applicable `events` in order. */
-  def replay(mails: Seq[Mail], events: Seq[MailboxEvent]): MailEditorState =
-    events.foldLeft(MailEditorState(mails))(_.withEvent(_))
+  def replay(mails: Seq[Mail], events: Seq[MailboxEvent]): MailboxState =
+    events.foldLeft(MailboxState(mails))(_.withEvent(_))
 }

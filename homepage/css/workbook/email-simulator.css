@@ -10,7 +10,7 @@
     padding: var(--space-md);
     box-sizing: border-box;
 }
-.mail-simulator :is(.mail-toolbar, .mail-workspace, .mail-feedback) button {
+.mail-simulator :is(.mail-toolbar, .mail-workspace) button {
     font: inherit;
     color: inherit;
     background: var(--color-background-workarea-interactible);
@@ -19,10 +19,10 @@
     padding: var(--space-md) var(--space-lg);
     cursor: pointer;
 }
-.mail-simulator :is(.mail-toolbar, .mail-workspace, .mail-feedback) button:hover:where(:not(:disabled)) { background: var(--color-background-colored); border: 1px solid var(--color-mail-border); }
-.mail-simulator :is(.mail-toolbar, .mail-workspace, .mail-feedback) button:focus { border: 1px solid var(--color-mail-border); }
-.mail-simulator :is(.mail-toolbar, .mail-workspace, .mail-feedback) button:focus-visible { outline: var(--space-xs) solid var(--color-focus-ring); outline-offset: 1px; }
-.mail-simulator :is(.mail-toolbar, .mail-workspace, .mail-feedback) button:disabled { color: var(--color-gray-10); cursor: default; background: var(--color-background-workarea-display); }
+.mail-simulator :is(.mail-toolbar, .mail-workspace) button:hover:where(:not(:disabled)) { background: var(--color-background-colored); border: 1px solid var(--color-mail-border); }
+.mail-simulator :is(.mail-toolbar, .mail-workspace) button:focus { border: 1px solid var(--color-mail-border); }
+.mail-simulator :is(.mail-toolbar, .mail-workspace) button:focus-visible { outline: var(--space-xs) solid var(--color-focus-ring); outline-offset: 1px; }
+.mail-simulator :is(.mail-toolbar, .mail-workspace) button:disabled { color: var(--color-gray-10); cursor: default; background: var(--color-background-workarea-display); }
 .mail-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -42,7 +42,7 @@
 .mail-folders { padding: var(--space-md); }
 .mail-simulator .mail-folders button { display: flex; align-items: center; gap: var(--space-md); width: 100%; text-align: left; margin-bottom: var(--space-sm); }
 .mail-count { margin-left: auto; color: var(--color-mail-muted); }
-.mail-simulator :is(.mail-toolbar, .mail-workspace, .mail-feedback) button.is-selected { background: var(--color-mail-selected); border-color: var(--color-mail-selected-border); }
+.mail-simulator :is(.mail-toolbar, .mail-workspace) button.is-selected { background: var(--color-mail-selected); border-color: var(--color-mail-selected-border); }
 .mail-list { padding: var(--space-sm); }
 .mail-simulator .mail-list button { display: flex; flex-direction: column; width: 100%; text-align: left; border-radius: 0; border-width: 0 0 1px; gap: var(--space-sm); overflow-wrap: anywhere; }
 .mail-simulator .mail-list button:is(:hover, :focus) { border-width: 0 0 1px; }
@@ -76,8 +76,6 @@
 .mail-attachment { margin-top: var(--space-lg); }
 .mail-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-md); font-size: .85em; color: var(--color-mail-muted); overflow-wrap: anywhere; }
 .mail-status span { min-width: 0; }
-.mail-feedback { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-md); }
-.mail-feedback p { margin: 0; }
 .mail-compose label { display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-lg); }
 .mail-simulator .mail-compose input, .mail-simulator .mail-compose textarea,
 .mail-simulator .mail-compose :is(input, textarea):is(:hover, :focus) { font: inherit; width: 100%; box-sizing: border-box; padding: var(--space-md); border: 1px solid var(--color-mail-border); border-radius: var(--radius-sm); color: inherit; background: var(--color-background-workarea-interactible); }
@@ -97,3 +95,7 @@
     .mail-reading-pane { min-height: 18rem; }
     .mail-status { flex-direction: column; }
 }
+
+/* The fullscreen mailbox with the shared feedback panel beside it; stacked on narrow screens. */
+.mailbox-fullscreen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem); gap: var(--space-md); align-items: start; }
+@media (max-width: 850px) { .mailbox-fullscreen { grid-template-columns: minmax(0, 1fr); } }

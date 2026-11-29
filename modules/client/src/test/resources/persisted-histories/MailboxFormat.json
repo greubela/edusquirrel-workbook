@@ -1,5 +1,5 @@
 {
-  "format": "MailInteractionFormat",
+  "format": "MailboxFormat",
   "historyJson": {
     "events": {
       "values": [
@@ -222,6 +222,36 @@
           "timestamp": "2026-11-28T12:00:00.123456789Z",
           "updateImportance": "MAJOR",
           "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "GradingStartedEvent",
+          "state": "StateReference(sha256:c4ed55f109b69b75c9cd96385115e24081e2f7bfbf04afd46cedeca388397efc)",
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "grader": "GraderReference(sha256:808f2073791f2d1b4774e6670f2b6450143653eab2adf7fd3028d4e809d8c571)",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "GradingCompletedEvent",
+          "record": {
+            "grader": "GraderReference(sha256:808f2073791f2d1b4774e6670f2b6450143653eab2adf7fd3028d4e809d8c571)",
+            "state": "StateReference(sha256:c4ed55f109b69b75c9cd96385115e24081e2f7bfbf04afd46cedeca388397efc)",
+            "gradingStatus": "Incorrect",
+            "feedbackInformation": {
+              "$type": "LanguageMapBasedContent",
+              "languageMap": {
+                "$type": "LanguageMapMapBased",
+                "pMap": [
+                  [
+                    "English",
+                    "Feedback"
+                  ]
+                ]
+              }
+            },
+            "additionalData": null,
+            "gradingTime": "2026-11-28T12:00:00.123456791Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000003"
         }
       ]
     }

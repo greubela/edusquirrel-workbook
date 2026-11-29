@@ -6,28 +6,43 @@ It follows the shared [interaction architecture](workbook-interaction-architectu
 
 ## Models and state
 
-`MailInteraction` configures sorting practice; `MailEditor` configures local
-writing practice using the same fullscreen UI. Model implementations live under
+One element, `MailboxInteraction(elementId, mails, account, allowCompose, imageDirectory)`,
+serves both sorting and local writing practice (`PhishingMailboxData.mailbox` and
+`practiceMailbox` configure the phishing edition). Core code lives under
 `modules/core/shared/src/main/scala/it/evadid/workbook/interactions/emailSimulator/`;
-renderers live under the client `workbook/htmlRenderer/interactionRenderer/emailSimulator/`
-package. Styles belong in `homepage/css/workbook/email-simulator.css`.
+the editor under the client `webElements/editor/mailbox/` package and the renderer
+`HtmlMailboxRenderer` under `workbook/htmlRenderer/interactionRenderer/emailSimulator/`.
+Styles belong in `homepage/css/workbook/email-simulator.css`; labels in the
+`emailSimulator` language map, referenced through `MailboxLabel` and typed
+`label`s on `MailFolder`, `MailDraftError` and `MailNotice`.
 
-Both elements use `MailEditorState` (`MailEditorFormat`/`MailInteractionFormat`):
-the initial `mails` plus the chain of `MailboxEvent`s (open, mark unread, move,
-link hover, link click, attachment open, send). Folders, read status, sent messages and the
-sorting result are derived by replaying the chain; `withEvent` records only
-events that apply at their position, and `validateState` rejects saved chains
-that do not replay. `MailFolder` values persist as explicit names. Folders are
-exclusive; deleting moves to Trash, and Marked means a genuine message requiring
-action. Expected folders belong to the exercise definition. Grading evaluates
-final placements, so repeated actions cannot inflate the result. Sent messages
-have no expected answer, and an empty mailbox does not pass a sorting exercise.
+`MailboxFormat` saves `MailboxState`: the initial `mails` plus the chain of
+`MailboxEvent`s (open, mark unread, move, link hover, link click, attachment open,
+send). Folders, read status, sent messages and results are derived by replaying
+the chain; `withEvent` records only events that apply at their position, and
+`validateState` rejects saved chains that do not replay. `MailFolder` values
+persist as explicit names. Folders are exclusive; deleting moves to Trash, and
+Marked means a genuine message requiring action.
 
-The client `MailEditorController` turns UI actions into events on the bound
-answer Var. A link hover is recorded only once the pointer or keyboard focus has
-rested on it for `hoverDwellMillis` without a click, so pointing on the way to a
-click is no check; `uncheckedLinkClicks` lists clicks whose destination was not
-checked in that mail before. Selection and unsent compose drafts are transient; closing discards
+## Grading
+
+A mailbox with expected folders has two graders that run on the learner's check
+in the shared feedback panel: `MailSortingGrader` (required; final placements, so
+repeated actions cannot inflate the result) and `MailLinkCheckGrader` (optional;
+no link followed without checking it first). Both report `MailboxGradingInfo`,
+which `InteractionFeedbackView` turns into feedback text; `wrongParts` marks the
+misplaced messages until the answer changes. Sent messages have no expected
+answer, and a practice mailbox without expected folders is not graded.
+
+## Editor
+
+`HtmlMailboxRenderer` opens `MailboxEditor` fullscreen beside the shared
+`InteractionInfoSidebar`; the editor itself knows nothing of grading.
+`MailboxEditorController` turns UI actions into events on the bound answer Var.
+A link hover is recorded only once the pointer or keyboard focus has rested on it
+for `hoverDwellMillis` without a click, so pointing on the way to a click is no
+check; `uncheckedLinkClicks` lists clicks whose destination was not checked in
+that mail before. Selection and unsent drafts are transient; closing discards
 unsent work. Sending only records a plain-text message in the local Sent folder.
 There is no mail transport.
 
@@ -49,8 +64,9 @@ context while producing plain-text local messages.
 
 ## Verification
 
-Shared JVM/JS tests cover event replay, grading and serialization; client
-tests cover drafts, selection and action gating. Browser checks cover actual mail
+Shared JVM/JS tests cover event replay, graders and serialization; client
+tests cover drafts, selection, action gating, hover recording and the
+fullscreen check through the shared feedback panel. Browser checks cover actual mail
 content, inert links/attachments, hostile restored HTML and persistence.
 
 ```sh

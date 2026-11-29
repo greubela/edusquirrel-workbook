@@ -28,10 +28,6 @@
   "attachment": "Vedhæftning:",
   "send": "Send lokalt",
   "cancel": "Annullér",
-  "check": "Kontrollér sorteringen",
-  "sortFirst": "Sortér først alle beskeder.",
-  "passed": "Alle beskeder er sorteret korrekt!",
-  "tryAgain": "Nogle beskeder er stadig sorteret forkert. Undersøg dem igen.",
   "simulation": "Simulation – ingen rigtige e-mails, downloads eller hjemmesider.",
   "linkSimulated": "Simuleret link. Målet vises nederst; der åbnes ingen hjemmeside.",
   "attachmentSimulated": "Simuleret vedhæftning. Ingen fil åbnes eller downloades.",
@@ -41,5 +37,11 @@
   "duplicateId": "Denne besked findes allerede.",
   "sentLocally": "Beskeden er gemt lokalt i simulatoren.",
   "messageCount": "{count} e-mails",
-  "folders": "E-mailmapper"
+  "folders": "E-mailmapper",
+  "gradingSortingDescription": "Alle beskeder i den rigtige mappe",
+  "gradingSortingCount": "{correct} af {total} beskeder ligger i den rigtige mappe.",
+  "gradingSortingIncomplete": "Sortér først alle beskeder: {sorted} af {total} sorteret.",
+  "gradingLinkCheckDescription": "Linkmål kontrolleret før klik",
+  "gradingLinksChecked": "Du kontrollerede målet før hvert klik.",
+  "gradingLinksUnchecked": "Links klikket uden først at kontrollere målet: {count}. Hold musen over et link, før du klikker."
 }

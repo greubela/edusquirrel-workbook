@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.scaffolding.AdditionalInfoLlmScaffolding
 import it.evadid.workbook.interactions.basic.MessagingInteraction.MessengerModelScaffolding
 import it.evadid.workbook.interactions.blockchain.{Sha256Answer, SquareMiddleHashAnswer}
 import it.evadid.workbook.interactions.codeTaskToggle.CodeTaskToggleState
-import it.evadid.workbook.interactions.emailSimulator.MailEditorState
+import it.evadid.workbook.interactions.emailSimulator.{MailboxGradingInfo, MailboxState}
 import it.evadid.workbook.interactions.neuron.NeuronParameters
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchProjectState
@@ -126,8 +126,7 @@ object InteractionFormat {
   case object CoordinatePlotInteractionFormat extends Typed[PlotAnswer, Unit, Unit]("CoordinatePlotInteractionFormat")
   case object CodeTaskToggleInteractionFormat extends Typed[CodeTaskToggleState, Unit, Unit]("CodeTaskToggleInteractionFormat")
   case object SketchDownloadInteractionFormat extends Typed[String, Unit, Unit]("SketchDownloadInteractionFormat")
-  case object MailInteractionFormat extends Typed[MailEditorState, Unit, Unit]("MailInteractionFormat")
-  case object MailEditorFormat extends Typed[MailEditorState, Unit, Unit]("MailEditorFormat")
+  case object MailboxFormat extends Typed[MailboxState, MailboxGradingInfo, Unit]("MailboxFormat")
   case object AnswerTableInteractionFormat extends Typed[TableAnswer, Unit, Unit]("AnswerTableInteractionFormat")
   case object UnicodeComparisonInteractionFormat extends Typed[UnicodeComparisonAnswer, Unit, Unit]("UnicodeComparisonInteractionFormat") { val maxTextLength = 256 }
   case object BlockchainInteractionFormat extends Typed[TeachingChain, Unit, Unit]("BlockchainInteractionFormat")
@@ -162,8 +161,7 @@ object InteractionFormat {
     CoordinatePlotInteractionFormat,
     CodeTaskToggleInteractionFormat,
     SketchDownloadInteractionFormat,
-    MailInteractionFormat,
-    MailEditorFormat,
+    MailboxFormat,
     AnswerTableInteractionFormat,
     UnicodeComparisonInteractionFormat,
     BlockchainInteractionFormat,

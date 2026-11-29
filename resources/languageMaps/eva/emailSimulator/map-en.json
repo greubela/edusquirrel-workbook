@@ -28,10 +28,6 @@
   "attachment": "Attachment:",
   "send": "Send locally",
   "cancel": "Cancel",
-  "check": "Check sorting",
-  "sortFirst": "Sort all messages first.",
-  "passed": "All messages sorted correctly!",
-  "tryAgain": "Some messages are misplaced. Review them again.",
   "simulation": "Simulation – no real email, downloads or websites.",
   "linkSimulated": "Simulated link. Its destination appears below; no website opens.",
   "attachmentSimulated": "Simulated attachment. No file is opened or downloaded.",
@@ -41,5 +37,11 @@
   "duplicateId": "This message already exists.",
   "sentLocally": "Message saved locally in the simulator.",
   "messageCount": "{count} messages",
-  "folders": "Mail folders"
+  "folders": "Mail folders",
+  "gradingSortingDescription": "All messages in the right folder",
+  "gradingSortingCount": "{correct} of {total} messages are in the right folder.",
+  "gradingSortingIncomplete": "Sort all messages first: {sorted} of {total} sorted.",
+  "gradingLinkCheckDescription": "Link destinations checked before clicking",
+  "gradingLinksChecked": "You checked the destination before every click.",
+  "gradingLinksUnchecked": "Links clicked without checking their destination first: {count}. Hover over a link before clicking it."
 }

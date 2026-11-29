@@ -14,7 +14,6 @@ import it.evadid.homepage.workbook.content.WorkbookFactory
 import it.evadid.homepage.workbook.content.wip.PhishingMailboxData
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, HintLabel, TaskLabel}
-import it.evadid.workbook.interactions.emailSimulator.MailInteraction
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingExercise, ProgrammingExerciseFullJava}
@@ -180,7 +179,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
     container("emailSimulator/exerciseTitle", List(
       contentDisplay("emailSimulator/instructions"),
       contentDisplay("emailSimulator/practiceInstructions"),
-      MailInteraction("mail-simulator-demo", PhishingMailboxData.mails, allowCompose = true)
+      PhishingMailboxData.mailbox("mail-simulator-demo", allowCompose = true)
     ))
   ))
 

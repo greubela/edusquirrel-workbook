@@ -12,6 +12,7 @@ import it.evadid.workbook.interactions.choice.ChoiceGrader
 import it.evadid.workbook.interactions.reorderExercise.{ReorderCodeGrader, ReorderMapIdGrader}
 import it.evadid.workbook.interactions.table.TableCellGrader
 import it.evadid.workbook.interactions.matching.MatchingGrader
+import it.evadid.workbook.interactions.emailSimulator.{MailLinkCheckGrader, MailSortingGrader}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.*
 
@@ -100,7 +101,8 @@ object WorkbookInteractionGrader {
   /** Every grader type; formats restrict their graders to the types they accept. */
   lazy val knownCodecs: Seq[Codec[? <: WorkbookInteractionGrader[?, ?]]] = List(ChoiceGrader.codec, ReorderCodeGrader.codec,
     ReorderMapIdGrader.codec, TableCellGrader.codec, SlideshowGrader.codec, RecreateShapeGrader.codec, TurtleCommandUsageGrader.codec,
-    ProgramStructureGrader.codec, TextInputLlmGrader.codec, ProgrammingUnitTestGrader.codec, ProgramDataTestGrader.codec, MatchingGrader.codec)
+    ProgramStructureGrader.codec, TextInputLlmGrader.codec, ProgrammingUnitTestGrader.codec, ProgramDataTestGrader.codec, MatchingGrader.codec,
+    MailSortingGrader.codec, MailLinkCheckGrader.codec)
 
   given [T, A]: ReadWriter[WorkbookInteractionGrader[T, A]] =
     readWriter(knownCodecs.map(_.asInstanceOf[Codec[? <: WorkbookInteractionGrader[T, A]]])*)

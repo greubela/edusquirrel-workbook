@@ -28,10 +28,6 @@
   "attachment": "Anhang:",
   "send": "Lokal senden",
   "cancel": "Abbrechen",
-  "check": "Sortierung prüfen",
-  "sortFirst": "Sortiere zuerst alle Nachrichten.",
-  "passed": "Alle Nachrichten richtig sortiert!",
-  "tryAgain": "Einige Nachrichten sind noch falsch sortiert. Prüfe sie erneut.",
   "simulation": "Simulation – keine echten E-Mails, Downloads oder Webseiten.",
   "linkSimulated": "Link simuliert. Das Ziel wird unten angezeigt; keine Webseite wird geöffnet.",
   "attachmentSimulated": "Anhang simuliert. Es wird keine Datei geöffnet oder heruntergeladen.",
@@ -41,5 +37,11 @@
   "duplicateId": "Diese Nachricht existiert bereits.",
   "sentLocally": "Nachricht lokal im Simulator gespeichert.",
   "messageCount": "{count} E-Mails",
-  "folders": "E-Mail-Ordner"
+  "folders": "E-Mail-Ordner",
+  "gradingSortingDescription": "Alle Nachrichten im richtigen Ordner",
+  "gradingSortingCount": "{correct} von {total} Nachrichten liegen im richtigen Ordner.",
+  "gradingSortingIncomplete": "Sortiere zuerst alle Nachrichten: {sorted} von {total} sortiert.",
+  "gradingLinkCheckDescription": "Linkziele vor dem Anklicken geprüft",
+  "gradingLinksChecked": "Du hast vor jedem Klick das Linkziel geprüft.",
+  "gradingLinksUnchecked": "Ohne vorherige Prüfung des Ziels angeklickte Links: {count}. Fahre vor dem Klicken mit der Maus über den Link."
 }

@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.content.WorkbookFactory
-import it.evadid.workbook.interactions.emailSimulator.{MailEditor, MailInteraction}
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.interactions.text.*
 import it.evadid.workbook.elements.structure.Workbook
@@ -19,11 +18,11 @@ case class CreatePhishingWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
       container("emailSimulator/exerciseTitle", List(
         contentDisplay("digitalWorkbooks/phishingAdaptationScope"),
         contentDisplay("emailSimulator/instructions"),
-        MailInteraction("phishing-original-mailbox", PhishingMailboxData.mails)
+        PhishingMailboxData.mailbox("phishing-original-mailbox")
       )),
       container("emailSimulator/practiceTitle", List(
         contentDisplay("emailSimulator/practiceInstructions"),
-        MailEditor("phishing-local-practice")
+        PhishingMailboxData.practiceMailbox("phishing-local-practice")
       ))
     )),
     section("phishing-warning-signs", "digitalWorkbooks/phishingWarningTitle", List(container("digitalWorkbooks/phishingWarningTitle", List(
