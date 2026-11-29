@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
+import it.evadid.core.datastructures.language.{LanguageKey, LanguageMap, LanguageMapContent, LanguageMapContentId, WorkbookContent}
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
@@ -59,6 +59,22 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
       fullInfo.interactions.feedback(exercise).getOrCalculateGrading().map { graded =>
         assert(graded.testsWithResults.forall(_.gradingStatus.isCorrect))
       }
+    }.andThen { case _ => close() }
+  }
+
+  test("authored Markdown options keep their blocks, so fenced code keeps its lines") {
+    val program = "```java\nint one() {\n    return 1;\n}\n```"
+    val content = LanguageMap(Seq(LanguageMap.Entry[HumanLanguage](summon[LanguageKey[HumanLanguage]].everyLanguage,
+      LanguageMapContent.Text(program, LanguageMapContent.TextFormat.Markdown))))
+    val options = Seq(ChoiceOptionWorkbookContent(WorkbookContent(content), None))
+    val exercise = WorkbookContentChoiceInteraction("code-choice", ChoiceConfig(LanguageMapContentId("test/prompt"), Some(false), GraderRunningBehavior.RUN_ONLY_MANUALLY), options)
+    load(exercise)
+    val element = WorkbookContentChoiceInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
+    val close = mount(element)
+    Future.unit.map { _ =>
+      val code = element.ref.querySelector(".choice-interaction label pre code")
+      assert(code != null, element.ref.innerHTML)
+      assertEquals(code.textContent, "int one() {\n    return 1;\n}\n")
     }.andThen { case _ => close() }
   }
 
