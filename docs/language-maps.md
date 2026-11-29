@@ -32,10 +32,15 @@ editors, step panels, QR, sorting, matching, mail, …) are entries
 `interactionEditor/MailEditor-Send`. Code names them only through
 [InteractionEditorLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/InteractionEditorLabel.scala)
 (`InteractionEditorLabel.MailEditor("Send")`); labels several editors share use
-`Editor-…`. Workbook content stays in the workbook's group, and workbook chrome
-(navigation, menus, the shared feedback panel) in `basic`.
-[ui-label-keys.test.mjs](../tools/dev/ui-label-keys.test.mjs) checks that every
-named label exists in German, English and Danish and that every entry is named.
+`Editor-…`. Workbook content stays in the workbook's group.
+
+The workbook chrome (navigation, jump rail, user menu, the shared feedback panel
+and status icons) has its labels in `basic`, grouped the same way by component:
+`basic/JumpRail-ToNextOpen`, named through
+[WorkbookLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/WorkbookLabel.scala).
+[ui-label-keys.test.mjs](../tools/dev/ui-label-keys.test.mjs) checks for both maps
+that every named label exists in German, English and Danish and that every entry
+is named.
 
 ## Model
 

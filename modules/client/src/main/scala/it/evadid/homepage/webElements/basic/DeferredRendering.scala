@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.basic
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import org.scalajs.dom
@@ -54,8 +56,8 @@ final class DeferredRendering[S, R](source: Signal[S], prepare: S => Future[R], 
 
 object DeferredRendering {
   val defaultDelay: FiniteDuration = 1.second
-  val waitingText: LanguageMapContentId = LanguageMapContentId("basic/renderingWaiting")
-  val renderingText: LanguageMapContentId = LanguageMapContentId("basic/renderingInProgress")
+  val waitingText: LanguageMapContentId = WorkbookLabel.ContentDisplay("RenderingWaiting")
+  val renderingText: LanguageMapContentId = WorkbookLabel.ContentDisplay("RenderingInProgress")
 
   enum Phase {
     /** The source changed; the drawing is redrawn once the source has rested. */

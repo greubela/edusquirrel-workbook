@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.{child, div, *}
@@ -43,10 +45,10 @@ case class InteractionInfoPanel[F <: InteractionFormat](
 
   /** Shown on the green strip of a solved exercise: the checked answers up to the correct one. */
   private def attemptsTracker(count: Int): Element = {
-    def label(key: String) = fullInfo.signals.textSignal(LanguageMapContentId("basic/" + key))
-    val unit = label(if count == 1 then "gradingAttempt" else "gradingAttempts")
+    def label(id: LanguageMapContentId) = fullInfo.signals.textSignal(id)
+    val unit = label(if count == 1 then WorkbookLabel.InteractionInfo("Attempt") else WorkbookLabel.InteractionInfo("Attempts"))
     div(cls := "interaction-info__attempts", role := "status",
-      title <-- label("gradingAttemptsTooltip").map(_.replace("{count}", count.toString)),
+      title <-- label(WorkbookLabel.InteractionInfo("AttemptsTooltip")).map(_.replace("{count}", count.toString)),
       span(cls := "interaction-info__attempts-count", count.toString),
       span(cls := "interaction-info__attempts-label", child.text <-- unit))
   }
@@ -64,13 +66,13 @@ object InteractionInfoPanel {
    * `icon` names the SVG for a report, so the SVG is rebuilt only when that name changes.
    */
   def statusIcon[R](fullInfo: FullInfo, cssClass: String, report: Signal[R], icon: R => (String, () => ReactiveSvgElement[org.scalajs.dom.SVGSVGElement]),
-      tooltip: R => Signal[String], labelKey: String, onActivate: () => Unit): ReactiveHtmlElement[HTMLDivElement] = {
+      tooltip: R => Signal[String], label: LanguageMapContentId, onActivate: () => Unit): ReactiveHtmlElement[HTMLDivElement] = {
     val helper = LaminarRenderHelper(fullInfo)
     val tooltipText = report.flatMapSwitch(tooltip)
     div(cls := s"info-svg-container $cssClass clickable", role := "button", tabIndex := 0,
       helper.createTooltip(tooltipText), aria.label <-- tooltipText,
       child <-- report.map(icon).distinctBy(_._1).map(_._2()),
-      span(aria.hidden := true, child.text <-- fullInfo.signals.textSignal(LanguageMapContentId(labelKey))),
+      span(aria.hidden := true, child.text <-- fullInfo.signals.textSignal(label)),
       onClick --> (_ => onActivate()),
       onKeyDown.filter(event => event.key == "Enter" || event.key == " ") --> { event =>
         event.preventDefault()

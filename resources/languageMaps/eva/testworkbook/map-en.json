@@ -1,24 +1,40 @@
 {
   "sec1": "EvaEditor",
   "sec1cont1": "Test Section 1: Eva Editor & Recreate Shape Exercise",
-  "Sec1Instr1": {"markdown": "Recreate Shape Exercise (Palette Beginner Turtle, max. 5x forward)"},
-  "Sec1Instr2": {"markdown": "Recreate Shape Exercise (Palette Beginner Turtle, max. 2x forward)"},
-  "Sec1Instr3": {"markdown": "ProgrammingExercise"},
-  "Sec1Instr4": {"markdown": "ProgrammingExerciseFullJava (Ultrich Dev)"},
+  "Sec1Instr1": {
+    "markdown": "Recreate Shape Exercise (Palette Beginner Turtle, max. 5x forward)"
+  },
+  "Sec1Instr2": {
+    "markdown": "Recreate Shape Exercise (Palette Beginner Turtle, max. 2x forward)"
+  },
+  "Sec1Instr3": {
+    "markdown": "ProgrammingExercise"
+  },
+  "Sec1Instr4": {
+    "markdown": "ProgrammingExerciseFullJava (Ultrich Dev)"
+  },
   "sec2": "Display",
   "sec2cont1": "Titel and Text",
   "sec2cont1goalTitle": "Goal (Titel)",
-  "sec2cont1goalText": {"markdown": "Goal (Text)"},
+  "sec2cont1goalText": {
+    "markdown": "Goal (Text)"
+  },
   "sec2cont1instTitle": "Instruction (Titel)",
-  "sec2cont1instText": {"markdown": "Instruction (Text)"},
+  "sec2cont1instText": {
+    "markdown": "Instruction (Text)"
+  },
   "sec2cont1hintTitle": "Hint (Titel)",
-  "sec2cont1hintText": {"markdown": "Hint (Text)"},
+  "sec2cont1hintText": {
+    "markdown": "Hint (Text)"
+  },
   "workbookTitle": "Test Workbook",
   "exerciseTitle": "this is the title",
   "goalTitle": "Learning goal",
   "instructionTitle": "Task",
   "hintTitle": "Hint",
-  "javaSquareInstructions": {"markdown": "### A square in Java\n\nComplete the method `square(int side)` so that the turtle draws a square with side length `side`. Use `Turtle.forward(...)` and `Turtle.turnRight(...)`. The method should also work for other positive side lengths, not just the call `square(25)` in `main`. Keep the method signature and `main` unchanged. Open the editor and run your draft."},
+  "javaSquareInstructions": {
+    "markdown": "### A square in Java\n\nComplete the method `square(int side)` so that the turtle draws a square with side length `side`. Use `Turtle.forward(...)` and `Turtle.turnRight(...)`. The method should also work for other positive side lengths, not just the call `square(25)` in `main`. Keep the method signature and `main` unchanged. Open the editor and run your draft."
+  },
   "section2Title": "Draw a circle",
   "section2Subtitle1": "Drawing a circle",
   "section2Subtitle2": "Editor",
@@ -43,5 +59,10 @@
   "sec7ex1grade1stud2": "The stopping condition is satisfied when the cards are being inserted again.",
   "sec7ex1grade1resp2": "The stopping condition is indeed satisfied at that point. But what exactly is the stopping condition, and when does it change from unsatisfied to satisfied?\nPARTIALL_CORRECT",
   "codeDisplaySection": "Code in several programming languages",
-  "caesarIntro": {"markdown": "The **Caesar cipher** shifts every letter by a fixed number of places."}
+  "caesarIntro": {
+    "markdown": "The **Caesar cipher** shifts every letter by a fixed number of places."
+  },
+  "qrTask": {
+    "markdown": "Create a QR code storing at least 32 bytes. Try different masks and error-correction levels. Scan the finished code with your phone."
+  }
 }

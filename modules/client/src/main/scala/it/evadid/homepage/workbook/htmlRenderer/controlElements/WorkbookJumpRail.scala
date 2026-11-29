@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -21,7 +23,7 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 
   private val menu = Collapsible(initiallyExpanded = false)
 
-  private def label(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"basic/$key"))
+  private def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
   /** The first interaction that can be answered and is not finished; derived from the shared grading reporters. */
   private val firstOpen: Signal[Option[Target]] = fullInfo.reporters.all.flatMapSwitch { reporters =>
@@ -48,19 +50,19 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 
   private def containerItems(section: Option[WorkbookSection]): Seq[Element] = {
     val items = section.toSeq.flatMap(current => current.exerciseContainers.map(containerItem(current, _)))
-    if items.nonEmpty then items else Seq(div(cls := "workbook-jump-rail__empty", text <-- label("jumpNoExercises")))
+    if items.nonEmpty then items else Seq(div(cls := "workbook-jump-rail__empty", text <-- label(WorkbookLabel.JumpRail("NoExercises"))))
   }
 
   private def containerMenu: Element = div(
     cls := "workbook-jump-rail__anchor",
-    menu.toggle(cls := "workbook-jump-rail__button", aria.label <-- label("jumpToExercise"), title <-- label("jumpToExercise"),
+    menu.toggle(cls := "workbook-jump-rail__button", aria.label <-- label(WorkbookLabel.JumpRail("ToExercise")), title <-- label(WorkbookLabel.JumpRail("ToExercise")),
       UiIcon.Outline.element),
-    menu.body(cls := "workbook-jump-rail__menu", role := "menu", aria.label <-- label("jumpToExercise"),
+    menu.body(cls := "workbook-jump-rail__menu", role := "menu", aria.label <-- label(WorkbookLabel.JumpRail("ToExercise")),
       children <-- fullInfo.signals.activeSection.map(containerItems))
   )
 
   private def nextOpenButton: Element = {
-    val nextLabel = firstOpen.map(_.isEmpty).flatMapSwitch(done => label(if done then "jumpAllFinished" else "jumpToNextOpen"))
+    val nextLabel = firstOpen.map(_.isEmpty).flatMapSwitch(done => label(if done then WorkbookLabel.JumpRail("AllFinished") else WorkbookLabel.JumpRail("ToNextOpen")))
     button(
       typ := "button", cls := "workbook-jump-rail__button",
       aria.label <-- nextLabel, title <-- nextLabel,
@@ -72,7 +74,7 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 
   private val domElement: Element = navTag(
     cls := "workbook-jump-rail",
-    aria.label <-- label("jumpNavigation"),
+    aria.label <-- label(WorkbookLabel.JumpRail("Navigation")),
     containerMenu,
     nextOpenButton,
     // The list closes on Escape and on any click outside the rail.

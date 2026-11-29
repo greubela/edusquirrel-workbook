@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.homepage.webElements.editor.code.CodeView
@@ -61,7 +63,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     val staticRendering = ElementCard(
       fullInfo, InteractionEditorLabel.ProgrammingEditor("StaticPreview"),
       Try(SvgLaminarRenderer.render(shapeLogger, VmToSvg.renderBeExpression(shapeLogger, boundVar.now().inEnvironment(workbookElement.environment).expression.expression)))
-        .getOrElse(div(child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("basic/gradingError"))))
+        .getOrElse(div(child.text <-- fullInfo.signals.textSignal(WorkbookLabel.GradingStatus("Error"))))
     )
 
     // Drawings are static: the worker derives them from the shared BeExpression for every language.

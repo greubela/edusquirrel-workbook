@@ -47,7 +47,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = click(root, "stepnavigator-first")
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
       _ = state.set(ProgrammingStateRaw(Python, "forward(10)\n"))
-      _ = assertEquals(find(root, ".deferred-rendering__status"), "renderingwaiting")
+      _ = assertEquals(find(root, ".deferred-rendering__status"), "contentdisplay-renderingwaiting")
       _ <- eventually(find(root, ".step-navigator__position") == "1 / 1", "debounced update")
       _ = state.set(ProgrammingStateRaw(Java, "public class Main { void broken( }"))
       _ <- eventually(find(root, ".step-panel__problem").startsWith("Unavailable:"), find(root, ".step-panel"))

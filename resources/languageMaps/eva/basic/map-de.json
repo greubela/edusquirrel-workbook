@@ -1,87 +1,80 @@
 {
-  "imageLoadingMap": "[Bild wird geladen]",
-  "missingContent": "[Kein Inhalt vorhanden]",
-  "noSectionSelected": "[Kein Abschnitt ausgewählt]",
-  "downloadEverything": "Herunterladen",
-  "settings": "Einstellungen",
-  "logout": "Abmelden",
-  "switchUser": "Benutzer wechseln",
-  "previousSection": "← Vorheriger Abschnitt",
-  "nextSection": "Nächster Abschnitt →",
-  "gradingRequest": "Prüfen",
-  "gradingLoading": "Wird geprüft …",
-  "gradingNotRun": "Noch nicht geprüft",
-  "gradingPartial": "Teilweise bestanden",
-  "gradingError": "Prüfung nicht verfügbar",
-  "scaffoldingRequest": "Hinweis anfordern",
-  "scaffoldingLabel": "Hinweis",
-  "scaffoldingTitle": "Hinweise",
-  "scaffoldingLoading": "Hinweis wird erstellt …",
-  "scaffoldingError": "Der Hinweis konnte gerade nicht geladen werden. Versuch es noch einmal.",
-  "noUserLoggedIn": "[Niemand]",
-  "showHeader": "Navigation einblenden",
-  "hideHeader": "Navigation ausblenden",
-  "syncInfoLabel": "Sync",
-  "syncInfoTooltipPartial": {
-    "template": "Synchronisiert zu _ / _ Quellen"
-  },
-  "syncInfoTooltipFull": {
-    "template": "Synchronisiert zu allen _ Quellen"
-  },
-  "syncInfoTooltipDisabled": "Synchronisation deaktiviert",
-  "syncInfoTooltipWarning": {
-    "template": "Synchronisiert zu keiner der_ Quellen"
-  },
-  "qrTask": {
-    "markdown": "Erstelle einen QR-Code, der mindestens 32 Bytes speichert. Probiere verschiedene Masken und Fehlerkorrekturstufen aus. Scanne den fertigen Code mit deinem Handy."
-  },
-  "gradingPartiallyCorrect": "Teilweise richtig",
-  "gradingInfoLabel": "Tests",
-  "gradingInfoTooltipStart": {
+  "WorkbookNavigation-NoSectionSelected": "[Kein Abschnitt ausgewählt]",
+  "WorkbookNavigation-PreviousSection": "← Vorheriger Abschnitt",
+  "WorkbookNavigation-NextSection": "Nächster Abschnitt →",
+  "WorkbookNavigation-ShowHeader": "Navigation einblenden",
+  "WorkbookNavigation-HideHeader": "Navigation ausblenden",
+  "JumpRail-Navigation": "Aufgabennavigation",
+  "JumpRail-ToExercise": "Zu einer Aufgabe dieses Abschnitts springen",
+  "JumpRail-NoExercises": "Dieser Abschnitt enthält keine Aufgaben.",
+  "JumpRail-ToNextOpen": "Zur nächsten offenen Aufgabe",
+  "JumpRail-AllFinished": "Alle Aufgaben sind erledigt",
+  "UserMenu-DownloadEverything": "Herunterladen",
+  "UserMenu-Logout": "Abmelden",
+  "UserMenu-SwitchUser": "Benutzer wechseln",
+  "UserMenu-NoUserLoggedIn": "[Niemand]",
+  "UserMenu-ResetAllData": "Alle gespeicherten Antworten zurücksetzen",
+  "UserMenu-ResetAllDataRunning": "Gespeicherte Antworten werden gelöscht…",
+  "UserMenu-ResetAllDataRetry": "Vollständigen Reset erneut versuchen",
+  "UserMenu-ResetAllDataConfirm": "Alle konfigurierten lokalen Antwortspeicher leeren und die Antworten und Rückmeldungen dieses Benutzers in allen Workbooks an allen konfigurierten Server-Zielen löschen? Dies kann nicht rückgängig gemacht werden.",
+  "UserMenu-ResetAllDataError": "Nicht alle Ziele haben die Löschung bestätigt. Die Synchronisierung ist pausiert, damit gelöschte Antworten nicht erneut gespeichert werden. Bitte den Reset erneut versuchen.",
+  "ContentDisplay-ImageLoading": "[Bild wird geladen]",
+  "ContentDisplay-MissingContent": "[Kein Inhalt vorhanden]",
+  "ContentDisplay-RenderingWaiting": "Warte auf das Zeichnen …",
+  "ContentDisplay-RenderingInProgress": "Wird gezeichnet …",
+  "FeedbackPanel-GradingRequest": "Prüfen",
+  "FeedbackPanel-ScaffoldingRequest": "Hinweis anfordern",
+  "FeedbackPanel-GradingTitle": "Bewertung",
+  "FeedbackPanel-ScaffoldingTitle": "Hilfestellung",
+  "FeedbackPanel-TestNumber": "Test {number}",
+  "FeedbackPanel-CompactScore": "{correct}/{total} korrekt",
+  "FeedbackPanel-CompactUnavailable": "({count} offen / fehlerhaft)",
+  "FeedbackPanel-DetailsShow": "Details anzeigen",
+  "FeedbackPanel-DetailsHide": "Details ausblenden",
+  "FeedbackPanel-HiddenTest": "Verdeckter Test",
+  "FeedbackPanel-AiBadge": "KI",
+  "FeedbackPanel-ScaffoldingRetry": "Hinweis erneut anfordern",
+  "FeedbackPanel-AiAssessment": "KI-Einschätzung",
+  "FeedbackPanel-AiCriterion": "KI-Einschätzung {number}",
+  "GradingStatus-Loading": "Wird geprüft …",
+  "GradingStatus-NotRun": "Noch nicht geprüft",
+  "GradingStatus-Error": "Prüfung nicht verfügbar",
+  "GradingStatus-PartiallyCorrect": "Teilweise richtig",
+  "GradingStatus-Correct": "Korrekt",
+  "GradingStatus-Incorrect": "Nicht korrekt",
+  "GradingStatus-Pending": "Nicht fertig",
+  "GradingStatus-ExecutionError": "Ausführungsfehler",
+  "GradingStatus-NotRequested": "Nicht angefragt",
+  "ScaffoldingStatus-Label": "Hinweis",
+  "ScaffoldingStatus-Loading": "Hinweis wird erstellt …",
+  "ScaffoldingStatus-Error": "Der Hinweis konnte gerade nicht geladen werden. Versuch es noch einmal.",
+  "ScaffoldingStatus-RequestHint": "Klicke für einen Tipp (auf Basis deiner aktuellen Lösung)",
+  "ScaffoldingStatus-Ready": "Bereit",
+  "GradingIcon-Label": "Tests",
+  "GradingIcon-TooltipStart": {
     "template": "Klicken um _ Tests zu starten!"
   },
-  "gradingInfoTooltipUnfinished": {
+  "GradingIcon-TooltipUnfinished": {
     "template": "Warte auf _ Ergebnisse (bisher _ / _ bestanden)"
   },
-  "gradingInfoTooltipError": {
+  "GradingIcon-TooltipError": {
     "template": "Fehler bei der Ausführung von _ Tests (insgesamt _ / _ bestanden)"
   },
-  "gradingInfoTooltipNrCorrect": {
+  "GradingIcon-TooltipNrCorrect": {
     "template": "Aktuell _ / _ Tests bestanden"
   },
-  "requestScaffoldingHint": "Klicke für einen Tipp (auf Basis deiner aktuellen Lösung)",
-  "SidepanelGradingTitle": "Bewertung",
-  "SidepanelScaffoldingTitle": "Hilfestellung",
-  "gradingGroupCorrect": "Korrekt",
-  "gradingGroupIncorrect": "Nicht korrekt",
-  "gradingGroupPending": "Nicht fertig",
-  "gradingGroupError": "Ausführungsfehler",
-  "gradingGroupNotRequested": "Nicht angefragt",
-  "gradingTestNumber": "Test {number}",
-  "scaffoldingReady": "Bereit",
-  "gradingCompactScore": "{correct}/{total} korrekt",
-  "gradingCompactUnavailable": "({count} offen / fehlerhaft)",
-  "gradingDetailsShow": "Details anzeigen",
-  "gradingDetailsHide": "Details ausblenden",
-  "resetAllData": "Alle gespeicherten Antworten zurücksetzen",
-  "resetAllDataRunning": "Gespeicherte Antworten werden gelöscht…",
-  "resetAllDataRetry": "Vollständigen Reset erneut versuchen",
-  "resetAllDataConfirm": "Alle konfigurierten lokalen Antwortspeicher leeren und die Antworten und Rückmeldungen dieses Benutzers in allen Workbooks an allen konfigurierten Server-Zielen löschen? Dies kann nicht rückgängig gemacht werden.",
-  "resetAllDataError": "Nicht alle Ziele haben die Löschung bestätigt. Die Synchronisierung ist pausiert, damit gelöschte Antworten nicht erneut gespeichert werden. Bitte den Reset erneut versuchen.",
-  "gradingHiddenTest": "Verdeckter Test",
-  "aiBadge": "KI",
-  "scaffoldingRetry": "Hinweis erneut anfordern",
-  "gradingAiAssessment": "KI-Einschätzung",
-  "gradingAiCriterion": "KI-Einschätzung {number}",
-  "renderingWaiting": "Warte auf das Zeichnen …",
-  "renderingInProgress": "Wird gezeichnet …",
-  "DrawTitle": "Zeichnung",
-  "gradingAttempt": "Versuch",
-  "gradingAttempts": "Versuche",
-  "gradingAttemptsTooltip": "Gelöst. Geprüfte Antworten bis zur richtigen Lösung: {count}",
-  "jumpNavigation": "Aufgabennavigation",
-  "jumpToExercise": "Zu einer Aufgabe dieses Abschnitts springen",
-  "jumpNoExercises": "Dieser Abschnitt enthält keine Aufgaben.",
-  "jumpToNextOpen": "Zur nächsten offenen Aufgabe",
-  "jumpAllFinished": "Alle Aufgaben sind erledigt"
+  "SyncIcon-Label": "Sync",
+  "SyncIcon-TooltipPartial": {
+    "template": "Synchronisiert zu _ / _ Quellen"
+  },
+  "SyncIcon-TooltipFull": {
+    "template": "Synchronisiert zu allen _ Quellen"
+  },
+  "SyncIcon-TooltipDisabled": "Synchronisation deaktiviert",
+  "SyncIcon-TooltipWarning": {
+    "template": "Synchronisiert zu keiner der_ Quellen"
+  },
+  "InteractionInfo-Attempt": "Versuch",
+  "InteractionInfo-Attempts": "Versuche",
+  "InteractionInfo-AttemptsTooltip": "Gelöst. Geprüfte Antworten bis zur richtigen Lösung: {count}"
 }

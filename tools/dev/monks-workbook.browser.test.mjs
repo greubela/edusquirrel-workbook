@@ -58,7 +58,7 @@ test('monk stories and revised tasks work with the current editor and interactio
     const choice = page.locator('.interaction-element:has(.choice-interaction input[type=radio])').first();
     await expand(choice);
     await choice.locator('input[type=radio]').nth(0).check();
-    await choice.locator('.feedback-score-chip').getByText(basic.gradingNotRun, {exact:true}).waitFor();
+    await choice.locator('.feedback-score-chip').getByText(basic['GradingStatus-NotRun'], {exact:true}).waitFor();
     await check(choice);
     await choice.locator('label.answer-part--wrong').waitFor();
     await choice.locator('input[type=radio]').nth(1).check();

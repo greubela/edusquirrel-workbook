@@ -172,7 +172,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
 
   lazy val section3: WorkbookSection = section("qr-summary", InteractionEditorLabel.QrEditor("Title").fullId, List(
     container("interactionEditor/QrEditor-Title", List(
-      instructionLabeledPair("interactionEditor/QrEditor-Title", "basic/qrTask", TaskLabel),
+      instructionLabeledPair("interactionEditor/QrEditor-Title", "testworkbook/qrTask", TaskLabel),
       CreateQrCodeInteraction("qr-summary-create", QrCodeRequirements(minBytes = 32))
     ))
   ))

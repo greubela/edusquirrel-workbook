@@ -164,7 +164,7 @@ test('the monk workbook can be solved section by section with every interaction 
         await dialog.locator('.feedback-entry.feedback-status--incorrect').first().waitFor();
         await dialog.locator('.feedback-entry:not(.feedback-status--correct):not(.feedback-status--incorrect)').first().waitFor({state: 'hidden'});
         await dialog.locator('.feedback-entry.feedback-status--correct').filter({hasText: editor['ProgrammingEditor-ShapeGraderDescription']}).waitFor();
-        const hidden = dialog.locator('.feedback-entry').filter({hasText: basic.gradingHiddenTest});
+        const hidden = dialog.locator('.feedback-entry').filter({hasText: basic['FeedbackPanel-HiddenTest']});
         await hidden.first().waitFor();
         assert.equal(await hidden.locator('time, .feedback-text').count(), 0);
         assert.equal(await dialog.locator('.feedback-score-chip.feedback-status--correct').count(), 0);

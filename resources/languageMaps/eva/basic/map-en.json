@@ -1,87 +1,80 @@
 {
-  "imageLoadingMap": "[Image is loading!]",
-  "missingContent": "[No Content Available]",
-  "noSectionSelected": "[No section selected!]",
-  "downloadEverything": "Download All",
-  "settings": "Settings",
-  "logout": "Log out",
-  "switchUser": "Switch user",
-  "previousSection": "← Previous section",
-  "nextSection": "Next section →",
-  "gradingRequest": "Check",
-  "gradingLoading": "Checking …",
-  "gradingNotRun": "Not checked yet",
-  "gradingPartial": "Partly passed",
-  "gradingError": "Check unavailable",
-  "scaffoldingRequest": "Ask for a hint",
-  "scaffoldingLabel": "Hint",
-  "scaffoldingTitle": "Hints",
-  "scaffoldingLoading": "Preparing hint…",
-  "scaffoldingError": "The hint could not be loaded. Please try again.",
-  "noUserLoggedIn": "[Nobody]",
-  "showHeader": "Show Navigation",
-  "hideHeader": "Hide Navigation",
-  "syncInfoLabel": "Sync",
-  "syncInfoTooltipPartial": {
-    "template": "Synced to  _ / _ Sources"
-  },
-  "syncInfoTooltipFull": {
-    "template": "Synced to all _ Sources"
-  },
-  "syncInfoTooltipDisabled": "No Sync configured",
-  "syncInfoTooltipWarning": {
-    "template": "Synced to none of the _ sources"
-  },
-  "qrTask": {
-    "markdown": "Create a QR code storing at least 32 bytes. Try different masks and error-correction levels. Scan the finished code with your phone."
-  },
-  "gradingPartiallyCorrect": "Partially correct",
-  "gradingInfoLabel": "Tests",
-  "gradingInfoTooltipStart": {
+  "WorkbookNavigation-NoSectionSelected": "[No section selected!]",
+  "WorkbookNavigation-PreviousSection": "← Previous section",
+  "WorkbookNavigation-NextSection": "Next section →",
+  "WorkbookNavigation-ShowHeader": "Show Navigation",
+  "WorkbookNavigation-HideHeader": "Hide Navigation",
+  "JumpRail-Navigation": "Exercise navigation",
+  "JumpRail-ToExercise": "Jump to an exercise in this section",
+  "JumpRail-NoExercises": "This section has no exercises.",
+  "JumpRail-ToNextOpen": "Go to the next unfinished exercise",
+  "JumpRail-AllFinished": "All exercises are finished",
+  "UserMenu-DownloadEverything": "Download All",
+  "UserMenu-Logout": "Log out",
+  "UserMenu-SwitchUser": "Switch user",
+  "UserMenu-NoUserLoggedIn": "[Nobody]",
+  "UserMenu-ResetAllData": "Reset all saved answers",
+  "UserMenu-ResetAllDataRunning": "Deleting saved answers…",
+  "UserMenu-ResetAllDataRetry": "Retry full reset",
+  "UserMenu-ResetAllDataConfirm": "Clear all configured local answer stores and delete this user's saved answers and feedback from every configured server destination, across all workbooks? This cannot be undone.",
+  "UserMenu-ResetAllDataError": "Not every destination confirmed deletion. Synchronization is paused to prevent deleted answers from being saved again. Please retry the reset.",
+  "ContentDisplay-ImageLoading": "[Image is loading!]",
+  "ContentDisplay-MissingContent": "[No Content Available]",
+  "ContentDisplay-RenderingWaiting": "Waiting for rendering …",
+  "ContentDisplay-RenderingInProgress": "Rendering …",
+  "FeedbackPanel-GradingRequest": "Check",
+  "FeedbackPanel-ScaffoldingRequest": "Ask for a hint",
+  "FeedbackPanel-GradingTitle": "Grading",
+  "FeedbackPanel-ScaffoldingTitle": "Hints",
+  "FeedbackPanel-TestNumber": "Test {number}",
+  "FeedbackPanel-CompactScore": "{correct}/{total} correct",
+  "FeedbackPanel-CompactUnavailable": "({count} pending / unavailable)",
+  "FeedbackPanel-DetailsShow": "Show details",
+  "FeedbackPanel-DetailsHide": "Hide details",
+  "FeedbackPanel-HiddenTest": "Hidden test",
+  "FeedbackPanel-AiBadge": "AI",
+  "FeedbackPanel-ScaffoldingRetry": "Try hint again",
+  "FeedbackPanel-AiAssessment": "AI assessment",
+  "FeedbackPanel-AiCriterion": "AI assessment {number}",
+  "GradingStatus-Loading": "Checking …",
+  "GradingStatus-NotRun": "Not checked yet",
+  "GradingStatus-Error": "Check unavailable",
+  "GradingStatus-PartiallyCorrect": "Partially correct",
+  "GradingStatus-Correct": "Correct",
+  "GradingStatus-Incorrect": "Not correct",
+  "GradingStatus-Pending": "Not finished",
+  "GradingStatus-ExecutionError": "Execution error",
+  "GradingStatus-NotRequested": "Not requested",
+  "ScaffoldingStatus-Label": "Hint",
+  "ScaffoldingStatus-Loading": "Preparing hint…",
+  "ScaffoldingStatus-Error": "The hint could not be loaded. Please try again.",
+  "ScaffoldingStatus-RequestHint": "Click for a hint (based on your current solution)",
+  "ScaffoldingStatus-Ready": "Ready",
+  "GradingIcon-Label": "Tests",
+  "GradingIcon-TooltipStart": {
     "template": "Click to execute _ tests!"
   },
-  "gradingInfoTooltipUnfinished": {
+  "GradingIcon-TooltipUnfinished": {
     "template": "Waiting for  _ results (currently _ / _ correct)"
   },
-  "gradingInfoTooltipError": {
+  "GradingIcon-TooltipError": {
     "template": "Error while executing _ Tests (currently _ / _ correct))"
   },
-  "gradingInfoTooltipNrCorrect": {
+  "GradingIcon-TooltipNrCorrect": {
     "template": "Passed _ / _ tests"
   },
-  "requestScaffoldingHint": "Click for a hint (based on your current solution)",
-  "SidepanelGradingTitle": "Grading",
-  "SidepanelScaffoldingTitle": "Hints",
-  "gradingGroupCorrect": "Correct",
-  "gradingGroupIncorrect": "Not correct",
-  "gradingGroupPending": "Not finished",
-  "gradingGroupError": "Execution error",
-  "gradingGroupNotRequested": "Not requested",
-  "gradingTestNumber": "Test {number}",
-  "scaffoldingReady": "Ready",
-  "gradingCompactScore": "{correct}/{total} correct",
-  "gradingCompactUnavailable": "({count} pending / unavailable)",
-  "gradingDetailsShow": "Show details",
-  "gradingDetailsHide": "Hide details",
-  "resetAllData": "Reset all saved answers",
-  "resetAllDataRunning": "Deleting saved answers…",
-  "resetAllDataRetry": "Retry full reset",
-  "resetAllDataConfirm": "Clear all configured local answer stores and delete this user's saved answers and feedback from every configured server destination, across all workbooks? This cannot be undone.",
-  "resetAllDataError": "Not every destination confirmed deletion. Synchronization is paused to prevent deleted answers from being saved again. Please retry the reset.",
-  "gradingHiddenTest": "Hidden test",
-  "aiBadge": "AI",
-  "scaffoldingRetry": "Try hint again",
-  "gradingAiAssessment": "AI assessment",
-  "gradingAiCriterion": "AI assessment {number}",
-  "renderingWaiting": "Waiting for rendering …",
-  "renderingInProgress": "Rendering …",
-  "DrawTitle": "Drawing",
-  "gradingAttempt": "attempt",
-  "gradingAttempts": "attempts",
-  "gradingAttemptsTooltip": "Solved. Checked answers until the correct solution: {count}",
-  "jumpNavigation": "Exercise navigation",
-  "jumpToExercise": "Jump to an exercise in this section",
-  "jumpNoExercises": "This section has no exercises.",
-  "jumpToNextOpen": "Go to the next unfinished exercise",
-  "jumpAllFinished": "All exercises are finished"
+  "SyncIcon-Label": "Sync",
+  "SyncIcon-TooltipPartial": {
+    "template": "Synced to  _ / _ Sources"
+  },
+  "SyncIcon-TooltipFull": {
+    "template": "Synced to all _ Sources"
+  },
+  "SyncIcon-TooltipDisabled": "No Sync configured",
+  "SyncIcon-TooltipWarning": {
+    "template": "Synced to none of the _ sources"
+  },
+  "InteractionInfo-Attempt": "attempt",
+  "InteractionInfo-Attempts": "attempts",
+  "InteractionInfo-AttemptsTooltip": "Solved. Checked answers until the correct solution: {count}"
 }
