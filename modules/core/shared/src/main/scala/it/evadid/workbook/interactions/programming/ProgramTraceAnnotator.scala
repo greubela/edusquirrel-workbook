@@ -19,11 +19,13 @@ import scala.concurrent.duration.{Duration, DurationInt, FiniteDuration}
   * arrive as parts while the program runs. Each request to the worker (converting, then loading Pyodide and running)
   * may take `timeout`; a run that takes longer is stopped and fails with a reason saying so. By default a program also
   * runs after each change of at least MINOR importance (not while typing); runs of earlier answers continue and are
-  * recorded for them.
+  * recorded for them. At most `maxConcurrentRuns` programs run at once; another one stops the oldest.
   */
 final case class ProgramTraceAnnotator(environment: ProgrammingEnvironment, timeout: FiniteDuration = ProgramTraceAnnotator.defaultTimeout,
-    override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)
+    override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR,
+    override val maxConcurrentRuns: Int = 3)
     extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
+  require(maxConcurrentRuns > 0, "At least one program must be able to run")
   require(timeout > Duration.Zero, "A program needs time to run")
   val format: AnnotationFormat[ProgrammingState, ProgramTrace] = ProgramTraceFormat
 

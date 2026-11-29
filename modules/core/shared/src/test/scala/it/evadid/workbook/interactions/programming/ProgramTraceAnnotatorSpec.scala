@@ -88,6 +88,8 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       }
     }
     assertEquals(annotator.timeout, ProgramTraceAnnotator.defaultTimeout)
+    assertEquals(annotator.maxConcurrentRuns, 3)
+    intercept[IllegalArgumentException](ProgramTraceAnnotator(ProgrammingEnvironment.all, maxConcurrentRuns = 0))
     intercept[IllegalArgumentException](ProgramTraceAnnotator(ProgrammingEnvironment.all, 0.seconds))
     ProgramTraceAnnotator(ProgrammingEnvironment.all, 3.seconds).annotate(ProgrammingState.fromRaw("while True:\n    print('tick')\n", Python),
       execution, _ => ()).result.failed.map { error =>

@@ -29,7 +29,8 @@ class FeedbackAnnotationSpec extends FunSuite {
 
   /** An annotator whose runs the test drives: it reports parts and completes, fails or observes cancellation. */
   private final class DrivenTrace(throwing: Boolean = false,
-      override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
+      override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY,
+      override val maxConcurrentRuns: Int = Int.MaxValue)
       extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
     final class Run(val state: ProgrammingState, val partial: ProgramTrace => Unit) {
       val result = Promise[ProgramTrace]()
@@ -256,5 +257,23 @@ class FeedbackAnnotationSpec extends FunSuite {
     value.answer(second)
     assert(annotator.runs.now().isEmpty)
     assertEquals(value.state(second), None)
+  }
+
+  test("starting a run beyond the annotator's limit stops the oldest one, which is recorded as stopped") {
+    val third = ProgrammingState.fromRaw("print(3)\n", Python)
+    val annotator = DrivenTrace(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR, maxConcurrentRuns = 2)
+    val value = exercise(annotator)
+    annotator.last.partial(trace("first"))
+    value.answer(second)
+    assertEquals(annotator.runs.now().map(_.cancelled.now()), Vector(false, false), "two runs may go at once")
+    value.answer(third)
+    assertEquals(annotator.runs.now().map(_.state), Vector(first, second, third))
+    assertEquals(annotator.runs.now().map(_.cancelled.now()), Vector(true, false, false), "the oldest run made room")
+    assertEquals(value.history.completedAnnotation(ProgramTraceFormat, first).map(r => (r.status, r.value)),
+      Some((AnnotationStatus.Stopped, trace("first"))))
+    annotator.runs.now()(1).result.success(trace("2"))
+    value.answer(first)
+    assertEquals(annotator.runs.now().size, 3, "the stopped run's record is reused for its answer")
+    assertEquals(value.history.completedAnnotation(ProgramTraceFormat, second).map(_.status), Some(AnnotationStatus.Completed))
   }
 }

@@ -115,7 +115,8 @@ read. An interaction configures at most one
 [`WorkbookInteractionAnnotator`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/Annotation.scala)
 per format in `annotationElements`; it generates the value with the execution context, reports parts and can be
 cancelled. Like a grader, it has a `FeedbackRunningBehavior`: the controller annotates a changed answer (or one whose
-importance changed) when the behaviour allows, reusing a recorded or running annotation.
+importance changed) when the behaviour allows, reusing a recorded or running annotation. `maxConcurrentRuns` bounds its runs
+in a session: starting another stops the oldest, which is recorded as stopped.
 
 `FeedbackControl` handles annotations like grading and hints: `getOrCalculateAnnotation(format, force)` joins a
 running request or reuses the recorded result unless forced, records `AnnotationRequestedEvent`, keeps parts in a

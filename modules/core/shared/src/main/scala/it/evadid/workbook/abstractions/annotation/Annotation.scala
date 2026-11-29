@@ -56,6 +56,9 @@ trait WorkbookInteractionAnnotator[S, A] {
   /** Whether a changed answer is annotated without a request, as graders can grade it; by default only on request. */
   def runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
 
+  /** How many of its annotations may run at once in a session; starting another stops the oldest. */
+  def maxConcurrentRuns: Int = Int.MaxValue
+
   /** Starts generating the annotation of `state`; parts go to `partial` as they arrive. */
   def annotate(state: S, execution: ExecutionContextInformation, partial: A => Unit): AnnotationRun[A]
 }

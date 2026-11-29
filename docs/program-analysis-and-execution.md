@@ -31,7 +31,7 @@ which converts and runs the program on a worker of its own (`ExecutionContextInf
 that Stop or the annotator's `timeout` (default two minutes) terminates; a run past its limit is
 recorded as failed with a reason saying so. Pyodide blocks its worker, so only terminating the worker can stop a
 program. Programs run on request and, by default, after every change of at least MINOR importance; runs of earlier
-answers continue and are recorded for them. The exercise's `FeedbackControl` owns the run; Eva's
+answers continue and are recorded for them. At most three run at once per exercise; another stops the oldest. The exercise's `FeedbackControl` owns the run; Eva's
 program output tab ([`ProgrammingExecutionPanel`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgrammingExecutionPanel.scala))
 only requests, stops and shows it through a
 [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramTraceSource.scala):
