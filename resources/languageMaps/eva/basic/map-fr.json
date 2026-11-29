@@ -37,5 +37,10 @@
   "gradingAiAssessment": "Évaluation de l'IA",
   "gradingAiCriterion": "Évaluation de l'IA {number}",
   "SidepanelTabs": "Panneau latéral",
-  "SidepanelGradingTab": "Tâche et retour"
+  "SidepanelGradingTab": "Tâche et retour",
+  "jumpNavigation": "Navigation des exercices",
+  "jumpToExercise": "Aller à un exercice de cette section",
+  "jumpNoExercises": "Cette section ne contient aucun exercice.",
+  "jumpToNextOpen": "Aller au prochain exercice non terminé",
+  "jumpAllFinished": "Tous les exercices sont terminés"
 }

@@ -18,10 +18,9 @@ import org.scalajs.dom.HTMLDivElement
 
 case class HtmlWorkbookBodyElement(fullInfo: FullInfo, workbook: AllWorkbookInfo, user: AllUserInfo) extends HtmlAppElement {
 
-  //private val collapsed: Var[Boolean] = Var(true)
-
   val domElement: ReactiveHtmlElement[HTMLDivElement] = div(
     cls := "workbook-body",
+    WorkbookJumpRail(fullInfo, workbook.loadedWorkbook).getDomElement(),
     children <-- fullInfo.signals.activeSection.distinct.map(sectionContainer(workbook.loadedWorkbook, _))
   )
 

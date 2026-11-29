@@ -152,5 +152,10 @@
   "gradingAttempts": "attempts",
   "gradingAttemptsTooltip": "Solved. Checked answers until the correct solution: {count}",
   "SidepanelTabs": "Side panel",
-  "SidepanelGradingTab": "Task & feedback"
+  "SidepanelGradingTab": "Task & feedback",
+  "jumpNavigation": "Exercise navigation",
+  "jumpToExercise": "Jump to an exercise in this section",
+  "jumpNoExercises": "This section has no exercises.",
+  "jumpToNextOpen": "Go to the next unfinished exercise",
+  "jumpAllFinished": "All exercises are finished"
 }
