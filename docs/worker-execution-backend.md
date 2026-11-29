@@ -5,7 +5,8 @@ through `WorkerCommandHandler`. CPU work stays on the worker's event loop;
 simultaneous CPU jobs require separate workers.
 
 The shared `WorkerExecutionProtocol` correlates typed commands and responses by
-request ID, preserving errors, timestamps and logs. `WebWorkerExecutionClient`
+request ID, preserving errors, timestamps and logs. Before its response, a request may receive `Progress`
+updates its command reports ([progress](execution-clients.md#progress-before-the-result)). `WebWorkerExecutionClient`
 implements `ExecutionClient`; transport errors, crashes, timeouts and closure fail
 pending requests. A timeout terminates the worker. Obtain a new client afterwards;
 execution never silently falls back to the GUI thread.

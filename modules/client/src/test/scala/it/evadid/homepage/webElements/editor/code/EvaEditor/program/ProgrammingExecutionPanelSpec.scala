@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.distribution.clients.ExecutionClient
+import it.evadid.distribution.command.ExecutionProgress
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -20,11 +21,12 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("download"))
 
   /** The worker's analysis is the core one; Pyodide is replaced by `python`, which records each request. */
-  private final class Fixture(python: RunPythonRequest => Future[RunPythonResult]) {
+  private final class Fixture(python: (RunPythonRequest, ExecutionProgress) => Future[RunPythonResult]) {
+    def this(python: RunPythonRequest => Future[RunPythonResult]) = this((request, _) => python(request))
     val requests = ListBuffer.empty[RunPythonRequest]
     private val executor = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.environment))),
-      WorkerCommands.runPython.toLocalExecutionClient((request, _) => { requests += request; python(request) })))
+      WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => { requests += request; python(request, progress) })))
     val analysisWorkers = LocalWorker.Factory(executor)
     val runWorkers = LocalWorker.Factory(executor)
     def panel(source: Signal[ProgrammingState]): Element =
@@ -156,7 +158,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assertEquals(console.textContent, "a\nTurtle -> forward(100)\nTurtle -> left(90)\nb\nwarning\nc\n")
       val spans = console.querySelectorAll("span")
       assertEquals((0 until spans.length).map(i => spans(i).getAttribute("class") -> spans(i).textContent).toList, List(
-        "program-console__output" -> "a\n", "program-console__call" -> "Turtle -> forward(100)\nTurtle -> left(90)\n",
+        "program-console__output" -> "a", "program-console__call" -> "\nTurtle -> forward(100)\n", "program-console__call" -> "Turtle -> left(90)\n",
         "program-console__output" -> "b\n", "program-console__error" -> "warning\n", "program-console__output" -> "c\n"))
     }.andThen(_ => close())
   }
@@ -170,6 +172,72 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
     }.map { _ =>
       assert(panel.ref.querySelector(".program-console__error").textContent.contains("ZeroDivisionError"))
+    }.andThen(_ => close())
+  }
+
+  test("entries appear while the program runs, Stop keeps them, and a failure adds its reason after them") {
+    val at = java.time.Instant.EPOCH
+    val pending = Promise[RunPythonResult]()
+    val reporter = Promise[ExecutionProgress]()
+    val fixture = Fixture((_, progress) => { reporter.trySuccess(progress); pending.future })
+    val panel = fixture.panel(Val(ProgrammingState.fromRaw("print(1)\n", Python)))
+    val close = mount(panel)
+    def log = text(panel.ref, "[role=log]")
+    eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
+      run(panel.ref).click()
+      reporter.future
+    }.flatMap { progress =>
+      progress.send(Seq(ProgramLogEvent(at, ProgramLogKind.Output, "1\n")))
+      eventually(log == "1\n", log).flatMap { _ =>
+        progress.send(Seq(ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(1)")))
+        eventually(log == "1\nTurtle -> forward(1)\n", log)
+      }
+    }.flatMap { _ =>
+      assertEquals(text(panel.ref, "[role=status]"), "running")
+      button(panel.ref, "stop").click()
+      assertEquals(text(panel.ref, "[role=status]"), "stopped")
+      assertEquals(log, "1\nTurtle -> forward(1)\n", "Stop keeps what the run logged")
+      // A failed run without a result keeps its live entries.
+      val failing = Fixture((_, progress) => {
+        progress.send(Seq(ProgramLogEvent(at, ProgramLogKind.Output, "partial\n")))
+        Future.failed(RuntimeException("boom"))
+      })
+      val other = failing.panel(Val(ProgrammingState.fromRaw("print(2)\n", Python)))
+      val closeOther = mount(other)
+      eventually(!run(other.ref).disabled, "analysed").flatMap { _ =>
+        run(other.ref).click()
+        eventually(other.ref.querySelector(".program-console__error") != null, other.ref.textContent)
+      }.map { _ =>
+        assert(text(other.ref, "[role=log]").startsWith("partial\n"), text(other.ref, "[role=log]"))
+        assert(other.ref.querySelector(".program-console__error").textContent.contains("boom"))
+      }.andThen(_ => closeOther())
+    }.andThen(_ => close())
+  }
+
+  test("only the latest entries are shown, and each call ends the line printed before it") {
+    val at = java.time.Instant.EPOCH
+    val log = Vector.tabulate(ProgrammingExecutionPanel.maxShown + 3)(i => ProgramLogEvent(at, ProgramLogKind.Output, s"$i"))
+      :+ ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> left(90)")
+    val shown = ProgrammingExecutionPanel.lines(log)
+    assertEquals(shown.size, ProgrammingExecutionPanel.maxShown)
+    assertEquals(shown.head.index, 4)
+    assertEquals(shown.last, ProgrammingExecutionPanel.Line(log.size - 1, ProgramLogKind.Call, "\nTurtle -> left(90)\n"))
+  }
+
+  test("the final log replaces entries shown while running") {
+    val at = java.time.Instant.EPOCH
+    val fixture = Fixture((_, progress) => {
+      progress.send(Seq(ProgramLogEvent(at, ProgramLogKind.Output, "live\n")))
+      Future(RunPythonResult(ujson.Null, Seq(ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(5)"),
+        ProgramLogEvent(at, ProgramLogKind.Output, "final\n")), Nil))
+    })
+    val panel = fixture.panel(Val(ProgrammingState.fromRaw("print(1)\n", Python)))
+    val close = mount(panel)
+    eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
+      run(panel.ref).click()
+      eventually(text(panel.ref, "[role=log]") == "Turtle -> forward(5)\nfinal\n", text(panel.ref, "[role=log]"))
+    }.map { _ =>
+      assertEquals(panel.ref.querySelector("[role=log] span").getAttribute("class"), "program-console__call")
     }.andThen(_ => close())
   }
 }

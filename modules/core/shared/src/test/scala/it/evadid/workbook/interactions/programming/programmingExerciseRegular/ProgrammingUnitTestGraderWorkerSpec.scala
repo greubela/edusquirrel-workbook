@@ -36,7 +36,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   private final class Worker(report: ujson.Value) extends LocalExecutionClient[RunPythonRequest, RunPythonResult] {
     val requests = State(Vector.empty[RunPythonRequest])
     override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == WorkerCommands.runPython.name
-    override protected def rawExecution(logger: Logger, input: RunPythonRequest): Future[RunPythonResult] = {
+    override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[RunPythonResult] = {
       requests.update(_ :+ input)
       Future.successful(RunPythonResult(report, Nil, Nil))
     }
@@ -144,7 +144,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
       val prompts = State(Vector.empty[String])
       override def canExecuteCommand(command: ExecutionCommand): Boolean =
         command.name == it.evadid.distribution.commandTypes.LLMCommands.feedbackLlmCommandFactory.name
-      override protected def rawExecution(logger: Logger, input: it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest): Future[String] = {
+      override protected def rawExecution(logger: Logger, input: it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
         prompts.update(_ :+ input.prompt)
         Future.successful("""{"hints":[{"text":"Which line computes the result?","evidenceIds":["check-1"]}]}""")
       }

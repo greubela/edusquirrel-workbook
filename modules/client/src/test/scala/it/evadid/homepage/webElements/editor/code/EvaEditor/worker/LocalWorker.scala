@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.worker
 
 import it.evadid.distribution.clients.{ExecutionClient, WebWorkerExecutionClient}
-import it.evadid.distribution.command.SerializedException
+import it.evadid.distribution.command.{ExecutionProgress, SerializedException}
 import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
 import it.evadid.util.logging.Logger
@@ -24,16 +24,18 @@ final class LocalWorker(executor: ExecutionClient) {
     postMessage = ((message: String) => {
       received += received.size.toString
       val request = read[WorkerExecutionProtocol.Request](message)
-      // Like the worker's server, a failed execution is answered with its error.
+      // Like the worker's server: progress is posted while the command runs, a failure is answered with its error.
+      val progress = ExecutionProgress(update => queue.execute(() => deliver(WorkerExecutionProtocol.Progress(request.requestId, update))))
       val arrived = java.time.Instant.now()
-      executor.executeResponse(logger, request.command).recover { case error =>
+      executor.executeResponse(logger, request.command, progress).recover { case error =>
         ExecutionClientResponse.forError(ExecutionClientResponseTimestamps(arrived, arrived, java.time.Instant.now()), SerializedException(error), request.command)
-      }.foreach { response =>
-        if !terminated then raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
-          js.Dynamic.literal(data = write(WorkerExecutionProtocol.Response(request.requestId, response))).asInstanceOf[dom.MessageEvent])
-      }
+      }.foreach(response => deliver(WorkerExecutionProtocol.Response(request.requestId, response)))
     }): js.Function1[String, Unit],
     terminate = (() => { terminated = true }): js.Function0[Unit])
+
+  private def deliver(reply: WorkerExecutionProtocol.Reply): Unit =
+    if !terminated then raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
+      js.Dynamic.literal(data = write(reply)).asInstanceOf[dom.MessageEvent])
   lazy val client: WebWorkerExecutionClient = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds = 5000)
 }
 

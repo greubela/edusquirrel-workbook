@@ -14,7 +14,8 @@ case class ExecutionClientPool(clients: Seq[ExecutionClient]) extends ExecutionC
 
   override def allUnderlyingClients: Seq[ExecutionClient] = clients
 
-  override private[clients] def handleCommandExecution(logger: Logger, command: ExecutionCommand): Future[ExecutionClientResponse] = {
+  override private[clients] def handleCommandExecution(logger: Logger, command: ExecutionCommand,
+      progress: ExecutionProgress): Future[ExecutionClientResponse] = {
     val received = Instant.now()
 
     def attempt(handlers: Seq[ExecutionClient], failure: Option[SerializedException], tried: Int): Future[ExecutionClientResponse] = handlers match {
@@ -27,7 +28,7 @@ case class ExecutionClientPool(clients: Seq[ExecutionClient]) extends ExecutionC
       case handler +: remaining =>
         logger.logInfo(s"Tried execution with handler $handler at ${Instant.now()} (prior failures: ${failure.map(_.msg).getOrElse("none")})")
         // Capture handlers that throw before returning their Future as well as asynchronous failures.
-        Future.unit.flatMap(_ => handler.handleCommandExecution(logger, command))
+        Future.unit.flatMap(_ => handler.handleCommandExecution(logger, command, progress))
           .map(_.fixReceived(received).throwIfContainsError)
           .recoverWith { case NonFatal(error) =>
             logger.logError(s"Execution Client $handler failed execution at ${Instant.now()}, trying next handler!\n${error.getMessage}")

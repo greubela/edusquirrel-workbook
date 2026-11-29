@@ -48,14 +48,19 @@ case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
   private[distribution] def forCommandLog(command: ExecutionCommand): ExecutionCommand =
     commandLogFilter.fold(stripPrivacySensitiveInformation(command))(filter => command.copy(json = filter(command.json)))
 
-  def toLocalExecutionClient(handler: (I, Logger) => Future[O], mayExecuteCommand: (I, Logger) => Boolean = (i, l) => true): ExecutionClient = new LocalExecutionClient[I, O] {
+  def toLocalExecutionClient(handler: (I, Logger) => Future[O], mayExecuteCommand: (I, Logger) => Boolean = (i, l) => true): ExecutionClient =
+    toReportingLocalExecutionClient((input, logger, _) => handler(input, logger), mayExecuteCommand)
+
+  /** A local client whose handler may report updates before its result ([[ExecutionProgress]]). */
+  def toReportingLocalExecutionClient(handler: (I, Logger, ExecutionProgress) => Future[O],
+      mayExecuteCommand: (I, Logger) => Boolean = (i, l) => true): ExecutionClient = new LocalExecutionClient[I, O] {
 
     override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = executionCommand.name == name
 
-    override def rawExecution(logger: Logger, input: I): Future[O] = {
+    override def rawExecution(logger: Logger, input: I, progress: ExecutionProgress): Future[O] = {
       val mayExecute = mayExecuteCommand(input, logger)
       if (!mayExecute) Future.failed(SerializedException(s"ExecutionCommandFactory(${name}) can or may not execute on input '${toCommand(input).stripPrivacySensitiveInformation().json}'!")) else {
-        handler.apply(input, logger)
+        handler.apply(input, logger, progress)
       }
     }
 
@@ -74,7 +79,8 @@ case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
     Logger.withNameAndPrefixes(Some(name), PrintToStdLogger.printWarnAndError)
   }
 
-  def sendCommandTo(client: ExecutionClient, data: I, loggerOp: Option[Logger] = None, setTimestampRequested: Option[Instant] = None): Future[ExecutionSuccess[O]] = {
+  def sendCommandTo(client: ExecutionClient, data: I, loggerOp: Option[Logger] = None, setTimestampRequested: Option[Instant] = None,
+      progress: ExecutionProgress = ExecutionProgress.ignored): Future[ExecutionSuccess[O]] = {
     val timestampRequestedLocal: Instant = Instant.now()
     val useTimestamp: Instant = setTimestampRequested.getOrElse(timestampRequestedLocal)
 
@@ -87,7 +93,7 @@ case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
 
     logger.logInfo(start + mid + end)
 
-    client.handleCommand[O](logger, command).map {
+    client.handleCommand[O](logger, command, progress).map {
       case suc: ExecutionSuccess[O] => suc
       case err: ExecutionFailure[_] => throw err.error
     }

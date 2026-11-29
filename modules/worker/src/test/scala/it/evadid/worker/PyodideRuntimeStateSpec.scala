@@ -72,4 +72,23 @@ class PyodideRuntimeStateSpec extends FunSuite {
     assertEquals(output.log.count(_.kind == ProgramLogKind.Call), JobOutput.maxCalls + 1)
     assertEquals(output.log.takeRight(2).map(_.message), Vector(JobOutput.callsOmitted, "done\n"))
   }
+
+  test("progress sends a few entries at once, batches a printing loop per window, and sends the rest when forced") {
+    val start = Instant.parse("2026-11-29T10:00:00Z")
+    def burst(output: JobOutput, at: Instant, sends: Int): JobOutput =
+      (1 to sends).foldLeft(output) { (current, i) =>
+        val next = current.withStdout(at, s"$i\n")
+        assertEquals(next.dueReport(at, force = false).map(_.size), Some(1), s"entry $i is sent at once")
+        next.markReported(at)
+      }
+    val budgetUsed = burst(JobOutput.empty, start, JobOutput.reportsPerWindow)
+    val held = budgetUsed.withStdout(start, "a").withCall(start, "Turtle", "left(90)")
+    assertEquals(held.dueReport(start.plusMillis(10), force = false), None, "beyond the budget, entries wait for the next window")
+    assertEquals(held.dueReport(start.plus(JobOutput.reportWindow), force = false).map(_.map(_.message)),
+      Some(Vector("a", "Turtle -> left(90)")))
+    assertEquals(held.dueReport(start.plusMillis(10), force = true).map(_.size), Some(2))
+    val next = held.markReported(start.plus(JobOutput.reportWindow))
+    assertEquals(next.sentInWindow, 1, "a new window starts its budget")
+    assertEquals(next.dueReport(start, force = true), None, "nothing new, nothing sent")
+  }
 }

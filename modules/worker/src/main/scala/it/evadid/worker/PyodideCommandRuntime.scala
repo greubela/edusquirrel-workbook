@@ -1,6 +1,7 @@
 package it.evadid.worker
 
 import it.evadid.core.datastructures.state.State
+import it.evadid.distribution.command.ExecutionProgress
 import it.evadid.distribution.commandTypes.WorkerCommands.*
 import it.evadid.util.logging.Logger
 import it.evadid.facades.{Pyodide, PyodideRuntime}
@@ -20,8 +21,9 @@ object PyodideCommandRuntime {
   private val output = State(JobOutput.empty)
 
   /** The worker is single-threaded, so reading and replacing the job chain cannot interleave. */
-  def run(request: RunPythonRequest, logger: Logger): Future[RunPythonResult] = {
-    val (next, result) = state.now().enqueue(() => execute(request, logger))
+  /** Runs `request` after earlier jobs; new log entries go to `progress` while it runs, in batches. */
+  def run(request: RunPythonRequest, logger: Logger, progress: ExecutionProgress = ExecutionProgress.ignored): Future[RunPythonResult] = {
+    val (next, result) = state.now().enqueue(() => execute(request, logger, progress))
     state.set(next)
     result
   }
@@ -99,11 +101,13 @@ object PyodideCommandRuntime {
     case calls => PythonConsoleProgram.wrap(request.code, calls)
   }
 
-  /** The module [[PythonConsoleProgram]] traces turtle calls through; each call enters the job's log. Python keeps
-    * the imported module across jobs, so its function writes into the current job's `output`.
+  /** The module [[PythonConsoleProgram]] traces turtle calls through; each call enters this job's log and progress.
+    * Python caches imported modules, so the previous job's module is dropped first: its function reports to that
+    * job's request.
     */
-  private def registerTraceModule(pyodide: PyodideRuntime, output: State[JobOutput]): Unit = {
-    val call: js.Function2[String, String, Unit] = (receiver, text) => output.update(_.withCall(Instant.now(), receiver, text))
+  private def registerTraceModule(pyodide: PyodideRuntime, record: (JobOutput => JobOutput) => Unit): Unit = {
+    val call: js.Function2[String, String, Unit] = (receiver, text) => record(_.withCall(Instant.now(), receiver, text))
+    pyodide.runPython(s"import sys; sys.modules.pop('${PythonConsoleProgram.traceModule}', None)")
     pyodide.registerJsModule(PythonConsoleProgram.traceModule, js.Dictionary[js.Any]("call" -> call))
   }
 
@@ -153,32 +157,50 @@ object PyodideCommandRuntime {
     functions
   }
 
-  /** Routes Pyodide's streams into `output`; the returned function flushes both decoders into it. */
-  private def captureOutput(pyodide: PyodideRuntime, request: RunPythonRequest, output: State[JobOutput]): () => Unit = {
+  /** Routes Pyodide's streams into the job's log; the returned function flushes both decoders into it. */
+  private def captureOutput(pyodide: PyodideRuntime, request: RunPythonRequest, record: (JobOutput => JobOutput) => Unit): () => Unit = {
     val stdoutDecoder = newDecoder()
     val stderrDecoder = newDecoder()
-    pyodide.setStdout(outputStream(request.captureStdout, stdoutDecoder)(text => output.update(_.withStdout(Instant.now(), text))))
-    pyodide.setStderr(outputStream(request.captureStderr, stderrDecoder)(text => output.update(_.withStderr(Instant.now(), text))))
+    pyodide.setStdout(outputStream(request.captureStdout, stdoutDecoder)(text => record(_.withStdout(Instant.now(), text))))
+    pyodide.setStderr(outputStream(request.captureStderr, stderrDecoder)(text => record(_.withStderr(Instant.now(), text))))
     () => {
       Try(pyodide.runPython("import sys; sys.stdout.flush(); sys.stderr.flush()"))
       val at = Instant.now()
-      output.update(_.withStdout(at, stdoutDecoder.decode().asInstanceOf[String]).withStderr(at, stderrDecoder.decode().asInstanceOf[String]))
+      record(_.withStdout(at, stdoutDecoder.decode().asInstanceOf[String]).withStderr(at, stderrDecoder.decode().asInstanceOf[String]))
     }
   }
 
-  private def execute(request: RunPythonRequest, logger: Logger): Future[RunPythonResult] =
+  /** Sends the log entries that are due ([[JobOutput.dueReport]]). Python blocks the worker's event loop, so entries
+    * are sent as they are recorded, not on a timer; `force` sends the rest when the job ends.
+    */
+  private def report(progress: ExecutionProgress, force: Boolean): Unit = {
+    val now = Instant.now()
+    output.now().dueReport(now, force).foreach { entries =>
+      output.update(_.markReported(now))
+      progress.send(entries)
+    }
+  }
+
+  private def execute(request: RunPythonRequest, logger: Logger, progress: ExecutionProgress): Future[RunPythonResult] =
     load().flatMap { pyodide =>
       output.set(JobOutput.empty)
-      val flushOutput = captureOutput(pyodide, request, output)
+      def record(change: JobOutput => JobOutput): Unit = {
+        output.update(change)
+        report(progress, force = false)
+      }
+      val flushOutput = captureOutput(pyodide, request, record)
       val globals = globalsFor(pyodide, request)
       registerCallbacks(pyodide, request.callbacks, output)
-      if request.turtleCalls == PythonTurtleCalls.Traced then registerTraceModule(pyodide, output)
+      if request.turtleCalls == PythonTurtleCalls.Traced then registerTraceModule(pyodide, record)
       evaluate(pyodide, request, globals)
         .map { value =>
           flushOutput()
+          report(progress, force = true)
           result(value, output.now())
         }.recoverWith { case error =>
           flushOutput()
+          // A failed job has no result: the receiver keeps the log only from progress.
+          report(progress, force = true)
           output.now().log.foreach(event => if event.kind == ProgramLogKind.Error then logger.logError(event.message) else logger.logInfo(event.message))
           Future.failed(error)
         }

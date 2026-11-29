@@ -39,7 +39,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     }
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
-      override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest): Future[String] = {
+      override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
         requests.update(_ :+ request)
         Future.successful(reply)
       }

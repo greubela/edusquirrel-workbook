@@ -23,7 +23,7 @@ class ProgrammingTestRunnerSpec extends FunSuite {
   private final class Worker(reply: RunPythonRequest => Future[RunPythonResult]) extends LocalExecutionClient[RunPythonRequest, RunPythonResult] {
     val requests = State(Vector.empty[RunPythonRequest])
     override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == WorkerCommands.runPython.name
-    override protected def rawExecution(logger: Logger, input: RunPythonRequest): Future[RunPythonResult] = {
+    override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[RunPythonResult] = {
       requests.update(_ :+ input)
       reply(input)
     }

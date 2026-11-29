@@ -64,7 +64,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     }
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
-      override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest): Future[String] = {
+      override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
         requests.update(_ :+ request)
         val reply = remaining.now().headOption.getOrElse(Left(IllegalStateException("Unexpected extra LLM request")))
         remaining.update(_.drop(1))
@@ -365,7 +365,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val requests = State(Vector.empty[String])
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def canExecuteCommand(command: ExecutionCommand) = command.name == LLMCommands.feedbackLlmCommandFactory.name
-      override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest): Future[String] = {
+      override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
         requests.update(_ :+ ujson.read(request.prompt)("feedbackLanguage").str)
         started.trySuccess(())
         reply.future

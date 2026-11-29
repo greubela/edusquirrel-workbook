@@ -13,7 +13,13 @@ function result(reply) {
     if (typeof value.json === 'string' && typeof value.classSimpleName === 'string') return JSON.parse(value.json);
     for (const child of Object.values(value)) { const found = find(child); if (found !== undefined) return found; }
   }
-  return find(reply.response.result);
+  const found = find(reply.response.result);
+  // A run's result holds one ordered console log; its output and error streams are the log's text of each kind.
+  if (found && Array.isArray(found.log)) {
+    const text = kind => found.log.filter(entry => entry.kind === kind).map(entry => entry.message).join('');
+    return {...found, stdout: text('Output'), stderr: text('Error')};
+  }
+  return found;
 }
 
 test('Pyodide runs on the main thread and in a worker, with independent interpreters and a responsive GUI', async () => {
@@ -38,7 +44,13 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
     await page.evaluate(() => {
       const worker = new Worker('/edusquirrel-workbook/artifacts/newest/worker.js');
       const pending = new Map();
-      worker.onmessage = event => { const reply = JSON.parse(event.data); const promise = pending.get(reply.requestId); if (promise) { pending.delete(reply.requestId); promise.resolve(reply); } };
+      // Progress updates precede a request's response; they are collected per request.
+      window.progress = {};
+      worker.onmessage = event => {
+        const reply = JSON.parse(event.data);
+        if (reply.$type === 'progress') { (window.progress[reply.requestId] ??= []).push(reply.update); return; }
+        const promise = pending.get(reply.requestId); if (promise) { pending.delete(reply.requestId); promise.resolve(reply); }
+      };
       worker.onerror = event => { for (const promise of pending.values()) promise.reject(new Error(event.message)); pending.clear(); };
       window.worker = worker;
       window.request = (requestId, name, json) => new Promise((resolve,reject) => { pending.set(requestId,{resolve,reject}); worker.postMessage(JSON.stringify({requestId,command:{name,json}})); });
@@ -105,6 +117,20 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
     assert.deepEqual(python.value,{sum:5,label:'学校'});
     assert.equal(python.stdout,'Grüße\n');
     assert.equal(python.stderr,'warning\n');
+    assert.deepEqual(await page.evaluate(() => progress.python.flat().map(entry => [entry.kind, entry.message])),
+      [['Output','Grüße\n'],['Error','warning\n']], 'the log streams as progress before the response');
+    const traced = result(await page.evaluate(() => request('traced','worker.runPython',{
+      code:'import turtle\nprint("a", end="")\nturtle.forward(100)\nturtle.left(90)\nprint("b")\n',turtleCalls:'Traced'
+    })));
+    assert.deepEqual(traced.log.map(entry => [entry.kind, entry.message]),
+      [['Output','a'],['Call','Turtle -> forward(100)'],['Call','Turtle -> left(90)'],['Output','b\n']]);
+    assert(traced.log.every(entry => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{9}Z$/.test(entry.at)), 'entries carry their creation time');
+    assert.deepEqual(await page.evaluate(() => progress.traced.flat()), traced.log, 'the streamed entries are the final log');
+    const tracedAgain = await page.evaluate(() => request('traced-again','worker.runPython',{code:'import turtle\nturtle.forward(1)\n',turtleCalls:'Traced'}));
+    assert.deepEqual(await page.evaluate(() => progress['traced-again'].flat().map(entry => entry.message)), ['Turtle -> forward(1)'],
+      'a later job reports its calls to its own request');
+    assert.equal(await page.evaluate(() => (progress.traced ?? []).flat().length), traced.log.length);
+    assert(result(tracedAgain));
     const turtleBeforeReply = await page.evaluate(() => request('turtle-before','worker.runPython',{
       code:"import sys\nid(sys.modules.get('turtle'))"
     }));
@@ -232,7 +258,7 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
           try {
             return await new Promise((resolve,reject) => {
               const timer = setTimeout(() => reject(new Error('Invocation worker timed out')),25000);
-              fresh.onmessage = event => {clearTimeout(timer);resolve(JSON.parse(event.data));};
+              fresh.onmessage = event => {const reply = JSON.parse(event.data); if (reply.$type === 'progress') return; clearTimeout(timer);resolve(reply);};
               fresh.onerror = event => {clearTimeout(timer);reject(new Error(event.message));};
               fresh.postMessage(JSON.stringify({requestId:'invocation',command:{name:'worker.runPython',json:payload}}));
             });

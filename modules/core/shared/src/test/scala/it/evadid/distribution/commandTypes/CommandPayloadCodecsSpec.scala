@@ -189,7 +189,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def toString: String = "private client token"
       override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
-      override protected def rawExecution(log: Logger, input: LLMCommands.FeedbackLlmRequest): Future[String] = {
+      override protected def rawExecution(log: Logger, input: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
         assertEquals(input, request)
         Future.successful("accepted")
       }
@@ -268,7 +268,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def toString: String = "private client token"
       override def canExecuteCommand(command: ExecutionCommand): Boolean = true
-      override protected def rawExecution(logger: Logger, input: LLMCommands.FeedbackLlmRequest): Future[String] = {
+      override protected def rawExecution(logger: Logger, input: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
         logger.logWarn("diagnostic marker")
         Future.successful(input.prompt)
       }

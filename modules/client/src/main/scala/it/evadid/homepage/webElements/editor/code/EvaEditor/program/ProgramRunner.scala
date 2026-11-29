@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
 import it.evadid.distribution.clients.WebWorkerExecutionClient
+import it.evadid.distribution.command.ExecutionProgress
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LatestWorkerRequest
@@ -22,9 +23,12 @@ final class ProgramRunner(createWorker: () => WebWorkerExecutionClient = () => L
 
   private val request = LatestWorkerRequest[Run, RunPythonRequest, RunPythonResult](WorkerCommands.runPython, _.request, createWorker)
 
-  /** The run's console log: what it printed, its error stream and its traced calls, in order. */
-  def run(python: String): Future[Seq[ProgramLogEvent]] =
-    request(Run(RunPythonRequest(python, turtleCalls = PythonTurtleCalls.Traced))).map(_.log)
+  /** The run's console log: what it printed, its error stream and its traced calls, in order. While the program
+    * runs, `live` receives the log's new entries in batches; together they are a prefix of the final log, and all
+    * a failed run leaves.
+    */
+  def run(python: String, live: Seq[ProgramLogEvent] => Unit = _ => ()): Future[Seq[ProgramLogEvent]] =
+    request(Run(RunPythonRequest(python, turtleCalls = PythonTurtleCalls.Traced)), ExecutionProgress.of(live)).map(_.log)
 
   def cancel(): Unit = request.cancel()
 

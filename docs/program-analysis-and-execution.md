@@ -61,5 +61,12 @@ A run's result carries one ordered log of
 entries as text arrives, and with `PythonTurtleCalls.Traced` the turtle stub of
 [`PythonConsoleProgram`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/PythonConsoleProgram.scala)
 adds a `Call` entry such as `Turtle -> forward(100)` through a JavaScript module, flushing both streams first so
-the order holds. Calls stop entering the log after `JobOutput.maxCalls`, marked once. The console shows output in
-its ink colour, errors in red and calls in light grey, each call on its own line.
+the order holds. Calls stop entering the log after `JobOutput.maxCalls`, marked once.
+
+The log streams while the program runs: the runtime sends new entries as `ExecutionProgress` of the request
+(`ProgramRunner.run(code, live)`). Python blocks the worker's event loop, so entries are sent as they are recorded
+rather than on a timer: up to `JobOutput.reportsPerWindow` messages per window go out at once, so lines printed
+before a long computation appear, and a printing loop sends batches. Live entries are a prefix of the final log,
+which replaces them; a failed run keeps them and adds its reason. The console shows output in its ink colour,
+errors in red and calls in light grey, each call on its own line, keeps elements for only the latest
+`ProgrammingExecutionPanel.maxShown` entries, and keeps the log on Stop (an edit clears it).

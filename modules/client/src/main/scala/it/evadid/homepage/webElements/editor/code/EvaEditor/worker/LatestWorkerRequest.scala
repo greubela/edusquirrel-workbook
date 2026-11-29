@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor.worker
 
 import com.raquo.airstream.state.Var
 import it.evadid.distribution.clients.WebWorkerExecutionClient
-import it.evadid.distribution.command.ExecutionCommandFactory
+import it.evadid.distribution.command.{ExecutionCommandFactory, ExecutionProgress}
 import it.evadid.facades.Workers
 import it.evadid.homepage.control.startup.ClientRuntimeConfig
 
@@ -44,11 +44,14 @@ final class LatestWorkerRequest[K, Req, Res](
   /** Stops a request in flight; later requests start a new worker. */
   def cancel(): Unit = if pending.now().nonEmpty then discardWorker()
 
-  def apply(key: K): Future[Res] =
+  /** The result for `key`; updates the command reports while it runs go to `progress`. A request for the key in
+    * flight is shared, and only its first caller's `progress` receives updates.
+    */
+  def apply(key: K, progress: ExecutionProgress = ExecutionProgress.ignored): Future[Res] =
     if closed.now() then Future.failed(IllegalStateException("The worker request is closed"))
-    else pending.now().filter(_._1 == key).map(_._2).getOrElse(send(key))
+    else pending.now().filter(_._1 == key).map(_._2).getOrElse(send(key, progress))
 
-  private def send(key: K): Future[Res] = {
+  private def send(key: K, progress: ExecutionProgress): Future[Res] = {
     cancel()
     val current = generation.now()
     val sent = Try {
@@ -57,7 +60,7 @@ final class LatestWorkerRequest[K, Req, Res](
         worker.set(Some(created))
         created
       }
-      command.sendCommandTo(executor, request(key)).map(_.result)
+      command.sendCommandTo(executor, request(key), progress = progress).map(_.result)
     }.fold(Future.failed, identity)
     val completed = sent.transform { outcome =>
       if !closed.now() && current == generation.now() then outcome match {

@@ -333,6 +333,23 @@ test('Java method editing and theme changes preserve source and undo history', a
     // Printed lines and the traced turtle call share the log in their order; the call has its own colour.
     await page.waitForFunction(() => document.querySelector('dialog[open] [role=log]')?.textContent === 'first\nsecond\n\nTurtle -> forward(20)\n');
     assert.equal(await sidePanel.locator('[role=log] .program-console__call').textContent(), 'Turtle -> forward(20)\n');
+    // The log streams while the program runs: an endless loop shows what it logged before Stop, which keeps it.
+    await editor.locator('.cm-content').click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.insertText('class Main { static void main(String[] args) { System.out.println("tick"); Turtle.forward(5); while (true) { } } }');
+    const execution = sidePanel.locator('.programming-execution');
+    // A click before the edit is committed runs the previous program, and the edit then clears the console.
+    for (let attempt = 0; ; attempt++) {
+      await execution.getByRole('button', {name:'Run',exact:true}).click();
+      const streamed = await page.waitForFunction(() => document.querySelector('dialog[open] [role=log]')?.textContent === 'tick\nTurtle -> forward(5)\n',
+        null, {timeout: 10000}).then(() => true, () => false);
+      if (streamed) break;
+      assert(attempt < 3, 'the endless program streams its output');
+    }
+    assert(!await execution.getByRole('button', {name:'Stop',exact:true}).isDisabled(), 'the program is still running');
+    await execution.getByRole('button', {name:'Stop',exact:true}).click();
+    await page.waitForFunction(() => document.querySelector('dialog[open] .programming-execution button:disabled')?.textContent.includes('Stop'));
+    assert.equal(await sidePanel.locator('[role=log]').textContent(), 'tick\nTurtle -> forward(5)\n', 'Stop keeps the streamed log');
     assert(!await editor.innerText().then(text => text.includes('This drawing uses commands that cannot be compared yet.')));
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
