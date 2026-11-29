@@ -7,7 +7,7 @@ import it.evadid.util.logging.BasicLogger
 import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.InteractionFormat.{ProgrammingExerciseWithLlmScaffoldingAndGrading, TextInteractionFormat}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.LocalStorageSyncDefinition
 import it.evadid.workbook.history.InteractionHistory
@@ -44,7 +44,7 @@ class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
     val programming = ProgrammingExerciseWithLlmScaffoldingAndGrading
     val answerKey = usage.toSyncContext("answer")
     val programKey = usage.toSyncContext("program")
-    val program: ProgrammingState = ProgrammingStateRaw(Python, "n = 2\nfor _ in range(n):\n    forward(5)\n").toBeExpression
+    val program: ProgrammingState = ProgrammingState.fromRaw("n = 2\nfor _ in range(n):\n    forward(5)\n", Python).toBeExpression
     val texts = destination(text)
     val programs = destination(programming)
     for {

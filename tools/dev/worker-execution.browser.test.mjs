@@ -45,7 +45,7 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
     });
     const health = await page.evaluate(() => request('health','worker.health',{}));
     assert.equal(result(health).service,'edusquirrel-worker');
-    assert.deepEqual(new Set(result(health).commands),new Set(['worker.health','worker.parseSnapXml','worker.flowchart','worker.programAnalysis','worker.calculateQrCode','worker.runPython','worker.javaExecutionEvidence']));
+    assert.deepEqual(new Set(result(health).commands),new Set(['worker.health','worker.parseSnapXml','worker.flowchart','worker.programAnalysis','worker.calculateQrCode','worker.runPython']));
     const replies = await page.evaluate(() => Promise.all([
       request('xml','worker.parseSnapXml',{xml:'<project><block s="Grüße"><block s="外"/></block></project>',tag:'block'}),
       request('qr','worker.calculateQrCode',{text:'Hello',version:2,mask:3})
@@ -168,72 +168,6 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
     await page.evaluate(() => request('state','worker.runPython',{code:'counter=40',resetGlobals:false}));
     assert.equal(result(await page.evaluate(() => request('state2','worker.runPython',{code:'counter+2',resetGlobals:false}))).value,42);
     assert.equal(result(await page.evaluate(() => request('reset','worker.runPython',{code:"'counter' in globals()"}))).value,false);
-    const wrap = (main, helpers = '') => `class Drawing { ${helpers} public static void main(String[] args) { ${main} } }`;
-    const evidenceCases = [
-      {id:'empty',source:wrap(''),count:0},
-      {id:'four-sides',source:wrap('for(int i=0;i<4;i++){Turtle.forward(10);Turtle.turnRight(90);}'),count:8},
-      {id:'three-sides',source:wrap('for(int i=0;i<3;i++){Turtle.forward(10);Turtle.turnRight(90);}'),count:6},
-      {id:'named-helper',source:wrap('Turtle.forward(99);',
-        'static void draw(double length,int n){for(int i=0;i<n;i++){Turtle.forward(length);}}'),
-        method:'draw',arguments:[{$type:'Float64',bits:'3fc0000000000000'},{$type:'Int32',value:2}],count:2,onlyMethod:'draw'},
-      {id:'recursive-helper',source:wrap('draw(3);',
-        'static void draw(int n){if(n==0){Turtle.forward(1);return;}draw(n-1);Turtle.turnRight(60);draw(n-1);}'),count:15},
-      {id:'unicode-zero',source:'class Drawing {\r\n// Grüße 🐢\r\npublic static void main(String[] args){\r\n double z=-0.0;Turtle.forward(z);double n=0.0/0.0;if(n!=n){Turtle.turnRight(90);}\r\n}}',
-        count:2,bits:['8000000000000000','nan']},
-      {id:'boolean-argument',source:wrap('', 'static void draw(boolean enabled){if(enabled){Turtle.forward(4);}}'),
-        method:'draw',arguments:[{$type:'Bool',value:true}],count:1},
-      {id:'zero-argument',source:wrap('', 'static void draw(double length){Turtle.forward(length);}'),
-        method:'draw',arguments:[{$type:'Float64',bits:'8000000000000000'}],count:1,bits:['8000000000000000']},
-      ...['0000000000000001','7fefffffffffffff','nan'].map((bits,index) => ({id:'double-argument-' + index,
-        source:wrap('', 'static void draw(double length){Turtle.forward(length);}'),
-        method:'draw',arguments:[{$type:'Float64',bits}],count:bits === 'nan' ? 0 : 1,
-        outcome:bits === 'nan' ? 'NonFiniteCommand' : 'Completed',bits:[bits]})),
-      {id:'division-prefix',source:wrap('Turtle.forward(2);int n=1/0;Turtle.forward(n);'),count:1,outcome:'DivisionByZero'},
-      {id:'nonfinite-prefix',source:wrap('Turtle.forward(2);Turtle.forward(1.0/0.0);'),count:1,outcome:'NonFiniteCommand'},
-      {id:'all-expressions',source:wrap('for(int i=0;i<40;i++){Turtle.forward(i);}'),count:40,minExpressions:65},
-      {id:'limited-loop',source:wrap('while(true){}'),limits:{maxSteps:40},count:0,outcome:'LimitExceeded'},
-      {id:'incomplete',source:'class Drawing { public static void main(String[] args){',reject:true},
-      {id:'unknown-method',source:wrap(''),method:'missing',reject:true},
-      {id:'wrong-argument',source:wrap('', 'static void draw(int n){Turtle.forward(n);}'),
-        method:'draw',arguments:[{$type:'Bool',value:true}],reject:true},
-      {id:'fractional-argument',source:wrap('', 'static void draw(int n){Turtle.forward(n);}'),
-        method:'draw',arguments:[{$type:'Int32',value:1.9}],reject:true,decodeReject:true},
-      {id:'wrapped-argument',source:wrap('', 'static void draw(int n){Turtle.forward(n);}'),
-        method:'draw',arguments:[{$type:'Int32',value:2147483648}],reject:true,decodeReject:true},
-      {id:'fractional-limit',source:wrap(''),limits:{maxSteps:1.9},reject:true,decodeReject:true},
-      {id:'trace-overflow',source:wrap('for(int i=0;i<1000;i++){Turtle.forward(i);}'),reject:true}
-    ];
-    for (const fixture of evidenceCases) {
-      const {id,count,outcome,onlyMethod,bits,minExpressions,reject,decodeReject,...requestData} = fixture;
-      const reply = await page.evaluate(({id,requestData}) => request(id,'worker.javaExecutionEvidence',requestData),{id,requestData});
-      assert.equal(reply.requestId,id);
-      const snapshot = result(reply);
-      if (reject) {
-        assert.equal(snapshot,undefined,id);
-        const messages = JSON.stringify([reply.response.result,reply.response.additionalOutput]);
-        assert(messages.includes(decodeReject ? 'sourceLength' : 'Java execution observations are unavailable.'),id);
-        assert(!messages.includes('class Drawing') && !messages.includes('Turtle.forward'),id);
-        assert.equal(result(await page.evaluate(() => request('evidence-recovery','worker.runPython',{code:'6*7'}))).value,42);
-        continue;
-      }
-      assert(snapshot,JSON.stringify(reply));
-      assert.equal(snapshot.outcome,outcome || 'Completed',id);
-      assert.equal(snapshot.commandCount,count,id);
-      assert(snapshot.steps > 0 && snapshot.steps <= (requestData.limits?.maxSteps || 100000),id);
-      for (const expression of snapshot.expressions) {
-        assert(Number.isInteger(expression.invocation) && expression.invocation >= 0,id);
-        assert(expression.start >= 0 && expression.start < expression.end && expression.end <= requestData.source.length,id);
-        if (onlyMethod) assert.equal(expression.method,onlyMethod,id);
-      }
-      for (const value of bits || []) assert(snapshot.expressions.some(expression => expression.value.bits === value),id);
-      if (minExpressions) assert(snapshot.expressions.length >= minExpressions,id);
-      if (id === 'empty') assert.deepEqual(snapshot.expressions,[]);
-    }
-    const evidenceConcurrent = await page.evaluate(fixtures => Promise.all(fixtures.map(({id,source,method,arguments:args}) =>
-      request('parallel-' + id,'worker.javaExecutionEvidence',{source,method,arguments:args}))),
-      [evidenceCases[1],evidenceCases[3]]);
-    assert.deepEqual(evidenceConcurrent.map(reply => result(reply).commandCount),[8,2]);
-    assert(evidenceConcurrent[1] && result(evidenceConcurrent[1]).expressions.every(expression => expression.method === 'draw'));
     const concurrent = await page.evaluate(() => Promise.all([
       request('first','worker.runPython',{code:"import asyncio\nprint('first')\nawait asyncio.sleep(0.05)\nprint('end')\n'one'"}),
       request('second','worker.runPython',{code:"print('second')\n'other'"})
@@ -269,13 +203,14 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
     assert.equal(isolated.value,false,'main-thread globals do not leak into the worker interpreter');
     const runnerSource = await fs.readFile(path.join(root,'modules/core/shared/src/main/scala/it/evadid/vm/test/ProgrammingTestRunner.scala'),'utf8');
     const runner = runnerSource.match(/private val script = """([\s\S]*?\n)"""/)[1];
-    const compiled = {source:'def dispatch(method, arguments):\n    return {"status":"Completed","commands":[["forward",float(arguments[0])]]}\n',
-      entry:{functionName:'dispatch',methods:{draw:0}}};
+    // A shared program, as unit tests of any language run: its functions are called with run_function.
+    const shared = {source:'def draw(distance):\n    forward(distance)\ndef start():\n    draw(1)\n',
+      module:{startup:'start',functions:['draw']}};
     const invocationCases = [
       {source:'forward(1)',tests:"assert run_program()['commands'] == []",grade:'failed',invocation:{target:null,arguments:[]}},
-      {...compiled,tests:"assert run_java('draw', [3])['commands'] == []",grade:'failed',
+      {...shared,tests:"assert run_function('draw', [3])['commands'] == []",grade:'failed',
         invocation:{target:'draw',arguments:[{kind:'int',value:'3'}]}},
-      {...compiled,tests:"assert run_java('draw', [-0.0])['commands'] == []",grade:'failed',
+      {...shared,tests:"assert run_function('draw', [-0.0])['commands'] == []",grade:'failed',
         invocation:{target:'draw',arguments:[{kind:'double',value:'8000000000000000'}]}},
       {source:'forward(1)',tests:"assert run_program()['commands'] == [], 'private message'",grade:'failed',invocation:null},
       {source:'forward(1)',tests:"assert run_program() == run_program() == {}",grade:'failed',invocation:null},
@@ -289,7 +224,7 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
       const reports = [];
       for (const enabled of [false,true]) {
         const payload = {code:runner,captureStdout:false,captureStderr:false,context:{
-          _eva_source:fixture.source,_eva_tests:fixture.tests,_eva_entry_point:fixture.entry || null,
+          _eva_source:fixture.source,_eva_tests:fixture.tests,...(fixture.module ? {_eva_shared_module:fixture.module} : {}),
           _eva_observe_program:false,_eva_publish_invocation:enabled,
           _eva_turtle_primitives:{forward:{command:'forward',arity:1,inputs:['Numeric']}}}};
         const reply = fixture.isolate ? await page.evaluate(async payload => {
@@ -318,7 +253,7 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
       {source:'forward(8)',tests:"assert [['forward',10]] == run_program()['commands']",actual:['forward',8],expected:['forward',10],counts:[1,1],index:0},
       {source:'pass',tests:"assert run_program()['commands'] == [['forward',8]]",actual:null,expected:['forward',8],counts:[0,1],index:0},
       {source:'forward(8)',tests:"assert run_program()['commands'] == []",actual:['forward',8],expected:null,counts:[1,0],index:0},
-      {...compiled,tests:"assert run_java('draw', [8])['commands'] == [['forward',10]]",actual:['forward',8],expected:['forward',10],counts:[1,1],index:0},
+      {...shared,tests:"assert run_function('draw', [8])['commands'] == [['forward',10]]",actual:['forward',8],expected:['forward',10],counts:[1,1],index:0},
       {source:'forward(8)',tests:"assert run_program()['commands'] == [['forward',8]]",passed:true},
       {source:'forward(8)',tests:"assert run_program()['commands'] == [['forward',True]]"},
       {source:'forward(8)',tests:"assert run_program()['commands'] == [['forward',1e309]]"},
@@ -332,7 +267,7 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
       const reports=[];
       for (const enabled of [false,true]) {
         const payload={code:runner,captureStdout:false,captureStderr:false,context:{
-          _eva_source:fixture.source,_eva_tests:fixture.tests,_eva_entry_point:fixture.entry || null,
+          _eva_source:fixture.source,_eva_tests:fixture.tests,...(fixture.module ? {_eva_shared_module:fixture.module} : {}),
           _eva_observe_program:true,_eva_publish_invocation:true,_eva_publish_command_comparison:enabled,
           _eva_turtle_primitives:{forward:{command:'forward',arity:1,inputs:['Numeric']}}}};
         const reply=await page.evaluate(({id,payload})=>request(id,'worker.runPython',payload),{id:'comparison-'+index+'-'+enabled,payload});

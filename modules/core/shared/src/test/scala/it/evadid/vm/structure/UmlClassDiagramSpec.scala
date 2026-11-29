@@ -1,35 +1,36 @@
 package it.evadid.vm.structure
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlClassOrigin}
 import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 import munit.FunSuite
 import upickle.default.*
 
 class UmlClassDiagramSpec extends FunSuite {
   test("converted turtle programs expose their library class in the reusable UML model") {
-    val source = ProgrammingStateRaw(Python, "import turtle\nturtle.forward(20)\n").toJavaStructured
+    val source = ProgrammingState.fromRaw("import turtle\nturtle.forward(20)\n", Python).toJavaStructured
     val diagram = JavaUmlDiagram(source)
     val turtle = diagram.classes.find(_.name == "Turtle").getOrElse(fail(source.toString))
     assert(turtle.functions.exists(_.name == "forward"))
   }
 
   test("a verbatim library definition is a read-only library box; an edited copy is the program's own class") {
-    val source = ProgrammingStateRaw(Python, "forward(10)").toJava.code
-    def origins(code: String) = JavaUmlDiagram(ProgrammingStateJavaStructured(code)).classes.map(value => value.name -> value.origin)
+    val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode
+    def origins(code: String) = JavaUmlDiagram(ProgrammingStateJavaStructured.fromRaw(code)).classes.map(value => value.name -> value.origin)
     assertEquals(origins(source), Seq("Main" -> UmlClassOrigin.Program, "Turtle" -> UmlClassOrigin.Library))
     assertEquals(origins(source.replace("move(distance);", "move(2 * distance);")),
       Seq("Main" -> UmlClassOrigin.Program, "Turtle" -> UmlClassOrigin.Program))
-    assertEquals(JavaUmlDiagram(ProgrammingStateJavaStructured(source)).editable.classes.map(_.name), Seq("Main"))
+    assertEquals(JavaUmlDiagram(ProgrammingStateJavaStructured.fromRaw(source)).editable.classes.map(_.name), Seq("Main"))
   }
 
   test("libraries and unknown dependencies a program uses become read-only boxes in their Java form") {
-    val program = ProgrammingStateJavaStructured(
+    val program = ProgrammingStateJavaStructured.fromRaw(
       "class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Object limit = Config.screen.limit; Helper.run(4, 5); } }")
     val analysis = ProgramAnalysis.of(program)
-    val external = JavaUmlDiagram.external(analysis.libraryDependencies, analysis.unknownDependency)
+    val external = JavaUmlDiagram.external(KnownDependencies.providedIn(program.getDependencies, ProgrammingEnvironment.all), analysis.unknownDependency)
     def box(name: String) = external.classes.find(_.name == name).getOrElse(fail(external.classes.map(_.name).toString))
     assertEquals(box("PrintStream").origin, UmlClassOrigin.Library)
     assertEquals(box("PrintStream").functions.map(_.label), Seq("+print(value: Object): void", "+println(value: Object): void"))
@@ -52,16 +53,17 @@ class UmlClassDiagramSpec extends FunSuite {
   }
 
   test("a program without unknown uses shows only recognized library boxes, without java.lang's System") {
-    val analysis = ProgramAnalysis.of(ProgrammingStateRaw(Python, "forward(10)").toJavaStructured)
-    val external = JavaUmlDiagram.external(analysis.libraryDependencies, analysis.unknownDependency)
+    val program = ProgrammingState.fromRaw("forward(10)", Python).toJavaStructured
+    val analysis = ProgramAnalysis.of(program)
+    val external = JavaUmlDiagram.external(KnownDependencies.providedIn(program.getDependencies, ProgrammingEnvironment.all), analysis.unknownDependency)
     assertEquals(external.classes.map(value => value.name -> value.origin), Seq("Turtle" -> UmlClassOrigin.Library))
     assert(external.classes.flatMap(_.members).forall(!_.implied))
   }
 
   test("Python shows the modules it uses read-only, recognized members apart from implied ones") {
-    val program = ProgrammingStateRaw(Python, "import turtle\nturtle.forward(10)\nprint('x')\nturtle.spin(2)\nfoo.bar(3)\n")
+    val program = ProgrammingState.fromRaw("import turtle\nturtle.forward(10)\nprint('x')\nturtle.spin(2)\nfoo.bar(3)\n", Python)
     val analysis = ProgramAnalysis.of(program)
-    val external = PythonUmlDiagram.external(analysis.libraryDependencies, analysis.unknownDependency)
+    val external = PythonUmlDiagram.external(KnownDependencies.providedIn(program.getDependencies, ProgrammingEnvironment.all), analysis.unknownDependency)
     def box(name: String) = external.classes.find(_.name == name).getOrElse(fail(external.classes.map(_.name).toString))
     assertEquals(external.classes.map(value => value.name -> value.origin),
       Seq("turtle" -> UmlClassOrigin.Library, "builtins" -> UmlClassOrigin.Library, "foo" -> UmlClassOrigin.Unknown))

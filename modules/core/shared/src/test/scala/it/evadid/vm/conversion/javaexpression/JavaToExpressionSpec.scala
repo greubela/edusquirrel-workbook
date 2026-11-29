@@ -4,14 +4,14 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingState}
 import munit.FunSuite
 
 class JavaToExpressionSpec extends FunSuite {
   private def expression(java: String) =
     SourceParsing.parse(java, SourceLanguage.Java).parsed().fold(error => throw error, _.expression)
 
-  private def python(java: String): String = expression(java).toPython.code
+  private def python(java: String): String = expression(java).toPythonCode
 
   private def assertContainsAll(code: String, parts: String*): Unit =
     parts.foreach(part => assert(code.contains(part), s"'$part' missing in\n$code"))
@@ -118,14 +118,12 @@ class JavaToExpressionSpec extends FunSuite {
     assert(code.contains("box = None"), code)
   }
 
-  test("full class programs are detected and need the checked runner for turtle commands") {
-    val classProgram = ProgrammingStateRaw(Java, "class Main { public static void main(String[] args) { Turtle.forward(5); } }")
-    assert(classProgram.isClassProgram)
-    intercept[IllegalArgumentException](classProgram.toLegacyTurtleCommands)
-    assert(classProgram.compileForExecution.isRight)
-    val fragment = ProgrammingStateRaw(Java, "Turtle.forward(5);\nTurtle.turnLeft(90);")
-    assert(!fragment.isClassProgram)
-    assertEquals(fragment.toLegacyTurtleCommands.size, 2)
+  test("full class programs and loose statements both run through the shared expression") {
+    val classProgram = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(5); } }", Java)
+    assert(classProgram.toBeExpression.programExecution.completed)
+    val fragment = ProgrammingState.fromRaw("Turtle.forward(5);\nTurtle.turnLeft(90);", Java)
+    assert(fragment.toBeExpression.programExecution.completed)
+    assertEquals(fragment.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 2)
   }
 
   test("array reads, chained calls and parenthesised values translate or are rejected explicitly") {

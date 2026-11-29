@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.{LineResult, RenderedLine, Scene}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import org.scalajs.dom
 import upickle.default.*
 
@@ -34,7 +34,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
   }
 
   test("the turtle panel replays the commands of the bound answer and follows changes") {
-    val state: Var[ProgrammingState] = Var(ProgrammingStateRaw(Python, "forward(100)\nright(90)\nforward(50)\n"))
+    val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)\n", Python))
     val panel = new TurtleStepPanel(state.signal, text, it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all, 50.millis, it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
     val close = mount(panel)
     val root = panel.ref
@@ -46,22 +46,22 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 2: right(90)")
       _ = click(root, "stepnavigator-first")
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
-      _ = state.set(ProgrammingStateRaw(Python, "forward(10)\n"))
+      _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python))
       _ = assertEquals(find(root, ".deferred-rendering__status"), "contentdisplay-renderingwaiting")
       _ <- eventually(find(root, ".step-navigator__position") == "1 / 1", "debounced update")
-      _ = state.set(ProgrammingStateRaw(Java, "public class Main { void broken( }"))
+      _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
       _ <- eventually(find(root, ".step-panel__problem").startsWith("Unavailable:"), find(root, ".step-panel"))
     } yield ()).andThen(_ => close())
   }
 
-  private val bubble = ProgrammingStateRaw(Python,
+  private val bubble = ProgrammingState.fromRaw(
     """def sortiere():
       |    n = NumberList.length()
       |    for d in range(n):
       |        for i in range(n - 1 - d):
       |            if NumberList.get(i) > NumberList.get(i + 1):
       |                NumberList.swap(i, i + 1)
-      |""".stripMargin)
+      |""".stripMargin, Python)
 
   test("the sort panel replays changes as bars, can include reads and marks the sorted result") {
     val state: Var[ProgrammingState] = Var(bubble)
@@ -91,7 +91,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
   }
 
   test("the sort panel explains a missing sort function") {
-    val state: Var[ProgrammingState] = Var(ProgrammingStateRaw(Python, "def andere():\n    pass\n"))
+    val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("def andere():\n    pass\n", Python))
     val panel = new SortStepPanel(state, "sortiere", Seq(2, 1), text).getDomElement()
     val close = mount(panel)
     eventually(find(panel.ref, ".step-panel__problem").contains("does not define sortiere"), find(panel.ref, ".step-panel"))

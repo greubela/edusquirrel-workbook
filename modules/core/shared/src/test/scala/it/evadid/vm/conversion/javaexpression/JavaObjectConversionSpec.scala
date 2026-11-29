@@ -26,13 +26,13 @@ class JavaObjectConversionSpec extends FunSuite {
     |""".stripMargin
 
   test("Java constructors, implicit fields and implicit methods become neutral object expressions") {
-    val original = ProgrammingStateRaw(Java, source).toBeExpression
-    val normalized = original.toPython
-    assert(normalized.code.contains("self.value = initial"), normalized.code)
-    assert(normalized.code.contains("return self.read()"), normalized.code)
-    assert(normalized.code.contains("Counter(3)"), normalized.code)
-    assert(normalized.code.contains("Counter.zero()"), normalized.code)
-    assertEquals(normalized.toJava.toPython.code.trim, normalized.code.trim)
+    val original = ProgrammingState.fromRaw(source, Java).toBeExpression
+    val normalized = original.toPythonStructured
+    assert(normalized.toPythonCode.contains("self.value = initial"), normalized.toPythonCode)
+    assert(normalized.toPythonCode.contains("return self.read()"), normalized.toPythonCode)
+    assert(normalized.toPythonCode.contains("Counter(3)"), normalized.toPythonCode)
+    assert(normalized.toPythonCode.contains("Counter.zero()"), normalized.toPythonCode)
+    assertEquals(normalized.toJavaStructured.toPythonStructured, normalized)
     val targets = original.expression.recToTree(false, BeChildInfo(BeChildRole.NoRole, BeScope.GlobalScope())).values.collect {
       case BeExpressionReference(_, call: BeFunctionCall) => call.target
     }.toSeq
@@ -43,20 +43,20 @@ class JavaObjectConversionSpec extends FunSuite {
 
   test("a local parameter shadows a field while explicit this still selects the field") {
     val code = "class Counter { double value; Counter(double value) { this.value = value; } double read() { return value; } }"
-    val python = ProgrammingStateRaw(Java, code).toPython.code
+    val python = ProgrammingState.fromRaw(code, Java).toPythonCode
     assert(python.contains("self.value = value"), python)
     assert(python.contains("return self.value"), python)
   }
 
   test("Java keyword translation does not rewrite literals") {
     val code = "class Label { String text() { return \"true false null this new\"; } }"
-    assert(ProgrammingStateRaw(Java, code).toPython.code.contains("\"true false null this new\""))
+    assert(ProgrammingState.fromRaw(code, Java).toPythonCode.contains("\"true false null this new\""))
   }
   test("ordinary instance methods convert, but unsupported array parameters cannot disappear") {
-    val instance = ProgrammingStateRaw(Java, "class Drawing { public void draw() { Turtle.forward(12); } }")
+    val instance = ProgrammingState.fromRaw("class Drawing { public void draw() { Turtle.forward(12); } }", Java)
     assert(instance.convertToLanguage(Python).finalState.nonEmpty)
     assert(instance.convertToLanguage(SnapLanguage).finalState.isEmpty)
-    val withArray = ProgrammingStateRaw(Java, "class Drawing { public void main(String[] args) { Turtle.forward(12); } }")
+    val withArray = ProgrammingState.fromRaw("class Drawing { public void main(String[] args) { Turtle.forward(12); } }", Java)
     assert(withArray.convertToLanguage(Python).finalState.isEmpty)
     assert(withArray.convertToLanguage(SnapLanguage).finalState.isEmpty)
   }

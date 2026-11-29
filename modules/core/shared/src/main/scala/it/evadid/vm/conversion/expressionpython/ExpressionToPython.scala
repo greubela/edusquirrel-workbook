@@ -2,7 +2,6 @@ package it.evadid.vm.conversion.expressionpython
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.ConversionResult.converted
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -13,10 +12,10 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 object ExpressionToPython {
   /** Source for editing: the main sequence becomes a called `def main()`, see [[PythonEntryPoint]]. */
-  def convert(expression: BeExpression): ProgrammingStateRaw = ProgrammingStateRaw(Python, expression match {
+  def convert(expression: BeExpression): String = expression match {
     case program: it.evadid.vm.code.others.BeStartProgram => printedPython(PythonEntryPoint.wrap(program))
     case other => printedPython(other)
-  })
+  }
 
   /** Preserve the VM's variable, parameter and return types when switching to Python. */
   def printedPython(expression: BeExpression): String = {

@@ -55,7 +55,7 @@ final class PythonStructureDialog(
     val result = if kind == "AddClass" then {
       val key = BeEntityName.fromCodeString(identifier)
       Option.when(validName && !current.definedClasses.contains(key) && PythonMethodEditing.valid(s"class $identifier:\n    pass\n"))(
-        current.copy(definedClasses = current.definedClasses.updated(key, s"class $identifier:\n    pass\n")))
+        current.withSource(current.definedClasses.updated(key, s"class $identifier:\n    pass\n"), current.mainScript))
     } else PythonMethodEditing.source(current, className).flatMap { code =>
       val functionName = if kind == "AddConstructor" then "__init__" else identifier
       val ownParameters = parameters.now().trim

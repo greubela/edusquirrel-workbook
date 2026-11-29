@@ -110,12 +110,6 @@ object SnapExpressionSupport {
   def isPrimitiveSelector(selector: String): Boolean =
     AllowedSnapSelectors.contains(selector)
 
-  /** Keep previous script partitions/positions when statement counts still match; else single script. */
-  def reconcileLayout(previous: SnapCanvasLayout, statementCount: Int): SnapCanvasLayout =
-    if statementCount <= 0 then SnapCanvasLayout.empty
-    else if layoutMatches(previous, statementCount) then previous
-    else SnapCanvasLayout.single(callCount = statementCount)
-
   def layoutMatches(layout: SnapCanvasLayout, totalStatements: Int): Boolean =
     !layout.isEmpty &&
       layout.scripts.map(_.callCount).sum == totalStatements &&

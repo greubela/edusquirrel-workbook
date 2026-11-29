@@ -19,8 +19,10 @@ import it.evadid.workbook.interactions.programming.state.snap.*
 object TurtleStitchToBeExpressionParser {
   final case class ParseWithLayout(expression: BeExpression, canvasLayout: SnapCanvasLayout)
 
-  def parseProject(project: Project): BeExpression = parseProjectWithLayout(project).expression
-  def parseProjectWithLayout(project: Project): ParseWithLayout = Reader().parseProjectWithLayout(project)
+  /** A stage of the one Snap → BeExpression converter ([[it.evadid.vm.conversion.snapexpression.SnapToExpression]]), not
+    * a converter of its own.
+    */
+  private[conversion] def parseProjectWithLayout(project: Project): ParseWithLayout = Reader().parseProjectWithLayout(project)
 
   /**
    * The project without predefined module blocks' definitions and data variables: their calls bind to the
@@ -57,9 +59,6 @@ object TurtleStitchToBeExpressionParser {
     try body
     finally currentVars = previous
   }
-
-  def parseProject(project: Project): BeExpression =
-    parseProjectWithLayout(project).expression
 
   /** Failures propagate: a program that cannot be read is never replaced by an empty one. */
   def parseProjectWithLayout(loaded: Project): ParseWithLayout = {

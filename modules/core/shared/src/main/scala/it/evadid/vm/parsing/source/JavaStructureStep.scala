@@ -8,13 +8,15 @@ private[source] object JavaStructureStep {
   private val classModifiers = Set("public", "private", "protected", "static", "final", "abstract", "strictfp", "sealed", "non-sealed")
   private val memberModifiers = classModifiers ++ Set("synchronized", "native", "default", "transient", "volatile")
   private val statementKeywords = Set("return", "new", "throw", "else", "case", "yield", "class", "interface", "enum", "record")
+  /** Bracket groups nested deeper than this are not searched for classes, which keeps the search's stack bounded. */
+  private val maxClassDepth = 256
 
   def apply(source: String, tokens: Seq[Token]): JavaSourceStructured = {
     val lines = SourceLines(source)
     def span(start: Int, end: Int) = lines.span(start, end)
     def text(start: Int, end: Int) = source.substring(start, end)
 
-    def classesIn(values: Seq[Token], outer: Option[String]): Vector[JavaClassStructured] = {
+    def classesIn(values: Seq[Token], outer: Option[String], depth: Int = 0): Vector[JavaClassStructured] = if depth > maxClassDepth then Vector.empty else {
       val code = significant(values).toVector
       val declared = code.indices.flatMap { index =>
         (code(index), code.lift(index + 1)) match {
@@ -42,8 +44,8 @@ private[source] object JavaStructureStep {
       }.toVector
       val bodies = declared.flatMap(_._2)
       // A class body is searched with its class as the outer one; other groups keep the current one.
-      declared.flatMap((owner, body) => owner +: body.toVector.flatMap(group => classesIn(group.children, Some(owner.name)))) ++
-        values.collect { case group: Group if !bodies.exists(_ eq group) => classesIn(group.children, outer) }.flatten
+      declared.flatMap((owner, body) => owner +: body.toVector.flatMap(group => classesIn(group.children, Some(owner.name), depth + 1))) ++
+        values.collect { case group: Group if !bodies.exists(_ eq group) => classesIn(group.children, outer, depth + 1) }.flatten
     }
 
     /** Direct members: a member ends with `;` or with a `{…}` body that is not part of an initializer. */
@@ -157,7 +159,8 @@ private[source] object JavaStructureStep {
 
     /** `@Name`, `@a.b.Name` and `@Name(…)`, but not `@interface`. */
     def withoutAnnotations(tokens: Vector[Token]): (Vector[String], Vector[Token]) = {
-      def take(remaining: Vector[Token], found: Vector[String]): (Vector[String], Vector[Token]) = remaining match {
+      @scala.annotation.tailrec
+      def take(remaining: Vector[Token], found: Vector[String], kept: Vector[Token]): (Vector[String], Vector[Token]) = remaining match {
         case Symbol(at, _, "@") +: (word @ Word(_, _, name)) +: rest if name != "interface" =>
           val qualified = rest.grouped(2).takeWhile {
             case Vector(Symbol(_, _, "."), _: Word) => true
@@ -166,13 +169,11 @@ private[source] object JavaStructureStep {
           val afterName = rest.drop(qualified.size)
           val arguments = afterName.headOption.collect { case group: Group if group.open == '(' => group }
           val end = arguments.map(_.end).orElse(qualified.lastOption.map(_.end)).getOrElse(word.end)
-          take(afterName.drop(arguments.size), found :+ text(at, end))
-        case head +: rest =>
-          val (more, kept) = take(rest, found)
-          (more, head +: kept)
-        case _ => (found, Vector.empty)
+          take(afterName.drop(arguments.size), found :+ text(at, end), kept)
+        case head +: rest => take(rest, found, kept :+ head)
+        case _ => (found, kept)
       }
-      take(tokens, Vector.empty)
+      take(tokens, Vector.empty, Vector.empty)
     }
 
     def parameterText(group: Group): String = text(group.start + 1, if group.closed then group.end - 1 else group.end).trim

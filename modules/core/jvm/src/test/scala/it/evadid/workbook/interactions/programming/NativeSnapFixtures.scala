@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path, StandardCopyOption}
@@ -20,16 +20,16 @@ object NativeSnapFixtures {
   val embroideryProjects: Path = Path.of(sys.props("user.dir"), "resources", "workbookresources", "embroidery", "existingProjects")
 
   /** Programs written by our Snap writer; the native export of each must mean the same program. */
-  val programs: List[(String, ProgrammingStateRaw)] = List(
-    "py-repeat" -> ProgrammingStateRaw(Python, "for _ in range(4):\n    forward(50)\n    right(90)\n"),
-    "py-variables" -> ProgrammingStateRaw(Python, "n = 3\nsize = 10\nfor _ in range(n * 2):\n    forward(size)\n    size = size + 5\n    left(360 / n)\n"),
-    "py-counting" -> ProgrammingStateRaw(Python, "for i in range(1, 6):\n    forward(i * 10)\n    right(72)\nfor j in range(5, 0, -1):\n    back(j)\n"),
-    "py-if-while" -> ProgrammingStateRaw(Python, "x = 0\nwhile x < 100:\n    if x % 20 == 0:\n        pen_up()\n    else:\n        pen_down()\n    forward(10)\n    x = x + 10\n"),
-    "py-function" -> ProgrammingStateRaw(Python, "def square(side):\n    for _ in range(4):\n        forward(side)\n        right(90)\n\nsquare(30)\nsquare(60)\n"),
-    "py-power" -> ProgrammingStateRaw(Python, "side = 2\nforward(side ** 3)\nright(90)\n"),
-    "py-reporters" -> ProgrammingStateRaw(Python, "def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 10\n\ndef fact(n: float) -> float:\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nif big(double(fact(3))):\n    forward(double(5))\n"),
-    "py-print" -> ProgrammingStateRaw(Python, "name = \"Ada\"\nprint(\"Hello \" + name)\n"),
-    "java-loop" -> ProgrammingStateRaw(Java, "public class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i < 4; i++) {\n      forward(40);\n      right(90);\n    }\n  }\n}\n"))
+  val programs: List[(String, ProgrammingState)] = List(
+    "py-repeat" -> ProgrammingState.fromRaw("for _ in range(4):\n    forward(50)\n    right(90)\n", Python),
+    "py-variables" -> ProgrammingState.fromRaw("n = 3\nsize = 10\nfor _ in range(n * 2):\n    forward(size)\n    size = size + 5\n    left(360 / n)\n", Python),
+    "py-counting" -> ProgrammingState.fromRaw("for i in range(1, 6):\n    forward(i * 10)\n    right(72)\nfor j in range(5, 0, -1):\n    back(j)\n", Python),
+    "py-if-while" -> ProgrammingState.fromRaw("x = 0\nwhile x < 100:\n    if x % 20 == 0:\n        pen_up()\n    else:\n        pen_down()\n    forward(10)\n    x = x + 10\n", Python),
+    "py-function" -> ProgrammingState.fromRaw("def square(side):\n    for _ in range(4):\n        forward(side)\n        right(90)\n\nsquare(30)\nsquare(60)\n", Python),
+    "py-power" -> ProgrammingState.fromRaw("side = 2\nforward(side ** 3)\nright(90)\n", Python),
+    "py-reporters" -> ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 10\n\ndef fact(n: float) -> float:\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nif big(double(fact(3))):\n    forward(double(5))\n", Python),
+    "py-print" -> ProgrammingState.fromRaw("name = \"Ada\"\nprint(\"Hello \" + name)\n", Python),
+    "java-loop" -> ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i < 4; i++) {\n      forward(40);\n      right(90);\n    }\n  }\n}\n", Java))
 
   def read(name: String): String = Files.readString(directory.resolve(name), StandardCharsets.UTF_8)
   def all: Vector[String] = {
@@ -47,7 +47,7 @@ object NativeSnapFixtures {
     try published.iterator().asScala.filter(_.toString.endsWith(".xml")).foreach(path =>
       Files.copy(path, target.resolve(path.getFileName), StandardCopyOption.REPLACE_EXISTING)) finally published.close()
     programs.foreach { (name, program) =>
-      val xml = program.toSnapScalaModel.fold(error => throw IllegalStateException(s"$name: $error"), _.toSnapXml.code)
+      val xml = program.toSnapXml
       Files.writeString(target.resolve(s"$name.xml"), xml, StandardCharsets.UTF_8)
     }
     // The editor injects these primitives into the bundled TurtleStitch; the generator does the same.

@@ -10,11 +10,11 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponent
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource}
 import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.editing.ProgramEntryPoint
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.structure.JavaUmlDiagram
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 
 /** Java in a [[CodeComponentEditor]]: its classes, methods edited in a [[JavaFunctionEditor]], classes in a
   * [[JavaClassEditor]], and the [[JavaStructureDialog]].
@@ -26,9 +26,9 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   override def css: String = "java-component-editor"
 
   override def diagram(state: ProgrammingStateJavaStructured): UmlClassDiagram = JavaUmlDiagram(state)
-  override def external(analysis: ProgramAnalysis): UmlClassDiagram =
-    JavaUmlDiagram.external(analysis.libraryDependencies, analysis.unknownDependency)
-  override def parse(source: String): ProgrammingStateJavaStructured = ProgrammingStateJavaStructured(source)
+  override def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
+    JavaUmlDiagram.external(libraries, unknown)
+  override def parse(source: String, dependencies: Set[BeDependency]): ProgrammingStateJavaStructured = ProgrammingStateJavaStructured.fromRaw(source, dependencies)
   override def heading(key: UmlEntityKey, ofFunction: Boolean): String =
     if ofFunction then key.member.fold("")(member => s"${key.className}.${member.name}") else s"class ${key.className}"
 
@@ -68,9 +68,8 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
 
 object JavaComponentLanguage {
   val forEvaTab: EvaEditorTab = CodeComponentEditor.evaTab(Java, " eva-editor--java",
-    answer => ProgrammingStateView(answer, inactive = ProgrammingStateJavaStructured(Map.empty)) {
+    answer => ProgrammingStateView(answer, inactive = ProgrammingStateJavaStructured(Map.empty, Set.empty)) {
       case value: ProgrammingStateJavaStructured => value
-      case value @ ProgrammingStateRaw(Java, _) => value.toJavaStructured
-    }(identity),
+    }((_, value) => value),
     context => JavaComponentLanguage(context.labels.java))
 }

@@ -11,7 +11,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.abstractions.InteractionFormat.TurtleProjectFormat
 
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file
 import it.evadid.core.datastructures.file.FileDescription
@@ -102,7 +102,7 @@ object HtmlTurtleStitchRendererHelper {
       cls := "preview-card",
       div(
         cls := "preview-content",
-        child <-- xml.map(_.fold(emptyNode)(xml => CodeView.selectedProgram(Val(ProgrammingStateRaw(SnapLanguage, xml)),
+        child <-- xml.map(_.fold(emptyNode)(xml => CodeView.selectedProgram(Val(ProgrammingState.fromRaw(xml, SnapLanguage)),
           fullInfo.homepage.programmingLanguage, offered, ProgrammingEnvironment.all,
           fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, SnapCodeEditorConfig.Testing)))
       )

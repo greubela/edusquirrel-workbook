@@ -41,7 +41,7 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
     assertEquals(drawn(program("for (int i = 10; i > 0; i -= 4) { Turtle.forward(i); }")), List(10.0, 6.0, 2.0))
     assertEquals(drawn(program("int n = 0;\nfor (int i = 1; n < 3; i = i * 2) { Turtle.forward(i); n++; }")), List(1.0, 2.0, 4.0))
     assertEquals(drawn(program("for (int i = 0; i < 2; ) { Turtle.forward(i); i++; }")), List(0.0, 1.0))
-    val emptiness = SourceParsing.parse(program("String s = \"\";\nif (s.isEmpty()) { Turtle.forward(1); }"), SourceLanguage.Java).parsed().fold(error => throw error, _.expression).toPython.code
+    val emptiness = SourceParsing.parse(program("String s = \"\";\nif (s.isEmpty()) { Turtle.forward(1); }"), SourceLanguage.Java).parsed().fold(error => throw error, _.expression).toPythonCode
     assert(emptiness.contains("s == \"\""), emptiness)
   }
 }

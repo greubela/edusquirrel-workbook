@@ -10,19 +10,19 @@ import munit.FunSuite
   */
 class JavaTurtleLibrarySpec extends FunSuite {
   private def javaSegments(python: String): Vector[Vector[Double]] = {
-    val code = ProgrammingStateRaw(Python, python).convertToLanguage(Java).finalState
+    val code = ProgrammingState.fromRaw(python, Python).convertToLanguage(Java).finalState
       .getOrElse(fail(s"No Java for:\n$python")).asInstanceOf[ProgrammingStateJavaStructured].toString
     JavaTestRuntime.compileAndRun(code)(JavaTestRuntime.turtleSegments)
   }
 
   /** Pen-down movements of the shared simulation, one segment per command, with Python's initial heading 0. */
   private def simulatedSegments(python: String): Vector[Vector[Double]] = {
-    segmentsOf(ProgrammingStateRaw(Python, python).toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    segmentsOf(ProgrammingState.fromRaw(python, Python).toBeExpression.turtleCommandExecutionInfo.completedCommands)
   }
   /** The simulation's arcs as their individual chords: an arc command is replayed step by step. */
   private def simulatedArcSegments(python: String): Vector[Vector[Double]] = {
     import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.*
-    val commands = ProgrammingStateRaw(Python, python).toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap {
+    val commands = ProgrammingState.fromRaw(python, Python).toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap {
       case arc @ (_: ArcLeft[Double] | _: ArcRight[Double] | _: Circle[Double]) =>
         val (radius, extent, left) = arc match {
           case ArcLeft(radius, extent) => (radius, extent, true)

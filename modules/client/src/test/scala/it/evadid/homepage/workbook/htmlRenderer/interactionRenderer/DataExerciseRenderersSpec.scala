@@ -18,7 +18,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ExerciseDataView, ProgrammingExerciseFullJava, SortListExercise}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom
 
@@ -38,7 +38,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   private def all(root: dom.Element, selector: String): Seq[String] =
     (0 until root.querySelectorAll(selector).length).map(root.querySelectorAll(selector)(_).textContent)
   private def java(main: String, methods: String = "") =
-    ProgrammingStateRaw(Java, s"public class Main {\n$methods\n  public static void main(String[] args) {\n    $main\n  }\n}")
+    ProgrammingState.fromRaw(s"public class Main {\n$methods\n  public static void main(String[] args) {\n    $main\n  }\n}", Java)
 
   test("the data preview shows the list after main") {
     val state: Var[ProgrammingState] = Var(java("NumberList.swap(0, 1);"))
@@ -68,7 +68,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     (for {
       _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Failed:")), preview.ref.textContent)
       _ = assertEquals(all(preview.ref, ".program-data-list__value").size, 5, "the data stays visible")
-      _ = state.set(ProgrammingStateRaw(Java, "public class Main { void broken( }"))
+      _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
       _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Unavailable:")), preview.ref.textContent)
     } yield ()).andThen(_ => close())
   }
@@ -102,7 +102,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     } finally close()
   }
 
-  private val sortExercise = SortListExercise("sort-renderer", ProgrammingStateRaw(Python, "def sortiere():\n    NumberList.swap(0, 1)\n"),
+  private val sortExercise = SortListExercise("sort-renderer", ProgrammingState.fromRaw("def sortiere():\n    NumberList.swap(0, 1)\n", Python),
     "sortiere", exampleList = Seq(2, 1, 3), testLists = Seq(Seq(2, 1), Seq(3, 1, 2)))
 
   test("the sort exercise overview shows the source, the replay and one result row per test list") {
@@ -117,16 +117,16 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   }
 
   test("the sort overview shows a Snap answer as Python, with its number-list blocks as NumberList calls") {
-    val blocks = ProgrammingStateRaw(it.evadid.core.datastructures.language.AppLanguage.SnapLanguage, sortExercise.initProgram.toSnapXml.code)
+    val blocks = ProgrammingState.fromRaw(sortExercise.initProgram.toSnapXml, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage)
     val shown = HtmlSortListExerciseRenderer.source(blocks)
     assert(shown.contains("NumberList.swap(0, 1)") && !shown.contains("<project"), shown)
-    assertEquals(HtmlSortListExerciseRenderer.source(sortExercise.initProgram), "def sortiere():\n    NumberList.swap(0, 1)\n")
+    assertEquals(HtmlSortListExerciseRenderer.source(sortExercise.initProgram), "def sortiere():\n    NumberList.swap(0, 1)")
   }
 
   test("the editor side modules replay sorting and turtle drawings") {
     load(sortExercise)
     val sortCard = HtmlSortListExerciseRenderer.sortStepsCard(fullInfo, sortExercise, Var(sortExercise.initProgram)).getDomElement()
-    val turtleCard = HtmlTurtleRecreateShapeRenderer.turtleStepsCard(fullInfo, Var(ProgrammingStateRaw(Python, "forward(10)\nright(90)\n")).signal,
+    val turtleCard = HtmlTurtleRecreateShapeRenderer.turtleStepsCard(fullInfo, Var(ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python)).signal,
       it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction.defaultEnvironment,
       it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
     val close = mount(div(sortCard, turtleCard))

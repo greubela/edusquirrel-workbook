@@ -42,7 +42,7 @@ object FragmentSource {
     /** A class whose edited declaration names another class that is not yet defined keeps its position under the new name. */
     def updated(state: ProgrammingStateJavaStructured, owner: BeEntityName, code: String): (ProgrammingStateJavaStructured, BeEntityName) = {
       val key = declaredJavaClass(code).filterNot(name => state.definedClasses.keys.exists(sameName(_, name))).getOrElse(owner)
-      (ProgrammingStateJavaStructured(VectorMap.from(state.definedClasses.map((name, value) => if name == owner then key -> code else name -> value))), key)
+      (state.withClasses(VectorMap.from(state.definedClasses.map((name, value) => if name == owner then key -> code else name -> value))), key)
     }
     def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
       SourceParsing.parse(code, SourceLanguage.Java).structured.onlyTriviaAround(start, end, spans)

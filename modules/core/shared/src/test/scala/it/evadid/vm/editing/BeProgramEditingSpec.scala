@@ -9,13 +9,13 @@ import it.evadid.vm.code.controlStructures.{BeRepeatNr, BeWhile}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingState}
 import munit.FunSuite
 
 class BeProgramEditingSpec extends FunSuite {
   private val main = BeNodePath.root / BodySequence(0)
   private def statement(index: Int) = main / ExpressionInSequence(index)
-  private def python(program: BeProgram): String = ProgrammingStateBeExpression(program.fullProgram).toPython.code
+  private def python(program: BeProgram): String = ProgrammingStateBeExpression.of(program.fullProgram).toPythonCode
   private def template(name: String) = BeBlockLibrary.turtle.templates.map(_.statement).find {
     case call: BeFunctionCall => call.funcDef.functionTypeInfo.displayName.universalInterpretation() == name
     case _ => false
@@ -142,9 +142,9 @@ class BeProgramEditingSpec extends FunSuite {
   }
 
   test("expression states are edited in the block representation") {
-    val state = ProgrammingStateRaw(Python, "forward(10)\n").toBeExpression
+    val state = ProgrammingState.fromRaw("forward(10)\n", Python).toBeExpression
     assertEquals(state.associatedLanguage, EvaLanguage)
-    val converted = ProgrammingStateRaw(Python, "forward(10)\n").convertToLanguage(EvaLanguage).finalState
+    val converted = ProgrammingState.fromRaw("forward(10)\n", Python).convertToLanguage(EvaLanguage).finalState
     assertEquals(converted, Some(state))
     assert(state.convertToLanguage(Python).finalState.get.toString.contains("forward(10)"))
   }

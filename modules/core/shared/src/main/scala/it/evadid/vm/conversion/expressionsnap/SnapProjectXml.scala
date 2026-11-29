@@ -27,14 +27,10 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.
 import it.evadid.vm.conversion.expressionsnap.SnapCustomBlockMerge.{CustomBlockPlan, CustomBlockPlans}
 
 /**
- * BeExpression → Snap/TurtleStitch project XML.
+ * BeExpression → Snap/TurtleStitch project XML: the Snap printer of the one BeExpression → Snap converter
+ * ([[ExpressionToSnap]]). Live Snap edits persist `getProjectXML()` instead of going through this path.
  *
- * Used for Python-to-Snap conversion and Python-apply writeback.
- * Live Snap edits persist `getProjectXML()` instead of going through this path.
- *
- * Custom blocks are merged rather than regenerated: pass the XML being replaced as
- * `previousXml` and [[SnapCustomBlockMerge]] keeps each existing definition's label,
- * slot types and category. Calls take their `s` from the definition that will be
+ * Each function becomes a custom block ([[SnapCustomBlockMerge]]); calls take their `s` from the definition that is
  * emitted, which is the only way Snap resolves them (see [[SnapCustomBlockRules]]).
  */
 object SnapProjectXml {
@@ -47,11 +43,10 @@ object SnapProjectXml {
       expression: BeExpression,
       projectName: String = "fromBeExpression",
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
-      previousXml: String = "",
       newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory
   ): String = {
     val functionDefs = collectFunctionDefs(expression)
-    val plans = SnapCustomBlockMerge.planFor(functionDefs, previousXml, newBlockCategory)
+    val plans = SnapCustomBlockMerge.planFor(functionDefs, newBlockCategory)
     given RenderContext = RenderContext(plans)
     val scripts = scriptsFromExpression(expression, canvasLayout)
     val xmlScripts = if scripts.nonEmpty then scripts.map(renderScript).mkString else ""
@@ -59,7 +54,7 @@ object SnapProjectXml {
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
     val globalVariables = renderGlobalVariables(sceneVariables) + SnapModuleBlocks.variableXml(moduleBlocks)
     val blockDefinitions = renderBlockDefinitions(functionDefs, plans, sceneVariables.map(_._1).toSet) + moduleBlocks.map(_.definitionXml).mkString
-    val palette = renderPalette(plans, previousXml)
+    val palette = renderPalette(plans)
 
     s"""<project name="$projectName" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="$projectName"><notes></notes>$palette<hidden></hidden><headers></headers><code></code><blocks>$blockDefinitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360" costume="0" color="255,255,255,1" tempo="60" threadsafe="false" penlog="false" volume="100" pan="0" lines="round" ternary="false" hyperops="true" codify="false" inheritance="true" sublistIDs="false" id="6"><costumes><list struct="atomic" id="7"></list></costumes><sounds><list struct="atomic" id="8"></list></sounds><variables></variables><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1" x="0" y="0" heading="90" scale="0.1" volume="100" pan="0" rotation="1" draggable="true" hidden="true" costume="0" color="0,0,0,1" pen="tip" id="13"><costumes><list struct="atomic" id="14"></list></costumes><sounds><list struct="atomic" id="15"></list></sounds><blocks></blocks><variables></variables><scripts>$xmlScripts</scripts></sprite></sprites></stage><variables>$globalVariables</variables></scene></scenes><creator>anonymous</creator><origCreator></origCreator><origName></origName></project>"""
   }
@@ -194,20 +189,15 @@ object SnapProjectXml {
     found.result()
   }
 
-  /**
-   * `<palette>` must list every category the definitions use, or `loadCustomBlocks`
-   * downgrades them to `other` and they vanish from their palette tab. Categories the
-   * previous XML registered are kept so a reload does not drop the exercise tabs.
-   */
-  private def renderPalette(plans: CustomBlockPlans, previousXml: String): String = {
-    val previous = SnapCustomBlockRules.paletteEntries(previousXml)
-    val previousByName = previous.flatMap(node => node.attribute("name").map(_ -> node)).toMap
-    val names = (previous.flatMap(_.attribute("name")) ++ plans.categories.map(_.xml)).distinct
-      .filterNot(SnapCustomBlockRules.BuiltInCategories.contains)
+  /** `<palette>` must list every category the definitions use, or `loadCustomBlocks` downgrades them to `other` and
+    * they vanish from their palette tab.
+    */
+  private def renderPalette(plans: CustomBlockPlans): String = {
+    val names = plans.categories.map(_.xml).distinct.filterNot(SnapCustomBlockRules.BuiltInCategories.contains)
     if names.isEmpty then ""
     else
       val categories = names.map { name =>
-        val color = previousByName.get(name).flatMap(_.attribute("color")).getOrElse(DefaultPaletteColor)
+        val color = DefaultPaletteColor
         s"""<category name="${SnapXmlText.escape(name)}" color="${SnapXmlText.escape(color)}"/>"""
       }
       categories.mkString("<palette>", "", "</palette>")

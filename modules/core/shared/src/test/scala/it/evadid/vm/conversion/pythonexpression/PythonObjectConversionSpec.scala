@@ -28,7 +28,7 @@ class PythonObjectConversionSpec extends FunSuite {
   def nodes(expression: BeExpression): Seq[BeExpression] = expression.subtree
 
   test("Python binds constructors, fields, receivers and static calls without source placeholders") {
-    val state = ProgrammingStateRaw(Python, source).toBeExpression
+    val state = ProgrammingState.fromRaw(source, Python).toBeExpression
     val all = nodes(state.expression)
     assert(!all.exists(value => value.isInstanceOf[BeExpressionUnsupported] || value.isInstanceOf[BeExpressionUnparsable]), state)
     val targets = all.collect { case call: BeFunctionCall => call.target }
@@ -36,16 +36,16 @@ class PythonObjectConversionSpec extends FunSuite {
     assert(targets.count(_.isInstanceOf[BeCallTarget.InstanceMethod]) == 2)
     assert(targets.exists(_.isInstanceOf[BeCallTarget.StaticMethod]))
     assertEquals(all.count(_.isInstanceOf[BeAssignMember]), 2)
-    val normalized = state.toPython
-    assertEquals(normalized.toBeExpression.toPython.code, normalized.code)
-    assert(normalized.code.contains("self.value = initial"), normalized.code)
-    assert(normalized.code.contains("counter.next()"), normalized.code)
+    val normalized = state.toPythonStructured
+    assertEquals(normalized.toBeExpression.toPythonStructured, normalized)
+    assert(normalized.toPythonCode.contains("self.value = initial"), normalized.toPythonCode)
+    assert(normalized.toPythonCode.contains("counter.next()"), normalized.toPythonCode)
     intercept[Exception](state.toSnapXml)
   }
 
   test("inheritance and unknown decorators are retained explicitly instead of silently discarded") {
     for code <- Seq("class Derived(Base):\n    pass\n", "class Decorated:\n    @custom\n    def method(self):\n        pass\n") do {
-      val all = nodes(ProgrammingStateRaw(Python, code).toBeExpression.expression)
+      val all = nodes(ProgrammingState.fromRaw(code, Python).toBeExpression.expression)
       assert(all.exists(_.isInstanceOf[BeExpressionUnsupported]), code)
     }
   }

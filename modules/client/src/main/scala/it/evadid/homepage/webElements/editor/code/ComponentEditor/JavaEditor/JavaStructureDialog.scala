@@ -54,7 +54,7 @@ final class JavaStructureDialog(
     for code <- state.now().definedClasses.get(className); entity <- JavaUmlDiagram(state.now()).entity(key);
       owner <- SourceParsing.parse(code, SourceLanguage.Java).structured.programClasses.headOption;
       method <- owner.functions.find(_.code.trim == entity.fullCode.trim) do {
-      state.update(current => ProgrammingStateJavaStructured(current.definedClasses.updated(className,
+      state.update(current => current.withClasses(current.definedClasses.updated(className,
         code.substring(0, method.span.start) + code.substring(method.span.end))))
       reveal(className, None)
     }
@@ -80,7 +80,7 @@ final class JavaStructureDialog(
   private def commitMember(className: BeEntityName, edited: String, function: Boolean, before: String): Unit = {
     val parsed = SourceParsing.parse(edited, SourceLanguage.Java)
     if parsed.structured.balanced && parsed.syntax.isRight && ownerOf(edited).nonEmpty then {
-      state.update(current => ProgrammingStateJavaStructured(current.definedClasses.updated(className, edited)))
+      state.update(current => current.withClasses(current.definedClasses.updated(className, edited)))
       close()
       val added = if function then ownerOf(edited).toSeq.flatMap(_.functions).find(method => !before.contains(method.code)).map(_.code) else None
       reveal(className, added)
@@ -133,7 +133,7 @@ final class JavaStructureDialog(
     if !validName(name) then error.set(Some(Key.InvalidClassName))
     else if current.definedClasses.keys.exists(it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentSource.sameName(_, key)) then error.set(Some(Key.ClassExists))
     else {
-      val next = ProgrammingStateJavaStructured(VectorMap.from(current.definedClasses) + (key -> s"class $name {\n}"))
+      val next = current.withClasses(VectorMap.from(current.definedClasses) + (key -> s"class $name {\n}"))
       if parses(next.toString) then {
         state.set(next)
         close()
@@ -152,7 +152,7 @@ final class JavaStructureDialog(
       target <- discover(text).headOption
     } {
       val edited = insertMethod(text, target, methodDeclaration(fields.returnType.trim, name, fields.parameters.trim, fields.isStatic))
-      val next = ProgrammingStateJavaStructured(current.definedClasses.updated(className, edited))
+      val next = current.withClasses(current.definedClasses.updated(className, edited))
       if parses(next.toString) then {
         state.set(next)
         close()

@@ -6,7 +6,6 @@ import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.expressionpython.ExpressionToPython
 import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
-import it.evadid.vm.conversion.pythonsnap.PythonToSnap
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
@@ -18,12 +17,15 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout,
 import munit.FunSuite
 
 class SnapExpressionSupportSpec extends FunSuite {
+  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
+  private def snapOf(python: String): Either[String, String] =
+    scala.util.Try(ProgrammingState.fromRaw(python, Python).toSnapXml).toEither.left.map(_.toString)
 
   /** Snap XML converted from `python`; fails the test when the conversion is rejected. */
-  private def snapXml(python: String, layout: SnapCanvasLayout = SnapCanvasLayout.empty): String = {
-    val result = PythonToSnap.applyPython(python, layout)
+  private def snapXml(python: String): String = {
+    val result = snapOf(python)
     assert(result.isRight, clue = result)
-    result.toOption.get.code
+    result.toOption.get
   }
 
   private def printedPython(source: String): String =
@@ -85,15 +87,15 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("green-flag hat is omitted when Snap generated from Python is converted back") {
-    val snap = ProgrammingStateRaw(Python, "forward(10)\nturn(90)").toSnapXml
-    val python = snap.toPython.code
+    val snap = ProgrammingState.fromRaw("forward(10)\nturn(90)", Python).toSnapScalaModel
+    val python = snap.toPythonCode
 
     assert(!python.contains("receive_go"), clue = python)
     assertContains(python, "forward(10)", "right(90)")
   }
 
   test("applyPython rejects unknown calls") {
-    val result = PythonToSnap.applyPython("move(10)")
+    val result = snapOf("move(10)")
     assert(result.isLeft, clue = result)
   }
 
@@ -147,53 +149,19 @@ class SnapExpressionSupportSpec extends FunSuite {
     assert(!python.contains("<("), clue = python)
   }
 
-  test("reconcileLayout preserves partitions when callCount matches") {
-    val layout = SnapCanvasLayout(
-      List(
-        SnapCanvasScript(70, 80, 2),
-        SnapCanvasScript(200, 150, 1)
-      )
-    )
-    val xml = snapXml(
-      """forward(1)
-        |forward(2)
-        |turn(3)
-        |""".stripMargin,
-      layout
-    )
-    assertContains(xml, """<script x="70" y="80"><block s="receiveGo"></block>""",
-      """<script x="200" y="150"><block s="receiveGo"></block>""")
-    assertEquals("""s="receiveGo""".r.findAllIn(xml).size, 2)
-  }
 
-  test("reconcileLayout resets to single script when callCount changes") {
-    val layout = SnapCanvasLayout(
-      List(
-        SnapCanvasScript(70, 80, 2),
-        SnapCanvasScript(200, 150, 1)
-      )
-    )
-    val xml = snapXml(
-      """forward(1)
-        |turn(2)
-        |""".stripMargin,
-      layout
-    )
-    assert(xml.contains("""<script x="156" y="66">"""), clue = xml)
-    assert(!xml.contains("""<script x="70" y="80">"""), clue = xml)
-  }
 
   test("empty python clears scripts") {
     assertEquals(snapXml(""), SnapProjectXml.empty)
   }
 
   test("python to state fingerprint is stable for positional calls") {
-    val a = PythonToSnap.applyPython("forward(12345)").toOption.get
+    val a = ProgrammingState.fromRaw(snapOf("forward(12345)").toOption.get, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage)
     val stored = ProgrammingState.serializer.serialize(a)
     val restored = ProgrammingState.serializer.deserialize(stored)
     assert(stored.contains("12345"), clue = stored)
-    assertEquals(restored.toSnapXml.code, a.code)
-    assert(restored.toSnapXml.code.contains("""s="forward""""), clue = restored.toSnapXml.code)
+    assertEquals(restored, a)
+    assert(restored.toSnapXml.contains("""s="forward""""), clue = restored.toSnapXml)
   }
 
   test("applyPython accepts full python-compatible palette program") {
@@ -331,10 +299,10 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("applyPython rejects primitive arity mismatches") {
-    val tooMany = PythonToSnap.applyPython("forward(1, 2)")
+    val tooMany = snapOf("forward(1, 2)")
     assert(tooMany.isLeft, clue = tooMany)
     assert(tooMany.swap.toOption.get.contains("forward"), clue = tooMany)
-    val tooFew = PythonToSnap.applyPython("goto_x_y(1)")
+    val tooFew = snapOf("goto_x_y(1)")
     assert(tooFew.isLeft, clue = tooFew)
     assert(tooFew.swap.toOption.get.contains("goto"), clue = tooFew)
   }
@@ -350,23 +318,6 @@ class SnapExpressionSupportSpec extends FunSuite {
     assert(!xml.contains("<l>2</l>"), clue = xml)
   }
 
-  test("applyPython drops a custom-call argument when the def loses that parameter") {
-    val previous = snapProjectWith(
-      """<block-definition s="circ %dist" type="command" category="Variables"><inputs><input type="%n"></input></inputs><script><block s="forward"><block var="dist"/></block></script></block-definition>"""
-    )
-    val xml = applied(
-      """def circ():
-        |    forward(10)
-        |
-        |circ(50)
-        |""".stripMargin,
-      previous
-    )
-    assert(xml.contains("""s="circ" type="command""""), clue = xml)
-    assert(xml.contains("""<custom-block s="circ"></custom-block>"""), clue = xml)
-    assert(!xml.contains("""<custom-block s="circ %n">"""), clue = xml)
-    assert(!xml.contains("%dist"), clue = xml)
-  }
 
   test("applyPython maps canonical pen and position names and native colors") {
     val xml = snapXml(
@@ -381,7 +332,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("applyPython rejects unsupported color literals") {
-    val result = PythonToSnap.applyPython("""color("not-a-color")""")
+    val result = snapOf("""color("not-a-color")""")
     assert(result.isLeft, clue = result)
     assert(result.swap.toOption.get.toLowerCase.contains("color"), clue = result)
   }
@@ -396,153 +347,28 @@ class SnapExpressionSupportSpec extends FunSuite {
   private def snapProjectWith(definitions: String): String =
     s"""<project name="t" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="t"><notes></notes><palette><category name="Variables" color="243,118,29,1"/></palette><hidden></hidden><headers></headers><code></code><blocks>$definitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360"><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1"><blocks></blocks><variables></variables><scripts></scripts></sprite></sprites></stage><variables></variables></scene></scenes></project>"""
 
-  private def applied(python: String, previousXml: String): String = {
-    val result = PythonToSnap.applyPython(python, SnapCanvasLayout.empty, previousXml)
+  private def applied(python: String): String = {
+    val result = snapOf(python)
     assert(result.isRight, clue = s"$python -> $result")
-    val xml = result.toOption.get.code
+    val xml = result.toOption.get
     assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = xml)
     xml
   }
 
-  test("applyPython keeps a multi-word Snap label and its declared slot type") {
-    val previous = snapProjectWith(
-      """<block-definition s="draw square %size" type="command" category="Variables"><header></header><code></code><translations></translations><inputs><input type="%s"></input></inputs><script><block s="forward"><block var="size"/></block></script></block-definition>"""
-    )
-    val xml = applied("def draw_square(size):\n    forward(size)\n\ndraw_square(10)\n", previous)
-    assert(xml.contains("""<block-definition s="draw square %size""""), clue = xml)
-    assert(xml.contains("""<input type="%s">"""), clue = xml)
-    assert(xml.contains("""<custom-block s="draw square %s">"""), clue = xml)
-  }
 
-  test("applyPython keeps category, comment and loose block-editor scripts") {
-    val previous = snapProjectWith(
-      """<block-definition s="square %size" type="command" category="Pen" helper="true"><comment w="90" collapsed="false">explains the block</comment><header></header><code></code><translations></translations><inputs><input type="%n"></input></inputs><script><block s="forward"><block var="size"/></block></script><scripts><script x="10" y="20"><block s="clear"></block></script></scripts></block-definition>"""
-    )
-    val xml = applied("def square(size):\n    turn(90)\n\nsquare(10)\n", previous)
-    assert(xml.contains("""category="Pen""""), clue = xml)
-    assert(xml.contains("""helper="true""""), clue = xml)
-    assert(xml.contains("explains the block"), clue = xml)
-    assert(xml.contains("""<scripts><script x="10" y="20">"""), clue = xml)
-    assert(xml.contains("""s="turn""""), clue = xml)
-  }
 
-  test("applyPython keeps snap slot names when python uses the same names") {
-    val previous = snapProjectWith(
-      """<block-definition s="square %laenge" type="command" category="Variables"><inputs><input type="%n"></input></inputs></block-definition>"""
-    )
-    val xml = applied("def square(laenge):\n    forward(laenge)\n\nsquare(10)\n", previous)
-    assert(xml.contains("""<block-definition s="square %laenge""""), clue = xml)
-    assert(xml.contains("""<block var="laenge"/>"""), clue = xml)
-  }
 
-  test("applyPython renames snap slots when python parameters are renamed") {
-    val previous = snapProjectWith(
-      """<block-definition s="circ %&apos;dist&apos;" type="command" category="Variables"><inputs><input type="%n"></input></inputs><script><block s="forward"><block var="dist"/></block></script></block-definition>"""
-    )
-    val xml = applied("def circ(radius):\n    forward(radius)\n\ncirc(10)\n", previous)
-    assert(xml.contains("""<block-definition s="circ %radius""""), clue = xml)
-    assert(xml.contains("""<block var="radius"/>"""), clue = xml)
-    assert(!xml.contains("""<block var="dist"/>"""), clue = xml)
-    assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = xml)
-  }
 
-  test("applyPython rename still declares input types when previous inputs were empty") {
-    val previous = snapProjectWith(
-      """<block-definition s="circ %'varb'" type="command" category="Variables"><inputs></inputs><script><block s="forward"><block var="varb"/></block></script></block-definition>"""
-    )
-    val xml = applied("def circ(n):\n    forward(n)\n\ncirc(10)\n", previous)
-    val defn = SnapCustomBlockRules.globalDefinitions(xml).head
-    assertEquals(defn.spec, "circ %n")
-    assertEquals(defn.slots.map(_.slotType), List("%n"), clue = xml)
-    assertEquals(defn.blockSpec, "circ %n")
-    assert(xml.contains("""<input type="%n">"""), clue = xml)
-  }
 
-  test("applyPython declares missing slots for unchanged and renamed parameters") {
-    val containers = List("", "<inputs/>", "<inputs></inputs>", "<inputs>\n  </inputs>")
-    for
-      inputs <- containers
-      (parameter, expectedType) <- List("size" -> "%s", "distance" -> "%n")
-    do
-      val previous = snapProjectWith(
-        s"""<block-definition s="draw %size" type="command" category="Variables">$inputs</block-definition>"""
-      )
-      val xml = applied(s"def draw($parameter):\n    forward($parameter)\n\ndraw(10)\n", previous)
-      val definition = SnapCustomBlockRules.globalDefinitions(xml).head
-      assertEquals(definition.slots.map(_.slotType), List(expectedType), clue = xml)
-      assertEquals(definition.blockSpec, s"draw $expectedType", clue = xml)
-      val reapplied = applied(s"def draw($parameter):\n    forward($parameter)\n\ndraw(10)\n", xml)
-      assertEquals(SnapCustomBlockRules.globalDefinitions(reapplied).head.slots.map(_.slotType), List(expectedType))
-  }
 
-  test("applyPython preserves declared slot metadata when parameters are renamed") {
-    val inputs = """<inputs><input type="%s" readonly="true" irreplaceable="true">10<options>10&#10;20</options></input></inputs>"""
-    val previous = snapProjectWith(
-      s"""<block-definition s="draw %size" type="command" category="Variables">$inputs</block-definition>"""
-    )
-    val xml = applied("def draw(distance):\n    forward(distance)\n\ndraw(10)\n", previous)
-    val definition = SnapCustomBlockRules.globalDefinitions(xml).head
-    assertEquals(definition.spec, "draw %distance")
-    assertEquals(definition.slots.map(_.slotType), List("%s"))
-    assertEquals(definition.element.element.named("inputs").headOption.map(_.element.toXml), Some(inputs))
-  }
 
-  test("applyPython keeps parameterless definitions without input slots") {
-    for inputs <- List("", "<inputs/>", "<inputs></inputs>", "<inputs>\n  </inputs>") do
-      val previous = snapProjectWith(
-        s"""<block-definition s="draw" type="command" category="Variables">$inputs</block-definition>"""
-      )
-      val xml = applied("def draw():\n    forward(10)\n\ndraw()\n", previous)
-      val definition = SnapCustomBlockRules.globalDefinitions(xml).head
-      assertEquals(definition.slots, Nil, clue = xml)
-      assertEquals(definition.blockSpec, "draw")
-  }
 
-  test("applyPython keeps the label but rebuilds the spec when the parameter count changes") {
-    val previous = snapProjectWith(
-      """<block-definition s="draw square %size" type="command" category="Variables"><inputs><input type="%s"></input></inputs></block-definition>"""
-    )
-    val xml = applied("def draw_square(size, times):\n    forward(size)\n\ndraw_square(10, 2)\n", previous)
-    assert(xml.contains("""<block-definition s="draw square %size %times""""), clue = xml)
-    assert(xml.contains("""<custom-block s="draw square %s %n">"""), clue = xml)
-  }
 
-  test("applyPython adds a slot to a snap block that had none, and calls still resolve") {
-    val previous = snapProjectWith(
-      """<block-definition s="square" type="command" category="Variables" selector="evaluateCustomBlock"><header></header><code></code><translations></translations><inputs></inputs><script><block s="forward"><l>10</l></block></script><scripts><script x="10" y="20"><custom-block s="square"></custom-block></script></scripts></block-definition>"""
-    )
-    val xml = applied("def square(n):\n    forward(n)\n\nsquare(50)\n", previous)
-    val defn = SnapCustomBlockRules.globalDefinitions(xml).head
-    assertEquals(defn.spec, "square %n")
-    assertEquals(defn.slots.map(_.slotType), List("%n"))
-    assertEquals(defn.blockSpec, "square %n")
-    assert(xml.contains("""<custom-block s="square %n">"""), clue = xml)
-    assert(xml.contains("""<block var="n"/>"""), clue = xml)
-    assert(!xml.contains("""selector="""), clue = xml)
-    val definition = firstDefinition(xml)
-    assert(!definition.contains("<scripts>"), clue = definition)
-    assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = xml)
-  }
 
-  test("applyPython still writes a definition when the python has only a def") {
-    val previous = snapProjectWith(
-      """<block-definition s="square" type="command" category="Variables"><inputs></inputs></block-definition>"""
-    )
-    val xml = applied("def square(n):\n    forward(n)\n", previous)
-    assert(xml.contains("""<block-definition s="square %n""""), clue = xml)
-    assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = xml)
-  }
 
-  test("applyPython drops a definition once its def is gone from the python source") {
-    val previous = snapProjectWith(
-      """<block-definition s="square %size" type="command" category="Variables"><inputs><input type="%n"></input></inputs></block-definition>"""
-    )
-    val xml = applied("forward(10)\n", previous)
-    assert(!xml.contains("<block-definition"), clue = xml)
-  }
 
   test("applyPython rejects two defs that would share one block") {
-    val result = PythonToSnap.applyPython(
+    val result = snapOf(
       """def square(n):
         |    forward(n)
         |def square(n):
@@ -555,24 +381,24 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("applyPython hoists a nested def so its calls still resolve") {
-    val xml = applied("for _ in range(2):\n    def square(n):\n        forward(n)\n    square(10)\n", "")
+    val xml = applied("for _ in range(2):\n    def square(n):\n        forward(n)\n    square(10)\n")
     assert(xml.contains("""<block-definition s="square %n""""), clue = xml)
   }
 
   test("applyPython declares a new assignment as a scene global") {
-    val xml = applied("test = 0\n", "")
+    val xml = applied("test = 0\n")
     assert(xml.contains("""s="doSetVar""""), clue = xml)
     assert(xml.contains("""<l>test</l>"""), clue = xml)
     val sceneGlobals = """</stage><variables>(.*?)</variables>""".r.findFirstMatchIn(xml).map(_.group(1)).getOrElse("")
     assert(sceneGlobals.contains("""<variable name="test"><l>0</l></variable>"""), clue = xml)
-    val withParameter = applied("def square(size):\n    forward(size)\n\nsquare(10)\n", "")
+    val withParameter = applied("def square(size):\n    forward(size)\n\nsquare(10)\n")
     assert(!withParameter.contains("""<variable name="size">"""), clue = withParameter)
   }
 
   test("applyPython does not declare function parameters as scene variables") {
-    val xml = applied("def square(size):\n    forward(size)\n\nsquare(10)\n", "")
+    val xml = applied("def square(size):\n    forward(size)\n\nsquare(10)\n")
     assert(!xml.contains("""<variable name="size">"""), clue = xml)
-    val withGlobal = applied("steps = 5\n\ndef square(size):\n    forward(size)\n\nsquare(steps)\n", "")
+    val withGlobal = applied("steps = 5\n\ndef square(size):\n    forward(size)\n\nsquare(steps)\n")
     assert(withGlobal.contains("""<variable name="steps">"""), clue = withGlobal)
     assert(!withGlobal.contains("""<variable name="size">"""), clue = withGlobal)
   }

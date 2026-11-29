@@ -4,7 +4,6 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.conversion.pythonsnap.PythonToSnap
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.state.snap.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
@@ -16,38 +15,43 @@ import it.evadid.vm.types.BeDataType
 import munit.FunSuite
 
 class PythonTypeHintConversionSpec extends FunSuite {
-  private def converted(source: String): ProgrammingStateRaw =
-    ProgrammingStateRaw(Python, source).toBeExpression.toPython
+  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
+  private def snapOf(python: String): Either[String, String] =
+    scala.util.Try(ProgrammingState.fromRaw(python, Python).toSnapXml).toEither.left.map(_.toString)
+  private def converted(source: String): ProgrammingState =
+    ProgrammingState.fromRaw(source, Python).toBeExpression.toPythonStructured
 
   /** Three successive conversions, each also restored from storage, reproduce the same Python. */
-  private def assertStablePython(state: ProgrammingStateRaw): Unit = {
+  private def assertStablePython(state: ProgrammingState): Unit = {
     (1 to 3).foldLeft(state) { (previous, _) =>
-      val current = previous.toBeExpression.toPython
-      assertEquals(current.code.trim, state.code.trim)
+      val current = previous.toBeExpression.toPythonStructured
+      assertEquals(current.toPythonCode.trim, state.toPythonCode.trim)
       val restored = ProgrammingState.serializer.deserialize(
         ProgrammingState.serializer.serialize(current.toBeExpression)
       )
-      assertEquals(restored.toPython.code.trim, state.code.trim)
+      assertEquals(restored.toPythonStructured.toPythonCode.trim, state.toPythonCode.trim)
       current
     }
     ()
   }
 
   test("Java declared types take precedence over initializer inference and survive reassignment") {
-    val python = ProgrammingStateRaw(Java,
+    val python = ProgrammingState.fromRaw(
       """final double distance = 12;
         |Object value = 1;
         |distance = distance + 5;
         |value = "text";
-        |""".stripMargin
-    ).toPython
-    assert(python.code.contains("distance: float = 12"), clue = python.code)
-    assert(python.code.contains("value: Any = 1"), clue = python.code)
+        |""".stripMargin, Java).toPythonStructured
+    // Loose Java statements run in `Main.main`: declarations become typed module variables assigned there.
+    assert(python.toPythonCode.contains("distance: float\n"), clue = python.toPythonCode)
+    assert(python.toPythonCode.contains("value: Any\n"), clue = python.toPythonCode)
+    assert(python.toPythonCode.contains("    distance = 12"), clue = python.toPythonCode)
+    assert(python.toPythonCode.contains("    value = 1"), clue = python.toPythonCode)
     // Reassignments run in main, where names declared `global` cannot carry annotations.
-    assert(python.code.contains("global distance, value"), clue = python.code)
-    assert(python.code.contains("    distance = distance + 5"), clue = python.code)
-    assert(python.code.contains("    value = \"text\""), clue = python.code)
-    assertEquals(python.code.linesIterator.count(_ == "from typing import Any"), 1)
+    assert(python.toPythonCode.contains("global distance, value"), clue = python.toPythonCode)
+    assert(python.toPythonCode.contains("    distance = distance + 5"), clue = python.toPythonCode)
+    assert(python.toPythonCode.contains("    value = \"text\""), clue = python.toPythonCode)
+    assertEquals(python.toPythonCode.linesIterator.count(_ == "from typing import Any"), 1)
     assertStablePython(python)
   }
 
@@ -62,10 +66,10 @@ class PythonTypeHintConversionSpec extends FunSuite {
         |advance(3, True)
         |""".stripMargin
     )
-    assert(python.code.contains("def advance(distance: float, enabled: bool):"), clue = python.code)
-    assert(python.code.contains("remaining: float = distance"), clue = python.code)
-    assert(python.code.contains("remaining = remaining - 1"), clue = python.code)
-    assertEquals(python.toJava.toPython.code.trim, python.code.trim)
+    assert(python.toPythonCode.contains("def advance(distance: float, enabled: bool):"), clue = python.toPythonCode)
+    assert(python.toPythonCode.contains("remaining: float = distance"), clue = python.toPythonCode)
+    assert(python.toPythonCode.contains("remaining = remaining - 1"), clue = python.toPythonCode)
+    assertEquals(python.toJavaStructured.toPythonCode.trim, python.toPythonCode.trim)
     assertStablePython(python)
   }
 
@@ -79,10 +83,10 @@ class PythonTypeHintConversionSpec extends FunSuite {
         |second: date | Any = 2
         |""".stripMargin
     )
-    val header = python.code.linesIterator.find(_.startsWith("def choose(")).get
+    val header = python.toPythonCode.linesIterator.find(_.startsWith("def choose(")).get
     assertEquals(header, "def choose(value: Any|date) -> bool|float:")
-    assertEquals(python.code.linesIterator.count(_ == "from typing import Any"), 1)
-    assertEquals(python.code.linesIterator.count(_ == "from datetime import date"), 1)
+    assertEquals(python.toPythonCode.linesIterator.count(_ == "from typing import Any"), 1)
+    assertEquals(python.toPythonCode.linesIterator.count(_ == "from datetime import date"), 1)
     assertStablePython(python)
   }
 
@@ -93,55 +97,53 @@ class PythonTypeHintConversionSpec extends FunSuite {
         |amount: float = 1
         |""".stripMargin
     )
-    assert(!python.code.contains("import "), clue = python.code)
+    assert(!python.toPythonCode.contains("import "), clue = python.toPythonCode)
     assertStablePython(python)
   }
 
   test("annotation-like text in string values does not introduce imports") {
     val python = converted("message: str = \"note: Any | date\"")
-    assert(!python.code.contains("import "), clue = python.code)
-    assert(python.code.contains("\"note: Any | date\""), clue = python.code)
+    assert(!python.toPythonCode.contains("import "), clue = python.toPythonCode)
+    assert(python.toPythonCode.contains("\"note: Any | date\""), clue = python.toPythonCode)
     assertStablePython(python)
   }
 
   test("multiple uninitialized declarations survive reparsing without metadata comments") {
-    val python = ProgrammingStateRaw(Java,
-      "double distance; boolean enabled; String label; Date day; Object value;"
-    ).toPython
+    val python = ProgrammingState.fromRaw(
+      "double distance; boolean enabled; String label; Date day; Object value;", Java).toPythonStructured
     List("distance: float", "enabled: bool", "label: str", "day: date", "value: Any").foreach { hint =>
-      assert(python.code.contains(hint), clue = python.code)
+      assert(python.toPythonCode.contains(hint), clue = python.toPythonCode)
     }
-    assert(!python.code.contains("EvaEntityName"), clue = python.code)
+    assert(!python.toPythonCode.contains("EvaEntityName"), clue = python.toPythonCode)
     assertStablePython(python)
   }
 
   test("annotation imports are accepted by Snap but unrelated imports remain unsupported") {
     val python = converted("def line(length):\n    forward(length)\nline(10)")
-    assert(PythonToSnap.applyPython(python.code).isRight, clue = python.code)
-    assert(PythonToSnap.applyPython("from typing import cast\nforward(10)").isLeft)
-    assert(PythonToSnap.applyPython("import os\nforward(10)").isLeft)
+    assert(snapOf(python.toPythonCode).isRight, clue = python.toPythonCode)
+    assert(snapOf("from typing import cast\nforward(10)").isLeft)
+    assert(snapOf("import os\nforward(10)").isLeft)
   }
 
   test("printer comments do not select a different Java conversion mode") {
     val source = "class Drawing { public static void main(String[] args) { float distance = 1; forward(distance); } }"
-    val plain = ProgrammingStateRaw(Java, source)
-    val commented = ProgrammingStateRaw(Java, source.replace("class Drawing {", "class Drawing { //EvaEntityName(drawing)\n"))
-    assertEquals(commented.toPython, plain.toPython)
+    val plain = ProgrammingState.fromRaw(source, Java)
+    val commented = ProgrammingState.fromRaw(source.replace("class Drawing {", "class Drawing { //EvaEntityName(drawing)\n"), Java)
+    assertEquals(commented.toPythonStructured, plain.toPythonStructured)
     assertEquals(commented.toBeExpression.turtleCommandExecutionInfo.completedCommands,
       plain.toBeExpression.turtleCommandExecutionInfo.completedCommands)
   }
 
-  test("Java runtime validation is independent of shared class conversion") {
-    val source = ProgrammingStateRaw(Java, "class Line { void draw() { forward(12); } }")
-    assert(source.compileForExecution.isLeft)
-    assert(source.toPython.code.contains("def draw(self)"))
-    assertEquals(source.code, "class Line { void draw() { forward(12); } }")
+  test("a Java class with an instance method converts to a Python class") {
+    val source = ProgrammingState.fromRaw("class Line { void draw() { forward(12); } }", Java)
+    assert(source.toPythonCode.contains("def draw(self)"))
+    assertEquals(source.toJavaCode, "class Line { void draw() { forward(12); } }")
   }
 
   test("entity-looking text in a string remains literal during conversion") {
-    val source = ProgrammingStateRaw(Java, "class Label { String label() { return \"//EvaEntityName(label)\"; } }")
-    assert(source.toPython.code.contains("//EvaEntityName(label)"))
-    assert(source.toPython.toJava.code.contains("//EvaEntityName(label)"))
+    val source = ProgrammingState.fromRaw("class Label { String label() { return \"//EvaEntityName(label)\"; } }", Java)
+    assert(source.toPythonCode.contains("//EvaEntityName(label)"))
+    assert(source.toPythonStructured.toJavaCode.contains("//EvaEntityName(label)"))
   }
 
   test("printer hints do not permit unsupported nodes in a legacy class") {
@@ -150,22 +152,18 @@ class PythonTypeHintConversionSpec extends FunSuite {
       |  Object create() { return new Object(); }
       |}
       |""".stripMargin
-    val java = ProgrammingStateRaw(Java, source)
-    assert(java.isClassProgram)
-    assert(java.compileForExecution.isLeft)
+    val java = ProgrammingState.fromRaw(source, Java)
     intercept[IllegalArgumentException](java.toBeExpression)
-    intercept[IllegalArgumentException](java.toPython)
+    intercept[IllegalArgumentException](java.toPythonStructured)
     intercept[IllegalArgumentException](java.toSnapXml)
-    assertEquals(java.code, source)
+    assertEquals(java.toJavaCode, source.trim)
   }
 
   test("a printer-generated instance method named main remains convertible") {
-    val original = ProgrammingStateRaw(Python, "class Calculator:\n    def main(self, value: float) -> float:\n        return value\n").toBeExpression
-    val java = original.toJava
-    assert(!java.code.contains("//EvaEntityName("), clue = java.code)
-    assert(java.isClassProgram)
-    assert(java.compileForExecution.isLeft)
-    assertEquals(java.toPython.code.trim, original.toPython.code.trim)
+    val original = ProgrammingState.fromRaw("class Calculator:\n    def main(self, value: float) -> float:\n        return value\n", Python).toBeExpression
+    val java = original.toJavaStructured
+    assert(!java.toJavaCode.contains("//EvaEntityName("), clue = java.toJavaCode)
+    assertEquals(java.toPythonCode.trim, original.toPythonCode.trim)
     intercept[IllegalArgumentException](java.toSnapXml)
   }
 
@@ -181,21 +179,19 @@ class PythonTypeHintConversionSpec extends FunSuite {
         |    def label(self, text: str) -> str:
         |        return text
         |""".stripMargin
-    val original = ProgrammingStateRaw(Python, source).toBeExpression
-    val java = original.toJava
-    val roundTripped = java.toPython
+    val original = ProgrammingState.fromRaw(source, Python).toBeExpression
+    val java = original.toJavaStructured
+    val roundTripped = java.toPythonStructured
 
-    assert(java.code.contains("class Calculator"), clue = java.code)
-    assert(java.code.contains("double twice("), clue = java.code)
-    assert(java.code.contains("String label("), clue = java.code)
-    assert(!java.code.contains("//EvaEntityName("), clue = java.code)
-    assert(java.isClassProgram)
-    assert(java.compileForExecution.isLeft)
+    assert(java.toJavaCode.contains("class Calculator"), clue = java.toJavaCode)
+    assert(java.toJavaCode.contains("double twice("), clue = java.toJavaCode)
+    assert(java.toJavaCode.contains("String label("), clue = java.toJavaCode)
+    assert(!java.toJavaCode.contains("//EvaEntityName("), clue = java.toJavaCode)
     intercept[IllegalArgumentException](java.toSnapXml)
-    assertEquals(roundTripped.code.trim, original.toPython.code.trim, clue = java.code)
+    assertEquals(roundTripped, original.toPythonStructured, clue = java.toJavaCode)
 
-    val parsed = SourceParsing.parse(roundTripped.code, SourceLanguage.Python).parsed().details
-    assertEquals(parsed.definedClasses.size, 1, clue = roundTripped.code)
+    val parsed = SourceParsing.parse(roundTripped.toPythonCode, SourceLanguage.Python).parsed().details
+    assertEquals(parsed.definedClasses.size, 1, clue = roundTripped.toPythonCode)
     def snakeName(name: BeEntityName) = name.getNameIn(English, NamingStyle.SnakeCase)
     val standaloneNames = parsed.definedFunctions.map(function => snakeName(function.functionTypeInfo.displayName)).toSet
     assert(!standaloneNames.contains("twice") && !standaloneNames.contains("label"))
@@ -207,9 +203,9 @@ class PythonTypeHintConversionSpec extends FunSuite {
     assertEquals(clazz.methods.map(_.inputs.map(_.variableType)),
       List(List(BeDataType.Numeric), List(BeDataType.String)))
     assert(clazz.methods.forall(_.functionTypeInfo.isMethodInClass.nonEmpty))
-    assert(roundTripped.code.contains("result: float = value * 2"), clue = roundTripped.code)
-    assert(roundTripped.code.contains("return result"), clue = roundTripped.code)
-    assert(roundTripped.code.contains("return text"), clue = roundTripped.code)
+    assert(roundTripped.toPythonCode.contains("result: float = value * 2"), clue = roundTripped.toPythonCode)
+    assert(roundTripped.toPythonCode.contains("return result"), clue = roundTripped.toPythonCode)
+    assert(roundTripped.toPythonCode.contains("return text"), clue = roundTripped.toPythonCode)
     assertStablePython(roundTripped)
   }
 

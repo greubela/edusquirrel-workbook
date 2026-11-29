@@ -65,7 +65,7 @@ case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFa
       div(
         cls := "java-full-editor-preview",
         h3("Java program"),
-        pre(code(child.text <-- boundVar.signal.map(_.toJava.code)))
+        pre(code(child.text <-- boundVar.signal.map(_.toJavaCode)))
       )
     )
 

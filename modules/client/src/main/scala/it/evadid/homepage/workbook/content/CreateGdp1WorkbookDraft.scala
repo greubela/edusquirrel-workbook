@@ -84,7 +84,7 @@ case class CreateGdp1Workbook(override val fullInfo: FullInfo) extends WorkbookF
       contentDisplay(key("sortIntroduction")),
       container(key("sortTitle"), Seq(
         contentDisplay(key("sortInstruction")),
-        SortListExercise(s"$workbookId-sort", ProgrammingStatePythonStructured(CreateGdp1Workbook.sortProgram), "sortiere",
+        SortListExercise(s"$workbookId-sort", ProgrammingStatePythonStructured.fromRaw(CreateGdp1Workbook.sortProgram), "sortiere",
           method = SortingMethod.SwapsOnly, allowedLanguages = Seq(SnapLanguage, Python, Java), instructionText = Some(content("sortInstruction")))))
     ))), User.AndreGreubel)
 

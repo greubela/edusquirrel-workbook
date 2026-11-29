@@ -6,7 +6,7 @@ import munit.FunSuite
 
 /** Untyped Python functions receive the types their evidence agrees on, so Java gets compilable signatures. */
 class ParsedTypeInferenceSpec extends FunSuite {
-  private def java(python: String): String = ProgrammingStateRaw(Python, python).convertToLanguage(Java).finalState
+  private def java(python: String): String = ProgrammingState.fromRaw(python, Python).convertToLanguage(Java).finalState
     .getOrElse(fail(s"No Java for:\n$python")).toString.linesIterator.takeWhile(!_.startsWith("class Turtle")).mkString("\n")
   private def signatures(python: String): List[String] = java(python).linesIterator.map(_.trim).filter(line =>
     line.startsWith("static") && line.contains("(") && !line.contains("main(")).toList
@@ -40,7 +40,7 @@ class ParsedTypeInferenceSpec extends FunSuite {
 
   test("inferred Java draws what the Python program draws") {
     val python = "def side(length):\n    forward(length)\n    left(90)\n\ndef double(x):\n    return x * 2\n\nfor i in range(4):\n    side(double(i + 1))\n"
-    val source = ProgrammingStateRaw(Python, python)
+    val source = ProgrammingState.fromRaw(python, Python)
     val converted = source.convertToLanguage(Java).finalState.get
     assertEquals(converted.toBeExpression.turtleCommandExecutionInfo.completedCommands,
       source.toBeExpression.turtleCommandExecutionInfo.completedCommands)

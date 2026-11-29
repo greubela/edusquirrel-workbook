@@ -10,11 +10,11 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponent
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource}
 import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.editing.{ProgramEntryPoint, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.structure.PythonUmlDiagram
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStatePythonStructured, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
 /** Python in a [[CodeComponentEditor]]: its module (`__main__`) and classes, functions edited in a
   * [[PythonFunctionEditor]], the module and classes in a [[PythonClassEditor]], and the [[PythonStructureDialog]].
@@ -27,9 +27,9 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
   override def css: String = "python-component-editor"
 
   override def diagram(state: ProgrammingStatePythonStructured): UmlClassDiagram = PythonUmlDiagram(state)
-  override def external(analysis: ProgramAnalysis): UmlClassDiagram =
-    PythonUmlDiagram.external(analysis.libraryDependencies, analysis.unknownDependency)
-  override def parse(source: String): ProgrammingStatePythonStructured = ProgrammingStatePythonStructured(source)
+  override def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
+    PythonUmlDiagram.external(libraries, unknown)
+  override def parse(source: String, dependencies: Set[BeDependency]): ProgrammingStatePythonStructured = ProgrammingStatePythonStructured.fromRaw(source, dependencies)
   /** The module's functions are shown by their name, the module itself by its diagram name. */
   override def heading(key: UmlEntityKey, ofFunction: Boolean): String = (ofFunction, key.member) match {
     case (true, Some(member)) => if key.className == module.className then member.name else s"${key.className}.${member.name}"
@@ -69,9 +69,8 @@ object PythonComponentLanguage {
   private val module = UmlEntityKey(PythonMethodEditing.module.spelling(), None)
 
   val forEvaTab: EvaEditorTab = CodeComponentEditor.evaTab(Python, "",
-    answer => ProgrammingStateView(answer, inactive = ProgrammingStatePythonStructured("")) {
+    answer => ProgrammingStateView(answer, inactive = ProgrammingStatePythonStructured.fromRaw("")) {
       case value: ProgrammingStatePythonStructured => value
-      case value @ ProgrammingStateRaw(Python, _) => value.toPythonStructured
-    }(identity),
+    }((_, value) => value),
     context => PythonComponentLanguage(context.labels.python))
 }

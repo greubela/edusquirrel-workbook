@@ -10,7 +10,7 @@ import munit.FunSuite
   * free scripts become the uncalled functions `unused_code`, `unused_code_2` and separate free scripts again.
   */
 class NativeSnapRoundTripSpec extends FunSuite {
-  private val native = ProgrammingStateRaw(SnapLanguage, NativeSnapFixtures.read("say-join-free-scripts.xml"))
+  private val native = ProgrammingState.fromRaw(NativeSnapFixtures.read("say-join-free-scripts.xml"), SnapLanguage)
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.convertToLanguage(language)
@@ -22,7 +22,7 @@ class NativeSnapRoundTripSpec extends FunSuite {
   private def text(state: ProgrammingState, language: ProgrammingLanguage): String = language match {
     case Python => state.toPythonStructured.toString
     case Java => state.toJavaStructured.toString
-    case _ => state.toSnapXml.code
+    case _ => state.toSnapXml
   }
   private def block(code: String, start: String): String = {
     val from = code.indexOf(start)
@@ -50,7 +50,7 @@ class NativeSnapRoundTripSpec extends FunSuite {
   for (language <- Seq(Python, Java)) test(s"Snap -> $language -> Snap -> $language keeps the program") {
     val first = converted(native, language)
     val snap = converted(first, SnapLanguage)
-    val xml = snap.toSnapXml.code
+    val xml = snap.toSnapXml
     assert(xml.contains("<block s=\"reportJoinWords\"><list><l>Hallo </l>"), s"text is joined in Snap:\n$xml")
     assert(xml.contains("<block s=\"bubble\"><l>Hallo!</l></block>"), xml)
     val scripts = "<script x=\"[^\"]*\" y=\"[^\"]*\">(<block s=\"[^\"]*\")".r.findAllMatchIn(xml).map(_.group(1)).toList

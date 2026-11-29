@@ -20,12 +20,12 @@ class SnapScalaWorkbookProjectsSpec extends FunSuite {
     assert(projects.nonEmpty, "The published Snap project fixtures must be present.")
     projects.foreach { path =>
       val xml = Files.readString(path, StandardCharsets.UTF_8)
-      val state = ProgrammingStateRaw(SnapLanguage, xml)
-      val typed = state.toSnapScalaModel.fold(message => fail(s"$path: $message"), identity)
-      assertEquals(typed.toSnapXml, state, path.toString)
+      val state = ProgrammingState.fromRaw(xml, SnapLanguage)
+      val typed = state.toSnapScalaModel
+      assertEquals(typed.toSnapXml, xml, path.toString)
       assert(read[it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document](write(typed.model)).toXml == xml, path.toString)
       val saved = read[ProgrammingStateSnapScalaModel](write(typed))
-      assert(saved.toSnapXml == state.removeBloatFromXml, path.toString)
+      assert(saved.toSnapXml == it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages.remove(xml), path.toString)
       assert(typed.model.project.get.scenes.nonEmpty, path.toString)
     }
   }

@@ -1,6 +1,6 @@
 # Full Snap project model in shared core
 
-`ProgrammingStateSnapScalaModel` represents the complete **saved Snap project**, independently of the smaller executable Turtle subset. XML transport uses `ProgrammingStateRaw(SnapLanguage, code)` in [ProgrammingState.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/ProgrammingState.scala). Prefer the typed model for saved answers.
+`ProgrammingStateSnapScalaModel` represents the complete **saved Snap project**, independently of the smaller executable Turtle subset. XML enters through `ProgrammingState.fromRaw(xml, SnapLanguage)` (or `ProgrammingStateSnapScalaModel.fromRaw`) in [ProgrammingState.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/ProgrammingState.scala) and leaves through `toSnapXml`.
 
 All project node types live in
 [SnapScalaModel.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapScalaModel.scala).
@@ -27,13 +27,10 @@ import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
 
-val xmlState = ProgrammingStateRaw(SnapLanguage,
+val typed = ProgrammingStateSnapScalaModel.fromRaw(
   "<project name='Example'><scenes><scene><stage><sprites>" +
     "<sprite name='Turtle' x='0'><scripts/></sprite>" +
     "</sprites></stage></scene></scenes></project>"
-)
-val typed = xmlState.toSnapScalaModel.fold(
-  message => throw IllegalArgumentException(message), identity
 )
 val sprites: Vector[Sprite] = typed.model.project.get.scenes.head.stage.get.sprites
 val x: Option[Double] = sprites.head.x
@@ -43,7 +40,7 @@ val changed = typed.copy(model = typed.model.transform {
     sprite.withAttribute("x", "12.5")
   case node => node
 })
-val savedXml: ProgrammingStateRaw = changed.toSnapXml
+val savedXml: String = changed.toSnapXml
 ```
 
 `transform` visits nodes from children to parents. Copies preserve the other nodes, assets, identities and extension content. To author a tree directly, construct typed nodes around `Element`, for example `Project(Element("project", selfClosing = true))` and `Document(Vector(project))`. Attribute edits accept decoded values and escape them for XML.

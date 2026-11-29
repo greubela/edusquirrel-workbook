@@ -17,7 +17,7 @@ class ProgrammingEnvironmentSpec extends FunSuite {
     state.inEnvironment(environment).expression.unknownDependency
 
   test("calls into libraries the environment provides bind to them; other library calls become unknown") {
-    val python = ProgrammingStateRaw(Python, "forward(10)\nprint(1)\nNumberList.length()\n")
+    val python = ProgrammingState.fromRaw("forward(10)\nprint(1)\nNumberList.length()\n", Python)
     assertEquals(intrinsics(python, ProgrammingEnvironment.all), Set(BeIntrinsic.Turtle, BeIntrinsic.Print, BeIntrinsic.NumberList))
     assertEquals(intrinsics(python, turtleOnly), Set(BeIntrinsic.Turtle))
     val missing = unknown(python, turtleOnly).get
@@ -27,7 +27,7 @@ class ProgrammingEnvironmentSpec extends FunSuite {
   }
 
   test("Java system output and turtle calls follow the environment with their written paths") {
-    val java = ProgrammingStateRaw(Java, "class Main { static void main(String[] a) { Turtle.forward(10); System.out.println(1); } }")
+    val java = ProgrammingState.fromRaw("class Main { static void main(String[] a) { Turtle.forward(10); System.out.println(1); } }", Java)
     assertEquals(intrinsics(java, ProgrammingEnvironment.of(ProgrammingLibrary.System)), Set(BeIntrinsic.Print))
     val missing = unknown(java, ProgrammingEnvironment.of(ProgrammingLibrary.System)).get
     assertEquals(missing.rootClasses.map(root => root.name.spelling() -> root.methods.map(_.functionTypeInfo.displayName.spelling())),
@@ -36,7 +36,7 @@ class ProgrammingEnvironmentSpec extends FunSuite {
   }
 
   test("built-in functions always exist, and each environment's derivations are computed once per state") {
-    val state = ProgrammingStateRaw(Python, "x = max(1, int('2'))\n")
+    val state = ProgrammingState.fromRaw("x = max(1, int('2'))\n", Python)
     assertEquals(unknown(state, ProgrammingEnvironment.of()), None)
     assert(state.inEnvironment(turtleOnly) eq state.inEnvironment(ProgrammingEnvironment.of(ProgrammingLibrary.Turtle)))
     assert(state.inEnvironment(ProgrammingEnvironment.all) eq state.derivations)
@@ -56,10 +56,10 @@ class ProgrammingEnvironmentSpec extends FunSuite {
       case grader: ProgramStructureGrader => grader.environment
       case grader: it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgramDataTestGrader => grader.environment
     }.toSet
-    val shape = TurtleRecreateShapeInteraction("shape", ProgrammingStateRaw(Python, "forward(10)"), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"),
+    val shape = TurtleRecreateShapeInteraction("shape", ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"),
       structureTests = Seq(ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, "loop", it.evadid.core.datastructures.language.LanguageMapContentId("x/y"))))
     assertEquals(environments(shape.gradingElements), Set(TurtleRecreateShapeInteraction.defaultEnvironment))
-    val sort = SortListExercise("sort", ProgrammingStateRaw(Python, "def s():\n    pass"), "s")
+    val sort = SortListExercise("sort", ProgrammingState.fromRaw("def s():\n    pass", Python), "s")
     assertEquals(environments(sort.gradingElements), Set(SortListExercise.defaultEnvironment))
     val custom = shape.copy(environment = ProgrammingEnvironment.of(ProgrammingLibrary.System))
     assertEquals(environments(custom.gradingElements), Set(ProgrammingEnvironment.of(ProgrammingLibrary.System)))
@@ -71,7 +71,7 @@ class ProgrammingEnvironmentSpec extends FunSuite {
     import scala.concurrent.Await
     import scala.concurrent.duration.*
     val grader = RecreateShapeGrader(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), GradingImportance.REQUIRED_TEST)
-    val state = ProgrammingStateRaw(Python, "forward(10)\n")
+    val state = ProgrammingState.fromRaw("forward(10)\n", Python)
     def grade(environment: ProgrammingEnvironment) = Await.result(grader.inEnvironment(environment)
       .gradeStateSafe(state, true, it.evadid.workbook.sync.UpdateImportance.MAJOR,
         it.evadid.workbook.abstractions.ExecutionContextInformation.default), 10.seconds).gradingStatus

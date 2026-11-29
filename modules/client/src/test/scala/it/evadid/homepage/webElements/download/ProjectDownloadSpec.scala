@@ -5,7 +5,7 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.vm.simulation.data.DataWorld
 import com.raquo.laminar.api.L.{Val, Var}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
 import org.scalajs.dom
 
 import java.time.Instant
@@ -17,7 +17,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
     def saved: Vector[(String, String, Int)] = calls.now()
     override def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit = calls.update(_ :+ ((fileName, mimeType, bytes.length)))
   }
-  private val program = ProgrammingStateRaw(Java, "public class Main {\n    public static void main(String[] args) {\n        NumberList.swap(0, 1);\n    }\n}")
+  private val program = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        NumberList.swap(0, 1);\n    }\n}", Java)
 
   test("downloads the exported project as a ZIP named after the project") {
     val recorder = Recorder()
@@ -35,21 +35,19 @@ class ProjectDownloadSpec extends EditorDomSuite {
     assertEquals(recorder.saved.map(entry => (entry._1, entry._2)), Vector(("Hallo_Welt.xml", "application/xml")))
   }
 
-  test("the download button saves the program in its current language and is disabled where none exists") {
+  test("the download button saves the program in its current language") {
     val recorder = Recorder()
-    val state = Var[ProgrammingState](ProgrammingStateRaw(Python, "print(1)\n"))
+    val state = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)\n", Python))
     val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("Download"))
     val close = mount(ProjectDownloadButton(state.signal, labels, "brick-task", recorder, () => it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
     val button = dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button]
     try {
       button.click()
       assertEquals(recorder.saved.map(_._1), Vector("2026-11-27_13-05-09_brick-task.py"), "named after the time and the exercise id")
-      state.set(ProgrammingStateRaw(Python, "forward(1)").toBeExpression)
+      state.set(ProgrammingState.fromRaw("forward(1)", Python).toBeExpression)
       button.click()
       assertEquals(recorder.saved.map(_._1).last, "2026-11-27_13-05-09_brick-task.evacode", "the Eva expression is saved as an evacode file")
       assertEquals(recorder.saved.last._2, "application/json")
-      state.set(ProgrammingStateRaw(Rust, "fn main() {}"))
-      assert(button.disabled, "Rust has no project format")
     } finally close()
   }
 
@@ -68,7 +66,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
     }
     dom.document.addEventListener("click", listener, useCapture = true)
     try {
-      ProjectDownload.download(ProgrammingStateRaw(Python, "print(1)\n"), Python, "Hallo Welt")
+      ProjectDownload.download(ProgrammingState.fromRaw("print(1)\n", Python), Python, "Hallo Welt")
       assertEquals(clicked.toSeq, Seq("Hallo_Welt.py|blob:"), "a single-file project is saved as that file")
       assertEquals(dom.document.querySelectorAll("a[download]").length, 0, "the link is removed again")
     } finally dom.document.removeEventListener("click", listener, useCapture = true)

@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencie
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.simulation.data.{DataLibrarySources, DataWorld}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured}
 
 import scala.util.control.NonFatal
 
@@ -25,11 +25,7 @@ object JavaProjectExport {
 
   def blueJ(state: ProgrammingState, title: String, world: DataWorld = DataWorld()): Either[String, ExportedProject] =
     try {
-      val structured = state match {
-        case value: ProgrammingStateJavaStructured => value
-        case value @ ProgrammingStateRaw(Java, code) => ProgrammingStateJavaStructured(code)
-        case other => other.toJavaStructured
-      }
+      val structured = state.toJavaStructured
       val own = classFiles(structured)
       if own.isEmpty then Left("The program has no Java class to export.")
       else {

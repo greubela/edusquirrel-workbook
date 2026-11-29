@@ -18,7 +18,7 @@ import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.ScaffoldingFeedback
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.util.logging.Logger
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 
@@ -65,14 +65,15 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   test("Python hints distinguish an unclosed group or missing suite from a complete body") {
     val drafts = List(
       "def gap(a, b):\n    return abs(a - b" -> true,
-      "if x:\n    print(1)\nelse:\n    # unfinished" -> true,
-      "if x:\nprint(1)" -> true,
+      // A structured Python state completes an empty suite with `pass`.
+      "if x:\n    print(1)\nelse:\n    # unfinished" -> false,
+      "if x:\nprint(1)" -> false,
       "if x:\n    # the body follows\n    print(1)" -> false,
       "x = (\n    1 + 2\n)\nprint(x)" -> false,
       "match x:\n    case 0:\n        print(0)\n    case _:\n        print(1)" -> false)
     Future.traverse(drafts) { (code, flagged) =>
       val fixture = new Fixture(reply("Look at the current statement.", "source-1"))
-      val state = ProgrammingStateRaw(Python, code)
+      val state = ProgrammingState.fromRaw(code, Python)
       fixture.answers.setStateFromUserInteraction(fixture.exercise, state, UpdateImportance.MAJOR, Instant.now().plusSeconds(1))
       fixture.hint(state).map(_ => assertEquals(fixture.requests.now().head.systemPrompt.contains("could not read this draft"), flagged, code))
     }
@@ -94,7 +95,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   for ((label, response) <- List(
     "too many hints" -> hints(Seq.fill(4)("Trace the turn." -> "task")*),
     "unknown evidence in another hint" -> hints("Trace the turn." -> "task", "Read the line." -> "source-99"),
-    "unknown evidence" -> reply("Why?", "source-2"),
+    "unknown evidence" -> reply("Why?", "source-99"),
     "an internal ID in the hint" -> reply("Look at source-1", "source-1"),
     "extra fields" -> """{"hints":[],"note":1}""",
     "duplicate evidence" -> reply("Why?", "task", "task"),
@@ -110,7 +111,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     for {
       noResolver <- f.scaffolder.handleFeedbackGeneration(f.exercise.defaultValue, f.evidence(f.exercise.defaultValue), TestExecutionContext(List(f.client))).failed
       noClient <- f.scaffolder.handleFeedbackGeneration(f.exercise.defaultValue, f.evidence(f.exercise.defaultValue), f.context(Nil)).failed
-      changed <- f.hint(ProgrammingStateRaw(Java, "Turtle.forward(99);")).failed
+      changed <- f.hint(ProgrammingState.fromRaw("Turtle.forward(99);", Java)).failed
       noTask <- new Fixture(reply("Why?", "task"), taskText = None).hint().failed
       tooLong <- new Fixture(reply("Why?", "task"), startingProgram = Seq.fill(401)("x();").mkString("\n")).hint().failed
     } yield {

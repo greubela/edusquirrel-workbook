@@ -2,18 +2,18 @@ package it.evadid.vm.simulation.turtle
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import munit.FunSuite
 
 class TurtleCommandExecutionInfoSpec extends FunSuite {
-  private def expression(code: String) = ProgrammingStateRaw(Python, code).toBeExpression.expression
+  private def expression(code: String) = ProgrammingState.fromRaw(code, Python).toBeExpression.expression
   private def analyze(code: String, limits: TurtleExecutionLimits = TurtleExecutionLimits()) =
     TurtleProgramAnalysis(expression(code), limits)
   private def forward(distance: Double): TurtleCommand[Double] = TurtleCommand.Forward(distance)
-  private def java(body: String, helpers: String = "") = ProgrammingStateRaw(Java,
-    s"class Drawing { public static void main(String[] args) { $body } $helpers }").toBeExpression
+  private def java(body: String, helpers: String = "") = ProgrammingState.fromRaw(
+    s"class Drawing { public static void main(String[] args) { $body } $helpers }", Java).toBeExpression
 
   test("source occurrences and executed frequencies retain their distinct parameter semantics") {
     val result = analyze("for i in range(3):\n    forward(i * 10)\nforward(10)")

@@ -71,7 +71,7 @@ class ExecutionInfoIntegrationTest extends FunSuite {
           worker
         } else backend
       }
-      val command = ExecutionCommand(WorkerCommands.javaExecutionEvidence.name, ujson.Obj("source" -> "private source"))
+      val command = ExecutionCommand(WorkerCommands.runPython.name, ujson.Obj("code" -> "private source"))
       assertEquals(router.canExecuteCommand(command), mode != "unavailable")
       router.handleCommand[String](BasicLogger(), command).map(_.successOrThrow().result).failed.map { error =>
         assert(error.getMessage.contains(if mode == "unavailable" then "worker unavailable" else "worker failed"))
@@ -89,7 +89,7 @@ class ExecutionInfoIntegrationTest extends FunSuite {
     })
     val router = RoutedExecutionClient(command =>
       if WorkerCommands.supportedCommands.contains(command.name) then worker else backend)
-    Future.traverse(List(WorkerCommands.javaExecutionEvidence.name, WorkerCommands.runPython.name)) { name =>
+    Future.traverse(List(WorkerCommands.flowchart.name, WorkerCommands.runPython.name)) { name =>
       val command = ExecutionCommand(name, ujson.Obj())
       router.handleCommand[String](BasicLogger(), command).map { reply =>
         assertEquals(reply.successOrThrow().result, "worker result")

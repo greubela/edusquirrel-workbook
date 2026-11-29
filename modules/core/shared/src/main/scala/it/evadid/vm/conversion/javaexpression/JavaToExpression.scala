@@ -7,7 +7,6 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
-import it.evadid.vm.compilation.java.turtle.{JavaTurtleCompiler, JavaTurtleInputLimits, JavaTurtleProgram, JavaTurtleSourceParser}
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.conversion.expressionjava.JavaSpelling
 import it.evadid.vm.conversion.parsed.{ParsedExpression, ParsedFunctionKind, ParsedParameter, ParsedProgram, ParsedProgramBuilder, ParsedStatement, ParsedType}
@@ -50,7 +49,7 @@ object JavaToExpression {
     val (functions, statements) = fromInitializer.partition(_.isInstanceOf[BeDefineFunction])
     val ordered = if functions.isEmpty then built else
       built.copy(expression = built.expression.copy(body = beforeInitializer ++ functions ++ statements))
-    ProgrammingStateBeExpression(BeStartProgram(ordered.expression)) -> ordered
+    ProgrammingStateBeExpression.of(BeStartProgram(ordered.expression)) -> ordered
   }
 
   /** The language-neutral program of the step-2 syntax tree. */

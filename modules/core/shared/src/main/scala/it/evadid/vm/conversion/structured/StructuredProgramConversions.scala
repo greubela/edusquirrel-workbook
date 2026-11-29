@@ -79,7 +79,7 @@ object StructuredProgramConversions {
   }
 
   /** Loose Java code becomes `Main`: declarations become static members, other statements `main`'s body in order. */
-  def javaWithLooseCode(classes: Map[BeEntityName, String], loose: String): ProgrammingStateJavaStructured = {
+  def javaWithLooseCode(classes: Map[BeEntityName, String], loose: String): Map[BeEntityName, String] = {
     val existingMain = classes.get(mainName).flatMap(source => SourceParsing.parse(source, SourceLanguage.Java).structured.topLevelClasses.headOption
       .map(owner => source.take(owner.span.start) -> owner))
     val preamble = existingMain.fold("")(_._1)
@@ -100,6 +100,6 @@ object StructuredProgramConversions {
     val body = join(main.flatMap(_.body).toList ++ startup)
     val entry = s"public static void main(String[] unusableArgs) {\n${SourceText.indent(body)}\n}"
     val code = preamble + s"class Main {\n${SourceText.indent(join(other ++ fields ++ staticDefinitions :+ entry))}\n}"
-    new ProgrammingStateJavaStructured(classes.updated(mainName, code))
+    classes.updated(mainName, code)
   }
 }

@@ -11,7 +11,7 @@ import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.DataExpectation.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import munit.FunSuite
 import upickle.default.*
@@ -21,7 +21,7 @@ import scala.concurrent.ExecutionContext
 class ProgramDataTestGraderSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
   private val description = LanguageMapContentId("test/description")
-  private def python(code: String): ProgrammingState = ProgrammingStateRaw(Python, code)
+  private def python(code: String): ProgrammingState = ProgrammingState.fromRaw(code, Python)
   private def grader(function: String, world: DataWorld, expectations: DataExpectation*) =
     ProgramDataTestGrader("data-test", description, function, Nil, world, expectations)
   private def german(result: (GradingStatus, Option[it.evadid.core.datastructures.language.LanguageMap[it.evadid.core.datastructures.language.AppLanguage.HumanLanguage]])) =
@@ -88,7 +88,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
   }
 
   test("conversion problems, runtime errors and endless loops are incorrect with an explanation") {
-    val unsupported = grader("f", list, ListEquals(Nil)).evaluate(ProgrammingStateRaw(Java, "public class Main { void broken( }"))
+    val unsupported = grader("f", list, ListEquals(Nil)).evaluate(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
     assertEquals(unsupported._1, GradingStatus.Incorrect)
     assert(german(unsupported).startsWith("Das Programm kann so noch nicht ausgeführt werden"))
     val missing = grader("fehlt", list, ListEquals(Nil)).evaluate(bubble)
@@ -141,7 +141,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
     intercept[IllegalArgumentException](exercise.copy(sortFunction = " "))
     intercept[IllegalArgumentException](exercise.copy(allowedLanguages = Nil))
     // In Snap the number-list blocks call the same functions, so a block solution passes the same tests.
-    val blocks = ProgrammingStateRaw(SnapLanguage, bubble.toSnapXml.code)
+    val blocks = ProgrammingState.fromRaw(bubble.toSnapXml, SnapLanguage)
     val snapStatuses = exercise.copy(allowedLanguages = Seq(SnapLanguage)).sortTests.map(_.evaluate(blocks)._1)
     assert(snapStatuses.forall(_ == GradingStatus.Correct), snapStatuses)
   }

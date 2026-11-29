@@ -50,7 +50,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
   private lazy val labels = JavaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
-  private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(ProgrammingStateJavaStructured(source))
+  private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(ProgrammingStateJavaStructured.fromRaw(source))
   private def editor(state: Var[ProgrammingStateJavaStructured], reference: Option[() => Element] = None) =
     CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), reference = reference)
   /** The editor below the toolbar controls Eva shows above it. */
@@ -73,7 +73,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(heading(root), "Main.main")
       assert(valueOf(field(root)).startsWith("public static void main(String[] args)"), valueOf(field(root)))
       assertEquals(entry(root, "+main(args: String[]): void").getAttribute("aria-pressed"), "true")
-      assertEquals(all(root, ".uml-class").size, 2)
+      // The program's two classes and, from the answer's own dependencies, the Turtle library it calls.
+      assertEquals(all(root, ".uml-class").size, 3)
+      assertEquals(all(root, ".uml-class--library").size, 1)
       typeInto(field(root), "public static void main(String[] args) {\n    forward(20);\n  }")
       eventually(classCode(state, "Main").contains("forward(20)"), "method written").flatMap { _ =>
         assertEquals(classCode(state, "Main"), mainClass.replace("forward(10)", "forward(20)"))
@@ -85,6 +87,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assert(isDisabled(one(root, "fieldset.java-component-editor__diagram")), "the diagram waits for balanced source")
         assert(isDisabled(buttonNamed(root, "Add class")))
         assert(classCode(state, "Main").contains("static int twice"))
+        assertEquals(all(root, ".uml-class--library").size, 1, "dependencies stay shown while the fragment does not compile")
       }
     }
   }
@@ -224,9 +227,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("outside changes refresh the open method; a removed selection shows the placeholder") {
     val state = answer()
     mounted(view(editor(state))) { root =>
-      state.set(ProgrammingStateJavaStructured(mainClass.replace("forward(10)", "forward(80)") + "\n\n" + helperClass))
+      state.set(ProgrammingStateJavaStructured.fromRaw(mainClass.replace("forward(10)", "forward(80)") + "\n\n" + helperClass))
       assert(valueOf(field(root)).contains("forward(80)"))
-      state.set(ProgrammingStateJavaStructured(helperClass))
+      state.set(ProgrammingStateJavaStructured.fromRaw(helperClass))
       assertEquals(status(root), "No selection")
       assert(one(root, ".java-function-editor__editor-placeholder").textContent.contains("Choose a class or function"))
     }
@@ -318,7 +321,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private def textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
 
   test("the Eva Java tab projects raw transport and publishes structured method edits") {
-    val state = Var[ProgrammingState](ProgrammingStateRaw(Java, mainClass))
+    val state = Var[ProgrammingState](ProgrammingState.fromRaw(mainClass, Java))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels))
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
@@ -338,7 +341,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("Eva keeps the structure editors' configuration across language switches without rebuilding the editor") {
-    val state = Var[ProgrammingState](ProgrammingStateJavaStructured("class Main { static void main(String[] args) { forward(10); } }"))
+    val state = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { forward(10); } }"))
     val config = Var(EvaEditorConfig(enabledLanguages = List(Java, Python)))
     val eva = EvaEditor(state, config, EvaTestContext.environment(evaLabels))
     val close = mount(eva.getDomElement())
@@ -358,14 +361,14 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val errors = Var(Vector.empty[Throwable])
     val collectErrors: Throwable => Unit = error => errors.update(_ :+ error)
     AirstreamError.registerUnhandledErrorCallback(collectErrors)
-    val state = Var[ProgrammingState](ProgrammingStateJavaStructured("class Main { static void main(String[] args) { forward(10); } }"))
+    val state = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { forward(10); } }"))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(evaLabels),
       Some(List(JavaComponentLanguage.forEvaTab, it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage.forEvaTab)))
     val close = mount(eva.getDomElement())
     eva.setActiveTab(Python).flatMap { _ =>
       assert(state.now().isInstanceOf[ProgrammingStatePythonStructured])
       typeInto(textarea, textarea.value.replace("forward(10)", "forward(35)"))
-      eventually(state.now().toPython.code.contains("forward(35)"), "the Python method edit reached the answer")
+      eventually(state.now().toPythonCode.contains("forward(35)"), "the Python method edit reached the answer")
         .flatMap(_ => eva.setActiveTab(Java))
     }.map { _ =>
       assert(state.now().isInstanceOf[ProgrammingStateJavaStructured])

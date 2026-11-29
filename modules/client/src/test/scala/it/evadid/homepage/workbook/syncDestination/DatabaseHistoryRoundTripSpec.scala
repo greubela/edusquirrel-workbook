@@ -7,7 +7,7 @@ import it.evadid.util.logging.BasicLogger
 import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.InteractionFormat.{ProgrammingExerciseWithLlmScaffoldingAndGrading, TextInteractionFormat}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.{SyncDestinationBasedOnHistoryDatabase, defaultBlobDatabase, defaultDatabase}
 import it.evadid.workbook.sync.destination.SyncDestinationHistoryHandler
@@ -39,12 +39,12 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
 
   /** A programming answer whose expression tree uses computed repeat counts and one-way counting loops. */
   private val program: ProgrammingState =
-    ProgrammingStateRaw(Python, "n = 3\nfor _ in range(n):\n    forward(10)\nfor i in range(n, 0, -1):\n    right(i)\n").toBeExpression
+    ProgrammingState.fromRaw("n = 3\nfor _ in range(n):\n    forward(10)\nfor i in range(n, 0, -1):\n    right(i)\n", Python).toBeExpression
 
   private val programmingHistory: InteractionHistory[programming.type] =
     InteractionHistory(programming, InteractionEvents(Set(
       AnswerChangedEvent[programming.type](program, at, UpdateImportance.MAJOR): InteractionEvent[programming.type],
-      AnswerChangedEvent[programming.type](ProgrammingStateRaw(Python, "forward(1)"), at.plusSeconds(5), UpdateImportance.MINOR))))
+      AnswerChangedEvent[programming.type](ProgrammingState.fromRaw("forward(1)", Python), at.plusSeconds(5), UpdateImportance.MINOR))))
 
   private def destination[F <: InteractionFormat](format: F, history: SyncDestinationHistoryHandler,
       definition: SyncDestinationBasedOnHistoryDatabase, context: UsageContext = usage,
@@ -71,7 +71,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
           val restored = fetched.fetchedValues.map(value => value.dataKey -> value.dataValue).toMap
           assertEquals(restored(answerKey).typedAs(text), answers)
           assertEquals(restored(programKey).typedAs(programming), programmingHistory)
-          assertEquals(restored(programKey).typedAs(programming).latestAnswerEvents.collect { case answer: AnswerChangedEvent[programming.type] => answer.newState }, Set(ProgrammingStateRaw(Python, "forward(1)"): ProgrammingState))
+          assertEquals(restored(programKey).typedAs(programming).latestAnswerEvents.collect { case answer: AnswerChangedEvent[programming.type] => answer.newState }, Set(ProgrammingState.fromRaw("forward(1)", Python): ProgrammingState))
         }
       }
     }

@@ -77,8 +77,8 @@ object BlockProgramEditor {
     override def caption(binding: EvaEditorTab.Binding): Signal[String] = binding.context.labels.blocks.tab
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val program = ProgrammingStateView(binding.answer, inactive = BeProgram.empty) {
-        case ProgrammingStateBeExpression(expression) => BeProgram(expression)
-      }(edited => ProgrammingStateBeExpression(edited.fullProgram))
+        case ProgrammingStateBeExpression(expression, _) => BeProgram(expression)
+      }((current, edited) => ProgrammingStateBeExpression.of(edited.fullProgram, current.usesDependencies))
       BlockProgramEditor(program, library, binding.context.labels.blocks, binding.context.environment.humanLanguage)
     }
   }

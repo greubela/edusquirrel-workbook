@@ -33,7 +33,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
-    val execution = ProgrammingStateRaw(Python, request.code).toBeExpression.programExecution
+    val execution = ProgrammingState.fromRaw(request.code, Python).toBeExpression.programExecution
     RunPythonResult(ujson.Null, execution.stdout, execution.stderr, Nil)
   }
 
@@ -45,8 +45,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private def text(root: dom.Element, selector: String) = root.querySelector(selector).textContent
 
   Seq[ProgrammingState](
-    ProgrammingStateJavaStructured("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }"),
-    ProgrammingStateRaw(Python, "print(\"hello\")\nprint()\nforward(10)\n")
+    ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }"),
+    ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python)
   ).foreach { program =>
     test(s"${program.associatedLanguage} runs as Python in the worker with exact console newlines; turtle calls stay silent") {
       val fixture = Fixture(console)
@@ -58,14 +58,40 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         eventually(text(panel.ref, "[role=log]") == "hello\n\n", panel.ref.textContent)
       }.map { _ =>
         assertEquals(fixture.requests.map(_.turtleCalls).toList, List(PythonTurtleCalls.Ignored))
-        program match { case ProgrammingStateRaw(Python, code) => assertEquals(fixture.requests.head.code, code, "Python runs as written"); case _ => () }
+        program match { case python: ProgrammingStatePythonStructured => assertEquals(fixture.requests.head.code, python.toString, "Python runs as written"); case _ => () }
       }.andThen(_ => close())
     }
   }
 
+  test("a Java class with helpers, a loop and a static field runs from the side panel through its BeExpression") {
+    val java = ProgrammingStateJavaStructured.fromRaw(
+      """public class Main {
+        |    static int count = 0;
+        |    static int twice(int n) {
+        |        return n * 2;
+        |    }
+        |    public static void main(String[] args) {
+        |        for (int i = 1; i <= 3; i++) {
+        |            count += twice(i);
+        |            System.out.println(count);
+        |        }
+        |        Turtle.forward(count);
+        |    }
+        |}""".stripMargin)
+    val fixture = Fixture(console)
+    val panel = fixture.panel(Val(java))
+    val close = mount(panel)
+    eventually(!run(panel.ref).disabled, "the worker analysed the Java program").flatMap { _ =>
+      run(panel.ref).click()
+      eventually(text(panel.ref, "[role=log]") == "2\n6\n12\n", panel.ref.textContent)
+    }.map { _ =>
+      assertEquals(fixture.requests.map(_.code).toList, List(java.toPythonCode), "the Python printed from the Java answer's BeExpression")
+    }.andThen(_ => close())
+  }
+
   test("a program without a Python form cannot run and says why") {
     val fixture = Fixture(console)
-    val panel = fixture.panel(Val(ProgrammingStateRaw(Java, "class {")))
+    val panel = fixture.panel(Val(ProgrammingState.fromRaw("class {", Java)))
     val close = mount(panel)
     val message = panel.ref.querySelector("[role=status]")
     eventually(message.textContent.nonEmpty, "the analysis explains the blocked run").map { _ =>
@@ -78,7 +104,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   test("stopping and editing terminate the running worker and ignore its late result") {
     val pending = Promise[RunPythonResult]()
     val fixture = Fixture(_ => pending.future)
-    val source = Var[ProgrammingState](ProgrammingStateRaw(Python, "while True:\n    pass\n"))
+    val source = Var[ProgrammingState](ProgrammingState.fromRaw("while True:\n    pass\n", Python))
     val panel = fixture.panel(source.signal)
     val close = mount(panel)
     def stop = button(panel.ref, "stop")
@@ -90,7 +116,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assert(fixture.runWorkers.created.head.terminated, "the endless loop's worker is terminated")
       assertEquals(text(panel.ref, "[role=status]"), "stopped")
       pending.success(RunPythonResult(ujson.Null, "late", "", Nil))
-      source.set(ProgrammingStateRaw(Python, "print(1)\n"))
+      source.set(ProgrammingState.fromRaw("print(1)\n", Python))
       eventually(!run(panel.ref).disabled, "the edited program is analysed")
     }.map { _ =>
       assertEquals(text(panel.ref, "[role=log]"), "", "a stopped run never reports output")
@@ -100,7 +126,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   test("the read-only console is shown before any run and adds the error stream after the output") {
     val fixture = Fixture(_ => Future.successful(RunPythonResult(ujson.Null, "out\n", "Traceback: boom", Nil)))
-    val panel = fixture.panel(Val(ProgrammingStateRaw(Python, "print(1)\n")))
+    val panel = fixture.panel(Val(ProgrammingState.fromRaw("print(1)\n", Python)))
     val close = mount(panel)
     val log = panel.ref.querySelector("pre[role=log]")
     assert(log != null, "the console exists before the first run")

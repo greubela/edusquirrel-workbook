@@ -3,7 +3,7 @@ package it.evadid.vm.analysis
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.parsing.source.{SourceParsing, SourceLines}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
 class LocatedSourceWarningsSpec extends FunSuite {
@@ -15,17 +15,17 @@ class LocatedSourceWarningsSpec extends FunSuite {
   }
 
   test("unreadable Python and adapter-unsupported expressions are marked at their occurrences") {
-    val bad = ProgramAnalysis.of(ProgrammingStateRaw(Python, "def f():\n    broken =\n    broken =\n"))
+    val bad = ProgramAnalysis.of(ProgrammingState.fromRaw("def f():\n    broken =\n    broken =\n", Python))
     assertEquals(bad.warnings.filter(_.kind == SourceWarning.Kind.Unreadable).map(_.startLine), Seq(2, 3))
-    val unsupported = ProgramAnalysis.of(ProgrammingStateRaw(Python, "values = \"abc\"\na = values[0]\nb = values[0]\n"))
+    val unsupported = ProgramAnalysis.of(ProgrammingState.fromRaw("values = \"abc\"\na = values[0]\nb = values[0]\n", Python))
     assertEquals(unsupported.warnings.filter(_.kind == SourceWarning.Kind.Unsupported).map(_.startLine), Seq(2, 3))
   }
 
   test("Java adapter rejections carry the exact class span, including repeated class headers") {
-    val source = "class Good {}\nclass Bad extends Good { }\n"
-    val result = ProgramAnalysis.of(ProgrammingStateRaw(Java, source))
+    val state = ProgrammingState.fromRaw("class Good {}\nclass Bad extends Good { }\n", Java)
+    val result = ProgramAnalysis.of(state)
     val warning = result.warnings.find(_.kind == SourceWarning.Kind.Unsupported).get
-    assertEquals((warning.startLine, warning.startColumn), (2, 1))
+    assertEquals((warning.startLine, warning.startColumn), (state.toJavaCode.linesIterator.indexWhere(_.startsWith("class Bad")) + 1, 1))
     assertEquals(warning.endColumn, "class Bad extends Good { }".length + 1)
   }
 

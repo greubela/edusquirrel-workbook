@@ -29,7 +29,7 @@ import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingExercise, ProgrammingExerciseFullJava, ProgrammingUnitTestGrader, SortListExercise, SortingMethod}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
 import it.evadid.workbook.interactions.text.*
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
@@ -99,12 +99,12 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       GptInteractionElement("gpt", input, content("exercise/text"), List(content("hint/text")), List(content("criterion/text"))),
       TurtleStitchExploreProjectElement("turtle-explore", special),
       TurtleStitchRecreateShapeInteractionLegacy("turtle-legacy", special),
-      TurtleRecreateShapeInteraction("turtle-shape", ProgrammingStateRaw(Python, "forward(10)"), lineGraphic, customExerciseConfig = Some(RecreateTurtleDidacticConfig.defaultForPalette(ProgrammingEditorPalette.Embroidery).copy(maxCommandUsage = twoForwards)),
+      TurtleRecreateShapeInteraction("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, customExerciseConfig = Some(RecreateTurtleDidacticConfig.defaultForPalette(ProgrammingEditorPalette.Embroidery).copy(maxCommandUsage = twoForwards)),
         environment = ProgrammingEnvironment.of(ProgrammingLibrary.Turtle)),
       ProgrammingExercise("programming", Some(SampleBeTest("assert True")), ProgrammingEditorPalette.Embroidery, Some(special),
         ProgrammingEnvironment.of(ProgrammingLibrary.Turtle, ProgrammingLibrary.Web)),
       ProgrammingExerciseFullJava("java", Some(SampleBeTest("assert False")), environment = ProgrammingEnvironment.of(ProgrammingLibrary.Sudoku)),
-      SortListExercise("sort", ProgrammingStateRaw(Python, "def sortiere():\n    pass"), "sortiere", Seq(3, 1, 2), Seq(Seq(2, 1), Seq()),
+      SortListExercise("sort", ProgrammingState.fromRaw("def sortiere():\n    pass", Python), "sortiere", Seq(3, 1, 2), Seq(Seq(2, 1), Seq()),
         SortingMethod.BubbleSort, Seq(Python), Seq(ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, "sort-loop", content("test/loop"))),
         Some(content("exercise/sort")), ProgrammingEnvironment.of(ProgrammingLibrary.NumberList)),
       MailboxInteraction("mailbox", inbox, special, allowCompose = true, imageDirectory = Some(special)),
@@ -173,7 +173,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("turtle definitions default to stroke grading without changing their saved source") {
-    val source = ProgrammingStateRaw(Python, " \r\nforward(10)\n\t ")
+    val source = ProgrammingState.fromRaw(" \r\nforward(10)\n\t ", Python)
     val original = TurtleRecreateShapeInteraction("turtle-default-policy", source, lineGraphic, customExerciseConfig = Some(turtleConfig))
     val serialized = original.toSerialized
     val legacy = serialized.copy(allConstructorFields = serialized.allConstructorFields - "comparisonPolicy")
@@ -189,9 +189,9 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
 
   test("turtle comparison policies roundtrip through both definition formats without rewriting drafts") {
     val sources: List[ProgrammingState] = List(
-      ProgrammingStateRaw(Python, " \r\ndef draw(\n\t "),
-      ProgrammingStateRaw(Java, " \r\npublic class Drawing {\n  static void draw(\t "),
-      ProgrammingStateRaw(SnapLanguage, "<project name=\"Grüße\">\r\n  <notes> \\ </notes>\n</project>\t "))
+      ProgrammingState.fromRaw(" \r\ndef draw(\n\t ", Python),
+      ProgrammingState.fromRaw(" \r\npublic class Drawing {\n  static void draw(\t ", Java),
+      ProgrammingState.fromRaw("<project name=\"Grüße\">\r\n  <notes> \\ </notes>\n</project>\t ", SnapLanguage))
     for {
       policy <- TurtleDrawingPolicy.values
       source <- sources
@@ -219,11 +219,11 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("turtle tasks preserve optional programming unit tests in both definition formats") {
-    val source = ProgrammingStateRaw(Java,
+    val source = ProgrammingState.fromRaw(
       """public class Drawing {
         |    static void linie(double length) { Turtle.forward(length); }
         |    public static void main(String[] args) { linie(10); }
-        |}""".stripMargin)
+        |}""".stripMargin, Java)
     val stock = TurtleRecreateShapeInteraction("turtle-suite", source, lineGraphic)
     val grader = ProgrammingUnitTestGrader("draw-line", """assert run_function("linie", [10])["commands"] == [["forward", 10]]""",
       importance = OPTIONAL_TEST, publicDescription = Some(content("turtle/draw-line")),
@@ -249,7 +249,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("invalid turtle definition comparison policies do not fall back to stroke grading") {
-    val original = TurtleRecreateShapeInteraction("turtle-invalid-policy", ProgrammingStateRaw(Python, "forward(10)"), lineGraphic)
+    val original = TurtleRecreateShapeInteraction("turtle-invalid-policy", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic)
     List[ujson.Value](ujson.Str("Other"), ujson.Null, ujson.Num(1), ujson.Bool(true), ujson.Obj()).foreach { policy =>
       val invalid = original.toSerialized.withMapAdded(Map("comparisonPolicy" -> policy))
       val error = intercept[SerializedException](WorkbookElementFactory.parse(invalid))

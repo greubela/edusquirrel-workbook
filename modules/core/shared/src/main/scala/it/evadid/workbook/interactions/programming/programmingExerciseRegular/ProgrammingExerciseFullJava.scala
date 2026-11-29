@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.test.BeTestSuite
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
 
@@ -33,7 +33,7 @@ case class ProgrammingExerciseFullJava(
     with ProgrammingExerciseEnvironment derives upickle.default.ReadWriter {
   override val associatedFactory = ProgrammingExerciseFullJava.factory
 
-  override val defaultValue: ProgrammingState = ProgrammingStateRaw(Java, startingProgram)
+  override val defaultValue: ProgrammingState = ProgrammingState.fromRaw(startingProgram, Java)
   override val gradingElements = ProgrammingTestGrader.inEnvironment(testSuite.toList.flatMap(_.graders), environment)
   override val scaffoldingElement = hintTask.map(task =>
     new ProgrammingHintScaffolder(ProgrammingHintScaffolder.Exercise(defaultValue, gradingElements), task))

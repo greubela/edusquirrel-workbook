@@ -6,7 +6,7 @@ import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage.{SnapLanguage, Python, Java}
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ExerciseDataView, ProgramDataTestGrader, ProgrammingExerciseFullJava, SortListExercise}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
@@ -48,7 +48,7 @@ class Gdp1WorkbookSpec extends FunSuite {
 
   tasks.zip(solutions).zipWithIndex.foreach { case ((task, source), index) =>
     test(s"task ${index + 1}: an independently authored solution passes every drawing and structure test") {
-      grade(task.gradingElements, ProgrammingStatePythonStructured(source)).map { results =>
+      grade(task.gradingElements, ProgrammingStatePythonStructured.fromRaw(source)).map { results =>
         results.foreach(result => assert(result.gradingStatus.isCorrect, clues(task.elementId, result.grader, result.gradingStatus)))
       }
     }
@@ -74,7 +74,7 @@ class Gdp1WorkbookSpec extends FunSuite {
 
   test("all reference solutions also pass after conversion to Snap blocks") {
     Future.traverse(tasks.zip(solutions)) { (task, source) =>
-      grade(task.gradingElements, ProgrammingStatePythonStructured(source).toSnapXml).map { results =>
+      grade(task.gradingElements, ProgrammingStatePythonStructured.fromRaw(source).toSnapScalaModel).map { results =>
         results.foreach(result => assert(result.gradingStatus.isCorrect, clues(task.elementId, result.grader, result.gradingStatus)))
       }
     }
@@ -82,7 +82,7 @@ class Gdp1WorkbookSpec extends FunSuite {
 
   test("all reference solutions pass as structured Java programs using the shared interpreter") {
     Future.traverse(tasks.zip(solutions)) { (task, source) =>
-      val java = ProgrammingStatePythonStructured(source).toJavaStructured
+      val java = ProgrammingStatePythonStructured.fromRaw(source).toJavaStructured
       grade(task.gradingElements, java).map { results =>
         results.foreach(result => assert(result.gradingStatus.isCorrect, clues(task.elementId, java, result.grader, result.gradingStatus)))
       }
@@ -90,9 +90,9 @@ class Gdp1WorkbookSpec extends FunSuite {
   }
 
   test("previews and grading share the static BeExpression drawing for all languages") {
-    val python = ProgrammingStatePythonStructured(oriented)
+    val python = ProgrammingStatePythonStructured.fromRaw(oriented)
     val expected = python.toBeExpression.turtleCommandExecutionInfo.completedCommands
-    Seq(python, python.toSnapXml, python.toJavaStructured).foreach { source =>
+    Seq[ProgrammingState](python, python.toSnapScalaModel, python.toJavaStructured).foreach { source =>
       assertEquals(it.evadid.vm.analysis.ProgramAnalysis.of(source).drawing, Right(expected), source.associatedLanguage.name)
     }
   }
@@ -101,7 +101,7 @@ class Gdp1WorkbookSpec extends FunSuite {
     val examples = Seq(tasks(1) -> square, tasks(2) -> withFunction, tasks(3) -> withFunction.replace("quadrat", "anderer_name"),
       tasks(4) -> increasing.replace("distanz", "andere_laenge"))
     Future.traverse(examples) { (task, code) =>
-      grade(task.gradingElements, ProgrammingStatePythonStructured(code)).map { results =>
+      grade(task.gradingElements, ProgrammingStatePythonStructured.fromRaw(code)).map { results =>
         assert(results.head.gradingStatus.isCorrect, clues(task.elementId, results.head.gradingStatus))
         assert(results.tail.exists(!_.gradingStatus.isCorrect), task.elementId)
       }
@@ -186,7 +186,7 @@ class Gdp1WorkbookSpec extends FunSuite {
   private val sudokuSolution = solved(CreateGdp1Workbook.sudokuProgram, fitsStub -> fitsBody, solveStub -> solveBody)
 
   private def failedTests(task: ProgrammingExerciseFullJava, source: String): Future[Seq[String]] =
-    grade(task.gradingElements, ProgrammingStateJavaStructured(source)).map { results =>
+    grade(task.gradingElements, ProgrammingStateJavaStructured.fromRaw(source)).map { results =>
       results.foreach(result => assert(result.gradingStatus.isCorrect || result.gradingStatus == GradingStatus.Incorrect,
         clues(task.elementId, result.grader, result.gradingStatus, result.feedbackInformation)))
       results.filterNot(_.gradingStatus.isCorrect).map(_.grader.asInstanceOf[ProgramDataTestGrader].publicDescription.entryKey)
@@ -197,7 +197,7 @@ class Gdp1WorkbookSpec extends FunSuite {
     Future.traverse(cases) { (name, source) =>
       val task = javaTask(name)
       failedTests(task, source).map(failed => assertEquals(failed, Nil, name)).flatMap { _ =>
-        grade(task.gradingElements, ProgrammingStateRaw(Java, source))
+        grade(task.gradingElements, ProgrammingState.fromRaw(source, Java))
           .map(results => assert(results.forall(_.gradingStatus.isCorrect), name))
       }
     }
@@ -206,7 +206,7 @@ class Gdp1WorkbookSpec extends FunSuite {
   test("Java section: starting programs fail with explanations instead of execution errors") {
     Future.traverse(Seq("swap", "bubble", "sudoku")) { name =>
       val task = javaTask(name)
-      grade(task.gradingElements, ProgrammingStateJavaStructured(task.startingProgram))
+      grade(task.gradingElements, ProgrammingStateJavaStructured.fromRaw(task.startingProgram))
         .map { results =>
           assert(results.exists(_ .gradingStatus == GradingStatus.Incorrect), name)
           assert(results.forall(result => result.gradingStatus.isCorrect || result.feedbackInformation.nonEmpty), name)
@@ -276,8 +276,8 @@ class Gdp1WorkbookSpec extends FunSuite {
   test("sort exercise: a swap-based solution passes every generated test in Python and after conversion to Java and Snap") {
     assertEquals(sortTask.sortTests.size, SortListExercise.defaultTestLists.size)
     assertEquals(sortTask.allowedLanguages, Seq(SnapLanguage, Python, Java))
-    val python = ProgrammingStatePythonStructured(selectionSort)
-    val blocks = ProgrammingStateRaw(SnapLanguage, python.toSnapXml.code)
+    val python = ProgrammingStatePythonStructured.fromRaw(selectionSort)
+    val blocks = ProgrammingState.fromRaw(python.toSnapXml, SnapLanguage)
     for {
       inPython <- sortResults(python)
       inJava <- sortResults(python.toJavaStructured)
@@ -293,8 +293,8 @@ class Gdp1WorkbookSpec extends FunSuite {
     val bySet = selectionSort.replace("        NumberList.swap(i, kleinste)",
       "        merke = NumberList.get(i)\n        NumberList.set(i, NumberList.get(kleinste))\n        NumberList.set(kleinste, merke)")
     for {
-      start <- sortResults(ProgrammingStatePythonStructured(sortTask.initProgram.toString))
-      set <- sortResults(ProgrammingStatePythonStructured(bySet))
+      start <- sortResults(ProgrammingStatePythonStructured.fromRaw(sortTask.initProgram.toString))
+      set <- sortResults(ProgrammingStatePythonStructured.fromRaw(bySet))
     } yield {
       assert(start.exists(!_.gradingStatus.isCorrect))
       val unsorted = set.find(_.grader.asInstanceOf[ProgramDataTestGrader].publicDescriptionArguments("list") == "[5, 1, 4, 2, 8]").get
@@ -314,7 +314,7 @@ class Gdp1WorkbookSpec extends FunSuite {
 
   test("structure grading results round-trip through InteractionHistoryJson") {
     val task = tasks(3)
-    grade(task.gradingElements, ProgrammingStatePythonStructured(withFunction)).map { results =>
+    grade(task.gradingElements, ProgrammingStatePythonStructured.fromRaw(withFunction)).map { results =>
       val history = InteractionHistory.empty(TurtleRecreateShapeInteractionFormat).addGradings(results)
       val envelope = InteractionHistoryJson.fromHistory(TurtleRecreateShapeInteractionFormat, history)
       val restored = read[InteractionHistoryJson](write(envelope))

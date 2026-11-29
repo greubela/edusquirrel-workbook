@@ -1,5 +1,7 @@
 package it.evadid.vm.editing
 
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.parsing.source.JavaFunctionStructured
@@ -48,8 +50,7 @@ class JavaMethodEditingSpec extends FunSuite {
   }
 
   test("the generated Turtle library is not listed as a student class, while an edited copy is") {
-    val source = it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw(
-      it.evadid.core.datastructures.language.AppLanguage.Python, "forward(10)").toJava.code
+    val source = ProgrammingState.fromRaw("forward(10)", it.evadid.core.datastructures.language.AppLanguage.Python).toJavaCode
     assert(source.contains("class Turtle {"), source)
     assertEquals(JavaMethodEditing.discover(source).map(_.name), Vector("Main"))
     val edited = source.replace("move(distance);", "move(2 * distance);")

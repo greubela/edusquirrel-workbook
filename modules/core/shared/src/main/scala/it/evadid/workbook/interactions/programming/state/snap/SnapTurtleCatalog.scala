@@ -196,8 +196,11 @@ object SnapTurtleCatalog {
    * `%inputName` per parameter. Snap stores parameter *names* in the definition
    * spec and their declared types only in `<inputs>`.
    */
+  /** A new custom block's spec: the function's name as label words (`draw_square` → `draw square`), the inverse of
+    * reading a Snap label as a function name, then its slots.
+    */
   def customBlockSemanticSpec(pythonName: String, inputNames: Seq[String]): String =
-    pythonName + uniqueSlotNames(inputNames).map(name => s" %$name").mkString
+    pythonName.split('_').filter(_.nonEmpty).mkString(" ") + uniqueSlotNames(inputNames).map(name => s" %$name").mkString
 
   def inputNamesFromSpec(spec: String): Seq[String] =
     SnapCustomBlockRules.slotNames(spec)

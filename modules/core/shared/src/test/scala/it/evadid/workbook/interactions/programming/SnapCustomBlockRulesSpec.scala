@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.conversion.pythonsnap.PythonToSnap
+import it.evadid.core.datastructures.language.AppLanguage.Python
+
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.state.snap.*
@@ -10,6 +11,9 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 import munit.FunSuite
 
 class SnapCustomBlockRulesSpec extends FunSuite {
+  /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
+  private def snapOf(python: String): Either[String, String] =
+    scala.util.Try(ProgrammingState.fromRaw(python, Python).toSnapXml).toEither.left.map(_.toString)
 
   private def project(blocks: String, scripts: String, palette: String = ""): String =
     s"""<project name="t" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="t"><notes></notes>$palette<hidden></hidden><headers></headers><code></code><blocks>$blocks</blocks><primitives></primitives><stage name="Stage" width="480" height="360"><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1"><blocks></blocks><variables></variables><scripts>$scripts</scripts></sprite></sprites></stage><variables></variables></scene></scenes></project>"""
@@ -200,9 +204,9 @@ class SnapCustomBlockRulesSpec extends FunSuite {
       "def square(n):\n    forward(n)\n\nfor _ in range(4):\n    square(50)\n"
     )
     sources.foreach { source =>
-      val result = PythonToSnap.applyPython(source)
+      val result = snapOf(source)
       assert(result.isRight, clue = s"$source -> $result")
-      val xml = result.toOption.get.code
+      val xml = result.toOption.get
       assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = s"$source -> $xml")
     }
   }

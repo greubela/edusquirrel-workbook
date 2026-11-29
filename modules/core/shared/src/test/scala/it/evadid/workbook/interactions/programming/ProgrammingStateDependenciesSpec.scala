@@ -1,0 +1,53 @@
+package it.evadid.workbook.interactions.programming
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment, ProgrammingLibrary}
+import it.evadid.workbook.interactions.programming.state.*
+import munit.FunSuite
+
+/** Dependencies are part of every programming state: detected from text, kept by edits and conversions. */
+class ProgrammingStateDependenciesSpec extends FunSuite {
+  import KnownDependencies.{system, turtle, fetchText}
+
+  test("raw text records the libraries it calls, also when it does not compile") {
+    val java = ProgrammingState.fromRaw("class Main { static void main(String[] a) { System.out.println(1); Turtle.forward(", Java)
+    assertEquals(java.getDependencies, Set(system, turtle))
+    val python = ProgrammingState.fromRaw("print('x')\ndef broken(:\n    forward(10)\n", Python)
+    assertEquals(python.getDependencies, Set(system, turtle))
+    assertEquals(ProgrammingState.fromRaw("x = fetch_text('https://example.invalid')", Python).getDependencies, Set(fetchText))
+    assertEquals(ProgrammingState.fromRaw("import turtle\n", Python).getDependencies, Set(turtle))
+  }
+
+  test("allowed dependencies are added to the detected ones") {
+    assertEquals(ProgrammingState.fromRaw("x = 1", Python, Set(turtle)).getDependencies, Set(turtle))
+    assertEquals(ProgrammingState.fromRaw("", SnapLanguage, Set(system)).getDependencies, Set(system))
+  }
+
+  test("an edit that stops compiling keeps the dependencies the program had") {
+    val state = ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }")
+    val broken = state.withClasses(state.definedClasses.view.mapValues(_ => "class Main { static void main(String[] a) {").toMap)
+    assertEquals(broken.getDependencies, Set(system))
+    assertEquals(KnownDependencies.providedIn(broken.getDependencies, ProgrammingEnvironment.all), Seq(system))
+  }
+
+  test("all three converter kinds carry the dependencies") {
+    val python = ProgrammingState.fromRaw("x = 1", Python, Set(system))
+    val expression = python.toBeExpression
+    assert(expression.getDependencies.contains(system))
+    Seq(python.toJavaStructured, python.toSnapScalaModel, expression.toPythonStructured).foreach { state =>
+      assert(state.getDependencies.contains(system), state.getClass.getSimpleName)
+    }
+  }
+
+  test("dependencies persist with the state, by name") {
+    val state = ProgrammingState.fromRaw("forward(1)\nprint(2)", Python)
+    assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state)).getDependencies, Set(turtle, system))
+    val snap = state.toSnapScalaModel
+    assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(snap)).getDependencies, snap.getDependencies)
+  }
+
+  test("views show only the dependencies the exercise provides") {
+    val state = ProgrammingState.fromRaw("forward(1)\nprint(2)", Python)
+    assertEquals(KnownDependencies.providedIn(state.getDependencies, ProgrammingEnvironment.of(ProgrammingLibrary.System)), Seq(system))
+  }
+}

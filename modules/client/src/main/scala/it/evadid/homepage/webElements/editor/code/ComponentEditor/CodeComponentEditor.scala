@@ -14,7 +14,8 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{codeMirrorConfigVar, diagramShownVar, modeVar}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
+import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 /** Edits a structured answer of `language` (Java or Python) by its components: its classes as a UML diagram on top
@@ -41,8 +42,13 @@ final class CodeComponentEditor[S](
 
   private val classDiagram = state.signal.map(language.diagram)
   private val analysis = analyzer.statusOf(state.signal.map(programming), environment)
-  /** What the program uses without defining it, from the worker's analysis; the last result stays while the next is pending. */
-  private val externalClasses = ProgramAnalyzer.latest(analysis, UmlClassDiagram(Nil))(language.external)
+  /** What the program uses without defining it: the libraries are the answer's own dependencies, so they stay shown while
+    * the program does not compile; its unknown dependency comes from the worker's analysis, whose last result stays
+    * while the next is pending.
+    */
+  private val externalClasses = state.signal.map(current => KnownDependencies.providedIn(programming(current).getDependencies, environment))
+    .distinct.combineWith(ProgramAnalyzer.latest(analysis, Option.empty[BeUnknownDependency])(_.unknownDependency))
+    .map(language.external)
   /** Located warnings (unknown dependencies, unreadable statements), only while the analysis describes the current source. */
   private[code] val warnings = analysis.combineWith(labels.warnings.all).map {
     case (ProgramAnalyzer.Status.Ready(result), texts) => result.warnings.map(warning =>
@@ -76,12 +82,12 @@ final class CodeComponentEditor[S](
     labels = labels.uml)
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
-  private val source = state.bimap(sources.printed)(language.parse).distinct
+  private val source = state.zoomLazy(sources.printed)((current, text) => language.parse(text, programming(current).getDependencies)).distinct
   /** Where the full source continues after a draft widened into it. */
   private val sourceCaret = Var(Option.empty[Int])
   private lazy val sourceEditor = CodeMirrorEditor(logger, source, language = sources.language, config = editorConfig,
     diagnostics = marks, loadingLabel = loadingLabel, caret = sourceCaret,
-    sameSource = (left, right) => left == right || language.parse(left) == language.parse(right))
+    sameSource = (left, right) => left == right || language.parse(left, Set.empty) == language.parse(right, Set.empty))
 
   private val display = EvaConfigControls.DiagramDisplay(config.diagramShownVar)
   /** On a small screen the diagram covers the editor; it then closes when an entry is chosen. */

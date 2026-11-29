@@ -1,17 +1,33 @@
 # Programming conversions
 
+## Hard rule: three converters, one implementation each
+
+There are exactly three kinds of converters, and exactly **one implementation of each kind per language**:
+
+1. **Raw → state**: text in a language becomes that language's state. `ProgrammingState.fromRaw(text, language)`
+   dispatches to `ProgrammingStateJavaStructured.fromRaw`, `ProgrammingStatePythonStructured.fromRaw` or
+   `ProgrammingStateSnapScalaModel.fromRaw`; nothing else turns text into a state.
+2. **State → `ProgrammingStateBeExpression`**: each language's one parser (`ProgrammingStateDerivations.expression`).
+3. **`ProgrammingStateBeExpression` → state**: each language's one printer, read back by converter 1
+   (`toJavaStructured`, `toPythonStructured`, `toSnapScalaModel`).
+
+There are no direct language-to-language converters (no Python → Snap, Java → Python, …): every conversion and every
+execution in another language goes through `BeExpression`. **`BeExpression` is the single source of truth**: behavior is
+the same whatever the source language, and what `BeExpression` cannot represent is not supported. **Everything a
+`ProgrammingStateBeExpression` holds must survive every round trip to any other language and back**; a loss is a bug in
+that language's parser or printer, tested by round-trip specs (e.g. `CrossLanguageRoundTripSpec`).
+
+States carry their `usesDependencies` (`getDependencies`): `fromRaw` detects the libraries text calls — also when it
+does not compile — plus optional `allowedDependencies`; edits (`withClasses`, `withSource`) and all three converters keep
+them. Views such as the UML diagrams read them from the state instead of re-analysing the code.
+
+```
+raw text → (1) → language state → (2) → BeExpression → (3) → language state
+```
+
 Each immutable state owns `ProgrammingStateDerivations`, shared by views and graders.
-`convertToLanguage` returns a structured target state plus diagnostics; direct
-projections include `toBeExpression`, `toJava`, `toPython` and `toSnapXml`.
-
-```
-source state → SourceParsing stages → BeExpression → target printer → target state
-```
-
-Typed Snap documents enter the converter directly; XML/model conversion is lossless
-and needs no executable tree. Prefer structured Java/Python and typed Snap answers;
-`ProgrammingStateRaw(language, code)` serves text/XML boundaries and preserves native
-text. See [source parsing](source-parsing.md) for the single textual entry point.
+`convertToLanguage` returns a structured target state plus diagnostics; the texts `toJavaCode`, `toPythonCode` and
+`toSnapXml` print a state. See [source parsing](source-parsing.md) for the single textual entry point.
 
 | Responsibility | Location under `vm` |
 | --- | --- |
@@ -21,19 +37,20 @@ text. See [source parsing](source-parsing.md) for the single textual entry point
 | Printers and module layout | `conversion.printing`, `expressionjava`, `expressionpython`, `expressionsnap` |
 | Class hoisting / structured states | `conversion.structured` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
-| Layout-preserving Python apply / SQL blocks | `conversion.pythonsnap`, `sqlblocks` |
+| SQL blocks | `conversion.sqlblocks` |
 
 ## Neutral object model
 
 `BeExpression` represents definitions, calls, values and control flow independently
 of source language. `BeFunctionCall.target` distinguishes free calls, static methods,
 instance methods and constructors; receivers and members are explicit nodes. Printers
-supply target syntax such as Python's `self`. The tree contains no checked-Java runtime
-nodes or metadata that selects alternate semantics.
+supply target syntax such as Python's `self`. The tree contains no metadata that selects alternate semantics.
 
-Drawing and console execution are described in [analysis and execution](program-analysis-and-execution.md);
-`JavaTurtleCompiler`/`JavaTurtleInterpreter` are a separate checked-Java runtime that never
-selects conversion routes. Snap rejects object features without a supported representation. Source frontends own interpretation and
+Drawing and console execution are described in [analysis and execution](program-analysis-and-execution.md):
+every language is drawn by the BeExpression interpreter and run (the editor's run button, unit tests) as the Python
+printed from its BeExpression; there is no separate Java runtime. Java keeps integer division and remainder, but the
+shared numeric type has no fixed width, so `int` overflow is not preserved (conversions warn). The Java parser's input
+is bounded by `JavaInputLimits`. Snap rejects object features without a supported representation. Source frontends own interpretation and
 validation, printers own syntax: unsupported features are rejected or represented explicitly,
 never silently dropped, and UI components do not duplicate conversion dispatch. Extend supported
 subsets with semantic round-trip tests, not alternate interpreters or source replay.

@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateRaw, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
 import munit.FunSuite
 import SnapProjectBindingSpec.FakeNative
 
@@ -55,7 +55,7 @@ class SnapProjectBindingSpec extends FunSuite {
       val restored = model("<project>restored</project>")
       project.set(Some(restored))
       project.set(Some(restored))
-      assertEquals(native.opened, List(restored.toSnapXml.code))
+      assertEquals(native.opened, List(restored.toSnapXml))
       binding.publish()
       assertEquals(project.now(), Some(restored), "the reopened answer's normalization is not an edit")
       native.editing = true
@@ -135,7 +135,7 @@ class SnapProjectBindingSpec extends FunSuite {
   }
 
   test("converted projects and ordinary projects retain pose and source edits") {
-    val source = ProgrammingStateRaw(Java, "class Drawing { public static void main(String[] args) { Turtle.forward(12); } }").toSnapXml.code
+    val source = ProgrammingState.fromRaw("class Drawing { public static void main(String[] args) { Turtle.forward(12); } }", Java).toSnapXml
     val moved = source.replace("x=\"0\" y=\"0\" heading=\"90\"", "x=\"12\" y=\"3\" heading=\"180\"")
     assert(moved != source)
     val (project, native, binding) = opened(source, source)
@@ -163,10 +163,10 @@ object SnapProjectBindingSpec {
     var opened = List.empty[String]
     var editing = false
     override def serialized(): Option[String] = xml
-    override def open(state: ProgrammingStateRaw): Boolean =
+    override def open(project: String): Boolean =
       !editing && {
-        opened = opened :+ state.code
-        xml = Some(state.code.replace("<project>", "<project app=\"Snap\">"))
+        opened = opened :+ project
+        xml = Some(project.replace("<project>", "<project app=\"Snap\">"))
         true
       }
   }

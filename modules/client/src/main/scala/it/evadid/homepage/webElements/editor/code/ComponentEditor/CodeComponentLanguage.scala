@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.Cod
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
-import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.naming.BeEntityName
 
 /** What [[CodeComponentEditor]] needs to know about one language's structured answer `S`: its class diagram, its
@@ -22,12 +22,14 @@ trait CodeComponentLanguage[S] {
   def css: String
 
   def diagram(state: S): UmlClassDiagram
-  /** The read-only classes of the libraries and unknown names the analysed program uses. */
-  def external(analysis: ProgramAnalysis): UmlClassDiagram
+  /** Read-only boxes of what the program uses without defining it: its `libraries` and its unknown dependency. */
+  def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram
   /** Where the program starts, in the mode that shows it. */
   def entryPoint(state: S): CodeComponentNavigation.Position
-  /** The structured answer of the printed program `source`. */
-  def parse(source: String): S
+  /** Raw source of the whole program as its state ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw]]),
+    * keeping the answer's `dependencies`.
+    */
+  def parse(source: String, dependencies: Set[BeDependency]): S
   /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor. */
   def heading(key: UmlEntityKey, ofFunction: Boolean): String
 

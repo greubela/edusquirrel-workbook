@@ -1,5 +1,8 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+
 import it.evadid.vm.structure.JavaUmlDiagram
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
@@ -30,7 +33,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       |    public void train() { }
       |    static { count = 0; }
       |}""".stripMargin
-  private val state = ProgrammingStateJavaStructured("import java.util.*;\n\n" + coach + "\n\n" + player)
+  private val state = ProgrammingStateJavaStructured.fromRaw("import java.util.*;\n\n" + coach + "\n\n" + player)
 
   test("classes become UML boxes with attribute and function lines in source order") {
     val diagram = JavaUmlDiagram(state)
@@ -46,7 +49,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   }
 
   test("interfaces, inheritance and attribute associations use the shared UML model") {
-    val diagram = JavaUmlDiagram(ProgrammingStateJavaStructured(
+    val diagram = JavaUmlDiagram(ProgrammingStateJavaStructured.fromRaw(
       "interface Named { String name(); } class Base {} " +
         "class Team extends Base implements Named { java.util.List<Player> players; void act() { Coach.train(); } } " +
         "class Player {} class Coach {}"))
@@ -87,10 +90,9 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   }
 
   test("the generated Turtle library is a read-only box; an edited copy is clickable") {
-    val source = it.evadid.workbook.interactions.programming.state.ProgrammingStateRaw(
-      it.evadid.core.datastructures.language.AppLanguage.Python, "forward(10)").toJava.code
+    val source = ProgrammingState.fromRaw("forward(10)", it.evadid.core.datastructures.language.AppLanguage.Python).toJavaCode
     assert(source.contains("class Turtle {"), source)
-    val program = Var(ProgrammingStateJavaStructured(source))
+    val program = Var(ProgrammingStateJavaStructured.fromRaw(source))
     val selection = Var(Option.empty[UmlEntityKey])
     val selector = UmlStructureSelector(program.signal.map(JavaUmlDiagram(_)), selection.signal, selection.writer.contramap(Some(_)),
       classFooter = _ => span(cls := "spec-footer"), labels = labels)
@@ -107,7 +109,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       assert(turtle.querySelectorAll(".uml-entry--readonly").length > 1)
       assertEquals(dom.document.querySelectorAll(".spec-footer").length, 1)
 
-      program.set(ProgrammingStateJavaStructured(source.replace("move(distance);", "move(2 * distance);")))
+      program.set(ProgrammingStateJavaStructured.fromRaw(source.replace("move(distance);", "move(2 * distance);")))
       assert(!turtle.classList.contains("uml-class--library"))
       assert(turtle.querySelectorAll("button").length > 1)
       assertEquals(dom.document.querySelectorAll(".spec-footer").length, 2)
@@ -115,9 +117,9 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   }
 
   test("recognized library members, implied members and unknown classes are told apart") {
-    val program = ProgrammingStateJavaStructured("class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Helper.run(4); } }")
+    val program = ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Helper.run(4); } }")
     val analysis = it.evadid.vm.analysis.ProgramAnalysis.of(program)
-    val diagram = JavaUmlDiagram(program).including(JavaUmlDiagram.external(analysis.libraryDependencies, analysis.unknownDependency))
+    val diagram = JavaUmlDiagram(program).including(JavaUmlDiagram.external(KnownDependencies.providedIn(program.getDependencies, ProgrammingEnvironment.all), analysis.unknownDependency))
     val selection = Var(Option.empty[UmlEntityKey])
     val unmount = mount(UmlStructureSelector(Val(diagram), selection.signal, selection.writer.contramap(Some(_)), labels = labels).getDomElement())
     try {
@@ -157,11 +159,11 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       click("+train(): void")
       assertEquals(selected.now(), Some(UmlSelectedEntity(UmlEntityKind.Function, "train", "public void train() { }")))
 
-      source.set(ProgrammingStateJavaStructured(coach + "\n\n" + player.replace("public void train() { }", "public void train() { run(); }")))
+      source.set(ProgrammingStateJavaStructured.fromRaw(coach + "\n\n" + player.replace("public void train() { }", "public void train() { run(); }")))
       assertEquals(selected.now(), Some(UmlSelectedEntity(UmlEntityKind.Function, "train", "public void train() { run(); }")))
       assertEquals(pressed, Seq("+train(): void"))
 
-      source.set(ProgrammingStateJavaStructured(coach))
+      source.set(ProgrammingStateJavaStructured.fromRaw(coach))
       assertEquals(selected.now(), None)
       assertEquals(dom.document.querySelectorAll(".uml-class").length, 1)
     } finally {

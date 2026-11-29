@@ -17,7 +17,7 @@ import it.evadid.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleGraphic, TurtleRecreateShapeInteraction}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
@@ -31,13 +31,13 @@ class SessionFileJourneySpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
   private val user = AllUserInfo.createNewUser("Student", "journey@example.invalid", UserConfig(Nil, false))
   private val square = TurtleGraphic.TurtleGraphicProgram(
-    ProgrammingStateRaw(Python, "for _ in range(4):\n    forward(20)\n    left(90)\n").toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    left(90)\n", Python).toBeExpression.turtleCommandExecutionInfo.completedCommands)
   /** A square drawn by a reporter and a predicate. */
-  private val program = ProgrammingStateRaw(Python, "def side(n: float) -> float:\n    return n * 4\n\ndef more(i: float) -> bool:\n" +
-    "    return i < 4\n\ni = 0\nwhile more(i):\n    forward(side(5))\n    left(90)\n    i = i + 1\n")
+  private val program = ProgrammingState.fromRaw("def side(n: float) -> float:\n    return n * 4\n\ndef more(i: float) -> bool:\n" +
+    "    return i < 4\n\ni = 0\nwhile more(i):\n    forward(side(5))\n    left(90)\n    i = i + 1\n", Python)
 
   private def workbook(): AllWorkbookInfo = {
-    val interactions = List(TurtleRecreateShapeInteraction("square", ProgrammingStateRaw(Python, "pass\n"), square), TextInteraction("note"))
+    val interactions = List(TurtleRecreateShapeInteraction("square", ProgrammingState.fromRaw("pass\n", Python), square), TextInteraction("note"))
     val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("journey/section")), interactions)
     AllWorkbookInfo(Workbook("journey/workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("journey/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section)), WorkbookConfig(Some(section)), Map.empty)
@@ -76,7 +76,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
 
   test("a downloaded session file continues in a fresh page with nobody signed in: user, workbook, answers and grading") {
     val first = client(Some(workbook()), Some(user))
-    val answer: ProgrammingState = program.toSnapXml
+    val answer: ProgrammingState = program.toSnapScalaModel
     first.interactions.setStateFromUserInteraction(interaction(first, "square").asInstanceOf[TurtleRecreateShapeInteraction],
       answer, UpdateImportance.MAJOR)
     first.interactions.setStateFromUserInteraction(interaction(first, "note").asInstanceOf[TextInteraction], "my reasoning", UpdateImportance.MAJOR)

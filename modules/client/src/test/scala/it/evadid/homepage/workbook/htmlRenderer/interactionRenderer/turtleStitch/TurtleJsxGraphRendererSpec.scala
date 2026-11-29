@@ -4,7 +4,7 @@ import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.LineResult
@@ -27,7 +27,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
       ("forward(5)\nforward(5)", "M0 0 L10 0"),
       ("forward(10)\npen_up()\ngoto_x_y(10, 5)\ngoto_x_y(20, 0)\npen_down()\nforward(10)", "M0 0 L10 0 M20 0 L30 0"))
     Future.traverse(cases) { (code, path) =>
-      val source = ProgrammingStateRaw(Python, code)
+      val source = ProgrammingState.fromRaw(code, Python)
       val target = TurtleGraphic.TurtleGraphicSvgString(path)
       Future.traverse(TurtleDrawingPolicy.values.toList) { policy =>
         val visual = TurtleDrawingGrading.assess(source.toBeExpression.turtleCommandExecutionInfo.completedCommands, target, policy)
@@ -45,7 +45,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
       .assessment(it.evadid.vm.analysis.ProgramAnalysis.of(state))
 
   test("previews compare the analysed commands as graders compare the state") {
-    val state = ProgrammingStateRaw(Python, "forward(12)")
+    val state = ProgrammingState.fromRaw("forward(12)", Python)
     val target = TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0")
     val commands = it.evadid.vm.analysis.ProgramAnalysis.of(state).completedCommands.toOption.get
     TurtleDrawingPolicy.values.toList.foreach { policy =>
@@ -57,26 +57,26 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
 
   test("preview conversion retains Java drafts it cannot display") {
     List("class Drawing {").foreach { code =>
-      val state = ProgrammingStateRaw(Java, code)
+      val state = ProgrammingState.fromRaw(code, Java)
       val fingerprint = state.fingerprint()
       assert(previewAssessment(state).isFailure)
       assertEquals(state.fingerprint(), fingerprint)
-      assertEquals(state.code, code)
+      assertEquals(state.toJavaCode, code)
     }
   }
 
   test("shape preview evaluates complete Java classes through the shared expression tree") {
     val code = "class Drawing { static void main(String[] args) { Turtle.forward(12); } }"
-    val state = ProgrammingStateRaw(Java, code)
+    val state = ProgrammingState.fromRaw(code, Java)
     val assessment = previewAssessment(state).get
     assert(assessment.matches)
-    assertEquals(state.code, code)
-    val empty = previewAssessment(ProgrammingStateRaw(Java, "class Drawing { static void main(String[] args) {} }")).get
+    assertEquals(state.toJavaCode, code)
+    val empty = previewAssessment(ProgrammingState.fromRaw("class Drawing { static void main(String[] args) {} }", Java)).get
     assert(!empty.matches)
   }
 
   test("shape preview assesses supported turtle commands") {
-    val assessment = previewAssessment(ProgrammingStateRaw(Python, "forward(12)")).get
+    val assessment = previewAssessment(ProgrammingState.fromRaw("forward(12)", Python)).get
     assert(assessment.matches)
     assert(assessment.scene.lines.forall(_.result == LineResult.Correct))
   }

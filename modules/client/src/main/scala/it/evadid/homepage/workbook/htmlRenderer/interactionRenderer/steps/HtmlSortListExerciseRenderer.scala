@@ -20,7 +20,7 @@ import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLine
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, GradingSidePanel, WorkbookEvaEditor}
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.SortListExercise
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured, ProgrammingStateRaw}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 
 /** Sorting counterpart of the recreate-turtle renderer: editor, current source and a step-by-step replay. */
 case object HtmlSortListExerciseRenderer extends LineBasedRenderingFactory[SortListExercise] {
@@ -29,9 +29,8 @@ case object HtmlSortListExerciseRenderer extends LineBasedRenderingFactory[SortL
   private[homepage] def source(state: ProgrammingState): String = state match {
     case value: ProgrammingStateJavaStructured => value.toString
     case value: ProgrammingStatePythonStructured => value.toString
-    case ProgrammingStateRaw(language, code) if language != it.evadid.core.datastructures.language.AppLanguage.SnapLanguage => code
     // Blocks are shown as their Python form rather than as project XML.
-    case other => scala.util.Try(other.toPython.code).getOrElse("")
+    case other => scala.util.Try(other.toPythonCode).getOrElse("")
   }
 
   /** Overview card and editor side module replaying the sort function's list operations. */
