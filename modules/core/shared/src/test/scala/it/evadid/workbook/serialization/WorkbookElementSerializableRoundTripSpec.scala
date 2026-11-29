@@ -66,7 +66,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     val section = WorkbookSection("section", WorkbookSection.WorkbookSectionMetadata(content("section/title")), List(input))
     val workbook = Workbook("workbook", Workbook.WorkbookMetadata(Set.empty, Set.empty, content("workbook/title"), LanguageConfig(List(it.evadid.core.datastructures.language.AppLanguage.English))), List(section))
     val special = " Quotes: \"hello\"; backslash: \\; newline:\nGrüße )({} "
-    val inbox = InboxState.withMails(List(Mail("mail", "sender@example.test", special, special, special, MailFolder.Inbox, Some(special), "2026-10-08", expectedFolder = Some(MailFolder.Archive))))
+    val inbox = Seq(Mail("mail", "sender@example.test", special, special, special, Some(special), "2026-10-08", expectedFolder = Some(MailFolder.ARCHIVE)))
     List(
       it.evadid.workbook.interactions.compression.CompressionExperimentInteraction("compression", content("compression/title"),
         it.evadid.workbook.interactions.compression.RunLengthText(special)),

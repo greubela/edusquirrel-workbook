@@ -180,7 +180,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
     container("emailSimulator/exerciseTitle", List(
       contentDisplay("emailSimulator/instructions"),
       contentDisplay("emailSimulator/practiceInstructions"),
-      MailInteraction("mail-simulator-demo", PhishingMailboxData.initialInbox, allowCompose = true)
+      MailInteraction("mail-simulator-demo", PhishingMailboxData.mails, allowCompose = true)
     ))
   ))
 

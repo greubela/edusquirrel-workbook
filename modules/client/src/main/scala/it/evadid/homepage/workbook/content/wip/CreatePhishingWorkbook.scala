@@ -19,7 +19,7 @@ case class CreatePhishingWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
       container("emailSimulator/exerciseTitle", List(
         contentDisplay("digitalWorkbooks/phishingAdaptationScope"),
         contentDisplay("emailSimulator/instructions"),
-        MailInteraction("phishing-original-mailbox", PhishingMailboxData.initialInbox)
+        MailInteraction("phishing-original-mailbox", PhishingMailboxData.mails)
       )),
       container("emailSimulator/practiceTitle", List(
         contentDisplay("emailSimulator/practiceInstructions"),

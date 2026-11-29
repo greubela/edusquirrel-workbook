@@ -9,6 +9,9 @@ case class MailDraft(to: String = "", subject: String = "", body: String = "", a
     else if (body.trim.isEmpty) Some("missingBody")
     else None
   }
+  /** The plain-text message this draft becomes when `account` sends it; validate the draft first. */
+  def toMail(id: String, account: String, displayedTime: String): Mail =
+    Mail(id, account, account, subject.trim, body, attachment, displayedTime, MailFolder.SENT, recipients = recipientList)
 }
 object MailDraft {
   private def prefix(value: String, prefix: String): String =

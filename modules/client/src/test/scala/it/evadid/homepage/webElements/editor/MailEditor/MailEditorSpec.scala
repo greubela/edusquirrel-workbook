@@ -5,34 +5,41 @@ import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.interactions.emailSimulator.{MailEditor as _, *}
 import org.scalajs.dom
 
+import java.time.Instant
+
 class MailEditorSpec extends UiDomSuite {
   private val htmlBody = """<p style="text-align: center">Dear customer,</p><script>alert(1)</script>""" +
     """<div style="font-size:10pt; background: red">Please <a href="https://bank.example.invalid/login">sign in</a> now.</div>""" +
     """<img src="pics/logo.png" alt="Bank logo"><img src="https://tracker.invalid/p.gif" alt="tracking pixel">""" +
     """<section>kept text</section><a>no target</a>"""
   private val phishing = Mail("m1", "security@bank.example.invalid", "Bank Security", "Account locked", htmlBody,
-    MailFolder.Inbox, None, "2026-01-02 09:00", expectedFolder = Some(MailFolder.Trash), bodyHtml = true)
+    None, "2026-01-02 09:00", expectedFolder = Some(MailFolder.TRASH), bodyHtml = true)
   private val invoice = Mail("m2", "anna@school.example", "Anna", "Invoice", "See the attached invoice.\nAnna",
-    MailFolder.Inbox, Some("invoice.pdf"), "2026-01-03 10:00", expectedFolder = Some(MailFolder.Archive), recipients = Seq("me@school.example"))
-  private val note = Mail("m3", "ben@school.example", "Ben", "Re: Lunch", "Noon?", MailFolder.Archive, None, "2026-01-04 11:00", read = true)
-  private def inbox = Var(InboxStateScaffolding(InboxState.withMails(Seq(phishing, invoice, note))))
+    Some("invoice.pdf"), "2026-01-03 10:00", expectedFolder = Some(MailFolder.ARCHIVE), recipients = Seq("me@school.example"))
+  private val note = Mail("m3", "ben@school.example", "Ben", "Re: Lunch", "Noon?", None, "2026-01-04 11:00", MailFolder.ARCHIVE)
+  private def mailbox(mails: Mail*) = Var(MailEditorState.initial(mails))
+  private def inbox = mailbox(phishing, invoice, note)
 
+  private val at = Instant.parse("2026-11-28T12:00:00Z")
   private def items(root: dom.Element) = all(root, ".mail-list-item")
-  private def mail(state: Var[InboxStateScaffolding], id: String) = state.now().inboxState.getMailById(id).get
-  private def folderButton(root: dom.Element, folder: String) = withText(one(root, ".mail-folders"), "button", loadingText(s"emailSimulator/$folder")).head
+  private def folder(state: Var[MailEditorState], id: String) = state.now().folderOf(id)
+  private def isRead(state: Var[MailEditorState], id: String) = state.now().isRead(state.now().mailById(id).get)
+  private def folderButton(root: dom.Element, folder: MailFolder) =
+    withText(one(root, ".mail-folders"), "button", loadingText(s"emailSimulator/${folder.labelKey}")).head
   private def action(root: dom.Element, key: String) = buttonNamed(one(root, ".mail-toolbar"), loadingText(s"emailSimulator/$key"))
 
   test("the inbox lists its unread mails; opening one marks it read and shows sender, recipients and attachment") {
     val state = inbox
     mounted(MailEditor(pageInfo, state, account = "me@school.example").getDomElement()) { root =>
       assertEquals(items(root).map(_.querySelector(".mail-sender").textContent), List("● Bank Security", "● Anna"))
-      assert(one(root, ".mail-folder-summary").textContent.contains(loadingText(s"emailSimulator/${MailFolder.Inbox}")))
-      assertEquals(all(root, ".mail-count").map(_.textContent), List("2", "0", "0", "1", "0"))
+      assert(one(root, ".mail-folder-summary").textContent.contains(loadingText(s"emailSimulator/${MailFolder.INBOX.labelKey}")))
+      assertEquals(all(root, ".mail-count").map(_.textContent), List("2", "0", "0", "0", "0", "1", "0"))
       assert(root.textContent.contains(loadingText("emailSimulator/noSelection")))
       assert(isDisabled(action(root, "archive")), "nothing to archive without a selection")
 
       click(items(root)(1))
-      assert(mail(state, "m2").read)
+      assert(isRead(state, "m2"))
+      assertEquals(state.now().mailEvents.map(_.getClass.getSimpleName), Seq("OpenMailEvent"))
       assert(!items(root)(1).classList.contains("is-unread"))
       assertEquals(items(root)(1).getAttribute("aria-pressed"), "true")
       val viewer = one(root, ".mail-viewer")
@@ -43,6 +50,7 @@ class MailEditorSpec extends UiDomSuite {
       assert(one(viewer, ".mail-body").classList.contains("mail-body--plain"))
       click(one(viewer, ".mail-attachment"))
       assert(one(root, ".mail-status").textContent.contains(loadingText("emailSimulator/attachmentSimulated")))
+      assert(state.now().mailEvents.last.isInstanceOf[OpenedAttachmentEvent])
       assert(!isDisabled(action(root, "archive")))
       assert(isDisabled(action(root, "restore")), "inbox mails need no restoring")
     }
@@ -78,6 +86,8 @@ class MailEditorSpec extends UiDomSuite {
       dispatch(link, "blur")
       click(link)
       assert(status.textContent.contains(loadingText("emailSimulator/linkSimulated")), "following a link is only simulated")
+      assertEquals(state.now().mailEvents.collect { case e: ClickedOnLinkInMailEvent => e.clickedDestination },
+        Seq("https://bank.example.invalid/login"), "the clicked destination is recorded")
       click(all(body, "button.mail-link")(1))
       assertEquals(all(body, "button.mail-link")(1).getAttribute("title"), "")
       val quoted = MailBody.plainText(phishing)
@@ -91,28 +101,38 @@ class MailEditorSpec extends UiDomSuite {
     mounted(MailEditor(pageInfo, state).getDomElement()) { root =>
       click(items(root).head)
       click(action(root, "delete"))
-      assertEquals(mail(state, "m1").realFolder, MailFolder.Trash)
+      assertEquals(folder(state, "m1"), MailFolder.TRASH)
       assertEquals(items(root).size, 1)
       click(items(root).head)
       click(action(root, "unread"))
-      assert(!mail(state, "m2").read)
+      assert(!isRead(state, "m2"))
       click(action(root, "archive"))
-      assertEquals(mail(state, "m2").realFolder, MailFolder.Archive)
+      assertEquals(folder(state, "m2"), MailFolder.ARCHIVE)
       assert(root.textContent.contains(loadingText("emailSimulator/emptyFolder")))
 
-      click(folderButton(root, MailFolder.Archive))
-      assertEquals(folderButton(root, MailFolder.Archive).getAttribute("aria-pressed"), "true")
-      assert(folderButton(root, MailFolder.Archive).classList.contains("is-selected"))
+      click(folderButton(root, MailFolder.ARCHIVE))
+      assertEquals(folderButton(root, MailFolder.ARCHIVE).getAttribute("aria-pressed"), "true")
+      assert(folderButton(root, MailFolder.ARCHIVE).classList.contains("is-selected"))
       assertEquals(items(root).map(_.querySelector("span:nth-child(2)").textContent), List("Invoice", "Re: Lunch"))
       click(items(root).head)
       assert(!isDisabled(action(root, "restore")))
       click(action(root, "mark"))
-      assertEquals(mail(state, "m2").realFolder, MailFolder.Marked)
-      click(folderButton(root, MailFolder.Marked))
+      assertEquals(folder(state, "m2"), MailFolder.MARKED)
+      click(folderButton(root, MailFolder.MARKED))
+      click(items(root).head)
+      click(action(root, "progress"))
+      assertEquals(folder(state, "m2"), MailFolder.IN_PROGRESS)
+      click(folderButton(root, MailFolder.IN_PROGRESS))
+      click(items(root).head)
+      click(action(root, "finish"))
+      assertEquals(folder(state, "m2"), MailFolder.FINISHED)
+      click(folderButton(root, MailFolder.FINISHED))
       click(items(root).head)
       click(action(root, "restore"))
-      assertEquals(mail(state, "m2").realFolder, MailFolder.Inbox)
-      assertEquals(all(root, ".mail-count").map(_.textContent), List("1", "0", "0", "1", "1"))
+      assertEquals(folder(state, "m2"), MailFolder.INBOX)
+      assertEquals(all(root, ".mail-count").map(_.textContent), List("1", "0", "0", "0", "0", "1", "1"))
+      assertEquals(state.now().mailEvents.collect { case e: MoveMailEvent => e.movedTo }, Seq(MailFolder.TRASH, MailFolder.ARCHIVE,
+        MailFolder.MARKED, MailFolder.IN_PROGRESS, MailFolder.FINISHED, MailFolder.INBOX), "the chain keeps every move")
     }
   }
 
@@ -127,14 +147,14 @@ class MailEditorSpec extends UiDomSuite {
       typeInto(one(compose, "textarea"), "Is the bank mail real?")
       dispatch(compose, "submit")
       assert(one(root, ".mail-status").textContent.contains(loadingText("emailSimulator/invalidRecipient")))
-      assertEquals(state.now().inboxState.getMailsInFolder(MailFolder.Sent), Nil)
+      assertEquals(state.now().mailsIn(MailFolder.SENT), Nil)
 
       typeInto(to, "teacher@school.example")
       dispatch(compose, "submit")
-      val sent = state.now().inboxState.getMailsInFolder(MailFolder.Sent)
+      val sent = state.now().mailsIn(MailFolder.SENT)
       assertEquals(sent.map(m => (m.subject, m.body, m.recipients, m.sender)),
         List(("Question", "Is the bank mail real?", Seq("teacher@school.example"), "me@school.example")))
-      assertEquals(folderButton(root, MailFolder.Sent).getAttribute("aria-pressed"), "true")
+      assertEquals(folderButton(root, MailFolder.SENT).getAttribute("aria-pressed"), "true")
       assertEquals(one(root, ".mail-viewer h2").textContent, "Question")
       assert(one(root, ".mail-status").textContent.contains(loadingText("emailSimulator/sentLocally")))
     }
@@ -166,7 +186,7 @@ class MailEditorSpec extends UiDomSuite {
       click(items(root).head)
       List("compose", "reply", "forward").foreach(key => assert(isDisabled(action(root, key)), key))
     }
-    val composing = Var(InboxStateScaffolding(InboxState.withMails(Seq(invoice))))
+    val composing = mailbox(invoice)
     val element = MailEditor(pageInfo, composing).getDomElement()
     mounted(element) { root => click(action(root, "compose")); assertEquals(all(root, "form").size, 1) }
     mounted(element) { root => assertEquals(all(root, "form").size, 0, "a remounted editor starts without the old draft") }
@@ -179,12 +199,12 @@ class MailEditorSpec extends UiDomSuite {
       def feedback = one(root, ".mail-feedback").textContent
       click(check)
       assert(feedback.contains(loadingText("emailSimulator/sortFirst")) && feedback.contains("(0/2)"), feedback)
-      state.update(s => s.copy(inboxState = s.inboxState.moveMail("m1", MailFolder.Archive).moveMail("m2", MailFolder.Archive)))
+      state.update(_.withEvent(MoveMailEvent("m1", MailFolder.ARCHIVE, at)).withEvent(MoveMailEvent("m2", MailFolder.ARCHIVE, at)))
       assert(feedback.contains(loadingText("emailSimulator/tryAgain")) && feedback.contains("(1/2)"), feedback)
-      state.update(s => s.copy(inboxState = s.inboxState.moveMail("m1", MailFolder.Trash)))
+      state.update(_.withEvent(MoveMailEvent("m1", MailFolder.TRASH, at)))
       assert(feedback.contains(loadingText("emailSimulator/passed")) && feedback.contains("(2/2)"), feedback)
     }
-    mounted(MailEditor(pageInfo, Var(InboxStateScaffolding(InboxState.withMails(Seq(note))))).getDomElement()) { root =>
+    mounted(MailEditor(pageInfo, mailbox(note)).getDomElement()) { root =>
       assert(isDisabled(buttonNamed(one(root, ".mail-feedback"), loadingText("emailSimulator/check"))), "no exercise mails, nothing to check")
     }
   }

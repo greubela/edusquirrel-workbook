@@ -1,0 +1,88 @@
+package it.evadid.workbook.interactions.emailSimulator
+
+import it.evadid.core.util.InfoUtil
+import upickle.default.*
+
+import java.time.Instant
+
+case class MailSortingResult(total: Int, sorted: Int, correct: Int) derives ReadWriter {
+  def completed: Boolean = total > 0 && sorted == total
+  def passed: Boolean = completed && correct == total
+}
+
+/** The saved answer of a mailbox: its initial messages and the chain of the learner's actions on them. Folders,
+  * read status, sent messages and the sorting result are all derived by replaying `mailEvents`. Only events that
+  * apply to the mailbox at their position are recorded, so a replayed state always equals the saved one.
+  */
+case class MailEditorState(mails: Seq[Mail], mailEvents: Seq[MailboxEvent] = Nil) derives ReadWriter {
+  /** The initial messages followed by those sent locally, in sending order. */
+  lazy val allMails: Seq[Mail] = mails ++ mailEvents.collect { case SendMailEvent(mail, _) => mail }
+  private lazy val mailsById: Map[String, Mail] = allMails.map(m => m.id -> m).toMap
+
+  lazy val folderOf: Map[String, MailFolder] = mailEvents.foldLeft(mails.map(m => m.id -> m.initialFolder).toMap) {
+    case (folders, MoveMailEvent(id, target, _)) => folders.updated(id, target)
+    case (folders, SendMailEvent(mail, _)) => folders.updated(mail.id, MailFolder.SENT)
+    case (folders, _) => folders
+  }
+  lazy val mailsByFolder: Map[MailFolder, Seq[Mail]] =
+    MailFolder.values.map(folder => folder -> allMails.filter(m => folderOf(m.id) == folder)).toMap
+
+  private lazy val readIds: Set[String] = mailEvents.foldLeft(mails.filter(_.initialFolder == MailFolder.SENT).map(_.id).toSet) {
+    case (read, OpenMailEvent(id, _)) => read + id
+    case (read, SendMailEvent(mail, _)) => read + mail.id
+    case (read, MarkMailUnreadEvent(id, _)) => read - id
+    case (read, _) => read
+  }
+  lazy val unreadMails: Set[Mail] = allMails.filterNot(m => readIds(m.id)).toSet
+
+  def mailsIn(folder: MailFolder): Seq[Mail] = mailsByFolder(folder)
+  def mailById(id: String): Option[Mail] = mailsById.get(id)
+  def isRead(mail: Mail): Boolean = readIds(mail.id)
+
+  /** Grading evaluates final placements, so repeated actions cannot inflate the result; sent messages have no answer. */
+  lazy val sortingResult: MailSortingResult = {
+    val exerciseMails = mails.filter(_.expectedFolder.isDefined)
+    MailSortingResult(exerciseMails.size, exerciseMails.count(m => folderOf(m.id) != MailFolder.INBOX),
+      exerciseMails.count(m => m.expectedFolder.contains(folderOf(m.id))))
+  }
+
+  /** Whether `event` applies to the mailbox as it is now. */
+  def accepts(event: MailboxEvent): Boolean = event match {
+    case SendMailEvent(mail, _) => mail.id.trim.nonEmpty && !mailsById.contains(mail.id) &&
+      mail.initialFolder == MailFolder.SENT && mail.expectedFolder.isEmpty
+    case MoveMailEvent(id, target, _) => mailsById.contains(id) && target != MailFolder.SENT && !folderOf.get(id).contains(target)
+    case MarkMailUnreadEvent(id, _) => readIds(id)
+    case OpenedAttachmentEvent(id, attachment, _) => mailById(id).exists(_.attachment.contains(attachment))
+    case other => mailsById.contains(other.mailId)
+  }
+
+  /** This state followed by `event`, or unchanged if the event does not apply. */
+  def withEvent(event: MailboxEvent): MailEditorState =
+    if (accepts(event)) copy(mailEvents = mailEvents :+ event) else this
+
+  /** Sending validates the draft and records it as a plain-text message from `account`. */
+  def send(draft: MailDraft, id: String, account: String, timestamp: Instant): Either[String, MailEditorState] =
+    draft.validationError.map(Left(_)).getOrElse {
+      val event = SendMailEvent(draft.toMail(id, account, InfoUtil.datetimeFormattedForMail(timestamp)), timestamp)
+      Either.cond(accepts(event), withEvent(event), "duplicateId")
+    }
+
+  /** Fails unless the initial messages are well-formed and every event applies at its position. */
+  def validate(): Unit = {
+    require(mails.map(_.id).distinct.size == mails.size, "Mail IDs must be unique")
+    require(mails.forall(_.expectedFolder.forall(MailFolder.sortingTargets.contains)), "Expected folder must be a sorting target")
+    require(mails.forall(m => m.initialFolder != MailFolder.SENT || m.expectedFolder.isEmpty), "Sent mails have no expected folder")
+    require(MailEditorState.replay(mails, mailEvents) == this, "Mail events do not apply to this mailbox")
+  }
+}
+
+object MailEditorState {
+  def initial(mails: Seq[Mail]): MailEditorState = {
+    val state = MailEditorState(mails)
+    state.validate()
+    state
+  }
+  /** Records the applicable `events` in order. */
+  def replay(mails: Seq[Mail], events: Seq[MailboxEvent]): MailEditorState =
+    events.foldLeft(MailEditorState(mails))(_.withEvent(_))
+}

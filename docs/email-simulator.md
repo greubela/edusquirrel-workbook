@@ -12,16 +12,21 @@ writing practice using the same fullscreen UI. Model implementations live under
 renderers live under the client `workbook/htmlRenderer/interactionRenderer/emailSimulator/`
 package. Styles belong in `homepage/css/workbook/email-simulator.css`.
 
-One bound inbox value owns message placement, ordering and read status. Folders
-are exclusive; Marked means a genuine message requiring action. Expected folders
-belong to the exercise definition. Grading evaluates final placements rather
-than counting movements, so repeated actions cannot inflate the result. Practice
-messages have no expected answer, and an empty practice mailbox does not pass a
-sorting exercise.
+Both elements use `MailEditorState` (`MailEditorFormat`/`MailInteractionFormat`):
+the initial `mails` plus the chain of `MailboxEvent`s (open, mark unread, move,
+link click, attachment open, send). Folders, read status, sent messages and the
+sorting result are derived by replaying the chain; `withEvent` records only
+events that apply at their position, and `validateState` rejects saved chains
+that do not replay. `MailFolder` values persist as explicit names. Folders are
+exclusive; deleting moves to Trash, and Marked means a genuine message requiring
+action. Expected folders belong to the exercise definition. Grading evaluates
+final placements, so repeated actions cannot inflate the result. Sent messages
+have no expected answer, and an empty mailbox does not pass a sorting exercise.
 
-Saved messages survive close/reopen and reload. Selection and unsent compose
-drafts are transient; closing discards unsent work. Sending only adds a plain-text
-message to the local Sent folder. There is no mail transport.
+The client `MailEditorController` turns UI actions into events on the bound
+answer Var. Selection and unsent compose drafts are transient; closing discards
+unsent work. Sending only records a plain-text message in the local Sent folder.
+There is no mail transport.
 
 ## Teaching content boundary
 
@@ -41,7 +46,7 @@ context while producing plain-text local messages.
 
 ## Verification
 
-Shared JVM/JS tests cover inbox transitions, grading and serialization; client
+Shared JVM/JS tests cover event replay, grading and serialization; client
 tests cover drafts, selection and action gating. Browser checks cover actual mail
 content, inert links/attachments, hostile restored HTML and persistence.
 

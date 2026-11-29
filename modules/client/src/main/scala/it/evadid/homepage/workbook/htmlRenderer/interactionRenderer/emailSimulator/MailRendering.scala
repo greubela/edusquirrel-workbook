@@ -12,15 +12,15 @@ import it.evadid.workbook.interactions.emailSimulator.*
 
 /** The workbook line shared by the mail interactions: an editor button and a folder summary of the inbox. */
 object MailRendering {
-  def cardLine(fullInfo: FullInfo, element: WorkbookElement, inbox: Var[InboxStateScaffolding], account: String, allowCompose: Boolean)
+  def cardLine(fullInfo: FullInfo, element: WorkbookElement, inbox: Var[MailEditorState], account: String, allowCompose: Boolean)
       : AtomarLineRendering = {
     val open = HtmlButtonElement.withTextLabel(fullInfo, "basic/OpenEditor", _ =>
       fullInfo.displayControl.setFullscreen(Editor(fullInfo, inbox, account, allowCompose)))
     val preview = div(cls := "mail-preview",
-      p(text <-- fullInfo.signals.textSignal(LanguageMapContentId("emailSimulator/simulation"))),
-      ul(MailFolder.all.map(f => li(span(text <-- fullInfo.signals.textSignal(LanguageMapContentId(s"emailSimulator/$f"))), " · ",
-        span(text <-- inbox.signal.map(_.inboxState.getMailsInFolder(f).size.toString))))),
-      p(text <-- inbox.signal.map(s => { val r = s.inboxState.sortingResult; s"${r.sorted} / ${r.total}" }))
+      p(text <-- helper.plaintextStringSignal("emailSimulator/simulation")),
+      ul(MailFolder.values.toSeq.map(f => li(span(text <-- helper.plaintextStringSignal(s"emailSimulator/${f.labelKey}")), " · ",
+        span(text <-- inbox.signal.map(_.mailsIn(f).size.toString))))),
+      p(text <-- inbox.signal.map(s => { val r = s.sortingResult; s"${r.sorted} / ${r.total}" }))
     )
     AtomarLineRendering.cardLine(fullInfo, element, List(
       ElementCard(fullInfo, LanguageMapContentId("basic/openEditor"), open.getDomElement()),

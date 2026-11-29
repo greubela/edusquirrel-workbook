@@ -1,38 +1,20 @@
 package it.evadid.workbook.interactions.emailSimulator
 
-import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
-import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.{DefaultSerializer}
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement, *}
-import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
-import it.evadid.workbook.history.InteractionHistory
-import upickle.default.*
+import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.serialization.WorkbookElementFactory
 
-case class MailEditor(elementId: String, initialInbox: InboxState = InboxState.empty,
-                        account: String = "opa.jürgen@gmail.com", allowCompose: Boolean = true)
-    extends WorkbookInteractionElement[MailEditorFormat.type] {
-
+/** Local writing practice; both mail interactions share the editor and [[MailEditorState]]. */
+case class MailEditor(elementId: String, mails: Seq[Mail] = Nil, account: String = MailSimulator.defaultAccount,
+                      allowCompose: Boolean = true) extends WorkbookInteractionElement[MailEditorFormat.type] {
   override val associatedFactory = MailEditor.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
-  override val defaultValue = InboxStateScaffolding(initialInbox.normalized)
-
-  def isPassed(answer: InteractionStateType): Boolean = answer.inboxState.sortingResult.passed
-
+  override val defaultValue = MailEditorState.initial(mails)
+  override def validateState(state: MailEditorState): Unit = state.validate()
+  def isPassed(answer: InteractionStateType): Boolean = answer.sortingResult.passed
 }
-object MailEditor  {
 
-  val mailEditorSer: Serializer[InboxStateScaffolding] = Serializer.fromUpickleJson[InboxStateScaffolding]
+object MailEditor {
   val factory: WorkbookElementFactory.SimpleWorkbookElementFactory[MailEditor] =
-    new WorkbookElementFactory.SimpleWorkbookElementFactory[MailEditor] {
-      override protected val constructorFieldOrder = List("elementId", "initialInbox", "account", "allowCompose")
-      override def finishSerialization(base: WorkbookElementSerializable, element: MailEditor): WorkbookElementSerializable =
-        base.withElementAddedAs("initialInbox", element.initialInbox).withElementAddedAs("account", element.account)
-          .withElementAddedAs("allowCompose", element.allowCompose)
-      override def finishDeserialization(element: WorkbookElementSerializable): MailEditor =
-        MailEditor(element.elementId, element.getOptionalElementAs[InboxState]("initialInbox", InboxState.empty),
-          element.getOptionalElementAs[String]("account", "opa.jürgen@gmail.com"),
-          element.getOptionalElementAs[Boolean]("allowCompose", true))
-    }
+    MailSimulator.factory(true)(MailEditor.apply)(e => (e.mails, e.account, e.allowCompose))
 }

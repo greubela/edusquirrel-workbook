@@ -17,7 +17,8 @@ object MailBody {
     template.content.asInstanceOf[dom.DocumentFragment]
   }
   def plainText(mail: Mail): String = if (mail.bodyHtml) fragment(mail.body).textContent else mail.body
-  def render(mail: Mail, hover: Var[String], notice: Var[String]): Element = div(
+  /** `follow` receives the destination of a clicked link; following is only simulated. */
+  def render(mail: Mail, hover: Var[String], follow: String => Unit): Element = div(
     cls := "mail-body", cls("mail-body--plain") := !mail.bodyHtml,
     onMountCallback { ctx =>
       if (!mail.bodyHtml) ctx.thisNode.ref.textContent = mail.body
@@ -37,7 +38,7 @@ object MailBody {
                 b.onmouseleave = _ => hover.set("")
                 b.onfocus = _ => hover.set(url)
                 b.onblur = _ => hover.set("")
-                b.onclick = _ => { hover.set(url); notice.set("linkSimulated") }
+                b.onclick = _ => follow(url)
                 b
               } else if (tag == "IMG") {
                 val src = Option(original.getAttribute("src")).getOrElse("")
