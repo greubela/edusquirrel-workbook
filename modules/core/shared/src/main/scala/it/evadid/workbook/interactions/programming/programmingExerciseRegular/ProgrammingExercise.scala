@@ -1,5 +1,5 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
-import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
+import it.evadid.workbook.interactions.programming.{ClassDiagramAnnotator, ProgramTraceAnnotator}
 import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
 import it.evadid.workbook.interactions.programming.{ProgrammingExerciseEnvironment, ProgrammingTestGrader}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -33,7 +33,7 @@ case class ProgrammingExercise(
 
   override val defaultValue: ProgrammingState = ProgrammingStateSnapScalaModel.mini
   override val gradingElements = ProgrammingTestGrader.inEnvironment(testSuite.toList.flatMap(_.graders), environment)
-  override val annotationElements = List(ProgramTraceAnnotator(environment))
+  override val annotationElements = List(ProgramTraceAnnotator(environment), ClassDiagramAnnotator(environment))
 
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
 

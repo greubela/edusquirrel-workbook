@@ -24,6 +24,8 @@ final class UmlDiagramLabels(text: LanguageMapContentId => Signal[String]) {
   /** Asks whether to delete; `{name}` is the class. */
   def deleteQuestion: Signal[String] = label("DeleteQuestion")
   def classNotChanged: Signal[String] = label("ClassNotChanged")
+  /** Says that the diagram shows the last readable version of the program. */
+  def staleDiagram: Signal[String] = label("StaleDiagram")
   def cancel: Signal[String] = text(InteractionEditorLabel.Editor("Cancel"))
   private def label(key: String) = text(InteractionEditorLabel.ClassDiagram(key))
 }

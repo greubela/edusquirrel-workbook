@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.homepage.webElements.editor.code.uml.BlockEditor.{BlockStructure, BlockStructureLabels}
+import it.evadid.homepage.webElements.editor.code.uml.{BeStructure, BeStructureLabels}
 import it.evadid.homepage.webElements.editor.code.uml.JavaEditor.JavaStructureDialog
 import it.evadid.homepage.webElements.editor.code.uml.PythonEditor.PythonStructureDialog
 import it.evadid.vm.BeProgram
@@ -46,8 +46,8 @@ class UmlClassEditingSpec extends EditorDomSuite {
 
   test("the panel's class tools rename and delete a block program's class") {
     val program = Var(SourceParsing.parse("class Box:\n    pass\nb = Box()\n", SourceLanguage.Python).parsed().program)
-    val labels = BlockStructureLabels(text)
-    val structure = BlockStructure(program, Var(BeFocus.Main), labels, Val("Cancel"))
+    val labels = BeStructureLabels(text)
+    val structure = BeStructure(program, Var(BeFocus.Main), labels, Val("Cancel"))
     val panel = UmlStructurePanel(program.signal.map(BeUmlDiagram(_)), Val(None), Observer.empty, structure,
       labels.diagram, labels.navigation, labels.diagramHint)
     val unmount = mount(div(panel.element, structure.dialog))

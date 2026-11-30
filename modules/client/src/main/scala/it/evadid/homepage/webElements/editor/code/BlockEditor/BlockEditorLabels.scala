@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.vectorShapes.blocks.ControlFlowDisplay
 import it.evadid.vm.editing.BeValueInput.Kind
-import it.evadid.homepage.webElements.editor.code.uml.BlockEditor.BlockStructureLabels
+import it.evadid.homepage.webElements.editor.code.uml.BeStructureLabels
 
 /** UI strings of the block editor, with those of its class diagram ([[structure]]); supply them with [[fromContent]]
   * from a workbook renderer.
@@ -27,7 +27,7 @@ final case class BlockEditorLabels(
     setVariable: Signal[String],
     variable: Signal[String],
     noVariables: Signal[String],
-    structure: BlockStructureLabels
+    structure: BeStructureLabels
 )
 
 object BlockEditorLabels {
@@ -59,7 +59,7 @@ object BlockEditorLabels {
       setVariable = text(InteractionEditorLabel.BlockEditor("SetVariable")),
       variable = text(InteractionEditorLabel.BlockEditor("Variable")),
       noVariables = text(InteractionEditorLabel.BlockEditor("NoVariables")),
-      structure = BlockStructureLabels(text)
+      structure = BeStructureLabels(text)
     )
   }
 }

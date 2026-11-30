@@ -1,6 +1,9 @@
 package it.evadid.vm.analysis
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.uml.UmlClassDiagram
+import it.evadid.vm.BeProgram
+import it.evadid.vm.structure.BeUmlDiagram
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, UnknownDependencies}
@@ -15,7 +18,8 @@ import scala.util.Try
   *
   * Static facts come from the shared BeExpression: the turtle run (from the bounded interpreter, without
   * side effects), the dependencies it calls without anything defining them and the source
-  * it could not represent, with their located uses as `warnings` where the parser locates them (Java). Dynamic execution (console output, network access) runs in Pyodide, so the analysis
+  * it could not represent, with their located uses as `warnings` where the parser locates them (Java), and its class
+  * diagram ([[BeUmlDiagram]]). Dynamic execution (console output, network access) runs in Pyodide, so the analysis
   * also carries the Python source: Python as written, other languages converted. A `Left` explains why a fact is
   * unavailable.
   */
@@ -24,7 +28,8 @@ final case class ProgramAnalysis(
     turtle: Either[String, ProgramAnalysis.TurtleRun],
     unknownDependency: Option[BeUnknownDependency],
     unsupportedSource: Seq[String],
-    warnings: Seq[SourceWarning]
+    warnings: Seq[SourceWarning],
+    classDiagram: Either[String, UmlClassDiagram]
 ) derives ReadWriter {
   /** The commands of a completed run, which graders compare. */
   def completedCommands: Either[String, Seq[TurtleCommand[Double]]] =
@@ -61,6 +66,7 @@ object ProgramAnalysis {
       case _: ProgrammingStatePythonStructured => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths)
       case _ => Nil
     }
-    ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings)
+    val classDiagram = expression.flatMap(value => Try(BeUmlDiagram(BeProgram(value.expression)))).toEither.left.map(reason)
+    ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings, classDiagram)
   }
 }

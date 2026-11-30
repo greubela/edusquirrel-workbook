@@ -3,9 +3,10 @@ package it.evadid.core.datastructures.uml
 import it.evadid.vm.naming.BeEntityName
 
 /** Language-independent class diagram. Source fragments keep selections useful even when a language's
-  * executable VM subset cannot represent a member yet; parsing belongs to language-specific builders.
+  * executable VM subset cannot represent a member yet; parsing belongs to language-specific builders. It is also
+  * the value of the class diagram annotation ([[it.evadid.workbook.abstractions.annotation.AnnotationFormat.ClassDiagramFormat]]).
   */
-final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelation] = Nil) {
+final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelation] = Nil) derives upickle.default.ReadWriter {
   def entity(key: UmlEntityKey): Option[UmlSelectedEntity] =
     classes.find(_.name == key.className).flatMap(umlClass =>
       key.member.fold(Some(umlClass.entity))(member => umlClass.members.find(_.key.member.contains(member)).map(_.entity)))

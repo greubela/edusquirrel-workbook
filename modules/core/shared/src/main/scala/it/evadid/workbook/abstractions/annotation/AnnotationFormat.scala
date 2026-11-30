@@ -1,5 +1,6 @@
 package it.evadid.workbook.abstractions.annotation
 
+import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.vm.simulation.python.ProgramTrace
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import upickle.default.*
@@ -29,7 +30,15 @@ object AnnotationFormat {
     def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
   }
 
-  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramTraceFormat)
+  /** The program's class diagram, derived from its shared BeExpression. It arrives as one part, which replaces any
+    * earlier one.
+    */
+  case object ClassDiagramFormat extends Typed[ProgrammingState, UmlClassDiagram]("ClassDiagram") {
+    def empty: UmlClassDiagram = UmlClassDiagram(Nil)
+    def append(current: UmlClassDiagram, part: UmlClassDiagram): UmlClassDiagram = part
+  }
+
+  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramTraceFormat, ClassDiagramFormat)
 
   def fromName(name: String): AnnotationFormat[?, ?] =
     knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown annotation format '$name'"))

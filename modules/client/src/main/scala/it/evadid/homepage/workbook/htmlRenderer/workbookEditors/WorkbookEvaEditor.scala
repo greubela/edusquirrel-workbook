@@ -7,6 +7,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEdito
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
+import it.evadid.homepage.webElements.editor.code.uml.ClassDiagramSource
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseEnvironment
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -26,7 +27,8 @@ object WorkbookEvaEditor {
       exercise.environment,
       exercise.elementId,
       Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger)),
-      Some(() => fullInfo.interactions.setStateFromUserInteraction(exercise, exercise.defaultValue, UpdateImportance.MAJOR)))
+      Some(() => fullInfo.interactions.setStateFromUserInteraction(exercise, exercise.defaultValue, UpdateImportance.MAJOR)),
+      Some(ClassDiagramSource.of(fullInfo.interactions, exercise)))
 
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: Exercise[F], answer: Var[ProgrammingState], config: EvaEditorConfig)
       (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =

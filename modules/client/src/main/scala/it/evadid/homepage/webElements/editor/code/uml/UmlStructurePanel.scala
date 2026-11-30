@@ -7,7 +7,8 @@ import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram, UmlEntityKe
   * as buttons: adding a class after the boxes, adding members and changing the selected function below each class,
   * and renaming and deleting a class below its collapse button. While `buttonsShown` does not hold, only the
   * diagram is shown; while the structure is not `ready` (for example unbalanced source), its buttons are disabled.
-  * Choosing an entry goes to `choose`; a renamed class is chosen as well.
+  * Choosing an entry goes to `choose`; a renamed class is chosen as well. While `stale` holds, the diagram is the
+  * last one derived from a readable version of the program (see [[ClassDiagramSource]]), which a hint says.
   *
   * @param navigation the diagram's accessible name
   * @param empty      the heading and hint shown while the program has no classes of its own, if any
@@ -23,7 +24,8 @@ final class UmlStructurePanel(
     empty: Option[(Signal[String], Signal[String])] = None,
     ready: Signal[Boolean] = Val(true),
     buttonsShown: Signal[Boolean] = Val(true),
-    showPrivateMembers: Signal[Boolean] = Val(true)) {
+    showPrivateMembers: Signal[Boolean] = Val(true),
+    stale: Signal[Boolean] = Val(false)) {
 
   private val request = Var(Option.empty[UmlClassRequest])
 
@@ -83,6 +85,7 @@ final class UmlStructurePanel(
 
   def element: Element = navTag(aria.label <-- navigation, cls := "class-diagram-tab",
     p(cls := "java-function-editor__section-hint", child.text <-- hint),
+    child.maybe <-- stale.map(Option.when(_)(p(cls := "uml-structure-panel__stale", role := "status", child.text <-- labels.staleDiagram))),
     // A disabled fieldset disables the diagram's buttons while the structure cannot be changed.
     fieldSet(cls := "java-component-editor__diagram", disabled <-- ready.map(!_), selector.getDomElement()),
     empty.fold(emptyMod) { (heading, explanation) =>

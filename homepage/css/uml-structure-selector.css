@@ -289,3 +289,10 @@
 .uml-relation--realization path { stroke-dasharray: 6 4; }
 .uml-relation-head--hollow { fill: var(--uml-surface); }
 .uml-relation text { fill: currentColor; font: var(--code-font-size, 12px) var(--code-font-family, monospace); }
+
+/* The diagram of the last readable version, shown while the current code cannot be read. */
+.uml-structure-panel__stale {
+    margin: 0 0 var(--space-sm);
+    color: var(--color-text-muted-light);
+    font-style: italic;
+}

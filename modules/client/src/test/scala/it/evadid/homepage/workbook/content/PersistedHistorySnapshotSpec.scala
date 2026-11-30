@@ -71,6 +71,8 @@ class PersistedHistorySnapshotSpec extends EditorDomSuite {
   private def sampleAnnotation[A](format: AnnotationFormat[?, A]): A = format match {
     case AnnotationFormat.ProgramTraceFormat => ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
       ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")), 1)
+    case AnnotationFormat.ClassDiagramFormat => it.evadid.core.datastructures.uml.UmlClassDiagram(Seq(it.evadid.core.datastructures.uml.UmlClass(
+      it.evadid.vm.naming.BeEntityName.fromCodeString("Robot"), "Robot", "", false, Nil, Nil, it.evadid.core.datastructures.uml.UmlClassOrigin.Program)))
   }
 
   test("published formats are covered") {

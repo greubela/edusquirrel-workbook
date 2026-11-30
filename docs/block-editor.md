@@ -26,7 +26,7 @@ Every edit replaces the program in that Var. Other tabs convert from the same
 | `BlockDragController` | The transient `Press`: drags, drop target, slot highlight, value clicks. |
 | `BlockValueEditor` | The value popup and its draft. |
 | `BlockLibraryPanel` | Templates, the variable blocks, keyboard append and drag previews. |
-| `BlockStructure` (`uml.BlockEditor`) | The block editor's `UmlStructure` in a shared `UmlStructurePanel`: chooses the edited body, adds classes, functions, methods, attributes; renames and deletes classes. |
+| `BeStructure` (`uml`) | The language-independent `UmlStructure` of a `Var[BeProgram]`, here in a shared `UmlStructurePanel`: chooses the edited body, adds classes, functions, methods, attributes; renames and deletes classes. The panel shows the class diagram annotation (below) where the exercise provides it. |
 | `BlockVariableDialog` | Completes dropped variable blocks and changes an assignment's variable. |
 | `BlockViewToolbar` | View options (`BlockView`). |
 | `BlockWorkspace` | The mounted drawing and client/drawing/workspace coordinates. |
