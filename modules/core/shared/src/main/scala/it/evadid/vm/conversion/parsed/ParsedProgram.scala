@@ -148,7 +148,8 @@ object ParsedExpression {
   /** Explicit construction, Java `new Walker(…)`; Python constructs by calling the class. */
   final case class Construct(className: String, arguments: Seq[ParsedExpression]) extends ParsedExpression
 
-  final case class Unsupported(source: String, origin: Option[SourceSpan] = None) extends ParsedExpression
+  /** Recognised syntax the shared tree cannot represent; `reason` says why, when the front end knows. */
+  final case class Unsupported(source: String, origin: Option[SourceSpan] = None, reason: String = "") extends ParsedExpression
 
   /** A new list of `items`: Python `[a, b]`, Java `List.of(a, b)`, array initializers `{a, b}`. */
   final case class ListOf(items: Seq[ParsedExpression], element: Option[ParsedType] = None) extends ParsedExpression

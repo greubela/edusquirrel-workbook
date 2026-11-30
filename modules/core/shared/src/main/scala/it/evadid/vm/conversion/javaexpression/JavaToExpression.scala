@@ -106,7 +106,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       case method: JavaMethodDef => method.modifiers.contains("static")
       case _ => true
     }
-    if members.exists(isStaticMember) && !members.forall(isStaticMember) then
+    // Members without a shared form stay placeholders whatever they declare.
+    val checked = members.filterNot(_.isInstanceOf[JavaUnsupportedStatement])
+    if checked.exists(isStaticMember) && !checked.forall(isStaticMember) then
       throw ProgrammingConversionException.unsupported("Mixed static and instance members are not supported by the shared expression tree.")
     val main = members.collect { case method: JavaMethodDef if isEntryPoint(method) => method }.sortBy(_.parameters.isEmpty).head
     main.parameters.headOption.foreach { arguments =>
@@ -117,6 +119,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       case field: JavaVariableDeclaration =>
         Seq(S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope))))
       case method: JavaMethodDef => Seq(function(method, ParsedFunctionKind.Function, scope))
+      case member: JavaUnsupportedStatement => statement(member, scope)
       case other => Seq(S.Unsupported(other.toString, "Unsupported class member", unparsable = false))
     }
     declarations ++ block(main.body, scope)
@@ -160,7 +163,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       val methods = members.collect { case method: JavaMethodDef => method }
       if fields.exists(_.modifiers.contains("static")) then
         throw ProgrammingConversionException.unsupported("Static object fields are not supported by the shared expression model.")
-      if members.size != fields.size + methods.size then S.Unsupported(source, "Class-body statements", unparsable = false)
+      if members.size != fields.size + methods.size then S.Unsupported(source,
+        members.collectFirst { case JavaUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements"), unparsable = false)
       else {
         val owner = Owner(definition.name, fields.map(field => field.name -> field).toMap,
           methods.filterNot(_.name == definition.name).map(method => method.name -> method.modifiers.contains("static")).toMap, isStatic = false)
@@ -222,6 +226,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case loop: JavaForStatement => forLoop(loop, scope)
     case JavaReturnStatement(value) => Seq(S.Return(value.map(expression(_, scope))))
     case JavaUnparsableStatement(source) => Seq(S.Unsupported(source, "This Java source contains unsupported or unfinished syntax.", unparsable = true))
+    case JavaUnsupportedStatement(source, reason) => Seq(S.Unsupported(source, reason, unparsable = false))
     case _: JavaDoWhileStatement => Seq(S.Unsupported("do ... while", "do-while loops are not supported", unparsable = false))
     case _: JavaYieldStatement => Seq(S.Unsupported("yield ...", "yield is not supported", unparsable = false))
     case _: JavaSwitchStatement => Seq(S.Unsupported("switch (...)", "switch statements are not supported", unparsable = false))
@@ -249,7 +254,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
         case unsupported: E.Unsupported => unsupported.copy(origin = origin(value))
         case quotient => quotient
       }
-    else E.Binary(operator.stripSuffix("="), expression(target, scope), expression(value, scope))
+    else expressionValue(JavaOperationBinary(target, operator.stripSuffix("="), value), scope)
 
   /** A counting `for` declares one counter, compares it with a bound (`<`, `<=`, `>`, `>=`) and
     * changes it by a whole-number literal in the direction of the bound, without the body assigning
@@ -452,6 +457,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case JavaOperationUnary(operator, operand) => E.Unary(JavaSpelling.operators.getOrElse(operator, operator), expression(operand, scope))
     case JavaOperationBinary(left, "/", right) => division(left, right, scope)
     case JavaOperationBinary(left, "%", right) => remainder(left, right, scope)
+    case JavaOperationBinary(_, ">>>", _) => E.Unsupported("... >>> ...", reason = "The unsigned right shift >>> is not supported.")
     case JavaOperationBinary(left, operator, right) =>
       E.Binary(JavaSpelling.operators.getOrElse(operator, operator), expression(left, scope), expression(right, scope))
     case JavaFunctionCall(target, arguments) => call(target.locationString :+ target.name, arguments.map(expression(_, scope)), scope)
@@ -474,6 +480,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case _: JavaLambdaExpression => E.Unsupported("(...) -> ...")
     case _: JavaSwitchExpression => E.Unsupported("switch (...) { ... }")
     case JavaMethodReference(_, name) => E.Unsupported(s"...::$name")
+    case JavaUnsupportedExpression(source, reason) => E.Unsupported(source, reason = reason)
     case other => E.Unsupported(other.getClass.getSimpleName.stripPrefix("Java"))
   }
 

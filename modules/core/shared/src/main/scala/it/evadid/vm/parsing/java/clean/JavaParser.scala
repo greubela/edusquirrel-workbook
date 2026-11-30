@@ -84,7 +84,7 @@ private class JavaGrammar {
   // ==========================================
 
   def statement[$: P](depth: Int): P[Node[JavaStatement]] =
-    P(gap ~ (commentStatement | compoundStatement(depth) | simpleStatement | unparsable) ~ gap)
+    P(gap ~ (commentStatement | typeDeclaration | compoundStatement(depth) | simpleStatement | unsupportedStatement(depth) | unparsable) ~ gap)
 
   def simpleStatement[$: P]: P[Node[JavaStatement]] = P(
     packageStatement | importStatement | returnStatement | throwStatement | yieldStatement | breakStatement | continueStatement |
@@ -93,12 +93,12 @@ private class JavaGrammar {
 
   def compoundStatement[$: P](depth: Int): P[Node[JavaStatement]] =
     P(classDef(depth) | methodDef(depth) | ifStatement(depth) | whileStatement(depth) | doWhileStatement(depth) | forStatement(depth) |
-      forEachStatement(depth) | switchStatement(depth) | tryStatement(depth))
+      forEachStatement(depth) | switchStatement(depth) | unsupportedTry | tryStatement(depth))
 
   private def statementBody[$: P](depth: Int): P[Node[JavaExecutionBlock]] =
     if depth >= maxBodyDepth then P(Fail)
     else P(block(depth) | P(ifStatement(depth) | whileStatement(depth) | doWhileStatement(depth) | forStatement(depth) |
-      forEachStatement(depth) | switchStatement(depth) | tryStatement(depth) |
+      forEachStatement(depth) | switchStatement(depth) | unsupportedTry | tryStatement(depth) |
       returnStatement | throwStatement | breakStatement | continueStatement | assignment | expressionStatement | emptyStatement)
       .map(statement => node(JavaExecutionBlock(Seq(statement.value)), statement.range, Seq(statement))))
 
@@ -180,7 +180,13 @@ private class JavaGrammar {
     else P(keyword("switch") ~ ws ~ LPAR ~ ws ~ expression ~ ws ~ RPAR ~ ws ~ LBRACE ~ switchCase(depth + 1).rep ~ ws ~ RBRACE)
 
   private def switchLabel[$: P]: P[Seq[Node[JavaExpression]]] =
-    P(keyword("case") ~ ws1 ~ conditional.rep(1, sep = ws ~ COMMA ~ ws) | keyword("default").map(_ => Seq.empty))
+    P(keyword("case") ~ ws1 ~ (casePattern | conditional).rep(1, sep = ws ~ COMMA ~ ws) | keyword("default").map(_ => Seq.empty))
+
+  /** A type or record pattern with an optional `when` guard, or `default` after `case null`. */
+  private def casePattern[$: P]: P[Node[JavaExpression]] = unsupportedExpression(P(
+    P(anyType ~ ((ws1 ~ NAME).map(_ => ()) | ws ~ parens) ~ (ws1 ~ "when" ~ !ID_CONTINUE ~ ws1 ~ expression).?)
+      .map(_ => "Patterns in switch labels are not supported.") |
+      keyword("default").map(_ => "case default is not supported.")))
 
   /** `case 1, 2: ...` up to the next label, or `case 1 -> ...` with one statement or block. */
   private def switchCase[$: P](depth: Int): P[Node[JavaSwitchCase]] =
@@ -232,10 +238,13 @@ private class JavaGrammar {
     captured(P(assignmentNoSemi ~ ws ~ SEMI)).map { (range, value) => withRange(value, range) }
 
   def assignmentNoSemi[$: P]: P[Node[JavaStatement]] =
-    captured(P(target ~ ws ~ (operator("+=", "-=", "*=", "/=", "%=") | ASSIGN.!) ~ ws ~ expression)).map {
+    captured(P(target ~ ws ~ (operator(compoundAssignments*) | ASSIGN.!) ~ ws ~ expression)).map {
       case (range, (target, "=", value)) => node(JavaAssignment(target.value, value.value), range, Seq(target, value))
       case (range, (target, op, value)) => node(JavaAugAssignment(target.value, op, value.value), range, Seq(target, value))
     }
+
+  /** `x op= y` stands for `x = x op y`; the adapter expands it. */
+  private val compoundAssignments = Seq("+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", ">>>=")
 
   // Definitions
 
@@ -257,6 +266,165 @@ private class JavaGrammar {
 
   private def forInit[$: P]: P[Seq[Node[JavaStatement]]] =
     P(variableDeclarationNoSemi.map(Seq(_)) | (assignmentNoSemi | expression).rep(1, sep = ws ~ COMMA ~ ws))
+
+  // ==========================================
+  // 6. VALID SYNTAX WITHOUT A SHARED FORM
+  // ==========================================
+
+  /** Valid Java that the shared tree cannot represent, kept as source text with the reason. These rules run after
+    * every supported form and before [[unparsable]], so broken text stays unparsable; a rule whose text the supported
+    * grammar would read fails, which leaves its errors to the supported grammar.
+    */
+  def unsupportedStatement[$: P](depth: Int): P[Node[JavaStatement]] =
+    if depth >= maxBodyDepth then P(Fail)
+    else P(annotated(depth) | synchronizedBlock | classDeclaration | methodDeclaration | initializerBlock |
+      labeledStatement(depth) | labeledJump | assertStatement | declarations)
+
+  private def unsupported[$: P](rule: => P[String]): P[Node[JavaStatement]] = {
+    val input = summon[P[Any]].input
+    captured(rule).map((range, reason) => node(JavaUnsupportedStatement(input.slice(range.start, range.end), reason), range))
+  }
+
+  private def unsupportedExpression[$: P](rule: => P[String]): P[Node[JavaExpression]] = {
+    val input = summon[P[Any]].input
+    captured(rule).map((range, reason) => node(JavaUnsupportedExpression(input.slice(range.start, range.end), reason), range))
+  }
+
+  /** `open` … `close` with nested pairs, literals and comments skipped. */
+  private def balanced[$: P](open: String, close: String): P[Unit] =
+    P(open ~ (TEXT_BLOCK.map(_ => ()) | STRING_LITERAL.map(_ => ()) | LINE_COMMENT | BLOCK_COMMENT | balanced(open, close) |
+      (!close ~ !open ~ AnyChar)).rep ~ close)
+
+  private def braces[$: P]: P[Unit] = balanced("{", "}")
+  private def parens[$: P]: P[Unit] = balanced("(", ")")
+
+  private def typeArguments[$: P]: P[Unit] =
+    P(LESS ~ ws ~ (P("?" ~ (ws1 ~ (keyword("extends") | keyword("super")) ~ ws1 ~ anyType).?) | anyType).rep(sep = ws ~ COMMA ~ ws) ~
+      ws ~ GREATER)
+
+  private def typeParameters[$: P]: P[Unit] =
+    P(LESS ~ ws ~ ((annotation ~ ws).rep ~ NAME ~ (ws1 ~ keyword("extends") ~ ws1 ~ anyType.rep(1, sep = ws ~ "&" ~ ws)).?)
+      .rep(1, sep = ws ~ COMMA ~ ws) ~ ws ~ GREATER).map(_ => ())
+
+  /** Any Java type, also those without a shared form: `Map<String, List<Integer>>`, `Map.Entry<K, V>`, `int[]`. */
+  private def anyType[$: P]: P[Unit] =
+    P((primitiveJavaType.map(_ => ()) | P(NAME ~ (ws ~ typeArguments).? ~ (ws ~ DOT ~ ws ~ NAME ~ (ws ~ typeArguments).?).rep).map(_ => ())) ~
+      (ws ~ LSQB ~ ws ~ RSQB).rep)
+
+  private def annotation[$: P]: P[Unit] = P("@" ~ ws ~ !keyword("interface") ~ qualifiedName ~ (ws ~ parens).?).map(_ => ())
+
+  /** Modifiers and annotations, each as written. */
+  private def declarationModifiers[$: P]: P[Seq[String]] =
+    P((annotation.! ~ ws | StringIn("public", "private", "protected", "static", "final", "abstract", "synchronized", "native",
+      "transient", "volatile", "strictfp", "default", "sealed", "non-sealed").! ~ !ID_CONTINUE ~ ws1).rep)
+
+  private val supportedModifiers = Set("public", "private", "protected", "static", "final", "abstract")
+
+  /** Why these modifiers have no shared form, if they have none. */
+  private def modifierReason(modifiers: Seq[String]): Option[String] = modifiers.find(!supportedModifiers(_)).map(modifier =>
+    if modifier.startsWith("@") then "Annotations are not supported." else s"The modifier $modifier is not supported.")
+
+  /** Whether the supported grammar reads this type: no type arguments other than those of `List` and `ArrayList`. */
+  private def readableType(text: String): Boolean = {
+    val list = """(?:java\.util\.)?(?:Array)?List\s*<(.*)>\s*((?:\[\s*\]\s*)*)""".r
+    text.trim match {
+      case list(inner, _) => inner.isBlank || readableType(inner)
+      case other => !other.contains('<')
+    }
+  }
+
+  private def typeReason(text: String): Option[String] =
+    Option.when(!readableType(text))(s"The generic type ${text.trim} is not supported; only List and ArrayList take type arguments.")
+
+  /** `interface`, `enum`, `record` and `@interface` declarations; tried before the supported forms, which would read
+    * `record Point(int x) {}` as a method.
+    */
+  private def typeDeclaration[$: P]: P[Node[JavaStatement]] = unsupported(P(declarationModifiers ~
+    (keyword("interface").map(_ => "Interfaces") | keyword("enum").map(_ => "Enums") | P("record" ~ !ID_CONTINUE).map(_ => "Records") |
+      P("@" ~ ws ~ keyword("interface")).map(_ => "Annotation types")) ~
+    ws1 ~ NAME ~ (parens | !CharIn("{};") ~ AnyChar).rep ~ braces).map((_, kind, _) => s"$kind are not supported."))
+
+  /** A statement or member with annotations, e.g. `@Override public String toString() {…}`. */
+  private def annotated[$: P](depth: Int): P[Node[JavaStatement]] = unsupported(P((annotation ~ ws).rep(1) ~
+    (compoundStatement(depth) | simpleStatement | unsupportedStatement(depth + 1))).map(_ => "Annotations are not supported."))
+
+  private def synchronizedBlock[$: P]: P[Node[JavaStatement]] =
+    unsupported(P(keyword("synchronized") ~ ws ~ parens ~ ws ~ braces).map(_ => "synchronized blocks are not supported."))
+
+  /** A class with type parameters, generic supertypes, `permits` or other modifiers. */
+  private def classDeclaration[$: P]: P[Node[JavaStatement]] = unsupported(P(declarationModifiers ~ keyword("class") ~ ws1 ~ NAME ~
+    (ws ~ typeParameters).!.? ~ (ws1 ~ keyword("extends") ~ ws1 ~ anyType.!).? ~
+    (ws1 ~ keyword("implements") ~ ws1 ~ anyType.!.rep(1, sep = ws ~ COMMA ~ ws)).? ~
+    (ws1 ~ "permits" ~ !ID_CONTINUE ~ ws1 ~ anyType.rep(1, sep = ws ~ COMMA ~ ws)).!.? ~ ws ~ braces).map {
+      case (modifiers, _, parameters, extended, implemented, permits) =>
+        parameters.map(_ => "Generic classes are not supported.")
+          .orElse(permits.map(_ => "Sealed classes are not supported."))
+          .orElse((extended.toSeq ++ implemented.toSeq.flatten).flatMap(typeReason).headOption)
+          .orElse(modifierReason(modifiers))
+    }.filter(_.nonEmpty).map(_.get))
+
+  private final case class FormalParameter(modifiers: Seq[String], typeText: String, varargs: Boolean, brackets: Boolean)
+
+  private def formalParameter[$: P]: P[FormalParameter] =
+    P(declarationModifiers ~ anyType.! ~ (ws ~ "...").!.? ~ ws ~ NAME ~ (ws ~ LSQB ~ ws ~ RSQB).!.rep).map {
+      case (modifiers, typeText, varargs, _, brackets) => FormalParameter(modifiers, typeText, varargs.nonEmpty, brackets.nonEmpty)
+    }
+
+  /** A method or constructor with type parameters, a `throws` clause, varargs, generic types, other modifiers or no
+    * body.
+    */
+  private def methodDeclaration[$: P]: P[Node[JavaStatement]] = unsupported(P(declarationModifiers ~ (typeParameters ~ ws).!.? ~
+    ((keyword("void") | anyType).! ~ ws1).? ~ NAME ~ ws ~ LPAR ~ ws ~ formalParameter.rep(sep = ws ~ COMMA ~ ws) ~ ws ~ RPAR ~
+    (ws ~ LSQB ~ ws ~ RSQB).!.rep ~ (ws ~ keyword("throws") ~ ws1 ~ anyType.rep(1, sep = ws ~ COMMA ~ ws)).!.? ~ ws ~
+    (braces.map(_ => true) | SEMI.map(_ => false))).map {
+      case (modifiers, parameters, returnType, _, formals, brackets, throws, hasBody) =>
+        if !hasBody && returnType.isEmpty then None
+        else parameters.map(_ => "Generic methods are not supported.")
+          .orElse(throws.map(_ => "throws clauses are not supported."))
+          .orElse(Option.when(formals.exists(_.varargs))("Variable arguments (...) are not supported."))
+          .orElse(Option.when(brackets.nonEmpty || formals.exists(_.brackets))("Array brackets after a name are not supported; write them after the type."))
+          .orElse(Option.when(!hasBody)("Methods without a body are not supported."))
+          .orElse((returnType.filter(_ != "void").toSeq ++ formals.map(_.typeText)).flatMap(typeReason).headOption)
+          .orElse((modifiers +: formals.map(_.modifiers)).flatMap(modifierReason).headOption)
+    }.filter(_.nonEmpty).map(_.get))
+
+  /** `static {…}`, an instance initializer or a nested block. */
+  private def initializerBlock[$: P]: P[Node[JavaStatement]] = unsupported(P((keyword("static") ~ ws).!.? ~ braces).map {
+    case Some(_) => "Static initializer blocks are not supported."
+    case None => "Nested blocks and instance initializers are not supported."
+  })
+
+  private def labeledStatement[$: P](depth: Int): P[Node[JavaStatement]] = unsupported(P(NAME ~ ws ~ ":" ~ !":" ~ ws ~
+    (compoundStatement(depth + 1) | simpleStatement | unsupportedStatement(depth + 1))).map(_ => "Labeled statements are not supported."))
+
+  private def labeledJump[$: P]: P[Node[JavaStatement]] = unsupported(P((keyword("break") | keyword("continue")) ~ ws1 ~ NAME ~ ws ~ SEMI)
+    .map(_ => "break and continue with a label are not supported."))
+
+  private def assertStatement[$: P]: P[Node[JavaStatement]] = unsupported(P(keyword("assert") ~ ws ~ expression ~
+    (ws ~ ":" ~ ws ~ expression).? ~ ws ~ SEMI).map(_ => "assert statements are not supported."))
+
+  /** try-with-resources and multi-catch (`catch (A | B e)`), which the supported grammar does not read; tried before
+    * it, which would stop before such a catch clause.
+    */
+  private def unsupportedTry[$: P]: P[Node[JavaStatement]] = unsupported(P(keyword("try") ~ ws ~ (parens ~ ws).!.? ~ braces ~
+    (ws ~ keyword("catch") ~ ws ~ LPAR ~ ws ~ declarationModifiers ~ anyType.!.rep(1, sep = ws ~ "|" ~ ws) ~ ws ~ NAME ~ ws ~ RPAR ~ ws ~ braces)
+      .map((_, types, _) => types.size).rep ~ (ws ~ keyword("finally") ~ ws ~ braces).?).map {
+      case (Some(_), _) => Some("try-with-resources is not supported.")
+      case (None, catches) => Option.when(catches.exists(_ > 1))("Catching several exception types in one clause is not supported.")
+    }.filter(_.nonEmpty).map(_.get))
+
+  private def declarator[$: P]: P[Boolean] =
+    P(NAME ~ (ws ~ LSQB ~ ws ~ RSQB).!.rep ~ (ws ~ ASSIGN ~ ws ~ (arrayInitializer | expression)).?).map((_, brackets, _) => brackets.nonEmpty)
+
+  /** Several variables in one declaration, brackets after a name, generic types or other modifiers. */
+  private def declarations[$: P]: P[Node[JavaStatement]] = unsupported(P(declarationModifiers ~ anyType.! ~ ws ~
+    declarator.rep(1, sep = ws ~ COMMA ~ ws) ~ ws ~ SEMI).map {
+      case (modifiers, typeText, declarators) =>
+        Option.when(declarators.size > 1)("Declaring several variables in one statement is not supported.")
+          .orElse(Option.when(declarators.exists(identity))("Array brackets after a name are not supported; write them after the type."))
+          .orElse(typeReason(typeText))
+          .orElse(modifierReason(modifiers))
+    }.filter(_.nonEmpty).map(_.get))
 
   // ==========================================
   // 7. EXPRESSION TYPES
@@ -283,7 +451,7 @@ private class JavaGrammar {
     }
 
   def assignmentExpression[$: P]: P[Node[JavaExpression]] =
-    captured(P(target ~ ws ~ operator("+=", "-=", "*=", "/=", "%=", "=") ~ ws ~ expression)).map {
+    captured(P(target ~ ws ~ operator(("=" +: compoundAssignments)*) ~ ws ~ expression)).map {
       case (range, (target, op, value)) => node(JavaAssignmentExpression(target.value, op, value.value), range, Seq(target, value))
     }
 
@@ -292,15 +460,31 @@ private class JavaGrammar {
   // ==========================================
 
   def logicalOr[$: P]: P[Node[JavaExpression]] = binary(logicalAnd, "||")
-  def logicalAnd[$: P]: P[Node[JavaExpression]] = binary(equality, "&&")
+  def logicalAnd[$: P]: P[Node[JavaExpression]] = binary(bitwiseOr, "&&")
+  def bitwiseOr[$: P]: P[Node[JavaExpression]] = binary(bitwiseXor, "|")
+  def bitwiseXor[$: P]: P[Node[JavaExpression]] = binary(bitwiseAnd, "^")
+  def bitwiseAnd[$: P]: P[Node[JavaExpression]] = binary(equality, "&")
   def equality[$: P]: P[Node[JavaExpression]] = binary(comparison, "==", "!=")
-  def comparison[$: P]: P[Node[JavaExpression]] = binary(sum, "<=", ">=", "<", ">")
+
+  /** A relation, or a type test `x instanceof String` (with an optional pattern variable), which has no shared form. */
+  def comparison[$: P]: P[Node[JavaExpression]] = {
+    val input = summon[P[Any]].input
+    P(binary(shift, "<=", ">=", "<", ">") ~
+      captured(P(ws1 ~ keyword("instanceof") ~ ws1 ~ (keyword("final") ~ ws1).? ~ anyType ~ (ws ~ parens).? ~ (ws1 ~ NAME).?)).?).map {
+      case (value, None) => value
+      case (value, Some((range, _))) =>
+        val whole = joined(value, range)
+        node(JavaUnsupportedExpression(input.slice(whole.start, whole.end), "instanceof is not supported."), whole)
+    }
+  }
+
+  def shift[$: P]: P[Node[JavaExpression]] = binary(sum, "<<", ">>>", ">>")
   def sum[$: P]: P[Node[JavaExpression]] = binary(term, "+", "-")
   def term[$: P]: P[Node[JavaExpression]] = binary(factor, "*", "/", "%")
   def factor[$: P]: P[Node[JavaExpression]] =
     captured(P(operator("++", "--") ~ ws ~ factor)).map { case (range, (operator, operand)) =>
       node(JavaUpdateExpression(operand.value, operator, prefix = true), range, Seq(operand))
-    } | captured(P(operator("!", "-", "+") ~ ws ~ factor)).map { case (range, (op, operand)) =>
+    } | captured(P(operator("!", "-", "+", "~") ~ ws ~ factor)).map { case (range, (op, operand)) =>
       node(JavaOperationUnary(op, operand.value), range, Seq(operand))
     } | cast | referenceCast | postfix
 
@@ -345,9 +529,20 @@ private class JavaGrammar {
   // 8. ATOMAR SEQUENCES
   // ==========================================
 
-  def primary[$: P]: P[Node[JavaExpression]] = P(atom ~ trailer.rep).map { case (base, trailers) =>
+  def primary[$: P]: P[Node[JavaExpression]] = P(unsupportedPrimary | P(atom ~ trailer.rep).map { case (base, trailers) =>
     trailers.foldLeft(base) { case (receiver, applyTrailer) => applyTrailer(receiver) }
-  }
+  })
+
+  /** `super`, constructor chaining `this(...)`, class literals, qualified `this` and explicit type arguments, with
+    * their trailers.
+    */
+  private def unsupportedPrimary[$: P]: P[Node[JavaExpression]] = unsupportedExpression(P((
+    keyword("super").map(_ => "super is not supported.") |
+      P(keyword("this") ~ &(ws ~ LPAR)).map(_ => "Calling another constructor with this(...) is not supported.") |
+      P((keyword("void") | anyType) ~ ws ~ DOT ~ ws ~ keyword("class")).map(_ => "Class literals are not supported.") |
+      P(qualifiedName ~ ws ~ DOT ~ ws ~ keyword("this")).map(_ => "Qualified this is not supported.") |
+      P(qualifiedName ~ ws ~ DOT ~ ws ~ typeArguments ~ ws ~ NAME).map(_ => "Explicit type arguments are not supported.")
+  ) ~ trailer.rep).map(_._1))
 
   def atom[$: P]: P[Node[JavaExpression]] = P(switchExpression | newExpression | arrayCreation | literal | parenthesized | targetAtom)
 
@@ -386,12 +581,21 @@ private class JavaGrammar {
       node(JavaFunctionCall(func.value, arguments.map(_.value)), range, func +: arguments)
   }
 
-  def newExpression[$: P]: P[Node[JavaExpression]] =
-    captured(P(keyword("new") ~ ws1 ~ javaType ~ ws ~ LPAR ~ ws ~ arguments.? ~ ws ~ RPAR)).map {
-      case (range, (typ, args)) =>
+  /** `new Walker(…)`; constructions of other generic types and anonymous classes (`new Runnable() {…}`) have no shared
+    * form.
+    */
+  def newExpression[$: P]: P[Node[JavaExpression]] = {
+    val input = summon[P[Any]].input
+    captured(P(keyword("new") ~ ws1 ~ (P(javaType ~ &(ws ~ LPAR)).map(typ => Some(typ): Option[JavaType[?]]) | anyType.map(_ => None: Option[JavaType[?]])) ~ ws ~ LPAR ~ ws ~
+      arguments.? ~ ws ~ RPAR ~ (ws ~ braces).!.?)).map {
+      case (range, (Some(typ), args, None)) =>
         val arguments = args.getOrElse(Seq.empty)
         node(JavaNewExpression(typ, arguments.map(_.value)), range, arguments)
+      case (range, (_, _, body)) =>
+        node(JavaUnsupportedExpression(input.slice(range.start, range.end),
+          if body.nonEmpty then "Anonymous classes are not supported." else "Constructing generic types other than lists is not supported."), range)
     }
+  }
 
   /** `new int[3][]` or `new int[] {1, 2}`: sized dimensions, or unsized ones followed by an initializer. */
   def arrayCreation[$: P]: P[Node[JavaExpression]] =
@@ -418,12 +622,15 @@ private class JavaGrammar {
   // 9. Value Literals
   // ==========================================
 
-  def literal[$: P]: P[Node[JavaLiteral[?]]] = leaf(P(
+  def literal[$: P]: P[Node[JavaExpression]] = leaf(P(
     // Literals keep their source spelling.
-    STRING_LITERAL.map(raw => JavaLiteral(raw, JAVA_STRING): JavaLiteral[?]) |
-      NUMBER_LITERAL.map(raw => if (raw.contains('.')) JavaLiteral(raw, JAVA_FLOAT) else JavaLiteral(raw, JAVA_INTEGER)) |
+    TEXT_BLOCK.map(raw => JavaUnsupportedExpression(raw, "Text blocks are not supported.")) |
+    STRING_LITERAL.map(raw => JavaLiteral(raw, JAVA_STRING): JavaExpression) |
+      NUMBER_LITERAL.map(raw =>
+        if !isPlainNumber(raw) then JavaUnsupportedExpression(raw, s"The number literal $raw is not supported; write it as a plain decimal.")
+        else if raw.contains('.') then JavaLiteral(raw, JAVA_FLOAT) else JavaLiteral(raw, JAVA_INTEGER)) |
       P(keyword("true").!.map(_ => "true") | keyword("false").!.map(_ => "false")).map(raw => JavaLiteral(raw, JAVA_BOOL)) |
-      P(keyword("null").!).map(raw => JAVA_UNPARSABLE_TYPE(raw).createLiteralUnsafe(raw): JavaLiteral[?])
+      P(keyword("null").!).map(raw => JAVA_UNPARSABLE_TYPE(raw).createLiteralUnsafe(raw): JavaExpression)
   ))
 
   // ==========================================

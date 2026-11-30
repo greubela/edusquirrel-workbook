@@ -233,13 +233,12 @@ class JavaParserTest extends FunSuite {
     assertEquals(statement("a+-b;"), JavaOperationBinary(JavaTarget("a"), "+", JavaOperationUnary("-", JavaTarget("b"))))
   }
 
-  test("does not split unsupported operators into supported prefixes") {
-    val sources = Seq(
-      "a << b;", "a >> b;", "a >>> b;", "a <<= b;", "a >>= b;", "a >>>= b;", "a -> b;"
-    )
-    for source <- sources do
-      val parsed = SourceParsing.parse(source, SourceLanguage.Java).syntax.map(_.program)
-      assert(parsed.isLeft || unsupportedStatements(parsed.toOption.get).nonEmpty, clue = source)
+  test("reads shift and bitwise operators whole instead of splitting them into shorter operators") {
+    val (a, b) = (JavaTarget("a"), JavaTarget("b"))
+    Seq("<<", ">>", ">>>", "&", "|", "^").foreach(operator => assertEquals(statement(s"a $operator b;"), JavaOperationBinary(a, operator, b)))
+    Seq("<<=", ">>=", ">>>=", "&=", "|=", "^=").foreach(operator => assertEquals(statement(s"a $operator b;"), JavaAugAssignment(a, operator, b)))
+    val lambda = SourceParsing.parse("a -> b;", SourceLanguage.Java).syntax.map(_.program)
+    assert(lambda.isLeft || unsupportedStatements(lambda.toOption.get).nonEmpty)
   }
 
   test("parses a complete parameterized square program") {

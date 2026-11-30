@@ -136,10 +136,13 @@ class JavaToExpressionSpec extends FunSuite {
     assert(chained.contains("pen.self().draw()"), chained)
   }
 
-  test("static methods cannot call instance methods without an object and other class bodies are rejected") {
+  test("static methods cannot call instance methods without an object and other class bodies are unsupported") {
     val error = intercept[IllegalArgumentException](python("class Box { void grow() { } static void make() { grow(); } }"))
     assert(error.getMessage.contains("needs an object"), error.getMessage)
-    assert(rejected("class Box { static { Turtle.forward(1); } }").getMessage.nonEmpty)
+    assert(expression("class Box { static { Turtle.forward(1); } }").expression.subtree.exists {
+      case it.evadid.vm.code.errors.BeExpressionUnsupported(_, _, reason) => reason.contains("Static initializer blocks")
+      case _ => false
+    })
     val nested = python("class Outer { class Inner { double size = 1; } public static void main(String[] args) { Turtle.forward(1); } }")
     assert(nested.contains("class Inner"), nested)
   }

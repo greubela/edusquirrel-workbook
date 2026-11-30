@@ -274,7 +274,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         .getOrElse(throw IllegalArgumentException(s"Cannot convert construction of unknown class '$className'.")))
       bound <- arguments(values)
     } yield bind(className, BeCallTarget.Constructor(constructor(owner)), bound)
-    case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language)), value.origin)
+    case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
 
   private def memberAccess(receiver: ParsedExpression, name: String): ParseStep[BeExpression] = for {
