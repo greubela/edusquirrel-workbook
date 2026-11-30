@@ -283,7 +283,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(converted(staticField.toBeExpression, Python).toPythonStructured.toString.contains("x: ClassVar[int] = 3"))
   }
 
-  test("a program has one main, its start: Java may not overload it, Python may not define it twice") {
+  test("a class Main has one main, its start; module code may overload it with a helper; Python may not define it twice") {
     val overloaded = ProgrammingState.fromRaw(
       """class Main {
         |    static void main() {
@@ -295,8 +295,15 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin, Java)
+    // A class cannot keep two methods main: Python classes have no overloads.
     val rejected = intercept[it.evadid.vm.code.errors.ProgrammingConversionException](overloaded.toBeExpression)
     assert(rejected.getMessage.contains("only one method main"), rejected.getMessage)
+    // In module code, main() is a helper function main and main(String[] args) the start, run as startup code.
+    val module = overloaded.asInstanceOf[ProgrammingStateJavaStructured]
+    val asModule = module.withMetaInformation(module.metaInformation.copy(mainIsModule = true))
+    assertEquals(commands(asModule), Seq(forward(1)))
+    val python = converted(asModule.toBeExpression, Python).toPythonStructured.toString
+    assert(python.contains("def main():\n    turtle.forward(1)") && python.trim.endsWith("main()"), python)
     val twice = ProgrammingState.fromRaw("def main():\n    forward(1)\n\ndef main():\n    forward(2)\n\nmain()\n", Python)
     assert(twice.toBeExpression.convertToLanguage(Java).hasLostFunctionality, twice.toBeExpression.convertToLanguage(Java).conversionInfo)
   }
@@ -459,7 +466,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertRoundTrips(state, all, Some(Seq(forward(20))))
   }
 
-  test("a Python main() that is not the program's start stays a helper; Java, whose main is the start, rejects it") {
+  test("a Python main() that is not the program's start stays a helper; Java keeps it as an overload of its start") {
     val python = ProgrammingState.fromRaw("""def main():
       |    forward(20)
       |
@@ -467,10 +474,14 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       |left(90)
       |main()
       |""".stripMargin, Python)
-    assertRoundTrips(python, Seq(SnapLanguage, Python), Some(Seq(forward(20), left(90), forward(20))))
-    val java = python.toBeExpression.convertToLanguage(Java)
-    assertEquals(java.finalState, None)
-    assert(java.conversionInfo.exists(_.warningMsg.contains("Only the program's start may be called main in Java")), java.conversionInfo)
+    assertRoundTrips(python, all, Some(Seq(forward(20), left(90), forward(20))))
+    val java = converted(python.toBeExpression, Java).toString
+    assert(java.contains("    static void main() {\n        Turtle.forward(20);") && java.contains("public static void main(String[] unusableArgs) {\n        main();"), java)
+    // A main the program never calls yet, as while typing, is kept the same way.
+    val uncalled = ProgrammingState.fromRaw("import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        pass\n", Python)
+    assert(converted(uncalled.toBeExpression, Java).toString.contains("if (1 > 0)"))
+    assertEquals(converted(converted(uncalled.toBeExpression, Java).toBeExpression, Python).toPythonStructured.toString,
+      converted(uncalled.toBeExpression, Python).toPythonStructured.toString)
   }
 
   test("pen up and down survive every language pair") {

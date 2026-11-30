@@ -179,7 +179,16 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     val checked = members.filterNot(_.isInstanceOf[JavaUnsupportedStatement])
     if checked.exists(isStaticMember) && !checked.forall(isStaticMember) then
       throw ProgrammingConversionException.unsupported("Mixed static and instance members are not supported by the shared expression tree.")
-    val main = entryMain(definition)
+    // Module code may overload main: `main(String[] args)` is the start, a `main` of other parameters a helper function
+    // `main`, as Python's uncalled `def main()`. The start then runs as startup code, as the helper has the name.
+    val mains = entryMethods(definition)
+    val main = if mains.size > 1 then mains.find(method => isEntryPoint(method) && method.parameters.size == 1)
+        .getOrElse(throw ProgrammingConversionException.unsupported(s"The class ${definition.name} may define only one method main besides main(String[] args)."))
+      else entryMain(definition)
+    main.parameters.headOption.foreach { arguments =>
+      if mentions(main.body, arguments.name) then
+        throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
+    }
     val declarations = members.filterNot(_ eq main).flatMap {
       case field: JavaVariableDeclaration if unsupportedType(field.javaType).nonEmpty =>
         Seq(S.Unsupported(text(field), unsupportedType(field.javaType).get, unparsable = false))
@@ -189,7 +198,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       case member: JavaUnsupportedStatement => statement(member, scope)
       case other => Seq(S.Unsupported(other.toString, "Unsupported class member", unparsable = false))
     }
-    if main.body.statements.forall(statement => statement.isInstanceOf[JavaCommentStatement] || statement == JavaEmptyStatement) then
+    if mains.size > 1 || main.body.statements.forall(statement => statement.isInstanceOf[JavaCommentStatement] || statement == JavaEmptyStatement) then
       declarations ++ block(main.body, scope)
     else declarations :+ function(main.copy(parameters = Nil), ParsedFunctionKind.Function, scope) :+ S.Evaluate(E.Call(Seq(main.name), Nil))
   }

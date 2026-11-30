@@ -1,5 +1,8 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
+import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.conversion.printing.EntryFunction
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
@@ -76,9 +79,14 @@ object BlockProgramEditor {
     override val language: ProgrammingLanguage = EvaLanguage
     override def caption(binding: EvaEditorTab.Binding): Signal[String] = binding.context.labels.blocks.tab
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+      // Blocks show the entry function's body as startup, as Snap's green flag does, and keep it the entry function.
       val program = ProgrammingStateView(binding.answer, inactive = BeProgram.empty) {
+        case ProgrammingStateBeExpression(start: BeStartProgram, _) => BeProgram(EntryFunction.lowered(start))
         case ProgrammingStateBeExpression(expression, _) => BeProgram(expression)
-      }((current, edited) => ProgrammingStateBeExpression.of(edited.fullProgram, current.availableDependencies))
+      }((current, edited) => ProgrammingStateBeExpression.of((current, edited.fullProgram) match {
+        case (ProgrammingStateBeExpression(original: BeStartProgram, _), start: BeStartProgram) => EntryFunction.raised(original, start)
+        case (_, other) => other
+      }, current.availableDependencies))
       BlockProgramEditor(program, library, binding.context.labels.blocks, binding.context.environment.humanLanguage)
     }
   }

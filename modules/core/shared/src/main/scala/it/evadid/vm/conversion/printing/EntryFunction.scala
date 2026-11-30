@@ -32,7 +32,8 @@ object EntryFunction {
       case call: BeFunctionCall => call.target.isInstanceOf[BeCallTarget.Function] && isEntry(call.funcDef)
       case _ => false
     }
-    body.collectFirst { case definition: BeDefineFunction if isEntry(definition) => definition }.filter { _ =>
+    // A redefined main (Python's later `def main()` replacing an earlier one) is no single entry function.
+    Option(body.collect { case definition: BeDefineFunction if isEntry(definition) => definition }).collect { case Seq(only) => only }.filter { _ =>
       calledLast && sequence.subtree.count {
         case call: BeFunctionCall => call.target.isInstanceOf[BeCallTarget.Function] && isEntry(call.funcDef)
         case _ => false
@@ -89,5 +90,19 @@ object EntryFunction {
   def lowered(program: BeStartProgram): BeStartProgram = split(program) match {
     case (rest, body) if of(program).nonEmpty => BeStartProgram(rest.startSequence.map(sequence => sequence.copy(body = sequence.body ++ body)))
     case _ => program
+  }
+
+  /** `edited`, an edit of `original`'s [[lowered]] form (as Snap and the block editor show it), with `original`'s entry
+    * function again: while the edit keeps the statements before the entry function's body, the statements after them
+    * are that function's body, so its variables stay its locals. Otherwise the edit is startup code as it is.
+    */
+  def raised(original: BeStartProgram, edited: BeStartProgram): BeStartProgram = (of(original), split(original)._1.startSequence, edited.startSequence) match {
+    case (Some(main), Some(before), Some(sequence)) if sequence.body.startsWith(before.body) =>
+      val entry = main.copy(body = main.body.copy(body = sequence.body.drop(before.body.size)))
+      BeStartProgram(Some(sequence.copy(body = before.body :+ entry :+ BeFunctionCall.fromDefinition(entry, Map.empty))))
+    case (Some(main), None, Some(sequence)) =>
+      val entry = main.copy(body = main.body.copy(body = sequence.body))
+      BeStartProgram(Some(sequence.copy(body = List(entry, BeFunctionCall.fromDefinition(entry, Map.empty)))))
+    case _ => edited
   }
 }

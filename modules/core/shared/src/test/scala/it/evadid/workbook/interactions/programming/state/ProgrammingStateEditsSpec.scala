@@ -94,4 +94,25 @@ class ProgrammingStateEditsSpec extends FunSuite {
     // Without an edit the answer stays as it is.
     assertEquals(answer.withModel(answer.model), answer)
   }
+
+  test("edits of a lowered program (blocks, Snap's green flag) keep the entry function and its locals") {
+    import it.evadid.vm.code.others.BeStartProgram
+    import it.evadid.vm.conversion.printing.EntryFunction
+    val python = ProgrammingState.fromRaw("from turtle import *\n\nsize: int = 2\n\ndef main():\n    step: int = 3\n    forward(size * step)\n\nmain()\n", Python)
+    val original = python.toBeExpression.expression.asInstanceOf[BeStartProgram]
+    val lowered = EntryFunction.lowered(original)
+    assertEquals(EntryFunction.of(lowered), None)
+    // An edit appends a command to the body shown as startup.
+    val extra = ProgrammingState.fromRaw("forward(1)", Python).toBeExpression.expression.asInstanceOf[BeStartProgram]
+      .startSequence.get.body.collect { case call: it.evadid.vm.code.usage.BeFunctionCall => call }
+    val edited = BeStartProgram(lowered.startSequence.map(sequence => sequence.copy(body = sequence.body ++ extra)))
+    val raised = ProgrammingStateBeExpression.of(EntryFunction.raised(original, edited))
+    assert(EntryFunction.of(raised.expression.asInstanceOf[BeStartProgram]).nonEmpty)
+    assert(raised.toPythonCode.contains("def main():\n    step: int = 3\n    turtle.forward(size * step)\n    turtle.forward(1)"), raised.toPythonCode)
+    assertEquals(drawing(raised), List(6.0, 1.0))
+    // An edit of the statements before the body leaves the program as startup code.
+    val reordered = BeStartProgram(lowered.startSequence.map(sequence => sequence.copy(body = extra ++ sequence.body)))
+    assertEquals(EntryFunction.raised(original, reordered), reordered)
+    assertEquals(EntryFunction.raised(lowered, edited), edited, "a program without entry function stays as edited")
+  }
 }

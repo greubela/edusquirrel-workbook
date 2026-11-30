@@ -115,12 +115,13 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   private def moduleClass(whole: BeStartProgram): String = {
     // The entry function is Java's `main`: its body runs after startup's other statements, its variables stay locals.
     val (program, entryBody) = EntryFunction.split(whole)
-    // Java's `main(String[] args)` is the program's start and may not be overloaded: a function main that is not the
-    // entry function (it takes parameters, or is not what startup calls last) has no Java form.
-    if program.startSequence.exists(_.body.exists {
-      case definition: BeDefineFunction => EntryFunction.isMainName(definition.functionTypeInfo.displayName)
-      case _ => false
-    }) then throw ProgrammingConversionException.unsupported("Only the program's start may be called main in Java.")
+    // Java's `main(String[] unusableArgs)` is the program's start; a function main that is not the entry function (it
+    // takes parameters, or is not what startup calls last, as Python's uncalled `def main()`) is an overload of it.
+    // Two functions of one name and the same parameter types (Python redefining one) have no Java form.
+    program.startSequence.toSeq.flatMap(_.body).collect { case definition: BeDefineFunction => definition }
+      .groupBy(definition => entityName(definition.functionTypeInfo.displayName) -> definition.inputs.map(_.variableType))
+      .collectFirst { case ((name, _), definitions) if definitions.size > 1 => name }
+      .foreach(name => throw ProgrammingConversionException.unsupported(s"Java cannot define the function $name twice with the same parameters."))
     val layout = ModuleLayout.of(program)
     // Classes alone (and no start) need no module class: their text is the program.
     if entryBody.isEmpty && layout.main.isEmpty && layout.module.forall {

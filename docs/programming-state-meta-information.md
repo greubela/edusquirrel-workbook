@@ -50,9 +50,17 @@ static methods by their plain names (`StaticClassModule.asModule`).
 
 The Snap state's meta information is an attribute; `projectXml` writes its variables and blocks into the scene header
 entry when the XML does not already hold them, and Snap's own editor keeps the entry, so a downloaded project keeps it.
-Libraries are not written: the blocks call them or the exercise gives them, so equal answers serialize alike. Legacy saved states (before
-meta information) are read from their type headers (`SnapLegacyHeaders`), the codec's one requested exception to the
-persisted-data policy.
+Libraries are not written: the blocks call them or the exercise gives them, so equal answers serialize alike.
+
+## Legacy states
+
+The one exception to the persisted-data policy, requested explicitly and limited to this codec: `ProgrammingState`'s
+reader (`ProgrammingState.LegacyPayload`) first reads the current schema and, only if that fails, the schema before meta
+information (`usesDependencies`). Such states keep the meaning they were saved with: a Java `Main` stays module code
+(`mainIsModule = true`), a Snap project's type headers become its meta information (`SnapLegacyHeaders`). States are
+always written in the current schema. Tests: `ProgrammingStateSerializationSpec` (legacy JSON of every state kind,
+hand-written for Java and Python), `LegacyProgrammingStateHistorySpec` (saved histories of that schema, with Java, Snap
+and BeExpression answers, in `core/jvm` test resources), `SnapMetaHeaderSpec` (a legacy Snap state's type headers).
 
 ## Edits
 
