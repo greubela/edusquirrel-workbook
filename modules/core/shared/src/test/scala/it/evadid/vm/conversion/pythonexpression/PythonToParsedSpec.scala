@@ -142,7 +142,10 @@ class PythonToParsedSpec extends FunSuite {
       case Seq(S.Unsupported(_, "Class-body statements or decorators", false, _)) => ()
       case other => fail(s"Unexpected $other")
     }
-    intercept[IllegalArgumentException](parse("class Box:\n    def grow(size):\n        pass\n"))
+    parse("class Box:\n    def grow(size):\n        pass\n") match {
+      case Seq(S.Unsupported(_, reason, false, _)) => assert(reason.contains("explicit self parameter"), reason)
+      case other => fail(s"Unexpected $other")
+    }
   }
 
   test("subscripts read items; chained calls and walrus expressions stay explicit") {

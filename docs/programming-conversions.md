@@ -217,6 +217,11 @@ before the unparsable fallback, so broken text stays unparsable. `JavaUnsupporte
 `PythonUnsupportedSyntaxSpec` list the recognized constructs. Compound assignments have no node of
 their own: `x op= y` is read as its canonical form `x = x op y` (bitwise and shift operators
 included; Java's unsigned `>>>` is unsupported).
+Readers never fail on readable code: what the shared tree cannot represent becomes an unsupported part at the smallest
+statement or expression (a local hiding a module field, uses of program arguments, an extra `main`, instance members
+beside static ones in `Main`, `char` signatures, `new String[n]`, a class a Python method lacks `self` in, and calls the
+builder cannot bind: unknown classes or methods, wrong argument counts, instance methods without an object). Only
+unreadable syntax and library conflicts fail. `UnsupportedPartsSpec` covers them.
 Cross-language conversion rejects the first such construct with its category and
 available source location, rather than returning a partial program. Malformed XML
 fails syntax validation. Drawing stops at placeholders. `IncompleteSourceConversionSpec`
@@ -235,7 +240,7 @@ locals of `main`. Readers build it from each language's start:
 | program variables | module variables | static fields of `Main` (also `static` loose declarations) | project variables a custom block or loose script uses |
 | locals of `main` | `main`'s variables | `main`'s variables, loose declarations | all other project variables |
 
-A program has one `main`, its start: Java's `Main` may not overload it (rejected as unsupported), and Python defines it
+A program has one `main`, its start: Java's `Main` may not overload it (the class, or in module code the extra `main`, is unsupported), and Python defines it
 once. A `main` that is no entry function (it takes parameters, or is not called once, last) prints in Python and Snap,
 but Java, whose `main` is the start, rejects it. An empty `main` starts nothing, so an empty program stays empty.
 

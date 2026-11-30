@@ -97,10 +97,10 @@ class DependencySpec extends FunSuite {
     }
     assert(placeholders.exists(_.contains("class Turtle")), placeholders)
     assert(ProgrammingState.fromRaw(java, Java).toBeExpression.convertToLanguage(Python).hasLostFunctionality)
-    // A class Turtle of the program hides the turtle library: its calls of library commands are rejected.
+    // A class Turtle of the program conflicts with the turtle library its library commands use.
     val conflicting = intercept[Exception](ProgrammingState.fromRaw("class Turtle {\n    int x = 1;\n}\n\nclass Main {\n" +
       "    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n", Java).toBeExpression)
-    assert(conflicting.getMessage.contains("has no method 'forward'"), conflicting.getMessage)
+    assert(conflicting.getMessage.contains("conflicts with the library"), conflicting.getMessage)
   }
 
   test("a program that depends on the turtle module cannot define its own class Turtle") {

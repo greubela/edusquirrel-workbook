@@ -51,12 +51,12 @@ class LocatedSourceWarningsSpec extends FunSuite {
     assertEquals(warning.endColumn, "class Bad extends Good { }".length + 1)
   }
 
-  test("Java adapter exceptions retain locations rather than guessing source fragments") {
+  test("Java members without a shared form are unsupported at their own location") {
     // A Main holding module code has only static members: an instance field next to main has no shared form there.
     val text = "class Main {\n    int size;\n    public static void main(String[] args) {\n    }\n}\n"
-    val source = SourceParsing.parse(text, SourceLanguage.Java)
-    val error = source.parsed(mainIsModule = true).swap.toOption.get
-    assert(error.error.span.nonEmpty)
-    assertEquals(error.error.line, Some(1))
+    val state = ProgrammingState.fromRaw(text, Java).asInstanceOf[it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured]
+    val module = state.withMetaInformation(state.metaInformation.copy(mainIsModule = true))
+    val warning = ProgramAnalysis.of(module).warnings.find(_.kind == SourceWarning.Kind.Unsupported).get
+    assertEquals((warning.startLine, warning.startColumn), (2, 5))
   }
 }

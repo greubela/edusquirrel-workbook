@@ -333,13 +333,13 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     else if members.size != methods.size + classFields.size || methods.exists(method => method.decorators.exists(_ != "staticmethod") || method.isAsync) then
       unsupported(members.collectFirst { case PyUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements or decorators"))
     else if methods.exists(hasDefaultValues) then defaultValuesUnsupported(methods.find(hasDefaultValues).get)
+    else if methods.exists(lacksSelf) then
+      unsupported(s"Method '${definition.name}.${methods.find(lacksSelf).get.name}' requires an explicit self parameter.")
     else {
       val parsedMethods = methods.map { method =>
         val kind = if method.decorators.contains("staticmethod") then ParsedFunctionKind.StaticMethod
           else if method.name == "__init__" then ParsedFunctionKind.Constructor else ParsedFunctionKind.Method
         val all = parameters(method.parameters)
-        if kind != ParsedFunctionKind.StaticMethod then
-          require(all.headOption.exists(_.name == "self"), s"Method '${definition.name}.${method.name}' requires an explicit self parameter.")
         val explicit = if kind == ParsedFunctionKind.StaticMethod then all else all.tail
         S.FunctionDef(method.name, explicit, method.returnType.map(parsedType), block(method.block), kind, origin(method))
       }
@@ -364,6 +364,10 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
       S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, definition.source)
     }
   }
+
+  /** A method that is not static and has no `self` parameter, which Python passes the object to. */
+  private def lacksSelf(method: PyFunctionDef): Boolean =
+    !method.decorators.contains("staticmethod") && !parameters(method.parameters).headOption.exists(_.name == "self")
 
   private def selfAssignments(values: Seq[PyStatement]): Seq[PySimpleAssignment] = values.flatMap {
     case assignment @ PySimpleAssignment(PyTarget(_, List("self"), None, _), _) => Seq(assignment)

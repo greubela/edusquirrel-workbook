@@ -67,7 +67,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   private def text(node: JavaAST): String =
     syntax.sourceMap.rangeOf(node).map(range => syntax.structured.source.slice(range.start, range.end)).getOrElse(node.toString)
 
-  /** Why a Java type has no shared form: `char` and `byte` (also boxed, or as items), which Python cannot express. */
+  /** Why a Java type has no shared form: `char` and `byte` (also boxed, or as items), which Python cannot express.
+    * A declaration of such a type is an unsupported part; [[parsedType]] is asked only for the others.
+    */
   private def unsupportedType(value: JavaType[?]): Option[String] = value match {
     case JAVA_ARRAY(element) => unsupportedType(element)
     case JAVA_LIST(element) => unsupportedType(element)
@@ -76,35 +78,33 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       case "byte" | "Byte" => Some("The Java type byte is not supported: Python has no byte type.")
       case _ => None
     }
-    case _ => None
+    case _: (JAVA_INTEGER.type | JAVA_INTEGER_HEX.type | JAVA_INTEGER_OCT.type | JAVA_INTEGER_BIN.type) => None
+    case JAVA_FLOAT | JAVA_BOOL | JAVA_STRING | JAVA_ANY => None
+    case _ => Some(s"Unsupported Java type: ${value.typenameInCode}")
   }
 
-  private def located[A](node: JavaAST)(result: => A): A = try result catch {
-    case error: ProgrammingConversionException if error.error.span.isEmpty =>
-      val span = origin(node)
-      throw new ProgrammingConversionException(error.getMessage, error.error.copy(span = span,
-        line = span.map(_.startLine), column = span.map(value => lines.column(value.start))))
-  }
+  /** Why a method has no shared form: a parameter or result of an unsupported type. */
+  private def unsupportedSignature(method: JavaMethodDef): Option[String] =
+    (method.parameters.map(_.javaType) ++ method.returnType).flatMap(unsupportedType).headOption
 
   private final case class Owner(name: String, fields: Map[String, JavaVariableDeclaration], methods: Map[String, Boolean], isStatic: Boolean)
   private lazy val fieldTypes = syntax.structured.programClasses.flatMap(cls => cls.fields.map(field => (cls.name, field.name) -> field.javaType)).toMap
-  /** `module` names the entry class, whose qualifier is dropped from calls and field accesses. */
-  private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration], module: Option[String]) {
-    def withLocal(declaration: JavaVariableDeclaration): Scope = {
-      if owner.isEmpty && module.exists(name => fieldTypes.contains(name -> declaration.name)) then located(declaration) {
-        throw ProgrammingConversionException.unsupported(s"The local variable ${declaration.name} hides a module field with the same name.")
-      }
-      copy(locals = locals.updated(declaration.name, declaration))
-    }
+  /** `module` names the entry class, whose qualifier is dropped from calls and field accesses. `unusable` maps the
+    * names whose uses have no shared form to the reason: program arguments, and locals hiding a module field.
+    */
+  private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration], module: Option[String],
+      unusable: Map[String, String] = Map.empty) {
+    def hidesModuleField(name: String): Boolean = owner.isEmpty && module.exists(module => fieldTypes.contains(module -> name))
+    def withLocal(declaration: JavaVariableDeclaration): Scope = copy(locals = locals.updated(declaration.name, declaration),
+      unusable = if hidesModuleField(declaration.name) then unusable.updated(declaration.name, hidingReason(declaration.name))
+        else unusable - declaration.name)
   }
+  private def hidingReason(name: String) = s"The local variable $name hides a module field with the same name."
+  private val argumentsReason = "Program arguments cannot be represented by the shared startup expression."
 
   def apply(program: JavaProgram): ParsedProgram = {
     val topLevel = program.statements.map(_.statement)
     val classes = topLevel.collect { case definition: JavaClassDef => definition }
-    val entry = classes.find(definition => definition.body.statements.exists {
-      case method: JavaMethodDef => isEntryPoint(method)
-      case _ => false
-    })
     val nested = classes.flatMap(definition => definition.body.statements.collect { case inner: JavaClassDef => inner })
     val otherClasses = classes.filterNot(definition => mainIsModule && entry.contains(definition)) ++ nested
     val objectClasses = otherClasses.flatMap(definition => if entry.contains(definition) then entryClass(definition) else Seq(classDef(definition)))
@@ -127,17 +127,19 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   private def entryMethods(definition: JavaClassDef): Seq[JavaMethodDef] =
     definition.body.statements.collect { case method: JavaMethodDef if method.name == "main" => method }
 
-  /** `main` of the entry class, which the class has exactly once: overloads of the program's start are unsupported. */
-  private def entryMain(definition: JavaClassDef): JavaMethodDef = located(definition) {
-    if entryMethods(definition).size > 1 then
-      throw ProgrammingConversionException.unsupported(s"The class ${definition.name} may define only one method main, the program's start.")
-    val main = entryMethods(definition).find(isEntryPoint).get
-    main.parameters.headOption.foreach { arguments =>
-      if mentions(main.body, arguments.name) then
-        throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
-    }
-    main
+  /** `main` of the entry class, the program's start, preferring `main(String[] args)`. Its program arguments have no
+    * shared form: the start drops them, and their uses are unsupported parts.
+    */
+  private def entryMain(definition: JavaClassDef): JavaMethodDef = {
+    val starts = entryMethods(definition).filter(isEntryPoint)
+    starts.find(_.parameters.size == 1).getOrElse(starts.head)
   }
+
+  private def overloadsMain(definition: JavaClassDef): Boolean = entryMethods(definition).size > 1
+
+  /** The scope of the start's body, where the program arguments are unusable. */
+  private def startScope(main: JavaMethodDef, scope: Scope): Scope =
+    scope.copy(unusable = scope.unusable ++ main.parameters.map(_.name -> argumentsReason))
 
   /** Whether the entry class holds nothing but an empty `main`: the empty program, which starts nothing. */
   private def isEmptyEntry(definition: JavaClassDef): Boolean = {
@@ -146,19 +148,27 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       entryMain(definition).body.statements.forall(statement => statement.isInstanceOf[JavaCommentStatement] || statement == JavaEmptyStatement)
   }
 
-  /** The entry class as a class of the program, its `main` without the unused program arguments. */
-  private def entryClass(definition: JavaClassDef): Seq[ParsedStatement] = {
-    val main = entryMain(definition)
-    if isEmptyEntry(definition) then Nil
-    else Seq(classDef(definition.copy(body = definition.body.copy(statements = definition.body.statements.map {
-      case method: JavaMethodDef if method eq main => method.copy(parameters = Nil)
-      case other => other
-    }))))
-  }
+  /** The entry class as a class of the program, its `main` without the program arguments. A class overloading the
+    * program's start is an unsupported part, which startup does not call.
+    */
+  private def entryClass(definition: JavaClassDef): Seq[ParsedStatement] =
+    if overloadsMain(definition) then Seq(S.Unsupported(text(definition),
+      s"The class ${definition.name} may define only one method main, the program's start.", unparsable = false, origin(definition)))
+    else if isEmptyEntry(definition) then Nil
+    else Seq(classDef(definition))
 
   /** Startup's call of the entry class's `main`, e.g. `Main.main()`. */
   private def startCall(definition: JavaClassDef): Seq[ParsedStatement] =
-    if isEmptyEntry(definition) then Nil else Seq(S.Evaluate(E.Call(Seq(definition.name, "main"), Nil)))
+    if overloadsMain(definition) || isEmptyEntry(definition) then Nil else Seq(S.Evaluate(E.Call(Seq(definition.name, "main"), Nil)))
+
+  /** The entry class's `main`, the program's start, whose program arguments are dropped. */
+  private def isStart(method: JavaMethodDef): Boolean = entry.exists(definition => entryMain(definition) eq method)
+  private lazy val entry: Option[JavaClassDef] = syntax.program.statements.map(_.statement).collectFirst {
+    case definition: JavaClassDef if definition.body.statements.exists {
+      case method: JavaMethodDef => isEntryPoint(method)
+      case _ => false
+    } => definition
+  }
 
   private def isEntryPoint(method: JavaMethodDef): Boolean =
     method.name == "main" && method.modifiers.contains("static") && method.parameters.size <= 1 &&
@@ -169,7 +179,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     * exactly one `main`, the program's start: overloads of it are unsupported. An empty `main` starts nothing, so an
     * empty program stays empty.
     */
-  private def module(definition: JavaClassDef, scope: Scope): Seq[ParsedStatement] = located(definition) {
+  private def module(definition: JavaClassDef, scope: Scope): Seq[ParsedStatement] = {
     val members = definition.body.statements.filterNot(member => member.isInstanceOf[JavaCommentStatement] || member.isInstanceOf[JavaClassDef] || member == JavaEmptyStatement)
     val isStaticMember: JavaStatement => Boolean = {
       case field: JavaVariableDeclaration => field.modifiers.contains("static")
@@ -177,31 +187,30 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       case _ => true
     }
     // Members without a shared form stay placeholders whatever they declare.
-    val checked = members.filterNot(_.isInstanceOf[JavaUnsupportedStatement])
-    if checked.exists(isStaticMember) && !checked.forall(isStaticMember) then
-      throw ProgrammingConversionException.unsupported("Mixed static and instance members are not supported by the shared expression tree.")
-    // Module code may overload main: `main(String[] args)` is the start, a `main` of other parameters a helper function
-    // `main`, as Python's uncalled `def main()`. The start then runs as startup code, as the helper has the name.
+    // Module code may overload main: `main(String[] args)` is the start, one `main` of other parameters a helper
+    // function `main`, as Python's uncalled `def main()`. The start then runs as startup code, as the helper has the name.
     val mains = entryMethods(definition)
-    val main = if mains.size > 1 then mains.find(method => isEntryPoint(method) && method.parameters.size == 1)
-        .getOrElse(throw ProgrammingConversionException.unsupported(s"The class ${definition.name} may define only one method main besides main(String[] args)."))
-      else entryMain(definition)
-    main.parameters.headOption.foreach { arguments =>
-      if mentions(main.body, arguments.name) then
-        throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
-    }
+    val main = entryMain(definition)
+    val helperMain = mains.find(method => !(method eq main))
     val declarations = members.filterNot(_ eq main).flatMap {
+      // Instance members beside the static ones have no shared form: the program's class is its module.
+      case member if !member.isInstanceOf[JavaUnsupportedStatement] && !isStaticMember(member) =>
+        Seq(S.Unsupported(text(member), "Instance members beside static ones are not supported in the program's class.",
+          unparsable = false, origin(member)))
+      case method: JavaMethodDef if method.name == "main" && !helperMain.exists(_ eq method) =>
+        Seq(S.Unsupported(text(method), s"The class ${definition.name} may define only one method main besides main(String[] args).",
+          unparsable = false, origin(method)))
       case field: JavaVariableDeclaration if unsupportedType(field.javaType).nonEmpty =>
         Seq(S.Unsupported(text(field), unsupportedType(field.javaType).get, unparsable = false))
       case field: JavaVariableDeclaration =>
         Seq(S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope))))
-      case method: JavaMethodDef => Seq(function(method, ParsedFunctionKind.Function, scope))
+      case method: JavaMethodDef => function(method, ParsedFunctionKind.Function, scope)
       case member: JavaUnsupportedStatement => statement(member, scope)
       case other => Seq(S.Unsupported(other.toString, "Unsupported class member", unparsable = false))
     }
     if mains.size > 1 || main.body.statements.forall(statement => statement.isInstanceOf[JavaCommentStatement] || statement == JavaEmptyStatement) then
-      declarations ++ block(main.body, scope)
-    else declarations :+ function(main.copy(parameters = Nil), ParsedFunctionKind.Function, scope) :+ S.Evaluate(E.Call(Seq(main.name), Nil))
+      declarations ++ block(main.body, startScope(main, scope))
+    else declarations ++ function(main, ParsedFunctionKind.Function, scope) :+ S.Evaluate(E.Call(Seq(main.name), Nil))
   }
 
   private def mentions(node: it.evadid.vm.parsing.generic.abstractions.GenericAST, name: String): Boolean = node match {
@@ -226,7 +235,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     else E.Binary("fmod", expression(left, scope), divisor)
   }
 
-  private def classDef(definition: JavaClassDef): ParsedStatement = located(definition) {
+  private def classDef(definition: JavaClassDef): ParsedStatement = {
     classDefinition(definition) match {
       case value: S.Unsupported => value.copy(origin = origin(definition))
       case other => other
@@ -244,13 +253,15 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
         members.collectFirst { case JavaUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements"), unparsable = false)
       else if fields.exists(field => unsupportedType(field.javaType).nonEmpty) then
         S.Unsupported(source, fields.flatMap(field => unsupportedType(field.javaType)).head, unparsable = false)
+      else if methods.exists(method => unsupportedSignature(method).nonEmpty && !isStart(method)) then
+        S.Unsupported(source, methods.filterNot(isStart).flatMap(unsupportedSignature).head, unparsable = false)
       else {
         val owner = Owner(definition.name, fields.map(field => field.name -> field).toMap,
           methods.filterNot(_.name == definition.name).map(method => method.name -> method.modifiers.contains("static")).toMap, isStatic = false)
         val parsedMethods = methods.map { method =>
           val kind = if method.returnType.isEmpty && method.name == definition.name then ParsedFunctionKind.Constructor
             else if method.modifiers.contains("static") then ParsedFunctionKind.StaticMethod else ParsedFunctionKind.Method
-          function(method, kind, Scope(Some(owner.copy(isStatic = kind == ParsedFunctionKind.StaticMethod)), Map.empty, None))
+          functionDef(method, kind, Scope(Some(owner.copy(isStatic = kind == ParsedFunctionKind.StaticMethod)), Map.empty, None))
             .copy(visibility = visibility(method.modifiers))
         }
         // A static field is the class's own variable; inside the class its name means `Owner.name`.
@@ -269,9 +280,18 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     else if modifiers.contains("private") then BeVisibility.Private
     else BeVisibility.Package
 
-  private def function(method: JavaMethodDef, kind: ParsedFunctionKind, scope: Scope): S.FunctionDef = {
-    val parameters = method.parameters.map(parameter => ParsedParameter(parameter.name, Some(parsedType(parameter.javaType))))
-    val inner = scope.copy(locals = scope.locals ++ method.parameters.map(parameter => parameter.name -> parameter))
+  /** A method, or its source as an unsupported part when its signature has no shared form. */
+  private def function(method: JavaMethodDef, kind: ParsedFunctionKind, scope: Scope): Seq[ParsedStatement] =
+    Seq(unsupportedSignature(method).filterNot(_ => isStart(method)).fold[ParsedStatement](functionDef(method, kind, scope))(reason =>
+      S.Unsupported(text(method), reason, unparsable = false, origin(method))))
+
+  /** A method whose signature has a shared form. The program's start drops its program arguments. */
+  private def functionDef(method: JavaMethodDef, kind: ParsedFunctionKind, scope: Scope): S.FunctionDef = {
+    val (parameters, inner) =
+      if isStart(method) then (Nil, startScope(method, scope))
+      else (method.parameters.map(parameter => ParsedParameter(parameter.name, Some(parsedType(parameter.javaType)))),
+        scope.copy(locals = scope.locals ++ method.parameters.map(parameter => parameter.name -> parameter),
+          unusable = scope.unusable -- method.parameters.map(_.name)))
     S.FunctionDef(method.name, parameters, method.returnType.map(parsedType), block(method.body, inner), kind, origin(method))
   }
 
@@ -307,7 +327,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case _ => None
   }
 
-  private def statement(value: JavaStatement, scope: Scope): Seq[ParsedStatement] = located(value) {
+  private def statement(value: JavaStatement, scope: Scope): Seq[ParsedStatement] = {
     statementValue(value, scope).map {
       case unsupported: S.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
       case other => other
@@ -318,9 +338,11 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case JavaCommentStatement(text) => Seq(S.Comment(text))
     case JavaEmptyStatement | _: JavaImportStatement | _: JavaPackageStatement => Nil
     case definition: JavaClassDef => Seq(classDef(definition))
-    case method: JavaMethodDef => Seq(function(method, ParsedFunctionKind.Function, scope))
+    case method: JavaMethodDef => function(method, ParsedFunctionKind.Function, scope)
     case declaration: JavaVariableDeclaration if unsupportedType(declaration.javaType).nonEmpty =>
       Seq(S.Unsupported(text(declaration), unsupportedType(declaration.javaType).get, unparsable = false))
+    case declaration: JavaVariableDeclaration if scope.hidesModuleField(declaration.name) =>
+      Seq(S.Unsupported(text(declaration), hidingReason(declaration.name), unparsable = false))
     case JavaVariableDeclaration(name, javaType, Some(initial), _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
     case JavaVariableDeclaration(name, javaType, None, _) => Seq(S.Declare(name, parsedType(javaType)))
     case JavaAssignment(target, value) => Seq(assign(target, expression(value, scope), scope))
@@ -341,6 +363,10 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case _: JavaDoWhileStatement => Seq(S.Unsupported("do ... while", "do-while loops are not supported", unparsable = false))
     case _: JavaYieldStatement => Seq(S.Unsupported("yield ...", "yield is not supported", unparsable = false))
     case _: JavaSwitchStatement => Seq(S.Unsupported("switch (...)", "switch statements are not supported", unparsable = false))
+    case JavaForEachStatement(declaration, _, _) if unsupportedType(declaration.javaType).nonEmpty =>
+      Seq(S.Unsupported(text(value), unsupportedType(declaration.javaType).get, unparsable = false))
+    case JavaForEachStatement(declaration, _, _) if scope.hidesModuleField(declaration.name) =>
+      Seq(S.Unsupported(text(value), hidingReason(declaration.name), unparsable = false))
     case JavaForEachStatement(declaration, iterable, body) =>
       Seq(S.ForEach(declaration.name, expression(iterable, scope), block(body, scope.withLocal(declaration)), Some(parsedType(declaration.javaType))))
     case value: JavaExpression => Seq(S.Evaluate(expression(value, scope)))
@@ -352,6 +378,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     else qualified(target, scope) match {
       case E.Name(name) => S.Assign(name, None, value)
       case E.Member(receiver, name) => S.AssignMember(receiver, name, value)
+      case unusable: E.Unsupported => S.Unsupported(s"${target.name} = ...", unusable.reason, unparsable = false)
       case other => S.Unsupported(s"${target.name} = ...", "Unsupported assignment target", unparsable = false)
     }
 
@@ -393,9 +420,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   }
 
   private def countingLoop(loop: JavaForStatement, scope: Scope): Option[Seq[ParsedStatement]] = loop match {
-    case JavaForStatement(Seq(declaration @ JavaVariableDeclaration(counter, _, Some(start), _)),
+    case JavaForStatement(Seq(declaration @ JavaVariableDeclaration(counter, counterType, Some(start), _)),
         Some(JavaOperationBinary(JavaTarget(compared, Seq(), None), comparison @ ("<" | "<=" | ">" | ">="), limit)), Seq(update), body)
-        if compared == counter =>
+        if compared == counter && unsupportedType(counterType).isEmpty && !scope.hidesModuleField(counter) =>
       def literal(value: JavaExpression): Option[Int] = E.wholeNumber(expression(value, scope))
       val step = update match {
         case JavaUpdateExpression(JavaTarget(`counter`, Seq(), None), operator, _) => Some(if operator == "++" then 1 else -1)
@@ -451,7 +478,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   // Expressions
 
 
-  private def expression(value: JavaExpression, scope: Scope): ParsedExpression = located(value) {
+  private def expression(value: JavaExpression, scope: Scope): ParsedExpression = {
     expressionValue(value, scope) match {
       case unsupported: E.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
       case index: E.Index => index.copy(origin = index.origin.orElse(origin(value)))
@@ -559,9 +586,12 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case JavaSubscript(receiver, Seq(index)) => E.Index(expression(receiver, scope), expression(index, scope))
     // Arrays are lists: `new int[n]` holds n items of the type's default, as Java initializes them.
     // Arrays of arrays (nested initializers, several dimensions) have no shared form yet.
+    case JavaArrayCreation(elementType, _, _) if unsupportedType(elementType).nonEmpty =>
+      E.Unsupported(text(value), reason = unsupportedType(elementType).get)
     case JavaArrayCreation(elementType, Seq(length), None) if !elementType.isInstanceOf[JAVA_ARRAY[?]] =>
       val element = parsedType(elementType)
-      E.ListFilled(expression(length, scope), E.Literal(defaultItem(element)), Some(element))
+      defaultItem(element).fold(reason => E.Unsupported(text(value), reason = reason),
+        item => E.ListFilled(expression(length, scope), E.Literal(item), Some(element)))
     case JavaArrayCreation(JAVA_ARRAY(element), Seq(), Some(JavaArrayInitializer(values)))
         if !element.isInstanceOf[JAVA_ARRAY[?]] && !values.exists(_.isInstanceOf[JavaArrayInitializer]) =>
       E.ListOf(values.map(expression(_, scope)), Some(parsedType(element)))
@@ -569,6 +599,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case JavaArrayInitializer(values) if !values.exists(_.isInstanceOf[JavaArrayInitializer]) => E.ListOf(values.map(expression(_, scope)))
     case JavaNewExpression(JAVA_UNPARSABLE_TYPE("ArrayList" | "java.util.ArrayList"), arguments) =>
       expressionValue(JavaNewExpression(JAVA_LIST(JAVA_ANY), arguments), scope)
+    case JavaNewExpression(javaType, _) if unsupportedType(javaType).nonEmpty => E.Unsupported(text(value), reason = unsupportedType(javaType).get)
     case JavaNewExpression(JAVA_LIST(elementType), arguments) =>
       val element = Option.when(elementType != JAVA_ANY)(parsedType(elementType))
       arguments.map(expression(_, scope)) match {
@@ -609,7 +640,12 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case JavaAttributeAccess(JavaTarget(owner, Seq(), None), name) if scope.module.contains(owner) && !scope.locals.contains(owner) =>
       qualified(JavaTarget(name, Seq(owner)), scope)
     case JavaAttributeAccess(JavaTarget("Math", Seq(), None), "PI") if !scope.locals.contains("Math") => E.Call(Seq("pi"), Nil)
-    case JavaAttributeAccess(receiver, name) => E.Member(expression(receiver, scope), name)
+    case JavaAttributeAccess(receiver, name) => expression(receiver, scope) match {
+      // A member of an unusable value is as unusable.
+      case unusable: E.Unsupported if names(receiver).exists(path => scope.unusable.contains(path.head)) =>
+        E.Unsupported(text(value), reason = unusable.reason)
+      case instance => E.Member(instance, name)
+    }
     case JavaNewExpression(javaType, arguments) => E.Construct(javaType.typenameInCode, arguments.map(expression(_, scope)))
     case JavaArrayCreation(elementType, _, _) => E.Unsupported(s"new ${elementType.typenameInCode}[...]")
     case _: JavaArrayInitializer => E.Unsupported("{...}")
@@ -629,10 +665,12 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
 
   /** Resolves implicit `this`, the module qualifier and `this.` prefixes. */
   private def qualified(target: JavaTarget, scope: Scope): ParsedExpression = {
-    if target.locationString.headOption == scope.module && target.locationString.nonEmpty && scope.locals.contains(target.name) then
-      throw ProgrammingConversionException.unsupported(s"The local variable ${target.name} hides a module field with the same name.")
+    val written = (target.locationString :+ target.name).mkString(".")
     val path = (target.locationString :+ target.name).dropWhile(name => scope.module.contains(name) && target.locationString.nonEmpty)
     path match {
+      case _ if target.locationString.headOption == scope.module && target.locationString.nonEmpty && scope.locals.contains(target.name) =>
+        E.Unsupported(written, reason = hidingReason(target.name))
+      case name +: _ if scope.unusable.contains(name) => E.Unsupported(written, reason = scope.unusable(name))
       case Seq("this") => E.Self
       case Seq("Math", "PI") if !scope.locals.contains("Math") => E.Call(Seq("pi"), Nil)
       case Seq(name) if !scope.locals.contains(name) && scope.owner.exists(_.fields.get(name).exists(_.modifiers.contains("static"))) =>
@@ -669,20 +707,21 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.methods.contains(name)) =>
         val owner = scope.owner.get
         if owner.methods(name) then E.Call(Seq(owner.name, name), arguments)
-        else if owner.isStatic then throw IllegalArgumentException(s"Instance method '$name' needs an object.")
+        else if owner.isStatic then E.Unsupported(s"$name(...)", reason = s"The instance method '$name' needs an object.")
         else E.MethodCall(E.Self, name, arguments)
       case _ => E.Call(path, arguments)
     }
   }
 
-  /** The value Java gives a new array item of `element` type. */
-  private def defaultItem(element: ParsedType): String = element match {
-    case ParsedType.Integer | ParsedType.Numeric => "0"
-    case ParsedType.Boolean => "False"
-    case ParsedType.Text => throw ProgrammingConversionException.unsupported("New String arrays hold null items, which have no shared form. Initialize them with {...}.")
-    case _ => throw ProgrammingConversionException.unsupported("Arrays of this item type need their items, for example {a, b}.")
+  /** The value Java gives a new array item of `element` type, or why it has no shared form. */
+  private def defaultItem(element: ParsedType): Either[String, String] = element match {
+    case ParsedType.Integer | ParsedType.Numeric => Right("0")
+    case ParsedType.Boolean => Right("False")
+    case ParsedType.Text => Left("New String arrays hold null items, which have no shared form. Initialize them with {...}.")
+    case _ => Left("Arrays of this item type need their items, for example {a, b}.")
   }
 
+  /** The shared form of a type [[unsupportedType]] accepts. */
   private def parsedType(value: JavaType[?]): ParsedType = value match {
     case JAVA_ARRAY(element) => ParsedType.ListOf(parsedType(element))
     case JAVA_LIST(element) => ParsedType.ListOf(parsedType(element))
@@ -691,8 +730,6 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case JAVA_BOOL => ParsedType.Boolean
     case JAVA_STRING => ParsedType.Text
     case JAVA_ANY => ParsedType.AnyValue
-    case named: JAVA_UNPARSABLE_TYPE if unsupportedType(named).nonEmpty =>
-      throw ProgrammingConversionException.unsupported(unsupportedType(named).get)
     case named: JAVA_UNPARSABLE_TYPE => named.str match {
       case "void" => ParsedType.Unit
       case "Object" => ParsedType.AnyValue
@@ -703,6 +740,6 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       case "Date" | "LocalDate" => ParsedType.Date
       case other => ParsedType.Named(other)
     }
-    case _ => throw ProgrammingConversionException.unsupported(s"Unsupported Java type: ${value.typenameInCode}")
+    case _ => ParsedType.AnyValue
   }
 }

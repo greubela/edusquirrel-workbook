@@ -295,9 +295,9 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin, Java)
-    // A class cannot keep two methods main: Python classes have no overloads.
-    val rejected = intercept[it.evadid.vm.code.errors.ProgrammingConversionException](overloaded.toBeExpression)
-    assert(rejected.getMessage.contains("only one method main"), rejected.getMessage)
+    // A class cannot keep two methods main: Python classes have no overloads. The class is an unsupported part.
+    val rejected = overloaded.toBeExpression.expression.subtree.collect { case part: it.evadid.vm.code.errors.BeExpressionUnsupported => part.reason }.toList
+    assert(rejected.exists(_.contains("only one method main")), rejected.toString)
     // In module code, main() is a helper function main and main(String[] args) the start, run as startup code.
     val module = overloaded.asInstanceOf[ProgrammingStateJavaStructured]
     val asModule = module.withMetaInformation(module.metaInformation.copy(mainIsModule = true))

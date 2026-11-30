@@ -124,7 +124,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       repeated <- body(loopBody)
     } yield BeFor(counter, first, last, repeated, if up then BeFor.Direction.Up else BeFor.Direction.Down)
     case S.ForEach(variable, list, loopBody, typeHint) => expression(list).flatMap {
-      case items if items.staticInformationExpression.staticType.isInstanceOf[ListType] => for {
+      // A loop over an unsupported value keeps the loop; only the value is unsupported.
+      case items if items.staticInformationExpression.staticType.isInstanceOf[ListType] || items.isInstanceOf[BeExpressionUnsupported] => for {
         // The item variable is the loop's own, typed like the list's items unless declared.
         item <- defineVariable(variable, typeHint.fold(ListFunctionality.elementOf(items))(dataType))
         repeated <- body(loopBody)
@@ -320,10 +321,10 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     } yield call
     case E.Member(receiver, name) => memberAccess(receiver, name)
     case E.Construct(className, values) => for {
-      owner <- ParseStep.inspect(_.lookupClass(className)
-        .getOrElse(throw IllegalArgumentException(s"Cannot convert construction of unknown class '$className'.")))
+      owner <- ParseStep.inspect(_.lookupClass(className))
       bound <- arguments(values)
-    } yield bind(className, BeCallTarget.Constructor(constructor(owner)), bound)
+    } yield owner.fold[BeExpression](unsupportedCall(s"new $className", bound, s"The class '$className' is not defined."))(
+      owner => bind(className, BeCallTarget.Constructor(constructor(owner)), bound))
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
 
@@ -360,19 +361,20 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case other => other.toString
   }
 
-  private def bind(name: String, target: BeCallTarget, arguments: List[BeExpression]): BeFunctionCall = {
-    require(arguments.size == target.definition.inputs.size,
-      s"Call '$name' expects ${target.definition.inputs.size} arguments, received ${arguments.size}.")
-    BeFunctionCall(target, target.definition.inputs.zip(arguments).toMap)
-  }
+  /** The call of `target`, or its source as an unsupported part when the arguments do not match its parameters. */
+  private def bind(name: String, target: BeCallTarget, arguments: List[BeExpression]): BeExpression =
+    if arguments.size == target.definition.inputs.size then BeFunctionCall(target, target.definition.inputs.zip(arguments).toMap)
+    else unsupportedCall(name, arguments, s"'$name' expects ${target.definition.inputs.size} arguments, received ${arguments.size}.")
 
   private def constructor(owner: BeDefineClass): BeDefineFunction =
     owner.methods.find(_.functionTypeInfo.funcType == Constructor).getOrElse(
       BeDefineFunction(Nil, None, BeExpression.pass, BeFunctionTypeInfo(Some(owner.copy(methods = Nil)), None, Constructor)))
 
-  private def findMethod(owner: BeDefineClass, sourceName: String): BeDefineFunction =
+  private def findMethod(owner: BeDefineClass, sourceName: String): Option[BeDefineFunction] =
     owner.methods.find(_.functionTypeInfo.displayName.universalInterpretation() == BeEntityName.fromCodeString(sourceName).universalInterpretation())
-      .getOrElse(throw IllegalArgumentException(s"Class '${owner.name.universalInterpretation()}' has no method '$sourceName'."))
+
+  private def missingMethod(owner: BeDefineClass, name: String, methodName: String, arguments: List[BeExpression]): BeExpression =
+    unsupportedCall(name, arguments, s"The class '${owner.name.universalInterpretation()}' has no method '$methodName'.")
 
   private def call(path: Seq[String], arguments: List[BeExpression]): ParseStep[BeExpression] = ParseStep.context.flatMap { context =>
     val name = path.mkString(".")
@@ -384,9 +386,9 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         val methodName = path.last
         context.lookupClass(receiverSource).filter(_ => !isVariable(receiverSource)) match {
           case Some(owner) =>
-            val method = findMethod(owner, methodName)
-            require(method.functionTypeInfo.funcType == StaticMethod, s"Instance method '$name' needs an object.")
-            ParseStep.pure(bind(name, BeCallTarget.StaticMethod(method), arguments))
+            ParseStep.pure(findMethod(owner, methodName).fold(missingMethod(owner, name, methodName, arguments))(method =>
+              if method.functionTypeInfo.funcType == StaticMethod then bind(name, BeCallTarget.StaticMethod(method), arguments)
+              else unsupportedCall(name, arguments, s"The instance method '$name' needs an object.")))
           case None if path.head == "self" || path.head == "this" ||
               context.lookupVariable(path.head).exists(variable => context.classForType(variable.variableType).nonEmpty ||
                 variable.variableType.isInstanceOf[ListType] || variable.variableType == BeDataType.String) =>
@@ -426,9 +428,9 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         s"${if instance.isInstanceOf[BeFunctionCall] && instance.asInstanceOf[BeFunctionCall].isOperator then s"($receiver)" else receiver}.$methodName"
       },
       arguments, s"Cannot resolve the receiver of '$name'.")) { owner =>
-      val method = findMethod(owner, methodName)
-      if method.functionTypeInfo.funcType != Method then unsupportedCall(name, arguments, s"Static method '$name' must be called on its class.")
-      else bind(name, BeCallTarget.InstanceMethod(instance, method), arguments)
+      findMethod(owner, methodName).fold(missingMethod(owner, name, methodName, arguments))(method =>
+        if method.functionTypeInfo.funcType != Method then unsupportedCall(name, arguments, s"Static method '$name' must be called on its class.")
+        else bind(name, BeCallTarget.InstanceMethod(instance, method), arguments))
     }
 
   /** A call this reader cannot bind, with its source as written: `name(arguments)`. */

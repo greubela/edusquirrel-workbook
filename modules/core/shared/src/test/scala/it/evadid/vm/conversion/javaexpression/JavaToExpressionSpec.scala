@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.javaexpression
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
+import it.evadid.vm.code.errors.{BeExpressionUnsupported, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingState}
 import munit.FunSuite
 
@@ -95,17 +95,15 @@ class JavaToExpressionSpec extends FunSuite {
     assertContainsAll(code, "class Box", "self.size = size", "self.size = self.size + 1", "def unit", "box: Box = Box(3)", "box.size = box.grow()", "Box.unit()")
   }
 
-  test("constructs without a shared representation are rejected with an explanation") {
-    val cases = Seq(
-      program("Turtle.forward(args.length);") -> "Program arguments",
-      program("Turtle.forward(1") -> "")
-    val outcomes = cases.map { (source, expected) =>
-      scala.util.Try(expression(source)).failed.toOption match {
-        case Some(error) => Option.when(!error.getMessage.contains(expected))(s"$source -> ${error.getMessage}")
-        case None => Some(s"$source was accepted")
-      }
-    }
-    assertEquals(outcomes.flatten.toList, Nil)
+  private def unsupportedParts(java: String, mainIsModule: Boolean = true) =
+    expression(java, mainIsModule).expression.subtree.collect { case part: BeExpressionUnsupported => part.originalSource -> part.reason }.toList
+
+  test("constructs without a shared representation are unsupported parts with an explanation") {
+    // Program arguments have no shared form: each use is unsupported, the rest of the program converts.
+    val arguments = unsupportedParts(program("Turtle.forward(args.length);\nTurtle.forward(2);"))
+    assertEquals(arguments.map(_._1), List("args.length"))
+    assert(arguments.head._2.contains("Program arguments"), arguments.toString)
+    assert(scala.util.Try(expression(program("Turtle.forward(1"))).isFailure)
     // Python has no character type, so char is unsupported, not a string.
     val letter = expression(program("char letter = 'a';")).expression.toString
     assert(letter.contains("BeExpressionUnsupported") && letter.contains("The Java type char is not supported"), letter)
@@ -141,8 +139,8 @@ class JavaToExpressionSpec extends FunSuite {
   }
 
   test("static methods cannot call instance methods without an object and other class bodies are unsupported") {
-    val error = intercept[IllegalArgumentException](python("class Box { void grow() { } static void make() { grow(); } }"))
-    assert(error.getMessage.contains("needs an object"), error.getMessage)
+    assertEquals(unsupportedParts("class Box { void grow() { } static void make() { grow(); } }").map(_._2),
+      List("The instance method 'grow' needs an object."))
     assert(expression("class Box { static { Turtle.forward(1); } }").expression.subtree.exists {
       case it.evadid.vm.code.errors.BeExpressionUnsupported(_, _, reason) => reason.contains("Static initializer blocks")
       case _ => false
