@@ -4,8 +4,6 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.core.datastructures.vectorShapes.blocks.{BlockHighlight, BlockRole}
 import it.evadid.vm.BeProgram
-import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.editing.BeNodePath
 import org.scalajs.dom
 
 /** The pointer press on library templates and program blocks, in one transient [[Press]].
@@ -13,11 +11,14 @@ import org.scalajs.dom
   * A press that moved past the threshold drags its source: releasing it over the library removes a program
   * statement; in the workspace, [[BlockDragging.decide]] inserts it into the nearest accepting slot within
   * `reach` pixels, or, farther from every slot and from where it was pressed, makes it a free script. A press
-  * that did not move and started on a value emits that value and its bounds on `clickedValue`. Every drop
-  * replaces the program in `program`.
+  * that did not move and started on a value or an assignment's variable emits its role and bounds on `clicked`.
+  * Every drop replaces the program in `program`, except that a variable block emits where it goes on `declare`,
+  * with the drop point in drawing coordinates, for its dialog to complete it.
   */
 final class BlockDragController(program: Var[BeProgram], roles: Signal[Seq[(BlockRole, Bounds[Double])]], workspace: BlockWorkspace,
-                                clickedValue: Observer[(BeNodePath, Bounds[Double])], reach: Double = BlockDragging.defaultReach) {
+                                clicked: Observer[(BlockRole, Bounds[Double])],
+                                declare: Observer[(VariableBlock, Placement, Point[Double])],
+                                reach: Double = BlockDragging.defaultReach) {
   private val press = Var(Option.empty[Press])
 
   /** What is being dragged, once the press became a drag. */
@@ -36,9 +37,9 @@ final class BlockDragController(program: Var[BeProgram], roles: Signal[Seq[(Bloc
     BlockHighlight(source.nonEmpty, slots, decided.collect { case DropDecision.Insert(slot) => slot },
       source.collect { case DragSource.Moving(path, _) => path }, decided.contains(DropDecision.Detach))).distinct
 
-  /** Starts dragging a library template. */
-  def pressTemplate(template: BeExpression): Modifier[HtmlElement] =
-    onPointerDown.filter(_.button == 0) --> (event => start(event, Some(DragSource.Template(template)), None, None))
+  /** Starts dragging a library block. */
+  def pressTemplate(source: DragSource): Modifier[HtmlElement] =
+    onPointerDown.filter(_.button == 0) --> (event => start(event, Some(source), None, None))
 
   /** Starts a press on the program drawing: on the innermost statement and value under the pointer. */
   def pressProgram: Modifier[HtmlElement] =
@@ -61,7 +62,7 @@ final class BlockDragController(program: Var[BeProgram], roles: Signal[Seq[(Bloc
     documentEvents(_.onKeyDown).filter(_.key == "Escape") --> (_ => press.set(None))
   )
 
-  private def start(event: dom.PointerEvent, source: Option[DragSource], value: Option[BeNodePath], origin: Option[Point[Double]]): Unit = {
+  private def start(event: dom.PointerEvent, source: Option[DragSource], value: Option[BlockRole], origin: Option[Point[Double]]): Unit = {
     event.preventDefault()
     val pointer = BlockWorkspace.client(event)
     press.set(Some(Press(source, value, pointer, pointer, false, origin, origin, workspace.drawingLength(reach))))
@@ -70,12 +71,17 @@ final class BlockDragController(program: Var[BeProgram], roles: Signal[Seq[(Bloc
   private def finish(event: dom.PointerEvent, decided: Option[DropDecision], current: BeProgram,
                      placed: Seq[(BlockRole, Bounds[Double])]): Unit = {
     press.now().foreach { finished =>
-      if finished.active then finished.source.foreach { source =>
-        val result = if overLibrary(event) then BlockDragging.discard(current, source)
-          else decided.fold(Right(current))(BlockDragging.apply(current, source, _))
-        result.toOption.filter(_ != current).foreach(program.set)
-      } else finished.value.foreach { path =>
-        placed.collectFirst { case (BlockRole.Value(`path`), bounds) => path -> bounds }.foreach(clickedValue.onNext)
+      if finished.active then finished.source.foreach {
+        case DragSource.Declaring(kind, _) => if !overLibrary(event) then for {
+          placement <- decided.flatMap(Placement.of)
+          point <- finished.overProgram
+        } declare.onNext((kind, placement, point))
+        case source =>
+          val result = if overLibrary(event) then BlockDragging.discard(current, source)
+            else decided.fold(Right(current))(BlockDragging.apply(current, source, _))
+          result.toOption.filter(_ != current).foreach(program.set)
+      } else finished.clicked.foreach { role =>
+        placed.collectFirst { case (`role`, bounds) => role -> bounds }.foreach(clicked.onNext)
       }
     }
     press.set(None)

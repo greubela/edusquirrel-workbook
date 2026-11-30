@@ -107,6 +107,13 @@ test('the Eva block tab inserts, moves, removes and edits blocks of the central 
     await editor.locator('.block-editor__drawing [data-block-role=value]', {hasText:/^8$/}).waitFor();
     await editor.screenshot({path:path.join(root, 'tmp/work/browser-tests/block-editor-loop.png')});
 
+    // A dropped new variable asks for its name and type and starts with the type's default value.
+    await drag(page, editor.locator('.block-editor__template', {hasText:'new variable'}), slots.first());
+    await editor.locator('.block-editor__variable-name').fill('steps');
+    await editor.locator('.block-editor__variable-type').selectOption('decimal');
+    await editor.locator('.block-editor__variable-popup .block-editor__popup-apply').click();
+    await editor.locator('.block-editor__drawing [data-block-role=target]', {hasText:'steps'}).waitFor();
+
     // The other editors see the block edits.
     await dialog.getByRole('tab', {name:'Python'}).click();
     await page.waitForFunction(() => {

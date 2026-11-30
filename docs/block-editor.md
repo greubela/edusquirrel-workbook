@@ -25,7 +25,9 @@ Every edit replaces the program in that Var. Other tabs convert from the same
 | `BlockDragging` | Pure hit testing, accepted slots, drop/discard/append decisions. |
 | `BlockDragController` | The transient `Press`: drags, drop target, slot highlight, value clicks. |
 | `BlockValueEditor` | The value popup and its draft. |
-| `BlockLibraryPanel` | Templates, keyboard append and drag previews. |
+| `BlockLibraryPanel` | Templates, the variable blocks, keyboard append and drag previews. |
+| `BlockStructurePanel` | Class diagram in Eva's class diagram tab: chooses the edited body, adds classes, functions, methods, attributes. |
+| `BlockVariableDialog` | Completes dropped variable blocks and changes an assignment's variable. |
 | `BlockViewToolbar` | View options (`BlockView`). |
 | `BlockWorkspace` | The mounted drawing and client/drawing/workspace coordinates. |
 | `BlockDrawing` | Laid-out drawings and their decorated SVG images. |
@@ -38,6 +40,8 @@ Every edit replaces the program in that Var. Other tabs convert from the same
 | `BeValueInput` | Parameter, repeat-count and assigned values. Typed positions accept literals (`true`, `2024-05-01`); otherwise the text is parsed with `SourceParsing`, calls are bound to the program's own functions, and `BeProgramInterpreter.foldConstants` computes operators on literals (`3+5` → `8`, `add(3+5, 3)` → `add(8, 3)`). The result must fit the expected type; unknown variables are rejected. |
 | `BeBlockLibrary` | Templates parsed from Python, so inserted blocks convert and execute like typed code. |
 | `BeFreeScripts` | Free scripts as `unused_code` functions: `detach`, `add`, `tidy` (drop empty ones, renumber). |
+| `BeProgramStructure` | Classes, functions and methods of the main sequence; `BeFocus` (main or a function body); known variables; adding definitions; type defaults (`0`, `0.0`, `False`, `""`). |
+| `BeUmlDiagram` (`vm.structure`) | The class diagram of an expression: a `program` box (`main`, functions, globals) and one box per class; maps entries to `BeFocus`. |
 
 ## Drawing (core, `vectorShapes.blocks`)
 
@@ -64,6 +68,14 @@ and colours are pinned by `BlockShapeFixtureSpec` against recorded legacy output
 drawn one control-flow segment below the overlay origin so that both align.
 
 ## Interaction
+
+The editor edits one body at a time (`BeFocus`): `main` by default, or the function or
+method chosen in the class diagram tab, with the free scripts beside it. Definitions in
+the main sequence are not drawn as blocks; the diagram adds them, before the main
+statements so that those can call them in every language. The library's **new
+variable** block asks for a name and type when dropped and assigns the type's default;
+**set variable** and clicking an assignment's variable (`BlockRole.Target`) choose among
+the variables the body knows (globals, parameters, locals).
 
 Templates are dragged from the library into the nearest accepting slot (pointer
 events, so touch works too); program statements move between slots or are removed

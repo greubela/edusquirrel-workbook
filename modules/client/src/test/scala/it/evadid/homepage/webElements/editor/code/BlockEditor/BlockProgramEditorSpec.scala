@@ -35,7 +35,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   test("a press picks the innermost statement and value under the pointer") {
     val distance = main / ExpressionInSequence(0) / FunctionParameter(0)
     val (source, literal) = BlockDragging.pressAt(program, roles(program), centerOf(BlockRole.Value(distance)))
-    assertEquals(literal, Some(distance))
+    assertEquals(literal, Some(BlockRole.Value(distance)))
     assertEquals(source.collect { case DragSource.Moving(path, _) => path }, Some(main / ExpressionInSequence(0)))
     val nested = main / ExpressionInSequence(1) / BodySequence(0) / ExpressionInSequence(0)
     val (inner, _) = BlockDragging.pressAt(program, roles(program), centerOf(BlockRole.Statement(nested)))
@@ -87,7 +87,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
 
   test("appending a template adds it to the end of the main program") {
     val template = BeBlockLibrary.turtle.templates.head.statement
-    val appended = BlockDragging.appended(program, template).get
+    val appended = BlockDragging.appended(program, template, it.evadid.vm.editing.BeFocus.Main).get
     assertEquals(BeProgramEditing.find(appended, main / ExpressionInSequence(2)), Some(template))
     assertEquals(BeProgramEditing.find(appended, main / ExpressionInSequence(1) / BodySequence(0) / ExpressionInSequence(1)), None)
   }
@@ -98,6 +98,59 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     assert(!press.movedTo(Point(12.0, 12.0), None).active)
     assert(press.movedTo(Point(20.0, 10.0), None).active)
     assert(!press.copy(source = None).movedTo(Point(40.0, 10.0), None).active)
+  }
+
+  private def editor(start: BeProgram): (Var[BeProgram], BlockProgramEditor, () => Unit) = {
+    val state = Var(start)
+    val edited = BlockProgramEditor(state, BeBlockLibrary.turtle, labels)
+    (state, edited, mount(div(edited.getDomElement(), edited.classDiagram)))
+  }
+  private def click(selector: String, index: Int = 0): Unit =
+    dom.document.querySelectorAll(selector)(index).asInstanceOf[dom.html.Element].click()
+  private def typeInto(selector: String, text: String): Unit = {
+    val field = dom.document.querySelector(selector).asInstanceOf[dom.html.Input]
+    field.value = text
+    field.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.Event)("input", js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
+  }
+  private def keyDown(selector: String, key: String): Unit =
+    dom.document.querySelector(selector).dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)("keydown",
+      js.Dynamic.literal(key = key, bubbles = true)).asInstanceOf[dom.Event])
+
+  test("the class diagram adds a function and opens its body, where a new variable starts with its default") {
+    val (state, _, unmount) = editor(program)
+    try {
+      click(".block-editor__structure .java-function-editor__button")
+      typeInto(".block-editor__structure-name", "spin")
+      click(".block-editor__add-parameter")
+      click(".block-editor__structure-create")
+      val spin = it.evadid.vm.editing.BeProgramStructure.definitions(state.now()).find(_.name == "spin")
+      assert(spin.exists(_.function.inputs.size == 1), spin)
+      assert(dom.document.querySelector(".block-editor__heading:not(:first-child), .block-editor__program .block-editor__heading").textContent.endsWith(": spin"))
+      // The keyboard alternative of the variable block opens its dialog for the focused body.
+      keyDown(".block-editor__template:nth-last-child(2)", "Enter")
+      typeInto(".block-editor__variable-name", "count")
+      click(".block-editor__variable-popup .block-editor__popup-apply")
+      val body = it.evadid.vm.editing.BeProgramStructure.definitions(state.now()).find(_.name == "spin").get.function.body.body
+      assertEquals(body.toList.collect { case it.evadid.vm.code.usage.BeAssignVariable(target, value) => target.name.spelling() -> value },
+        List("count" -> it.evadid.vm.editing.BeProgramStructure.defaultValue(it.evadid.vm.types.BeDataType.Int)))
+    } finally unmount()
+  }
+
+  test("clicking an assignment's variable chooses among the known ones") {
+    val assigned = SourceParsing.parse("x = 0\nflag = True\nx = 5\n", SourceLanguage.Python).parsed().program
+    val (state, _, unmount) = editor(assigned)
+    try {
+      val target = roles(assigned).collect { case (BlockRole.Target(path), _) => path }
+      assertEquals(target.size, 3)
+      val (_, clicked) = BlockDragging.pressAt(assigned, roles(assigned), roles(assigned).collectFirst {
+        case (BlockRole.Target(path), bounds) if path == target(2) => bounds.centerPoint }.get)
+      assertEquals(clicked, Some(BlockRole.Target(target(2))))
+      val retargeted = it.evadid.vm.editing.BeProgramStructure.retarget(assigned, target(2),
+        it.evadid.vm.editing.BeProgramStructure.knownVariables(assigned, it.evadid.vm.editing.BeFocus.Main).find(_.name.spelling() == "flag").get).toOption.get
+      // 5 is no boolean: the value becomes the default.
+      assertEquals(BeProgramEditing.find(retargeted, target(2)).collect { case it.evadid.vm.code.usage.BeAssignVariable(variable, value) =>
+        variable.name.spelling() -> value }, Some("flag" -> it.evadid.vm.editing.BeProgramStructure.defaultValue(it.evadid.vm.types.BeDataType.Boolean)))
+    } finally unmount()
   }
 
   test("the Eva tab edits the central answer's expression representation") {
@@ -113,7 +166,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     try {
       def statements = dom.document.querySelectorAll(".block-editor__drawing [data-block-role=statement]").length
       assertEquals(statements, 1)
-      assertEquals(dom.document.querySelectorAll(".block-editor__template").length, BeBlockLibrary.turtle.templates.size)
+      assertEquals(dom.document.querySelectorAll(".block-editor__template").length, BeBlockLibrary.turtle.templates.size + VariableBlock.values.size)
       // Keyboard alternative to dragging appends the focused template.
       val template = dom.document.querySelector(".block-editor__template")
       template.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)("keydown",

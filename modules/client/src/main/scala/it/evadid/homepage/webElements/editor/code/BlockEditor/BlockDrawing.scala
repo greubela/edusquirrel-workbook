@@ -9,6 +9,7 @@ import it.evadid.core.datastructures.vectorShapes.blocks.*
 import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
+import it.evadid.vm.editing.BeFocus
 import it.evadid.vm.code.abstractions.BeExpression
 import org.scalajs.dom.SVGSVGElement
 
@@ -20,11 +21,14 @@ object BlockDrawing {
   val programClass = "block-editor__drawing"
 
   def program(current: BeProgram, view: BlockView, config: BlockRenderingConfig,
-              highlight: BlockHighlight = BlockHighlight()): AppElementRendered[Double] =
-    BlockElements.layout(BeExpressionBlocks.program(current, view, config, highlight))
+              highlight: BlockHighlight = BlockHighlight(), focus: BeFocus = BeFocus.Main): AppElementRendered[Double] =
+    BlockElements.layout(BeExpressionBlocks.program(current, view, config, highlight, focus))
 
   def template(statement: BeExpression, config: BlockRenderingConfig): AppElementRendered[Double] =
     BlockElements.layout(BeExpressionBlocks.template(statement, config))
+
+  def labelled(label: String, config: BlockRenderingConfig): AppElementRendered[Double] =
+    BlockElements.layout(BeExpressionBlocks.labelled(label, config))
 
   def image(logger: Logger, rendered: AppElementRendered[Double]): ReactiveSvgElement[SVGSVGElement] = SvgLaminarRenderer.renderSvgImage(logger, rendered)
 
@@ -38,6 +42,7 @@ object BlockDrawing {
       case BlockRole.Statement(_) => Seq(svg.cls := "block-editor__statement", roleAttr := "statement")
       case BlockRole.Value(_) => Seq(svg.cls := "block-editor__value", roleAttr := "value")
       case BlockRole.Slot(_) => Seq(svg.cls := "block-editor__slot", roleAttr := "slot")
+      case BlockRole.Target(_) => Seq(svg.cls := "block-editor__target", roleAttr := "target")
     }
     case _ => Nil
   }

@@ -3,66 +3,91 @@ package it.evadid.homepage.webElements.editor.code.BlockEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
-import it.evadid.core.datastructures.vectorShapes.blocks.{BlockElements, BlockRenderingConfig, BlockView}
+import it.evadid.core.datastructures.geometry.Bounds
+import it.evadid.core.datastructures.vectorShapes.blocks.{BlockElements, BlockRenderingConfig, BlockRole, BlockView}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaClassDiagramControls, EvaEditorTab}
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
-import it.evadid.vm.editing.BeBlockLibrary
+import it.evadid.vm.editing.{BeBlockLibrary, BeFocus, BeProgramStructure}
+import it.evadid.vm.structure.BeUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** Drag-and-drop block editor bound directly to a program; every edit replaces the program in `program`.
-  * Statements dropped farther than `detachReach` pixels from every slot and from where they were pressed lie
-  * freely in the workspace (see [[it.evadid.vm.editing.BeFreeScripts]]).
+  * It edits one body at a time, `main` or the function or method chosen in its class diagram (Eva's class diagram
+  * tab), with the program's free scripts beside it. Statements dropped farther than `detachReach` pixels from
+  * every slot and from where they were pressed lie freely in the workspace (see [[it.evadid.vm.editing.BeFreeScripts]]).
   *
   * It composes the parts with one concern each: [[BlockViewToolbar]] (drawing options), [[BlockLibraryPanel]]
-  * (templates), [[BlockDragController]] (pointer presses, drags and drops, decided by [[BlockDragging]]),
-  * [[BlockValueEditor]] (the value popup) and [[BlockWorkspace]] (coordinates of the drawing).
+  * (templates and variable blocks), [[BlockDragController]] (pointer presses, drags and drops, decided by
+  * [[BlockDragging]]), [[BlockValueEditor]] (the value popup), [[BlockVariableDialog]] (creating and choosing
+  * variables), [[BlockStructurePanel]] (class diagram and focus) and [[BlockWorkspace]] (coordinates of the drawing).
   */
 final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary, labels: BlockEditorLabels,
                                language: Signal[HumanLanguage] = Val(English), initialView: BlockView = BlockView(),
                                detachReach: Double = BlockDragging.defaultReach)
-  extends HtmlAppElement {
+  extends HtmlAppElement with EvaClassDiagramControls {
 
   private val logger = Logger.withNameAndPrefixes(Some("BlockProgramEditor"))
   private val view = Var(initialView)
   private val workspace = BlockWorkspace()
+  private val chosen = Var[BeFocus](BeFocus.Main)
+  /** The chosen body while it exists; `main` once edits elsewhere removed it. */
+  private val focus: Signal[BeFocus] = program.signal.combineWith(chosen.signal)
+    .map((current, at) => if BeProgramStructure.exists(current, at) then at else BeFocus.Main).distinct
 
   private val rendering = language.distinct.map(human => BlockRenderingConfig(language = human))
-  private val layout: Signal[AppElementRendered[Double]] = program.signal.combineWith(view.signal, rendering)
-    .map((current, display, config) => BlockDrawing.program(current, display, config))
+  private val layout: Signal[AppElementRendered[Double]] = program.signal.combineWith(view.signal, rendering, focus)
+    .map((current, display, config, at) => BlockDrawing.program(current, display, config, focus = at))
   private val roles = layout.map(BlockElements.roles)
 
   private val values = BlockValueEditor(program, labels, workspace)
-  private val drag = BlockDragController(program, roles, workspace, values.open, detachReach)
-  private val libraryPanel = BlockLibraryPanel(program, library, labels, rendering, drag, logger)
+  private val variables = BlockVariableDialog(program, focus, labels, workspace)
+  private val clicked: Observer[(BlockRole, Bounds[Double])] = Observer {
+    case (BlockRole.Value(path), bounds) => values.open.onNext(path -> bounds)
+    case (BlockRole.Target(path), bounds) => variables.retarget.onNext(path -> bounds)
+    case _ => ()
+  }
+  private val drag = BlockDragController(program, roles, workspace, clicked, variables.declare, detachReach)
+  private val libraryPanel = BlockLibraryPanel(program, library, labels, rendering, focus, drag, variables.declare, logger)
+  private val structure = BlockStructurePanel(program, chosen, focus, labels)
 
   /** The idle layout, or the slots recoloured while dragging; the layout itself does not depend on the colours. */
-  private val drawing = layout.combineWith(program.signal, view.signal, rendering, drag.highlight).map { (idle, current, display, config, colours) =>
-    if !colours.dragging then idle else BlockDrawing.program(current, display, config, colours)
+  private val drawing = layout.combineWith(program.signal, view.signal, rendering, drag.highlight, focus).map {
+    (idle, current, display, config, colours, at) =>
+      if !colours.dragging then idle else BlockDrawing.program(current, display, config, colours, at)
   }
 
   /** The dragged statement following the pointer. */
-  private def ghost: Modifier[HtmlElement] = child.maybe <-- drag.dragged.combineWith(rendering).map { (source, config) =>
+  private def ghost: Modifier[HtmlElement] = child.maybe <-- drag.dragged.combineWith(rendering, libraryPanel.captions).map { (source, config, caption) =>
     source.map(dragging => div(
       cls := "block-editor__ghost", aria.hidden := true,
       styleAttr <-- drag.pointer.map(_.fold("display: none")(pointer => s"left: ${pointer.x + 8}px; top: ${pointer.y + 8}px")),
-      BlockDrawing.image(logger, libraryPanel.preview(dragging, config))))
+      BlockDrawing.image(logger, libraryPanel.preview(dragging, config, caption))))
   }
+
+  /** The edited body's name: `main`, a function, or `Class.method`. */
+  private val focusName: Signal[String] = program.signal.combineWith(focus).map((current, at) =>
+    BeUmlDiagram.key(current, at).map(key => key.member.fold(key.className)(member =>
+      if key.className == BeUmlDiagram.programBox then member.name else s"${key.className}.${member.name}")).getOrElse(BeUmlDiagram.mainName))
 
   private def programPanel: Element = div(
     cls := "block-editor__program",
-    h3(cls := "block-editor__heading", child.text <-- labels.program),
+    h3(cls := "block-editor__heading", child.text <-- labels.program.combineWith(focusName).map((title, name) => s"$title: $name")),
     div(
       cls := "block-editor__workspace",
       cls("is-dragging") <-- drag.dragged.map(_.nonEmpty),
       workspace.bind,
       drag.pressProgram,
       child <-- drawing.map(BlockDrawing.programImage(logger, _)),
-      values.popup
+      values.popup,
+      variables.popup
     )
   )
+
+  override def classDiagram: Element = structure.element
+  override def diagramRequests: EventStream[Unit] = EventStream.empty
 
   override def getDomElement(): Element = div(
     cls := "block-editor",

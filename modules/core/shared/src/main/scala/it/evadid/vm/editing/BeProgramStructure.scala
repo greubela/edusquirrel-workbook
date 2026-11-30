@@ -1,0 +1,181 @@
+package it.evadid.vm.editing
+
+import it.evadid.vm.BeProgram
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.controlStructures.BeSequence
+import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence, MethodInClass}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
+
+/** Where the editor edits statements: the main program or one function or method body. */
+enum BeFocus {
+  case Main
+  /** The function or method at `path`. */
+  case Function(path: BeNodePath)
+
+  /** The sequence holding the focused statements. */
+  def body: BeNodePath = this match {
+    case Main => BeFreeScripts.main
+    case Function(path) => path / BodySequence(0)
+  }
+}
+
+/** The declarations of a program that a block editor shows and extends: classes, functions and methods in the
+  * main sequence (free scripts excluded), and the variables a focused body can use. Edits return the program or
+  * why they are not possible; new definitions go after the leading definitions of the main sequence, so that the
+  * statements after them can call them in every language.
+  */
+object BeProgramStructure {
+
+  /** One function or method with where it is defined. */
+  final case class Definition(path: BeNodePath, owner: Option[BeDefineClass], function: BeDefineFunction) {
+    def name: String = owner.filter(_ => function.functionTypeInfo.funcType == Constructor)
+      .fold(function.functionTypeInfo.displayName.spelling())(_.name.spelling())
+  }
+
+  /** Types offered for new variables, parameters and attributes. */
+  val offeredTypes: Seq[BeDataType] = Seq(BeDataType.Int, BeDataType.Numeric, BeDataType.Boolean, BeDataType.String)
+
+  /** A type's initial value: `0`, `0.0`, `False`, `""`, as the parsers read these literals. */
+  def defaultValue(dataType: BeDataType): BeExpression = BeUseValue(BeDataValueLiteral(dataType match {
+    case BeDataType.Int => "0"
+    case BeDataType.Numeric => "0.0"
+    case BeDataType.Boolean => "False"
+    case BeDataType.String => "\"\""
+    case _ => "None"
+  }), None)
+
+  /** Language-neutral type names for the class diagram and dialogs. */
+  def typeName(dataType: BeDataType): String = dataType match {
+    case BeDataType.Int => "int"
+    case BeDataType.Numeric => "decimal"
+    case BeDataType.Boolean => "boolean"
+    case BeDataType.String => "text"
+    case BeDataType.Date => "date"
+    case BeDataType.ClassType(name) => name.spelling()
+    case _ => "any"
+  }
+
+  private def mainBody(program: BeProgram): List[BeExpression] =
+    BeProgramEditing.find(program, BeFreeScripts.main).collect { case sequence: BeSequence => sequence.body.toList }.getOrElse(Nil)
+
+  def classes(program: BeProgram): Seq[(BeNodePath, BeDefineClass)] =
+    mainBody(program).zipWithIndex.collect { case (definition: BeDefineClass, index) => BeFreeScripts.main / ExpressionInSequence(index) -> definition }
+
+  /** Top-level functions (not free scripts), then each class's methods. */
+  def definitions(program: BeProgram): Seq[Definition] = {
+    val functions = mainBody(program).zipWithIndex.collect {
+      case (function: BeDefineFunction, index) if !BeProgram.isUnusedCode(function) =>
+        Definition(BeFreeScripts.main / ExpressionInSequence(index), None, function)
+    }
+    functions ++ classes(program).flatMap((path, owner) => owner.methods.zipWithIndex.map((method, index) =>
+      Definition(path / MethodInClass(index), Some(owner), method)))
+  }
+
+  /** The focus of a function path, if it still names a function. */
+  def focusOf(program: BeProgram, path: BeNodePath): Option[BeFocus] =
+    definitions(program).find(_.path == path).map(definition => BeFocus.Function(definition.path))
+
+  /** Whether `focus` still exists in `program`; edits elsewhere may have removed it. */
+  def exists(program: BeProgram, focus: BeFocus): Boolean = focus match {
+    case BeFocus.Main => true
+    case BeFocus.Function(path) => definitions(program).exists(_.path == path)
+  }
+
+  /** Variables a statement of `focus` can assign: the program's globals, and a function's parameters and locals. */
+  def knownVariables(program: BeProgram, focus: BeFocus): Seq[BeDefineVariable] = {
+    def assigned(expression: BeExpression): Seq[BeDefineVariable] = expression match {
+      case _: BeDefineFunction | _: BeDefineClass => Nil
+      case BeAssignVariable(target, value) => target +: assigned(value)
+      case variable: BeDefineVariable => Seq(variable)
+      case other => BeProgramEditing.children(other).flatMap((_, child) => assigned(child))
+    }
+    val globals = mainBody(program).flatMap(assigned)
+    val local = focus match {
+      case BeFocus.Main => Nil
+      case BeFocus.Function(path) => BeProgramEditing.find(program, path).toSeq.flatMap {
+        case function: BeDefineFunction => function.inputs ++ assigned(function.body)
+        case _ => Nil
+      }
+    }
+    (local ++ globals).distinctBy(_.name.universalInterpretation())
+  }
+
+  private val identifier = "[A-Za-z_][A-Za-z0-9_]*".r
+
+  /** A name usable in every language, not yet taken among `taken`. */
+  def validName(name: String, taken: Seq[BeEntityName]): Either[String, BeEntityName] = {
+    val trimmed = name.trim
+    if !identifier.matches(trimmed) then Left("invalid")
+    else {
+      val entity = BeEntityName.fromCodeString(trimmed)
+      if taken.exists(_.universalInterpretation() == entity.universalInterpretation()) then Left("taken") else Right(entity)
+    }
+  }
+
+  def addClass(program: BeProgram, name: String): Either[String, BeProgram] =
+    validName(name, classes(program).map(_._2.name)).flatMap(entity => addDefinition(program, BeDefineClass(entity, Nil, Nil)))
+
+  /** Adds a function to the program, or a method to the class at `owner`; returns the program and its focus. */
+  def addFunction(program: BeProgram, owner: Option[BeNodePath], name: String, parameters: List[BeDefineVariable],
+                  result: Option[BeDataType]): Either[String, (BeProgram, BeFocus)] = {
+    val output = result.map(BeDefineVariable(BeEntityName.fromUniversalNameInParts("result"), _))
+    owner match {
+      case None =>
+        for {
+          entity <- validName(name, definitions(program).filter(_.owner.isEmpty).map(_.function.functionTypeInfo.displayName))
+          function = BeDefineFunction(parameters, output, BeExpression.pass, BeDefineFunction.functionInfo(entity))
+          edited <- addDefinition(program, function)
+          path <- definitions(edited).find(_.function == function).map(_.path).toRight("missing")
+        } yield edited -> BeFocus.Function(path)
+      case Some(classPath) =>
+        for {
+          definition <- classes(program).find(_._1 == classPath).map(_._2).toRight("No class there.")
+          entity <- validName(name, definition.methods.flatMap(_.functionTypeInfo.isNamed))
+          method = BeDefineFunction(parameters, output, BeExpression.pass,
+            BeFunctionTypeInfo(Some(definition.copy(methods = Nil)), Some(entity), Method))
+          edited <- BeProgramEditing.replace(program, classPath, definition.copy(methods = definition.methods :+ method))
+        } yield edited -> BeFocus.Function(classPath / MethodInClass(definition.methods.size))
+    }
+  }
+
+  def addAttribute(program: BeProgram, classPath: BeNodePath, name: String, dataType: BeDataType): Either[String, BeProgram] =
+    for {
+      definition <- classes(program).find(_._1 == classPath).map(_._2).toRight("No class there.")
+      entity <- validName(name, definition.attributes.map(_.name))
+      attribute = BeDefineVariable(entity, dataType, Some(defaultValue(dataType)))
+      edited <- BeProgramEditing.replace(program, classPath, definition.copy(attributes = definition.attributes :+ attribute))
+    } yield edited
+
+  /** A new variable of `dataType`, initialised with its default value. */
+  def newVariable(program: BeProgram, focus: BeFocus, name: String, dataType: BeDataType): Either[String, BeAssignVariable] =
+    validName(name, knownVariables(program, focus).map(_.name))
+      .map(entity => BeAssignVariable(BeDefineVariable(entity, dataType), defaultValue(dataType)))
+
+  /** Sets an existing `variable` to its type's default value. */
+  def assignment(variable: BeDefineVariable): BeAssignVariable = BeAssignVariable(variable, defaultValue(variable.variableType))
+
+  /** Makes the assignment at `path` set `variable`; a value the variable cannot take becomes its default. */
+  def retarget(program: BeProgram, path: BeNodePath, variable: BeDefineVariable): Either[String, BeProgram] =
+    BeProgramEditing.find(program, path) match {
+      case Some(BeAssignVariable(_, value)) =>
+        val fits = variable.variableType.canTakeValuesFrom(value.staticInformationExpression.staticType).possibleWithoutSyntaxErrors
+        BeProgramEditing.replace(program, path, BeAssignVariable(variable, if fits then value else defaultValue(variable.variableType)))
+      case _ => Left(s"No assignment at $path.")
+    }
+
+  private def addDefinition(program: BeProgram, definition: BeExpression): Either[String, BeProgram] = {
+    val body = mainBody(program)
+    val leading = body.takeWhile {
+      case function: BeDefineFunction => !BeProgram.isUnusedCode(function)
+      case _: BeDefineClass => true
+      case _ => false
+    }.size
+    val sequence = BeProgramEditing.find(program, BeFreeScripts.main).collect { case sequence: BeSequence => sequence }
+      .getOrElse(BeExpression.pass)
+    BeFreeScripts.withMain(program, sequence.copy(body = body.patch(leading, Seq(definition), 0)))
+  }
+}

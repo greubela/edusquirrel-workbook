@@ -21,6 +21,8 @@ enum BlockRole {
   case Slot(slot: BeSequenceSlot)
   /** A value (parameter, repeat count, assigned value) edited as an expression. */
   case Value(path: BeNodePath)
+  /** The variable an assignment at `path` sets, chosen among the known variables. */
+  case Target(path: BeNodePath)
 }
 
 /** Paint, font and editor role of one block element. Blocks manage their own spacing: no default padding. */

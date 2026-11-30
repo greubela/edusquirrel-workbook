@@ -1,0 +1,71 @@
+package it.evadid.vm.editing
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.vm.BeProgram
+import it.evadid.vm.code.defining.BeDefineVariable
+import it.evadid.vm.code.usage.BeAssignVariable
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.parsing.source.SourceParsing
+import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.structure.BeUmlDiagram
+import it.evadid.vm.types.BeChildRole.ExpressionInSequence
+import it.evadid.vm.types.BeDataType
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import munit.FunSuite
+
+class BeProgramStructureSpec extends FunSuite {
+  private def parse(source: String) = SourceParsing.parse(source, SourceLanguage.Python).parsed().program
+  private val program = parse("x = 0\ndef f(a: int) -> int:\n    y = a\n    return y\nclass A:\n    v: int = 0\n    def m(self, b: int):\n        print(b)\nprint(x)\n")
+
+  test("the diagram lists main, functions, globals and classes, and its function entries open their bodies") {
+    val diagram = BeUmlDiagram(program)
+    assertEquals(diagram.classes.map(_.name), Seq(BeUmlDiagram.programBox, "A"))
+    assertEquals(diagram.classes.head.functions.map(_.label), Seq("+main()", "+f(a: int): int"))
+    assertEquals(diagram.classes.head.attributes.map(_.label), Seq("+x: decimal"))
+    assertEquals(diagram.classes(1).functions.map(_.label), Seq("+m(b: int)"))
+    val entries = BeUmlDiagram.entries(program)
+    assertEquals(entries.head._2, BeFocus.Main)
+    entries.foreach((key, focus) => assertEquals(BeUmlDiagram.key(program, focus), Some(key)))
+    val method = entries.collectFirst { case (key, focus) if key.className == "A" => focus }.get
+    assertEquals(BeProgramStructure.knownVariables(program, method).map(_.name.spelling()), Seq("b", "x"))
+    assertEquals(BeProgramStructure.knownVariables(program, entries(1)._2).map(_.name.spelling()), Seq("a", "y", "x"))
+  }
+
+  test("added classes, functions, methods and attributes survive Python and Java round trips") {
+    val withClass = BeProgramStructure.addClass(program, "Robot").toOption.get
+    assert(BeProgramStructure.addClass(withClass, "Robot").isLeft)
+    assert(BeProgramStructure.addClass(withClass, "2bad").isLeft)
+    val robot = BeUmlDiagram.classPath(withClass, "Robot").get
+    val withAttribute = BeProgramStructure.addAttribute(withClass, robot, "speed", BeDataType.Int).toOption.get
+    val parameter = BeDefineVariable(BeEntityName.fromCodeString("steps"), BeDataType.Int)
+    val (withMethod, methodFocus) = BeProgramStructure.addFunction(withAttribute, Some(robot), "move", List(parameter), None).toOption.get
+    val (edited, functionFocus) = BeProgramStructure.addFunction(withMethod, None, "twice", List(parameter), Some(BeDataType.Int)).toOption.get
+    assert(BeProgramStructure.exists(edited, methodFocus) && BeProgramStructure.exists(edited, functionFocus))
+    // Definitions go before the statements that may call them.
+    val firstStatement = (0 until 10).find(index => BeProgramEditing.find(edited, BeFreeScripts.main / ExpressionInSequence(index))
+      .exists(_.isInstanceOf[BeAssignVariable])).get
+    assert(BeProgramStructure.definitions(edited).filter(_.name == "twice").forall(_.path.roles.last match {
+      case ExpressionInSequence(index) => index < firstStatement
+      case _ => false
+    }))
+    val labels = BeUmlDiagram(edited).classes.map(box => box.name -> (box.attributes.map(_.label) ++ box.functions.map(_.label))).toMap
+    assertEquals(labels("Robot"), Seq("+speed: int", "+move(steps: int)"))
+    assert(labels(BeUmlDiagram.programBox).contains("+twice(steps: int): int"))
+    Seq(Python, Java).foreach { language =>
+      val state = ProgrammingStateBeExpression.of(edited.fullProgram, Set.empty)
+      val converted = state.convertToLanguage(language).finalState.get
+      val back = BeProgram(converted.convertToLanguage(it.evadid.core.datastructures.language.AppLanguage.EvaLanguage)
+        .finalState.get.asInstanceOf[ProgrammingStateBeExpression].expression)
+      val again = BeUmlDiagram(back).classes.map(box => box.name -> (box.attributes.map(_.label) ++ box.functions.map(_.label))).toMap
+      assertEquals(again("Robot"), labels("Robot"), language)
+      assert(again(BeUmlDiagram.programBox).contains("+twice(steps: int): int"), (language, again))
+    }
+  }
+
+  test("a new variable starts with its type's default value") {
+    val created = BeProgramStructure.newVariable(program, BeFocus.Main, "flag", BeDataType.Boolean).toOption.get
+    assertEquals(created.target.variableType, BeDataType.Boolean)
+    assertEquals(created.value, BeProgramStructure.defaultValue(BeDataType.Boolean))
+    assert(BeProgramStructure.newVariable(program, BeFocus.Main, "x", BeDataType.Int).isLeft)
+  }
+}

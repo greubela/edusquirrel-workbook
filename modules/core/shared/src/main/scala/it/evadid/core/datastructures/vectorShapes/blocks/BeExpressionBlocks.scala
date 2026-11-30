@@ -10,12 +10,12 @@ import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilder
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.tree.{BeExpressionReference, BeExtensionPoint}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
-import it.evadid.vm.editing.{BeFreeScripts, BeNodePath, BeSequenceSlot}
+import it.evadid.vm.editing.{BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeSequenceSlot}
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import it.evadid.vm.types.BeScope.GlobalScope
@@ -82,10 +82,17 @@ object BeExpressionBlocks {
     val withoutFlow: Boolean = view.controlFlow == ControlFlowDisplay.Hidden
   }
 
+  /** Draws the `focus` body (the main program by default) and the program's free scripts beside it. */
   def program(program: BeProgram, view: BlockView, rendering: BlockRenderingConfig = BlockRenderingConfig(),
-              highlight: BlockHighlight = BlockHighlight()): AppShapeElement[Double] = {
+              highlight: BlockHighlight = BlockHighlight(), focus: BeFocus = BeFocus.Main): AppShapeElement[Double] = {
     val context = Context(rendering, view, highlight, highlight.dragging && !highlight.detaching)
-    val block = node(program.fullProgram, BeNodePath.root, context)
+    val focused = focus match {
+      case BeFocus.Main => None
+      case BeFocus.Function(path) => BeProgramEditing.find(program, path).collect { case function: BeDefineFunction =>
+        started(List(node(function.body, focus.body, context)), context)
+      }
+    }
+    val block = focused.getOrElse(node(program.fullProgram, BeNodePath.root, context))
     val main = view.controlFlow match {
       case ControlFlowDisplay.Hidden => block.expression.getOrElse(block.element)
       case ControlFlowDisplay.Backgrounds => block.element
@@ -144,6 +151,12 @@ object BeExpressionBlocks {
   def template(statement: BeExpression, rendering: BlockRenderingConfig = BlockRenderingConfig()): AppShapeElement[Double] =
     program(BeProgram(statement), BlockView.library, rendering)
 
+  /** A command-shaped library block showing `label`, for blocks a dialog completes after the drop. */
+  def labelled(label: String, rendering: BlockRenderingConfig = BlockRenderingConfig()): AppShapeElement[Double] = {
+    val context = Context(rendering, BlockView.library, BlockHighlight(), false)
+    around(BlockContainer.Unit, context.text(label, context.paints.text), context.paints.function, None, context)
+  }
+
   private def around(container: BlockContainer, inner: AppShapeElement[Double], paint: BlockPaint, role: Option[BlockRole], context: Context): AppShapeElement[Double] = {
     val outline = BlockElements.path(container.draw(_, context.rendering), container.naturalSize, context.config(paint))
     BlockElements.composite(AroundChild(container, context.rendering), List(outline, inner), context.config(paint, role))
@@ -171,19 +184,22 @@ object BeExpressionBlocks {
   private def value(path: BeNodePath): Option[BlockRole] = Some(BlockRole.Value(path))
 
   /** `role` is how the editor treats the node: a statement of a sequence, an editable value, or neither. */
+  /** A body between the start and stop of the control flow: the main program or a function's body. */
+  private def started(body: List[Block], context: Context): Block = {
+    val column = BlockElements.composite(Column(context.rendering, false, Horizontal.Left), body.map(_.element), context.config(context.paints.control))
+    val element = if context.withoutFlow then column else BlockElements.composite(PlainColumn,
+      List(flowElement(FlowShape.ProgramStarter, context), column, flowElement(FlowShape.ProgramStopper, context)), context.config(context.paints.control))
+    Block(element, None, None, (FlowLine.Plain(FlowShape.ProgramStarter) -> None) :: body.flatMap(_.lines) ++
+      List(FlowLine.Plain(FlowShape.ProgramStopper) -> None))
+  }
+
   /** The moving statement is coloured opposite to the rest: shown while the rest is muted, muted while detaching. */
   private def node(expression: BeExpression, path: BeNodePath, context: Context, role: Option[BlockRole] = None): Block =
     if context.highlight.moving.contains(path) then drawNode(expression, path, context.copy(muted = context.highlight.detaching), role)
     else drawNode(expression, path, context, role)
 
   private def drawNode(expression: BeExpression, path: BeNodePath, context: Context, role: Option[BlockRole]): Block = expression match {
-    case BeStartProgram(sequence) =>
-      val body = sequence.map(node(_, path / BodySequence(0), context)).toList
-      val column = BlockElements.composite(Column(context.rendering, false, Horizontal.Left), body.map(_.element), context.config(context.paints.control))
-      val element = if context.withoutFlow then column else BlockElements.composite(PlainColumn,
-        List(flowElement(FlowShape.ProgramStarter, context), column, flowElement(FlowShape.ProgramStopper, context)), context.config(context.paints.control))
-      Block(element, None, None, (FlowLine.Plain(FlowShape.ProgramStarter) -> None) :: body.flatMap(_.lines) ++
-        List(FlowLine.Plain(FlowShape.ProgramStopper) -> None))
+    case BeStartProgram(sequence) => started(sequence.map(node(_, path / BodySequence(0), context)).toList, context)
     case sequence: BeSequence => this.sequence(sequence, path, context)
     case BeIfElse(_, _, _) =>
       val condition = conditionExpression(expression, path, ConditionInControlStructure, context)
@@ -210,7 +226,7 @@ object BeExpressionBlocks {
       val assigned = child(expression, path, ValueInAssignment, context, value).flatMap(_.expression).toList
       val arrow = BlockElements.path(bounds => FlowDecorationPaths[Double](context.segment).dataArrowLeft(bounds.centerPoint),
         Dimension(context.segment / 5.0 * 8.0, context.segment / 5.0 * 8.0), context.config(context.paints.activeDecoration))
-      val content = BlockElements.composite(Row(context.rendering), defineVariable(target, context) :: arrow :: assigned, context.config(context.paints.control))
+      val content = BlockElements.composite(Row(context.rendering), defineVariable(target, context, Some(BlockRole.Target(path))) :: arrow :: assigned, context.config(context.paints.control))
       single(FlowShape.Directed(true, true),
         around(BlockContainer.Unit, content, context.mutedOnDrag(context.paints.function), role, context), context)
     case definition: BeDefineFunction =>
@@ -247,9 +263,9 @@ object BeExpressionBlocks {
   }
 
   private def sequence(sequence: BeSequence, path: BeNodePath, context: Context): Block = {
-    // Free scripts are drawn beside the main program.
+    // Definitions are edited through the class diagram, free scripts are drawn beside the main program.
     val references = childrenWithSlots(sequence, context).filter {
-      case BeExpressionReference(_, function: BeDefineFunction) => !(path == BeFreeScripts.main && BeProgram.isUnusedCode(function))
+      case BeExpressionReference(_, _: BeDefineFunction | _: BeDefineClass) => path != BeFreeScripts.main
       case _ => true
     }
     val empty = !references.exists(_.isInstanceOf[BeExpressionReference])
@@ -342,9 +358,9 @@ object BeExpressionBlocks {
         context.paints.text), context.paints.variableUse, role, context)
   }
 
-  private def defineVariable(variable: BeDefineVariable, context: Context): AppShapeElement[Double] =
+  private def defineVariable(variable: BeDefineVariable, context: Context, role: Option[BlockRole] = None): AppShapeElement[Double] =
     around(container(variable.variableType), context.text(context.localized(variable.name.asLanguageMap(NamingStyle.SnakeCase)),
-      context.paints.invertedText), context.paints.variableDefinition, None, context)
+      context.paints.invertedText), context.paints.variableDefinition, role, context)
 
   /** A control structure: flow-change rows with optional expressions, separated by indented bodies. */
   private def nested(changes: List[FlowShape], expressions: List[Option[AppShapeElement[Double]]], bodies: List[List[Block]],

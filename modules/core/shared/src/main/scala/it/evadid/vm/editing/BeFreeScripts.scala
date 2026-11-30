@@ -56,7 +56,7 @@ object BeFreeScripts {
   private def mainSequence(program: BeProgram): Option[BeSequence] =
     BeProgramEditing.find(program, main).collect { case sequence: BeSequence => sequence }
 
-  private def withMain(program: BeProgram, sequence: BeSequence): Either[String, BeProgram] = program.fullProgram match {
+  private[editing] def withMain(program: BeProgram, sequence: BeSequence): Either[String, BeProgram] = program.fullProgram match {
     case BeStartProgram(None) => Right(BeProgram(BeStartProgram(Some(sequence))))
     case _ => BeProgramEditing.replace(program, main, sequence)
   }

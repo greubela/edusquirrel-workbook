@@ -99,6 +99,10 @@
     cursor: text;
 }
 
+.block-editor__target {
+    cursor: pointer;
+}
+
 .block-editor__ghost {
     position: fixed;
     z-index: 10;
@@ -142,4 +146,36 @@
     display: flex;
     gap: var(--space-sm);
     justify-content: flex-end;
+}
+
+/* Class diagram tab: forms adding classes, functions, methods and attributes. */
+.block-editor__structure-form {
+    display: grid;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
+    padding: var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+}
+
+.block-editor__parameters {
+    display: grid;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: var(--space-sm);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+}
+
+.block-editor__parameter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    align-items: center;
+}
+
+.block-editor__parameter .block-editor__popup-input {
+    flex: 1 1 6rem;
+    min-width: 0;
 }
