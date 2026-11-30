@@ -62,9 +62,13 @@ shared numeric type has no fixed width, so `int` overflow is not preserved (conv
 whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types; its code-mapping headers,
 which Snap loads and saves unchanged and shows only with its hidden codification setting, keep them
 ([`SnapTypeHeaders`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapTypeHeaders.scala)):
-a custom block's `<header>` holds its signature (`def koch(laenge: float, tiefe: int) -> int:`) and the scene's
-`<headers>` a `variables` entry with one `name: type` line per program variable. Missing or damaged entries are
-ignored, so projects from Snap's own editor read numbers as `float`. `NativeSnapFormatSpec` checks that the bundled
+every function and every variable keeps its type in the header of the scope that owns it. A function's type is its
+custom block's signature (`def koch(laenge: float, tiefe: int) -> int:`); a variable's is one `name: type` line, under
+that signature for the block's own variables (script variables and loop counters), and in the scene's `variables`
+header for the program's variables wherever startup first assigns them (also in branches, loops and detached
+scripts). Missing or damaged entries are ignored, so projects from Snap's own editor read numbers as `float`.
+Variables start with their type's default (`0`, `False`, `""`) where Snap needs a value; the writer's guard around a
+one-way loop with computed bounds reads back as that loop. `NativeSnapFormatSpec` checks that the bundled
 editor keeps them. Names compare by their
 parts (`Main` and `main` are one name), so Python prints no `main` entry function for a program with a class `Main`. The Java parser's input
 is bounded by `JavaInputLimits`. Snap rejects object features without a supported representation. Source frontends own interpretation and

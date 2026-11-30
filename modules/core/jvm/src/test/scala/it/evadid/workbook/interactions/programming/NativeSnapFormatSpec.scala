@@ -69,6 +69,9 @@ class NativeSnapFormatSpec extends FunSuite {
     val java = native.toJavaStructured.toString
     Seq("int count = 3;", "double size = 2.5;", "static int twice(int n)", "static void koch(double laenge, int tiefe)")
       .foreach(signature => assert(java.contains(signature), s"$signature after the native editor saved it:\n$java"))
+    val locals = python(ProgrammingState.fromRaw(NativeSnapFixtures.read("py-local-types.xml"), SnapLanguage))
+    Seq("def spiral(size: int, turns: int):", "    step: int = size * 2", "    done: bool = False", "    k: int = 0")
+      .foreach(line => assert(locals.contains(line), s"$line after the native editor saved it:\n$locals"))
   }
 
   test("every native export draws the same turtle commands through its Python conversion") {

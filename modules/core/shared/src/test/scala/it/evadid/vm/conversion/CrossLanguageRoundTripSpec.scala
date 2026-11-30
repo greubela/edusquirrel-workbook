@@ -145,6 +145,56 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertRoundTripsFromEachLanguage(java, Some(Seq(forward(6), forward(3))))
   }
 
+  test("every variable keeps its type through Snap in the header of its scope, and int + int stays numeric") {
+    val python = ProgrammingState.fromRaw(
+      """from turtle import *
+        |
+        |shared: int = 1
+        |
+        |def twice(n: int) -> int:
+        |    doubled: int = n * 2
+        |    flag: bool = n > 3
+        |    items: list[int] = [n, n]
+        |    later: int = 0
+        |    if flag:
+        |        inner: int = n + shared
+        |        later = inner
+        |    return doubled + later + len(items)
+        |
+        |def draw(size: float, count: int):
+        |    k: int = count * 2
+        |    for j in range(count):
+        |        forward(size * k + j)
+        |
+        |def main():
+        |    total: int = twice(3)
+        |    ok: bool = total > 2
+        |    if ok:
+        |        nested: int = total + 1
+        |        draw(nested, 1)
+        |    for i in range(2):
+        |        looped: int = i * 2
+        |        draw(looped, total)
+        |
+        |main()
+        |""".stripMargin, Python)
+    val xml = converted(python.toBeExpression, SnapLanguage).toSnapXml
+    // Program variables are lines of the scene's header; a block's own variables follow its signature.
+    assert(xml.contains("<variables>shared: int\ntotal: int\nok: bool\nnested: int\ni: int\nlooped: int</variables>"), xml)
+    assert(xml.contains("<header>def twice(n: int) -&gt; int:\n    doubled: int\n    flag: bool\n    items: list[int]\n" +
+      "    later: int\n    inner: int</header>"), xml)
+    assert(xml.contains("<header>def draw(size: float, count: int):\n    k: int\n    j: int</header>"), xml)
+    assert(!xml.contains("reportJoinWords"), xml)
+    val back = through(python, SnapLanguage, Python).toPythonStructured.toString
+    Seq("    doubled: int = n * 2", "    later: int = 0", "    inner: int = 0", "    k: int = count * 2", "    j: int = 0",
+      "    ok: bool = False", "    nested: int = 0", "    i: int = 0", "    looped: int = 0", "return (doubled + later) + len(items)")
+      .foreach(line => assert(back.contains(line), s"$line through Snap:\n$back"))
+    assert(!back.contains("Any") && !back.contains("float =") && !back.contains("str("), back)
+    // Each pass through Snap reads its guarded loop back as the loop, so the text is stable after one pass.
+    assertEquals(through(through(python, SnapLanguage, Python), SnapLanguage, Python).toPythonStructured.toString, back)
+    assertRoundTripsFromEachLanguage(python, Some(commands(python)))
+  }
+
   test("a Java list survives Java -> Python -> Java and Java -> Snap -> Java") {
     val java = ProgrammingState.fromRaw(
       """class Main {

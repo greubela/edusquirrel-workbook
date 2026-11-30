@@ -61,6 +61,11 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   private def body(statements: Seq[ParsedStatement]): ParseStep[BeSequence] = block(statements).map(BeSequence.optionalBody)
 
+  private def isWhole(value: BeExpression): Boolean = value match {
+    case BeUseValue(it.evadid.vm.types.BeDataValueLiteral(raw), _) => raw.trim.toIntOption.nonEmpty
+    case other => other.staticInformationExpression.staticType == BeDataType.Int
+  }
+
   private def defineVariable(name: String, dataType: BeDataType): ParseStep[BeDefineVariable] = ParseStep(_.defineVariable(name, dataType))
 
   private def defineParameter(parameter: ParsedParameter): ParseStep[BeDefineVariable] = defineVariable(parameter.name, dataType(parameter.typeHint))
@@ -109,7 +114,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case S.For(variable, start, end, loopBody, up) => for {
       first <- expression(start)
       last <- expression(end)
-      counter <- defineVariable(variable, BeDataType.Numeric)
+      // A counter counts in steps of one, so it is whole when it starts whole (Python's `range`, Java's `int i`).
+      counter <- defineVariable(variable, if isWhole(first) then BeDataType.Int else BeDataType.Numeric)
       repeated <- body(loopBody)
     } yield BeFor(counter, first, last, repeated, if up then BeFor.Direction.Up else BeFor.Direction.Down)
     case S.Return(value) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))

@@ -58,7 +58,7 @@ object SnapToExpression {
         case Some(TurtleStitchProgramModel.BoolLiteral(value)) => if value then "True" else "False"
         case Some(TurtleStitchProgramModel.Literal(raw)) if raw.toDoubleOption.nonEmpty => raw
         case Some(TurtleStitchProgramModel.Literal(text)) => it.evadid.vm.types.StringLiteral.quote(text)
-        case None => "0"
+        case None => SnapTypeHeaders.defaultLiteral(types.getOrElse(variable.name.trim, BeDataType.AnyType))
         case Some(other) => throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(
           s"The saved value of Snap variable ${variable.name} (${other.getClass.getSimpleName}) has no Python form.")
       }
