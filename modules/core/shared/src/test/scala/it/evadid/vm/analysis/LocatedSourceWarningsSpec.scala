@@ -52,10 +52,10 @@ class LocatedSourceWarningsSpec extends FunSuite {
   }
 
   test("Java adapter exceptions retain locations rather than guessing source fragments") {
-    // Main's members are all static (module code) or none: an instance field next to main has no shared form.
+    // A Main holding module code has only static members: an instance field next to main has no shared form there.
     val text = "class Main {\n    int size;\n    public static void main(String[] args) {\n    }\n}\n"
     val source = SourceParsing.parse(text, SourceLanguage.Java)
-    val error = source.parsed().swap.toOption.get
+    val error = source.parsed(mainIsModule = true).swap.toOption.get
     assert(error.error.span.nonEmpty)
     assertEquals(error.error.line, Some(1))
   }

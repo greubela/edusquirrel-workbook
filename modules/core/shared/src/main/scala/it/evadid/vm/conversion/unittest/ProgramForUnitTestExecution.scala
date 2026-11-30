@@ -37,11 +37,12 @@ private[evadid] object ProgramForUnitTestExecution {
     if expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]) then
       Left(UnitTestConversionError("The program contains code that cannot be translated for unit-test execution."))
     else {
-      val program = expression match {
+      // An entry class of static members only (Java's class Main) is the module whose functions tests call.
+      val program = it.evadid.vm.conversion.printing.StaticClassModule.asModule(expression match {
         case start: BeStartProgram => start
         case sequence: BeSequence => BeStartProgram(sequence)
         case other => BeStartProgram(BeSequence.optionalBody(List(other)))
-      }
+      })
       // Tests run the whole program as startup: the entry function is the program, not a function they call.
       val layout = ModuleLayout.of(it.evadid.vm.conversion.printing.EntryFunction.lowered(program))
       val functionNames = layout.module.collect {

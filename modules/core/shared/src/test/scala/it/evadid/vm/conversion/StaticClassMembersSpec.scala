@@ -51,7 +51,7 @@ class StaticClassMembersSpec extends FunSuite {
   test("static members survive Java -> Python -> Java; Python keeps them as class attributes and static methods") {
     val expected = converted(java, Java).toString
     val python = converted(java, Python).toString
-    Seq("class Counter:", "    start: ClassVar[int] = 2", "    step: ClassVar[int] = start + 1", "from typing import ClassVar", "    @staticmethod", "Counter.start = (Counter.start + Counter.step)")
+    Seq("class Counter:", "    start: ClassVar[int] = 2", "    step: ClassVar[int] = start + 1", "from typing import ClassVar", "    @staticmethod", "Counter.start = Counter.start + Counter.step")
       .foreach(line => assert(python.contains(line), s"$line in\n$python"))
     assertEquals(converted(converted(java, Python), Java).toString, expected)
     assertEquals(drawn(converted(java, Python)), drawn(java))

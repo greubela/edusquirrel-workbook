@@ -136,9 +136,10 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin, Java)
-    for source <- Seq(python, java); language <- all do {
+    // Raw Java's Main is a class: its main is a static method, so Python shows it in `class Main`.
+    for (source, main) <- Seq(python -> "def main():\n    step: ", java -> "    def main():\n        step: "); language <- all do {
       val back = through(source, language, Python).toPythonStructured.toString
-      assert(back.contains("def main():\n    step: ") && !back.contains("global") && !back.contains("\nstep"), s"via $language:\n$back")
+      assert(back.contains(main) && !back.contains("global") && !back.contains("\nstep"), s"via $language:\n$back")
     }
     // Sharing one variable would make square overwrite main's step and draw 6 twice.
     assertRoundTripsFromEachLanguage(python, Some(Seq(forward(6), forward(3))))
@@ -242,7 +243,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(expected.contains("        int x = 3;\n        int y = x + 2;") && !expected.contains("static int"), expected)
     for language <- all do assertEquals(through(java, language, Java).toJavaStructured.toString, expected, s"via $language")
     val python = converted(java.toBeExpression, Python).toPythonStructured.toString
-    assert(python.contains("def main():\n    x: int = 3\n    y: int = x + 2\n") && !python.contains("global"), python)
+    assert(python.contains("    def main():\n        x: int = 3\n        y: int = x + 2\n") && python.trim.endsWith("Main.main()") &&
+      !python.contains("global"), python)
     assertRoundTripsFromEachLanguage(java, Some(Seq(forward(5))))
   }
 
@@ -263,8 +265,10 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertEquals(through(python, Java, Python).toPythonStructured.toString, normalized)
     val java = converted(python.toBeExpression, Java).toJavaStructured.toString
     assert(java.contains("static int x = 3;") && java.contains("        int y = x + 2;"), java)
+    // The printed Java read as raw text has a class Main, whose static field stays static through Python.
     val staticField = ProgrammingStateJavaStructured.fromRaw(java)
     assertEquals(through(staticField, Python, Java).toJavaStructured.toString, java, "a static field used only by main stays static")
+    assert(converted(staticField.toBeExpression, Python).toPythonStructured.toString.contains("x: ClassVar[int] = 3"))
   }
 
   test("a program has one main, its start: Java may not overload it, Python may not define it twice") {
@@ -636,6 +640,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       |}
       |""".stripMargin
     val state = ProgrammingStateJavaStructured.fromRaw(java)
+    assert(!state.metaInformation.mainIsModule)
     val normalizedJava = converted(state.toBeExpression, Java).toJavaStructured.toString
     val viaSnap = converted(converted(state.toBeExpression, SnapLanguage).toBeExpression, Java).toJavaStructured.toString
     Seq("int count = 3;", "double size = 2.5;", "static int twice(int n)", "static boolean big(double x)",
@@ -646,12 +651,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val python = converted(state.toBeExpression, Python).toPythonStructured.toString
     val pythonViaSnap = converted(converted(converted(state.toBeExpression, Python).toBeExpression, SnapLanguage).toBeExpression, Python)
       .toPythonStructured.toString
-    Seq("count: int", "size: float", "def twice(n: int) -> int:", "def big(x: float) -> bool:", "def koch(laenge: float, tiefe: int):")
+    Seq("count: ClassVar[int]", "size: ClassVar[float]", "def twice(n: int) -> int:", "def big(x: float) -> bool:", "def koch(laenge: float, tiefe: int):")
       .foreach(signature => assert(pythonViaSnap.contains(signature), s"$signature lost through Snap:\n$pythonViaSnap\nfrom\n$python"))
     assertRoundTripsFromEachLanguage(state, Some(Seq(forward(15))))
     val snap = state.toSnapXml
-    assert(snap.contains("<header>def twice(n: int) -&gt; int:</header>"), snap)
-    assert(snap.contains("<variables>global count: int\nglobal size: float</variables>"), snap)
+    // Snap keeps the class Main's static members as `Main.member` variables and blocks.
+    assert(snap.contains("<header>def main.twice(n: int) -&gt; int:</header>"), snap)
+    assert(snap.contains("<variables>global main.count: int\nglobal main.size: float</variables>"), snap)
   }
 
   test("a Snap project without type headers reads numbers as float, as from Snap's own editor") {
@@ -659,7 +665,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val plain = typed.replaceAll("<header>[^<]*</header>", "<header></header>").replaceAll("<headers>.*?</headers>", "<headers></headers>")
     val python = ProgrammingState.fromRaw(plain, SnapLanguage).toPythonStructured.toString
     assert(python.contains("def twice(n: float) -> float:"), python)
-    val damaged = typed.replace("def twice(n: int) -&gt; int:", "this is not a signature")
+    val damaged = typed.replace("def main.twice(n: int) -&gt; int:", "this is not a signature")
     assert(ProgrammingState.fromRaw(damaged, SnapLanguage).toPythonStructured.toString.contains("def twice(n: float)"), "a damaged header is ignored")
   }
 

@@ -10,11 +10,13 @@ trait ParsedSource {
   def language: ProgrammingLanguage
 }
 
-/** Step 3 depends on the exercise's environment: one result per environment, computed once. */
-private[source] final class PerEnvironment[Result](create: ProgrammingEnvironment => Result) {
-  private val results = AtomicReference(Map.empty[ProgrammingEnvironment, Result])
+/** Step 3 depends on how the source is read (the exercise's environment, a Java state's `mainIsModule`): one result
+  * per reading, computed once.
+  */
+private[source] final class PerReading[Reading, Result](create: Reading => Result) {
+  private val results = AtomicReference(Map.empty[Reading, Result])
 
-  def apply(environment: ProgrammingEnvironment): Result =
+  def apply(environment: Reading): Result =
     results.get().get(environment).getOrElse(results.synchronized {
       results.get().getOrElse(environment, {
         val created = create(environment)

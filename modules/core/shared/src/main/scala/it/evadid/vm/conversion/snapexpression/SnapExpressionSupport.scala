@@ -161,7 +161,9 @@ object SnapExpressionSupport {
    * Accept only allow-listed top-level statements (comments / unsupported rejected).
    * @return Right(statements) in program order, or Left(error)
    */
-  def validateSubset(expression: BeExpression): Either[String, List[BeExpression]] =
+  /** Whether `expression`, its static-only classes flattened ([[SnapStaticMembers]]), has a Snap form. */
+  def validateSubset(original: BeExpression): Either[String, List[BeExpression]] =
+    val expression = SnapStaticMembers.flattened(original)
     duplicateFunctionNames(expression) match
       case Nil =>
         SnapControlFlow.validateStatements(topLevelStatements(expression), collectUserFunctionArities(expression))

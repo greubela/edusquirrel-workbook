@@ -148,7 +148,8 @@ object SnapTurtleCatalog {
     )
 
   /**
-   * Python function name for a Snap block spec: every label word joined by `_`.
+   * Python function name for a Snap block spec: every label word joined by `_`. A dot inside a word stays: `Main.main`
+   * is a static method of the class `Main` ([[it.evadid.vm.conversion.snapexpression.SnapStaticMembers]]).
    *
    * All words are needed, not just the first: `draw square %size` and
    * `draw circle %radius` would otherwise both become `draw` and collapse into one
@@ -158,7 +159,7 @@ object SnapTurtleCatalog {
     val words = SnapCustomBlockRules
       .parseSpec(spec)
       .filterNot(part => part.startsWith("%") && part.length > 1)
-      .map(word => word.filter(ch => ch.isLetterOrDigit || ch == '_'))
+      .map(word => word.filter(ch => ch.isLetterOrDigit || ch == '_' || ch == '.').split('.').filter(_.nonEmpty).mkString("."))
       .filter(_.nonEmpty)
     if words.isEmpty then "custom"
     else

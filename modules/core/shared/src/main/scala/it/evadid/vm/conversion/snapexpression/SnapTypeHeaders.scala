@@ -45,7 +45,8 @@ object SnapTypeHeaders {
 
   private val ListSpelling = "list\\[(.+)\\]".r
 
-  private val identifier = "[A-Za-z_][A-Za-z0-9_]*"
+  /** A name, possibly qualified by its class (`Main.count`, [[SnapStaticMembers]]). */
+  private val identifier = "[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*"
   /** A type's spelling: a name, possibly with (nested) item types in brackets. */
   private val typeSpelling = "[A-Za-z_][A-Za-z0-9_\\[\\]]*"
   private val Signature = (s"\\s*def\\s+($identifier)\\s*\\((.*)\\)\\s*(?:->\\s*($typeSpelling)\\s*)?:\\s*").r

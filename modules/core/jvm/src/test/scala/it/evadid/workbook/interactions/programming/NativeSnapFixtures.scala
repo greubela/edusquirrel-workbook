@@ -20,6 +20,12 @@ object NativeSnapFixtures {
   val embroideryProjects: Path = Path.of(sys.props("user.dir"), "resources", "workbookresources", "embroidery", "existingProjects")
 
   /** Programs written by our Snap writer; the native export of each must mean the same program. */
+  /** Java whose Main holds module code (`mainIsModule`), as the fixtures were recorded: Snap shows it as a green flag. */
+  private def moduleJava(source: String): ProgrammingState = {
+    val raw = it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured.fromRaw(source)
+    raw.withMetaInformation(raw.metaInformation.copy(mainIsModule = true))
+  }
+
   val programs: List[(String, ProgrammingState)] = List(
     "py-repeat" -> ProgrammingState.fromRaw("for _ in range(4):\n    forward(50)\n    right(90)\n", Python),
     "py-variables" -> ProgrammingState.fromRaw("n = 3\nsize = 10\nfor _ in range(n * 2):\n    forward(size)\n    size = size + 5\n    left(360 / n)\n", Python),
@@ -29,11 +35,11 @@ object NativeSnapFixtures {
     "py-power" -> ProgrammingState.fromRaw("side = 2\nforward(side ** 3)\nright(90)\n", Python),
     "py-reporters" -> ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 10\n\ndef fact(n: float) -> float:\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nif big(double(fact(3))):\n    forward(double(5))\n", Python),
     "py-print" -> ProgrammingState.fromRaw("name = \"Ada\"\nprint(\"Hello \" + name)\n", Python),
-    "java-loop" -> ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i < 4; i++) {\n      forward(40);\n      right(90);\n    }\n  }\n}\n", Java),
+    "java-loop" -> moduleJava("public class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i < 4; i++) {\n      forward(40);\n      right(90);\n    }\n  }\n}\n"),
     // Types Snap cannot show live in its code-mapping headers, which the native editor must keep.
-    "java-types" -> ProgrammingState.fromRaw("class Main {\n    static int count = 3;\n    static double size = 2.5;\n\n    static int twice(int n) {\n" +
+    "java-types" -> moduleJava("class Main {\n    static int count = 3;\n    static double size = 2.5;\n\n    static int twice(int n) {\n" +
       "        return n * 2;\n    }\n\n    static void koch(double laenge, int tiefe) {\n        Turtle.forward(laenge * tiefe);\n    }\n\n" +
-      "    public static void main(String[] args) {\n        koch(twice(count) * size, 1);\n    }\n}\n", Java),
+      "    public static void main(String[] args) {\n        koch(twice(count) * size, 1);\n    }\n}\n"),
     // A block's own variables keep their types as lines of its header, under the signature.
     "py-local-types" -> ProgrammingState.fromRaw("def spiral(size: int, turns: int):\n    step: int = size * 2\n" +
       "    done: bool = False\n    for k in range(turns):\n        forward(step + k)\n    done = True\n\nspiral(5, 3)\n", Python))

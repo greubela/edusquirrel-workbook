@@ -91,8 +91,13 @@ class ParsedStructureSpec extends FunSuite {
     case other => other
   })
 
+  /** Java whose `Main` holds module code (`mainIsModule`), as Python's top level does: their trees are the same. */
+  private def moduleJava(source: String): ProgrammingState = {
+    val raw = ProgrammingStateJavaStructured.fromRaw(source)
+    raw.withMetaInformation(raw.metaInformation.copy(mainIsModule = true))
+  }
   private def java(members: String, main: String) =
-    ProgrammingState.fromRaw(s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n", Java)
+    moduleJava(s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n")
 
   test("module variables, a typed helper, loops and branches build one tree in Python and Java") {
     val python = ProgrammingState.fromRaw("""limit = 10
@@ -125,7 +130,7 @@ class ParsedStructureSpec extends FunSuite {
       "if [(total > 12)] [turtle.forward((total - limit))] else [turtle.left((total % 4))]]"
     assertEquals(outlineOf(python), expected)
     val modulo = it.evadid.vm.conversion.dependencies.KnownDependencies.modulo.definition(Java).get
-    assertEquals(outlineOf(ProgrammingState.fromRaw(javaSource.toJavaCode + "\n" + modulo, Java)), expected)
+    assertEquals(outlineOf(moduleJava(javaSource.toJavaCode + "\n" + modulo)), expected)
   }
 
   test("Snap builds the same tree, its scene header keeping the variables' types") {
@@ -160,7 +165,7 @@ class ParsedStructureSpec extends FunSuite {
       |w = Walker(15)
       |w.walk(Walker.unit())
       |""".stripMargin, Python)
-    val javaSource = ProgrammingState.fromRaw("""class Walker {
+    val javaSource = moduleJava("""class Walker {
       |    double step;
       |    Walker(double step) {
       |        this.step = step;
@@ -178,7 +183,7 @@ class ParsedStructureSpec extends FunSuite {
       |        w.walk(Walker.unit());
       |    }
       |}
-      |""".stripMargin, Java)
+      |""".stripMargin)
     val expected = "[class walker {step: num; init(step: num) [self.step = step]; method walk(times: num) [turtle.forward((self.step * times))]; " +
       "static unit() -> num [return 5]}; w: walker = new walker(15); w.walk(walker.unit())]"
     assertEquals(outlineOf(python), expected)

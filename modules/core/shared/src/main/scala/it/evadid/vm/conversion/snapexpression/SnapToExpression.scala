@@ -22,7 +22,10 @@ object SnapToExpression {
   def convert(project: TurtleStitchProgramModel.Project, unsupported: List[String]): TurtleStitchToBeExpressionParser.ParseWithLayout =
     if unsupported.nonEmpty then
       throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(s"Unsupported Snap blocks: ${unsupported.mkString(", ")}")
-    else fromProject(project)
+    else {
+      val parsed = fromProject(project)
+      parsed.copy(expression = SnapStaticMembers.restored(parsed.expression))
+    }
 
   private def fromProject(loaded: TurtleStitchProgramModel.Project): TurtleStitchToBeExpressionParser.ParseWithLayout = {
     val project = TurtleStitchToBeExpressionParser.withoutModuleLibraries(loaded)

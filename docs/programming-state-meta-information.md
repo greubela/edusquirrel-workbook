@@ -49,7 +49,7 @@ Java's meta information, Python and Snap keep their libraries.
 
 | Raw text | Meta information |
 | --- | --- |
-| Java | `mainIsModule = false`: `Main` is a class; its static fields and methods are static members, `main(String[] args)` is a static method that startup calls (`Main.main()`). |
+| Java | `mainIsModule = false`: `Main` is a class; its static fields and methods are static members, `main(String[] args)` is a static method that startup calls (`Main.main()`). Loose code, and a `Main` holding only an empty `main` (the empty program), give `true`. |
 | Python | none needed: module variables are program variables, `def main()` + `main()` is the entry function, classes are classes. |
 | Snap | every project variable is a program variable; numbers are `float`; the scene header's meta information, when present, overrides this. |
 
@@ -73,10 +73,13 @@ code as `Owner.name`. The interpreter keeps them per class. Python prints them a
 and static methods with `@staticmethod`; Snap keeps them as project variables named `Main.count` whose `VariableConfig`
 is `StaticOf(Main)`, and methods as blocks named `Main.main`, so the reader restores the class.
 
-## Snap header
+## Snap meta information
 
-The scene's code-mapping header holds all of Snap's meta information as one JSON entry (single source of truth),
-replacing today's `variables` lines and the blocks' `<header>` signatures. Snap's own editor keeps it unchanged.
+The Snap state stores its `SnapStateMetaInformation` as an attribute, like Java and Python: an edit is checked against
+the previous meta information, not against whatever header an editor saved. Writing XML also puts it, as one JSON
+entry, into the scene's code-mapping header (replacing today's `variables` lines and the blocks' `<header>`
+signatures), which Snap's own editor keeps unchanged; `fromRaw` reads it from there, so a project downloaded, edited in
+Snap and uploaded again keeps it where it still fits.
 
 ## Edits
 
@@ -94,8 +97,21 @@ replacing today's `variables` lines and the blocks' `<header>` signatures. Snap'
 2. Meta information types, codecs and state attributes (replacing `usesDependencies`); persisted snapshots rewritten.
    **Done**: Java and Python states hold their meta information, Snap derives it (its header entries follow in phase 4),
    `mainIsModule` is `true` for raw Java until phase 3; the previous schema is still read.
-3. Java: `mainIsModule`, raw default `false`, `toJavaState`.
-4. Snap: JSON header meta information, raw default all-program, `toSnapState`, static members as `Owner.name`.
+3. Java: `mainIsModule`, raw default `false`, `toJavaState`. **Done**:
+   - `JavaSource.parsed(environment, mainIsModule)` reads the entry class as a class (startup calls `Main.main()`) or
+     as module code; converter 3 is `ProgrammingStateJavaStructured.of`, recording `mainIsModule` from
+     `EntryFunction.entryClass`. Java prints a class's own static members unqualified unless a local hides them.
+   - Pulled forward from phase 4: Snap keeps a class of static members only as `Owner.member` variables and blocks
+     (`SnapStaticMembers`, built on `printing/StaticClassModule`); classes without members or constructed ones stay
+     classes, which Snap cannot show.
+   - Pulled forward from phase 6: the component editor's whole-program edits keep the meta information
+     (`ProgrammingStateJavaStructured.withSource`).
+   - Unit tests call the entry class's static methods by their plain names (`StaticClassModule.asModule`); Python's
+     entry point is the class's started `main` (`ProgramEntryPoint.Python.Method`).
+   - Python has no form for a static field whose value calls a method of its class; such programs stay in Java.
+   - Legacy Java states (before meta information) read with `mainIsModule = true`, the meaning they were saved with.
+4. Snap: meta information as a state attribute, written to and read from a JSON header entry; raw default
+   all-program; `toSnapState`.
 5. `toPythonState`; `convertToLanguage` uses the three `to…State` converters; print-and-reparse removed.
 6. `mergeInto` and Snap edits with conflict renaming.
 7. AGENTS.md hard rule, docs, round-trip specs for every language pair and position.

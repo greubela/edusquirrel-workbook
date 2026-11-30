@@ -28,7 +28,7 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   override def diagram(state: ProgrammingStateJavaStructured): UmlClassDiagram = JavaUmlDiagram(state)
   override def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
     JavaUmlDiagram.external(libraries, unknown)
-  override def parse(source: String, dependencies: Set[BeDependency]): ProgrammingStateJavaStructured = ProgrammingStateJavaStructured.fromRaw(source, dependencies)
+  override def parse(source: String, current: ProgrammingStateJavaStructured): ProgrammingStateJavaStructured = current.withSource(source)
   override def heading(key: UmlEntityKey, ofFunction: Boolean): String =
     if ofFunction then key.member.fold("")(member => s"${key.className}.${member.name}") else s"class ${key.className}"
 

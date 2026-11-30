@@ -183,13 +183,15 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     (read.groupBy(_.name).values.map(_.head).toList.sortBy(_.name.universalInterpretation()), sources)
   }
 
-  /** Static attributes in source order: each initializer runs once, in order, and may read the ones before it, which the
-    * class (registered with those) offers as `Owner.name`.
+  /** Static attributes in source order: each initializer runs once, in order, and may read the ones before it and call
+    * the class's methods, which the class (registered with those) offers as `Owner.name`.
     */
   private def staticFields(definition: S.ClassDef, context: ParseContext, sources: ParsedSources): (List[BeDefineVariable], ParsedSources) = {
     val name = BeEntityName.fromCodeString(definition.name)
     val (read, after) = definition.fields.filter(_.isStatic).foldLeft((Vector.empty[BeDefineVariable], sources)) { case ((done, sources), field) =>
-      val fieldContext = context.child().registerClass(definition.name, BeDefineClass(name, Nil, Nil, done.toList)).withSources(_ => sources)
+      val known = BeDefineClass(name, Nil, Nil, done.toList)
+      val fieldContext = context.child().registerClass(definition.name,
+        known.copy(methods = definition.methods.map(methodSignature(known, _)).toList)).withSources(_ => sources)
       val value = field.initial.map(expression(_).run(fieldContext))
       val fieldType = field.typeHint.map(dataType).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
       (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, value.map(_._1)), value.fold(sources)(_._2.sources))

@@ -138,7 +138,8 @@ object ProgrammingState {
     }))
 
   /** The schema before meta information (states saved with `usesDependencies`), read only, as an exception to the
-    * persisted-data policy: such answers are kept. Java states get raw Java's meta information.
+    * persisted-data policy: such answers are kept with the meaning they had. Java states keep reading their entry
+    * class as module code (`mainIsModule`).
     */
   private enum LegacyPayload derives ReadWriter {
     @upickle.implicits.key("SnapModel")
@@ -152,8 +153,9 @@ object ProgrammingState {
 
     def state: ProgrammingState = this match {
       case SnapModel(value) => ProgrammingStateSnapScalaModel(value.model.withoutGeneratedImages, value.usesDependencies)
+      // That schema read every entry class as module code.
       case JavaStructured(value) => ProgrammingStateJavaStructured(value.definedClasses,
-        ProgrammingStateJavaStructured.rawMetaInformation(value.usesDependencies))
+        JavaStateMetaInformation(value.usesDependencies, mainIsModule = true))
       case PythonStructured(value) => ProgrammingStatePythonStructured(value.definedClasses, value.mainScript,
         PythonStateMetaInformation(value.usesDependencies))
       case Expression(value) => ProgrammingStateBeExpression(value.expression, value.usesDependencies)
@@ -273,6 +275,14 @@ object ProgrammingStateSnapScalaModel {
 final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName, String], metaInformation: JavaStateMetaInformation)
     extends ProgrammingLanguageState derives ReadWriter {
   def withMetaInformation(meta: JavaStateMetaInformation): ProgrammingStateJavaStructured = copy(metaInformation = meta)
+  /** The whole program replaced by edited `source`, read as raw Java but keeping this state's meta information: its
+    * libraries stay, and its `Main` stays module code (loose code makes it module code, as in raw Java).
+    */
+  def withSource(source: String): ProgrammingStateJavaStructured = {
+    val read = ProgrammingStateJavaStructured.fromRaw(source, availableDependencies)
+    read.withMetaInformation(JavaStateMetaInformation(read.availableDependencies,
+      metaInformation.mainIsModule || read.metaInformation.mainIsModule))
+  }
   /** This meta information with edited classes: dependencies stay, and those the new classes call are added. */
   def withClasses(classes: Map[BeEntityName, String]): ProgrammingStateJavaStructured =
     ProgrammingStateJavaStructured(classes, metaInformation.copy(availableDependencies =
@@ -280,15 +290,26 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
   override def toString: String = definedClasses.values.mkString("\n\n")
 }
 object ProgrammingStateJavaStructured {
-  /** Raw Java's meta information. Until `Main` is read as a class (phase 3 of the meta information design), raw Java
-    * reads a `Main` class as module code.
+  /** No classes yet: module code, as the empty program. */
+  lazy val empty: ProgrammingStateJavaStructured =
+    ProgrammingStateJavaStructured(Map.empty, JavaStateMetaInformation(Set.empty, mainIsModule = true))
+
+  /** Converter 3 for Java: `program` printed as Java classes, with the meta information its structure implies. Module
+    * code is printed as `Main` holding it (`mainIsModule`); classes started by one class's static `main`
+    * ([[it.evadid.vm.conversion.printing.EntryFunction.entryClass]]) stay classes.
     */
-  def rawMetaInformation(dependencies: Set[BeDependency]): JavaStateMetaInformation =
-    JavaStateMetaInformation(dependencies, mainIsModule = true)
-  /** No classes yet, with raw Java's meta information. */
-  lazy val empty: ProgrammingStateJavaStructured = ProgrammingStateJavaStructured(Map.empty, rawMetaInformation(Set.empty))
-  /** Raw Java to its structured state, the one converter for Java text. Loose code, including none at all, becomes
-    * `Main.main`: an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
+  def of(program: ProgrammingStateBeExpression): ProgrammingStateJavaStructured = {
+    val text = it.evadid.vm.conversion.expressionjava.ExpressionToJava.convert(program.expression)
+    val mainIsModule = program.expression match {
+      case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.entryClass(start).isEmpty
+      case _ => true
+    }
+    ProgrammingStateJavaStructured(StructuredProgramConversions.javaParts(text).definedClasses,
+      JavaStateMetaInformation(program.availableDependencies, mainIsModule))
+  }
+  /** Raw Java to its structured state, the one converter for Java text. The class declaring `main` is a class of the
+    * program (`mainIsModule = false`), except where loose code, including none at all, becomes `Main.main`: that `Main`
+    * holds module code, and an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
     * `Turtle` of a downloaded project or of answers saved before libraries became dependencies) are dependencies,
     * not program classes: they leave the text and the state lists their library; edited copies stay the program's.
     */
@@ -301,8 +322,19 @@ object ProgrammingStateJavaStructured {
     val parts = StructuredProgramConversions.javaParts(program)
     val classes = if parts.remaining.isEmpty && parts.definedClasses.nonEmpty then parts.definedClasses
       else StructuredProgramConversions.javaWithLooseCode(parts.definedClasses, parts.remaining)
-    ProgrammingStateJavaStructured(classes, rawMetaInformation(allowedDependencies ++ libraryDependencies ++ detected(program)))
+    ProgrammingStateJavaStructured(classes, JavaStateMetaInformation(allowedDependencies ++ libraryDependencies ++ detected(program),
+      mainIsModule = (classes ne parts.definedClasses) || isEmptyProgram(program)))
   }
+  /** Whether `source` is one class holding only an empty `main`: the empty program, as loose code without statements. */
+  private def isEmptyProgram(source: String): Boolean =
+    SourceParsing.parse(source, SourceLanguage.Java).structured.programClasses match {
+      case Vector(only) => only.members match {
+        case Vector(main: it.evadid.vm.parsing.source.JavaFunctionStructured) => main.name == "main" && main.isStatic &&
+          main.body.exists(_.linesIterator.forall(line => line.trim.isEmpty || line.trim.startsWith("//")))
+        case _ => false
+      }
+      case _ => false
+    }
   private def detected(source: String) = KnownDependencies.detectedIn(source, Java, ProgrammingEnvironment.all)
 }
 

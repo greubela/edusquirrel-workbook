@@ -25,6 +25,12 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case _ => PreparedProgramSource("", Seq.empty)
   }
 
+  /** How a Java state reads its entry class ([[JavaStateMetaInformation]]); other states print module code. */
+  private def mainIsModule: Boolean = source match {
+    case value: ProgrammingStateJavaStructured => value.metaInformation.mainIsModule
+    case _ => true
+  }
+
   /** The Java text of this state, read by the parsing pipeline ([[SourceParsing]]). */
   lazy val javaSource: JavaSource = SourceParsing.parse(javaCode, SourceLanguage.Java)
 
@@ -35,7 +41,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   lazy val expression: ProgrammingStateBeExpression = withoutOwnLibraryClasses(source match {
     case value: ProgrammingStateBeExpression => value
     case _: ProgrammingStateJavaStructured =>
-      ProgrammingStateBeExpression.of(javaSource.parsed(environment).fold(error => throw error, _.expression.expression), source.availableDependencies)
+      ProgrammingStateBeExpression.of(javaSource.parsed(environment, mainIsModule).fold(error => throw error, _.expression.expression), source.availableDependencies)
     case _: ProgrammingStatePythonStructured =>
       ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.availableDependencies)
     case ProgrammingStateSnapScalaModel(model, dependencies) =>
@@ -73,13 +79,16 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case ProgrammingStateSnapScalaModel(model, _) => model.toXml
     case _ => ExpressionToSnap.convert(expression.expression)
   }
-  /** Converter 3, BeExpression to a language: the printed text read by that language's raw-to-state converter. */
+  /** Converter 3, BeExpression to a language: Java's [[ProgrammingStateJavaStructured.of]]; Python and Snap still read
+    * the printed text with their raw-to-state converter.
+    */
   lazy val javaStructured: ProgrammingStateJavaStructured = source match {
     // A state saved while converted Java still held its library classes reads them as dependencies (see fromRaw).
     case value: ProgrammingStateJavaStructured if value.definedClasses.values.exists(KnownDependencies.isJavaDefinition) =>
-      ProgrammingStateJavaStructured.fromRaw(value.toString, value.availableDependencies)
+      val read = ProgrammingStateJavaStructured.fromRaw(value.toString, value.availableDependencies)
+      read.withMetaInformation(value.metaInformation.copy(availableDependencies = read.availableDependencies))
     case value: ProgrammingStateJavaStructured => value
-    case _ => ProgrammingStateJavaStructured.fromRaw(javaCode, expression.availableDependencies)
+    case _ => ProgrammingStateJavaStructured.of(expression)
   }
   lazy val pythonStructured: ProgrammingStatePythonStructured = source match {
     case value: ProgrammingStatePythonStructured => value
@@ -134,7 +143,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }.foreach { (value, kind, message) =>
       val identity = it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression](value)
       val span = source.associatedLanguage match {
-        case Java => javaSource.parsed(environment).toOption.flatMap(_.sourceOrigins.get(identity))
+        case Java => javaSource.parsed(environment, mainIsModule).toOption.flatMap(_.sourceOrigins.get(identity))
         case Python => pythonSource.parsed(environment).details.sourceOrigins.get(identity).flatMap { prepared =>
           preparedSource.origins.flatMap(_.originalSpan(prepared, text))
         }

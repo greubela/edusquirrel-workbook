@@ -11,6 +11,6 @@ object ExpressionToSnap {
   /** Snap project XML of `expression`. */
   def convert(expression: BeExpression): String = {
     converted(SnapExpressionSupport.validateSubset(expression))
-    SnapProjectXml.toXml(BeProgram(expression).fullProgram)
+    SnapProjectXml.toXml(BeProgram(it.evadid.vm.conversion.snapexpression.SnapStaticMembers.flattened(expression)).fullProgram)
   }
 }

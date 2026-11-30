@@ -18,8 +18,26 @@ class SemanticConsistencySpec extends FunSuite {
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
   private def everyLanguage(state: ProgrammingState): Seq[ProgrammingState] =
     Seq(Python, Java, SnapLanguage).map(converted(state, _))
-  private def java(members: String, main: String) =
-    ProgrammingState.fromRaw(s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n", Java)
+  private def source(members: String, main: String) = s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n"
+  /** Java whose Main holds module code (`mainIsModule`): its static fields are module variables, as Python's. */
+  private def java(members: String, main: String) = {
+    val raw = ProgrammingStateJavaStructured.fromRaw(source(members, main))
+    raw.withMetaInformation(raw.metaInformation.copy(mainIsModule = true))
+  }
+  /** Raw Java, whose Main is a class: its static fields are class attributes. */
+  private def javaClass(members: String, main: String) = ProgrammingState.fromRaw(source(members, main), Java)
+
+  test("a class Main's static fields are its own: methods assign them and parameters or locals may hide them") {
+    val counting = javaClass("    static double count = 0;\n    static void step() {\n        count = count + 1;\n        Turtle.forward(count);\n    }",
+      "        step();\n        step();")
+    assert(text(converted(counting, Python)).contains("        Main.count = Main.count + 1"), text(converted(counting, Python)))
+    (counting +: everyLanguage(counting)).foreach(state => assertEquals(drawing(state), List(1.0, 2.0), state.toString))
+    // Python reads a hidden static field as `Main.n`, so a class keeps what module code cannot.
+    val qualified = javaClass("static int n = 7; static void draw(int n) { Turtle.forward(Main.n / 2); Turtle.forward(n); }", "draw(5);")
+    assertEquals(drawing(converted(qualified, Python)), List(3.0, 5.0))
+    val hidden = javaClass("static int n = 7;", "double n = 5.0; Turtle.forward(Main.n / 2); Turtle.forward(n / 2);")
+    assertEquals(drawing(converted(hidden, Python)), List(3.0, 2.5))
+  }
 
   test("a helper that assigns a module variable updates it in every language") {
     val fromJava = java("    static double count = 0;\n    static void step() {\n        count = count + 1;\n        Turtle.forward(count);\n    }",

@@ -42,6 +42,19 @@ class ProgramEntryPointSpec extends FunSuite {
     assertEquals(ProgramEntryPoint.pythonSource(script), script.mainScript)
   }
 
+  test("Python started by a class's static main (raw Java's class Main) starts at that method") {
+    val started = ProgrammingStatePythonStructured.fromRaw("import turtle\n\nclass Main:\n    @staticmethod\n    def main():\n        turtle.forward(10)\n\nMain.main()\n")
+    ProgramEntryPoint.python(started) match {
+      case ProgramEntryPoint.Python.Method(className, function) =>
+        assertEquals(className, BeEntityName.fromCodeString("Main"))
+        assertEquals(function.name, "main")
+      case other => fail(s"expected Main.main, got $other")
+    }
+    assertEquals(ProgramEntryPoint.pythonSource(started), "@staticmethod\ndef main():\n    turtle.forward(10)")
+    val fromJava = ProgrammingStateJavaStructured.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}").toPythonStructured
+    assert(ProgramEntryPoint.python(fromJava).isInstanceOf[ProgramEntryPoint.Python.Method], fromJava.toString)
+  }
+
   test("Snap! keeps only the green-flag scripts when there are any") {
     def script(selectors: String*) = classify(Element("script", children = selectors.toVector.map(selector =>
       classify(Element("block", Vector(Attribute("s", selector)))))))

@@ -54,7 +54,14 @@ case class BeExpressionToPythonString
         it.evadid.vm.code.errors.BeExpressionUnsupported(s"global ${globals.mkString(", ")}", Some(Python)) +: function.body.body))
       try super.forDefinition(printed) finally declared = previous
     // The class body runs before the class exists, so its static attributes read earlier ones by their plain names.
+    // Nor can it call the class's methods, which Python defines after the attributes.
     case owner: it.evadid.vm.code.defining.BeDefineClass if owner.staticAttributes.nonEmpty =>
+      if owner.staticAttributes.exists(_.initValue.exists(_.subtree.exists {
+        case call: it.evadid.vm.code.usage.BeFunctionCall => call.funcDef.functionTypeInfo.isMethodInClass.exists(
+          _.name.universalInterpretation() == owner.name.universalInterpretation())
+        case _ => false
+      })) then throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(
+        s"A static field of ${entityName(owner.name)} whose value calls a method of its class has no Python form.")
       val plain = owner.staticAttributes.map(attribute => attribute.copy(initValue = attribute.initValue.map(value =>
         BeExpression.rewritten(value) {
           case it.evadid.vm.code.usage.BeMemberAccess(it.evadid.vm.code.usage.BeClassReference(name), member)
