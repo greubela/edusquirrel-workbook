@@ -57,7 +57,8 @@ private[source] object JavaInputLimits {
 
   /** Where the token at `start` ends: a literal, which must close on its line, a name or number, or an operator. */
   private def tokenEnd(source: String, start: Int, char: Char): Either[Limit, Int] =
-    if char == '"' || char == '\'' then literalEnd(source, start + 1, char, start)
+    if source.startsWith("\"\"\"", start) then textBlockEnd(source, start + 3, start)
+    else if char == '"' || char == '\'' then literalEnd(source, start + 1, char, start)
     else if isNamePart(char) then Right(Iterator.from(start).find(index => index >= source.length || !isNamePart(source.charAt(index))).get)
     else Right(start + operators.find(operator => source.startsWith(operator, start)).fold(1)(_.length))
 
@@ -72,6 +73,14 @@ private[source] object JavaInputLimits {
       case '\n' | '\r' => Left(Limit("Close this Java literal on the same line.", start))
       case _ => literalEnd(source, offset + 1, quote, start)
     }
+
+  /** A text block may span lines and ends at the next unescaped `"""`. */
+  @tailrec
+  private def textBlockEnd(source: String, offset: Int, start: Int): Either[Limit, Int] =
+    if offset >= source.length then Left(Limit("Close this Java text block with \"\"\".", start))
+    else if source.charAt(offset) == '\\' then textBlockEnd(source, offset + 2, start)
+    else if source.startsWith("\"\"\"", offset) then Right(offset + 3)
+    else textBlockEnd(source, offset + 1, start)
 
   /** `counts` after the token `source[start, end)`, or the limit it exceeds. */
   private def counted(source: String, start: Int, end: Int, char: Char, counts: Counts): Either[Limit, Counts] = {

@@ -22,11 +22,13 @@ object JavaAST {
   }
 
   sealed trait JavaStatement extends JavaAST
-  /** Unsupported Java syntax preserved as source text, e.g. an unimplemented switch expression. */
   /** A `//` comment, kept when the parser retains comments; `text` excludes the slashes. */
   case class JavaCommentStatement(text: String) extends JavaStatement
 
+  /** Text the grammar cannot read, kept up to the next `;` or `}`. */
   case class JavaUnparsableStatement(source: String) extends JavaStatement
+  /** Valid Java without a shared form, kept as source text with the reason, e.g. `assert x > 0;` or `interface Shape {}`. */
+  case class JavaUnsupportedStatement(source: String, reason: String) extends JavaStatement
   /** An empty statement, e.g. `;`. */
   case object JavaEmptyStatement extends JavaStatement
   /** An import statement, e.g. `import java.util.List;` or `import static java.lang.Math.*;`. */
@@ -140,6 +142,8 @@ object JavaAST {
   }
 
   sealed trait JavaExpression extends JavaStatement
+  /** A valid Java expression without a shared form, kept as source text with the reason, e.g. `x instanceof String`. */
+  case class JavaUnsupportedExpression(source: String, reason: String) extends JavaExpression
   /** A compatibility node for simple target calls, e.g. `println(value)`. */
   case class JavaFunctionCall(name: JavaTarget, arguments: Seq[JavaExpression]) extends JavaExpression {
     override def getChildren(): Seq[GenericAST] = Seq(name) ++ arguments

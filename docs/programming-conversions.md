@@ -168,7 +168,15 @@ undeclared return types without a supported Snap form are rejected. See
 ## Unfinished and unsupported source
 
 `BeExpressionUnparsable` retains unreadable source; `BeExpressionUnsupported` retains
-recognized constructs without a shared form. Native editing preserves both.
+recognized constructs without a shared form, with a reason. Native editing preserves both.
+The distinction belongs to the grammars: valid Java and Python the shared tree cannot represent
+(interfaces, annotations, generic types, `with`, comprehensions, slices, `*args`, …) is read by
+recognizer rules (`JavaParser.unsupportedStatement`, `PythonGrammar.unsupportedStatement` and
+`JavaUnsupportedExpression`/`PyUnsupportedExpression` nodes), tried after the supported forms and
+before the unparsable fallback, so broken text stays unparsable. `JavaUnsupportedSyntaxSpec` and
+`PythonUnsupportedSyntaxSpec` list the recognized constructs. Compound assignments have no node of
+their own: `x op= y` is read as its canonical form `x = x op y` (bitwise and shift operators
+included; Java's unsigned `>>>` is unsupported).
 Cross-language conversion rejects the first such construct with its category and
 available source location, rather than returning a partial program. Malformed XML
 fails syntax validation. Drawing stops at placeholders. `IncompleteSourceConversionSpec`

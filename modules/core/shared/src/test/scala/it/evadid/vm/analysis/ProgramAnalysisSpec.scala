@@ -70,9 +70,10 @@ class ProgramAnalysisSpec extends FunSuite {
     assertEquals(located(ProgrammingState.fromRaw(source, Java)), expected)
     assertEquals(located(ProgrammingStateJavaStructured.fromRaw(source)), expected)
     assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw("helper(3)\n", Python)).warnings.map(w => (w.subject, w.startLine, w.startColumn, w.endColumn)), Seq(("helper", 1, 1, 7)))
-    val unreadable = ProgramAnalysis.of(ProgrammingState.fromRaw("class Main {\n  static void main(String[] a) {\n    int x = 1;\n" +
-      "    assert x > 0;\n  }\n}", Java)).warnings
-    assertEquals(unreadable.map(warning => (warning.kind, warning.startLine)), Seq((SourceWarning.Kind.Unreadable, 4)))
+    val warned = ProgramAnalysis.of(ProgrammingState.fromRaw("class Main {\n  static void main(String[] a) {\n    int x = 1;\n" +
+      "    assert x > 0;\n    x +;\n  }\n}", Java)).warnings
+    assertEquals(warned.map(warning => (warning.kind, warning.startLine)),
+      Seq((SourceWarning.Kind.Unreadable, 5), (SourceWarning.Kind.Unsupported, 4)))
   }
 
   test("unsupported source blocks the static drawing but not dynamic execution") {

@@ -36,8 +36,13 @@ object PyAST {
   // ==========================================
   sealed trait PyStatement extends PyAST
 
-  /** A fallback for unsupported syntax, e.g. `match value:` before match parsing exists. */
+  /** A line the grammar cannot read. */
   case class PyUnparsableStatement(str: String) extends PyStatement
+
+  /** Valid Python without a shared form, kept as source text with the reason, e.g. `with open(f) as file:` and its
+    * block.
+    */
+  case class PyUnsupportedStatement(source: String, reason: String) extends PyStatement
 
   val passBlock: PyExecutionBlock = PyExecutionBlock(List())
 
@@ -55,6 +60,9 @@ object PyAST {
 
   /** An expression kept as source text because it has no structured form here, such as a lambda. */
   case class PyRawExpression(source: String) extends PyExpression
+
+  /** A valid expression without a shared form, kept as source text with the reason, e.g. `a if c else b`. */
+  case class PyUnsupportedExpression(source: String, reason: String) extends PyExpression
 
   /** A keyword argument of a call, e.g. `file=sys.stderr` in `print("x", file=sys.stderr)`. */
   case class PyKeywordArgument(name: String, value: PyExpression) extends PyExpression {

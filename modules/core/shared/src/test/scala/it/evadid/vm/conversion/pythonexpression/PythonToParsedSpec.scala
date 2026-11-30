@@ -44,7 +44,7 @@ class PythonToParsedSpec extends FunSuite {
     assertEquals(drawn("for i in range(0, 7, 3):\n    forward(i)\n"), List(0.0, 3.0, 6.0))
     assertEquals(drawn("for i in range(5, 0, -2):\n    forward(i)\n"), List(5.0, 3.0, 1.0))
     assertEquals(drawn("for i in range(5, 1):\n    forward(i)\n"), Nil)
-    assertEquals(parse("for item in items:\n    pass\n"), Seq(S.Unsupported("for ...", "For statements must use range(...)", unparsable = true)))
+    assertEquals(parse("for item in items:\n    pass\n"), Seq(S.Unsupported("for ...", "For statements must use range(...)", unparsable = false)))
     parse("for i in range(0, 4, 0):\n    pass\n") match {
       case Seq(S.Unsupported(_, reason, false, _)) => assert(reason.contains("nonzero whole number"), reason)
       case other => fail(s"Unexpected $other")
@@ -90,7 +90,7 @@ class PythonToParsedSpec extends FunSuite {
     assert(evaluated.contains(E.Unary("not", E.Name("ready"))), evaluated)
     assert(evaluated.contains(E.Member(E.Name("point"), "x")) || evaluated.contains(E.Name("point.x")) ||
       evaluated.exists { case E.Member(_, "x") => true; case _ => false }, evaluated)
-    assert(evaluated.exists { case E.Unsupported(_, _) => true; case _ => false }, evaluated)
+    assert(evaluated.exists { case E.Unsupported(_, _, _) => true; case _ => false }, evaluated)
   }
 
   test("subscript assignments replace list items and try statements are unsupported") {

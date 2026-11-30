@@ -95,6 +95,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case PyCommentStatement(text) => Seq(S.Comment(text))
     case PyUnparsableStatement(source) if source.trim.startsWith("global ") => Seq(S.Global(globalNames(source)))
     case PyUnparsableStatement(source) => Seq(S.Unsupported(source.trim, unreadable(source.trim), unparsable = true))
+    case PyUnsupportedStatement(source, reason) => Seq(S.Unsupported(source, reason, unparsable = false))
     case statement: PythonImportStatement if isBridgeImport(statement) => Nil
     case PyPlainImportStatement(module) if KnownDependencies.providedByPythonModule(module).nonEmpty => Nil
     case PyImportFromStatement(module, _, _) if KnownDependencies.providedByPythonModule(module).nonEmpty => Nil
@@ -271,7 +272,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
           S.countingLoop(name, start, stop, step, body, counterObserved = counterObserved)
         case _ => Seq(S.Unsupported("for ... in range(...)", "The step of range(...) must be a nonzero whole number", unparsable = false))
       }
-    case _ => Seq(S.Unsupported("for ...", "For statements must use range(...)", unparsable = true))
+    case _ => Seq(S.Unsupported("for ...", "For statements must use range(...)", unparsable = false))
   }
 
   private def assigns(node: GenericAST, name: String): Boolean = node match {
@@ -293,7 +294,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     val classFields = members.collect { case assignment: PySimpleAssignment if assignment.target.locationString.isEmpty => assignment }
     if definition.parameters.nonEmpty then unsupported("Inheritance")
     else if members.size != methods.size + classFields.size || methods.exists(method => method.decorators.exists(_ != "staticmethod") || method.isAsync) then
-      unsupported("Class-body statements or decorators")
+      unsupported(members.collectFirst { case PyUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements or decorators"))
     else if methods.exists(hasDefaultValues) then defaultValuesUnsupported(methods.find(hasDefaultValues).get)
     else {
       val parsedMethods = methods.map { method =>
@@ -355,6 +356,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
       }
     case PyAttributeAccess(receiver, name) => E.Member(expression(receiver), name)
     case PyRawExpression(source) => E.Unsupported(source)
+    case PyUnsupportedExpression(source, reason) => E.Unsupported(source, reason = reason)
     case NamedExpression(name, _) => E.Unsupported(s"$name := ...")
     case PySubscript(receiver, List(index)) => E.Index(expression(receiver), expression(index))
     case PySubscript(_, _) => E.Unsupported("[...]")
