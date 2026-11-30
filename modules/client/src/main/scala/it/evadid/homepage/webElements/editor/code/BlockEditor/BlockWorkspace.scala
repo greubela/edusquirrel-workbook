@@ -18,11 +18,18 @@ final class BlockWorkspace {
   private def frame: Option[Frame] =
     host.now().flatMap(element => Option(element.querySelector(s"svg.${BlockDrawing.programClass}"))).map(Frame.of)
 
-  /** The pointer in drawing coordinates while it is above the drawing. */
+  /** The pointer in drawing coordinates while it is above the workspace, which extends beyond the drawing. */
   def programPoint(event: dom.PointerEvent): Option[Point[Double]] = {
     val pointer = BlockWorkspace.client(event)
-    frame.filter(_.contains(pointer)).map(_.toDrawing(pointer))
+    val inside = host.now().exists { element =>
+      val rect = element.getBoundingClientRect()
+      pointer.x >= rect.left && pointer.x <= rect.right && pointer.y >= rect.top && pointer.y <= rect.bottom
+    }
+    frame.filter(_ => inside).map(_.toDrawing(pointer))
   }
+
+  /** A length in client pixels as drawing units. */
+  def drawingLength(pixels: Double): Double = frame.fold(pixels)(pixels * _.scaleX)
 
   /** Where a drawing position appears inside the scrolled workspace, for placing popups. */
   def workspacePosition(point: Point[Double]): Point[Double] = (for {
@@ -40,7 +47,7 @@ object BlockWorkspace {
 
   /** A drawing's view box and the client rectangle it is rendered into. */
   private final case class Frame(box: Bounds[Double], rect: dom.DOMRect) {
-    private val scaleX = if rect.width > 0 && box.width > 0 then box.width / rect.width else 1.0
+    val scaleX: Double = if rect.width > 0 && box.width > 0 then box.width / rect.width else 1.0
     private val scaleY = if rect.height > 0 && box.height > 0 then box.height / rect.height else 1.0
 
     def contains(client: Point[Double]): Boolean =

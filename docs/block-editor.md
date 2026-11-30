@@ -37,6 +37,7 @@ Every edit replaces the program in that Var. Other tabs convert from the same
 | `BeProgramEditing` | Pure edits addressed by `BeNodePath` (child roles from the root): slots, `insert`, `move`, `remove`, `replace`. Slots enforce sequence capacity and required types; a statement cannot move into itself. |
 | `BeValueInput` | Parameter, repeat-count and assigned values. Typed positions accept literals (`true`, `2024-05-01`); otherwise the text is parsed with `SourceParsing`, calls are bound to the program's own functions, and `BeProgramInterpreter.foldConstants` computes operators on literals (`3+5` → `8`, `add(3+5, 3)` → `add(8, 3)`). The result must fit the expected type; unknown variables are rejected. |
 | `BeBlockLibrary` | Templates parsed from Python, so inserted blocks convert and execute like typed code. |
+| `BeFreeScripts` | Free scripts as `unused_code` functions: `detach`, `add`, `tidy` (drop empty ones, renumber). |
 
 ## Drawing (core, `vectorShapes.blocks`)
 
@@ -67,6 +68,17 @@ drawn one control-flow segment below the overlay origin so that both align.
 Templates are dragged from the library into the nearest accepting slot (pointer
 events, so touch works too); program statements move between slots or are removed
 by dropping them on the library. Enter or Space on a focused template appends it.
+
+While dragging, everything but the dragged statement is muted. `BlockDragging.decide`
+inserts at the nearest accepted slot within `detachReach` pixels (default 100,
+`BlockProgramEditor` parameter); farther from every slot and from where the
+statement was pressed, the drop detaches it, shown by muting only the dragged
+statement. Detached statements become **free scripts** (`BeFreeScripts`, core
+`vm.editing`): uncalled `unused_code`, `unused_code_2`, … functions in the main
+sequence, as Snap! scripts without a startup hat are converted, so every language
+keeps them. They are drawn stacked to the right of the main program without control
+flow and are arranged automatically (no positions are stored); empty ones disappear
+and the rest are renumbered after each drop.
 Clicking a value opens a popup whose Apply is disabled while the text is rejected.
 
 Tests: `BeProgramEditingSpec`, `BeExpressionBlocksSpec` (shared core),

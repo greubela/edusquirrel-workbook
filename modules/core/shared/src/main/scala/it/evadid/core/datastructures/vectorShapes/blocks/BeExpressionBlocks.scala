@@ -15,7 +15,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.tree.{BeExpressionReference, BeExtensionPoint}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
-import it.evadid.vm.editing.{BeNodePath, BeSequenceSlot}
+import it.evadid.vm.editing.{BeFreeScripts, BeNodePath, BeSequenceSlot}
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import it.evadid.vm.types.BeScope.GlobalScope
@@ -48,9 +48,12 @@ object BlockView {
   val library: BlockView = BlockView(slots = SlotDisplay.Hidden, controlFlow = ControlFlowDisplay.Hidden)
 }
 
-/** Drag state colouring the program: blocks are muted and slots show where the dragged block may go. */
+/** Drag state colouring the program. While dragging, everything but the `moving` statement is muted and the
+  * destination is marked; while `detaching` (the drop makes it a free script), only the moving statement is muted.
+  */
 final case class BlockHighlight(dragging: Boolean = false, accepting: Set[BeSequenceSlot] = Set.empty,
-                                destination: Option[BeSequenceSlot] = None)
+                                destination: Option[BeSequenceSlot] = None, moving: Option[BeNodePath] = None,
+                                detaching: Boolean = false)
 
 /** Draws programs as nested blocks with control-flow columns, using the vector shape framework. */
 object BeExpressionBlocks {
@@ -62,11 +65,12 @@ object BeExpressionBlocks {
                                  expression: Option[AppShapeElement[Double]],
                                  lines: List[(FlowLine, Option[AppShapeElement[Double]])])
 
-  private final case class Context(rendering: BlockRenderingConfig, view: BlockView, highlight: BlockHighlight) {
+  private final case class Context(rendering: BlockRenderingConfig, view: BlockView, highlight: BlockHighlight, muted: Boolean) {
     val paints: BlockPaints = rendering.paints
     val segment: Double = rendering.segmentSize
     def config(paint: BlockPaint, role: Option[BlockRole] = None): BlockElementConfig = BlockElementConfig(paint, rendering.font, role = role)
-    def mutedOnDrag(paint: BlockPaint): BlockPaint = if highlight.dragging then paints.muted else paint
+    def mutedOnDrag(paint: BlockPaint): BlockPaint = if muted then paints.muted else paint
+    def background: BlockPaint = if muted then paints.mutedBackground else paints.controlFlowBackground
     /** A C-block header from a template whose underscore runs mark where `values` go, in the language's word order. */
     def header(template: LanguageMap[HumanLanguage], values: List[AppShapeElement[Double]]): List[AppShapeElement[Double]] = {
       val words = localized(template).split("_+", -1).toList.map(part => Option(part.trim).filter(_.nonEmpty).map(text(_, paints.text)).toList)
@@ -80,9 +84,9 @@ object BeExpressionBlocks {
 
   def program(program: BeProgram, view: BlockView, rendering: BlockRenderingConfig = BlockRenderingConfig(),
               highlight: BlockHighlight = BlockHighlight()): AppShapeElement[Double] = {
-    val context = Context(rendering, view, highlight)
+    val context = Context(rendering, view, highlight, highlight.dragging && !highlight.detaching)
     val block = node(program.fullProgram, BeNodePath.root, context)
-    val drawing = view.controlFlow match {
+    val main = view.controlFlow match {
       case ControlFlowDisplay.Hidden => block.expression.getOrElse(block.element)
       case ControlFlowDisplay.Backgrounds => block.element
       case ControlFlowDisplay.Full =>
@@ -96,8 +100,31 @@ object BeExpressionBlocks {
         BlockElements.composite(Fixed(List(blocks, Bounds(Point(0.0, 0.0), BlockElements.size(overlay)))),
           List(block.element, overlay), context.config(context.paints.control))
     }
+    val drawing = program.fullProgram match {
+      case _: BeStartProgram => withFreeScripts(main, program, context)
+      case _ => main
+    }
     if view.slots == SlotDisplay.OnDrop then highlight.destination.filter(_ => highlight.dragging).fold(drawing)(destinationMarker(drawing, _, context))
     else drawing
+  }
+
+  /** Free scripts (see [[BeFreeScripts]]) stacked to the right of the main program. They are not run, so they are
+    * drawn without control flow, as Snap! stacks.
+    */
+  private def withFreeScripts(main: AppShapeElement[Double], program: BeProgram, context: Context): AppShapeElement[Double] = {
+    val scripts = BeFreeScripts.of(program)
+    if scripts.isEmpty then main
+    else {
+      val stacked = context.copy(view = context.view.copy(controlFlow = ControlFlowDisplay.Hidden))
+      val segment = context.segment
+      val drawn = scripts.toList.map((path, function) => node(function.body, path / BodySequence(0), stacked).element)
+      val sizes = drawn.map(BlockElements.size)
+      val left = BlockElements.size(main).width + segment * 4
+      val tops = sizes.scanLeft(segment)((top, size) => top + size.height + segment * 3)
+      val placed = sizes.zip(tops).map((size, top) => Bounds(Point(left, top), size))
+      BlockElements.composite(Fixed(Bounds(Point(0.0, 0.0), BlockElements.size(main)) :: placed), main :: drawn,
+        context.config(context.paints.control))
+    }
   }
 
   /** A thin bar drawn over the middle of the destination gap; it takes no space, so no block moves while dragging. */
@@ -123,7 +150,7 @@ object BeExpressionBlocks {
   }
 
   private def flowElement(shape: FlowShape, context: Context): AppShapeElement[Double] =
-    BlockElements.path(shape.background(_, context.segment), shape.naturalSize(context.segment), context.config(context.paints.controlFlowBackground))
+    BlockElements.path(shape.background(_, context.segment), shape.naturalSize(context.segment), context.config(context.background))
 
   /** A statement drawn as one row: control-flow column and expression. */
   private def single(shape: FlowShape, expression: AppShapeElement[Double], context: Context): Block = {
@@ -144,7 +171,12 @@ object BeExpressionBlocks {
   private def value(path: BeNodePath): Option[BlockRole] = Some(BlockRole.Value(path))
 
   /** `role` is how the editor treats the node: a statement of a sequence, an editable value, or neither. */
-  private def node(expression: BeExpression, path: BeNodePath, context: Context, role: Option[BlockRole] = None): Block = expression match {
+  /** The moving statement is coloured opposite to the rest: shown while the rest is muted, muted while detaching. */
+  private def node(expression: BeExpression, path: BeNodePath, context: Context, role: Option[BlockRole] = None): Block =
+    if context.highlight.moving.contains(path) then drawNode(expression, path, context.copy(muted = context.highlight.detaching), role)
+    else drawNode(expression, path, context, role)
+
+  private def drawNode(expression: BeExpression, path: BeNodePath, context: Context, role: Option[BlockRole]): Block = expression match {
     case BeStartProgram(sequence) =>
       val body = sequence.map(node(_, path / BodySequence(0), context)).toList
       val column = BlockElements.composite(Column(context.rendering, false, Horizontal.Left), body.map(_.element), context.config(context.paints.control))
@@ -215,7 +247,11 @@ object BeExpressionBlocks {
   }
 
   private def sequence(sequence: BeSequence, path: BeNodePath, context: Context): Block = {
-    val references = childrenWithSlots(sequence, context)
+    // Free scripts are drawn beside the main program.
+    val references = childrenWithSlots(sequence, context).filter {
+      case BeExpressionReference(_, function: BeDefineFunction) => !(path == BeFreeScripts.main && BeProgram.isUnusedCode(function))
+      case _ => true
+    }
     val empty = !references.exists(_.isInstanceOf[BeExpressionReference])
     val children = references.map {
       case BeExpressionReference(info, statement) =>
@@ -252,7 +288,7 @@ object BeExpressionBlocks {
     val height = if alone && !context.withoutFlow then FlowShape.Directed(true, true).naturalSize(segment).height else 0.0
     val flow =
       if height > 0 then BlockElements.path(FlowDecorationPaths[Double](segment).buildControlFlowBackground(_),
-        Dimension(FlowShape.Gap.naturalSize(segment).width, 0.0), context.config(context.paints.controlFlowBackground))
+        Dimension(FlowShape.Gap.naturalSize(segment).width, 0.0), context.config(context.background))
       else BlockElements.path(BlockPaths.buildRectangle(_), Dimension(FlowShape.Gap.naturalSize(segment).width, 0.0),
         context.config(context.paints.hidden))
     val bar = BlockElements.path(BlockPaths.buildRectangle(_), Dimension(segment * 8, height),
@@ -331,7 +367,7 @@ object BeExpressionBlocks {
     val content = placedBodies ++ placedExpressions
     val size = Fixed(content.map(_._2)).minimum(Nil).ensureWidth(flowWidth * 2).ensureHeight(changeHeights.sum + bodyHeights.sum)
     val background = BlockElements.path(bounds => nestedBackground(bounds, changeHeights, bodyHeights, leftColumn, flowWidth, segment),
-      size, context.config(context.paints.controlFlowBackground))
+      size, context.config(context.background))
     val element = BlockElements.composite(Fixed(Bounds(Point(0.0, 0.0), size) :: content.map(_._2)),
       background :: content.map(_._1), context.config(context.paints.control, role))
     Block(element, None, None, lines)

@@ -13,13 +13,16 @@ import it.evadid.vm.editing.BeBlockLibrary
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** Drag-and-drop block editor bound directly to a program; every edit replaces the program in `program`.
+  * Statements dropped farther than `detachReach` pixels from every slot and from where they were pressed lie
+  * freely in the workspace (see [[it.evadid.vm.editing.BeFreeScripts]]).
   *
   * It composes the parts with one concern each: [[BlockViewToolbar]] (drawing options), [[BlockLibraryPanel]]
   * (templates), [[BlockDragController]] (pointer presses, drags and drops, decided by [[BlockDragging]]),
   * [[BlockValueEditor]] (the value popup) and [[BlockWorkspace]] (coordinates of the drawing).
   */
 final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary, labels: BlockEditorLabels,
-                               language: Signal[HumanLanguage] = Val(English), initialView: BlockView = BlockView())
+                               language: Signal[HumanLanguage] = Val(English), initialView: BlockView = BlockView(),
+                               detachReach: Double = BlockDragging.defaultReach)
   extends HtmlAppElement {
 
   private val logger = Logger.withNameAndPrefixes(Some("BlockProgramEditor"))
@@ -32,7 +35,7 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
   private val roles = layout.map(BlockElements.roles)
 
   private val values = BlockValueEditor(program, labels, workspace)
-  private val drag = BlockDragController(program, roles, workspace, values.open)
+  private val drag = BlockDragController(program, roles, workspace, values.open, detachReach)
   private val libraryPanel = BlockLibraryPanel(program, library, labels, rendering, drag, logger)
 
   /** The idle layout, or the slots recoloured while dragging; the layout itself does not depend on the colours. */

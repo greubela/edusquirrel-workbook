@@ -48,12 +48,41 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     val accepted = BlockDragging.accepted(program, DragSource.Moving(loopPath, loop))
     assert(accepted.contains(BeSequenceSlot(main, 0)))
     assert(!accepted.exists(slot => loopPath.contains(slot.sequence)), accepted)
-    val target = BlockDragging.nearest(roles(program), accepted, centerOf(BlockRole.Slot(BeSequenceSlot(main, 0))))
+    val target = BlockDragging.nearest(roles(program), accepted, centerOf(BlockRole.Slot(BeSequenceSlot(main, 0)))).map(_._1)
     assertEquals(target, Some(BeSequenceSlot(main, 0)))
     val moved = BlockDragging.drop(program, DragSource.Moving(loopPath, loop), target.get).toOption.get
     assert(BeProgramEditing.find(moved, main / ExpressionInSequence(0)).exists(_.isInstanceOf[BeRepeatNr]))
     val discarded = BlockDragging.discard(program, DragSource.Moving(loopPath, loop)).toOption.get
     assertEquals(BeProgramEditing.slots(discarded), Seq(BeSequenceSlot(main, 0), BeSequenceSlot(main, 1)))
+  }
+
+  test("a statement dropped far from every slot and its origin becomes a free script, and back") {
+    val first = main / ExpressionInSequence(0)
+    val moving = DragSource.Moving(first, BeProgramEditing.find(program, first).get)
+    val placed = roles(program)
+    val origin = centerOf(BlockRole.Statement(first))
+    val accepted = BlockDragging.accepted(program, moving)
+    val reach = BlockDragging.defaultReach
+    assertEquals(BlockDragging.decide(placed, accepted, origin, Some(origin), reach) match {
+      case DropDecision.Insert(_) => "insert"
+      case other => other.toString
+    }, "insert")
+    val far = Point(origin.x + 1000, origin.y + 1000)
+    assertEquals(BlockDragging.decide(placed, accepted, far, Some(origin), reach), DropDecision.Detach)
+    assertEquals(BlockDragging.decide(placed, Set.empty, origin, Some(origin), reach), DropDecision.Stay)
+
+    val detached = BlockDragging.apply(program, moving, DropDecision.Detach).toOption.get
+    val scripts = it.evadid.vm.editing.BeFreeScripts.of(detached)
+    assertEquals(scripts.map(_._2.functionTypeInfo.displayName.universalInterpretation()), Seq("unused_code"))
+    val freeRoles = roles(detached).collect { case (BlockRole.Statement(path), bounds) if scripts.head._1.contains(path) => bounds }
+    assertEquals(freeRoles.size, 1)
+    assert(freeRoles.head.startX > roles(detached).collect { case (BlockRole.Statement(path), bounds) if path.roles.size == 2 => bounds.endX }.max)
+    // Moving the free script's only statement back empties the script, which then disappears.
+    val freeStatement = scripts.head._1 / BodySequence(0) / ExpressionInSequence(0)
+    val back = BlockDragging.apply(detached, DragSource.Moving(freeStatement, BeProgramEditing.find(detached, freeStatement).get),
+      DropDecision.Insert(BeSequenceSlot(main, 0))).toOption.get
+    assertEquals(it.evadid.vm.editing.BeFreeScripts.of(back), Seq.empty)
+    assertEquals(BeProgramEditing.find(back, first), BeProgramEditing.find(program, first))
   }
 
   test("appending a template adds it to the end of the main program") {
@@ -65,7 +94,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
 
   test("a press only becomes a drag past the threshold and only with a source") {
     val start = Point(10.0, 10.0)
-    val press = Press(Some(DragSource.Template(program.fullProgram)), None, start, start, false, None)
+    val press = Press(Some(DragSource.Template(program.fullProgram)), None, start, start, false, None, None, BlockDragging.defaultReach)
     assert(!press.movedTo(Point(12.0, 12.0), None).active)
     assert(press.movedTo(Point(20.0, 10.0), None).active)
     assert(!press.copy(source = None).movedTo(Point(40.0, 10.0), None).active)
