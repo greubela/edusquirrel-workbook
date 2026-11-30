@@ -79,19 +79,6 @@ case class InteractionHistory[F <: InteractionFormat](
   def addState(state: InteractionState[InteractionFormat.State[F]]): InteractionHistory[F] =
     if answerEvents.exists(event => event.newState == state.value && event.timestamp == state.timestamp && event.updateImportance == state.updateImportance) then this
     else addEvent(AnswerChangedEvent(state.value, state.timestamp, state.updateImportance))
-  /** Records `state` as the new answer. Repeating the latest answer with a higher importance (MINOR committed as MAJOR)
-    * upgrades it: the less important entry of the same answer is removed, so the history never holds both. Feedback
-    * refers to the answer's value and stays.
-    */
-  def addAnswer(state: InteractionState[InteractionFormat.State[F]]): InteractionHistory[F] = latestAnswer match {
-    case Some(last) if last.value == state.value && last.updateImportance.ordinal < state.updateImportance.ordinal =>
-      copy(events = InteractionEvents(events.values.filterNot {
-        case event: AnswerChangedEvent[F] =>
-          event.newState == last.value && event.timestamp == last.timestamp && event.updateImportance == last.updateImportance
-        case _ => false
-      })).addState(state)
-    case _ => addState(state)
-  }
   def addStates(states: Iterable[InteractionState[InteractionFormat.State[F]]]): InteractionHistory[F] =
     states.foldLeft(this)(_.addState(_))
   def addGrading(result: GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]): InteractionHistory[F] = result.gradingStatus match {
