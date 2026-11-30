@@ -96,7 +96,10 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     assert(source.contains("class Turtle {"), source)
     val program = Var(ProgrammingStateJavaStructured.fromRaw(source))
     val selection = Var(Option.empty[UmlEntityKey])
-    val selector = UmlStructureSelector(program.signal.map(JavaUmlDiagram(_)), selection.signal, selection.writer.contramap(Some(_)),
+    // As the structure editor composes it: the program's classes, then its dependencies' read-only boxes.
+    val diagram = program.signal.map(state => JavaUmlDiagram(state).including(JavaUmlDiagram.external(
+      KnownDependencies.providedIn(state.getDependencies, ProgrammingEnvironment.all), None)))
+    val selector = UmlStructureSelector(diagram, selection.signal, selection.writer.contramap(Some(_)),
       classFooter = _ => span(cls := "spec-footer"), labels = labels)
     val unmount = mount(selector.getDomElement())
     try {
@@ -112,6 +115,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       assertEquals(dom.document.querySelectorAll(".spec-footer").length, 1)
 
       program.set(ProgrammingStateJavaStructured.fromRaw(source.replace("move(distance);", "move(2 * distance);")))
+      assertEquals(boxes.size, 2, "the edited copy replaces the library's box")
       assert(!turtle.classList.contains("uml-class--library"))
       assert(turtle.querySelectorAll("button").length > 1)
       assertEquals(dom.document.querySelectorAll(".spec-footer").length, 2)

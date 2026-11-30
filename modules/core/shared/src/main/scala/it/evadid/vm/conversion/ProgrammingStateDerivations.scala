@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.expressionjava.ExpressionToJava
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.expressionpython.ExpressionToPython
 import it.evadid.vm.conversion.expressionsnap.ExpressionToSnap
 import it.evadid.vm.conversion.printing.ModuleLayout
@@ -57,6 +58,9 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   }
   /** Converter 3, BeExpression to a language: the printed text read by that language's raw-to-state converter. */
   lazy val javaStructured: ProgrammingStateJavaStructured = source match {
+    // A state saved while converted Java still held its library classes reads them as dependencies (see fromRaw).
+    case value: ProgrammingStateJavaStructured if value.definedClasses.values.exists(KnownDependencies.isJavaDefinition) =>
+      ProgrammingStateJavaStructured.fromRaw(value.toString, value.usesDependencies)
     case value: ProgrammingStateJavaStructured => value
     case _ => ProgrammingStateJavaStructured.fromRaw(javaCode, expression.usesDependencies)
   }

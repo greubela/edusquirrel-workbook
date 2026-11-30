@@ -232,13 +232,20 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
 }
 object ProgrammingStateJavaStructured {
   /** Raw Java to its structured state, the one converter for Java text. Loose code, including none at all, becomes
-    * `Main.main`: an empty program is a `Main` class with an empty entry point.
+    * `Main.main`: an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
+    * `Turtle` of a downloaded project or of answers saved before libraries became dependencies) are dependencies,
+    * not program classes: they leave the text and the state lists their library; edited copies stay the program's.
     */
   def fromRaw(source: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateJavaStructured = {
-    val parts = StructuredProgramConversions.javaParts(source)
+    val libraries = SourceParsing.parse(source, SourceLanguage.Java).structured.topLevelClasses.filter(_.library)
+    val program = if libraries.isEmpty then source
+      else it.evadid.vm.parsing.source.SourceText.remove(source, libraries.map(owner => owner.span.start -> owner.span.end)).trim
+    val libraryDependencies = libraries.flatMap(owner => KnownDependencies.all.find(_.structureName.universalInterpretation() ==
+      BeEntityName.fromCodeString(owner.name).universalInterpretation())).toSet
+    val parts = StructuredProgramConversions.javaParts(program)
     val classes = if parts.remaining.isEmpty && parts.definedClasses.nonEmpty then parts.definedClasses
       else StructuredProgramConversions.javaWithLooseCode(parts.definedClasses, parts.remaining)
-    ProgrammingStateJavaStructured(classes, allowedDependencies ++ detected(source))
+    ProgrammingStateJavaStructured(classes, allowedDependencies ++ libraryDependencies ++ detected(program))
   }
   private def detected(source: String) = KnownDependencies.detectedIn(source, Java, ProgrammingEnvironment.all)
 }

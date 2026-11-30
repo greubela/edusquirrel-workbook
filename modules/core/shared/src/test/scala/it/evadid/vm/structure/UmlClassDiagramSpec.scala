@@ -22,7 +22,8 @@ class UmlClassDiagramSpec extends FunSuite {
     // As in a downloaded project, which adds the library's class after the program.
     val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode + "\n\n" + it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get
     def origins(code: String) = JavaUmlDiagram(ProgrammingStateJavaStructured.fromRaw(code)).classes.map(value => value.name -> value.origin)
-    assertEquals(origins(source), Seq("Main" -> UmlClassOrigin.Program, "Turtle" -> UmlClassOrigin.Library))
+    // The verbatim library leaves the program: it is a dependency, shown from there as a read-only library box.
+    assertEquals(origins(source), Seq("Main" -> UmlClassOrigin.Program))
     assertEquals(origins(source.replace("move(distance);", "move(2 * distance);")),
       Seq("Main" -> UmlClassOrigin.Program, "Turtle" -> UmlClassOrigin.Program))
     assertEquals(JavaUmlDiagram(ProgrammingStateJavaStructured.fromRaw(source)).editable.classes.map(_.name), Seq("Main"))
