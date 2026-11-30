@@ -40,6 +40,12 @@ object CodeMirror {
       def toDOM(view: View): dom.Element = js.native
     }
 
+    @js.native @JSGlobal("EduSquirrelCodeMirrorLibraries.WidgetType")
+    class WidgetType extends js.Object {
+      def eq(other: WidgetType): Boolean = js.native
+      def toDOM(view: View): dom.Element = js.native
+    }
+
     @js.native trait Changes extends js.Object {
       def mapPos(pos: Int, association: Int, mode: Int): Int | Null = js.native
 
@@ -111,6 +117,8 @@ object CodeMirror {
       val viewportChanged: Boolean = js.native
       val selectionSet: Boolean = js.native
       val focusChanged: Boolean = js.native
+      val heightChanged: Boolean = js.native
+      val geometryChanged: Boolean = js.native
       val transactions: js.Array[Transaction] = js.native
     }
 
@@ -119,11 +127,25 @@ object CodeMirror {
       val to: Int = js.native
     }
 
+    /** A line's vertical extent: measured where it was drawn, estimated elsewhere. A line with block widgets is
+      * a composite whose `type` lists its parts: the text (type 0) and each widget.
+      */
+    @js.native trait BlockInfo extends js.Object {
+      val top: Double = js.native
+      val height: Double = js.native
+      val `type`: Int | js.Array[BlockInfo] = js.native
+      val widget: WidgetType | Null = js.native
+    }
+
     @js.native trait View extends js.Object {
       val state: State = js.native
       val dom: org.scalajs.dom.html.Div = js.native
       val visibleRanges: js.Array[VisibleRange] = js.native
       val hasFocus: Boolean = js.native
+
+      def lineBlockAt(position: Int): BlockInfo = js.native
+
+      val defaultLineHeight: Double = js.native
 
       def dispatch(spec: js.Object): Unit = js.native
 
@@ -285,6 +307,8 @@ object CodeMirror {
 
       def mark(config: js.Object): Decoration = js.native
 
+      def widget(config: js.Object): Decoration = js.native
+
       def set(ranges: js.Array[js.Object], sort: Boolean): DecorationSet = js.native
     }
 
@@ -332,7 +356,10 @@ object CodeMirror {
     doc: String = "",
     onDocChange: String => Unit = _ => (),
     language: String = "python",
-    flowchart: Option[String => Future[Flowchart]] = None,
+    /** The chart of a source drawn for its lines' heights in pixels: line `n` at index `n`, and at index 0 the
+      * non-editable header line above the first, shown while the chart draws on it.
+      */
+    flowchart: Option[(String, Seq[Double]) => Future[Flowchart]] = None,
     firstLineNumber: Int = 1,
     /** Shows the document without letting the reader change it. */
     readOnly: Boolean = false
@@ -344,7 +371,7 @@ object CodeMirror {
     val doc: js.UndefOr[String]
     val language: js.UndefOr[String]
     val onDocChange: js.UndefOr[js.Function1[String, Unit]]
-    val flowchart: js.UndefOr[js.Function1[String, js.Promise[js.Object]]]
+    val flowchart: js.UndefOr[js.Function2[String, js.Array[Double], js.Promise[js.Object]]]
     val firstLineNumber: js.UndefOr[Int]
   }
 

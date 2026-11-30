@@ -11,7 +11,7 @@ export const codeMirrorBundle = path.join(root, 'artifacts/newest/codemirror.mjs
 // The names the client's CodeMirror facade reads from the bundle, per package.
 export const codeMirrorExports = {
   '@codemirror/state': 'Compartment EditorState MapMode StateEffect StateField Text Transaction',
-  '@codemirror/view': 'EditorView Decoration keymap drawSelection highlightActiveLine lineNumbers highlightActiveLineGutter ViewPlugin GutterMarker gutter',
+  '@codemirror/view': 'EditorView Decoration keymap drawSelection highlightActiveLine lineNumbers highlightActiveLineGutter ViewPlugin GutterMarker WidgetType gutter',
   '@codemirror/commands': 'defaultKeymap history historyKeymap indentLess indentMore invertedEffects',
   '@codemirror/language': 'bracketMatching foldGutter foldKeymap indentUnit indentOnInput syntaxHighlighting defaultHighlightStyle syntaxTree',
   '@codemirror/search': 'highlightSelectionMatches searchKeymap',

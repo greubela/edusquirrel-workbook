@@ -22,8 +22,8 @@ private[evadid] object CodeMirrorRuntime {
       language = config.language.toOption.filter(_ != null).getOrElse("python"),
       onDocChange = value => config.onDocChange.toOption.filter(_ != null).foreach(_(value)),
       firstLineNumber = config.firstLineNumber.toOption.filter(_ > 0).getOrElse(1),
-      flowchart = config.flowchart.toOption.filter(_ != null).map(callback => source =>
-        Future(callback(source)).flatMap(result => js.Promise.resolve[js.Object](result.asInstanceOf[js.Object]).toFuture)
+      flowchart = config.flowchart.toOption.filter(_ != null).map(callback => (source, heights) =>
+        Future(callback(source, js.Array(heights*))).flatMap(result => js.Promise.resolve[js.Object](result.asInstanceOf[js.Object]).toFuture)
           .map(chart => upickle.default.read[Flowchart](js.JSON.stringify(chart))))
     ))): js.Function1[JavaScriptEditorConfig, CodeMirrorHandle])
 
