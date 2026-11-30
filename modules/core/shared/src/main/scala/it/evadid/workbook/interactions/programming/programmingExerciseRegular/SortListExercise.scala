@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, Programming
 import it.evadid.workbook.interactions.programming.{ProgrammingExerciseEnvironment, ProgrammingTestGrader}
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.vm.simulation.data.DataWorld
+import it.evadid.vm.simulation.data.ProgramArgument
 import it.evadid.workbook.abstractions.InteractionFormat.SortListExerciseFormat
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
@@ -22,7 +22,7 @@ enum SortingMethod derives ReadWriter {
   /** Any operations, as long as the list ends sorted. */
   @upickle.implicits.key("AnyMethod")
   case AnyMethod
-  /** Values only move by `NumberList.swap`, never by `set`. */
+  /** Values only move by swapping two positions. */
   @upickle.implicits.key("SwapsOnly")
   case SwapsOnly
   /** Only neighbouring swaps, exactly one per inversion (bubble or insertion sort by swapping). */
@@ -31,9 +31,9 @@ enum SortingMethod derives ReadWriter {
 }
 
 /**
- * Sorting counterpart of `TurtleRecreateShapeInteraction`: the program defines `sortFunction`, which sorts
- * the provided `NumberList` ascending (in Snap: a block of that name using the number-list blocks). One test per entry of `testLists` calls it on that list; the editor
- * and overview replay its list operations step by step on `exampleList`.
+ * Sorting counterpart of `TurtleRecreateShapeInteraction`: the program defines `sortFunction`, which sorts the list it
+ * receives ascending (in Snap: a block of that name with a list input). One test per entry of `testLists` calls it on
+ * that list; the editor and overview replay its list operations step by step on `exampleList`.
  */
 case class SortListExercise(
     override val elementId: String,
@@ -55,18 +55,20 @@ case class SortListExercise(
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
   override val associatedFactory: WorkbookElementFactory[SortListExercise] = SortListExercise.factory
 
-  def exampleWorld: DataWorld = DataWorld(list = exampleList.toVector)
+  /** The call the editor replays. */
+  def exampleCall: it.evadid.vm.simulation.ProgramEntry.Call =
+    it.evadid.vm.simulation.ProgramEntry.Call(sortFunction, Seq(ProgramArgument.NumberList(exampleList)))
 
   /** The checks every sort test applies besides the sorted result. */
   def methodExpectations(list: Seq[Int]): Seq[DataExpectation] = method match {
     case SortingMethod.AnyMethod => Nil
-    case SortingMethod.SwapsOnly => Seq(DataExpectation.AvoidsListOperation(ListOperation.Set))
+    case SortingMethod.SwapsOnly => Seq(DataExpectation.OnlySwapChanges)
     case SortingMethod.BubbleSort => Seq(DataExpectation.OnlyAdjacentSwaps, DataExpectation.SwapCount(ProgramDataTestGrader.inversions(list)))
   }
 
   val sortTests: Seq[ProgramDataTestGrader] = testLists.zipWithIndex.map { (list, index) =>
-    ProgramDataTestGrader(s"$elementId-sort-$index", InteractionEditorLabel.SortSteps("TestList"), sortFunction, Nil,
-      DataWorld(list = list.toVector), DataExpectation.ListEquals(list.sorted) +: methodExpectations(list),
+    ProgramDataTestGrader(s"$elementId-sort-$index", InteractionEditorLabel.SortSteps("TestList"), sortFunction,
+      Seq(ProgramArgument.NumberList(list)), DataExpectation.ListEquals(list.sorted) +: methodExpectations(list),
       publicDescriptionArguments = Map("list" -> list.mkString("[", ", ", "]")))
   }
 
@@ -80,8 +82,8 @@ object SortListExercise {
   /** Typical and edge cases: unsorted, reversed, already sorted, duplicates, one value, empty. */
   val defaultTestLists: Seq[Seq[Int]] = Seq(Seq(5, 1, 4, 2, 8), Seq(6, 5, 4, 3, 2, 1), Seq(1, 2, 3, 4), Seq(3, 1, 3, 2, 1), Seq(42), Seq())
   val defaultLanguages: Seq[ProgrammingLanguage] = Seq(Python, Java)
-  /** The number list and console output. */
-  val defaultEnvironment: ProgrammingEnvironment = ProgrammingEnvironment.of(ProgrammingLibrary.NumberList, ProgrammingLibrary.System)
+  /** Console output. */
+  val defaultEnvironment: ProgrammingEnvironment = ProgrammingEnvironment.of(ProgrammingLibrary.System)
 
   val factory: WorkbookElementFactory[SortListExercise] = new SimpleWorkbookElementFactory[SortListExercise]() {
     override protected val constructorFieldOrder = List("elementId", "initProgram", "sortFunction", "exampleList", "testLists",

@@ -196,7 +196,7 @@ object SymbolTable {
     private def newFunction(name: String, arity: Int): BeDefineFunction = {
       val sourceBinding = hasSourceBinding(name)
       def libraryMethod(written: String) =
-        TurtleCommand.resolveTurtleMethod(written).orElse(it.evadid.vm.simulation.data.DataLibraries.resolveMethod(written))
+        TurtleCommand.resolveTurtleMethod(written)
       (if sourceBinding then None else libraryMethod(name).filter(environment.provides)).map { method =>
         // Preserve the class signature while binding only the arguments supplied by this call.
         if arity < method.inputs.size then method.copy(inputs = method.inputs.take(arity)) else method

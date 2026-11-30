@@ -26,7 +26,7 @@ case object HtmlSortListExerciseRenderer extends LineBasedRenderingFactory[SortL
   override protected def createRendering(fullInfo: FullInfo, element: SortListExercise): AtomarLineRendering = {
     val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
     ProgrammingExerciseLine(fullInfo, element, answer,
-      EvaEditorConfig(enabledLanguages = element.allowedLanguages, snapConfig = SnapCodeEditorConfig.forPalette(ProgrammingEditorPalette.NumberList)),
+      EvaEditorConfig(enabledLanguages = element.allowedLanguages, snapConfig = SnapCodeEditorConfig.forPalette(ProgrammingEditorPalette.Lists)),
       element.instructionText,
       overviewCards = List(sortStepsCard(fullInfo, element, answer)),
       sideCards = () => List(sortStepsCard(fullInfo, element, answer)))

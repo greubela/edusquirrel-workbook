@@ -4,11 +4,9 @@ import it.evadid.core.util.InfoUtil
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.modules.BeModules
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.simulation.data.{DataLibrarySources, DataWorld}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured}
 
 import scala.util.control.NonFatal
@@ -16,14 +14,14 @@ import scala.util.control.NonFatal
 /**
  * Exports a program as a BlueJ project: one folder with `package.bluej`, `README.TXT` and one
  * `<Class>.java` per class in the default package. Library classes the program calls (`Turtle`, `Web`,
- * `NumberList`, `Sudoku`) are added as their own files unless the program defines a class of that name,
+ * `WorkbookText`, …) are added as their own files unless the program defines a class of that name,
  * so the project compiles and runs outside the workbook.
  */
 object JavaProjectExport {
   /** One class file: the class name and its complete source. */
   final case class JavaClassFile(name: String, source: String, library: Boolean)
 
-  def blueJ(state: ProgrammingState, title: String, world: DataWorld = DataWorld()): Either[String, ExportedProject] =
+  def blueJ(state: ProgrammingState, title: String): Either[String, ExportedProject] =
     try {
       val structured = state.toJavaStructured
       val own = classFiles(structured)
@@ -31,7 +29,7 @@ object JavaProjectExport {
       else {
         val defined = own.map(_.name).toSet
         val turtleCalls = own.flatMap(file => turtleCall.findAllMatchIn(file.source).map(_.group(1))).toSet
-        val libraries = libraryFiles(libraryExpression(state, structured), world, turtleCalls).filterNot(file => defined(file.name))
+        val libraries = libraryFiles(libraryExpression(state, structured), turtleCalls).filterNot(file => defined(file.name))
         val classes = own ++ libraries
         Right(ExportedProject(InfoUtil.fileNameSafe(title),
           classes.map(file => ProjectFile(s"${file.name}.${Java.fileEnding}", file.source)) ++
@@ -68,17 +66,12 @@ object JavaProjectExport {
 
   private val turtleCall = """\bTurtle\s*\.\s*([A-Za-z_]\w*)\s*\(""".r
 
-  /** Library classes for the calls in `expression`, with the list and sudoku filled from `world`; the turtle class
-    * also answers to the spellings in `turtleCalls`.
-    */
-  def libraryFiles(expression: Option[BeExpression], world: DataWorld, turtleCalls: Set[String] = Set.empty): Seq[JavaClassFile] = expression.toSeq.flatMap { program =>
+  /** Library classes for the calls in `expression`; the turtle class also answers to the spellings in `turtleCalls`. */
+  def libraryFiles(expression: Option[BeExpression], turtleCalls: Set[String] = Set.empty): Seq[JavaClassFile] = expression.toSeq.flatMap { program =>
     val dependencies = KnownDependencies.requiredBy(program).flatMap { dependency =>
       if dependency == KnownDependencies.turtle then Some(JavaTurtleLibrary.exportSource(turtleCalls)) else dependency.definition(Java)
     }
-    val data = Seq(
-      Option.when(program.moduleCalls(BeModules.NumberList).nonEmpty)(DataLibrarySources.javaNumberList(world.list)),
-      Option.when(program.moduleCalls(BeModules.Sudoku).nonEmpty)(DataLibrarySources.javaSudoku(world.sudoku))).flatten
-    (dependencies ++ data).flatMap { source =>
+    dependencies.flatMap { source =>
       SourceParsing.parse(source, SourceLanguage.Java).structured.classes.headOption.map(owner => JavaClassFile(owner.name, source.trim + "\n", library = true))
     }
   }

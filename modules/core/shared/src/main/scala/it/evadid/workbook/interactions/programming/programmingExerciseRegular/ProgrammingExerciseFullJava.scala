@@ -12,15 +12,22 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
 
-/** Data a program changes through the provided libraries; the editor shows it after running `main`. */
+/** The list one call changes, which the editor shows afterwards: the program's `function` called with `arguments`, its
+  * first list argument shown as a list or as a sudoku of 81 cells.
+  */
 enum ExerciseDataView derives ReadWriter {
-  @upickle.implicits.key("NumberList") case NumberList
-  @upickle.implicits.key("Sudoku") case Sudoku
+  @upickle.implicits.key("NumberList") case NumberList(function: String, arguments: Seq[it.evadid.vm.simulation.data.ProgramArgument])
+  @upickle.implicits.key("Sudoku") case Sudoku(function: String, arguments: Seq[it.evadid.vm.simulation.data.ProgramArgument])
+
+  def call: it.evadid.vm.simulation.ProgramEntry.Call = this match {
+    case NumberList(function, arguments) => it.evadid.vm.simulation.ProgramEntry.Call(function, arguments)
+    case Sudoku(function, arguments) => it.evadid.vm.simulation.ProgramEntry.Call(function, arguments)
+  }
 }
 
 /**
  * A Java class program. Without `dataView` the editor previews turtle drawings; with it, the editor
- * shows the number list or sudoku after `main` instead. `instructionText` appears beside the editor.
+ * shows the list or sudoku a call changes instead. `instructionText` appears beside the editor.
  * `startingProgram` is the learner's first answer, a state the author builds as they see fit (raw Java reads its
  * `Main` as a class; see `docs/programming-state-meta-information.md`).
  */

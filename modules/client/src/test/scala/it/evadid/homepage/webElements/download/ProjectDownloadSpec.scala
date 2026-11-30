@@ -2,7 +2,6 @@ package it.evadid.homepage.webElements.download
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, Rust, SnapLanguage}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.vm.simulation.data.DataWorld
 import com.raquo.laminar.api.L.{Val, Var}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
@@ -17,16 +16,16 @@ class ProjectDownloadSpec extends EditorDomSuite {
     def saved: Vector[(String, String, Int)] = calls.now()
     override def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit = calls.update(_ :+ ((fileName, mimeType, bytes.length)))
   }
-  private val program = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        NumberList.swap(0, 1);\n    }\n}", Java)
+  private val program = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        System.out.println(WorkbookRandom.between(1, 6));\n    }\n}", Java)
 
   test("downloads the exported project as a ZIP named after the project") {
     val recorder = Recorder()
-    val result = ProjectDownload.download(program, Java, "Tauschen üben", DataWorld(list = Vector(2, 1)), recorder,
+    val result = ProjectDownload.download(program, Java, "Tauschen üben", recorder,
       () => java.time.LocalDateTime.of(2026, 11, 20, 8, 0).toInstant(java.time.ZoneOffset.UTC))
     assertEquals(result.map(_.folder), Right("Tauschen_ueben"))
     assertEquals(recorder.saved.map(entry => (entry._1, entry._2)), Vector(("Tauschen_ueben.zip", "application/zip")))
     assert(recorder.saved.head._3 > 100)
-    assertEquals(result.toOption.get.files.map(_.path).toSet, Set("Main.java", "NumberList.java", "package.bluej", "README.TXT"))
+    assertEquals(result.toOption.get.files.map(_.path).toSet, Set("Main.java", "WorkbookRandom.java", "package.bluej", "README.TXT"))
   }
 
   test("a Snap project is saved as its XML file") {

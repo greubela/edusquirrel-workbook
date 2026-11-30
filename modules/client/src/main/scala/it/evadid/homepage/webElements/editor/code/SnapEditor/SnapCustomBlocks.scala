@@ -7,40 +7,8 @@ import scala.scalajs.js.JSConverters.*
 
 import SnapProjectRuntime.*
 
-/** Custom block definitions of the open project: predefined module blocks and the palette entries of a category. */
+/** Custom block definitions of the open project: the palette entries of a category. */
 private[SnapEditor] object SnapCustomBlocks:
-  /** The predefined module block a definition installs, if any. */
-  def moduleBlockOf(definition: js.Dynamic): Option[SnapModuleBlocks.ModuleBlock] =
-    val spec = definition.selectDynamic("spec")
-    if SnapJs.isAbsent(spec) then None else SnapModuleBlocks.bySpec(spec.toString)
-
-  /**
-   * Adds the definitions of predefined module blocks the palette offers but the project lacks (a program
-   * only carries them once it calls the module), as Snap imports a blocks library. The data variable is
-   * added only when missing, so the list a student changed while trying blocks stays.
-   */
-  def installModuleBlocks(ide: IDEMorph, blocks: Seq[SnapModuleBlocks.ModuleBlock]): Unit =
-    val installed = customBlockDefinitions(ide).flatMap(moduleBlockOf).toSet
-    val missing = blocks.filterNot(installed.contains)
-    val dynamicIde = ide.asInstanceOf[js.Dynamic]
-    val stage = dynamicIde.selectDynamic("stage")
-    if missing.nonEmpty && !SnapJs.isAbsent(stage) then
-      val loaded = dynamicIde.selectDynamic("serializer").applyDynamic("loadBlocks")(SnapModuleBlocks.libraryXml(missing), stage)
-      loaded.selectDynamic("global").asInstanceOf[js.Array[js.Dynamic]].foreach { definition =>
-        definition.updateDynamic("receiver")(stage)
-        stage.selectDynamic("globalBlocks").applyDynamic("push")(definition)
-      }
-      val globals = dynamicIde.selectDynamic("globalVariables")
-      val existing = globals.selectDynamic("vars").selectDynamic(SnapModuleBlocks.NumberListVariable)
-      val data = loaded.selectDynamic("data")
-      if (SnapJs.isAbsent(existing)) && !SnapJs.isAbsent(data) then
-        globals.applyDynamic("merge")(data)
-      ide.flushPaletteCache()
-
-  /** The palette template of a module block, from its installed definition. */
-  def moduleTemplateBlock(ide: IDEMorph, block: SnapModuleBlocks.ModuleBlock): Option[BlockMorph] =
-    customBlockDefinitions(ide).find(moduleBlockOf(_).contains(block)).flatMap(templateOf).map(_.asInstanceOf[BlockMorph])
-
   /**
    * Replaces Snap's `customBlockTemplatesForCategory` on the exercise sprite and stage. Snap's palette
    * (`freshPalette`) appends these templates after a category's primitives, so the exercise `blockTemplates`

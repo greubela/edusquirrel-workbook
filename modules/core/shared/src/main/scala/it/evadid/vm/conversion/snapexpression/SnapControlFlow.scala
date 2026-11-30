@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.workbook.interactions.programming.state.snap.{SnapModuleBlocks, SnapTurtleCatalog, SnapVocabulary}
+import it.evadid.workbook.interactions.programming.state.snap.{SnapTurtleCatalog, SnapVocabulary}
 
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
@@ -303,8 +303,6 @@ object SnapControlFlow {
           case _ if it.evadid.vm.modules.TextFunctionality.isTextOperation(call.funcDef) =>
             (call.target.receiver.toList ++ call.arguments).forall(isSupportedValue(_, userFunctions))
           case _ =>
-            SnapModuleBlocks.of(call.funcDef).exists(_.blockType == SnapVocabulary.BlockType.Reporter) &&
-              call.arguments.forall(isSupportedValue(_, userFunctions)) ||
             isUserReporterCall(call, userFunctions) || call.funcDef.outputs.nonEmpty &&
               SnapTurtleCatalog.LibraryPrimitives.exists(_.pythonName == SnapExpressionSupport.pythonName(call)) &&
               call.arguments.forall(isSupportedValue(_, userFunctions))
@@ -476,15 +474,6 @@ object SnapControlFlow {
   def literalInt(value: String): Option[Int] =
     scala.util.Try(value.trim.toDouble.round.toInt).toOption.filter(_ >= 0)
 
-  /** A predefined module block (see [[SnapModuleBlocks]]) standing alone: only its command blocks can. */
-  private def moduleCallProblems(call: BeFunctionCall, userFunctions: Map[String, Int]): Option[String] = {
-    val name = SnapExpressionSupport.pythonName(call)
-    if SnapModuleBlocks.of(call.funcDef).exists(_.blockType == SnapVocabulary.BlockType.Reporter) then
-      Some(s"$name(...) reports a value; Snap has no command block for a reporter")
-    else if call.arguments.forall(isSupportedValue(_, userFunctions)) then None
-    else Some(s"$name(...)")
-  }
-
   /** List operations that are Snap commands (`replace item`, `add`); the others are reporters. */
   private val listCommands: Set[BeIntrinsic] = Set(BeIntrinsic.ListSet, BeIntrinsic.ListAppend, BeIntrinsic.ListRemoveAt, BeIntrinsic.ListInsert)
 
@@ -513,7 +502,6 @@ object SnapControlFlow {
     val name = SnapExpressionSupport.pythonName(call)
     if BeProgram.isUnusedCodeName(name) then
       Some("unusedCode is reserved for detached scripts and cannot be called")
-    else if SnapModuleBlocks.of(call.funcDef).nonEmpty then moduleCallProblems(call, userFunctions)
     else if ListFunctionality.isListOperation(call.funcDef) then
       if !call.funcDef.intrinsic.exists(listCommands) then Some(s"$name(...) reports a value; Snap has no command block for a reporter")
       else Option.when(!listInputs(call).forall(isSupportedValue(_, userFunctions)))(s"list $name(...)")

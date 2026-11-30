@@ -129,24 +129,25 @@ class Gdp1WorkbookSpec extends FunSuite {
   private def solved(program: String, stubs: (String, String)*): String = stubs.foldLeft(program) { case (source, (stub, body)) =>
     assert(source.contains(stub), stub); source.replace(stub, body)
   }
-  private val swapSolution = solved(CreateGdp1Workbook.swapProgram,
-    "static void tausche(int i, int j) {\n    }" ->
-      "static void tausche(int i, int j) {\n        int merke = getWert(i);\n        setWert(i, getWert(j));\n        setWert(j, merke);\n    }")
+  private val swapStub = "static void tausche(List<Integer> liste, int i, int j) {\n    }"
+  private val swapSolution = solved(CreateGdp1Workbook.swapProgram, swapStub ->
+    "static void tausche(List<Integer> liste, int i, int j) {\n        int merke = liste.get(i);\n        liste.set(i, liste.get(j));\n        liste.set(j, merke);\n    }")
+  private val bubbleStub = "static void bubbleSort(List<Integer> liste) {\n    }"
   private val bubbleLoop =
-    """static void bubbleSort() {
-      |        for (int durchgang = 0; durchgang < laenge(); durchgang++) {
-      |            for (int i = 0; i < laenge() - 1 - durchgang; i++) {
-      |                if (getWert(i) > getWert(i + 1)) {
-      |                    tausche(i, i + 1);
+    """static void bubbleSort(List<Integer> liste) {
+      |        for (int durchgang = 0; durchgang < liste.size(); durchgang++) {
+      |            for (int i = 0; i < liste.size() - 1 - durchgang; i++) {
+      |                if (liste.get(i) > liste.get(i + 1)) {
+      |                    tausche(liste, i, i + 1);
       |                }
       |            }
       |        }
       |    }""".stripMargin
-  private val bubbleSolution = solved(CreateGdp1Workbook.bubbleProgram, "static void bubbleSort() {\n    }" -> bubbleLoop)
+  private val bubbleSolution = solved(CreateGdp1Workbook.bubbleProgram, bubbleStub -> bubbleLoop)
   private val fitsBody =
-    """static boolean passt(int zeile, int spalte, int zahl) {
+    """static boolean passt(List<Integer> feld, int zeile, int spalte, int zahl) {
       |        for (int k = 0; k < 9; k++) {
-      |            if (getFeld(zeile, k) == zahl || getFeld(k, spalte) == zahl) {
+      |            if (getFeld(feld, zeile, k) == zahl || getFeld(feld, k, spalte) == zahl) {
       |                return false;
       |            }
       |        }
@@ -154,7 +155,7 @@ class Gdp1WorkbookSpec extends FunSuite {
       |        int startSpalte = spalte - spalte % 3;
       |        for (int z = startZeile; z < startZeile + 3; z++) {
       |            for (int s = startSpalte; s < startSpalte + 3; s++) {
-      |                if (getFeld(z, s) == zahl) {
+      |                if (getFeld(feld, z, s) == zahl) {
       |                    return false;
       |                }
       |            }
@@ -162,17 +163,17 @@ class Gdp1WorkbookSpec extends FunSuite {
       |        return true;
       |    }""".stripMargin
   private val solveBody =
-    """static boolean loese() {
+    """static boolean loese(List<Integer> feld) {
       |        for (int z = 0; z < 9; z++) {
       |            for (int s = 0; s < 9; s++) {
-      |                if (getFeld(z, s) == 0) {
+      |                if (getFeld(feld, z, s) == 0) {
       |                    for (int zahl = 1; zahl <= 9; zahl++) {
-      |                        if (passt(z, s, zahl)) {
-      |                            setzeFeld(z, s, zahl);
-      |                            if (loese()) {
+      |                        if (passt(feld, z, s, zahl)) {
+      |                            setzeFeld(feld, z, s, zahl);
+      |                            if (loese(feld)) {
       |                                return true;
       |                            }
-      |                            entferneFeld(z, s);
+      |                            entferneFeld(feld, z, s);
       |                        }
       |                    }
       |                    return false;
@@ -181,8 +182,8 @@ class Gdp1WorkbookSpec extends FunSuite {
       |        }
       |        return true;
       |    }""".stripMargin
-  private val fitsStub = "static boolean passt(int zeile, int spalte, int zahl) {\n        return false;\n    }"
-  private val solveStub = "static boolean loese() {\n        return false;\n    }"
+  private val fitsStub = "static boolean passt(List<Integer> feld, int zeile, int spalte, int zahl) {\n        return false;\n    }"
+  private val solveStub = "static boolean loese(List<Integer> feld) {\n        return false;\n    }"
   private val sudokuSolution = solved(CreateGdp1Workbook.sudokuProgram, fitsStub -> fitsBody, solveStub -> solveBody)
 
   private def failedTests(task: ProgrammingExerciseFullJava, source: String): Future[Seq[String]] =
@@ -215,26 +216,30 @@ class Gdp1WorkbookSpec extends FunSuite {
   }
 
   test("Java section: typical wrong solutions are caught by the intended tests") {
-    val readyMadeSwap = solved(CreateGdp1Workbook.swapProgram,
-      "static void tausche(int i, int j) {\n    }" -> "static void tausche(int i, int j) {\n        NumberList.swap(i, j);\n    }")
-    val forgetful = solved(CreateGdp1Workbook.swapProgram,
-      "static void tausche(int i, int j) {\n    }" -> "static void tausche(int i, int j) {\n        setWert(i, getWert(j));\n        setWert(j, getWert(i));\n    }")
-    val selectionSort = solved(CreateGdp1Workbook.bubbleProgram, "static void bubbleSort() {\n    }" ->
-      """static void bubbleSort() {
-        |        for (int i = 0; i < laenge(); i++) {
+    // Removing and inserting values moves them without changing a position: the right list, but not by swapping.
+    val byRemoving = solved(CreateGdp1Workbook.swapProgram, swapStub ->
+      ("static void tausche(List<Integer> liste, int i, int j) {\n        int a = liste.get(i);\n        int b = liste.get(j);\n" +
+        "        liste.remove(j);\n        liste.add(j, a);\n        liste.remove(i);\n        liste.add(i, b);\n    }"))
+    val forgetful = solved(CreateGdp1Workbook.swapProgram, swapStub ->
+      "static void tausche(List<Integer> liste, int i, int j) {\n        liste.set(i, liste.get(j));\n        liste.set(j, liste.get(i));\n    }")
+    val selectionSort = solved(CreateGdp1Workbook.bubbleProgram, bubbleStub ->
+      """static void bubbleSort(List<Integer> liste) {
+        |        for (int i = 0; i < liste.size(); i++) {
         |            int kleinste = i;
-        |            for (int j = i + 1; j < laenge(); j++) {
-        |                if (getWert(j) < getWert(kleinste)) {
+        |            for (int j = i + 1; j < liste.size(); j++) {
+        |                if (liste.get(j) < liste.get(kleinste)) {
         |                    kleinste = j;
         |                }
         |            }
-        |            tausche(i, kleinste);
+        |            if (kleinste != i) {
+        |                tausche(liste, i, kleinste);
+        |            }
         |        }
         |    }""".stripMargin)
-    val noBlock = solved(CreateGdp1Workbook.sudokuProgram, fitsStub -> fitsBody.replace("getFeld(z, s) == zahl", "false"), solveStub -> solveBody)
-    val noUndo = solved(CreateGdp1Workbook.sudokuProgram, fitsStub -> fitsBody, solveStub -> solveBody.replace("entferneFeld(z, s);", ""))
+    val noBlock = solved(CreateGdp1Workbook.sudokuProgram, fitsStub -> fitsBody.replace("getFeld(feld, z, s) == zahl", "false"), solveStub -> solveBody)
+    val noUndo = solved(CreateGdp1Workbook.sudokuProgram, fitsStub -> fitsBody, solveStub -> solveBody.replace("entferneFeld(feld, z, s);", ""))
     for {
-      swapFailures <- failedTests(javaTask("swap"), readyMadeSwap)
+      swapFailures <- failedTests(javaTask("swap"), byRemoving)
       forgetfulFailures <- failedTests(javaTask("swap"), forgetful)
       bubbleFailures <- failedTests(javaTask("bubble"), selectionSort)
       blockFailures <- failedTests(javaTask("sudoku"), noBlock)
@@ -250,7 +255,7 @@ class Gdp1WorkbookSpec extends FunSuite {
 
   test("Java section: exercises show their data and instruction beside the editor") {
     assertEquals(Seq("swap", "bubble", "sudoku").map(javaTask(_).dataView),
-      Seq(Some(ExerciseDataView.NumberList), Some(ExerciseDataView.NumberList), Some(ExerciseDataView.Sudoku)))
+      Seq(Some(CreateGdp1Workbook.swapView), Some(CreateGdp1Workbook.bubbleView), Some(CreateGdp1Workbook.sudokuView)))
     assert(Seq("swap", "bubble", "sudoku").forall(javaTask(_).instructionText.nonEmpty))
   }
 
@@ -259,16 +264,19 @@ class Gdp1WorkbookSpec extends FunSuite {
     case other => fail(s"Unexpected sort task: $other")
   }
   private val selectionSort =
-    """def sortiere():
-      |    n = NumberList.length()
+    """def sortiere(liste: list[int]):
+      |    n = len(liste)
       |    for i in range(n):
       |        kleinste = i
       |        for j in range(i + 1, n):
-      |            if NumberList.get(j) < NumberList.get(kleinste):
+      |            if liste[j] < liste[kleinste]:
       |                kleinste = j
-      |        NumberList.swap(i, kleinste)
+      |        if kleinste != i:
+      |            merke = liste[i]
+      |            liste[i] = liste[kleinste]
+      |            liste[kleinste] = merke
       |
-      |sortiere()
+      |sortiere([5, 1, 4, 2, 8])
       |""".stripMargin
 
   private def sortResults(state: ProgrammingState) = grade(sortTask.gradingElements, state)
@@ -289,9 +297,16 @@ class Gdp1WorkbookSpec extends FunSuite {
     }
   }
 
-  test("sort exercise: the starting program fails and moving values with set breaks the swaps-only rule") {
-    val bySet = selectionSort.replace("        NumberList.swap(i, kleinste)",
-      "        merke = NumberList.get(i)\n        NumberList.set(i, NumberList.get(kleinste))\n        NumberList.set(kleinste, merke)")
+  test("sort exercise: the starting program fails and shifting values instead of swapping breaks the swaps-only rule") {
+    val bySet = """def sortiere(liste: list[int]):
+                  |    for i in range(1, len(liste)):
+                  |        wert = liste[i]
+                  |        j = i - 1
+                  |        while j >= 0 and liste[j] > wert:
+                  |            liste[j + 1] = liste[j]
+                  |            j = j - 1
+                  |        liste[j + 1] = wert
+                  |""".stripMargin
     for {
       start <- sortResults(ProgrammingStatePythonStructured.fromRaw(sortTask.initProgram.toString))
       set <- sortResults(ProgrammingStatePythonStructured.fromRaw(bySet))
@@ -299,7 +314,7 @@ class Gdp1WorkbookSpec extends FunSuite {
       assert(start.exists(!_.gradingStatus.isCorrect))
       val unsorted = set.find(_.grader.asInstanceOf[ProgramDataTestGrader].publicDescriptionArguments("list") == "[5, 1, 4, 2, 8]").get
       assertEquals(unsorted.gradingStatus, GradingStatus.Incorrect)
-      assert(unsorted.feedbackInformation.get.toString.contains("NumberList.set"), unsorted.feedbackInformation)
+      assert(unsorted.feedbackInformation.get.toString.contains("Vertauschen"), unsorted.feedbackInformation)
     }
   }
 

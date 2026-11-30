@@ -11,7 +11,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{Bl
 
 /** Custom blocks for shared built-ins that Snap has no primitive for: π, trimming a text and searching one.
   *
-  * Like [[SnapModuleBlocks]], a block's spec identifies it. Writing Snap XML adds the definition of each block the
+  * A block's spec identifies it. Writing Snap XML adds the definition of each block the
   * program calls; reading binds the block's calls to the built-in and ignores its definition. The definitions use
   * only Snap's primitives, so the blocks also run in Snap.
   */

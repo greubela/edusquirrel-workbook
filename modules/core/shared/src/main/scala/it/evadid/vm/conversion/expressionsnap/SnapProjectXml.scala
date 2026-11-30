@@ -5,7 +5,6 @@ import it.evadid.vm.conversion.snapxml.SnapXmlText
 
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasScript
-import it.evadid.workbook.interactions.programming.state.snap.SnapModuleBlocks
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary
 
@@ -111,10 +110,9 @@ object SnapProjectXml {
     given RenderContext = RenderContext(plans)
     val scripts = scriptsFromExpression(expression, canvasLayout)
     val xmlScripts = if scripts.nonEmpty then scripts.map(renderScript).mkString else ""
-    val moduleBlocks = SnapModuleBlocks.requiredBy(expression)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
-    val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap) + SnapModuleBlocks.variableXml(moduleBlocks)
-    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) + moduleBlocks.map(_.definitionXml).mkString +
+    val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap)
+    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) +
       SnapLibraryBlocks.requiredBy(expression).map(_.definitionXml).mkString
     val palette = renderPalette(plans)
     // The scene's code-mapping headers keep what Snap's variables and blocks cannot: places and types.
@@ -409,11 +407,7 @@ object SnapProjectXml {
     if call.isOperator then renderOperator(call)
     else if ListFunctionality.isListOperation(call.funcDef) then renderList(call)
     else if TextFunctionality.isTextOperation(call.funcDef) then renderText(call)
-    else SnapModuleBlocks.of(call.funcDef) match
-      case Some(block) =>
-        val inputXml = call.arguments.map(renderArgument(_, SnapInputKind.Numeric)).mkString
-        s"""<custom-block s="${SnapXmlText.escape(block.blockSpec)}">$inputXml</custom-block>"""
-      case None => renderOrdinaryCall(call)
+    else renderOrdinaryCall(call)
   }
 
   private def renderOrdinaryCall(call: BeFunctionCall)(using context: RenderContext): String = {

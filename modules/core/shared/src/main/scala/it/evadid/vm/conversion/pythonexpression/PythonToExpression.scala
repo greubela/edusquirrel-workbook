@@ -311,9 +311,10 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case _ => Seq(S.Unsupported("for ...", "For statements must use range(...) or loop over a list", unparsable = false))
   }
 
+  /** Whether `node` rebinds `name`; assigning one of its items (`liste[i] = …`) does not. */
   private def assigns(node: GenericAST, name: String): Boolean = node match {
-    case PySimpleAssignment(PyTarget(`name`, Nil, _, _), _) => true
-    case PyAugAssignment(PyTarget(`name`, Nil, _, _), _, _) => true
+    case PySimpleAssignment(PyTarget(`name`, Nil, None, _), _) => true
+    case PyAugAssignment(PyTarget(`name`, Nil, None, _), _, _) => true
     case loop: PyForStatement if loop.elementExpression == PyTarget(name) => true
     case other => other.getChildren().exists(assigns(_, name))
   }

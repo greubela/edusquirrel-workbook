@@ -56,10 +56,4 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("Pi") case Pi
   /** Rounding to the nearest whole number, halves up (Java `Math.round`, Python `math.floor(x + 0.5)`, Snap `round`). */
   @upickle.implicits.key("RoundHalfUp") case RoundHalfUp
-  /** Operations on the provided number list ([[it.evadid.vm.simulation.data.DataLibraries]]). */
-  @upickle.implicits.key("NumberList")
-  case NumberList
-  /** Operations on the provided sudoku grid ([[it.evadid.vm.simulation.data.DataLibraries]]). */
-  @upickle.implicits.key("Sudoku")
-  case Sudoku
 }

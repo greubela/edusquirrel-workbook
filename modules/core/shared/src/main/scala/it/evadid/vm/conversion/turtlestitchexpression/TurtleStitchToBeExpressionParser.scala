@@ -26,17 +26,12 @@ object TurtleStitchToBeExpressionParser {
     */
   private[conversion] def parseProjectWithLayout(project: Project): ParseWithLayout = Reader().parseProjectWithLayout(project)
 
-  /**
-   * The project without predefined module blocks' definitions and data variables: their calls bind to the
-   * module functions instead (see [[SnapModuleBlocks]]).
-   */
-  def withoutModuleLibraries(project: Project): Project = {
-    def definitions(blocks: Vector[CustomBlockDefinition]) =
-      blocks.filter(block => SnapModuleBlocks.bySpec(block.spec).isEmpty && SnapLibraryBlocks.bySpec(block.spec).isEmpty)
-    def variables(values: Vector[TurtleStitchProgramModel.Variable]) = values.filterNot(variable => SnapModuleBlocks.isDataVariable(variable.name))
-    project.copy(scenes = project.scenes.map(scene => scene.copy(customBlocks = definitions(scene.customBlocks),
-      variables = variables(scene.variables), stage = scene.stage.copy(variables = variables(scene.stage.variables)))))
-  }
+  /** The project without the definitions of the blocks written for built-ins ([[SnapLibraryBlocks]]): their calls
+    * bind to the built-ins instead.
+    */
+  def withoutLibraryBlocks(project: Project): Project =
+    project.copy(scenes = project.scenes.map(scene =>
+      scene.copy(customBlocks = scene.customBlocks.filter(block => SnapLibraryBlocks.bySpec(block.spec).isEmpty))))
 
 
   /** The names a custom block owns: its inputs and its script variables, which hide project variables of that name. */
@@ -74,7 +69,7 @@ object TurtleStitchToBeExpressionParser {
 
   /** Failures propagate: a program that cannot be read is never replaced by an empty one. */
   def parseProjectWithLayout(loaded: Project): ParseWithLayout = {
-    val project = withoutModuleLibraries(loaded)
+    val project = withoutLibraryBlocks(loaded)
     val interner = SnapControlFlow.VariableInterner.fromNames(project.variables.map(_.name.trim).filter(_.nonEmpty), project.variableTypes)
     withVars(interner) {
       val phaseOne = buildDefinitions(project)
@@ -199,8 +194,7 @@ object TurtleStitchToBeExpressionParser {
     }.toMap
     val stubs = signatures.map { signature =>
       val stub = createDefinition(signature)
-      if signature.isCustom && SnapModuleBlocks.byName(signature.name, signature.arity).nonEmpty then stub
-      else stub.copy(outputs = reported.get(signature))
+      stub.copy(outputs = reported.get(signature))
     }
     val stubMap = signatures.zip(stubs).toMap
     val phaseOneStubs = PhaseOneResult(stubs, stubMap, Nil)
@@ -720,10 +714,7 @@ object TurtleStitchToBeExpressionParser {
           case (`displayName`, builtin) if builtin.inputs.size == params.size => builtin
         })
         .getOrElse(BeDefineFunction(params, None, BeExpression.pass, BeDefineFunction.functionInfo(entityName)))
-    else
-      // Predefined module blocks call the module's function, as `NumberList.get` does in Python and Java.
-      SnapModuleBlocks.byName(signature.name, signature.arity).map(_.definition)
-        .getOrElse(BeDefineFunction(params, None, BeExpression.pass, BeDefineFunction.functionInfo(entityName)))
+    else BeDefineFunction(params, None, BeExpression.pass, BeDefineFunction.functionInfo(entityName))
   }
 }
 
