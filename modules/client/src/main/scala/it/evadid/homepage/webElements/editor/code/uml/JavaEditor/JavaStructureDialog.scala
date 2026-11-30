@@ -7,7 +7,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentSource
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.uml.{UmlAction, UmlStructure, UmlStructureDialog}
-import it.evadid.vm.editing.IdentifierRenaming
+import it.evadid.vm.editing.ClassRenaming
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
@@ -56,10 +56,11 @@ final class JavaStructureDialog(
     val current = state.now()
     val key = BeEntityName.fromCodeString(name)
     val taken = current.definedClasses.keys.exists(other => other != umlClass.sourceKey && FragmentSource.sameName(other, key))
-    val next = current.withClasses(VectorMap.from(current.definedClasses.map((className, code) =>
-      (if className == umlClass.sourceKey then key else className) ->
-        IdentifierRenaming.renamed(code, umlClass.sourceKey.spelling(), name, IdentifierRenaming.java))))
-    Option.when(validName(name) && !taken && parses(next.toString))(next).flatMap { renamed =>
+    val classes = current.definedClasses.toVector
+    val next = Option.when(validName(name) && !taken)(ClassRenaming.java(classes.map(_._2), umlClass.sourceKey.spelling(), name)).flatten
+      .map(sources => current.withClasses(VectorMap.from(classes.map(_._1).map(className =>
+        if className == umlClass.sourceKey then key else className).zip(sources))))
+    next.filter(renamed => parses(renamed.toString)).flatMap { renamed =>
       state.set(renamed)
       JavaUmlDiagram(renamed).editable.key(key)
     }

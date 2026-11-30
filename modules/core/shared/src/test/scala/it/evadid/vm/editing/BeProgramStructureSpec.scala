@@ -90,10 +90,4 @@ class BeProgramStructureSpec extends FunSuite {
     assert(python.contains("class Crate") && python.contains("Crate()") && python.contains("print(box)"), python)
   }
 
-  test("identifiers are renamed outside strings and comments") {
-    val java = "class A { A() {} /* A */ String s = \"A\"; // A\n A other; }"
-    assertEquals(IdentifierRenaming.renamed(java, "A", "B", IdentifierRenaming.java),
-      "class B { B() {} /* A */ String s = \"A\"; // A\n B other; }")
-    assertEquals(IdentifierRenaming.renamed("x = A() # A\nAb = 'A'\n", "A", "B", IdentifierRenaming.python), "x = B() # A\nAb = 'A'\n")
-  }
 }

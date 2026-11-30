@@ -92,6 +92,13 @@ Both languages and the block editor share one UML model (`core.datastructures.um
 `JavaUmlDiagram`, `PythonUmlDiagram` and `BeUmlDiagram`. Program classes are editable;
 `ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
 
+`ClassRenaming` (core `vm.editing`) renames a Java or Python class from the analysed source: the lexer's tokens
+(`JavaSource.tokens`/`PythonSource.tokens`, without comments and strings) give each word its context, the syntax
+tree gives scopes and the names they bind. A word spelled like the class is renamed where only a class fits
+(declaration, constructor, `new`, Java types and type arguments, Python annotations), kept where it is a member,
+a declared variable, parameter, method or function or a keyword argument, and otherwise renamed unless a
+same-named variable, parameter or field is visible. Sources with unreadable parts are not renamed.
+
 Class diagram UI lives in `editor/code/uml`, one type per file, with a sub-package per editor
 (`JavaEditor`, `PythonEditor`, `BlockEditor`):
 
@@ -101,7 +108,7 @@ Class diagram UI lives in `editor/code/uml`, one type per file, with a sub-packa
 | `UmlStructurePanel` | The shared class diagram tab: hint, diagram, adding buttons, empty notice, and rename/delete tools below each program class's collapse button. |
 | `UmlStructure` | What an editor contributes: `addClass`, `addMembers`, `functionActions`, `editsClass`, `renameClass`, `deleteClass`, its `dialog`. |
 | `UmlStructureDialog` | The modal frame and fields every class diagram dialog uses. |
-| `JavaStructureDialog`, `PythonStructureDialog`, `BlockStructure` | Each language's `UmlStructure`. Renaming a class renames its uses: in source via `IdentifierRenaming` (outside strings and comments), in the expression via `BeProgramStructure.renameClass`. |
+| `JavaStructureDialog`, `PythonStructureDialog`, `BlockStructure` | Each language's `UmlStructure`. Renaming a class renames its uses and nothing else of that name: in source via `ClassRenaming`, in the expression via `BeProgramStructure.renameClass` (class positions only). |
 
 Design rule: UML classes are drawn with square corners; rounded corners are reserved for object cards.
 Hovering a diagram entry only tints its background: text does not move and no frame appears.

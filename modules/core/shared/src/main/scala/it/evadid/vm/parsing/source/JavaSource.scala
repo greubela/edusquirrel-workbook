@@ -11,7 +11,10 @@ import it.evadid.vm.conversion.javaexpression.JavaToExpression
 final class JavaSource private[source] (val source: String) extends ParsedSource {
   override def language: ProgrammingLanguage = AppLanguage.Java
 
-  lazy val structured: JavaSourceStructured = JavaStructureStep(source, SourceTokens.lex(source, python = false))
+  /** The lexer's tokens: words, symbols, comments and strings, and bracket groups. */
+  lazy val tokens: Seq[SourceTokens.Token] = SourceTokens.lex(source, python = false)
+
+  lazy val structured: JavaSourceStructured = JavaStructureStep(source, tokens)
 
   /** The grammar reads the masked source within the input limits that keep parsing bounded. */
   lazy val syntax: Either[SyntaxFailure, JavaSyntax] = {

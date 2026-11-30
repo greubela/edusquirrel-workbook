@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels
 import it.evadid.homepage.webElements.editor.code.uml.{UmlAction, UmlStructure, UmlStructureDialog}
-import it.evadid.vm.editing.{IdentifierRenaming, PythonMethodEditing}
+import it.evadid.vm.editing.{ClassRenaming, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
@@ -46,11 +46,14 @@ final class PythonStructureDialog(
   override def renameClass(umlClass: UmlClass, name: String): Option[UmlEntityKey] = {
     val current = state.now()
     val key = BeEntityName.fromCodeString(name)
-    def renamed(code: String) = IdentifierRenaming.renamed(code, umlClass.sourceKey.spelling(), name, IdentifierRenaming.python)
-    val next = current.withSource(current.definedClasses.map((className, code) =>
-      (if className == umlClass.sourceKey then key else className) -> renamed(code)), renamed(current.mainScript))
+    val classes = current.definedClasses.toVector
     val taken = current.definedClasses.keys.exists(other => other != umlClass.sourceKey && other.universalInterpretation() == key.universalInterpretation())
-    Option.when(PythonMethodEditing.validName(name) && !taken && PythonMethodEditing.valid(next.toString))(next).flatMap { edited =>
+    val next = Option.when(PythonMethodEditing.validName(name) && !taken)(
+      ClassRenaming.python(current.mainScript +: classes.map(_._2), umlClass.sourceKey.spelling(), name)).flatten.collect {
+      case script +: sources => current.withSource(classes.map(_._1).map(className =>
+        if className == umlClass.sourceKey then key else className).zip(sources).toMap, script)
+    }
+    next.filter(edited => PythonMethodEditing.valid(edited.toString)).flatMap { edited =>
       state.set(edited)
       PythonUmlDiagram(edited).classes.find(_.sourceKey == key).map(_.key)
     }

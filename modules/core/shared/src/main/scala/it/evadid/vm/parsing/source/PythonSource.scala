@@ -11,7 +11,10 @@ import it.evadid.vm.conversion.pythonexpression.PythonToExpression
 final class PythonSource private[source] (val source: String) extends ParsedSource {
   override def language: ProgrammingLanguage = AppLanguage.Python
 
-  lazy val structured: PythonSourceStructured = PythonStructureStep(source, SourceTokens.lex(source, python = true))
+  /** The lexer's tokens: words, symbols, comments and strings, and bracket groups. */
+  lazy val tokens: Seq[SourceTokens.Token] = SourceTokens.lex(source, python = true)
+
+  lazy val structured: PythonSourceStructured = PythonStructureStep(source, tokens)
 
   lazy val syntax: Either[SyntaxFailure, PythonSyntax] =
     PythonAstParserSimple.parse(structured.masked).fold(error => {
