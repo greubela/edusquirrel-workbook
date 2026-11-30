@@ -108,6 +108,43 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertRoundTripsFromEachLanguage(python, Some(Seq.fill(4)(Seq(forward(12), right(90))).flatten))
   }
 
+  test("a local of main and a local of a helper with the same name stay two separate locals") {
+    val python = ProgrammingState.fromRaw(
+      """from turtle import *
+        |
+        |def square(size: float):
+        |    step: float = size * 2
+        |    forward(step)
+        |
+        |def main():
+        |    step: int = 3
+        |    square(step)
+        |    forward(step)
+        |
+        |main()
+        |""".stripMargin, Python)
+    val java = ProgrammingState.fromRaw(
+      """class Main {
+        |    static void square(double size) {
+        |        double step = size * 2;
+        |        Turtle.forward(step);
+        |    }
+        |    public static void main(String[] args) {
+        |        int step = 3;
+        |        square(step);
+        |        Turtle.forward(step);
+        |    }
+        |}
+        |""".stripMargin, Java)
+    for source <- Seq(python, java); language <- all do {
+      val back = through(source, language, Python).toPythonStructured.toString
+      assert(back.contains("def main():\n    step: ") && !back.contains("global") && !back.contains("\nstep"), s"via $language:\n$back")
+    }
+    // Sharing one variable would make square overwrite main's step and draw 6 twice.
+    assertRoundTripsFromEachLanguage(python, Some(Seq(forward(6), forward(3))))
+    assertRoundTripsFromEachLanguage(java, Some(Seq(forward(6), forward(3))))
+  }
+
   test("a Java list survives Java -> Python -> Java and Java -> Snap -> Java") {
     val java = ProgrammingState.fromRaw(
       """class Main {

@@ -60,7 +60,7 @@ object ModuleLayout {
   def name(variable: BeDefineVariable): String = variable.name.getNameIn(English, NamingStyle.SnakeCase)
 
   /** Names of the variables an expression reads or writes. */
-  private def usedVariableNames(expression: BeExpression): Seq[String] = expression.subtree.collect {
+  def usedVariableNames(expression: BeExpression): Seq[String] = expression.subtree.collect {
     case BeUseValue(BeUseValueReference(variable), _) => name(variable)
   } ++ assigned(expression).map(name)
 

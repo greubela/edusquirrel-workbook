@@ -164,8 +164,11 @@ checks every language pair.
 
 `ModuleLayout` gives startup one canonical form: Snap's green flag, Java's static
 `Main.main`, and a called Python `main`. Object classes precede module code. A parameterless
-`main` called once as the final top-level statement lowers back to startup, so startup's
-variables are module variables in `BeExpression`. Printers make a startup variable that no
+`main` called once as the final top-level statement (Python) or Java's `main` lowers back to
+startup, so startup's variables are module variables in `BeExpression`. If a local of `main` has
+the name of a variable another function or class uses, lowering would merge the two, so `main`
+stays an ordinary function that startup calls (Java prints it as `static void main()` called by
+`main(String[])`). Printers make a startup variable that no
 function or class uses a local of `main` (`int total = 3;` in Java, `total: int = 3` in Python's
 `main`); behavior is the same, and Java fields only `main` uses normalise to locals once. Shared
 variables stay module variables: literal initializers may become fields, other initialization
