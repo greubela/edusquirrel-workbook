@@ -108,7 +108,10 @@ Snap and uploaded again keeps it where it still fits.
      (`ProgrammingStateJavaStructured.withSource`).
    - Unit tests call the entry class's static methods by their plain names (`StaticClassModule.asModule`); Python's
      entry point is the class's started `main` (`ProgramEntryPoint.Python.Method`).
-   - Python has no form for a static field whose value calls a method of its class; such programs stay in Java.
+   - Python cannot call a class's methods while its body runs (a method may read `Main.seed`, and `Main` does not
+     exist yet). From the first static field whose value calls one on, Python declares the fields in the class and
+     assigns them right after it, in Java's order; its reader takes those assignments as the fields' values. Module
+     imports precede the classes, so annotations such as `ClassVar` resolve.
    - Legacy Java states (before meta information) read with `mainIsModule = true`, the meaning they were saved with.
 4. Snap: meta information as a state attribute, written to and read from a JSON header entry; raw default
    all-program; `toSnapState`.

@@ -179,14 +179,22 @@ class JavaToExpressionSpec extends FunSuite {
     assertEquals(empty, expression("", mainIsModule = false).expression)
   }
 
-  test("read as a class, field initializers call the class's methods in field order; Python has no form for that") {
-    val java = program("Turtle.forward(first); Turtle.forward(second);", """    static double seed = 10.0;
+  test("read as a class, field initializers call the class's methods in field order, also in Python") {
+    val java = program("Turtle.forward(first); Turtle.forward(second); Turtle.forward(third);", """    static double seed = 10.0;
       |    static double first = nextLength();
-      |    static double second = nextLength();
+      |    static double third = 1;
+      |    static double second = nextLength() + third;
       |    static double nextLength() { seed += 15.0; return seed; }""".stripMargin)
-    assertEquals(expression(java, mainIsModule = false).turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 40.0))
-    val result = ProgrammingState.fromRaw(java, Java).convertToLanguage(it.evadid.core.datastructures.language.AppLanguage.Python)
-    assert(result.hasLostFunctionality && result.conversionInfo.exists(_.warningMsg.contains("calls a method of its class has no Python form")),
-      result.conversionInfo.toString)
+    assertEquals(expression(java, mainIsModule = false).turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
+    val state = ProgrammingState.fromRaw(java, Java)
+    val python = state.toBeExpression.convertToLanguage(it.evadid.core.datastructures.language.AppLanguage.Python)
+    val text = python.finalState.fold(fail(python.conversionInfo.toString))(_.toString)
+    // The class body cannot call next_length (it reads Main.seed before Main exists): from the first such value on,
+    // fields are declared in the class and assigned after it, in Java's order.
+    assertContainsAll(text, "    seed: ClassVar[float] = 10.0\n", "    first: ClassVar[float]\n", "    third: ClassVar[float]\n",
+      "    second: ClassVar[float]\n", "Main.first = Main.next_length()\nMain.third = 1\nMain.second = Main.next_length() + Main.third\n")
+    assertEquals(python.finalState.get.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
+    assertEquals(python.finalState.get.toBeExpression.convertToLanguage(Java).finalState.map(_.toString),
+      state.toBeExpression.convertToLanguage(Java).finalState.map(_.toString), "the Python form reads back as the static fields' values")
   }
 }

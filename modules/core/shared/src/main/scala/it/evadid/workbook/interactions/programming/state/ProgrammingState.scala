@@ -369,7 +369,19 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
     }
   }
 
-  override def toString: String = (definedClasses.values.toList :+ mainScript).filter(_.nonEmpty).mkString("\n\n")
+  /** The module's leading imports, then its classes, then the rest of the module code: class bodies may use what is
+    * imported (`ClassVar` annotations are evaluated when the class is created).
+    */
+  override def toString: String = {
+    val lines = mainScript.linesIterator.toVector
+    def isImport(line: String) = line.startsWith("import ") || line.startsWith("from ")
+    val leading = lines.takeWhile(line => line.trim.isEmpty || line.trim.startsWith("#") || isImport(line)).lastIndexWhere(isImport) + 1
+    if definedClasses.isEmpty || leading == 0 then (definedClasses.values.toList :+ mainScript).filter(_.nonEmpty).mkString("\n\n")
+    else {
+      val (imports, rest) = lines.splitAt(leading)
+      (Seq(imports.mkString("\n").trim) ++ definedClasses.values.toList :+ rest.mkString("\n").trim).filter(_.nonEmpty).mkString("\n\n")
+    }
+  }
 }
 object ProgrammingStatePythonStructured {
   /** The main program of an empty source: an explicit entry point, called at the end. */

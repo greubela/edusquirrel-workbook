@@ -60,7 +60,27 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     val statements = syntax.program.statements.map(_.statement).flatMap(withoutMainGuard)
     given ProgramNames = ProgramNames(statements.flatMap(usedNames).toSet, assignedNames(statements),
       statements.collect { case definition: PyClassDef => definition.name }.toSet)
-    ParsedProgram(this.statements(statements))
+    ParsedProgram(withClassInitializers(this.statements(statements)))
+  }
+
+  /** Assignments `Owner.name = value` right after `class Owner`, to class attributes declared without a value, are
+    * their initializers, as the printer writes values that call the class's methods (Java runs them in field order,
+    * after all methods exist).
+    */
+  private def withClassInitializers(statements: Seq[ParsedStatement]): Seq[ParsedStatement] = statements match {
+    case (owner: S.ClassDef) +: rest =>
+      def open(field: S.Field) = field.isStatic && field.initial.isEmpty
+      val (values, after) = rest.foldLeft((Vector.empty[(String, ParsedExpression)], Vector.empty[ParsedStatement])) {
+        case ((values, Seq()), S.AssignMember(E.Name(name), member, value)) if name == owner.name &&
+            !values.exists(_._1 == member) && owner.fields.exists(field => field.name == member && open(field)) =>
+          (values :+ (member -> value), Vector.empty)
+        case ((values, after), statement) => (values, after :+ statement)
+      }
+      val initialized = values.toMap
+      owner.copy(fields = owner.fields.map(field => initialized.get(field.name).filter(_ => open(field))
+        .fold(field)(value => field.copy(initial = Some(value))))) +: withClassInitializers(after)
+    case statement +: rest => statement +: withClassInitializers(rest)
+    case _ => Nil
   }
 
   /** `if __name__ == "__main__":` holds whenever the program runs, so its body runs as module

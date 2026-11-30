@@ -54,22 +54,25 @@ case class BeExpressionToPythonString
         it.evadid.vm.code.errors.BeExpressionUnsupported(s"global ${globals.mkString(", ")}", Some(Python)) +: function.body.body))
       try super.forDefinition(printed) finally declared = previous
     // The class body runs before the class exists, so its static attributes read earlier ones by their plain names.
-    // Nor can it call the class's methods, which Python defines after the attributes.
+    // A value that calls a method of the class may need the class itself (the method reads `Main.seed`): from the first
+    // such attribute on, attributes are declared in the class and assigned right after it, in Java's order.
     case owner: it.evadid.vm.code.defining.BeDefineClass if owner.staticAttributes.nonEmpty =>
-      if owner.staticAttributes.exists(_.initValue.exists(_.subtree.exists {
-        case call: it.evadid.vm.code.usage.BeFunctionCall => call.funcDef.functionTypeInfo.isMethodInClass.exists(
-          _.name.universalInterpretation() == owner.name.universalInterpretation())
+      val own = owner.name.universalInterpretation()
+      val (inBody, after) = owner.staticAttributes.span(attribute => !attribute.initValue.exists(_.subtree.exists {
+        case call: it.evadid.vm.code.usage.BeFunctionCall => call.funcDef.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == own)
         case _ => false
-      })) then throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(
-        s"A static field of ${entityName(owner.name)} whose value calls a method of its class has no Python form.")
-      val plain = owner.staticAttributes.map(attribute => attribute.copy(initValue = attribute.initValue.map(value =>
+      }))
+      val plain = inBody.map(attribute => attribute.copy(initValue = attribute.initValue.map(value =>
         BeExpression.rewritten(value) {
           case it.evadid.vm.code.usage.BeMemberAccess(it.evadid.vm.code.usage.BeClassReference(name), member)
-              if name.universalInterpretation() == owner.name.universalInterpretation() =>
+              if name.universalInterpretation() == own =>
             BeUseValue(it.evadid.vm.types.BeUseValueReference(member), Some(member))
-        })))
+        }))) ++ after.map(_.copy(initValue = None))
       classVariables = plain.toSet
-      try super.forDefinition(owner.copy(staticAttributes = plain)) finally classVariables = Set.empty
+      val definition = try super.forDefinition(owner.copy(staticAttributes = plain)) finally classVariables = Set.empty
+      val assignments = after.flatMap(attribute => attribute.initValue.map(value => forExpression(
+        it.evadid.vm.code.usage.BeAssignMember(it.evadid.vm.code.usage.BeClassReference(owner.name), attribute.copy(initValue = None), value))))
+      (definition +: assignments).mkString("\n")
     case variable @ BeDefineVariable(name, variableType, initValue) =>
       declared += entityName(name)
       // A static attribute is annotated ClassVar[T], so it reads back as the class's own, not an instance default.
