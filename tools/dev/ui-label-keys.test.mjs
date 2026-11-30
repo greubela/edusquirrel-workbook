@@ -80,10 +80,10 @@ function interactionEditorLabels() {
   const helpers = [
     ['MailEditor', editorSource('mailbox/MailboxEditor.scala'), /(?:labelText|action|moveAction|draftAction|draftField)\("([A-Z][A-Za-z]+)"/g],
     ['MailEditor', coreSource('interactions/emailSimulator/MailDraft.scala'), /MailDraftError\("([A-Za-z]+)"\)/g],
-    ['PythonEditor', editorSource('code/ComponentEditor/PythonEditor/PythonStructureDialog.scala'), /(?:labels|inputField|action)\("([A-Z][A-Za-z]+)"[),]/g],
+    ['PythonEditor', editorSource('code/uml/PythonEditor/PythonStructureDialog.scala'), /(?:labels|inputField|action)\("([A-Z][A-Za-z]+)"[),]/g],
     ['ProgramExecution', editorSource('code/EvaEditor/program/ProgrammingExecutionLabels.scala'), /label\("([A-Za-z]+)"\)/g],
-    ['ClassDiagram', editorSource('code/ComponentEditor/UmlStructureSelector.scala'), /label\("([A-Za-z]+)"\)/g],
-    ['BlockEditor', editorSource('code/BlockEditor/BlockEditorLabels.scala'), /label\("([A-Za-z]+)"\)/g],
+    ['ClassDiagram', editorSource('code/uml/UmlDiagramLabels.scala'), /label\("([A-Za-z]+)"\)/g],
+    ['BlockEditor', editorSource('code/uml/BlockEditor/BlockStructureLabels.scala'), /label\("([A-Za-z]+)"\)/g],
   ].flatMap(([editor, source, pattern]) => named(editor, matches(source, pattern)));
   return new Set([
     ...namedLabels(code, 'InteractionEditorLabel'),

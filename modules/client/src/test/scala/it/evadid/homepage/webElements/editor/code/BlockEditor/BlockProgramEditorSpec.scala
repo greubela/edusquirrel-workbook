@@ -119,10 +119,10 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   test("the class diagram adds a function and opens its body, where a new variable starts with its default") {
     val (state, _, unmount) = editor(program)
     try {
-      click(".block-editor__structure .java-function-editor__button")
+      click(".class-diagram-tab .java-function-editor__button")
       typeInto(".block-editor__structure-name", "spin")
       click(".block-editor__add-parameter")
-      click(".block-editor__structure-create")
+      click(".java-function-editor__dialog .uml-dialog__confirm")
       val spin = it.evadid.vm.editing.BeProgramStructure.definitions(state.now()).find(_.name == "spin")
       assert(spin.exists(_.function.inputs.size == 1), spin)
       assert(dom.document.querySelector(".block-editor__heading:not(:first-child), .block-editor__program .block-editor__heading").textContent.endsWith(": spin"))

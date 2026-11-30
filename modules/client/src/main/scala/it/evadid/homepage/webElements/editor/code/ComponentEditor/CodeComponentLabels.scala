@@ -3,13 +3,14 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.SourceWarningLabels
+import it.evadid.homepage.webElements.editor.code.uml.UmlDiagramLabels
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** UI strings of [[CodeComponentEditor]]: the shared [[Key]]s and the labels naming the language (`languageLabels`). */
 final class CodeComponentLabels(text: LanguageMapContentId => Signal[String], languageLabels: CodeComponentLabels.LanguageLabels) {
   import CodeComponentLabels.Key
   val warnings: SourceWarningLabels = SourceWarningLabels(text)
-  val uml: UmlStructureSelector.OriginLabels = UmlStructureSelector.OriginLabels(text)
+  val uml: UmlDiagramLabels = UmlDiagramLabels(text)
 
   def apply(key: Key): Signal[String] = text(key.entry)
 

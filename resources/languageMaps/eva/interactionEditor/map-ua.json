@@ -33,6 +33,7 @@
   "BlockEditor-InvalidDate": "Введи дату у форматі РРРР-ММ-ДД.",
   "BlockEditor-InvalidAnyValue": "Введи коректне значення.",
   "BlockEditor-DiagramHint": "Обери main, функцію або метод, щоб редагувати їхні блоки.",
+  "BlockEditor-Navigation": "Класи та функції",
   "BlockEditor-AddClass": "Додати клас",
   "BlockEditor-AddFunction": "Додати функцію",
   "BlockEditor-AddMethod": "Додати метод",
@@ -68,5 +69,10 @@
   "TurtleStitch-UploadButton": "Завантажити проєкт TurtleStitch (XML)",
   "TurtleStitch-DownloadButton": "Завантажити показаний проєкт",
   "ClassDiagram-ExpandClass": "Розгорнути клас",
-  "ClassDiagram-CollapseClass": "Згорнути клас"
+  "ClassDiagram-CollapseClass": "Згорнути клас",
+  "ClassDiagram-RenameClass": "Перейменувати клас",
+  "ClassDiagram-DeleteClass": "Видалити клас",
+  "ClassDiagram-NewName": "Нова назва",
+  "ClassDiagram-DeleteQuestion": "Видалити клас {name}? Код, що його використовує, залишиться.",
+  "ClassDiagram-ClassNotChanged": "Не вдалося перейменувати клас: використай коректну назву, якої немає в жодного іншого класу."
 }

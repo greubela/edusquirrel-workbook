@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.editor.code.EvaEditor
+package it.evadid.homepage.webElements.editor.code.uml
 
 import com.raquo.laminar.api.L.*
 

@@ -3,10 +3,11 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.uml.*
+import it.evadid.homepage.webElements.editor.code.uml.{EvaClassDiagramControls, UmlStructurePanel}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaClassDiagramControls, EvaConfigControls, EvaEditorContext, EvaEditorTab, EvaToolbarControls}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaEditorContext, EvaEditorTab, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
@@ -36,7 +37,6 @@ final class CodeComponentEditor[S](
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
 )(using programming: S <:< ProgrammingState) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls {
   import CodeComponentEditor.*
-  import CodeComponentNavigation.isFunction
   private val labels = language.labels
   private val sources = language.sources
 
@@ -68,18 +68,10 @@ final class CodeComponentEditor[S](
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), () => editableDiagram())
   private val structure = language.structure(state, navigation.choose, structureButtonsShown)
 
-  private def actionButton(action: CodeComponentLanguage.Action, modifiers: Modifier[HtmlElement]*): Element =
-    button(typ := "button", cls := "java-function-editor__button", child.text <-- action.label, onClick --> (_ => action.run()), modifiers)
-
-  private val diagram = UmlStructureSelector(diagramModel.combineWith(externalClasses).map(_.including(_)), navigation.highlighted, navigation.choose,
-    classFooter = umlClass => div(
-      children <-- navigation.highlighted.map(_.filter(key => key.className == umlClass.name && isFunction(key))).combineWith(structureButtonsShown)
-        .map((selected, shown) => if shown then selected.toSeq.flatMap(structure.functionActions(umlClass, _)).map(actionButton(_)) else Nil),
-      children <-- structureButtonsShown.map(shown => if shown then structure.addMembers(umlClass).map(actionButton(_, disabled <-- structureReady.map(!_))) else Nil)),
-    trailing = child.maybe <-- structureButtonsShown.map(shown => Option.when(shown)(
-      actionButton(structure.addClass, cls := "uml-add-class", disabled <-- structureReady.map(!_)))),
-    showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers),
-    labels = labels.uml)
+  private val diagramPanel = UmlStructurePanel(diagramModel.combineWith(externalClasses).map(_.including(_)), navigation.highlighted,
+    navigation.choose, structure, labels.uml, labels.navigation, labels(Key.ClassDiagramHint),
+    empty = Some(labels(Key.NoClasses) -> labels(Key.NoClassesHint)), ready = structureReady,
+    buttonsShown = structureButtonsShown, showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers))
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
   private val source = state.zoomLazy(sources.printed)((current, text) => language.parse(text, programming(current).getDependencies)).distinct
@@ -94,7 +86,7 @@ final class CodeComponentEditor[S](
   private val panel: Signal[Panel] =
     navigation.mode.combineWith(navigation.selection, functionEditor.located.combineWith(classEditor.located)).map {
       case (Mode.Program, _, _) => Panel.Source
-      case (Mode.Function, Some(key), (true, _)) if isFunction(key) => Panel.Function
+      case (Mode.Function, Some(key), (true, _)) if key.isFunction => Panel.Function
       case (Mode.Class, Some(_), (_, true)) => Panel.Class
       case _ => Panel.Empty
     }.distinct
@@ -107,7 +99,7 @@ final class CodeComponentEditor[S](
     language.diagram(current).sourceKey(key).foreach { className =>
       classEditor.select(className)
       key.member.filter(_.kind == UmlEntityKind.Attribute).foreach(member => structure.chooseAttribute(className, member.name))
-      if isFunction(key) then language.function(current, key).fold(functionEditor.clear())(functionEditor.select)
+      if key.isFunction then language.function(current, key).fold(functionEditor.clear())(functionEditor.select)
     }
   }
 
@@ -120,15 +112,7 @@ final class CodeComponentEditor[S](
   }
 
   /** The class diagram for Eva's class diagram tab, its classes on top of each other; choosing an entry opens it here. */
-  override def classDiagram: Element =
-    navTag(aria.label <-- labels.navigation, cls := "class-diagram-tab",
-      p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.ClassDiagramHint)),
-      // A disabled fieldset disables the diagram's buttons while the source has unfinished brackets or comments.
-      fieldSet(cls := "java-component-editor__diagram", disabled <-- structureReady.map(!_),
-        diagram.getDomElement()),
-      child.maybe <-- diagramModel.map(_.editable.classes.isEmpty).distinct.map(empty => Option.when(empty)(
-        div(cls := "java-function-editor__empty-diagram",
-          strong(child.text <-- labels(Key.NoClasses)), span(child.text <-- labels(Key.NoClassesHint))))))
+  override def classDiagram: Element = diagramPanel.element
 
   private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String], sourceHeading: String): String = view match {
     case Panel.Source => sourceHeading

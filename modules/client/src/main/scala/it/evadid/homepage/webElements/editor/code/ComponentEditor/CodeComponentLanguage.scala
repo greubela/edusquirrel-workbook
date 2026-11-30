@@ -1,7 +1,8 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram, UmlEntityKey}
+import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey}
+import it.evadid.homepage.webElements.editor.code.uml.UmlStructure
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
@@ -43,26 +44,8 @@ trait CodeComponentLanguage[S] {
   /** The diagram entry of `function`, as edited into `state`. */
   def functionKey(state: S, function: Function): Option[UmlEntityKey]
 
-  /** The dialogs adding to `state`; an added entry is shown through `reveal`. Their buttons removing entries are
-    * offered only while `removingShown` holds.
+  /** The dialogs adding to `state`, renaming and deleting its classes; an added entry is shown through `reveal`.
+    * Their buttons removing entries are offered only while `removingShown` holds.
     */
-  def structure(state: Var[S], reveal: Observer[UmlEntityKey], removingShown: Signal[Boolean]): CodeComponentLanguage.Structure
-}
-
-object CodeComponentLanguage {
-  /** A button of the class diagram. */
-  final case class Action(label: Signal[String], run: () => Unit)
-
-  /** A language's dialogs and the diagram buttons opening them. */
-  trait Structure {
-    /** The open dialog, if any. */
-    def dialog: Modifier[HtmlElement]
-    def addClass: Action
-    /** The buttons adding members to the program's class `umlClass`. */
-    def addMembers(umlClass: UmlClass): Seq[Action]
-    /** The buttons changing the selected function `key` of `umlClass` (removing it); shown with the adding buttons. */
-    def functionActions(umlClass: UmlClass, key: UmlEntityKey): Seq[Action] = Nil
-    /** Called when the attribute `name` of the class stored under `className` is chosen. */
-    def chooseAttribute(className: BeEntityName, name: String): Unit = ()
-  }
+  def structure(state: Var[S], reveal: Observer[UmlEntityKey], removingShown: Signal[Boolean]): UmlStructure
 }

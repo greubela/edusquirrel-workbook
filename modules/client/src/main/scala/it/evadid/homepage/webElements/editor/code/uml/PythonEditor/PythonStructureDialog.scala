@@ -1,27 +1,27 @@
-package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
+package it.evadid.homepage.webElements.editor.code.uml.PythonEditor
 
-import com.raquo.laminar.api.L.{label as labelTag, *}
+import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
-import it.evadid.homepage.webElements.basic.PageScrollLock
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
-import it.evadid.vm.editing.PythonMethodEditing
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels
+import it.evadid.homepage.webElements.editor.code.uml.{UmlAction, UmlStructure, UmlStructureDialog}
+import it.evadid.vm.editing.{IdentifierRenaming, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.structure.PythonUmlDiagram
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
-import org.scalajs.dom
 
 /** The modal dialogs that add a class or a member (function, attribute, constructor) to the module or a class of a
-  * structured Python answer. A successful request writes the extended answer to `state` and passes the new entry to
-  * `show`. Each dialog's kind is the `PythonEditor` key of its caption.
+  * structured Python answer, and renaming (with its uses) and deleting a class. A successful request writes the
+  * extended answer to `state` and passes the new entry to `show`. Each dialog's kind is the `PythonEditor` key of
+  * its caption.
   */
 final class PythonStructureDialog(
     state: Var[ProgrammingStatePythonStructured],
     labels: PythonEditorLabels,
     show: Observer[UmlEntityKey]
-) extends Structure {
+) extends UmlStructure {
   private val request = Var(Option.empty[String])
   private val owner = Var(PythonMethodEditing.module)
   private val name = Var("")
@@ -33,13 +33,31 @@ final class PythonStructureDialog(
 
   override val dialog: Modifier[HtmlElement] = child.maybe <-- request.signal.map(_.map(renderDialog))
 
-  override def addClass: Action = action("AddClass", PythonMethodEditing.module)
+  override def addClass: UmlAction = action("AddClass", PythonMethodEditing.module)
 
-  override def addMembers(umlClass: UmlClass): Seq[Action] =
+  override def addMembers(umlClass: UmlClass): Seq[UmlAction] =
     Seq(action("AddFunction", umlClass.sourceKey), action("AddAttribute", umlClass.sourceKey)) ++
       Option.when(umlClass.sourceKey != PythonMethodEditing.module)(action("AddConstructor", umlClass.sourceKey))
 
-  private def action(kind: String, className: BeEntityName): Action = Action(labels(kind), () => open(kind, className))
+  private def action(kind: String, className: BeEntityName): UmlAction = UmlAction(labels(kind), () => open(kind, className))
+
+  override def editsClass(umlClass: UmlClass): Boolean = state.now().definedClasses.contains(umlClass.sourceKey)
+
+  override def renameClass(umlClass: UmlClass, name: String): Option[UmlEntityKey] = {
+    val current = state.now()
+    val key = BeEntityName.fromCodeString(name)
+    def renamed(code: String) = IdentifierRenaming.renamed(code, umlClass.sourceKey.spelling(), name, IdentifierRenaming.python)
+    val next = current.withSource(current.definedClasses.map((className, code) =>
+      (if className == umlClass.sourceKey then key else className) -> renamed(code)), renamed(current.mainScript))
+    val taken = current.definedClasses.keys.exists(other => other != umlClass.sourceKey && other.universalInterpretation() == key.universalInterpretation())
+    Option.when(PythonMethodEditing.validName(name) && !taken && PythonMethodEditing.valid(next.toString))(next).flatMap { edited =>
+      state.set(edited)
+      PythonUmlDiagram(edited).classes.find(_.sourceKey == key).map(_.key)
+    }
+  }
+
+  override def deleteClass(umlClass: UmlClass): Unit =
+    state.update(current => current.withSource(current.definedClasses - umlClass.sourceKey, current.mainScript))
 
   private def open(kind: String, className: BeEntityName): Unit = {
     owner.set(className); name.set(""); parameters.set(""); annotation.set(""); initializer.set(""); static.set(false); error.set(false)
@@ -92,22 +110,16 @@ final class PythonStructureDialog(
     }
   }
 
-  private def inputField(key: String, valueVar: Var[String]): Element = labelTag(cls := "java-function-editor__field",
-    span(child.text <-- labels(key)), input(value <-- valueVar.signal, onInput.mapToValue --> valueVar.writer))
+  private def inputField(key: String, valueVar: Var[String]): Element = UmlStructureDialog.field(labels(key), valueVar)
 
-  private def renderDialog(kind: String): Element = dialogTag(cls := "java-function-editor__dialog", aria.label <-- labels(kind),
-    onMountCallback(ctx => ctx.thisNode.ref.asInstanceOf[dom.html.Dialog].showModal()),
-    onUnmountCallback(node => node.ref.asInstanceOf[dom.html.Dialog].close()), PageScrollLock.whileMounted,
-    new EventProp[dom.Event]("cancel") --> { event => event.preventDefault(); request.set(None) },
-    h2(child.text <-- labels(kind)),
-    Option.when(kind != "AddConstructor")(inputField("Name", name)),
-    Option.when(kind == "AddFunction" || kind == "AddConstructor")(inputField("Parameters", parameters)),
-    Option.when(kind == "AddFunction" || kind == "AddAttribute")(inputField("Type", annotation)),
-    Option.when(kind == "AddAttribute")(inputField("Initializer", initializer)),
-    Option.when(kind == "AddFunction" && owner.now() != PythonMethodEditing.module)(labelTag(
-      input(typ := "checkbox", checked <-- static.signal, onChange.mapToChecked --> static.writer), span(child.text <-- labels("Static")))),
-    p(role := "alert", child.text <-- error.signal.combineWith(labels("InvalidDeclaration")).map((bad, message) => if bad then message else "")),
-    div(cls := "java-function-editor__dialog-actions",
-      button(typ := "button", child.text <-- labels(InteractionEditorLabel.Editor("Cancel")), onClick --> (_ => request.set(None))),
-      button(typ := "button", child.text <-- labels(kind), onClick --> (_ => submit(kind)))))
+  private def renderDialog(kind: String): Element = UmlStructureDialog(labels(kind),
+    Seq(
+      Option.when(kind != "AddConstructor")(inputField("Name", name)),
+      Option.when(kind == "AddFunction" || kind == "AddConstructor")(inputField("Parameters", parameters)),
+      Option.when(kind == "AddFunction" || kind == "AddAttribute")(inputField("Type", annotation)),
+      Option.when(kind == "AddAttribute")(inputField("Initializer", initializer)),
+      Option.when(kind == "AddFunction" && owner.now() != PythonMethodEditing.module)(UmlStructureDialog.checkbox(labels("Static"), static))
+    ).flatten,
+    error.signal.combineWith(labels("InvalidDeclaration")).map((bad, message) => if bad then message else ""),
+    labels(kind), labels(InteractionEditorLabel.Editor("Cancel")), Observer(_ => submit(kind)), () => request.set(None))
 }

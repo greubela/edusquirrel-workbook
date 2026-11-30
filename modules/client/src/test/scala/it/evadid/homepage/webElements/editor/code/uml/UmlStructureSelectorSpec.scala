@@ -1,4 +1,4 @@
-package it.evadid.homepage.webElements.editor.code.ComponentEditor
+package it.evadid.homepage.webElements.editor.code.uml
 
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -12,7 +12,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStr
 import org.scalajs.dom
 
 class UmlStructureSelectorSpec extends EditorDomSuite {
-  private val labels = UmlStructureSelector.OriginLabels(id => Val(Map("classdiagram-libraryclass" -> "library", "classdiagram-libraryclasshint" -> "view only",
+  private val labels = UmlDiagramLabels(id => Val(Map("classdiagram-libraryclass" -> "library", "classdiagram-libraryclasshint" -> "view only",
     "classdiagram-unknownclass" -> "unknown", "classdiagram-impliedmemberhint" -> "implied").getOrElse(id.entryKey, id.entryKey)))
   private val coach =
     """public class Coach {
@@ -69,10 +69,10 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   test("relationship routes meet the boxes and do not draw self or overlapping arrows") {
     import UmlRelationLayout.*
     val relation = UmlRelation("Child", "Parent", UmlRelation.Kind.Inheritance)
-    val upper = Box(0, 0, 100, 50)
-    val lower = Box(150, 100, 100, 50)
+    val upper = UmlRelationBox(0, 0, 100, 50)
+    val lower = UmlRelationBox(150, 100, 100, 50)
     assertEquals(route(relation, lower, upper).map(_.path), Some("M 200 100 V 75 H 50 V 50"))
-    assertEquals(route(relation, upper, Box(150, 0, 100, 50)).map(_.path), Some("M 100 25 H 125 V 25 H 150"))
+    assertEquals(route(relation, upper, UmlRelationBox(150, 0, 100, 50)).map(_.path), Some("M 100 25 H 125 V 25 H 150"))
     assertEquals(route(relation.copy(to = "Child"), lower, upper), None)
     assertEquals(route(relation, upper, upper), None)
   }

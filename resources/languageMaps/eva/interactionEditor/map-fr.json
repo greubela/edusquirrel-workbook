@@ -33,6 +33,7 @@
   "BlockEditor-InvalidDate": "Saisis une date au format AAAA-MM-JJ.",
   "BlockEditor-InvalidAnyValue": "Saisis une valeur valide.",
   "BlockEditor-DiagramHint": "Choisis main, une fonction ou une méthode pour modifier ses blocs.",
+  "BlockEditor-Navigation": "Classes et fonctions",
   "BlockEditor-AddClass": "Ajouter une classe",
   "BlockEditor-AddFunction": "Ajouter une fonction",
   "BlockEditor-AddMethod": "Ajouter une méthode",
@@ -68,5 +69,10 @@
   "TurtleStitch-UploadButton": "Téléverser le projet TurtleStitch (XML)",
   "TurtleStitch-DownloadButton": "Télécharger le projet affiché",
   "ClassDiagram-ExpandClass": "Développer la classe",
-  "ClassDiagram-CollapseClass": "Réduire la classe"
+  "ClassDiagram-CollapseClass": "Réduire la classe",
+  "ClassDiagram-RenameClass": "Renommer la classe",
+  "ClassDiagram-DeleteClass": "Supprimer la classe",
+  "ClassDiagram-NewName": "Nouveau nom",
+  "ClassDiagram-DeleteQuestion": "Supprimer la classe {name} ? Le code qui l'utilise est conservé.",
+  "ClassDiagram-ClassNotChanged": "La classe n'a pas pu être renommée : utilise un nom valide qu'aucune autre classe ne porte."
 }

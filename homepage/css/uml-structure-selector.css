@@ -91,6 +91,36 @@
     outline-offset: var(--space-borders);
 }
 
+/* The collapse button, with the class tools (rename, delete) below it. */
+.uml-class__tools,
+.uml-class__class-tools {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--space-xs);
+    align-items: stretch;
+}
+
+.uml-structure-selector .uml-class__tool,
+.uml-structure-selector .uml-class__tool:is(:hover, :focus, :active) {
+    padding: 0 var(--space-xs);
+    border: var(--uml-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--uml-ink);
+    font: inherit;
+    line-height: 1.2;
+}
+
+.uml-structure-selector .uml-class__tool:hover {
+    background: var(--uml-hover);
+}
+
+.uml-structure-selector .uml-class__tool:focus-visible {
+    outline: var(--space-borders) solid var(--uml-focus);
+    outline-offset: var(--space-borders);
+}
+
 .uml-class--collapsed {
     min-width: 0;
 }

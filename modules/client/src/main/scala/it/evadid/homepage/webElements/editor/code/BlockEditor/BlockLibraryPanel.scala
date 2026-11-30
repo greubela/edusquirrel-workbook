@@ -23,7 +23,7 @@ final class BlockLibraryPanel(program: Var[BeProgram], library: BeBlockLibrary, 
   import BlockLibraryPanel.*
 
   /** The variable blocks' captions. */
-  val captions: Signal[VariableBlock => String] = labels.structure.newVariable.combineWith(labels.structure.setVariable)
+  val captions: Signal[VariableBlock => String] = labels.newVariable.combineWith(labels.setVariable)
     .map((created, set) => { case VariableBlock.New => created; case VariableBlock.Set => set })
 
   /** How a dragged statement looks: as in the library, the block that is inserted. */

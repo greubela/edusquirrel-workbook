@@ -155,6 +155,27 @@ object BeProgramStructure {
     validName(name, knownVariables(program, focus).map(_.name))
       .map(entity => BeAssignVariable(BeDefineVariable(entity, dataType), defaultValue(dataType)))
 
+  /** Renames the class at `classPath` everywhere the program names it: its definition, its methods' owner, typed
+    * variables and calls. Names are values inside the expression, so each occurrence of the old name is replaced.
+    */
+  def renameClass(program: BeProgram, classPath: BeNodePath, name: String): Either[String, BeProgram] =
+    for {
+      definition <- classes(program).find(_._1 == classPath).map(_._2).toRight("No class there.")
+      entity <- validName(name, classes(program).map(_._2.name).filterNot(_ == definition.name))
+    } yield {
+      val (from, to) = (upickle.default.writeJs(definition.name), upickle.default.writeJs(entity))
+      def replaced(json: ujson.Value): ujson.Value = if json == from then to else json match {
+        case ujson.Obj(fields) => ujson.Obj.from(fields.map((key, value) => key -> replaced(value)))
+        case ujson.Arr(values) => ujson.Arr.from(values.map(replaced))
+        case other => other
+      }
+      BeProgram(upickle.default.read[BeExpression](replaced(upickle.default.writeJs(program.fullProgram))))
+    }
+
+  /** Removes the class at `classPath`; uses of it elsewhere stay, as when a class is deleted from source code. */
+  def deleteClass(program: BeProgram, classPath: BeNodePath): Either[String, BeProgram] =
+    classes(program).find(_._1 == classPath).toRight("No class there.").flatMap(_ => BeProgramEditing.remove(program, classPath))
+
   /** Sets an existing `variable` to its type's default value. */
   def assignment(variable: BeDefineVariable): BeAssignVariable = BeAssignVariable(variable, defaultValue(variable.variableType))
 

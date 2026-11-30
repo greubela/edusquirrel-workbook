@@ -115,6 +115,7 @@
   "BlockEditor-InvalidDate": "Gib ein Datum als JJJJ-MM-TT ein.",
   "BlockEditor-InvalidAnyValue": "Gib einen gültigen Wert ein.",
   "BlockEditor-DiagramHint": "Wähle main, eine Funktion oder eine Methode, um ihre Blöcke zu bearbeiten.",
+  "BlockEditor-Navigation": "Klassen und Funktionen",
   "BlockEditor-AddClass": "Klasse hinzufügen",
   "BlockEditor-AddFunction": "Funktion hinzufügen",
   "BlockEditor-AddMethod": "Methode hinzufügen",
@@ -262,5 +263,10 @@
   "TurtleStitch-RedownloadProgram": "Deine Abgabe herunterladen",
   "ChatEditor-InputPlaceholder": "Frage hier eingeben",
   "ClassDiagram-ExpandClass": "Klasse aufklappen",
-  "ClassDiagram-CollapseClass": "Klasse minimieren"
+  "ClassDiagram-CollapseClass": "Klasse minimieren",
+  "ClassDiagram-RenameClass": "Klasse umbenennen",
+  "ClassDiagram-DeleteClass": "Klasse löschen",
+  "ClassDiagram-NewName": "Neuer Name",
+  "ClassDiagram-DeleteQuestion": "Die Klasse {name} löschen? Code, der sie verwendet, bleibt erhalten.",
+  "ClassDiagram-ClassNotChanged": "Die Klasse konnte nicht umbenannt werden: Verwende einen gültigen Namen, den keine andere Klasse hat."
 }

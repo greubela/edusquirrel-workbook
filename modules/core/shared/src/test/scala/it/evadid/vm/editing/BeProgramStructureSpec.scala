@@ -68,4 +68,23 @@ class BeProgramStructureSpec extends FunSuite {
     assertEquals(created.value, BeProgramStructure.defaultValue(BeDataType.Boolean))
     assert(BeProgramStructure.newVariable(program, BeFocus.Main, "x", BeDataType.Int).isLeft)
   }
+
+  test("renaming a class renames its uses; deleting it removes its definition") {
+    val used = parse("class A:\n    def m(self, b: int):\n        print(b)\na = A()\na.m(2)\n")
+    val path = BeUmlDiagram.classPath(used, "A").get
+    assert(BeProgramStructure.renameClass(used, path, "1x").isLeft)
+    val renamed = BeProgramStructure.renameClass(used, path, "Robot").toOption.get
+    assertEquals(BeUmlDiagram(renamed).classes.map(_.name), Seq(BeUmlDiagram.programBox, "Robot"))
+    val python = ProgrammingStateBeExpression.of(renamed.fullProgram, Set.empty).convertToLanguage(Python).finalState.get.toString
+    assert(python.contains("class Robot") && python.contains("Robot()") && !python.contains("A()"), python)
+    val deleted = BeProgramStructure.deleteClass(renamed, BeUmlDiagram.classPath(renamed, "Robot").get).toOption.get
+    assertEquals(BeUmlDiagram(deleted).classes.map(_.name), Seq(BeUmlDiagram.programBox))
+  }
+
+  test("identifiers are renamed outside strings and comments") {
+    val java = "class A { A() {} /* A */ String s = \"A\"; // A\n A other; }"
+    assertEquals(IdentifierRenaming.renamed(java, "A", "B", IdentifierRenaming.java),
+      "class B { B() {} /* A */ String s = \"A\"; // A\n B other; }")
+    assertEquals(IdentifierRenaming.renamed("x = A() # A\nAb = 'A'\n", "A", "B", IdentifierRenaming.python), "x = B() # A\nAb = 'A'\n")
+  }
 }

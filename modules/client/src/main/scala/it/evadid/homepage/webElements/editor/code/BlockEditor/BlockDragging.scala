@@ -6,65 +6,6 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.editing.{BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeSequenceSlot}
 
-/** What a pointer press picked up: a library template, a statement of the program, or a variable block that a
-  * dialog completes after the drop (`statement` is only its stand-in for accepting slots).
-  */
-enum DragSource {
-  case Template(statement: BeExpression)
-  case Moving(path: BeNodePath, statement: BeExpression)
-  case Declaring(kind: VariableBlock, statement: BeExpression)
-
-  def statement: BeExpression
-}
-
-/** The library's variable blocks: creating a variable, and setting a known one. */
-enum VariableBlock {
-  case New, Set
-}
-
-/** Where a statement completed after its drop goes: into a slot, or into a new free script. */
-enum Placement {
-  case At(slot: BeSequenceSlot)
-  case Free
-
-  /** Puts `statement` there; free scripts that became empty disappear. */
-  def place(program: BeProgram, statement: BeExpression): Either[String, BeProgram] = (this match {
-    case At(slot) => BeProgramEditing.insert(program, slot, statement)
-    case Free => BeFreeScripts.add(program, statement)
-  }).map(BeFreeScripts.tidy)
-}
-
-object Placement {
-  /** Where a drop decision puts a statement; staying puts it nowhere. */
-  def of(decision: DropDecision): Option[Placement] = decision match {
-    case DropDecision.Insert(slot) => Some(At(slot))
-    case DropDecision.Detach => Some(Free)
-    case DropDecision.Stay => None
-  }
-}
-
-/** What releasing a drag at the pointer does. */
-enum DropDecision {
-  /** Insert or move the statement into the slot. */
-  case Insert(slot: BeSequenceSlot)
-  /** Make the statement a free script in the workspace. */
-  case Detach
-  /** Leave the program as it is: the pointer is still near where the statement came from. */
-  case Stay
-}
-
-/** A pointer press in client coordinates; it becomes a drag once it moved past the threshold.
-  * `clicked` is the value or assignment target pressed, `overProgram` the pointer in the program drawing's
-  * coordinates while it is above the workspace, `origin` where a program statement was pressed, and `reach` the
-  * detach distance in drawing units.
-  */
-final case class Press(source: Option[DragSource], clicked: Option[BlockRole], start: Point[Double], current: Point[Double],
-                       active: Boolean, overProgram: Option[Point[Double]], origin: Option[Point[Double]], reach: Double) {
-  def movedTo(point: Point[Double], inProgram: Option[Point[Double]]): Press =
-    copy(current = point, overProgram = inProgram,
-      active = active || (source.nonEmpty && point.distanceToSquared(start) > BlockDragging.threshold * BlockDragging.threshold))
-}
-
 /** Hit testing and drop decisions; pure functions of the program and its laid-out roles. */
 object BlockDragging {
   val threshold = 4.0

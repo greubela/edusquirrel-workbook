@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.homepage.webElements.editor.code.uml.JavaEditor.JavaStructureDialog
+import it.evadid.homepage.webElements.editor.code.uml.UmlStructure
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey}
@@ -63,7 +65,7 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   }
 
   override def structure(state: Var[ProgrammingStateJavaStructured], reveal: Observer[UmlEntityKey],
-      removingShown: Signal[Boolean]): CodeComponentLanguage.Structure =
+      removingShown: Signal[Boolean]): UmlStructure =
     JavaStructureDialog(state, dialogLabels, reveal, removingShown)
 }
 

@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
+import it.evadid.homepage.webElements.editor.code.uml.PythonEditor.PythonStructureDialog
+import it.evadid.homepage.webElements.editor.code.uml.UmlStructure
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey}
@@ -62,7 +64,7 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
 
   /** Python's dialogs only add entries. */
   override def structure(state: Var[ProgrammingStatePythonStructured], reveal: Observer[UmlEntityKey],
-      removingShown: Signal[Boolean]): CodeComponentLanguage.Structure =
+      removingShown: Signal[Boolean]): UmlStructure =
     PythonStructureDialog(state, dialogLabels, reveal)
 }
 

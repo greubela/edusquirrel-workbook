@@ -44,7 +44,7 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click requests the conversion |
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
 | `EvaConfigControls` | Selected editor's settings; `switch` is a Show/Hide pair over a Boolean view (the class diagram's private members, adding buttons) |
-| `EvaClassDiagramControls` | Selected editor's class diagram, shown by `EditorClassDiagramSideTab` with its classes on top of each other; choosing an entry opens it in the editor |
+| `EvaClassDiagramControls` (`uml`) | Selected editor's class diagram, shown by `EditorClassDiagramSideTab` with its classes on top of each other; choosing an entry opens it in the editor |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab`, `EditorClassDiagramSideTab` and `EditorProgramOutputSideTab` |
@@ -65,8 +65,8 @@ Diagnostics and worker-generated flowcharts arrive through signals. The gutter r
 `CodeComponentEditor[S]` (`editor/code/ComponentEditor`) edits Java and Python answers alike: class, function
 and full-source views, creating only the selected one, and the class diagram for Eva's class diagram tab. Its
 `CodeComponentLanguage[S]` supplies what differs: the diagram, the entry point, the language's
-fragment editors and the dialogs adding classes and members (`JavaComponentLanguage` with
-`JavaStructureDialog`, `PythonComponentLanguage` with `PythonStructureDialog`).
+fragment editors and its `UmlStructure` (`JavaComponentLanguage` with `JavaStructureDialog`,
+`PythonComponentLanguage` with `PythonStructureDialog`).
 `CodeComponentNavigation` changes mode and selection together; the diagram highlights what the mode
 shows (`highlighted`): the function in Function Mode, its class in Class Mode and nothing in Full Mode,
 while the selection is kept for the next switch.
@@ -88,9 +88,20 @@ are shown without their class indentation (`SourceText.dedent`) and stored with 
 beyond its declaration keeps its code and switches to the most local view that shows it
 (`FragmentCodeEditor.Scope`), never while brackets are open.
 
-Both languages share one UML model (`core.datastructures.uml`), derived by `JavaUmlDiagram` and
-`PythonUmlDiagram` and rendered by `UmlStructureSelector`. Program classes are editable;
+Both languages and the block editor share one UML model (`core.datastructures.uml`), derived by
+`JavaUmlDiagram`, `PythonUmlDiagram` and `BeUmlDiagram`. Program classes are editable;
 `ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
+
+Class diagram UI lives in `editor/code/uml`, one type per file, with a sub-package per editor
+(`JavaEditor`, `PythonEditor`, `BlockEditor`):
+
+| Type | Responsibility |
+| --- | --- |
+| `UmlStructureSelector` | Renders the class boxes, relations, selection and collapsing. |
+| `UmlStructurePanel` | The shared class diagram tab: hint, diagram, adding buttons, empty notice, and rename/delete tools below each program class's collapse button. |
+| `UmlStructure` | What an editor contributes: `addClass`, `addMembers`, `functionActions`, `editsClass`, `renameClass`, `deleteClass`, its `dialog`. |
+| `UmlStructureDialog` | The modal frame and fields every class diagram dialog uses. |
+| `JavaStructureDialog`, `PythonStructureDialog`, `BlockStructure` | Each language's `UmlStructure`. Renaming a class renames its uses: in source via `IdentifierRenaming` (outside strings and comments), in the expression via `BeProgramStructure.renameClass`. |
 
 Design rule: UML classes are drawn with square corners; rounded corners are reserved for object cards.
 Hovering a diagram entry only tints its background: text does not move and no frame appears.

@@ -47,14 +47,13 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
 }
 
 object CodeComponentNavigation {
-  def isFunction(key: UmlEntityKey): Boolean = key.member.exists(_.kind == UmlEntityKind.Function)
 
   final case class Position(mode: Mode, selection: Option[UmlEntityKey]) {
-    def choose(key: UmlEntityKey): Position = Position(if isFunction(key) then Mode.Function else Mode.Class, Some(key))
+    def choose(key: UmlEntityKey): Position = Position(if key.isFunction then Mode.Function else Mode.Class, Some(key))
 
     def switchTo(next: Mode, diagram: UmlClassDiagram): Position = next match {
       case Mode.Class if selection.isEmpty => Position(next, diagram.classes.headOption.map(_.key))
-      case Mode.Function if !selection.exists(isFunction) =>
+      case Mode.Function if !selection.exists(_.isFunction) =>
         val owner = selection.flatMap(key => diagram.classes.find(_.name == key.className))
         Position(next, owner.orElse(diagram.classes.headOption).flatMap(_.functions.headOption).map(_.key).orElse(selection))
       case _ => copy(mode = next)
@@ -74,14 +73,14 @@ object CodeComponentNavigation {
       */
     def highlight(diagram: UmlClassDiagram): Option[UmlEntityKey] = mode match {
       case Mode.Function => selection
-      case Mode.Class => selection.filter(isFunction).flatMap(key => diagram.classes.find(_.name == key.className)).map(_.key).orElse(selection)
+      case Mode.Class => selection.filter(_.isFunction).flatMap(key => diagram.classes.find(_.name == key.className)).map(_.key).orElse(selection)
       case Mode.Program => None
     }
 
     /** A function not found in the answer never falls back to its class. */
     def follow(key: Option[UmlEntityKey]): Position =
       if mode != Mode.Function then this
-      else key.filter(isFunction).fold(this)(found => copy(selection = Some(found)))
+      else key.filter(_.isFunction).fold(this)(found => copy(selection = Some(found)))
   }
 
   object Position {
@@ -89,7 +88,7 @@ object CodeComponentNavigation {
       * entry point does (its main class, or the whole program) instead of Function Mode; any other mode is kept.
       */
     def initial(entry: Position, mode: Mode, diagram: UmlClassDiagram): Position =
-      if mode == Mode.Function && !entry.selection.exists(isFunction) then entry
+      if mode == Mode.Function && !entry.selection.exists(_.isFunction) then entry
       else entry.switchTo(mode, diagram)
   }
 }

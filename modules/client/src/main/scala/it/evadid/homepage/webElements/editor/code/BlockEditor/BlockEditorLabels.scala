@@ -6,9 +6,11 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.vectorShapes.blocks.ControlFlowDisplay
 import it.evadid.vm.editing.BeValueInput.Kind
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.UmlStructureSelector
+import it.evadid.homepage.webElements.editor.code.uml.BlockEditor.BlockStructureLabels
 
-/** UI strings of the block editor; supply them with [[fromContent]] from a workbook renderer. */
+/** UI strings of the block editor, with those of its class diagram ([[structure]]); supply them with [[fromContent]]
+  * from a workbook renderer.
+  */
 final case class BlockEditorLabels(
     tab: Signal[String],
     library: Signal[String],
@@ -21,35 +23,14 @@ final case class BlockEditorLabels(
     apply: Signal[String],
     cancel: Signal[String],
     invalid: Kind => Signal[String],
-    structure: BlockEditorLabels.Structure
+    newVariable: Signal[String],
+    setVariable: Signal[String],
+    variable: Signal[String],
+    noVariables: Signal[String],
+    structure: BlockStructureLabels
 )
 
 object BlockEditorLabels {
-  /** The class diagram, its adding forms and the variable blocks and dialogs. */
-  final class Structure(text: LanguageMapContentId => Signal[String]) {
-    private def label(key: String) = text(InteractionEditorLabel.BlockEditor(key))
-    val uml: UmlStructureSelector.OriginLabels = UmlStructureSelector.OriginLabels(text)
-    val diagramHint: Signal[String] = label("DiagramHint")
-    val addClass: Signal[String] = label("AddClass")
-    val addFunction: Signal[String] = label("AddFunction")
-    val addMethod: Signal[String] = label("AddMethod")
-    val addAttribute: Signal[String] = label("AddAttribute")
-    val name: Signal[String] = label("Name")
-    val dataType: Signal[String] = label("Type")
-    val parameters: Signal[String] = label("Parameters")
-    val addParameter: Signal[String] = label("AddParameter")
-    val removeParameter: Signal[String] = label("RemoveParameter")
-    val result: Signal[String] = label("Result")
-    val noResult: Signal[String] = label("NoResult")
-    val create: Signal[String] = label("Create")
-    val nameInvalid: Signal[String] = label("NameInvalid")
-    val nameTaken: Signal[String] = label("NameTaken")
-    val newVariable: Signal[String] = label("NewVariable")
-    val setVariable: Signal[String] = label("SetVariable")
-    val variable: Signal[String] = label("Variable")
-    val noVariables: Signal[String] = label("NoVariables")
-  }
-
   def fromContent(text: LanguageMapContentId => Signal[String]): BlockEditorLabels = {
     BlockEditorLabels(
       tab = text(InteractionEditorLabel.BlockEditor("Tab")),
@@ -74,7 +55,11 @@ object BlockEditorLabels {
         case Kind.Date => text(InteractionEditorLabel.BlockEditor("InvalidDate"))
         case Kind.AnyValue => text(InteractionEditorLabel.BlockEditor("InvalidAnyValue"))
       },
-      structure = Structure(text)
+      newVariable = text(InteractionEditorLabel.BlockEditor("NewVariable")),
+      setVariable = text(InteractionEditorLabel.BlockEditor("SetVariable")),
+      variable = text(InteractionEditorLabel.BlockEditor("Variable")),
+      noVariables = text(InteractionEditorLabel.BlockEditor("NoVariables")),
+      structure = BlockStructureLabels(text)
     )
   }
 }

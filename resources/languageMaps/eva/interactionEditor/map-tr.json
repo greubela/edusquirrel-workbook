@@ -33,6 +33,7 @@
   "BlockEditor-InvalidDate": "Tarihi YYYY-AA-GG biçiminde gir.",
   "BlockEditor-InvalidAnyValue": "Geçerli bir değer gir.",
   "BlockEditor-DiagramHint": "Bloklarını düzenlemek için main'i, bir fonksiyonu veya bir metodu seç.",
+  "BlockEditor-Navigation": "Sınıflar ve fonksiyonlar",
   "BlockEditor-AddClass": "Sınıf ekle",
   "BlockEditor-AddFunction": "Fonksiyon ekle",
   "BlockEditor-AddMethod": "Metot ekle",
@@ -68,5 +69,10 @@
   "TurtleStitch-UploadButton": "TurtleStitch projesi yükle (XML)",
   "TurtleStitch-DownloadButton": "Gösterilen projeyi indir",
   "ClassDiagram-ExpandClass": "Sınıfı genişlet",
-  "ClassDiagram-CollapseClass": "Sınıfı küçült"
+  "ClassDiagram-CollapseClass": "Sınıfı küçült",
+  "ClassDiagram-RenameClass": "Sınıfı yeniden adlandır",
+  "ClassDiagram-DeleteClass": "Sınıfı sil",
+  "ClassDiagram-NewName": "Yeni ad",
+  "ClassDiagram-DeleteQuestion": "{name} sınıfı silinsin mi? Onu kullanan kod korunur.",
+  "ClassDiagram-ClassNotChanged": "Sınıf yeniden adlandırılamadı: başka hiçbir sınıfın kullanmadığı geçerli bir ad kullan."
 }

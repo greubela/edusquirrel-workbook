@@ -116,6 +116,7 @@
   "BlockEditor-InvalidDate": "Indtast en dato som ÅÅÅÅ-MM-DD.",
   "BlockEditor-InvalidAnyValue": "Indtast en gyldig værdi.",
   "BlockEditor-DiagramHint": "Vælg main, en funktion eller en metode for at redigere dens blokke.",
+  "BlockEditor-Navigation": "Klasser og funktioner",
   "BlockEditor-AddClass": "Tilføj klasse",
   "BlockEditor-AddFunction": "Tilføj funktion",
   "BlockEditor-AddMethod": "Tilføj metode",
@@ -262,5 +263,10 @@
   "TurtleStitch-DownloadButton": "Download det viste projekt",
   "TurtleStitch-RedownloadProgram": "Download din afgift",
   "ClassDiagram-ExpandClass": "Udvid klasse",
-  "ClassDiagram-CollapseClass": "Minimer klasse"
+  "ClassDiagram-CollapseClass": "Minimer klasse",
+  "ClassDiagram-RenameClass": "Omdøb klasse",
+  "ClassDiagram-DeleteClass": "Slet klasse",
+  "ClassDiagram-NewName": "Nyt navn",
+  "ClassDiagram-DeleteQuestion": "Slet klassen {name}? Kode, der bruger den, bevares.",
+  "ClassDiagram-ClassNotChanged": "Klassen kunne ikke omdøbes: brug et gyldigt navn, som ingen anden klasse har."
 }

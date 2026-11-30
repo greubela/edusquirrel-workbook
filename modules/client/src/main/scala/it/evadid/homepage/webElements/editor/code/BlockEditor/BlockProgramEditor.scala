@@ -7,7 +7,10 @@ import it.evadid.core.datastructures.geometry.Bounds
 import it.evadid.core.datastructures.vectorShapes.blocks.{BlockElements, BlockRenderingConfig, BlockRole, BlockView}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaClassDiagramControls, EvaEditorTab}
+import it.evadid.core.datastructures.uml.UmlEntityKey
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
+import it.evadid.homepage.webElements.editor.code.uml.{EvaClassDiagramControls, UmlStructurePanel}
+import it.evadid.homepage.webElements.editor.code.uml.BlockEditor.BlockStructure
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
 import it.evadid.vm.editing.{BeBlockLibrary, BeFocus, BeProgramStructure}
@@ -22,7 +25,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
   * It composes the parts with one concern each: [[BlockViewToolbar]] (drawing options), [[BlockLibraryPanel]]
   * (templates and variable blocks), [[BlockDragController]] (pointer presses, drags and drops, decided by
   * [[BlockDragging]]), [[BlockValueEditor]] (the value popup), [[BlockVariableDialog]] (creating and choosing
-  * variables), [[BlockStructurePanel]] (class diagram and focus) and [[BlockWorkspace]] (coordinates of the drawing).
+  * variables), [[BlockStructure]] in a [[UmlStructurePanel]] (class diagram and focus) and [[BlockWorkspace]]
+  * (coordinates of the drawing).
   */
 final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary, labels: BlockEditorLabels,
                                language: Signal[HumanLanguage] = Val(English), initialView: BlockView = BlockView(),
@@ -51,7 +55,11 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
   }
   private val drag = BlockDragController(program, roles, workspace, clicked, variables.declare, detachReach)
   private val libraryPanel = BlockLibraryPanel(program, library, labels, rendering, focus, drag, variables.declare, logger)
-  private val structure = BlockStructurePanel(program, chosen, focus, labels)
+  private val structure = BlockStructure(program, chosen, labels.structure, labels.cancel)
+  private val diagramPanel = UmlStructurePanel(program.signal.map(BeUmlDiagram(_)),
+    program.signal.combineWith(focus).map(BeUmlDiagram.key),
+    Observer[UmlEntityKey](key => BeUmlDiagram.focus(program.now(), key).foreach(chosen.set)),
+    structure, labels.structure.diagram, labels.structure.navigation, labels.structure.diagramHint)
 
   /** The idle layout, or the slots recoloured while dragging; the layout itself does not depend on the colours. */
   private val drawing = layout.combineWith(program.signal, view.signal, rendering, drag.highlight, focus).map {
@@ -86,7 +94,7 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
     )
   )
 
-  override def classDiagram: Element = structure.element
+  override def classDiagram: Element = diagramPanel.element
   override def diagramRequests: EventStream[Unit] = EventStream.empty
 
   override def getDomElement(): Element = div(
@@ -94,7 +102,8 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
     drag.documentBindings,
     BlockViewToolbar(view, labels).getDomElement(),
     div(cls := "block-editor__panels", libraryPanel.getDomElement(), programPanel),
-    ghost
+    ghost,
+    structure.dialog
   )
 }
 

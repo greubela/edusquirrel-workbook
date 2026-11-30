@@ -1,8 +1,4 @@
-package it.evadid.homepage.webElements.editor.code.ComponentEditor
-
-import it.evadid.core.datastructures.language.LanguageMapContentId
-
-import it.evadid.workbook.abstractions.InteractionEditorLabel
+package it.evadid.homepage.webElements.editor.code.uml
 
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.{Owner, Subscription}
@@ -17,7 +13,7 @@ import it.evadid.core.datastructures.uml.*
   * Only the program's own classes are clickable and get the `classFooter`. Library and unknown classes are
   * read-only boxes under a stereotype; implied members (used, but defined nowhere) are marked in any box. Private
   * members, attributes and methods alike, are listed only while `showPrivateMembers` holds. Every class can collapse
-  * to its title without changing selection.
+  * to its title without changing selection; below that button, the program's own classes get their `classTools`.
   */
 case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     selection: Signal[Option[UmlEntityKey]],
@@ -25,11 +21,11 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     classFooter: UmlClass => Modifier[HtmlElement] = _ => emptyMod,
     trailing: Modifier[HtmlElement] = emptyMod,
     showPrivateMembers: Signal[Boolean] = Val(true),
-    labels: UmlStructureSelector.OriginLabels) extends HtmlAppElement {
+    labels: UmlDiagramLabels,
+    classTools: UmlClass => Modifier[HtmlElement] = _ => emptyMod) extends HtmlAppElement {
   import it.evadid.core.datastructures.uml.UmlSelectedEntity
-  import UmlRelationLayout.*
-  private val root = Var(Option.empty[dom.Element])
-  private val boxes = Var(Map.empty[String, Box])
+    private val root = Var(Option.empty[dom.Element])
+  private val boxes = Var(Map.empty[String, UmlRelationBox])
   private val markerId = s"uml-${UUID.randomUUID()}"
 
   /** Box positions in the row's content coordinates, which the arrows share however far the row is scrolled. */
@@ -41,7 +37,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     val next = (0 until nodes.length).map { index =>
       val node = nodes(index).asInstanceOf[dom.Element]
       val rect = node.getBoundingClientRect()
-      node.getAttribute("data-uml-class") -> Box(rect.left - originLeft, rect.top - originTop, rect.width, rect.height)
+      node.getAttribute("data-uml-class") -> UmlRelationBox(rect.left - originLeft, rect.top - originTop, rect.width, rect.height)
     }.toMap
     if next != boxes.now() then boxes.set(next)
   }
@@ -67,7 +63,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       model.relations.flatMap { relation => for {
         from <- measured.get(relation.from)
         to <- measured.get(relation.to)
-        arrow <- route(relation, from, to)
+        arrow <- UmlRelationLayout.route(relation, from, to)
       } yield {
         val head = relation.kind match {
           case UmlRelation.Kind.Inheritance | UmlRelation.Kind.Realization => "triangle"
@@ -111,12 +107,14 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
         texts.fold(emptyMod)((name, _) => span(cls := "uml-class__stereotype", child.text <-- name.map(value => s"«$value»"))),
         div(cls := "uml-class__title",
           entry(origin, umlClass.map(_.key), umlClass.map(_.name), cls("uml-entry--abstract") <-- umlClass.map(_.isAbstract)),
-          button(tpe := "button", cls := "uml-class__toggle",
-            aria.expanded <-- collapsed.signal.map(value => !value),
-            aria.label <-- toggleLabel.combineWith(umlClass.map(_.name)).map((action, name) => s"$action: $name"),
-            title <-- toggleLabel,
-            child.text <-- collapsed.signal.map(value => if value then "+" else "−"),
-            onClick --> (_ => collapsed.update(!_))))),
+          div(cls := "uml-class__tools",
+            button(tpe := "button", cls := "uml-class__toggle",
+              aria.expanded <-- collapsed.signal.map(value => !value),
+              aria.label <-- toggleLabel.combineWith(umlClass.map(_.name)).map((action, name) => s"$action: $name"),
+              title <-- toggleLabel,
+              child.text <-- collapsed.signal.map(value => if value then "+" else "−"),
+              onClick --> (_ => collapsed.update(!_))),
+            Option.when(origin.editable)(child <-- umlClass.map(value => div(cls := "uml-class__class-tools", classTools(value))))))),
       compartment(origin, "uml-class__attributes", visible(umlClass.map(_.attributes))),
       compartment(origin, "uml-class__functions", visible(umlClass.map(_.functions))),
       Option.when(origin.editable)(child <-- umlClass.map(value => div(cls := "uml-class__actions", classFooter(value)))))
@@ -145,20 +143,4 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
         modifiers,
         onClick.compose(_.sample(key)) --> choose)
     }
-}
-
-object UmlStructureSelector {
-  /** Stereotypes and hints of read-only boxes, and the hint of implied members, by `blockeditor` map key. */
-  final class OriginLabels(text: LanguageMapContentId => Signal[String]) {
-    /** The stereotype shown above a read-only class's name, and the hint explaining it. */
-    def of(origin: UmlClassOrigin): Option[(Signal[String], Signal[String])] = origin match {
-      case UmlClassOrigin.Program => None
-      case UmlClassOrigin.Library => Some(text(label("LibraryClass")) -> text(label("LibraryClassHint")))
-      case UmlClassOrigin.Unknown => Some(text(label("UnknownClass")) -> text(label("UnknownClassHint")))
-    }
-    def impliedHint: Signal[String] = text(label("ImpliedMemberHint"))
-    def expandClass: Signal[String] = text(label("ExpandClass"))
-    def collapseClass: Signal[String] = text(label("CollapseClass"))
-    private def label(key: String) = InteractionEditorLabel.ClassDiagram(key)
-  }
 }
