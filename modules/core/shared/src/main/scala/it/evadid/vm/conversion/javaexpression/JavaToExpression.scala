@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javaexpression
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
@@ -42,7 +43,7 @@ object JavaToExpression {
     val methods = body.collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }.toSet
     // Java initializes fields in order, with all static methods already in scope.
     val (beforeInitializer, fromInitializer) = body.span {
-      case BeDefineVariable(_, _, Some(value)) => !value.subtree.exists {
+      case BeDefineVariable(_, _, Some(value), _) => !value.subtree.exists {
         case BeFunctionCall(BeCallTarget.Function(definition), _) => methods(definition.functionTypeInfo.displayName)
         case _ => false
       }
@@ -250,15 +251,23 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
           val kind = if method.returnType.isEmpty && method.name == definition.name then ParsedFunctionKind.Constructor
             else if method.modifiers.contains("static") then ParsedFunctionKind.StaticMethod else ParsedFunctionKind.Method
           function(method, kind, Scope(Some(owner.copy(isStatic = kind == ParsedFunctionKind.StaticMethod)), Map.empty, None))
+            .copy(visibility = visibility(method.modifiers))
         }
         // A static field is the class's own variable; inside the class its name means `Owner.name`.
         val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
           field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.modifiers.contains("static"))), Map.empty, None))),
-          isStatic = field.modifiers.contains("static")))
+          isStatic = field.modifiers.contains("static"), visibility = visibility(field.modifiers)))
         S.ClassDef(definition.name, parsedFields, parsedMethods, source)
       }
     }
   }
+
+  /** A class member's access modifier; without one it is package-private. */
+  private def visibility(modifiers: Seq[String]): BeVisibility =
+    if modifiers.contains("public") then BeVisibility.Public
+    else if modifiers.contains("protected") then BeVisibility.Protected
+    else if modifiers.contains("private") then BeVisibility.Private
+    else BeVisibility.Package
 
   private def function(method: JavaMethodDef, kind: ParsedFunctionKind, scope: Scope): S.FunctionDef = {
     val parameters = method.parameters.map(parameter => ParsedParameter(parameter.name, Some(parsedType(parameter.javaType))))

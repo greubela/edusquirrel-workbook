@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming.state
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.code.defining.{BeDependency, BeVisibility}
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
@@ -33,19 +33,25 @@ final case class JavaStateMetaInformation(availableDependencies: Set[BeDependenc
   def forLanguage: ProgrammingLanguage = Java
 }
 
-/** Python shows module variables, functions, classes and the entry function itself; only the libraries are kept. */
+/** Python shows module variables, functions, classes and the entry function itself, and private and protected members by
+  * their names' prefixes. It keeps the libraries and, by `Class.member`, the visibility of members it cannot show
+  * (package-private ones; see `BeProgramStructure.memberKey`).
+  */
 @upickle.implicits.key("PythonStateMetaInformation")
-final case class PythonStateMetaInformation(availableDependencies: Set[BeDependency])
+final case class PythonStateMetaInformation(availableDependencies: Set[BeDependency],
+    visibilities: Map[String, BeVisibility] = Map.empty)
     extends ProgrammingStateMetaInformation derives ReadWriter {
   def forLanguage: ProgrammingLanguage = Python
 }
 
-/** Snap keeps every variable as a project variable and has no types; this keeps each variable's place and type, and
-  * each custom block's types, by Snap name. A project's header holds it, the single source of truth.
+/** Snap keeps every variable as a project variable and has no types or visibility; this keeps each variable's place and
+  * type, each custom block's types, by Snap name, and the visibility of static class members other than public, by
+  * `BeProgramStructure.memberKey`. A project's header holds it, the single source of truth.
   */
 @upickle.implicits.key("SnapStateMetaInformation")
 final case class SnapStateMetaInformation(availableDependencies: Set[BeDependency],
-    variables: Map[String, VariableConfig] = Map.empty, functions: Map[String, FunctionConfig] = Map.empty)
+    variables: Map[String, VariableConfig] = Map.empty, functions: Map[String, FunctionConfig] = Map.empty,
+    visibilities: Map[String, BeVisibility] = Map.empty)
     extends ProgrammingStateMetaInformation derives ReadWriter {
   def forLanguage: ProgrammingLanguage = SnapLanguage
 }

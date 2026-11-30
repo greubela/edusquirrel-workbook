@@ -19,6 +19,15 @@ case class BeExpressionToPythonString
   ) {
 
   override protected def currentInstanceName: String = "self"
+  /** `__name` for private and `_name` for protected members; Python cannot show package-private ones, which its
+    * state's meta information keeps.
+    */
+  override protected def memberName(name: it.evadid.vm.naming.BeEntityName, visibility: it.evadid.vm.code.defining.BeVisibility): String =
+    (visibility match {
+      case it.evadid.vm.code.defining.BeVisibility.Private => "__"
+      case it.evadid.vm.code.defining.BeVisibility.Protected => "_"
+      case _ => ""
+    }) + entityName(name)
   override protected def constructorCallPrefix: String = ""
   override protected def callName(call: BeFunctionCall): String =
     if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.Print) then "print"
@@ -73,11 +82,11 @@ case class BeExpressionToPythonString
       val assignments = after.flatMap(attribute => attribute.initValue.map(value => forExpression(
         it.evadid.vm.code.usage.BeAssignMember(it.evadid.vm.code.usage.BeClassReference(owner.name), attribute.copy(initValue = None), value))))
       (definition +: assignments).mkString("\n")
-    case variable @ BeDefineVariable(name, variableType, initValue) =>
+    case variable @ BeDefineVariable(name, variableType, initValue, _) =>
       declared += entityName(name)
       // A static attribute is annotated ClassVar[T], so it reads back as the class's own, not an instance default.
       val typeText = variableType.formatTypeForDisplay.getInLanguage(Python)
-      defineVariableLine(entityName(name), if classVariables(variable) then s"ClassVar[$typeText]" else typeText, initValue)
+      defineVariableLine(memberName(name, variable.visibility), if classVariables(variable) then s"ClassVar[$typeText]" else typeText, initValue)
     case _ => super.forDefinition(definition)
   }
 

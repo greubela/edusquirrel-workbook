@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.printing
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.core.util.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeDefineStructure, BeExpression}
@@ -50,19 +51,22 @@ abstract class GenericJavaLikeStringPrinter(
   protected def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
   protected def currentInstanceName: String = "this"
   protected def constructorCallPrefix: String = "new "
+  /** A class member's name; Python spells its visibility in it, other languages print the name as it is. */
+  protected def memberName(name: BeEntityName, visibility: BeVisibility): String = entityName(name)
+
   protected def callName(call: BeFunctionCall): String = {
     val definition = call.funcDef
     def owner = definition.functionTypeInfo.isMethodInClass
       .getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
     call.target match {
       case BeCallTarget.Function(_) => entityName(definition.functionTypeInfo.displayName)
-      case BeCallTarget.InstanceMethod(receiver, _) => forOperand(receiver) + "." + entityName(definition.functionTypeInfo.displayName)
-      case BeCallTarget.StaticMethod(_) => className(owner.name) + "." + entityName(definition.functionTypeInfo.displayName)
+      case BeCallTarget.InstanceMethod(receiver, _) => forOperand(receiver) + "." + memberName(definition.functionTypeInfo.displayName, definition.visibility)
+      case BeCallTarget.StaticMethod(_) => className(owner.name) + "." + memberName(definition.functionTypeInfo.displayName, definition.visibility)
       case BeCallTarget.Constructor(_) => constructorCallPrefix + className(owner.name)
     }
   }
   protected def functionDeclaration(function: BeDefineFunction, parameters: String, outputType: String): String =
-    defineFunctionLine(entityName(function.functionTypeInfo.displayName), parameters, outputType)
+    defineFunctionLine(memberName(function.functionTypeInfo.displayName, function.visibility), parameters, outputType)
 
   protected def formatFunctionParameters(function: BeDefineFunction): String =
     formatFunctionParameters(function.inputs)
@@ -128,8 +132,8 @@ abstract class GenericJavaLikeStringPrinter(
     case source: BeExpressionUnsupported => source.sourceFor(progLang)
     case BeCurrentInstance(_) => currentInstanceName
     case BeClassReference(name) => className(name)
-    case BeMemberAccess(receiver, member) => s"${forOperand(receiver)}.${entityName(member.name)}"
-    case BeAssignMember(receiver, member, value) => s"${forOperand(receiver)}.${entityName(member.name)} = ${forValue(value)}"
+    case BeMemberAccess(receiver, member) => s"${forOperand(receiver)}.${memberName(member.name, member.visibility)}"
+    case BeAssignMember(receiver, member, value) => s"${forOperand(receiver)}.${memberName(member.name, member.visibility)} = ${forValue(value)}"
     case BeReturn(value) => s"return ${value.map(forValue).getOrElse("")}${sepLogic.endLineWith}"
     case BeStartProgram(startSequence) => forExpression(startSequence)
     // usage
@@ -150,7 +154,9 @@ abstract class GenericJavaLikeStringPrinter(
     }
     case BeUseValue(value, contextIfKnown) => value.match {
       case BeDataValueUnit() => ""
-      case BeUseValueReference(variable) => NameInfo(variable.name).inCurLanguage
+      // Only class members have a visibility other than public: a static attribute read by its plain name in its class.
+      case BeUseValueReference(variable) =>
+        if variable.visibility == BeVisibility.Public then NameInfo(variable.name).inCurLanguage else memberName(variable.name, variable.visibility)
       case BeDataValueLiteral(str) => str
     }
 
@@ -171,7 +177,7 @@ abstract class GenericJavaLikeStringPrinter(
         .appendNextLine(sepLogic.endBlockWith)
         .toString
     }
-    case function @ BeDefineFunction(inputs, outputs, body, functionTypeInfo, _) => {
+    case function @ BeDefineFunction(inputs, outputs, body, functionTypeInfo, _, _) => {
       if (functionTypeInfo.isNamed.isEmpty && functionTypeInfo.funcType != BeDefineFunction.Constructor)
         throw UnsupportedOperationException("Anonymous function declarations are not supported by this printer.")
       else {
@@ -180,8 +186,9 @@ abstract class GenericJavaLikeStringPrinter(
         indentedBlock(functionDeclaration(function, par, outTypeStr), body)
       }
     }
-    case BeDefineVariable(name, variableType, initValueOp) =>
-      defineVariableLine(NameInfo(name).inCurLanguage, typeName(variableType), initValueOp)
+    case variable @ BeDefineVariable(name, variableType, initValueOp, _) =>
+      defineVariableLine(if variable.visibility == BeVisibility.Public then NameInfo(name).inCurLanguage else memberName(name, variable.visibility),
+        typeName(variableType), initValueOp)
   }
 
   /** The condition of an `if` or `while`, as one line. */

@@ -161,7 +161,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       method.parameters.map(parameter => BeDefineVariable(BeEntityName.fromCodeString(parameter.name), dataType(parameter.typeHint))).toList,
       result(method.returnType),
       BeExpression.pass,
-      BeFunctionTypeInfo(Some(owner), Option.when(kind(method) != Constructor)(BeEntityName.fromCodeString(method.name)), kind(method)))
+      BeFunctionTypeInfo(Some(owner), Option.when(kind(method) != Constructor)(BeEntityName.fromCodeString(method.name)), kind(method)),
+      visibility = method.visibility)
 
   private def withParameters(context: ParseContext, parameters: Seq[ParsedParameter]): ParseContext =
     ParseStep.traverse(parameters)(defineParameter).run(context)._2
@@ -178,7 +179,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       }.flatMap(context.lookupClass).map(owner => BeDataType.ClassType(owner.name))
       val fieldType = field.typeHint.map(dataType).orElse(constructed).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
       val initial = Option.when(field.initial.nonEmpty)(value).flatten
-      (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, initial.map(_._1)), initial.fold(sources)(_._2.sources))
+      (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, initial.map(_._1), field.visibility),
+        initial.fold(sources)(_._2.sources))
     }
     (read.groupBy(_.name).values.map(_.head).toList.sortBy(_.name.universalInterpretation()), sources)
   }
@@ -194,7 +196,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         known.copy(methods = definition.methods.map(methodSignature(known, _)).toList)).withSources(_ => sources)
       val value = field.initial.map(expression(_).run(fieldContext))
       val fieldType = field.typeHint.map(dataType).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
-      (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, value.map(_._1)), value.fold(sources)(_._2.sources))
+      (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, value.map(_._1), field.visibility),
+        value.fold(sources)(_._2.sources))
     }
     (read.toList, after)
   }

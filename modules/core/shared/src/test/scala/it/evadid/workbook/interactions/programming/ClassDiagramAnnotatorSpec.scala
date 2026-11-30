@@ -27,7 +27,8 @@ class ClassDiagramAnnotatorSpec extends FunSuite {
     } yield {
       assertEquals(python.classes.map(_.name), Seq(BeUmlDiagram.programBox, "Robot"))
       assertEquals(python.classes(1).functions.map(_.label), Seq("+move(steps: int)"))
-      assert(java.classes.exists(box => box.name == "Robot" && box.functions.map(_.label) == Seq("+move(steps: int)")), java)
+      // Without a modifier, the Java method is package-private.
+      assert(java.classes.exists(box => box.name == "Robot" && box.functions.map(_.label) == Seq("~move(steps: int)")), java)
     }
   }
 

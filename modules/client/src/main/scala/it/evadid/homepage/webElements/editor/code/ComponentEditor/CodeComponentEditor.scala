@@ -79,15 +79,22 @@ final class CodeComponentEditor[S](
     if expressionOf(current).isEmpty then current
     else language.fromExpression(ProgrammingStateBeExpression.of(edited.fullProgram, programming(current).availableDependencies))
   }
-  /** The class diagram annotation's newest diagram where the exercise annotates one, else derived here. */
-  private val shownDiagram: Signal[UmlClassDiagram] = diagramAnnotation.fold(state.signal.map(current =>
-    expressionOf(current).fold(UmlClassDiagram(Nil))(BeUmlDiagram(_, Some(programming(current).associatedLanguage)))))(_.shown.map(_.getOrElse(UmlClassDiagram(Nil))))
+  private val derivedDiagram: Signal[UmlClassDiagram] = state.signal.map(current =>
+    expressionOf(current).fold(UmlClassDiagram(Nil))(BeUmlDiagram(_, Some(programming(current).associatedLanguage))))
+  /** The class diagram annotation's newest diagram, else, until one is annotated or without annotations, derived here. */
+  private val shownDiagram: Signal[UmlClassDiagram] = diagramAnnotation.fold(derivedDiagram)(annotation =>
+    annotation.shown.flatMapSwitch(_.fold(derivedDiagram)(Val(_))))
   private def correspondence(): UmlKeyCorrespondence = UmlKeyCorrespondence(language.programClass(state.now()))
   /** Opens a shown entry in the language's editors. */
   private val chooseShown: Observer[UmlEntityKey] = Observer(key =>
     correspondence().toLanguage(key, language.diagram(state.now())).foreach(navigation.choose.onNext))
-  private val structure = BeStructure(program, Observer(added =>
-    BeUmlDiagram.key(program.now(), added).foreach(chooseShown.onNext)), labels.structure)
+  /** An entry the structure dialogs just added, until the answer, which Eva may update later, holds it. */
+  private val added = Var(Option.empty[UmlEntityKey])
+  private val addedInAnswer: EventStream[UmlEntityKey] = added.signal.combineWith(state.signal).changes.collectOpt { (key, current) =>
+    key.flatMap(wanted => UmlKeyCorrespondence(language.programClass(current)).toLanguage(wanted, language.diagram(current))
+      .filter(found => found.member.isDefined == wanted.member.isDefined))
+  }
+  private val structure = BeStructure(program, added.someWriter, labels.structure)
 
   private val diagramPanel = UmlStructurePanel(shownDiagram.combineWith(externalClasses).map(_.including(_)),
     navigation.highlighted.combineWith(shownDiagram, state.signal.map(current => UmlKeyCorrespondence(language.programClass(current))).distinct)
@@ -198,6 +205,7 @@ final class CodeComponentEditor[S](
   private val binders: Seq[Modifier[HtmlElement]] = Seq(
     onMountCallback(ctx => presentation.watch(ctx.owner)),
     navigation.selection --> (_.foreach(open)),
+    addedInAnswer --> { key => added.set(None); navigation.choose.onNext(key) },
     functionEditor.targetInAnswer --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),
     functionEditor.widened.changes.collect { case Some(scope) => scope } --> (widen(functionEditor, Mode.Function, _)),
     classEditor.widened.changes.collect { case Some(scope) => scope } --> (widen(classEditor, Mode.Class, _)),

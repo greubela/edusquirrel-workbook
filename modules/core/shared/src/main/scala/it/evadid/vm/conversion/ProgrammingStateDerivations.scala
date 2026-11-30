@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.conversion.pythonexpression.PythonToExpression
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionException, ProgrammingConversionKind}
@@ -42,8 +43,13 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case value: ProgrammingStateBeExpression => value
     case _: ProgrammingStateJavaStructured =>
       ProgrammingStateBeExpression.of(javaSource.parsed(environment, mainIsModule).fold(error => throw error, _.expression.expression), source.availableDependencies)
-    case _: ProgrammingStatePythonStructured =>
-      ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.availableDependencies)
+    case value: ProgrammingStatePythonStructured =>
+      // Package-private members, which Python cannot show, come from the meta information.
+      val program = if value.metaInformation.visibilities.isEmpty then pythonSource.parsed(environment).program
+        else PythonToExpression.convert(pythonSource.neutral.withVisibility(Function.unlift((owner, member) =>
+          value.metaInformation.visibilities.get(it.evadid.vm.editing.BeProgramStructure.memberKey(
+            it.evadid.vm.naming.BeEntityName.fromCodeString(owner), it.evadid.vm.naming.BeEntityName.fromCodeString(member))))), environment)._1
+      ProgrammingStateBeExpression.of(program.fullProgram, source.availableDependencies)
     case value: ProgrammingStateSnapScalaModel =>
       ProgrammingStateBeExpression.of(SnapToExpression.convert(value.model, value.metaInformation).expression, value.availableDependencies)
   })

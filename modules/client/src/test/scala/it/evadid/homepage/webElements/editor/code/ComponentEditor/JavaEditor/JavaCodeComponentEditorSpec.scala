@@ -61,7 +61,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private def heading(root: dom.Element) = one(root, ".java-function-editor__workspace-heading h3").textContent
   private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
   private def entry(root: dom.Element, label: String) = withText(root, ".uml-entry", label).find(_.textContent == label)
-    .getOrElse(fail(s"No diagram entry '$label'"))
+    .getOrElse(fail(s"No diagram entry '$label' in ${all(root, ".uml-entry").map(_.textContent)}"))
   private def classCode(state: Var[ProgrammingStateJavaStructured], name: String) =
     state.now().definedClasses(BeEntityName.fromCodeString(name))
 
@@ -74,7 +74,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(status(root), "Function view")
       assertEquals(heading(root), "Main.main")
       assert(valueOf(field(root)).startsWith("public static void main(String[] args)"), valueOf(field(root)))
-      assertEquals(entry(root, "+main(args: String[]): void").getAttribute("aria-pressed"), "true")
+      assertEquals(entry(root, "+main()").getAttribute("aria-pressed"), "true")
       // The program's two classes and, from the answer's own dependencies, the Turtle library it calls.
       assertEquals(all(root, ".uml-class").size, 3)
       assertEquals(all(root, ".uml-class--library").size, 1)
@@ -127,43 +127,44 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("adding a class and a function validates names and opens the new entry") {
+  /** The expression's structure dialog ([[it.evadid.homepage.webElements.editor.code.uml.BeStructure]]). */
+  private def dialog(root: dom.Element) = one(root, "dialog")
+  private def name(root: dom.Element, text: String) = typeInto(one(dialog(root), "input.block-editor__structure-name"), text)
+  private def choose(root: dom.Element, selector: String, text: String) = {
+    val chosen = one(dialog(root), selector).asInstanceOf[dom.html.Select]
+    chosen.value = text
+    dispatch(chosen, "change")
+  }
+  private def create(root: dom.Element) = click(buttonNamed(dialog(root), "Create"))
+  private def error(root: dom.Element) = one(dialog(root), "[role=alert]").textContent
+  private def box(root: dom.Element, name: String) = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == name)
+    .getOrElse(fail(s"No class box '$name'"))
+
+  test("adding a class and a method validates names and opens the new method with its visibility") {
     val state = answer()
     mountedAsync(view(editor(state))) { root =>
-      def dialog = one(root, "dialog")
-      def dialogField(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
-      def submit(label: String) = click(buttonNamed(dialog, label))
-      def error = one(dialog, "[role=alert]").textContent
       click(buttonNamed(root, "Add class"))
-      typeInto(dialogField("Class name"), "1Bad")
-      submit("Add class")
-      assertEquals(error, "Enter a valid Java class name.")
-      typeInto(dialogField("Class name"), "Helper")
-      submit("Add class")
-      assertEquals(error, "A class with this name already exists.")
-      typeInto(dialogField("Class name"), "Tool")
-      submit("Add class")
+      name(root, "1Bad")
+      assertEquals(error(root), english("classdiagram-nameinvalid"))
+      assert(isDisabled(buttonNamed(dialog(root), "Create")))
+      name(root, "Helper")
+      assertEquals(error(root), english("classdiagram-nametaken"))
+      name(root, "Tool")
+      create(root)
       assertEquals(all(root, "dialog").size, 0)
-      assertEquals(classCode(state, "Tool"), "class Tool {\n}")
-      assertEquals(heading(root), "class Tool")
-      click(buttonNamed(all(root, ".uml-class").find(_.textContent.contains("Tool")).get, "Add function"))
-      typeInto(dialogField("Function name"), "")
-      submit("Add function")
-      assertEquals(error, "Enter a valid Java function name.")
-      typeInto(dialogField("Function name"), "greet")
-      typeInto(dialogField("Return type"), "String")
-      typeInto(dialogField("Parameters"), "String")
-      submit("Add function")
-      assertEquals(error, "The function signature or current Java source is invalid.")
-      typeInto(dialogField("Parameters"), "String name")
-      click(withText(dialog, "label", "Static method").map(one(_, "input")).head)
-      submit("Add function")
+      assert(state.now().definedClasses.contains(BeEntityName.fromCodeString("Tool")), state.now().toString)
+      click(buttonNamed(box(root, "Tool"), "Add method"))
+      name(root, "greet")
+      click(buttonNamed(dialog(root), "Add parameter"))
+      choose(root, ".block-editor__result-type", "text")
+      choose(root, ".block-editor__visibility-select", "Private")
+      create(root)
       assertEquals(all(root, "dialog").size, 0)
-      assert(classCode(state, "Tool").contains("public String greet(String name) {"), classCode(state, "Tool"))
+      assert(classCode(state, "Tool").contains("private String greet(int p1)"), classCode(state, "Tool"))
       assertEquals(heading(root), "Tool.greet")
-      assertEquals(entry(root, "+greet(name: String): String").getAttribute("aria-pressed"), "true")
+      assertEquals(entry(root, "-greet(p1: int): String").getAttribute("aria-pressed"), "true")
       click(buttonNamed(root, "Add class"))
-      dispatch(one(root, "dialog"), "cancel")
+      dispatch(dialog(root), "cancel")
       assertEquals(all(root, "dialog").size, 0, "Escape closes the dialog")
       Future.unit
     }
@@ -187,35 +188,35 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("attributes and constructors are added to the chosen class; deletions preserve the other members") {
+  test("a method added next to static methods in Full Mode opens in the function editor") {
+    val state = answer("public class Drawing {\n  static void square(int side) {\n\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}\n")
+    mountedAsync(view(editor(state))) { root =>
+      click(buttonNamed(root, "Full Mode"))
+      click(buttonNamed(box(root, "Drawing"), "Add method"))
+      name(root, "drawLine")
+      click(buttonNamed(dialog(root), "Add parameter"))
+      create(root)
+      assert(classCode(state, "Drawing").contains("public void drawLine(int p1)"), classCode(state, "Drawing"))
+      assertEquals(heading(root), "Drawing.drawLine")
+      assert(valueOf(field(root)).startsWith("public void drawLine(int p1)"), valueOf(field(root)))
+      Future.unit
+    }
+  }
+
+  test("attributes are added to the chosen class with their visibility; deleting a method keeps the other members") {
     val state = answer()
     mountedAsync(view(editor(state))) { root =>
-      def box = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == "Helper").get
-      def dialog = one(root, "dialog")
-      def input(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
-      click(buttonNamed(box, "New attribute"))
-      typeInto(input("Attribute name"), "count")
-      typeInto(input("Initial value"), "5")
-      click(buttonNamed(dialog, "New attribute"))
-      assert(classCode(state, "Helper").contains("private int count = 5;"))
-      assertEquals(classCode(state, "Main"), mainClass)
-      click(buttonNamed(box, "New constructor"))
-      typeInto(input("Parameters"), "int count")
-      click(buttonNamed(dialog, "New constructor"))
-      assert(classCode(state, "Helper").contains("this.count = count;"))
-      assertEquals(heading(root), "Helper.Helper")
-      click(buttonNamed(box, "Delete"))
-      assert(!classCode(state, "Helper").contains("this.count = count;"))
-      assert(classCode(state, "Helper").contains("void other()"))
-      click(entry(root, "-count: int"))
-      assertEquals(valueOf(input("Initial value")), "5")
-      typeInto(input("Initial value"), "7")
-      click(buttonNamed(dialog, "Edit attribute"))
-      assert(classCode(state, "Helper").contains("private int count = 7;"))
-      click(entry(root, "-count: int"))
-      click(buttonNamed(dialog, "Delete"))
-      assert(!classCode(state, "Helper").contains("int count"))
+      click(buttonNamed(box(root, "Helper"), "Add attribute"))
+      name(root, "count")
+      choose(root, ".block-editor__visibility-select", "Protected")
+      create(root)
+      assert(classCode(state, "Helper").contains("protected int count = 0;"), classCode(state, "Helper"))
+      assert(entry(root, "#count: int") != null)
+      click(entry(root, "~other()"))
+      click(buttonNamed(root, "Delete"))
+      assert(!classCode(state, "Helper").contains("other()"), classCode(state, "Helper"))
       assert(classCode(state, "Helper").contains("int size = 3;"))
+      assert(classCode(state, "Main").contains("static int twice"))
       Future.unit
     }
   }
@@ -245,8 +246,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(box("ScoreBoard").get.getAttribute("title"), english("classdiagram-unknownclasshint"))
         assertEquals(all(box("Score").get, ".uml-entry").map(_.textContent), List("Score", "+board: ScoreBoard"))
         assertEquals(all(box("ScoreBoard").get, "button.uml-entry").size, 0)
-        // Only the program's own class has an "Add function" footer.
-        assertEquals(withText(root, ".uml-class__actions button", english("javaeditor-addfunction")).size, 1)
+        // Only the program's own class has adding buttons.
+        assertEquals(withText(root, ".uml-class__actions button", english("classdiagram-addmethod")).size, 1)
       }.flatMap { _ =>
         val owner = com.raquo.airstream.ownership.ManualOwner()
         val warnings = component.warnings.observe(using owner)
@@ -285,19 +286,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(addButtons, Nil)
       // Removing is hidden like adding: no Delete under a chosen method, none in the attribute dialog.
       def deleteButtons = all(root, "button").filter(_.textContent == "Delete")
-      click(entry(root, "+main(args: String[]): void"))
-      assertEquals(deleteButtons, Nil)
-      click(entry(root, "+width: int"))
-      assert(root.querySelector("dialog") != null, "attributes can still be edited")
+      click(entry(root, "+main()"))
       assertEquals(deleteButtons, Nil)
       config.update(_.copy(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
-      assertEquals(deleteButtons.size, 1, "the open attribute dialog offers Delete")
-      click(buttonNamed(one(root, "dialog"), "Cancel"))
-      click(entry(root, "+main(args: String[]): void"))
       assertEquals(deleteButtons.size, 1, "the chosen method offers Delete")
-      assert(entries.contains("-hidden(): void"), entries)
+      assert(entries.contains("-hidden()"), entries)
       assert(entries.exists(_.contains("secretCount")), entries)
-      assertEquals(addButtons, List("New attribute", "New constructor", "Add function", "Add class"))
+      assertEquals(addButtons, List("Add method", "Add attribute", "Add class"))
       click(buttonNamed(root, "Class Mode"))
       assertEquals(config.now().mode, FractionalEditorMode.Class)
       assertEquals(status(root), "Class view")
@@ -335,7 +330,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = answer("class Main {\n  void draw() {}\n}")
     mounted(view(editor(state))) { root =>
       assertNotEquals(status(root), "Full source")
-      click(entry(root, "~draw(): void"))
+      click(entry(root, "~draw()"))
       assertEquals(heading(root), "Main.draw")
     }
     assertEquals(ProgramEntryPoint.java(state.now()), ProgramEntryPoint.Java.Class(main))
@@ -377,6 +372,26 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       typeInto(textarea, "public static void main(String[] args) { forward(45); }")
       eventually(state.now().toString.contains("forward(45)"), "edit published")
     }.map(_ => assert(state.now().isInstanceOf[ProgrammingStateJavaStructured])).andThen { case _ => close() }
+  }
+
+  test("in Eva, a method added in the class diagram tab opens in the function editor") {
+    val source = "public class Drawing {\n  static void square(int side) {\n\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}\n"
+    val state = Var[ProgrammingState](ProgrammingState.fromRaw(source, Java))
+    val config = Var(EvaEditorConfig(enabledLanguages = Seq(Java)))
+    config.update(current => current.copy(fractionalConfig = current.fractionalConfig.copy(
+      umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))))
+    val eva = EvaEditor(state, config, EvaTestContext.environment(evaLabels))
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val close = mount(div(eva.getDomElement(), side.getDomElement()))
+    Future.unit.flatMap { _ =>
+      val body = dom.document.body
+      click(one(body, "[role=tab][aria-label='Class diagram']"))
+      click(buttonNamed(all(body, ".uml-class").find(_.getAttribute("data-uml-class") == "Drawing").get, "Add method"))
+      typeInto(one(body, "dialog input.block-editor__structure-name"), "drawLine")
+      click(buttonNamed(one(body, "dialog[open]"), "Create"))
+      eventually(state.now().toString.contains("drawLine"), "method added")
+    }.flatMap(_ => eventually(textarea.value.startsWith("public void drawLine()"), "the added method opens: " + textarea.value))
+      .andThen { case _ => close() }
   }
 
   test("Eva keeps the structure editors' configuration across language switches without rebuilding the editor") {

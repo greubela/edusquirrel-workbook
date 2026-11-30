@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.defining.BeDefineFunction.StaticMethod
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeVisibility}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.editing.{BeFocus, BeProgramStructure}
@@ -18,7 +18,8 @@ import it.evadid.vm.types.BeDataType
   * `main` is the program's entry function where it has one (Python's `def main()`); a program without one shows its
   * module code as a `main` of its own. A program started by a class's static `main` (Java's `Main` class) has that
   * class's `main` and shows the program box only for module functions or variables. Types are spelled in `language`
-  * where it is Java or Python ([[BeDataType.formatTypeForDisplay]]), otherwise with neutral names.
+  * where it is Java or Python ([[BeDataType.formatTypeForDisplay]]), otherwise with neutral names; members show their
+  * visibility ([[BeVisibility]]).
   */
 object BeUmlDiagram {
   val programBox = "program"
@@ -53,11 +54,15 @@ object BeUmlDiagram {
   def apply(program: BeProgram, language: Option[ProgrammingLanguage] = None): UmlClassDiagram = {
     def typeText(dataType: BeDataType): String = language.filter(Set(Java, Python)).fold(BeProgramStructure.typeName(dataType))(shown =>
       dataType.formatTypeForDisplay.getInLanguage(shown))
-    // The expression has no visibility yet: every member is public.
-    def visibility(name: String): UmlVisibility = UmlVisibility.Public
+    def visibility(of: BeVisibility): UmlVisibility = of match {
+      case BeVisibility.Public => UmlVisibility.Public
+      case BeVisibility.Protected => UmlVisibility.Protected
+      case BeVisibility.Package => UmlVisibility.Package
+      case BeVisibility.Private => UmlVisibility.Private
+    }
     def typed(variable: BeDefineVariable): String = s"${variable.name.spelling()}: ${typeText(variable.variableType)}"
     def attribute(owner: String, variable: BeDefineVariable, isStatic: Boolean): UmlMember = {
-      val shown = visibility(variable.name.spelling())
+      val shown = visibility(variable.visibility)
       UmlMember(UmlEntityKey(owner, Some(UmlMemberKey(UmlEntityKind.Attribute, variable.name.spelling(), 0))),
         shown.symbol + typed(variable), shown, isStatic, false, "")
     }
@@ -65,7 +70,7 @@ object BeUmlDiagram {
     val definitions = BeProgramStructure.definitions(program)
     def member(definition: BeProgramStructure.Definition): UmlMember = {
       val function = definition.function
-      val shown = visibility(definition.name)
+      val shown = visibility(function.visibility)
       UmlMember(keys(definition.path), s"${shown.symbol}${definition.name}(${function.inputs.map(typed).mkString(", ")})" +
         function.outputs.fold("")(output => ": " + typeText(output.variableType)), shown,
         definition.owner.isEmpty || function.functionTypeInfo.funcType == StaticMethod, false, "")

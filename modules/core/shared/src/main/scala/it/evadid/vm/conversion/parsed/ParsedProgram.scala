@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.parsed
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.parsing.source.SourceSpan
 
 /** Language-neutral source structure produced by the fastparse front ends.
@@ -11,7 +12,67 @@ import it.evadid.vm.parsing.source.SourceSpan
   * can be bound to user definitions and to known names such as the turtle library. Both languages
   * therefore share one set of binding rules.
   */
-final case class ParsedProgram(statements: Seq[ParsedStatement])
+final case class ParsedProgram(statements: Seq[ParsedStatement]) {
+  import ParsedStatement as S
+  import ParsedExpression as E
+
+  /** This program with the visibility `visibility` gives a class's member (by class and member name) where the source
+    * cannot show it, such as Python's package-private members kept in its state's meta information.
+    */
+  def withVisibility(visibility: PartialFunction[(String, String), BeVisibility]): ParsedProgram =
+    ParsedProgram(statements.map {
+      case S.ClassDef(className, fields, methods, source) => S.ClassDef(className,
+        fields.map(field => visibility.lift(className -> field.name).fold(field)(found => field.copy(visibility = found))),
+        methods.map(method => visibility.lift(className -> method.name).fold(method)(found => method.copy(visibility = found))), source)
+      case other => other
+    })
+
+  /** This program with its class members renamed and given a visibility by `member` (name to new name and visibility,
+    * where it applies): their declarations, accesses (`x.name`, `x.name = …`) and calls (`x.name(…)`, `Owner.name(…)`).
+    * Python reads a member's visibility from its name this way.
+    */
+  def withMembers(member: PartialFunction[String, (String, BeVisibility)]): ParsedProgram = {
+    def name(value: String): String = member.lift(value).fold(value)(_._1)
+    def expression(value: ParsedExpression): ParsedExpression = value match {
+      case E.Member(receiver, field) => E.Member(expression(receiver), name(field))
+      case E.MethodCall(receiver, method, arguments) => E.MethodCall(expression(receiver), name(method), arguments.map(expression))
+      case E.Call(path, arguments) => E.Call(if path.size > 1 then path.init :+ name(path.last) else path, arguments.map(expression))
+      case E.Unary(operator, operand) => E.Unary(operator, expression(operand))
+      case E.Binary(operator, left, right) => E.Binary(operator, expression(left), expression(right))
+      case E.Construct(className, arguments) => E.Construct(className, arguments.map(expression))
+      case E.ListOf(items, element) => E.ListOf(items.map(expression), element)
+      case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element)
+      case E.Index(receiver, index, origin) => E.Index(expression(receiver), expression(index), origin)
+      case other => other
+    }
+    def function(definition: S.FunctionDef, isMember: Boolean): S.FunctionDef = {
+      val renamed = Option.when(isMember)(member.lift(definition.name)).flatten
+      definition.copy(name = renamed.fold(definition.name)(_._1), body = definition.body.map(statement),
+        visibility = renamed.fold(definition.visibility)(_._2))
+    }
+    def statement(value: ParsedStatement): ParsedStatement = value match {
+      case S.ClassDef(className, fields, methods, source) => S.ClassDef(className, fields.map { field =>
+        val renamed = member.lift(field.name)
+        field.copy(name = renamed.fold(field.name)(_._1), initial = field.initial.map(expression),
+          assigned = field.assigned.map((value, parameters) => expression(value) -> parameters),
+          visibility = renamed.fold(field.visibility)(_._2))
+      }, methods.map(function(_, isMember = true)), source)
+      case definition: S.FunctionDef => function(definition, isMember = false)
+      case S.Declare(variable, typeHint, initial) => S.Declare(variable, typeHint, initial.map(expression))
+      case S.Assign(variable, typeHint, value) => S.Assign(variable, typeHint, expression(value))
+      case S.AssignMember(receiver, field, value) => S.AssignMember(expression(receiver), name(field), expression(value))
+      case S.AssignIndex(receiver, index, value) => S.AssignIndex(expression(receiver), expression(index), expression(value))
+      case S.If(condition, thenBody, elseBody) => S.If(expression(condition), thenBody.map(statement), elseBody.map(statement))
+      case S.While(condition, body) => S.While(expression(condition), body.map(statement))
+      case S.Repeat(times, body) => S.Repeat(expression(times), body.map(statement))
+      case loop: S.For => loop.copy(start = expression(loop.start), endInclusive = expression(loop.endInclusive), body = loop.body.map(statement))
+      case S.Return(value) => S.Return(value.map(expression))
+      case S.Evaluate(value) => S.Evaluate(expression(value))
+      case other => other
+    }
+    ParsedProgram(statements.map(statement))
+  }
+}
 
 /** Declared types; the adapters map language spellings onto these: whole numbers (`int`, `long`, Python `int`) to
   * `Integer`, other numbers (`double`, `float`) to `Numeric`, so a round trip keeps a whole-number type whole.
@@ -40,10 +101,13 @@ object ParsedStatement {
     * keeps that `assigned` value with the method's parameters, which only determine the field type.
     */
   final case class Field(name: String, typeHint: Option[ParsedType], initial: Option[ParsedExpression],
-      assigned: Option[(ParsedExpression, Seq[ParsedParameter])] = None, isStatic: Boolean = false)
+      assigned: Option[(ParsedExpression, Seq[ParsedParameter])] = None, isStatic: Boolean = false,
+      visibility: BeVisibility = BeVisibility.Public)
 
+  /** `visibility` applies to methods and constructors. */
   final case class FunctionDef(name: String, parameters: Seq[ParsedParameter], returnType: Option[ParsedType],
-      body: Seq[ParsedStatement], kind: ParsedFunctionKind, origin: Option[SourceSpan] = None) extends ParsedStatement
+      body: Seq[ParsedStatement], kind: ParsedFunctionKind, origin: Option[SourceSpan] = None,
+      visibility: BeVisibility = BeVisibility.Public) extends ParsedStatement
 
   /** Python `global a, b`: the enclosing function assigns these module variables. */
   final case class Global(names: Seq[String]) extends ParsedStatement

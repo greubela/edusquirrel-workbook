@@ -42,7 +42,8 @@ sealed trait ProgrammingState {
       availableDependencies = state.availableDependencies ++ added))
     case state: ProgrammingStateJavaStructured => state.withMetaInformation(state.metaInformation.copy(
       availableDependencies = state.availableDependencies ++ added))
-    case state: ProgrammingStatePythonStructured => state.copy(metaInformation = PythonStateMetaInformation(state.availableDependencies ++ added))
+    case state: ProgrammingStatePythonStructured => state.copy(metaInformation = state.metaInformation.copy(
+      availableDependencies = state.availableDependencies ++ added))
   }
 
   /** Derivations where every library exists; see [[inEnvironment]]. */
@@ -442,7 +443,8 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
   /** These dependencies with edited source: dependencies stay, and those the new source calls are added. */
   def withSource(classes: Map[BeEntityName, String], script: String): ProgrammingStatePythonStructured = {
     val edited = ProgrammingStatePythonStructured(classes, script, metaInformation)
-    edited.copy(metaInformation = PythonStateMetaInformation(availableDependencies ++ ProgrammingStatePythonStructured.detected(edited.toString)))
+    edited.copy(metaInformation = metaInformation.copy(availableDependencies =
+      availableDependencies ++ ProgrammingStatePythonStructured.detected(edited.toString)))
   }
   /** This program with `fullFunctionDefinition`, a function's whole source, as its module function `functionName`: it
     * replaces the function of that name, else it is added before the module code's final call that starts the program
@@ -511,12 +513,14 @@ object ProgrammingStatePythonStructured {
     it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(it.evadid.vm.BeProgram.empty.fullProgram).trim
   /** Converter 3 for Python: `program` printed as Python ([[it.evadid.vm.conversion.expressionpython.ExpressionToPython]]),
     * its classes apart from its module code, keeping the program's libraries. Python shows module variables, functions,
-    * classes and the entry function itself, so its meta information is only the libraries.
+    * classes, the entry function and private and protected members itself; its meta information keeps the libraries and
+    * the package-private members.
     */
   def of(program: ProgrammingStateBeExpression): ProgrammingStatePythonStructured = {
     val parts = StructuredProgramConversions.pythonParts(it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(program.expression))
     ProgrammingStatePythonStructured(parts.definedClasses, if parts.remaining.isEmpty && parts.definedClasses.isEmpty then emptyMainScript
-      else parts.remaining, PythonStateMetaInformation(program.availableDependencies))
+      else parts.remaining, PythonStateMetaInformation(program.availableDependencies,
+        it.evadid.vm.editing.BeProgramStructure.memberVisibilities(program.expression).filter(_._2 == it.evadid.vm.code.defining.BeVisibility.Package)))
   }
 
   /** Raw Python to its structured state, the one converter for Python text: classes are hoisted before the module code. */

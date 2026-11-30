@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapexpression
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
@@ -41,8 +42,10 @@ object SnapStaticMembers {
   /** A class name as classes are spelled: Snap's names may have lost its capital. */
   private def className(owner: String): BeEntityName = BeEntityName.fromCodeString(owner.capitalize)
 
-  /** `expression` with its program variables and functions named `Owner.member` as the static members of classes. */
-  def restored(expression: BeExpression): BeExpression = expression match {
+  /** `expression` with its program variables and functions named `Owner.member` as the static members of classes, each
+    * with its visibility by `Owner.member` in `visibilities` (public otherwise), which Snap cannot show.
+    */
+  def restored(expression: BeExpression, visibilities: Map[String, BeVisibility] = Map.empty): BeExpression = expression match {
     case program @ BeStartProgram(Some(sequence)) =>
       val definitions = sequence.body.collect { case definition: BeDefineFunction if split(definition.functionTypeInfo.displayName).nonEmpty => definition }
       val variables = program.subtree.collect {
@@ -55,11 +58,16 @@ object SnapStaticMembers {
         def ownerOf(name: BeEntityName) = split(name).flatMap((owner, member) =>
           owners.find(_.equalsIgnoreCase(owner)).map(found => className(found) -> BeEntityName.fromCodeString(member)))
         val stubs = owners.map(owner => owner.toLowerCase -> BeDefineClass(className(owner), Nil, Nil)).toMap
-        def member(variable: BeDefineVariable) = variable.copy(name = ownerOf(variable.name).get._2, initValue = None)
+        def visibility(owner: BeEntityName, name: BeEntityName) =
+          visibilities.getOrElse(it.evadid.vm.editing.BeProgramStructure.memberKey(owner, name), BeVisibility.Public)
+        def member(variable: BeDefineVariable) = {
+          val (owner, name) = ownerOf(variable.name).get
+          variable.copy(name = name, initValue = None, visibility = visibility(owner, name))
+        }
         def staticMethod(definition: BeDefineFunction) = {
           val (owner, name) = ownerOf(definition.functionTypeInfo.displayName).get
           definition.copy(functionTypeInfo = definition.functionTypeInfo.copy(isMethodInClass = Some(stubs(owner.universalInterpretation())),
-            isNamed = Some(name), funcType = BeDefineFunction.StaticMethod))
+            isNamed = Some(name), funcType = BeDefineFunction.StaticMethod), visibility = visibility(owner, name))
         }
         def rewrite(node: BeExpression): BeExpression = BeExpression.rewritten(node) {
           case BeUseValue(BeUseValueReference(variable), _) if ownerOf(variable.name).nonEmpty =>
@@ -73,15 +81,15 @@ object SnapStaticMembers {
         }
         // A static field's first value at the top of startup is its initializer.
         val initializers = sequence.body.collect {
-          case BeDefineVariable(name, _, Some(value)) if ownerOf(name).nonEmpty => name.universalInterpretation() -> value
+          case BeDefineVariable(name, _, Some(value), _) if ownerOf(name).nonEmpty => name.universalInterpretation() -> value
           case BeAssignVariable(target, value) if ownerOf(target.name).nonEmpty => target.name.universalInterpretation() -> value
         }.groupMapReduce(_._1)(_._2)((first, _) => first)
         val initializing = sequence.body.filter {
-          case BeDefineVariable(name, _, _) => ownerOf(name).nonEmpty
+          case BeDefineVariable(name, _, _, _) => ownerOf(name).nonEmpty
           case BeAssignVariable(target, _) => ownerOf(target.name).nonEmpty && initializers.contains(target.name.universalInterpretation())
           case _ => false
         }.distinctBy {
-          case BeDefineVariable(name, _, _) => name.universalInterpretation()
+          case BeDefineVariable(name, _, _, _) => name.universalInterpretation()
           case BeAssignVariable(target, _) => target.name.universalInterpretation()
           case other => other.toString
         }

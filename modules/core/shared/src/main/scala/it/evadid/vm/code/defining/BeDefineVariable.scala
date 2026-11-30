@@ -16,7 +16,9 @@ object BeDefineVariable
 case class BeDefineVariable(
                              name: BeEntityName,
                              variableType: BeDataType,
-                             initValue: Option[BeExpression] = None
+                             initValue: Option[BeExpression] = None,
+                             /** Meaningful for class attributes; other variables are public. */
+                             visibility: BeVisibility = BeVisibility.Public
                            ) extends BeDefineStructure derives ReadWriter{
 
 

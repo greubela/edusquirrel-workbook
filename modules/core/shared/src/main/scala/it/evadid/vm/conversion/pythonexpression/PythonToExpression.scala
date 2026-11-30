@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythonexpression
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.BeSequence
@@ -31,7 +32,21 @@ object PythonToExpression {
   def neutral(structured: PythonSourceStructured, syntax: Either[SyntaxFailure, PythonSyntax]): ParsedProgram =
     syntax.fold(failure => ParsedProgram(Seq(S.Unsupported(structured.source.trim, failure.message, true,
       Some(it.evadid.vm.parsing.source.SourceLines(structured.source).span(failure.offset,
-        (failure.offset + 1).min(structured.source.length)))))), tree => new PythonAstToParsed(tree).apply())
+        (failure.offset + 1).min(structured.source.length)))))), tree => withVisibility(new PythonAstToParsed(tree).apply()))
+
+  /** Python spells a class member's visibility in its name: `__name` is private and `_name` protected; dunder names such as
+    * `__init__` are names. The program holds the member's name without the prefix ([[BeVisibility]]).
+    */
+  def memberVisibility(name: String): Option[(String, BeVisibility)] =
+    if name.startsWith("__") && !name.endsWith("__") && name.length > 2 then Some(name.drop(2) -> BeVisibility.Private)
+    else if name.startsWith("_") && !name.startsWith("__") && name.length > 1 then Some(name.drop(1) -> BeVisibility.Protected)
+    else None
+
+  /** The program with its classes' prefixed members renamed to their visibility; other names stay as written. */
+  private def withVisibility(program: ParsedProgram): ParsedProgram = {
+    val members = program.statements.collect { case owner: S.ClassDef => owner.fields.map(_.name) ++ owner.methods.map(_.name) }.flatten.toSet
+    program.withMembers { case name if members(name) && memberVisibility(name).nonEmpty => memberVisibility(name).get }
+  }
 
   /** Step 3 for Python ([[it.evadid.vm.parsing.source.SourceParsing]]): the program of the step-2 syntax tree, binding
     * library calls to the libraries `environment` provides. An unreadable source stays one unparsable statement.

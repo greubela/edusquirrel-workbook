@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.uml
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** UI strings of [[BeStructure]]'s dialogs and its class diagram (`ClassDiagram` map keys), and the diagram's own. */
@@ -25,4 +26,11 @@ final class BeStructureLabels(text: LanguageMapContentId => Signal[String]) {
   val nameInvalid: Signal[String] = label("NameInvalid")
   val nameTaken: Signal[String] = label("NameTaken")
   val deleteFunction: Signal[String] = label("DeleteFunction")
+  val visibility: Signal[String] = label("Visibility")
+  def visibilityOf(level: BeVisibility): Signal[String] = level match {
+    case BeVisibility.Public => label("VisibilityPublic")
+    case BeVisibility.Protected => label("VisibilityProtected")
+    case BeVisibility.Package => label("VisibilityPackage")
+    case BeVisibility.Private => label("VisibilityPrivate")
+  }
 }

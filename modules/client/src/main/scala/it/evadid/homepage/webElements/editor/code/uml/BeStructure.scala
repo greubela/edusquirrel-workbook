@@ -1,35 +1,38 @@
 package it.evadid.homepage.webElements.editor.code.uml
 
+import com.raquo.airstream.core.Transaction
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.vm.BeProgram
-import it.evadid.vm.code.defining.BeDefineVariable
+import it.evadid.vm.code.defining.{BeDefineVariable, BeVisibility}
 import it.evadid.vm.editing.{BeFocus, BeProgramStructure}
 import it.evadid.vm.structure.BeUmlDiagram
 import it.evadid.vm.types.BeDataType
 
 /** The [[UmlStructure]] of a language-neutral program, independent of the editor showing it: dialogs adding classes,
   * functions, methods (typed parameters, result) and attributes ([[BeProgramStructure]]), and renaming and deleting
-  * classes and functions. An added function or method goes to `opened`, for the editor to edit it. The block editor
-  * edits its program this way, Java and Python through a `Var[BeProgram]` view of their answer.
+  * classes and functions. An added function or method goes to `opened` as its diagram entry ([[BeUmlDiagram.key]]),
+  * which names it by class, name and occurrence and so still finds it after the answer's language wrote the program
+  * back. The block editor edits its program this way, Java and Python through a `Var[BeProgram]` view of their answer.
   */
-final class BeStructure(program: Var[BeProgram], opened: Observer[BeFocus], labels: BeStructureLabels) extends UmlStructure {
+final class BeStructure(program: Var[BeProgram], opened: Observer[UmlEntityKey], labels: BeStructureLabels) extends UmlStructure {
 
   private val form = Var(Option.empty[BeStructureForm])
 
   /** The program and focus with the form applied, or why it cannot be applied yet. */
   private def result(current: BeProgram, open: BeStructureForm): Either[String, (BeProgram, Option[BeFocus])] = open match {
     case BeStructureForm.AddClass(name) => BeProgramStructure.addClass(current, name).map(_ -> None)
-    case BeStructureForm.AddFunction(owner, name, parameters, result) =>
+    case BeStructureForm.AddFunction(owner, name, parameters, result, visibility) =>
       val names = parameters.map(_._1.trim)
       for {
         variables <- parameters.foldRight(Right(Nil): Either[String, List[BeDefineVariable]]) { case ((parameter, dataType), done) =>
           BeProgramStructure.validName(parameter, Nil).flatMap(entity => done.map(BeDefineVariable(entity, dataType) :: _))
         }
         _ <- Either.cond(names.distinct.size == names.size, (), "taken")
-        added <- BeProgramStructure.addFunction(current, owner, name, variables, result)
+        added <- BeProgramStructure.addFunction(current, owner, name, variables, result, visibility)
       } yield added._1 -> Some(added._2)
-    case BeStructureForm.AddAttribute(owner, name, dataType) => BeProgramStructure.addAttribute(current, owner, name, dataType).map(_ -> None)
+    case BeStructureForm.AddAttribute(owner, name, dataType, visibility) =>
+      BeProgramStructure.addAttribute(current, owner, name, dataType, visibility).map(_ -> None)
   }
 
   private val outcome = program.signal.combineWith(form.signal).map((current, open) => open.map(result(current, _)))
@@ -37,7 +40,8 @@ final class BeStructure(program: Var[BeProgram], opened: Observer[BeFocus], labe
   private val commit: Observer[Option[Either[String, (BeProgram, Option[BeFocus])]]] = Observer(_.flatMap(_.toOption).foreach { (edited, added) =>
     form.set(None)
     program.set(edited)
-    added.foreach(opened.onNext)
+    // Opened after the program's own transaction, so that `opened` reads the added entry.
+    added.flatMap(BeUmlDiagram.key(edited, _)).foreach(key => new Transaction(_ => opened.onNext(key)))
   })
 
   override def addClass: UmlAction = UmlAction(labels.addClass, () => form.set(Some(BeStructureForm.AddClass(""))))
@@ -103,6 +107,13 @@ final class BeStructure(program: Var[BeProgram], opened: Observer[BeFocus], labe
         onClick --> (_ => update { case open: BeStructureForm.AddFunction => open.copy(parameters = open.parameters.patch(index, Nil, 1)) })))
   }
 
+  /** The member's visibility ([[BeVisibility]]); a language that cannot show a level keeps it in its meta information. */
+  private def visibilityField(current: BeVisibility, chosen: BeVisibility => Unit): Element =
+    labelTag(cls := "java-function-editor__field", span(child.text <-- labels.visibility),
+      select(cls := "block-editor__visibility-select",
+        BeVisibility.values.toSeq.map(level => option(value := level.toString, child.text <-- labels.visibilityOf(level), selected := level == current)),
+        onChange.mapToValue --> (text => BeVisibility.values.find(_.toString == text).foreach(chosen))))
+
   private def functionFields(open: BeStructureForm.AddFunction): Seq[Element] = Seq(
     fieldSet(cls := "block-editor__parameters",
       legend(child.text <-- labels.parameters),
@@ -123,14 +134,16 @@ final class BeStructure(program: Var[BeProgram], opened: Observer[BeFocus], labe
   private def render(open: BeStructureForm): Element = {
     val caption = open match {
       case BeStructureForm.AddClass(_) => labels.addClass
-      case BeStructureForm.AddFunction(None, _, _, _) => labels.addFunction
-      case BeStructureForm.AddFunction(Some(_), _, _, _) => labels.addMethod
-      case BeStructureForm.AddAttribute(_, _, _) => labels.addAttribute
+      case BeStructureForm.AddFunction(None, _, _, _, _) => labels.addFunction
+      case BeStructureForm.AddFunction(Some(_), _, _, _, _) => labels.addMethod
+      case BeStructureForm.AddAttribute(_, _, _, _) => labels.addAttribute
     }
     val fields = nameField(open.name) +: (open match {
-      case function: BeStructureForm.AddFunction => functionFields(function)
+      case function: BeStructureForm.AddFunction => functionFields(function) ++ function.owner.map(_ =>
+        visibilityField(function.visibility, chosen => update { case draft: BeStructureForm.AddFunction => draft.copy(visibility = chosen) }))
       case attribute: BeStructureForm.AddAttribute => Seq(labelTag(cls := "java-function-editor__field", span(child.text <-- labels.dataType),
-        typeSelect(attribute.dataType, chosen => update { case draft: BeStructureForm.AddAttribute => draft.copy(dataType = chosen) })))
+        typeSelect(attribute.dataType, chosen => update { case draft: BeStructureForm.AddAttribute => draft.copy(dataType = chosen) })),
+        visibilityField(attribute.visibility, chosen => update { case draft: BeStructureForm.AddAttribute => draft.copy(visibility = chosen) }))
       case BeStructureForm.AddClass(_) => Nil
     })
     val error = form.signal.combineWith(outcome).map {

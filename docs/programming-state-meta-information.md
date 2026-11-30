@@ -14,10 +14,12 @@ the text back as raw source is no conversion, as it would lose the meta informat
 ```scala
 sealed trait ProgrammingStateMetaInformation { def forLanguage: ProgrammingLanguage; def availableDependencies: Set[BeDependency] }
 JavaStateMetaInformation(availableDependencies, mainIsModule: Boolean)   // Main holds module code, main is the entry function
-PythonStateMetaInformation(availableDependencies)                        // Python shows everything else itself
+PythonStateMetaInformation(availableDependencies,
+  visibilities: Map[String, BeVisibility])   // "Owner.member" → Package: the one level Python cannot spell
 SnapStateMetaInformation(availableDependencies,
   variables: Map[String, VariableConfig],    // by Snap name: VariableConfig(name, associatedType, position)
-  functions: Map[String, FunctionConfig])    // by block name: parameter, result and own variable types
+  functions: Map[String, FunctionConfig],    // by block name: parameter, result and own variable types
+  visibilities: Map[String, BeVisibility])   // "Owner.member" → every level but Public
 enum VariablePosition { Program; LocalOf(function); StaticOf(owner) }
 ```
 
@@ -45,6 +47,16 @@ unqualified unless a local hides them). Python marks them `ClassVar[T]`; values 
 assigned right after the class, in Java's order. Snap keeps a class of static members only as project variables and blocks
 named `Main.count` / `Main.main` (`SnapStaticMembers`, `printing/StaticClassModule`); unit tests call the entry class's
 static methods by their plain names (`StaticClassModule.asModule`).
+
+## Visibility
+
+`BeDefineVariable` and `BeDefineFunction` carry a `BeVisibility` (`Public`, `Protected`, `Package`, `Private`; default
+`Public`), read and printed by each language: Java's modifiers (none is `Package`; Python and Eva print none), Python's
+prefixes (`__x` private, `_x` protected; dunders stay names; the prefix is stripped from the expression's name and its
+uses), and Snap not at all. A level a language cannot spell is kept in its meta information under
+`BeProgramStructure.memberKey` (universal names, so Python's snake case does not change it). Visibility is not
+enforced: `PrivateMemberUses` and the `PrivateAccess` source warning point at private members used outside their class.
+Tests: `VisibilityRoundTripSpec`, `PrivateMemberUsesSpec`.
 
 ## Snap header
 

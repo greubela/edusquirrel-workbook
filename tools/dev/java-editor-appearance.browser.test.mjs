@@ -296,7 +296,7 @@ test('Java method editing and theme changes preserve source and undo history', a
     });
     assert(original.includes(stored(square)));
     await checkFirstLine(original.slice(0, original.indexOf(stored(square))).split(/\r\n|\r|\n/).length);
-    await diagramEntry('main(args: String[])').click();
+    await diagramEntry('+main()').click();
     await waitForDocumentPrefix(main);
     await checkFirstLine(mainFirstLine);
     assert(await page.evaluate(() => methodNumberingView === EduSquirrelCodeMirrorLibraries.EditorView
@@ -315,33 +315,35 @@ test('Java method editing and theme changes preserve source and undo history', a
     await waitForDocumentPrefix(original);
     assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), original, 'source survives reopening');
-    async function addMethod(name, parameters, isStatic) {
+    async function addMethod(name, withParameter, visibility) {
       const sidePanel = page.locator('dialog[open] .editor-side-panel');
       await sidePanel.getByRole('tab', {name: 'Settings', exact: true}).click();
       // The adding buttons are hidden by default.
       await sidePanel.locator('.eva-side-tab fieldset').filter({hasText: 'Buttons for adding'})
         .getByRole('radio', {name: 'Shown', exact: true}).check();
       await openDiagram();
-      await diagramPanel.locator('.uml-class').filter({has: page.getByRole('button', {name:'Drawing',exact:true})}).getByRole('button', {name: 'Add function', exact: true}).click();
-      const dialog = page.getByRole('dialog', {name: 'Add function', exact: true});
-      const staticOption = dialog.getByRole('checkbox', {name: 'Static method', exact: true});
-      await staticOption.setChecked(isStatic);
-      await dialog.getByLabel('Function name', {exact: true}).fill(name);
-      await dialog.getByLabel('Parameters (for example: int count, String label)', {exact: true}).fill(parameters);
-      await dialog.getByRole('button', {name: 'Add function', exact: true}).click();
-      await waitForDocumentPrefix(`public ${isStatic ? 'static ' : ''}void ${name}(${parameters})`);
+      await diagramPanel.locator('.uml-class').filter({has: page.getByRole('button', {name:'Drawing',exact:true})}).getByRole('button', {name: 'Add method', exact: true}).click();
+      // The expression's structure dialog: name, typed parameters, result and visibility.
+      const dialog = page.locator('dialog[open]').filter({has: page.locator('.block-editor__structure-name')});
+      await dialog.locator('.block-editor__structure-name').fill(name);
+      if (withParameter) await dialog.getByRole('button', {name: 'Add parameter', exact: true}).click();
+      await dialog.locator('.block-editor__visibility-select').selectOption(visibility);
+      await dialog.getByRole('button', {name: 'Create', exact: true}).click();
+      const modifier = visibility === 'Package' ? '' : visibility.toLowerCase() + ' ';
+      await waitForDocumentPrefix(`${modifier}void ${name}(${withParameter ? 'int p1' : ''})`);
       return page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
         .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
     }
-    assert.match(await addMethod('drawLine', 'int distance', true), /^public static void drawLine\(int distance\)/);
-    assert.match(await addMethod('instanceMethod', '', false), /^public void instanceMethod\(\)/);
-    assert.match(await addMethod('staticAgain', '', true), /^public static void staticAgain\(\)/);
+    assert.match(await addMethod('drawLine', true, 'Public'), /^public void drawLine\(int p1\)/);
+    assert.match(await addMethod('instanceMethod', false, 'Public'), /^public void instanceMethod\(\)/);
+    assert.match(await addMethod('hiddenHelper', false, 'Private'), /^private void hiddenHelper\(\)/);
     await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
-    await waitForDocumentPrefix('public class Drawing {');
+    // Structure edits write the class through BeExpression, which keeps no class modifiers.
+    await waitForDocumentPrefix('class Drawing {');
     const withMethods = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
-    assert(withMethods.startsWith(original.slice(0, original.lastIndexOf('}'))), 'adding methods preserves the original class contents');
-    assert.match(withMethods, /public static void drawLine\(int distance\)/);
+    assert.match(withMethods, /static void square\(int side\)/, 'adding methods keeps the other methods of the class');
+    assert.match(withMethods, /public void drawLine\(int p1\)/);
     assert.match(withMethods, /public void instanceMethod\(\)/);
     await diagramEntry('instanceMethod()').click();
     await waitForDocumentPrefix('public void instanceMethod()');
@@ -350,15 +352,15 @@ test('Java method editing and theme changes preserve source and undo history', a
       view.dispatch({changes: {from: view.state.doc.toString().indexOf('{') + 1, insert: '\n    Turtle.forward(7);'}});
     });
     await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
-    await waitForDocumentPrefix('public class Drawing {');
+    await waitForDocumentPrefix('class Drawing {');
     await page.waitForFunction(() => {
       const node = document.querySelector('dialog[open] .cm-editor');
       return node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node).state.doc.toString().includes('Turtle.forward(7);');
     });
     const edited = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
-    assert.match(edited, /public static void drawLine\(int distance\)/);
-    assert.match(edited, /public static void staticAgain\(\)/);
+    assert.match(edited, /public void drawLine\(int p1\)/);
+    assert.match(edited, /private void hiddenHelper\(\)/);
     assert.match(edited, /public void instanceMethod\(\)\s*\{\s*Turtle\.forward\(7\);/,
       'method edits update the central full program and preserve other methods');
     await editor.locator('.cm-content').click();

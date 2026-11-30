@@ -42,7 +42,7 @@ object SnapToExpression {
           passes - 1)
       }
       val parsed = typed(project, 4)
-      parsed.copy(expression = SnapStaticMembers.restored(parsed.expression))
+      parsed.copy(expression = SnapStaticMembers.restored(parsed.expression, project.meta.visibilities))
     }
 
   /** Types of the project variables the meta information does not type, from the values the program assigns them (its

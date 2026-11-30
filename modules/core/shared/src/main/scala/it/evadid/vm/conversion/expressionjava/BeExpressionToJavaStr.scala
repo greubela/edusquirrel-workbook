@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.expressionjava
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.parsing.source.SourceText.indent
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, JavaScript, ProgrammingLanguage}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
@@ -178,8 +179,8 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       declared = owner.attributes.map(javaName).toSet
       ownClass = Some(owner.name)
       try {
-        val fields = owner.staticAttributes.map(attribute => "static " + forDefinition(attribute) + ";") ++
-          owner.attributes.map(attribute => forDefinition(attribute) + ";")
+        val fields = owner.staticAttributes.map(attribute => modifier(attribute.visibility) + "static " + forDefinition(attribute) + ";") ++
+          owner.attributes.map(attribute => modifier(attribute.visibility) + forDefinition(attribute) + ";")
         val methods = owner.methods.map(forExpression)
         val groups = Seq(fields.mkString("\n")).filter(_.nonEmpty) ++ methods
         s"class ${className(owner.name)} {\n${indent(groups.mkString("\n\n"))}\n}"
@@ -210,18 +211,28 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     case _ => super.callName(call)
   }
 
-  override protected def functionDeclaration(function: BeDefineFunction, parameters: String, outputType: String): String =
+  /** Java's access modifier of a class member: none for package-private ones, as for anything printed in other languages. */
+  private def modifier(visibility: BeVisibility): String = if targetLanguage != Java then "" else visibility match {
+    case BeVisibility.Public => "public "
+    case BeVisibility.Protected => "protected "
+    case BeVisibility.Private => "private "
+    case BeVisibility.Package => ""
+  }
+
+  override protected def functionDeclaration(function: BeDefineFunction, parameters: String, outputType: String): String = {
+    val member = if function.functionTypeInfo.isMethodInClass.nonEmpty then modifier(function.visibility) else ""
     function.functionTypeInfo.funcType match {
       case BeDefineFunction.Constructor =>
         val owner = function.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Constructor requires an owning class."))
-        s"${className(owner.name)}$parameters {"
+        s"$member${className(owner.name)}$parameters {"
       case BeDefineFunction.StaticMethod if function.inputs.isEmpty && EntryFunction.isMainName(function.functionTypeInfo.displayName) &&
           entryClass.exists(owner => function.functionTypeInfo.isMethodInClass.exists(_.name == owner.name)) =>
         "public static void main(String[] unusableArgs) {"
-      case BeDefineFunction.StaticMethod => "static " + super.functionDeclaration(function, parameters, outputType)
+      case BeDefineFunction.StaticMethod => member + "static " + super.functionDeclaration(function, parameters, outputType)
       case BeDefineFunction.Function if insideMain && targetLanguage == Java => "static " + super.functionDeclaration(function, parameters, outputType)
-      case _ => super.functionDeclaration(function, parameters, outputType)
+      case _ => member + super.functionDeclaration(function, parameters, outputType)
     }
+  }
 
   override protected def defineFunctionLine(nameStr: String, parStr: String, outputTypeStr: String): String = {
     if (targetLanguage == JavaScript) s"function $nameStr$parStr {"

@@ -51,8 +51,8 @@ object ModuleLayout {
     val (classes, others) = state.module.partition(_.lastOption.exists(_.isInstanceOf[BeDefineClass]))
     val (variables, functions) = others.partition(_.lastOption.exists {
       case BeAssignVariable(_, BeUseValue(_: BeDataValueLiteral, _)) => true
-      case BeDefineVariable(_, _, None) => true
-      case BeDefineVariable(_, _, Some(BeUseValue(_: BeDataValueLiteral, _))) => true
+      case BeDefineVariable(_, _, None, _) => true
+      case BeDefineVariable(_, _, Some(BeUseValue(_: BeDataValueLiteral, _)), _) => true
       case _ => false
     })
     Layout(classes.flatten ++ declarations ++ variables.flatten ++ functions.flatten, mainStatements, mainVariables)

@@ -10,6 +10,8 @@ import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig,
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
+import it.evadid.vm.structure.BeUmlDiagram
+import org.scalajs.dom
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import scala.concurrent.Future
@@ -81,14 +83,15 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = false, showStructureButtons = false)))
     mounted(view(editor(state, config))) { root =>
       def entries = all(root, ".uml-entry").map(_.textContent)
-      assert(!entries.exists(_.contains("__secret")), entries)
-      assert(!entries.exists(_.contains("__hidden_count")), entries)
+      assert(!entries.exists(_.contains("secret")), entries)
+      assert(!entries.exists(_.contains("hidden_count")), entries)
       assert(entries.exists(_.contains("size")), entries)
       assert(entries.exists(_.contains("width")), entries)
       assert(withText(root, "button", "Add").isEmpty)
       config.update(_.copy(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
-      assert(entries.exists(_.contains("__secret")), entries)
-      assert(entries.exists(_.contains("__hidden_count")), entries)
+      // The Python prefixes are the members' visibility.
+      assert(entries.contains("-secret()"), entries)
+      assert(entries.contains("-hidden_count: float"), entries)
       assert(withText(root, "button", "Add class").nonEmpty)
       click(buttonNamed(root, "Full Mode"))
       assertEquals(config.now().mode, FractionalEditorMode.Program)
@@ -102,7 +105,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     mountedAsync(view(component)) { root =>
       def box(name: String) = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == name)
       eventually(box("foo").nonEmpty, "the analysis adds the modules the program uses").map { _ =>
-        assertEquals(all(root, ".uml-class").map(_.getAttribute("data-uml-class")), List("__main__", "turtle", "foo"))
+        assertEquals(all(root, ".uml-class").map(_.getAttribute("data-uml-class")), List(BeUmlDiagram.programBox, "turtle", "foo"))
         val turtle = box("turtle").get
         assert(turtle.classList.contains("uml-class--library"))
         assertEquals(turtle.querySelector(".uml-class__stereotype").textContent, "«" + english("classdiagram-libraryclass") + "»")
@@ -115,37 +118,35 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("member dialogs validate names, add static functions and generate constructor assignments") {
+  test("the structure dialogs validate names and write members with their visibility as Python prefixes") {
     val state = Var(ProgrammingStatePythonStructured.fromRaw("print(1)"))
     mountedAsync(view(editor(state))) { root =>
       def dialog = one(root, "dialog")
-      def field(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
+      def name(text: String) = typeInto(one(dialog, "input.block-editor__structure-name"), text)
+      def choose(selector: String, text: String) = {
+        val chosen = one(dialog, selector).asInstanceOf[dom.html.Select]
+        chosen.value = text
+        dispatch(chosen, "change")
+      }
       def box = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == "Box").get
       val key = BeEntityName.fromCodeString("Box")
       click(buttonNamed(root, "Add class"))
-      typeInto(field("Name"), "class")
-      click(buttonNamed(dialog, "Add class"))
+      name("1Box")
       assert(one(dialog, "[role=alert]").textContent.nonEmpty)
-      typeInto(field("Name"), "Box")
-      click(buttonNamed(dialog, "Add class"))
-      click(buttonNamed(box, "Add function"))
-      typeInto(field("Name"), "size")
-      typeInto(field("Parameters"), "n: float")
-      typeInto(field("Type (optional)"), "float")
-      click(one(dialog, "input[type=checkbox]"))
-      click(buttonNamed(dialog, "Add function"))
-      assert(state.now().definedClasses(key).contains("@staticmethod\n    def size(n: float) -> float:"))
+      name("Box")
+      click(buttonNamed(dialog, "Create"))
       click(buttonNamed(box, "Add attribute"))
-      typeInto(field("Name"), "count")
-      typeInto(field("Type (optional)"), "int")
-      typeInto(field("Initial value"), "5")
-      click(buttonNamed(dialog, "Add attribute"))
-      assert(state.now().definedClasses(key).contains("count: int = 5"))
-      click(buttonNamed(box, "Add constructor"))
-      typeInto(field("Parameters"), "value: float")
-      click(buttonNamed(dialog, "Add constructor"))
-      assert(state.now().definedClasses(key).contains("self.value = value"))
-      assertEquals(state.now().mainScript, "print(1)")
+      name("count")
+      choose(".block-editor__visibility-select", "Private")
+      click(buttonNamed(dialog, "Create"))
+      assert(state.now().definedClasses(key).contains("__count: int = 0"), state.now().definedClasses(key))
+      click(buttonNamed(box, "Add method"))
+      name("size")
+      choose(".block-editor__visibility-select", "Protected")
+      click(buttonNamed(dialog, "Create"))
+      assert(state.now().definedClasses(key).contains("def _size(self)"), state.now().definedClasses(key))
+      assertEquals(all(box, ".uml-entry").map(_.textContent).filter(_ != "Box"), List("-count: int", "#size()"))
+      assert(state.now().toPythonCode.contains("print(1)"))
       Future.unit
     }
   }

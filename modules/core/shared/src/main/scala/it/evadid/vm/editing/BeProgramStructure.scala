@@ -4,7 +4,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeVisibility}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence, MethodInClass}
@@ -121,7 +121,7 @@ object BeProgramStructure {
 
   /** Adds a function to the program, or a method to the class at `owner`; returns the program and its focus. */
   def addFunction(program: BeProgram, owner: Option[BeNodePath], name: String, parameters: List[BeDefineVariable],
-                  result: Option[BeDataType]): Either[String, (BeProgram, BeFocus)] = {
+                  result: Option[BeDataType], visibility: BeVisibility = BeVisibility.Public): Either[String, (BeProgram, BeFocus)] = {
     val output = result.map(BeDefineVariable(BeEntityName.fromUniversalNameInParts("result"), _))
     owner match {
       case None =>
@@ -136,17 +136,18 @@ object BeProgramStructure {
           definition <- classes(program).find(_._1 == classPath).map(_._2).toRight("No class there.")
           entity <- validName(name, definition.methods.flatMap(_.functionTypeInfo.isNamed))
           method = BeDefineFunction(parameters, output, BeExpression.pass,
-            BeFunctionTypeInfo(Some(definition.copy(methods = Nil)), Some(entity), Method))
+            BeFunctionTypeInfo(Some(definition.copy(methods = Nil)), Some(entity), Method), visibility = visibility)
           edited <- BeProgramEditing.replace(program, classPath, definition.copy(methods = definition.methods :+ method))
         } yield edited -> BeFocus.Function(classPath / MethodInClass(definition.methods.size))
     }
   }
 
-  def addAttribute(program: BeProgram, classPath: BeNodePath, name: String, dataType: BeDataType): Either[String, BeProgram] =
+  def addAttribute(program: BeProgram, classPath: BeNodePath, name: String, dataType: BeDataType,
+                   visibility: BeVisibility = BeVisibility.Public): Either[String, BeProgram] =
     for {
       definition <- classes(program).find(_._1 == classPath).map(_._2).toRight("No class there.")
       entity <- validName(name, definition.attributes.map(_.name))
-      attribute = BeDefineVariable(entity, dataType, Some(defaultValue(dataType)))
+      attribute = BeDefineVariable(entity, dataType, Some(defaultValue(dataType)), visibility)
       edited <- BeProgramEditing.replace(program, classPath, definition.copy(attributes = definition.attributes :+ attribute))
     } yield edited
 
@@ -193,6 +194,16 @@ object BeProgramStructure {
         case _ => BeProgramEditing.remove(program, path)
       }
     }
+
+  /** The key of a class member in meta information: class and member name, independent of a language's spelling. */
+  def memberKey(owner: BeEntityName, member: BeEntityName): String = s"${owner.universalInterpretation()}.${member.universalInterpretation()}"
+
+  /** Every class member's visibility by [[memberKey]]: attributes, static attributes and named methods. */
+  def memberVisibilities(expression: BeExpression): Map[String, it.evadid.vm.code.defining.BeVisibility] =
+    expression.subtree.collect { case owner: BeDefineClass => owner }.toSeq.flatMap { owner =>
+      (owner.attributes ++ owner.staticAttributes).map(attribute => memberKey(owner.name, attribute.name) -> attribute.visibility) ++
+        owner.methods.flatMap(method => method.functionTypeInfo.isNamed.map(found => memberKey(owner.name, found) -> method.visibility))
+    }.toMap
 
   /** Sets an existing `variable` to its type's default value. */
   def assignment(variable: BeDefineVariable): BeAssignVariable = BeAssignVariable(variable, defaultValue(variable.variableType))

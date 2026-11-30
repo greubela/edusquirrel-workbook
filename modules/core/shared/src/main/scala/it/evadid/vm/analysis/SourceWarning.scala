@@ -19,5 +19,8 @@ object SourceWarning {
     /** Syntax was understood, but the adapter cannot represent its behavior in the shared model. */
     @upickle.implicits.key("Unsupported")
     case Unsupported
+    /** A private class member used outside its class; `subject` is `Class.member`. */
+    @upickle.implicits.key("PrivateAccess")
+    case PrivateAccess
   }
 }

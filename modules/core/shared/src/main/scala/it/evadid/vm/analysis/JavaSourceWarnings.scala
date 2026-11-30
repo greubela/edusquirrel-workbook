@@ -35,7 +35,37 @@ object JavaSourceWarnings {
         it.evadid.vm.parsing.source.SourceLines(source.source).span(failure.offset, (failure.offset + 1).min(source.source.length)))
     }
     val known = (syntaxWarnings ++ adapterWarnings ++ failures).distinct
-    known ++ source.parsed(mainIsModule = mainIsModule).toOption.toSeq.flatMap(parsed => ParsedSourceWarnings.bound(source.source, parsed.sourceOrigins, known))
+    known ++ source.parsed(mainIsModule = mainIsModule).toOption.toSeq.flatMap(parsed => ParsedSourceWarnings.bound(source.source, parsed.sourceOrigins, known) ++
+      privateUses(source, parsed.expression.expression))
+  }
+
+  /** Uses of the members [[PrivateMemberUses]] finds outside their class, placed at each qualified access, assignment or
+    * call of their name outside the owner's class.
+    */
+  private def privateUses(source: JavaSource, program: it.evadid.vm.code.abstractions.BeExpression): Seq[SourceWarning] = {
+    val members = PrivateMemberUses.of(program)
+    if members.isEmpty then Nil else source.syntax.toOption.toSeq.flatMap { syntax =>
+      def universal(name: String) = it.evadid.vm.naming.BeEntityName.fromCodeString(name).universalInterpretation()
+      def visit(node: JavaSourceMap.Node[JavaAST], inside: Set[String]): Seq[SourceWarning] = {
+        val classes = node.value match {
+          case owner: JavaClassDef => inside + universal(owner.name)
+          case _ => inside
+        }
+        val used = node.value match {
+          case JavaAttributeAccess(_, name) => Some(name)
+          case JavaTarget(name, location, _) if location.nonEmpty => Some(name)
+          case _ => None
+        }
+        val warning = for {
+          name <- used
+          (owner, member) <- members.find((owner, member) => member == universal(name) && !classes(owner))
+          start <- syntax.sourceMap.position(node.range.start)
+          end <- syntax.sourceMap.position(node.range.end)
+        } yield SourceWarning(SourceWarning.Kind.PrivateAccess, s"$owner.$member", start.line, start.column, end.line, end.column)
+        warning.toSeq ++ node.children.flatMap(visit(_, classes))
+      }
+      visit(syntax.sourceMap.root, Set.empty).distinct
+    }
   }
 
   /** The used path of a call (its callee), an assignment (its target) or an attribute read, with the rest to visit. */
