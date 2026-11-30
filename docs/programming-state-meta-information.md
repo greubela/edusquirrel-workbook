@@ -121,6 +121,11 @@ Snap and uploaded again keeps it where it still fits.
    differs from what the XML holds, so raw projects stay byte-identical. Without meta information, a project variable
    is the program's, typed by the values the program assigns it (only numbers: `float`; only truth values: `bool`;
    mixed: untyped). The native-editor fixtures were regenerated: Snap keeps the entry.
-5. `toPythonState`; `convertToLanguage` uses the three `to…State` converters; print-and-reparse removed.
-6. `mergeInto` and Snap edits with conflict renaming.
+5. `toPythonState`; `convertToLanguage` uses the three `to…State` converters; print-and-reparse removed. **Done**:
+   converter 3 is `ProgrammingStateJavaStructured.of`, `ProgrammingStatePythonStructured.of` and
+   `ProgrammingStateSnapScalaModel.of`; `fromRaw` only reads text written outside the conversions.
+6. `mergeInto` and Snap edits with conflict renaming. **Done**: `ProgrammingStateJavaStructured.mergeInto` (rechecks
+   `mainIsModule`), `ProgrammingStatePythonStructured.mergeInto`, `ProgrammingStateSnapScalaModel.withModel` (Snap
+   editor edits, `SnapProjectBinding`); `SnapNameConflicts` renames a block's script variable named like a program
+   variable (Snap keeps them apart), also when raw XML is read.
 7. AGENTS.md hard rule, docs, round-trip specs for every language pair and position.

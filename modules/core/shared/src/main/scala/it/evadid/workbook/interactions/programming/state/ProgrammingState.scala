@@ -246,6 +246,27 @@ final case class ProgrammingStateSnapScalaModel(
   def persistent: ProgrammingStateSnapScalaModel = copy(model = model.withoutGeneratedImages)
   def meaningfullyEquals(other: ProgrammingStateSnapScalaModel): Boolean =
     metaInformation == other.metaInformation && model.meaningfullyEquals(other.model)
+  /** This project edited to `edited` (by Snap's editor): read with this state's meta information, which keeps the
+    * entries of the variables and blocks the project still has; new project variables are the program's.
+    */
+  def withModel(edited: snap.SnapScalaModel.Document): ProgrammingStateSnapScalaModel = {
+    val project = it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper.toProject(edited)
+    val variables = project.variables.map(_.name.trim).toSet
+    val blocks = project.customDefinitions.map(definition => snap.SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec)).toSet
+    ProgrammingStateSnapScalaModel(edited, metaInformation.copy(variables = metaInformation.variables.filter((name, _) => variables(name)),
+      functions = metaInformation.functions.filter((name, _) => blocks(name)))).resolved
+  }
+
+  /** This state with its name conflicts resolved ([[it.evadid.vm.conversion.snapexpression.SnapNameConflicts]]) and the
+    * libraries its blocks call added.
+    */
+  private def resolved: ProgrammingStateSnapScalaModel = {
+    val (model, meta) = it.evadid.vm.conversion.snapexpression.SnapNameConflicts.resolved(this.model, metaInformation)
+    val used = scala.util.Try(KnownDependencies.requiredBy(it.evadid.vm.conversion.snapexpression.SnapToExpression.convert(model, meta).expression))
+      .getOrElse(Nil)
+    ProgrammingStateSnapScalaModel(model, meta.copy(availableDependencies = meta.availableDependencies ++ used))
+  }
+
   /** The project's XML, its scene header holding this state's meta information; a project whose header already holds
     * its variables and blocks (or which needs none) stays as it is.
     */
@@ -260,6 +281,10 @@ object ProgrammingStateSnapScalaModel {
   lazy val empty: ProgrammingStateSnapScalaModel = fromRaw(SnapProjectXml.empty)
   lazy val mini: ProgrammingStateSnapScalaModel = fromRaw(SnapProjectXml.mini)
 
+  /** The project model of Snap XML, as Snap's editor saved it; unreadable XML fails. */
+  def model(xml: String): snap.SnapScalaModel.Document =
+    SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => throw failure.unparsable(), identity)
+
   /** Raw Snap XML to its project state, the one converter for Snap text; blank XML is the [[empty]] project, unreadable
     * XML fails. Its meta information is what the scene header holds; without it, every project variable is the
     * program's and numbers are `float`. The dependencies are the header's, those its blocks call into, and
@@ -268,11 +293,9 @@ object ProgrammingStateSnapScalaModel {
   def fromRaw(xml: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel =
     if xml.trim.isEmpty then empty.withDependencies(allowedDependencies).asInstanceOf[ProgrammingStateSnapScalaModel]
     else {
-      val model = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => throw failure.unparsable(), identity)
-      val meta = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(model).getOrElse(SnapStateMetaInformation(Set.empty))
-      val used = scala.util.Try(KnownDependencies.requiredBy(it.evadid.vm.conversion.snapexpression.SnapToExpression.convert(model, meta).expression))
-        .getOrElse(Nil)
-      ProgrammingStateSnapScalaModel(model, meta.copy(availableDependencies = meta.availableDependencies ++ allowedDependencies ++ used))
+      val parsed = model(xml)
+      val header = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(parsed).getOrElse(SnapStateMetaInformation(Set.empty))
+      ProgrammingStateSnapScalaModel(parsed, header.copy(availableDependencies = header.availableDependencies ++ allowedDependencies)).resolved
     }
 
   /** Converter 3 for Snap: `program` as a Snap project, with the meta information its structure implies
@@ -306,6 +329,56 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
     read.withMetaInformation(JavaStateMetaInformation(read.availableDependencies,
       metaInformation.mainIsModule || read.metaInformation.mainIsModule))
   }
+  /** This program with `fullFunctionDefinition`, a method's whole source, as the method `functionName` of the class that
+    * holds the program's start ([[it.evadid.vm.editing.ProgramEntryPoint]], `Main` without one): it replaces the method
+    * of that name and parameter list, or the only one of that name (other than `main`), else it is added at the class's
+    * end. The meta information is checked again: `Main` holds module code only while its one `main` is the program's
+    * start, so a second `main`, or a `main` that is no start, makes it a class (Python then shows `class Main` and calls
+    * `Main.main()`).
+    * @throws IllegalArgumentException when `fullFunctionDefinition` is no method named `functionName`
+    */
+  def mergeInto(functionName: String, fullFunctionDefinition: String): ProgrammingStateJavaStructured = {
+    import it.evadid.vm.parsing.source.{JavaFunctionStructured, SourceText}
+    val incoming = SourceParsing.parse(s"class Merged {\n${fullFunctionDefinition.trim}\n}", SourceLanguage.Java).structured.functions
+      .filter(_.name == functionName) match {
+      case Vector(function) => function
+      case _ => throw IllegalArgumentException(s"The definition is not one method $functionName.")
+    }
+    val main = BeEntityName.fromCodeString("Main")
+    val ownerName = it.evadid.vm.editing.ProgramEntryPoint.java(this) match {
+      case it.evadid.vm.editing.ProgramEntryPoint.Java.Method(name, _) => name
+      case it.evadid.vm.editing.ProgramEntryPoint.Java.Class(name) => name
+      case it.evadid.vm.editing.ProgramEntryPoint.Java.Whole => main
+    }
+    val source = definedClasses.getOrElse(ownerName, "class Main {\n}")
+    val owner = it.evadid.vm.editing.JavaMethodEditing.discover(source).headOption
+      .getOrElse(throw IllegalArgumentException(s"The class ${ownerName.spelling(it.evadid.core.datastructures.language.AppLanguage.English)} is unfinished."))
+    val named = owner.functions.filter(_.name == functionName)
+    val replaced = named.find(_.parameterList.filterNot(_.isWhitespace) == incoming.parameterList.filterNot(_.isWhitespace))
+      .orElse(named match {
+        case Vector(only) if functionName != "main" => Some(only)
+        case _ => None
+      })
+    val draft = SourceText.dedent(fullFunctionDefinition)
+    val merged = replaced match {
+      case Some(function) =>
+        val start = SourceText.indentationStart(source, function.span.start)
+        val indent = source.substring(start, function.span.start)
+        source.substring(0, start) + draft.linesIterator.zipWithIndex.map((line, index) =>
+          if line.isEmpty then "" else indent + line).mkString("\n") + source.substring(function.span.end)
+      case None =>
+        val brace = it.evadid.vm.editing.JavaMethodEditing.closingBrace(owner)
+        val before = source.substring(0, brace).reverse.dropWhile(_.isWhitespace).reverse
+        val separator = if owner.members.isEmpty then "\n" else "\n\n"
+        before + separator + SourceText.indent(draft) + "\n" + source.substring(brace)
+    }
+    val edited = withClasses(definedClasses.updated(ownerName, merged))
+    def isStart(function: JavaFunctionStructured) = function.isStatic &&
+      (function.parameters.isEmpty || function.parameters.map(_.javaType.filterNot(_.isWhitespace)) == Vector("String[]"))
+    val mains = it.evadid.vm.editing.JavaMethodEditing.discover(merged).headOption.toVector.flatMap(_.functions).filter(_.name == "main")
+    edited.withMetaInformation(edited.metaInformation.copy(mainIsModule = metaInformation.mainIsModule && mains.size == 1 && mains.forall(isStart)))
+  }
+
   /** This meta information with edited classes: dependencies stay, and those the new classes call are added. */
   def withClasses(classes: Map[BeEntityName, String]): ProgrammingStateJavaStructured =
     ProgrammingStateJavaStructured(classes, metaInformation.copy(availableDependencies =
@@ -370,6 +443,31 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
     val edited = ProgrammingStatePythonStructured(classes, script, metaInformation)
     edited.copy(metaInformation = PythonStateMetaInformation(availableDependencies ++ ProgrammingStatePythonStructured.detected(edited.toString)))
   }
+  /** This program with `fullFunctionDefinition`, a function's whole source, as its module function `functionName`: it
+    * replaces the function of that name, else it is added before the module code's final call that starts the program
+    * (`main()`, `Main.main()`), or at its end. Python's meta information holds only the libraries, which stay.
+    * @throws IllegalArgumentException when `fullFunctionDefinition` is no function named `functionName`
+    */
+  def mergeInto(functionName: String, fullFunctionDefinition: String): ProgrammingStatePythonStructured = {
+    import it.evadid.vm.parsing.source.SourceText
+    val draft = SourceText.dedent(fullFunctionDefinition)
+    require(it.evadid.vm.editing.PythonMethodEditing.functions(draft, moduleScope = true).map(_.name) == Vector(functionName),
+      s"The definition is not one function $functionName.")
+    val script = it.evadid.vm.editing.PythonMethodEditing.functions(mainScript, moduleScope = true).find(_.name == functionName) match {
+      case Some(function) =>
+        // The function's span ends with the blank lines after it, which stay.
+        val replaced = mainScript.substring(function.span.start, function.span.end)
+        mainScript.substring(0, function.span.start) + draft + replaced.drop(replaced.stripTrailing.length) + mainScript.substring(function.span.end)
+      case None =>
+        val lines = mainScript.linesIterator.toVector
+        val start = lines.lastIndexWhere(line => line.trim.nonEmpty && !line.startsWith(" ") && !line.startsWith("\t"))
+        val startsProgram = start >= 0 && lines(start).trim.matches("([A-Za-z_][A-Za-z0-9_]*\\.)?main\\(\\)")
+        if startsProgram then (lines.take(start).mkString("\n").stripTrailing + "\n\n" + draft + "\n\n" + lines.drop(start).mkString("\n")).trim + "\n"
+        else (mainScript.stripTrailing + "\n\n" + draft).trim + "\n"
+    }
+    withSource(definedClasses, script)
+  }
+
   /** Execute this source on the supplied worker client, preserving stdout/stderr on the console.
     * Turtle operations print their calls; they do not create a drawing window.
     */
@@ -410,6 +508,16 @@ object ProgrammingStatePythonStructured {
   /** The main program of an empty source: an explicit entry point, called at the end. */
   lazy val emptyMainScript: String =
     it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(it.evadid.vm.BeProgram.empty.fullProgram).trim
+  /** Converter 3 for Python: `program` printed as Python ([[it.evadid.vm.conversion.expressionpython.ExpressionToPython]]),
+    * its classes apart from its module code, keeping the program's libraries. Python shows module variables, functions,
+    * classes and the entry function itself, so its meta information is only the libraries.
+    */
+  def of(program: ProgrammingStateBeExpression): ProgrammingStatePythonStructured = {
+    val parts = StructuredProgramConversions.pythonParts(it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(program.expression))
+    ProgrammingStatePythonStructured(parts.definedClasses, if parts.remaining.isEmpty && parts.definedClasses.isEmpty then emptyMainScript
+      else parts.remaining, PythonStateMetaInformation(program.availableDependencies))
+  }
+
   /** Raw Python to its structured state, the one converter for Python text: classes are hoisted before the module code. */
   def fromRaw(source: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStatePythonStructured = {
     val parts = StructuredProgramConversions.pythonParts(source)

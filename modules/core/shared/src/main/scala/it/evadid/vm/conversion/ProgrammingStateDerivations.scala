@@ -79,8 +79,8 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case value: ProgrammingStateSnapScalaModel => value.projectXml
     case _ => ExpressionToSnap.convert(expression.expression, expression.availableDependencies)
   }
-  /** Converter 3, BeExpression to a language: Java's [[ProgrammingStateJavaStructured.of]] and Snap's
-    * [[ProgrammingStateSnapScalaModel.of]]; Python still reads the printed text with its raw-to-state converter.
+  /** Converter 3, BeExpression to a language: [[ProgrammingStateJavaStructured.of]], [[ProgrammingStatePythonStructured.of]]
+    * and [[ProgrammingStateSnapScalaModel.of]], which record the meta information the expression's structure implies.
     */
   lazy val javaStructured: ProgrammingStateJavaStructured = source match {
     // A state saved while converted Java still held its library classes reads them as dependencies (see fromRaw).
@@ -92,7 +92,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   }
   lazy val pythonStructured: ProgrammingStatePythonStructured = source match {
     case value: ProgrammingStatePythonStructured => value
-    case _ => ProgrammingStatePythonStructured.fromRaw(pythonCode, expression.availableDependencies)
+    case _ => ProgrammingStatePythonStructured.of(expression)
   }
   lazy val snapModel: Either[ProgrammingConversionException, ProgrammingStateSnapScalaModel] = source match {
     case value: ProgrammingStateSnapScalaModel => Right(value)
