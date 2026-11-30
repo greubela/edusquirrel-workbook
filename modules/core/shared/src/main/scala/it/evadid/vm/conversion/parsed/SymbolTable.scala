@@ -128,6 +128,12 @@ object SymbolTable {
     def assignVariable(name: String, dataType: BeDataType): (BeDefineVariable, ParseContext) =
       lookupVariable(name).map(_ -> this).getOrElse(defineVariable(name, dataType))
 
+    /** The variable `name` of the innermost scope, defined there if it has none: a loop counter is local to its
+      * function, as in Python, unless the function declares it `global` (which makes it the module variable).
+      */
+    def localVariable(name: String, dataType: BeDataType): (BeDefineVariable, ParseContext) =
+      scopes.head.get(name).map(_ -> this).getOrElse(defineVariable(name, dataType))
+
     /** A new variable `name` in the innermost scope, hiding outer ones. */
     def defineVariable(name: String, dataType: BeDataType): (BeDefineVariable, ParseContext) = {
       val variable = newVariable(name, dataType)

@@ -67,7 +67,8 @@ object ParsedStatement {
   /** A counting loop with an inclusive end that counts up (`up`) or down by one and makes no pass when
     * the bounds point the other way, like Python's `range` and Java's counting `for`. A `typeHint` declares a new
     * counter of that type (Java's `for (double d = 0; …)`); without one the loop counts with the visible variable of
-    * that name, as an assignment does, or a new `int` one, as Python's `range` counts with whole numbers.
+    * that name of its own scope (a Python counter is local to its function), or a new `int` one, as Python's `range`
+    * counts with whole numbers.
     */
   final case class For(variable: String, start: ParsedExpression, endInclusive: ParsedExpression, body: Seq[ParsedStatement],
       up: Boolean = true, typeHint: Option[ParsedType] = None) extends ParsedStatement

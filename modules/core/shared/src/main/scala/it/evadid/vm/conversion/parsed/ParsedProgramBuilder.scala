@@ -119,8 +119,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case S.For(variable, start, end, loopBody, up, typeHint) => for {
       first <- expression(start)
       last <- expression(end)
-      // Without a declared type, Python's `range` counts with whole numbers.
-      counter <- typeHint.fold(ParseStep(_.assignVariable(variable, BeDataType.Int)))(declared => defineVariable(variable, dataType(declared)))
+      // Without a declared type, Python's `range` counts with whole numbers, with the variable of its own scope.
+      counter <- typeHint.fold(ParseStep(_.localVariable(variable, BeDataType.Int)))(declared => defineVariable(variable, dataType(declared)))
       repeated <- body(loopBody)
     } yield BeFor(counter, first, last, repeated, if up then BeFor.Direction.Up else BeFor.Direction.Down)
     case S.Return(value) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))

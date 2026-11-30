@@ -17,7 +17,9 @@ import it.evadid.vm.types.{BeDataType, BeScope}
   *  - a variable: one `name: type` line in the header of its scope. A function's own variables (script variables and
   *    loop counters) follow the signature, indented like a Python body; the program's variables, wherever startup
   *    first assigns them (also inside branches, loops and detached scripts), are lines of the scene's `<headers>`
-  *    entry [[VariablesKey]].
+  *    entry [[VariablesKey]]. A program variable that is the program's own (a Python module variable, a Java static
+  *    field) rather than a local of `main` starts with `global`, as in Python: `global x: int`, or `global x` without a
+  *    type Snap can keep. Snap keeps every program variable as a project variable; this keeps the difference.
   *
   * Types are written in Python's spelling (`int`, `float`, `bool`, `str`). A missing, unknown or damaged entry is
   * ignored, so projects made in Snap read as before: a number slot is a `float`.
@@ -86,7 +88,11 @@ object SnapTypeHeaders {
   }
 
   /** `name: type` lines for the program's variables of a type Snap can keep, or "" when there are none. */
-  def variablesHeader(program: BeExpression): String = typedLines(programVariables(program), "").mkString("\n")
+  def variablesHeader(program: BeExpression, globals: Set[String]): String =
+    programVariables(program).flatMap { (name, dataType) =>
+      val prefix = if globals(name) then GlobalPrefix else ""
+      spelling(dataType).map(type_ => s"$prefix$name: $type_").orElse(Option.when(globals(name))(s"$prefix$name"))
+    }.mkString("\n")
 
   /** The program's variables (those of startup and detached scripts), in order, with their types. */
   def programVariables(program: BeExpression): Seq[(String, BeDataType)] = variableTypes(program match {
@@ -97,7 +103,15 @@ object SnapTypeHeaders {
   })
 
   /** Snap saves line breaks as carriage returns (`&#xD;`), so every line-break convention separates entries. */
-  def parseVariablesHeader(header: String): Map[String, BeDataType] = typed(header.split("[\r\n]+").toSeq)
+  def parseVariablesHeader(header: String): Map[String, BeDataType] = typed(header.split("[\r\n]+").toSeq.map(withoutGlobal))
+
+  /** The program variables a scene's header names as the program's own (`global …`). */
+  def parseGlobals(header: String): Set[String] = header.split("[\r\n]+").toSeq.map(_.trim).collect {
+    case line if line.startsWith(GlobalPrefix) => withoutGlobal(line).split(":").head.trim
+  }.filter(_.nonEmpty).toSet
+
+  private val GlobalPrefix = "global "
+  private def withoutGlobal(line: String): String = line.trim.stripPrefix(GlobalPrefix)
 
   private def typed(entries: Seq[String]): Map[String, BeDataType] =
     entries.collect { case Typed(name, type_) => dataType(type_).map(name -> _) }.flatten.toMap

@@ -63,9 +63,10 @@ object SnapToExpression {
       case loop: BeFor => key(loop.variable) == name
       case _ => false
     }
-    // A project variable that a custom block or a detached script uses is the program's variable; any other one is a
-    // local of the entry function the green flag script becomes. A block's own inputs, script variables and counters
-    // hide project variables of their name, so they are no uses.
+    // A project variable the scene's header marks `global` is the program's variable, as it was before Snap; without
+    // that mark (a variable made in Snap), one that a custom block or a detached script uses is the program's variable
+    // and any other one is a local of the entry function the green flag script becomes. A block's own inputs, script
+    // variables and counters hide project variables of their name, so they are no uses.
     def names(node: BeExpression) = node.subtree.collect {
       case BeAssignVariable(target, _) => key(target)
       case BeUseValue(it.evadid.vm.types.BeUseValueReference(used), _) => key(used)
@@ -76,11 +77,8 @@ object SnapToExpression {
     val shared = definitions.flatMap { definition =>
       val counters = definition.body.subtree.collect { case loop: BeFor => key(loop.variable) }
       names(definition.body) -- own.getOrElse(SnapExpressionSupport.pythonNameOf(definition), Set.empty) -- definition.inputs.map(key) -- counters
-    }.toSet ++ unused.flatMap(function => names(function.body))
-    own.values.flatten.find(shared).foreach { name =>
-      throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(
-        s"The script variable '$name' hides a project variable that other scripts use, which has no shared form.")
-    }
+    }.toSet ++ unused.flatMap(function => names(function.body)) ++
+      project.globalVariables.map(name => BeEntityName.fromCodeString(name).universalInterpretation())
     def setFirst(name: String) = !shared(name) && (initial ++ rest).find(mentions(_, name)).exists {
       case loop: BeFor => key(loop.variable) == name && !mentions(loop.start, name) && !mentions(loop.end, name)
       case BeAssignVariable(target, value) => key(target) == name && !mentions(value, name)

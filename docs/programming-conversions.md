@@ -207,9 +207,12 @@ or no value (Java lists fields before methods), then functions; values that call
 prints `def main():` with startup's other statements, whose module variables it declares `global`, before the entry
 function's body; Java prints them in `main(String[] args)`. Snap has no functions to start a program: its writer
 dissolves the entry function into the green flag (`EntryFunction.lowered`), so its locals become project variables, and
-its reader builds it again. A global that only startup uses has no other place in Snap, so it comes back as a local of
-`main`, once. A block's script variable hides a project variable of its name, as in Snap; hiding one that other scripts
-use has no shared form. Unit tests run the program with its entry function dissolved, so they read its variables.
+its reader builds it again. Snap keeps every program variable as a project variable, so the scene's `variables` header
+marks the program's own ones `global` (`global x: int`, see `SnapTypeHeaders`), and they stay global through Snap. Only a
+project variable without that mark, as one made in Snap, falls back to the rule above: global when a custom block or
+loose script uses it, else a local of `main`. A block's script variable hides a project variable of its name, as in
+Snap, and a function's local hides a module variable of its name. Unit tests run the program with its entry function
+dissolved, so they read its variables.
 
 Each detached Snap script becomes its own reserved, uncalled function (`unused_code`,
 `unused_code_2`, … in Python; `unusedCode`, `unusedCode2`, … in Java; see `BeProgram.unusedCodeName`)
