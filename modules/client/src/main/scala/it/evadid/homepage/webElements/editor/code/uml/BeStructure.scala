@@ -1,6 +1,5 @@
 package it.evadid.homepage.webElements.editor.code.uml
 
-import com.raquo.airstream.core.Transaction
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.vm.BeProgram
@@ -13,7 +12,7 @@ import it.evadid.vm.types.BeDataType
   * functions, methods (typed parameters, result) and attributes ([[BeProgramStructure]]), and renaming and deleting
   * classes and functions. An added function or method goes to `opened` as its diagram entry ([[BeUmlDiagram.key]]),
   * which names it by class, name and occurrence and so still finds it after the answer's language wrote the program
-  * back. The block editor edits its program this way, Java and Python through a `Var[BeProgram]` view of their answer.
+  * back; editors open it once their program holds it. The block editor edits its program this way, Java and Python through a `Var[BeProgram]` view of their answer.
   */
 final class BeStructure(program: Var[BeProgram], opened: Observer[UmlEntityKey], labels: BeStructureLabels) extends UmlStructure {
 
@@ -40,8 +39,7 @@ final class BeStructure(program: Var[BeProgram], opened: Observer[UmlEntityKey],
   private val commit: Observer[Option[Either[String, (BeProgram, Option[BeFocus])]]] = Observer(_.flatMap(_.toOption).foreach { (edited, added) =>
     form.set(None)
     program.set(edited)
-    // Opened after the program's own transaction, so that `opened` reads the added entry.
-    added.flatMap(BeUmlDiagram.key(edited, _)).foreach(key => new Transaction(_ => opened.onNext(key)))
+    added.flatMap(BeUmlDiagram.key(edited, _)).foreach(opened.onNext)
   })
 
   override def addClass: UmlAction = UmlAction(labels.addClass, () => form.set(Some(BeStructureForm.AddClass(""))))

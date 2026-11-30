@@ -58,7 +58,11 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
   }
   private val drag = BlockDragController(program, roles, workspace, clicked, variables.declare, detachReach)
   private val libraryPanel = BlockLibraryPanel(program, library, labels, rendering, focus, drag, variables.declare, logger)
-  private val structure = BeStructure(program, Observer(key => BeUmlDiagram.focus(program.now(), key).foreach(chosen.set)), labels.structure)
+  /** A function the class diagram just added, until the program holds it. */
+  private val added = Var(Option.empty[UmlEntityKey])
+  private val addedFocus: EventStream[BeFocus] = added.signal.combineWith(program.signal).changes.collectOpt((key, current) =>
+    key.flatMap(BeUmlDiagram.focus(current, _)))
+  private val structure = BeStructure(program, added.someWriter, labels.structure)
   /** The class diagram annotation's last diagram where the exercise annotates one, else derived here. */
   private val diagram = diagramAnnotation.fold(program.signal.map(BeUmlDiagram(_)))(source =>
     source.shown.combineWith(program.signal).map((shown, current) => shown.getOrElse(BeUmlDiagram(current))))
@@ -110,7 +114,8 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
     BlockViewToolbar(view, labels).getDomElement(),
     div(cls := "block-editor__panels", libraryPanel.getDomElement(), programPanel),
     ghost,
-    structure.dialog
+    structure.dialog,
+    addedFocus --> { focus => added.set(None); chosen.set(focus) }
   )
 }
 

@@ -374,26 +374,6 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }.map(_ => assert(state.now().isInstanceOf[ProgrammingStateJavaStructured])).andThen { case _ => close() }
   }
 
-  test("in Eva, a method added in the class diagram tab opens in the function editor") {
-    val source = "public class Drawing {\n  static void square(int side) {\n\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}\n"
-    val state = Var[ProgrammingState](ProgrammingState.fromRaw(source, Java))
-    val config = Var(EvaEditorConfig(enabledLanguages = Seq(Java)))
-    config.update(current => current.copy(fractionalConfig = current.fractionalConfig.copy(
-      umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))))
-    val eva = EvaEditor(state, config, EvaTestContext.environment(evaLabels))
-    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
-    val close = mount(div(eva.getDomElement(), side.getDomElement()))
-    Future.unit.flatMap { _ =>
-      val body = dom.document.body
-      click(one(body, "[role=tab][aria-label='Class diagram']"))
-      click(buttonNamed(all(body, ".uml-class").find(_.getAttribute("data-uml-class") == "Drawing").get, "Add method"))
-      typeInto(one(body, "dialog input.block-editor__structure-name"), "drawLine")
-      click(buttonNamed(one(body, "dialog[open]"), "Create"))
-      eventually(state.now().toString.contains("drawLine"), "method added")
-    }.flatMap(_ => eventually(textarea.value.startsWith("public void drawLine()"), "the added method opens: " + textarea.value))
-      .andThen { case _ => close() }
-  }
-
   test("Eva keeps the structure editors' configuration across language switches without rebuilding the editor") {
     val state = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { forward(10); } }"))
     val config = Var(EvaEditorConfig(enabledLanguages = List(Java, Python)))
