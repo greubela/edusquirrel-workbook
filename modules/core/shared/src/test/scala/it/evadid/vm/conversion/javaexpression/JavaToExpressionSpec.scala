@@ -46,7 +46,7 @@ class JavaToExpressionSpec extends FunSuite {
         |x--;
         |if (ready && !(x > 3) || false) { x = Math.floor(x / 2); } else { x = Math.pow(x, 2); }
         |while (x < 10) { x = java.lang.Math.pow(x, 1) + 1; }""".stripMargin))
-    assertContainsAll(code, "x: float = 1", "ready: bool = True", "label = None", "x = x + 2", "x = x - 1", "x = x + 1", "x = x - 1",
+    assertContainsAll(code, "x: float = 1", "ready: bool = True", "label: str = None", "x = x + 2", "x = x - 1", "x = x + 1", "x = x - 1",
       "(ready and (not (x > 3))) or False", "x // 2", "x ** 2", "while x < 10", "x ** 1")
   }
 
@@ -89,7 +89,7 @@ class JavaToExpressionSpec extends FunSuite {
         |        double unit = Box.unit();
         |    }
         |}""".stripMargin)
-    assertContainsAll(code, "class Box", "self.size = size", "self.size = (self.size + 1)", "def unit", "box = Box(3)", "box.size = box.grow()", "Box.unit()")
+    assertContainsAll(code, "class Box", "self.size = size", "self.size = (self.size + 1)", "def unit", "box: Box = Box(3)", "box.size = box.grow()", "Box.unit()")
   }
 
   test("constructs without a shared representation are rejected with an explanation") {
@@ -114,7 +114,7 @@ class JavaToExpressionSpec extends FunSuite {
     val code = python(program("Date today;\nObject anything = 1;\nBox box = null;"))
     assert(code.contains("anything: Any = 1"), code)
     assert(code.contains("today: date"), code)
-    assert(code.contains("box = None"), code)
+    assert(code.contains("box: Box = None"), code)
   }
 
   test("full class programs and loose statements both run through the shared expression") {
@@ -126,7 +126,7 @@ class JavaToExpressionSpec extends FunSuite {
   }
 
   test("array reads, chained calls and parenthesised values translate") {
-    assert(python(program("double x = (1 + 2) * 3;")).contains("x = (1 + 2) * 3"), python(program("double x = (1 + 2) * 3;")))
+    assert(python(program("double x = (1 + 2) * 3;")).contains("x: float = (1 + 2) * 3"), python(program("double x = (1 + 2) * 3;")))
     assert(python(program("double[] v = new double[2];\nTurtle.forward(v[0]);")).contains("turtle.forward(v[0])"))
     assert(expression(program("int[][] grid = new int[2][2];")).expression.toString.contains("BeExpressionUnsupported(new int"),
       "arrays of arrays stay placeholders")

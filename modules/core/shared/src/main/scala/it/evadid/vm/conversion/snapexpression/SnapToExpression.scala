@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.snapexpression
 
 import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.BeSequence
+import it.evadid.vm.code.controlStructures.{BeFor, BeSequence}
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
@@ -52,18 +52,33 @@ object SnapToExpression {
     // A list variable gets its list from the program; the number Snap saves for it is no list.
     val types = project.variableTypes
     def isList(variable: TurtleStitchProgramModel.Variable) = types.get(variable.name.trim).exists(_.isInstanceOf[BeDataType.ListType])
-    val variables = project.variables.filter(variable => variable.name.trim.nonEmpty && !isList(variable) &&
-        !initialized(BeEntityName.fromCodeString(variable.name).universalInterpretation())).distinctBy(_.name).map { variable =>
+    // A loop sets its counter before reading it, so a variable that only startup uses and that a loop sets first
+    // needs no saved value (and Java can declare it with the loop).
+    def key(variable: BeDefineVariable) = variable.name.universalInterpretation()
+    def mentions(node: BeExpression, name: String) = node.subtree.exists {
+      case BeAssignVariable(target, _) => key(target) == name
+      case BeUseValue(it.evadid.vm.types.BeUseValueReference(used), _) => key(used) == name
+      case loop: BeFor => key(loop.variable) == name
+      case _ => false
+    }
+    def countedFirst(name: String) = !(definitions ++ unused).exists(mentions(_, name)) && (initial ++ rest).find(mentions(_, name)).exists {
+      case loop: BeFor => key(loop.variable) == name && !mentions(loop.start, name) && !mentions(loop.end, name)
+      case _ => false
+    }
+    val variables = project.variables.filter { variable =>
+      val name = BeEntityName.fromCodeString(variable.name).universalInterpretation()
+      variable.name.trim.nonEmpty && !isList(variable) && !initialized(name) && !countedFirst(name)
+    }.distinctBy(_.name).map { variable =>
       val literal = variable.value match {
         case Some(TurtleStitchProgramModel.BoolLiteral(value)) => if value then "True" else "False"
         case Some(TurtleStitchProgramModel.Literal(raw)) if raw.toDoubleOption.nonEmpty => raw
         case Some(TurtleStitchProgramModel.Literal(text)) => it.evadid.vm.types.StringLiteral.quote(text)
-        case None => "0"
+        case None => SnapTypeHeaders.defaultLiteral(types.getOrElse(variable.name.trim, BeDataType.AnyType))
         case Some(other) => throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(
           s"The saved value of Snap variable ${variable.name} (${other.getClass.getSimpleName}) has no Python form.")
       }
-      // Snap variables are untyped, like those its scripts assign.
-      val target = BeDefineVariable(BeEntityName.fromCodeString(variable.name), BeDataType.AnyType)
+      // Snap variables are untyped, like those its scripts assign, unless the type header names their type.
+      val target = BeDefineVariable(BeEntityName.fromCodeString(variable.name), types.getOrElse(variable.name.trim, BeDataType.AnyType))
       BeAssignVariable(target, BeUseValue(BeDataValueLiteral(literal), None))
     }
     parsed.copy(expression = BeStartProgram(BeSequence.optionalBody(variables.toList ++ initial ++ definitions ++ unused ++ rest)))

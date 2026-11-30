@@ -154,13 +154,13 @@ class StructuredProgrammingStateSpec extends FunSuite {
     assertEquals(distances(state), List(100.0))
   }
 
-  test("the requested Python example becomes a complete Java class with static globals and helpers") {
+  test("the requested Python example becomes a complete Java class whose main keeps its locals") {
     val result = ProgrammingStatePythonStructured.fromRaw(python).toJavaStructured
     // The turtle library is a dependency of the program, not one of its classes.
     assertEquals(result.definedClasses.keySet, Set(name("Main")))
     assert(result.getDependencies.contains(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
     assertEquals(distances(result), distances(ProgrammingStatePythonStructured.fromRaw(python)))
-    assert(result.toString.contains("static double x = 100;"), result.toString)
+    assert(result.toString.contains("        double x = 100;"), result.toString)
     assert(result.toString.contains("static void main(String[] unusableArgs)"), result.toString)
     assertEquals(distances(result), List(20.0, 20.0, 20.0, 100.0))
   }
@@ -169,7 +169,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     val result = ProgrammingStateJavaStructured.fromRaw(java).toPythonStructured
     assertEquals(result.definedClasses, Map.empty)
     assert(result.mainScript.contains("def do_something("), result.mainScript)
-    assert(result.mainScript.trim.endsWith("def main():\n    do_something()\n    turtle.forward(x)\nmain()"), result.mainScript)
+    assert(result.mainScript.trim.endsWith("def main():\n    x: int = 100\n    do_something()\n    turtle.forward(x)\nmain()"), result.mainScript)
     assertEquals(distances(result), List(20.0, 20.0, 20.0, 100.0))
     assertEquals(distances(result.toJavaStructured.toPythonStructured), distances(result))
   }

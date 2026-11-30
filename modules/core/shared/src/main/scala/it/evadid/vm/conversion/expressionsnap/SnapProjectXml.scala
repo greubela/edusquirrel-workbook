@@ -54,7 +54,7 @@ object SnapProjectXml {
     val xmlScripts = if scripts.nonEmpty then scripts.map(renderScript).mkString else ""
     val moduleBlocks = SnapModuleBlocks.requiredBy(expression)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
-    val globalVariables = renderGlobalVariables(sceneVariables) + SnapModuleBlocks.variableXml(moduleBlocks)
+    val globalVariables = renderGlobalVariables(sceneVariables, SnapTypeHeaders.programVariables(expression).toMap) + SnapModuleBlocks.variableXml(moduleBlocks)
     val blockDefinitions = renderBlockDefinitions(functionDefs, plans, sceneVariables.map(_._1).toSet) + moduleBlocks.map(_.definitionXml).mkString
     val palette = renderPalette(plans)
     // The scene's code-mapping headers keep the variables' types, which Snap's variables do not have.
@@ -272,14 +272,18 @@ object SnapProjectXml {
     }
   }
 
-  private def renderGlobalVariables(variables: List[(String, Option[String])]): String =
+  /** Project variables with their first literal value, else the default value of their type. */
+  private def renderGlobalVariables(variables: List[(String, Option[String])], types: Map[String, BeDataType]): String =
     variables
       // Snap lists project variables by name; a fixed order keeps exports stable.
       .sortBy(_._1)
       .map { (name, literal) =>
         val valueXml = literal match
           case Some(value) => SnapInputCodec.renderLiteral(SnapInputKind.String, value)
-          case None => "<l>0</l>"
+          case None => types.get(name) match
+            case Some(BeDataType.Boolean) => "<bool>false</bool>"
+            case Some(BeDataType.String) => "<l></l>"
+            case _ => "<l>0</l>"
         s"""<variable name="${SnapXmlText.escape(name)}">$valueXml</variable>"""
       }
       .mkString

@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.expressionpython
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.printing.ModuleLayout
@@ -13,7 +13,9 @@ import it.evadid.vm.naming.BeEntityName
   *
   * [[ModuleLayout]] decides what stays at module level; variables assigned in `main` are declared
   * `global`, so the code behaves as module-level statements. Reading reverses this: a parameterless
-  * `main` called once, by the last top-level statement, is the main sequence rather than a helper.
+  * `main` called once, by the last top-level statement, is the main sequence rather than a helper,
+  * unless one of its locals has the name of a variable another definition uses; startup variables are
+  * module variables, so `main` then stays a function and its locals stay its own.
   */
 object PythonEntryPoint {
   private val mainName = BeEntityName.fromCodeString("main")
@@ -35,7 +37,7 @@ object PythonEntryPoint {
         case _ => false
       })
       (entry, definitionIndex, calls) match {
-        case (Some(main), Some(index), Some(1)) =>
+        case (Some(main), Some(index), Some(1)) if !localsClash(main, body.patch(index, Nil, 1)) =>
           val statements = main.body.body.filterNot {
             case pass: BeSequence => pass.body.isEmpty
             case _ => false
@@ -45,6 +47,22 @@ object PythonEntryPoint {
         case _ => program
       }
     case None => program
+  }
+
+  /** Whether a local of `main` has the name of a variable that another definition reads or writes. Names the module
+    * declares or assigns are module variables that `main` changes through `global`, not locals.
+    */
+  private def localsClash(main: BeDefineFunction, others: Seq[BeExpression]): Boolean = {
+    val module = others.flatMap {
+      case _: BeDefineFunction | _: BeDefineClass => Nil
+      case declaration: BeDefineVariable => Seq(ModuleLayout.name(declaration))
+      case statement => ModuleLayout.assigned(statement).map(ModuleLayout.name)
+    }.toSet
+    val locals = ModuleLayout.assigned(main.body).map(ModuleLayout.name).toSet -- module
+    others.exists {
+      case definition @ (_: BeDefineFunction | _: BeDefineClass) => ModuleLayout.usedVariableNames(definition).exists(locals)
+      case _ => false
+    }
   }
 
   /** Move the main sequence into `def main():`, called at the end of the module; see [[ModuleLayout]].

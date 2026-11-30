@@ -198,7 +198,7 @@ object TurtleStitchToBeExpressionParser {
       stubMap.get(customSignature(defn)).map { stub =>
         val parameters = customParameters(defn, stub).map(parameter =>
           types.parameters.get(SnapControlFlow.variableName(parameter)).fold(parameter)(typed => parameter.copy(variableType = typed)))
-        val body = defn.body.headOption.map(parseDefinitionBody(_, parameters, types.integerLocals, phaseOneStubs)).getOrElse(BeSequence.optionalBody(Nil))
+        val body = defn.body.headOption.map(parseDefinitionBody(_, parameters, types.variables, phaseOneStubs)).getOrElse(BeSequence.optionalBody(Nil))
         BeDefineFunction(
           parameters,
           // The header keeps the declared result type; without it, the type all reports share.
@@ -218,7 +218,11 @@ object TurtleStitchToBeExpressionParser {
     Signature(customSignatureName(defn.spec), arity, false, isCustom = true)
   }
 
-  private def parseDefinitionBody(script: Script, parameters: List[BeDefineVariable], integerLocals: Set[String], phaseOne: PhaseOneResult): BeSequence = {
+  /** A block's body; its script variables take the types its header names (`headerTypes`), others the type of their
+    * first assignment, as Snap variables have no type of their own.
+    */
+  private def parseDefinitionBody(script: Script, parameters: List[BeDefineVariable], headerTypes: Map[String, BeDataType],
+      phaseOne: PhaseOneResult): BeSequence = {
     val (declarations, commands) = script.blocks.span(blockSelector(_).contains("doDeclareVariables"))
     val names = declarations.flatMap(_.inputs match {
       case Vector(ListLiteral(items)) => items.map {
@@ -231,8 +235,7 @@ object TurtleStitchToBeExpressionParser {
     if names.distinct.size != names.size then
       throw ProgrammingConversionException.unsupported("The same script variable is declared more than once.")
     val locals = names.map { name =>
-      val dataType = if integerLocals(name) then BeDataType.Int else BeDataType.Numeric
-      val variable = BeDefineVariable(BeEntityName.fromCodeString(name), dataType)
+      val variable = BeDefineVariable(BeEntityName.fromCodeString(name), headerTypes.getOrElse(name, BeDataType.Numeric))
       if occupied(name) || SnapControlFlow.variableName(variable) != name then
         throw ProgrammingConversionException.unsupported(s"The script variable '$name' cannot be represented unambiguously.")
       variable
@@ -242,6 +245,7 @@ object TurtleStitchToBeExpressionParser {
     }
     val body = read(locals)
     if locals.isEmpty then return body
+    def declared(local: BeDefineVariable) = headerTypes.contains(SnapControlFlow.variableName(local))
     val bindings = locals.map { local =>
       def readsLocal(node: BeExpression) = node.subtree.exists {
         case BeUseValue(BeUseValueReference(`local`), _) => true
@@ -249,17 +253,22 @@ object TurtleStitchToBeExpressionParser {
       }
       val firstUse = body.body.find(_.subtree.exists {
         case BeAssignVariable(`local`, _) | BeUseValue(BeUseValueReference(`local`), _) => true
+        case loop: BeFor => loop.variable == local
         case _ => false
       })
       firstUse match {
+        // A loop sets its counter before any pass reads it, so the counter needs no value of its own.
+        case Some(loop: BeFor) if loop.variable == local && !readsLocal(loop.start) && !readsLocal(loop.end) => local
         case Some(BeAssignVariable(`local`, value)) if !readsLocal(value) =>
-          if local.variableType == BeDataType.Int then local else local.copy(variableType = snapValueType(value))
-        case _ => local.copy(initValue = Some(literalValue("0")))
+          if declared(local) then local else local.copy(variableType = snapValueType(value))
+        case _ => local.copy(initValue = Some(literalValue(SnapTypeHeaders.defaultLiteral(local.variableType))))
       }
     }
     val variables = bindings.map(_.copy(initValue = None))
     val typedBody = if variables == locals then body else read(variables)
-    val (declaredIntegers, inferred) = variables.partition(variable => integerLocals(SnapControlFlow.variableName(variable)))
+    val scoped = variables.toSet
+    // A declared `int` takes only whole numbers: values Snap computes as whole, or loop counters with whole bounds.
+    val declaredIntegers = variables.filter(variable => headerTypes.get(SnapControlFlow.variableName(variable)).contains(BeDataType.Int)).toSet
     val nodes = typedBody.subtree
     val counters = if declaredIntegers.isEmpty then Set.empty[BeDefineVariable] else {
       val assigned = nodes.collect { case BeAssignVariable(target, _) => target }.toSet
@@ -272,7 +281,9 @@ object TurtleStitchToBeExpressionParser {
     nodes.foreach {
       case BeAssignVariable(target, value) if declaredIntegers.contains(target) && !isWholeNumber(value, counters) =>
         throw ProgrammingConversionException.unsupported(s"The script variable '${SnapControlFlow.variableName(target)}' needs a whole-number value.")
-      case BeAssignVariable(target, value) if inferred.contains(target) && (target.variableType == BeDataType.AnyType || target.variableType != snapValueType(value)) =>
+      // A type the header declares holds as an annotation does in Python; an inferred one must fit every assignment.
+      case BeAssignVariable(target, value) if scoped(target) && !declared(target) &&
+          (target.variableType == BeDataType.AnyType || target.variableType != snapValueType(value)) =>
         throw ProgrammingConversionException.unsupported(s"The script variable '${SnapControlFlow.variableName(target)}' has no single supported type.")
       case _ => ()
     }
@@ -459,6 +470,20 @@ object TurtleStitchToBeExpressionParser {
     BeFor(currentVars.intern(name), start, end, body)
   }
 
+  /** The one-way loop that Snap's writer guards (`if start <= end` around `for` over the same bounds, as Snap's `for`
+    * also counts down), read back as that loop rather than as a branch; otherwise every pass would add a guard.
+    */
+  private def guardedLoop(condition: BeExpression, body: BeSequence): Option[BeFor] = (condition, body.body) match {
+    case (comparison: BeFunctionCall, List(loop @ BeFor(_, start, end, _, BeFor.Direction.Either)))
+        if comparison.isOperator && comparison.arguments == List(start, end) =>
+      SnapControlFlow.operatorSymbol(comparison) match {
+        case "<=" => Some(loop.copy(direction = BeFor.Direction.Up))
+        case ">=" => Some(loop.copy(direction = BeFor.Direction.Down))
+        case _ => None
+      }
+    case _ => None
+  }
+
   private def parseDoIfElse(block: BlockLike, phaseOne: PhaseOneResult): BeExpression = {
     val inputs = block.inputs.toList
     val condition = conditionFromModelInputs(inputs, phaseOne)
@@ -471,7 +496,8 @@ object TurtleStitchToBeExpressionParser {
   private def parseDoIf(block: BlockLike, phaseOne: PhaseOneResult): BeExpression = {
     val inputs = block.inputs.toList
     val condition = conditionFromModelInputs(inputs, phaseOne)
-    BeIfElse(BeSequence.conditionalBody(List(condition)), firstScriptBody(inputs, phaseOne), BeSequence.optionalBody(Nil))
+    val body = firstScriptBody(inputs, phaseOne)
+    guardedLoop(condition, body).getOrElse(BeIfElse(BeSequence.conditionalBody(List(condition)), body, BeSequence.optionalBody(Nil)))
   }
 
   private def parseDoUntil(block: BlockLike, phaseOne: PhaseOneResult): BeExpression = {

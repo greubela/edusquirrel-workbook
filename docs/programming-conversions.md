@@ -62,11 +62,14 @@ shared numeric type has no fixed width, so `int` overflow is not preserved (conv
 whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types; its code-mapping headers,
 which Snap loads and saves unchanged and shows only with its hidden codification setting, keep them
 ([`SnapTypeHeaders`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapTypeHeaders.scala)):
-a custom block's `<header>` holds its signature (`def koch(laenge: float, tiefe: int) -> int:`), followed by a
-`# local name: int` line per script variable that is an integer in every assignment (assigning it a fractional value
-in Snap then rejects the conversion), and the scene's
-`<headers>` a `variables` entry with one `name: type` line per program variable. Missing or damaged entries are
-ignored, so projects from Snap's own editor read numbers as `float`. `NativeSnapFormatSpec` checks that the bundled
+every function and every variable keeps its type in the header of the scope that owns it. A function's type is its
+custom block's signature (`def koch(laenge: float, tiefe: int) -> int:`); a variable's is one `name: type` line, under
+that signature for the block's own variables (script variables and loop counters), and in the scene's `variables`
+header for the program's variables wherever startup first assigns them (also in branches, loops and detached
+scripts). A block variable declared `int` takes only whole numbers: assigning it a fractional value in Snap rejects
+the conversion. Missing or damaged entries are ignored, so projects from Snap's own editor read numbers as `float`.
+Variables start with their type's default (`0`, `False`, `""`) where Snap needs a value; the writer's guard around a
+one-way loop with computed bounds reads back as that loop. `NativeSnapFormatSpec` checks that the bundled
 editor keeps them. Names compare by their
 parts (`Main` and `main` are one name), so Python prints no `main` entry function for a program with a class `Main`. The Java parser's input
 is bounded by `JavaInputLimits`. Snap rejects object features without a supported representation. Source frontends own interpretation and
@@ -124,6 +127,15 @@ become initialization plus `BeWhile`. Empty literal ranges remain empty; mutable
 bounds/counters must preserve their original behavior. `CountingLoopSpec` and
 `ParsedStructureSpec` cover these decisions.
 
+A counter has a type like any variable: Java's declared one (`for (double d = 0; …)`), else `int`, as Python's
+`range` counts with whole numbers, or the type of a variable already visible (an assignment before the loop). Python
+cannot annotate a counter, so a `float` one is declared just before the loop (`d: float`); Snap keeps it in the header
+of its scope, and an untyped Snap counter prints as `double`. Python and the interpreter leave the counter at its last
+value, which Java cannot do with a loop's own counter: when the variable exists before the loop or a later statement
+reads it, Java declares it before the loop (`int j = 0;`, as Java needs a value) and counts with a fresh counter copied
+into it (`for (int j2 = 0; …) { j = j2; … }`), which the reader reads back as the loop over `j`. A loop sets its
+counter first, so Snap's starting value is not added for it. `JavaCompilationRoundTripSpec` compiles these forms.
+
 ## Modules and the shared interpreter
 
 `BeModule[C]` owns typed library calls, intrinsic identities and dependency definitions
@@ -165,10 +177,17 @@ checks every language pair.
 ## Entry points and empty programs
 
 `ModuleLayout` gives startup one canonical form: Snap's green flag, Java's static
-`Main.main`, and a called Python `main`. Object classes precede module code. Literal
-module initializers may become fields; other initialization stays in execution order.
-Python module assignments retain annotations and `global` declarations. A parameterless
-`main` called once as the final top-level statement lowers back to startup.
+`Main.main`, and a called Python `main`. Object classes precede module code. A parameterless
+`main` called once as the final top-level statement (Python) or Java's `main` lowers back to
+startup, so startup's variables are module variables in `BeExpression`. If a local of `main` has
+the name of a variable another function or class uses, lowering would merge the two, so `main`
+stays an ordinary function that startup calls (Java prints it as `static void main()` called by
+`main(String[])`). Printers make a startup variable that no
+function or class uses a local of `main` (`int total = 3;` in Java, `total: int = 3` in Python's
+`main`); behavior is the same, and Java fields only `main` uses normalise to locals once. Shared
+variables stay module variables: literal initializers may become fields, other initialization
+stays in execution order, and Python's `main` declares them `global`. Unit-test execution keeps
+every startup variable at module level so tests can read it (`ModuleLayout.of(…, startupLocals = false)`).
 
 Each detached Snap script becomes its own reserved, uncalled function (`unused_code`,
 `unused_code_2`, … in Python; `unusedCode`, `unusedCode2`, … in Java; see `BeProgram.unusedCodeName`)
