@@ -163,10 +163,14 @@ checks every language pair.
 ## Entry points and empty programs
 
 `ModuleLayout` gives startup one canonical form: Snap's green flag, Java's static
-`Main.main`, and a called Python `main`. Object classes precede module code. Literal
-module initializers may become fields; other initialization stays in execution order.
-Python module assignments retain annotations and `global` declarations. A parameterless
-`main` called once as the final top-level statement lowers back to startup.
+`Main.main`, and a called Python `main`. Object classes precede module code. A parameterless
+`main` called once as the final top-level statement lowers back to startup, so startup's
+variables are module variables in `BeExpression`. Printers make a startup variable that no
+function or class uses a local of `main` (`int total = 3;` in Java, `total: int = 3` in Python's
+`main`); behavior is the same, and Java fields only `main` uses normalise to locals once. Shared
+variables stay module variables: literal initializers may become fields, other initialization
+stays in execution order, and Python's `main` declares them `global`. Unit-test execution keeps
+every startup variable at module level so tests can read it (`ModuleLayout.of(…, startupLocals = false)`).
 
 Each detached Snap script becomes its own reserved, uncalled function (`unused_code`,
 `unused_code_2`, … in Python; `unusedCode`, `unusedCode2`, … in Java; see `BeProgram.unusedCodeName`)

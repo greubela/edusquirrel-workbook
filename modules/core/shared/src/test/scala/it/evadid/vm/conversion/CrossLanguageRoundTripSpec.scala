@@ -77,6 +77,37 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   private def left(angle: Double) = "Left" -> Seq(angle)
   private val all = Seq(SnapLanguage, Python, Java)
 
+  test("locals of main stay locals in every language; variables a function shares stay module variables") {
+    val python = ProgrammingState.fromRaw(
+      """from turtle import *
+        |
+        |speed: float = 2
+        |
+        |def square(size: float):
+        |    step: float = size * speed
+        |    for i in range(4):
+        |        forward(step)
+        |        right(90)
+        |
+        |def main():
+        |    total: int = 3
+        |    width: float = total * 2
+        |    square(width)
+        |
+        |main()
+        |""".stripMargin, Python)
+    for language <- all do {
+      val back = through(python, language, Python).toPythonStructured.toString
+      // Snap saves every variable with a value, so `width` may gain an initial 0 there.
+      val main = if language == SnapLanguage then "\n    total: int = 3\n" else "def main():\n    total: int = 3\n    width: float = total * 2\n"
+      assert(back.contains(main) && !back.contains("\ntotal") && !back.contains("\nwidth"), s"via $language:\n$back")
+      assert(back.contains("speed: float = 2\n") && !back.contains("global") && !back.contains("Any"), s"via $language:\n$back")
+    }
+    val java = converted(python.toBeExpression, Java).toJavaStructured.toString
+    assert(java.contains("static double speed = 2;") && java.contains("        int total = 3;") && !java.contains("static int total"), java)
+    assertRoundTripsFromEachLanguage(python, Some(Seq.fill(4)(Seq(forward(12), right(90))).flatten))
+  }
+
   test("a Java list survives Java -> Python -> Java and Java -> Snap -> Java") {
     val java = ProgrammingState.fromRaw(
       """class Main {
@@ -394,7 +425,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val state = ProgrammingStateJavaStructured.fromRaw(java)
     val normalizedJava = converted(state.toBeExpression, Java).toJavaStructured.toString
     val viaSnap = converted(converted(state.toBeExpression, SnapLanguage).toBeExpression, Java).toJavaStructured.toString
-    Seq("static int count", "static double size", "static int twice(int n)", "static boolean big(double x)",
+    Seq("int count = 3;", "double size = 2.5;", "static int twice(int n)", "static boolean big(double x)",
       "static void koch(double laenge, int tiefe)").foreach { signature =>
       assert(normalizedJava.contains(signature), s"$signature in\n$normalizedJava")
       assert(viaSnap.contains(signature), s"$signature lost through Snap:\n$viaSnap")

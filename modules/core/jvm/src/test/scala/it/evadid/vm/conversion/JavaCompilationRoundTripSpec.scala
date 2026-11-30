@@ -27,7 +27,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   }
 
   test("the object scenario emits compilable Java and preserves statement order") {
-    val source = ProgrammingState.fromRaw("class Counter:\n    def __init__(self, value: float):\n        self.value = value\n    def read(self) -> float:\n        return self.value\ncounter = Counter(3)\ncounter.value = 7\nresult = counter.read()\n", Python)
+    val source = ProgrammingState.fromRaw("class Counter:\n    def __init__(self, value: float):\n        self.value = value\n    def read(self) -> float:\n        return self.value\ncounter = Counter(3)\ncounter.value = 7\nresult = counter.read()\ndef answer() -> float:\n    return result\n", Python)
     val converted = source.convertToLanguage(Java)
     val code = converted.finalState.get.asInstanceOf[ProgrammingStateJavaStructured].toString
     compileAndRun(code) { loader =>
@@ -49,6 +49,9 @@ class JavaCompilationRoundTripSpec extends FunSuite {
         |ratios: list[float] = [1, 2.5]
         |ratios[0] = numbers[0]
         |total = len(numbers) + ratios[0]
+        |
+        |def shared() -> float:
+        |    return len(numbers) + len(ratios)
         |""".stripMargin, Python)
     val java = ProgrammingState.fromRaw(
       """class Main {

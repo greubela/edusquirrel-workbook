@@ -42,13 +42,12 @@ class PythonTypeHintConversionSpec extends FunSuite {
         |distance = distance + 5;
         |value = "text";
         |""".stripMargin, Java).toPythonStructured
-    // Loose Java statements run in `Main.main`: declarations become typed module variables assigned there.
-    assert(python.toPythonCode.contains("distance: float\n"), clue = python.toPythonCode)
-    assert(python.toPythonCode.contains("value: Any\n"), clue = python.toPythonCode)
+    // Loose Java statements run in `Main.main`; no function shares them, so they stay typed locals of `main`.
+    assert(python.toPythonCode.contains("    distance: float\n"), clue = python.toPythonCode)
+    assert(python.toPythonCode.contains("    value: Any\n"), clue = python.toPythonCode)
     assert(python.toPythonCode.contains("    distance = 12"), clue = python.toPythonCode)
     assert(python.toPythonCode.contains("    value = 1"), clue = python.toPythonCode)
-    // Reassignments run in main, where names declared `global` cannot carry annotations.
-    assert(python.toPythonCode.contains("global distance, value"), clue = python.toPythonCode)
+    assert(!python.toPythonCode.contains("global"), clue = python.toPythonCode)
     assert(python.toPythonCode.contains("    distance = distance + 5"), clue = python.toPythonCode)
     assert(python.toPythonCode.contains("    value = \"text\""), clue = python.toPythonCode)
     assertEquals(python.toPythonCode.linesIterator.count(_ == "from typing import Any"), 1)

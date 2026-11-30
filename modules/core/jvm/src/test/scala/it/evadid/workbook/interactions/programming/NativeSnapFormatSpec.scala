@@ -67,7 +67,7 @@ class NativeSnapFormatSpec extends FunSuite {
   test("the native editor keeps the type headers, so types at function boundaries and of variables survive it") {
     val native = ProgrammingState.fromRaw(NativeSnapFixtures.read("java-types.xml"), SnapLanguage)
     val java = native.toJavaStructured.toString
-    Seq("static int count", "static double size", "static int twice(int n)", "static void koch(double laenge, int tiefe)")
+    Seq("int count = 3;", "double size = 2.5;", "static int twice(int n)", "static void koch(double laenge, int tiefe)")
       .foreach(signature => assert(java.contains(signature), s"$signature after the native editor saved it:\n$java"))
   }
 

@@ -62,8 +62,8 @@ object SnapToExpression {
         case Some(other) => throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(
           s"The saved value of Snap variable ${variable.name} (${other.getClass.getSimpleName}) has no Python form.")
       }
-      // Snap variables are untyped, like those its scripts assign.
-      val target = BeDefineVariable(BeEntityName.fromCodeString(variable.name), BeDataType.AnyType)
+      // Snap variables are untyped, like those its scripts assign, unless the type header names their type.
+      val target = BeDefineVariable(BeEntityName.fromCodeString(variable.name), types.getOrElse(variable.name.trim, BeDataType.AnyType))
       BeAssignVariable(target, BeUseValue(BeDataValueLiteral(literal), None))
     }
     parsed.copy(expression = BeStartProgram(BeSequence.optionalBody(variables.toList ++ initial ++ definitions ++ unused ++ rest)))
