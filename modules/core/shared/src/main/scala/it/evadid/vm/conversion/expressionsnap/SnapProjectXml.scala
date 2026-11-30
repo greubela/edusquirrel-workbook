@@ -96,8 +96,7 @@ object SnapProjectXml {
       original: BeExpression,
       projectName: String = "fromBeExpression",
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
-      newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory,
-      dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set.empty
+      newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory
   ): String = {
     val program = SnapStaticMembers.flattened(original)
     val expression = lowered(program)
@@ -115,7 +114,7 @@ object SnapProjectXml {
     val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) + moduleBlocks.map(_.definitionXml).mkString
     val palette = renderPalette(plans)
     // The scene's code-mapping headers keep what Snap's variables and blocks cannot: places and types.
-    val meta = SnapXmlText.escape(SnapMetaHeader.write(metaInformation(original, dependencies)))
+    val meta = SnapXmlText.escape(SnapMetaHeader.write(metaInformation(original, Set.empty)))
     val headers = s"<${SnapMetaHeader.Key}>$meta</${SnapMetaHeader.Key}>"
 
     s"""<project name="$projectName" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="$projectName"><notes></notes>$palette<hidden></hidden><headers>$headers</headers><code></code><blocks>$blockDefinitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360" costume="0" color="255,255,255,1" tempo="60" threadsafe="false" penlog="false" volume="100" pan="0" lines="round" ternary="false" hyperops="true" codify="false" inheritance="true" sublistIDs="false" id="6"><costumes><list struct="atomic" id="7"></list></costumes><sounds><list struct="atomic" id="8"></list></sounds><variables></variables><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1" x="0" y="0" heading="90" scale="0.1" volume="100" pan="0" rotation="1" draggable="true" hidden="true" costume="0" color="0,0,0,1" pen="tip" id="13"><costumes><list struct="atomic" id="14"></list></costumes><sounds><list struct="atomic" id="15"></list></sounds><blocks></blocks><variables></variables><scripts>$xmlScripts</scripts></sprite></sprites></stage><variables>$globalVariables</variables></scene></scenes><creator>anonymous</creator><origCreator></origCreator><origName></origName></project>"""

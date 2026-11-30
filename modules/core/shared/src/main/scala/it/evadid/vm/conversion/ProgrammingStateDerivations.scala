@@ -77,7 +77,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   /** Snap project XML: a Snap state's own project, otherwise generated from [[expression]]. */
   lazy val snapXml: String = source match {
     case value: ProgrammingStateSnapScalaModel => value.projectXml
-    case _ => ExpressionToSnap.convert(expression.expression, expression.availableDependencies)
+    case _ => ExpressionToSnap.convert(expression.expression)
   }
   /** Converter 3, BeExpression to a language: [[ProgrammingStateJavaStructured.of]], [[ProgrammingStatePythonStructured.of]]
     * and [[ProgrammingStateSnapScalaModel.of]], which record the meta information the expression's structure implies.

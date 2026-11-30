@@ -249,19 +249,21 @@ final case class ProgrammingStateSnapScalaModel(
   /** This project edited to `edited` (by Snap's editor): read with this state's meta information, which keeps the
     * entries of the variables and blocks the project still has; new project variables are the program's.
     */
-  def withModel(edited: snap.SnapScalaModel.Document): ProgrammingStateSnapScalaModel = {
-    val project = it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper.toProject(edited)
-    val variables = project.variables.map(_.name.trim).toSet
-    val blocks = project.customDefinitions.map(definition => snap.SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec)).toSet
-    ProgrammingStateSnapScalaModel(edited, metaInformation.copy(variables = metaInformation.variables.filter((name, _) => variables(name)),
-      functions = metaInformation.functions.filter((name, _) => blocks(name)))).resolved
-  }
+  def withModel(edited: snap.SnapScalaModel.Document): ProgrammingStateSnapScalaModel =
+    scala.util.Try(it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper.toProject(edited)).toOption.fold(copy(model = edited)) { project =>
+      val variables = project.variables.map(_.name.trim).toSet
+      val blocks = project.customDefinitions.map(definition => snap.SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec)).toSet
+      ProgrammingStateSnapScalaModel(edited, metaInformation.copy(variables = metaInformation.variables.filter((name, _) => variables(name)),
+        functions = metaInformation.functions.filter((name, _) => blocks(name)))).resolved
+    }
 
   /** This state with its name conflicts resolved ([[it.evadid.vm.conversion.snapexpression.SnapNameConflicts]]) and the
     * libraries its blocks call added.
     */
   private def resolved: ProgrammingStateSnapScalaModel = {
-    val (model, meta) = it.evadid.vm.conversion.snapexpression.SnapNameConflicts.resolved(this.model, metaInformation)
+    // A project the reader cannot map (unfinished, or with unknown content) keeps its names, as its conversion fails anyway.
+    val (model, meta) = scala.util.Try(it.evadid.vm.conversion.snapexpression.SnapNameConflicts.resolved(this.model, metaInformation))
+      .getOrElse(this.model -> metaInformation)
     val used = scala.util.Try(KnownDependencies.requiredBy(it.evadid.vm.conversion.snapexpression.SnapToExpression.convert(model, meta).expression))
       .getOrElse(Nil)
     ProgrammingStateSnapScalaModel(model, meta.copy(availableDependencies = meta.availableDependencies ++ used))
@@ -287,8 +289,7 @@ object ProgrammingStateSnapScalaModel {
 
   /** Raw Snap XML to its project state, the one converter for Snap text; blank XML is the [[empty]] project, unreadable
     * XML fails. Its meta information is what the scene header holds; without it, every project variable is the
-    * program's and numbers are `float`. The dependencies are the header's, those its blocks call into, and
-    * `allowedDependencies`.
+    * program's and numbers are `float`. The dependencies are those its blocks call into and `allowedDependencies`.
     */
   def fromRaw(xml: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel =
     if xml.trim.isEmpty then empty.withDependencies(allowedDependencies).asInstanceOf[ProgrammingStateSnapScalaModel]
@@ -303,7 +304,7 @@ object ProgrammingStateSnapScalaModel {
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a Snap form
     */
   def of(program: ProgrammingStateBeExpression): ProgrammingStateSnapScalaModel = {
-    val xml = it.evadid.vm.conversion.expressionsnap.ExpressionToSnap.convert(program.expression, program.availableDependencies)
+    val xml = it.evadid.vm.conversion.expressionsnap.ExpressionToSnap.convert(program.expression)
     val model = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => throw failure.unparsable(), identity)
     ProgrammingStateSnapScalaModel(model, it.evadid.vm.conversion.expressionsnap.SnapProjectXml.metaInformation(program.expression,
       program.availableDependencies))

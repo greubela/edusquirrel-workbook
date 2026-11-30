@@ -48,8 +48,9 @@ static methods by their plain names (`StaticClassModule.asModule`).
 
 ## Snap header
 
-The Snap state's meta information is an attribute; `projectXml` writes it into the scene header entry when the XML does
-not already hold it, and Snap's own editor keeps the entry, so a downloaded project keeps it. Legacy saved states (before
+The Snap state's meta information is an attribute; `projectXml` writes its variables and blocks into the scene header
+entry when the XML does not already hold them, and Snap's own editor keeps the entry, so a downloaded project keeps it.
+Libraries are not written: the blocks call them or the exercise gives them, so equal answers serialize alike. Legacy saved states (before
 meta information) are read from their type headers (`SnapLegacyHeaders`), the codec's one requested exception to the
 persisted-data policy.
 

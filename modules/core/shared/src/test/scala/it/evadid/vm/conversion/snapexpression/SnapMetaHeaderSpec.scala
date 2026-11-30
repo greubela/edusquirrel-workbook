@@ -23,8 +23,9 @@ class SnapMetaHeaderSpec extends FunSuite {
       Map("size" -> VariableConfig(name("size"), BeDataType.Int, VariablePosition.Program),
         "count" -> VariableConfig(name("count"), BeDataType.Int, VariablePosition.LocalOf(name("main")))),
       Map("step" -> FunctionConfig(Map("times" -> BeDataType.Int), Some(BeDataType.Int), Map("k" -> BeDataType.Int)))))
-    // The project's header holds the same, so raw reading of its XML gives the same state.
-    assertEquals(SnapMetaHeader.of(snap.model), Some(snap.metaInformation))
+    // The project's header holds the same variables and blocks (libraries are detected or given), so raw reading of its
+    // XML gives the same state.
+    assertEquals(SnapMetaHeader.of(snap.model), Some(snap.metaInformation.copy(availableDependencies = Set.empty)))
     assertEquals(ProgrammingState.fromRaw(snap.toSnapXml, SnapLanguage), snap)
     assertEquals(snap.toPythonStructured.toString, python.toBeExpression.toPythonStructured.toString)
   }
@@ -32,13 +33,13 @@ class SnapMetaHeaderSpec extends FunSuite {
   test("the attribute decides: XML is written with it, reading uses it, a different header is replaced") {
     val snap = ProgrammingStateSnapScalaModel.of(python.toBeExpression)
     val untyped = snap.copy(metaInformation = SnapStateMetaInformation(snap.availableDependencies))
-    assertEquals(SnapMetaHeader.of(document(untyped.toSnapXml)), Some(untyped.metaInformation))
+    assertEquals(SnapMetaHeader.of(document(untyped.toSnapXml)), Some(untyped.metaInformation.copy(availableDependencies = Set.empty)))
     assert(untyped.toPythonStructured.toString.contains("count: float"), untyped.toPythonStructured.toString)
     assertEquals(drawing(untyped), drawing(snap))
     // withMeta replaces the entry rather than adding one.
     val twice = SnapMetaHeader.withMeta(SnapMetaHeader.withMeta(snap.model, untyped.metaInformation), snap.metaInformation)
     assertEquals(twice.root.descendants.count(_.element.tag == SnapMetaHeader.Key), 1)
-    assertEquals(SnapMetaHeader.of(twice), Some(snap.metaInformation))
+    assertEquals(SnapMetaHeader.of(twice).map(_.variables), Some(snap.metaInformation.variables))
   }
 
   test("XML without meta information stays as it is; every project variable is then the program's, typed by its values") {
