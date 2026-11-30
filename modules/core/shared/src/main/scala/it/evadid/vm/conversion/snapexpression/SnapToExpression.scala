@@ -52,8 +52,9 @@ object SnapToExpression {
     // A list variable gets its list from the program; the number Snap saves for it is no list.
     val types = project.variableTypes
     def isList(variable: TurtleStitchProgramModel.Variable) = types.get(variable.name.trim).exists(_.isInstanceOf[BeDataType.ListType])
-    // A loop sets its counter before reading it, so a variable that only startup uses and that a loop sets first
-    // needs no saved value (and Java can declare it with the loop).
+    // A variable that only startup uses and that its first statement using it sets (an assignment that does not read
+    // it, or a loop's counter) needs no saved value: the saved value is the one the program assigns, which would
+    // otherwise be assigned twice, and Java can declare a counter with its loop.
     def key(variable: BeDefineVariable) = variable.name.universalInterpretation()
     def mentions(node: BeExpression, name: String) = node.subtree.exists {
       case BeAssignVariable(target, _) => key(target) == name
@@ -61,13 +62,14 @@ object SnapToExpression {
       case loop: BeFor => key(loop.variable) == name
       case _ => false
     }
-    def countedFirst(name: String) = !(definitions ++ unused).exists(mentions(_, name)) && (initial ++ rest).find(mentions(_, name)).exists {
+    def setFirst(name: String) = !(definitions ++ unused).exists(mentions(_, name)) && (initial ++ rest).find(mentions(_, name)).exists {
       case loop: BeFor => key(loop.variable) == name && !mentions(loop.start, name) && !mentions(loop.end, name)
+      case BeAssignVariable(target, value) => key(target) == name && !mentions(value, name)
       case _ => false
     }
     val variables = project.variables.filter { variable =>
       val name = BeEntityName.fromCodeString(variable.name).universalInterpretation()
-      variable.name.trim.nonEmpty && !isList(variable) && !initialized(name) && !countedFirst(name)
+      variable.name.trim.nonEmpty && !isList(variable) && !initialized(name) && !setFirst(name)
     }.distinctBy(_.name).map { variable =>
       val literal = variable.value match {
         case Some(TurtleStitchProgramModel.BoolLiteral(value)) => if value then "True" else "False"

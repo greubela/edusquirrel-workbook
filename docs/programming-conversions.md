@@ -133,8 +133,11 @@ cannot annotate a counter, so a `float` one is declared just before the loop (`d
 of its scope, and an untyped Snap counter prints as `double`. Python and the interpreter leave the counter at its last
 value, which Java cannot do with a loop's own counter: when the variable exists before the loop or a later statement
 reads it, Java declares it before the loop (`int j = 0;`, as Java needs a value) and counts with a fresh counter copied
-into it (`for (int j2 = 0; …) { j = j2; … }`), which the reader reads back as the loop over `j`. A loop sets its
-counter first, so Snap's starting value is not added for it. `JavaCompilationRoundTripSpec` compiles these forms.
+into it (`for (int j2 = 0; …) { j = j2; … }`), which the reader reads back as the loop over `j`. Snap saves every
+variable with a value (its first literal one), which reads back as a starting assignment only where the program needs
+one: not for a variable that its first statement using it sets (an assignment that does not read it, or a loop's
+counter), so `int x = 3;` after other statements stays a single assignment. `JavaCompilationRoundTripSpec` compiles
+these forms.
 
 ## Modules and the shared interpreter
 

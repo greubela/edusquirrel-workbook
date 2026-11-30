@@ -187,14 +187,45 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(!xml.contains("reportJoinWords"), xml)
     val back = through(python, SnapLanguage, Python).toPythonStructured.toString
     Seq("    doubled: int = n * 2", "    later: int = 0", "    inner: int = 0", "    k: int = count * 2",
-      "    ok: bool = False", "    nested: int = 0", "    looped: int = 0", "return (doubled + later) + len(items)")
+      "    total: int = twice(3)", "    ok: bool = total > 2", "    nested: int = 0", "    looped: int = 0",
+      "return (doubled + later) + len(items)")
       .foreach(line => assert(back.contains(line), s"$line through Snap:\n$back"))
-    // A loop sets its counter first, so the counter gets no starting value of its own.
-    assert(!back.contains("j: int = 0") && !back.contains("i: int = 0"), back)
+    // A variable set by its first use (an assignment or a loop) gets no starting value of its own; one first set inside
+    // a branch or loop (nested, looped) starts with its type's default, as Snap gives every variable a value.
+    assert(!back.contains("j: int = 0") && !back.contains("i: int = 0") && !back.contains("ok: bool = False"), back)
     assert(!back.contains("Any") && !back.contains("float =") && !back.contains("str("), back)
     // Each pass through Snap reads its guarded loop back as the loop, so the text is stable after one pass.
     assertEquals(through(through(python, SnapLanguage, Python), SnapLanguage, Python).toPythonStructured.toString, back)
     assertRoundTripsFromEachLanguage(python, Some(commands(python)))
+  }
+
+  test("a variable first assigned after other statements is assigned once, also after a route through Snap") {
+    val java = ProgrammingStateJavaStructured.fromRaw(
+      """class Main {
+        |    static void f(int n) {
+        |        Turtle.forward(n);
+        |        int y = 2;
+        |        Turtle.forward(y);
+        |    }
+        |
+        |    public static void main(String[] unusableArgs) {
+        |        Turtle.forward(10);
+        |        int x = 3;
+        |        Turtle.forward(x);
+        |        f(1);
+        |    }
+        |}
+        |""".stripMargin)
+    val normalized = converted(java.toBeExpression, Java)
+    val expected = normalized.toJavaStructured.toString
+    for language <- all do {
+      val back = through(normalized, language, Java).toJavaStructured.toString
+      // Snap saves each variable with its first value; reading it back must not assign it a second time.
+      assertEquals(back, expected, s"via $language")
+      assertEquals(back.linesIterator.count(_.trim.endsWith("x = 3;")), 1, s"via $language:\n$back")
+      assertEquals(back.linesIterator.count(_.trim.endsWith("y = 2;")), 1, s"via $language:\n$back")
+    }
+    assertRoundTripsFromEachLanguage(java, Some(Seq(forward(10), forward(3), forward(1), forward(2))))
   }
 
   test("a Java list survives Java -> Python -> Java and Java -> Snap -> Java") {
