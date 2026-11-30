@@ -83,6 +83,36 @@ class BeExpressionBlocksSpec extends FunSuite {
     }
   }
 
+  test("C-block headers place their expression where the language's template puts it") {
+    import it.evadid.core.datastructures.language.AppLanguage.{English, Turkish}
+    def texts(language: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage) = {
+      val rendered = BlockElements.layout(BeExpressionBlocks.template(BeBlockLibrary.turtle.templates(6).statement,
+        BlockRenderingConfig(language = language)))
+      leaves(rendered).collect { case leaf if leaf.baseElement.isInstanceOf[it.evadid.core.datastructures.vectorShapes.atomar.AppShapeTextElement[?]] =>
+        leaf.baseElement.asInstanceOf[it.evadid.core.datastructures.vectorShapes.atomar.AppShapeTextElement[?]].text -> leaf.myBounds.startX
+      }.sortBy(_._2).map(_._1)
+    }
+    assertEquals(texts(English), List("repeat", "4", "times"))
+    assertEquals(texts(Turkish), List("4", "kez tekrarla"))
+  }
+
+  test("the only slot of an empty body keeps one row open, also while dragging") {
+    val emptyLoop = SourceParsing.parse("for _ in range(4):\n    pass\nforward(10)\n", SourceLanguage.Python).parsed().program
+    val slots = BeProgramEditing.slots(emptyLoop)
+    val body = slots.filter(_.sequence != BeNodePath.root / it.evadid.vm.types.BeChildRole.BodySequence(0))
+    assertEquals(body.size, 1)
+    ControlFlowDisplay.values.foreach { display =>
+      val view = BlockView(controlFlow = display)
+      val idle = BlockElements.layout(BeExpressionBlocks.program(emptyLoop, view))
+      val heights = BlockElements.roles(idle).collect { case (BlockRole.Slot(slot), bounds) => slot -> bounds.height }.toMap
+      assert(slots.filterNot(body.contains).forall(heights(_) == 0.0), (display, heights))
+      if display != ControlFlowDisplay.Hidden then assert(heights(body.head) > 0.0, (display, heights))
+      val dragging = BlockElements.layout(BeExpressionBlocks.program(emptyLoop, view,
+        highlight = BlockHighlight(dragging = true, accepting = slots.toSet, destination = body.headOption)))
+      assertEquals(BlockElements.roles(dragging), BlockElements.roles(idle), display)
+    }
+  }
+
   test("without control flow, control structures are C-blocks around their indented bodies") {
     val rendered = laidOut(BlockView(controlFlow = ControlFlowDisplay.Hidden))
     val placed = BlockElements.roles(rendered).collect { case (BlockRole.Statement(path), bounds) => path -> bounds }.toMap
