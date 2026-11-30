@@ -24,7 +24,7 @@ import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 
 import java.time.Instant
 
-/** A submitted session with a revised text answer, a graded choice, an unanswered task, a foreign-workbook history and
+/** A submitted session with a revised text answer, a graded choice, an unanswered task holding only its DEFAULT answer, a foreign-workbook history and
   * destination credentials that must never leave the backend. */
 object SubmissionFixtures {
   private def id(key: String) = LanguageMapContentId(s"submission/$key")
@@ -55,6 +55,9 @@ object SubmissionFixtures {
     .addState(InteractionState(quizAnswer, UpdateImportance.MAJOR, savedAt.minus(java.time.Duration.ofMinutes(5))))
     .addGrading(GradingResult(quiz.gradingElements.head, quizAnswer, GradingStatus.Correct, None, None, savedAt.minus(java.time.Duration.ofMinutes(4)))))
 
+  private val untouchedHistory = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
+    .addState(InteractionState(untouched.defaultValue, UpdateImportance.DEFAULT, savedAt.minus(java.time.Duration.ofMinutes(1)))))
+
   /** Destination credentials are stripped before logging and mailing. */
   val credentials: DatabaseConfigWithCredentials =
     DatabaseConfigWithCredentials("mysql", "db.example.invalid", "3306", "school", "private-user", "private-password")
@@ -62,6 +65,7 @@ object SubmissionFixtures {
   def session(mail: String = student.mail): SessionData = SessionData(savedAt, Map(
     context(workbook.workbookId, essay.keyForSerialization) -> essayHistory,
     context(workbook.workbookId, quiz.keyForSerialization) -> quizHistory,
+    context(workbook.workbookId, untouched.keyForSerialization) -> untouchedHistory,
     context("another-workbook", essay.keyForSerialization) -> quizHistory),
     student.copy(mail = mail),
     Some(UserConfig(Seq(SyncInformation(SyncDestinationBasedOnHistoryDatabase(credentials, DatabaseHistoryFormat.BlobFormat, buffered = false),
