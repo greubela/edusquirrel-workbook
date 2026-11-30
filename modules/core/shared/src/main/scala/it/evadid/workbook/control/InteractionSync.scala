@@ -1,27 +1,24 @@
 package it.evadid.workbook.control
 
 import it.evadid.core.datastructures.state.State
-import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache
 import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache.{CacheState, CacheStore}
 import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.model.{InteractionEntry, InteractionInfo, InteractionScope}
-import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext, SyncResetState}
+import it.evadid.workbook.model.{InteractionEntry, InteractionInfo}
+import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext}
 
 import java.time.Instant
-import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
 
 /** Synchronization of the answers in `store` with the destinations of their connection, owned by an
   * [[InteractionController]] (its `sync`).
   *
   * Changed histories are stored when `schedule` runs the store, so changes made together share one write.
-  * Phases keep the state they started with; the requests of one connection share its buffered destinations. A reset
-  * pauses synchronization of its user, across workbooks, until it has succeeded; `rebind` restores the defaults.
+  * Phases keep the state they started with; the requests of one connection share its buffered destinations.
   */
-final class InteractionSync private[control] (store: State[InteractionInfo], schedule: (() => Unit) => Unit,
-    rebind: InteractionScope => Unit) {
+final class InteractionSync private[control] (store: State[InteractionInfo], schedule: (() => Unit) => Unit) {
   private given ExecutionContext = ExecutionContext.global
   private type AnyInteraction = WorkbookInteractionElement[? <: InteractionFormat]
 
@@ -101,16 +98,12 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
   /** Reads, then writes, the state current at the start, even if another state is selected meanwhile. */
   def fetchAndStore(forceFlush: Boolean = false): Future[Unit] = {
     val state = info
-    val keys = if resetStateOf(userOf(state)) == SyncResetState.Idle then state.entries.keys.toSeq else Nil
+    val keys = state.entries.keys.toSeq
     SyncPhases.inOrder(batch(state, keys, forceFlush)(fetchEntry(_, state = state)), batch(state, keys, forceFlush)(storeEntry(_, state = state)))
   }
 
-  /** Reads and writes everything with forced flushes; during a reset, waits for it instead. */
-  def ensureSynced(): Future[Unit] = resetState match {
-    case SyncResetState.Running(completion) => completion
-    case SyncResetState.Idle => fetchAndStore(forceFlush = true)
-    case SyncResetState.Failed(_) => Future.unit
-  }
+  /** Reads and writes everything with forced flushes. */
+  def ensureSynced(): Future[Unit] = fetchAndStore(forceFlush = true)
 
   /** Explicit synchronization of one interaction (e.g. its sync icon): writes and flushes its pending events, then
     * reads it back, since only events read from a destination count as synchronized.
@@ -122,66 +115,13 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
       batch(state, keys, forceFlush = true)(fetchEntry(_, state = state)))
   }
 
-  /** Runs `operation` for `keys` of `state`, then flushes if forced; nothing runs while the user's reset is pending.
-    * Each entry registers its requests with the shared buffers, so a forced phase sends one request per destination.
+  /** Runs `operation` for `keys` of `state`, then flushes if forced. Each entry registers its requests with the
+    * shared buffers, so a forced phase sends one request per destination.
     */
   private def batch(state: InteractionInfo, keys: Seq[String], forceFlush: Boolean)(operation: String => Future[Unit]): Future[Unit] = {
-    val user = userOf(state)
-    if resetStateOf(user) != SyncResetState.Idle then Future.unit else {
-      val operations = keys.map(key => SyncPhases.attempt(operation(key)))
-      val flushing = if forceFlush then SyncPhases.attempt { state.connection.flush(); Future.unit } else Future.unit
-      track(user, SyncPhases.settled(operations :+ flushing))
-    }
-  }
-
-  // RESET
-
-  /** Deletes the user's histories in every destination of the current connection, across workbooks. The answers are
-    * bound anew from their defaults at once; until the reset has succeeded, synchronization stays paused for the user,
-    * and it resumes once every destination has confirmed the deletion.
-    */
-  def resetAllData(): Future[Unit] = {
-    val state = info
-    val user = userOf(state)
-    resetStateOf(user) match {
-      case SyncResetState.Running(completion) => completion
-      case _ =>
-        val completion = Promise[Unit]()
-        updateUser(user)(_.copy(reset = SyncResetState.Running(completion.future)))
-        rebind(InteractionScope(state.usageContext, state.interactions, state.connection))
-        val draining = users.now().get(user).fold(Set.empty)(_.pending).toSeq.map(_.recover { case scala.util.control.NonFatal(_) => () })
-        val reset = SyncPhases.attempt {
-          state.connection.flush()
-          Future.sequence(draining).flatMap(_ => SyncPhases.settled(state.connection.destinations.toSeq.map(destination =>
-            SyncPhases.attempt(destination.handler.clearAllHistories(destination.usageContext)).map(_ => ()))))
-        }
-        reset.onComplete { result =>
-          updateUser(user)(_.copy(reset = result.fold(SyncResetState.Failed(_), _ => SyncResetState.Idle)))
-          completion.tryComplete(result)
-        }
-        completion.future
-    }
-  }
-
-  /** The reset progress of the current user. */
-  def resetState: SyncResetState = resetStateOf(userOf(info))
-
-  /** Follows [[resetState]] as the user or their reset progress changes. */
-  lazy val resetStates: ObservableValue[SyncResetState] =
-    store.observable.combineWith(users.observable).deriveValue((current, all) => all.get(userOf(current)).fold(SyncResetState.Idle)(_.reset))
-
-  /** Reset progress and running operations per user: a reset waits for them and spans workbooks and credentials. */
-  private case class UserSyncState(reset: SyncResetState = SyncResetState.Idle, pending: Set[Future[Unit]] = Set.empty)
-  private val users = State(Map.empty[String, UserSyncState])
-  private def userOf(state: InteractionInfo): String = state.usageContext.userId
-  private def resetStateOf(user: String): SyncResetState = users.now().get(user).fold(SyncResetState.Idle)(_.reset)
-  private def updateUser(user: String)(transition: UserSyncState => UserSyncState): Unit =
-    users.update(all => all.updated(user, transition(all.getOrElse(user, UserSyncState()))))
-
-  private def track(user: String, operation: Future[Unit]): Future[Unit] = {
-    updateUser(user)(current => current.copy(pending = current.pending + operation))
-    operation.onComplete(_ => updateUser(user)(current => current.copy(pending = current.pending - operation)))
-    operation
+    val operations = keys.map(key => SyncPhases.attempt(operation(key)))
+    val flushing = if forceFlush then SyncPhases.attempt { state.connection.flush(); Future.unit } else Future.unit
+    SyncPhases.settled(operations :+ flushing)
   }
 
   private type EntryCache[F <: InteractionFormat] = RemoteHistoryCache[SyncContext, F, FormattedSyncDestination[F]]

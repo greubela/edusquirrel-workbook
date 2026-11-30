@@ -34,7 +34,7 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   def logger: SyncLogger = info.connection.logger
 
   /** Storing, reading and resetting these answers in their destinations. */
-  val sync: InteractionSync = new InteractionSync(store, schedule, bind(_))
+  val sync: InteractionSync = new InteractionSync(store, schedule)
 
   // OBSERVED CHANGES
 
@@ -104,6 +104,15 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     interaction.validateState(value)
     store.update(current => orUnchanged(current, interaction, current.withAnswer(interaction, value, importance, timestamp)))
   }
+
+  /** Starts every answer of the current scope over: each gets its exercise's default as a new MAJOR answer, recorded
+    * in one change and stored like any other answer. Histories keep everything before it; nothing is deleted.
+    */
+  def resetAllToDefaults(timestamp: Instant = Instant.now()): Unit =
+    store.update(current => current.entries.values.foldLeft(current)((state, entry) => withDefault(state, entry, timestamp)))
+
+  private def withDefault[F <: InteractionFormat](state: InteractionInfo, entry: InteractionEntry[F], timestamp: Instant): InteractionInfo =
+    orUnchanged(state, entry.interaction, state.withAnswer(entry.interaction, entry.interaction.defaultValue, UpdateImportance.MAJOR, timestamp))
 
   /** Records a user's change of the answer whose importance `relevance` decides; an unchanged answer is ignored. */
   def applyUserChange[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], value: InteractionFormat.State[F],

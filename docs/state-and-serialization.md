@@ -140,7 +140,8 @@ transaction bind the final page:
 | Same context and interaction instances | kept; a user or credential change reconnects them, forgetting what removed destinations held |
 | Anything else | a new session with default answers |
 
-A full reset binds a new session for the same scope before deleting the remote histories. A
+Resetting all answers (`InteractionController.resetAllToDefaults`) records each exercise's default as a new MAJOR
+answer in the current scope; histories keep everything before it and nothing is deleted. A
 replaced session keeps its own connection: its pending writes finish there, its feedback is
 dropped, and its reads never reach the new state. Each history view is a projection of
 answer/start/completion events; the format singleton provides all codecs ([interaction
@@ -167,7 +168,7 @@ Otherwise it runs the graders without a completed result that run for the reques
 forced, those whose result asks for a retry; other results are kept. A start read from
 another device marks that answer pending but does not stop a request from grading here.
 Results computed in the session are reused after `resetLocalHistory` and recorded again. A
-new session (another user, a full reset) starts without them, and a running request keeps
+new session (another user, another workbook) starts without them, and a running request keeps
 the execution context it started with, including the backend token and LLM settings.
 
 ## Synchronization boundary

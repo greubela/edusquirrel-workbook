@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationState}
-import it.evadid.workbook.sync.{SyncInformationWithContext, SyncResetState, UpdateImportance}
+import it.evadid.workbook.sync.{SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.model.InteractionInfo
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.InteractionState.InteractionStateChange
@@ -58,11 +58,7 @@ object InteractionSignals {
           history.latestAnswer.flatMap(answer => control.getCurrentStateOfAnnotation(format, answer.value)))
       }.distinct
 
-    /** The reset progress of the current user. */
-    def resetStateSignal: StrictSignal[SyncResetState] = Projection(controller.sync.resetStates, () => controller.sync.resetState, identity)
-
-    /** The sync report of `interaction`; no destination counts as confirmed during a reset. */
+    /** The sync report of `interaction`. */
     def reportSignal(interaction: WorkbookInteractionElement[? <: InteractionFormat]): Signal[InteractionSyncReport[SyncInformationWithContext]] =
-      projection(_.reportOf(interaction)).combineWith(resetStateSignal).map((report, reset) =>
-        if reset == SyncResetState.Idle then report else report.copy(destinationsWithSufficientWrites = Set.empty))
+      projection(_.reportOf(interaction))
 }

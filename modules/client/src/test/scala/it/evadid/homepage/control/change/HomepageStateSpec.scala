@@ -73,7 +73,6 @@ class HomepageStateSpec extends EditorDomSuite {
   private class Fixture {
     val requests = Var(Vector.empty[ExecutionCommand])
     val failBlobReads = Var(false)
-    val failBlobReset = Var(false)
     val failStores = Var(false)
     val afterStore = Var[() => Unit](() => ())
     val beforeResponse = Var[ExecutionCommand => Future[Unit]](_ => Future.unit)
@@ -136,12 +135,6 @@ class HomepageStateSpec extends EditorDomSuite {
           val stored = database.store(request.databaseFormat, request.entries.map(entry => entry.syncContext -> entry.history))
           afterStore.now()()
           ExecutionClientResponse.forValue(times, stored, command)
-        case name if name == resetUserHistoriesDbCommand.name =>
-          val request = read[DeleteInDbRequest](command.json)
-          assert(request.allWorkbooks)
-          if failBlobReset.now() && request.databaseFormat == BlobFormat then
-            return ExecutionClientResponse.forError(times, SerializedException("reset destination offline"), command)
-          ExecutionClientResponse.forValue(times, database.delete(request), command)
         case other => throw IllegalArgumentException(s"Unexpected request: $other")
       }
     }
@@ -250,16 +243,22 @@ class HomepageStateSpec extends EditorDomSuite {
     }
   }
 
-  test("full reset resolves configured destinations even when the workbook catalogue is open") {
+  test("resetting all answers records each default as a new answer, keeps the histories and deletes nothing") {
     val fixture = new Fixture
-    fixture.info.state.switchWorkbook(None)
     fixture.withHttp {
-      fixture.info.interactions.sync.resetAllData().map { _ =>
-        val resets = fixture.requests.now().filter(_.name == resetUserHistoriesDbCommand.name)
-          .map(command => read[DeleteInDbRequest](command.json))
-        assertEquals(resets.size, 2)
-        assert(resets.forall(request => request.allWorkbooks && request.usageContext.userId == fixture.user.user.personId))
-        assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Idle)
+      fixture.elements.foreach(fixture.info.interactions.setStateFromUserInteraction(_, "an answer", UpdateImportance.MAJOR))
+      fixture.info.interactions.sync.ensureSynced().flatMap { _ =>
+        val before = fixture.elements.map(fixture.info.interactions.currentHistory(_).answerEvents.size)
+        fixture.info.interactions.resetAllToDefaults()
+        assertEquals(fixture.elements.map(fixture.info.interactions.currentValue(_)), fixture.elements.map(_.defaultValue))
+        assertEquals(fixture.elements.map(fixture.info.interactions.currentHistory(_).answerEvents.size), before.map(_ + 1))
+        // The defaults are scheduled like other answers; send them now, so no store outlives the test.
+        fixture.info.interactions.sync.sendPending()
+        fixture.info.interactions.sync.ensureSynced().map { _ =>
+          assert(fixture.storeRequests.nonEmpty, "the defaults are stored like any answer")
+          assertEquals(fixture.requests.now().count(command =>
+            command.name == resetUserHistoriesDbCommand.name || command.name == clearValuesDbCommand.name), 0, "nothing is deleted")
+        }
       }
     }
   }
@@ -306,38 +305,6 @@ class HomepageStateSpec extends EditorDomSuite {
         }
       }
     }
-
-  test("a failed catalogue reset does not leave the next user paused") {
-    val fixture = new Fixture
-    fixture.info.state.switchWorkbook(None)
-    fixture.failBlobReset.set(true)
-    fixture.withHttp {
-      fixture.info.interactions.sync.resetAllData().failed.map { _ =>
-        assert(fixture.info.interactions.sync.resetState.isInstanceOf[SyncResetState.Failed])
-        val other = signedIn(AllUserInfo.createNewUser("Next user", "next@example.invalid", fixture.user.config))
-        fixture.info.state.switchUser(Some(other))
-        assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Idle)
-      }
-    }
-  }
-
-  test("partial reset invalidates pre-reset synchronization confirmations") {
-    val fixture = new Fixture
-    fixture.withHttp {
-      synchronizedAndRead(fixture).flatMap { _ =>
-        val report = fixture.info.interactions.reportSignal(fixture.elements.head).observe(using unsafeWindowOwner)
-        val sharedReporter = fixture.info.reporters.reportersFor(fixture.elements.head).sync
-        val summary = sharedReporter.report.observe(using unsafeWindowOwner)
-        assertEquals(report.now().destinationsWithSufficientWrites.size, 2)
-        assertEquals(summary.now().confirmed, 2)
-        fixture.failBlobReset.set(true)
-        fixture.info.interactions.sync.resetAllData().failed.map { _ =>
-          assertEquals(report.now().destinationsWithSufficientWrites.size, 0)
-          assertEquals(summary.now().confirmed, 0)
-        }
-      }
-    }
-  }
 
   test("under SYNC_MAJOR a temporary answer stays unsynced until an explicit sync commits, writes and reads it") {
     val fixture = new Fixture
@@ -483,61 +450,6 @@ class HomepageStateSpec extends EditorDomSuite {
     }
   }
 
-  test("partial reset remains paused across navigation and credential replacement, then retries") {
-    val fixture = new Fixture
-    fixture.withHttp {
-      fixture.info.interactions.sync.ensureSynced().flatMap { _ =>
-        fixture.failBlobReset.set(true)
-        fixture.info.interactions.sync.resetAllData().failed.flatMap { _ =>
-          val workbook = fixture.info.homepageInfoNow().workbookInfo
-          fixture.info.state.switchWorkbook(None)
-          assert(fixture.info.interactions.sync.resetState.isInstanceOf[SyncResetState.Failed])
-          fixture.info.state.switchWorkbook(workbook)
-          fixture.info.state.switchUser(Some(fixture.user.copy(credentials = fixture.user.credentials.copy(singleAccessToken = Some(SingleAccessToken("replacement"))))))
-          fixture.requests.set(Vector.empty)
-          fixture.info.interactions.sync.ensureSynced().flatMap { _ =>
-            assert(fixture.info.interactions.sync.resetState.isInstanceOf[SyncResetState.Failed])
-            assertEquals(fixture.requests.now(), Vector.empty)
-            fixture.failBlobReset.set(false)
-            fixture.info.interactions.sync.resetAllData().flatMap { _ =>
-              assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Idle)
-              assertEquals(fixture.requests.now().count(_.name == resetUserHistoriesDbCommand.name), 2)
-              fixture.requests.set(Vector.empty)
-              fixture.info.interactions.sync.storeAll(true).map(_ => assert(fixture.storeRequests.nonEmpty, "a successful reset resumes synchronization"))
-            }
-          }
-        }
-      }
-    }
-  }
-
-  test("running reset follows its user across navigation without allowing synchronization") {
-    val fixture = new Fixture
-    val release = Promise[Unit]()
-    val deleting = Promise[Unit]()
-    fixture.beforeResponse.set(command =>
-      if command.name == resetUserHistoriesDbCommand.name then {
-        deleting.trySuccess(())
-        release.future
-      } else Future.unit)
-    fixture.withHttp {
-      val reset = fixture.info.interactions.sync.resetAllData()
-      deleting.future.flatMap { _ =>
-        val workbook = fixture.info.homepageInfoNow().workbookInfo
-        fixture.info.state.switchWorkbook(None)
-        fixture.info.state.switchWorkbook(workbook)
-        assert(fixture.info.interactions.sync.resetState.isInstanceOf[SyncResetState.Running])
-        assert(fixture.info.interactions.sync.resetAllData() eq reset)
-        fixture.requests.set(Vector.empty)
-        fixture.info.interactions.sync.storeAll(true).flatMap { _ =>
-          assertEquals(fixture.requests.now(), Vector.empty)
-          release.success(())
-          reset.map(_ => assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Idle))
-        }
-      }.andThen { case _ => release.trySuccess(()) }
-    }
-  }
-
   test("a replacement binding syncs before the old read completes, retaining each user's credentials") {
     val fixture = new Fixture
     val oldToken = signed(fixture.user, "old-session")
@@ -581,29 +493,6 @@ class HomepageStateSpec extends EditorDomSuite {
     }
   }
 
-  test("a late reset completion cannot change a replacement user's reset state") {
-    val fixture = new Fixture
-    fixture.info.state.switchWorkbook(None)
-    fixture.failBlobReset.set(true)
-    val release = Promise[Unit]()
-    val deleting = Promise[Unit]()
-    fixture.beforeResponse.set(command =>
-      if command.name == resetUserHistoriesDbCommand.name then {
-        deleting.trySuccess(())
-        release.future
-      } else Future.unit)
-    fixture.withHttp {
-      val reset = fixture.info.interactions.sync.resetAllData()
-      deleting.future.flatMap { _ =>
-        val other = signedIn(AllUserInfo.createNewUser("Next user", "next@example.invalid", fixture.user.config))
-        fixture.info.state.switchUser(Some(other))
-        assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Idle)
-        release.success(())
-        reset.failed.map(_ => assertEquals(fixture.info.interactions.sync.resetState, SyncResetState.Idle))
-      }.andThen { case _ => release.trySuccess(()) }
-    }
-  }
-
   test("workbook switching isolates colliding interaction IDs and ignores a detached read") {
     val fixture = new Fixture
     val gate = new ResponseGate
@@ -630,7 +519,9 @@ class HomepageStateSpec extends EditorDomSuite {
           detached.map { _ =>
             assert(fixture.elements.forall(!fixture.info.interactions.info.contains(_)), "the closed workbook's answers are not on the page")
             assertEquals(interactions.map(fixture.info.interactions.currentHistory(_)), current)
+            // Only this fixture's user: a previous test's late writes of its own users may still arrive.
             val writes = fixture.storeRequests.flatMap(_.entries).map(entry => entry.syncContext -> entry.history)
+              .filter(_._1.toUsageContext.userId == original.userId)
             assert(writes.exists(_._1.toUsageContext == context))
             // The detached binding may finish its own pending stores, but never with the detached read's answers.
             assert(writes.forall((key, history) => key.toUsageContext == context ||
@@ -868,7 +759,5 @@ class HomepageStateSpec extends EditorDomSuite {
       fixture.user.credentials.copy(llmApiConfig = Some(llm)))))
     assertEquals(answers.session, session, "the sync context is unchanged")
     assertEquals(answers.connection.execution.llmConfiguration, Some(llm))
-    fixture.info.interactions.sync.resetAllData()
-    assertNotEquals(answers.session, session, "a full reset binds anew")
   }
 }
