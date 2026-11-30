@@ -8,7 +8,7 @@ import it.evadid.vm.code.controlStructures.{BeFor, BeRepeatNr, BeSequence}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.printing.{EntryFunction, GenericJavaLikeStringPrinter, ModuleLayout}
 import it.evadid.vm.conversion.printing.GenericJavaLikeStringPrinter.{JavaScriptSeparation, JavaSeparation}
@@ -18,7 +18,9 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
 import it.evadid.vm.modules.ListFunctionality
 
 /** Java prints a program as its object classes followed by `class Main`, whose static members hold the
-  * module and whose `main` runs the main sequence ([[ModuleLayout]]). JavaScript keeps loose statements.
+  * module and whose `main` runs the main sequence ([[ModuleLayout]]). A program that only defines classes and starts
+  * one's static `main` ([[EntryFunction.entryClass]]) prints just its classes, that `main` as `main(String[] args)`.
+  * JavaScript keeps loose statements.
   */
 case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolean, targetLanguage: ProgrammingLanguage = Java)
   extends GenericJavaLikeStringPrinter(
@@ -37,6 +39,15 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   private var repeatDepth = 0
   /** Counters of counting loops, which Java declares as `int`. */
   private var loopCounters = Set.empty[BeDefineVariable]
+  /** The class whose static `main` is the program's start, when the program is only classes. */
+  private var entryClass = Option.empty[BeDefineClass]
+  /** The class being printed, whose static members its code names without the class, and the names of the current
+    * method's parameters and locals, which hide those members.
+    */
+  private var ownClass = Option.empty[BeEntityName]
+  private var localNames = Set.empty[String]
+  private def isOwnStatic(owner: BeEntityName, member: BeDefineVariable): Boolean = targetLanguage == Java &&
+    ownClass.exists(_.universalInterpretation() == owner.universalInterpretation()) && !localNames(javaName(member))
 
   private def javaName(variable: BeDefineVariable): String = entityName(variable.name)
   private def javaType(variable: BeDefineVariable): String = variable.variableType.formatTypeForDisplay.getInLanguage(targetLanguage)
@@ -53,6 +64,7 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   private def prepare(expression: BeExpression): Unit = {
     declared = Set.empty
     insideMain = false
+    entryClass = None
     repeatDepth = 0
     val statements = expression match {
       case BeStartProgram(Some(body)) => body.body
@@ -83,15 +95,43 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
 
   /** Object classes, then `class Main` with static fields and methods and the `main` entry point. */
   private def module(whole: BeStartProgram): String = {
+    entryClass = EntryFunction.entryClass(whole)
+    if entryClass.nonEmpty then classes(whole) else moduleClass(whole)
+  }
+
+  private def imports(whole: BeStartProgram): Option[String] = Option.when(whole.subtree.exists {
+    case call: BeFunctionCall => ListFunctionality.isListOperation(call.funcDef)
+    case variable: BeDefineVariable => variable.variableType.isInstanceOf[BeDataType.ListType]
+    case _ => false
+  })(BeExpressionToJavaStr.listImports)
+
+  /** A program of classes only, started by one class's static `main`. */
+  private def classes(whole: BeStartProgram, all: Boolean = false): String = {
+    val body = whole.startSequence.toSeq.flatMap(_.body)
+    val definitions = (if all then body else body.dropRight(1)).map(forExpression)
+    (imports(whole).toVector ++ definitions).mkString("\n\n")
+  }
+
+  private def moduleClass(whole: BeStartProgram): String = {
     // The entry function is Java's `main`: its body runs after startup's other statements, its variables stay locals.
     val (program, entryBody) = EntryFunction.split(whole)
-    // Java's `main(String[] args)` is the program's start and may not be overloaded: a function main that is not the
-    // entry function (it takes parameters, or is not what startup calls last) has no Java form.
-    if program.startSequence.exists(_.body.exists {
-      case definition: BeDefineFunction => EntryFunction.isMainName(definition.functionTypeInfo.displayName)
-      case _ => false
-    }) then throw ProgrammingConversionException.unsupported("Only the program's start may be called main in Java.")
+    // Java's `main(String[] unusableArgs)` is the program's start; a function main that is not the entry function (it
+    // takes parameters, or is not what startup calls last, as Python's uncalled `def main()`) is an overload of it.
+    // Two functions of one name and the same parameter types (Python redefining one) have no Java form.
+    program.startSequence.toSeq.flatMap(_.body).collect { case definition: BeDefineFunction => definition }
+      .groupBy(definition => entityName(definition.functionTypeInfo.displayName) -> definition.inputs.map(_.variableType))
+      .collectFirst { case ((name, _), definitions) if definitions.size > 1 => name }
+      .foreach(name => throw ProgrammingConversionException.unsupported(s"Java cannot define the function $name twice with the same parameters."))
     val layout = ModuleLayout.of(program)
+    // Classes alone (and no start) need no module class: their text is the program.
+    if entryBody.isEmpty && layout.main.isEmpty && layout.module.forall {
+      case _: BeDefineClass | _: BeSingleLineComment => true
+      case _ => false
+    } && layout.module.exists(_.isInstanceOf[BeDefineClass]) then return classes(whole, all = true)
+    if layout.module.exists {
+      case owner: BeDefineClass => className(owner.name) == "Main"
+      case _ => false
+    } then throw ProgrammingConversionException.unsupported("A class Main next to module code has no Java form: Java keeps the module in class Main.")
     declared = layout.module.collect {
       case BeAssignVariable(target, _) => javaName(target)
       case variable: BeDefineVariable => javaName(variable)
@@ -119,32 +159,31 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     val main = s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}"
     val groups = Seq(parts.fields.mkString("\n")).filter(_.nonEmpty) ++ parts.methods :+ main
     // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
-    // `usesDependencies`, and a project download adds their files (JavaProjectExport.libraryFiles).
-    val imports = Option.when(whole.subtree.exists {
-      case call: BeFunctionCall => ListFunctionality.isListOperation(call.funcDef)
-      case variable: BeDefineVariable => variable.variableType.isInstanceOf[BeDataType.ListType]
-      case _ => false
-    })(BeExpressionToJavaStr.listImports)
-    (imports.toVector ++ parts.classes :+ s"class Main {\n${indent(groups.mkString("\n\n"))}\n}").mkString("\n\n")
+    // `availableDependencies`, and a project download adds their files (JavaProjectExport.libraryFiles).
+    (imports(whole).toVector ++ parts.classes :+ s"class Main {\n${indent(groups.mkString("\n\n"))}\n}").mkString("\n\n")
   }
 
   override def forDefinition(definition: BeDefineStructure): String = definition match {
     case function: BeDefineFunction =>
-      val previous = declared
+      val (previous, previousLocals) = (declared, localNames)
       declared = previous ++ function.inputs.map(javaName)
-      try super.forDefinition(function) finally declared = previous
+      localNames = (function.inputs ++ function.body.subtree.collect { case variable: BeDefineVariable => variable } ++
+        ModuleLayout.assigned(function.body)).map(javaName).toSet
+      try super.forDefinition(function) finally { declared = previous; localNames = previousLocals }
     case variable: BeDefineVariable =>
       declared += javaName(variable)
       super.forDefinition(variable)
     case owner: BeDefineClass if targetLanguage == Java =>
-      val previous = declared
+      val (previous, previousClass) = (declared, ownClass)
       declared = owner.attributes.map(javaName).toSet
+      ownClass = Some(owner.name)
       try {
-        val fields = owner.attributes.map(attribute => forDefinition(attribute) + ";")
+        val fields = owner.staticAttributes.map(attribute => "static " + forDefinition(attribute) + ";") ++
+          owner.attributes.map(attribute => forDefinition(attribute) + ";")
         val methods = owner.methods.map(forExpression)
         val groups = Seq(fields.mkString("\n")).filter(_.nonEmpty) ++ methods
         s"class ${className(owner.name)} {\n${indent(groups.mkString("\n\n"))}\n}"
-      } finally declared = previous
+      } finally { declared = previous; ownClass = previousClass }
     case _ => super.forDefinition(definition)
   }
 
@@ -156,6 +195,9 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   }
 
   override protected def callName(call: BeFunctionCall): String = call.funcDef.intrinsic match {
+    case None if targetLanguage == Java && call.target.isInstanceOf[BeCallTarget.StaticMethod] && ownClass.exists(owner =>
+        call.funcDef.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == owner.universalInterpretation())) =>
+      entityName(call.funcDef.functionTypeInfo.displayName)
     case Some(BeIntrinsic.Print) => "System.out.println"
     case Some(BeIntrinsic.PrintErr) => "System.err.println"
     case Some(BeIntrinsic.Turtle) => "Turtle." + JavaTurtleLibrary.methodName(call.funcDef)
@@ -173,6 +215,9 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       case BeDefineFunction.Constructor =>
         val owner = function.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Constructor requires an owning class."))
         s"${className(owner.name)}$parameters {"
+      case BeDefineFunction.StaticMethod if function.inputs.isEmpty && EntryFunction.isMainName(function.functionTypeInfo.displayName) &&
+          entryClass.exists(owner => function.functionTypeInfo.isMethodInClass.exists(_.name == owner.name)) =>
+        "public static void main(String[] unusableArgs) {"
       case BeDefineFunction.StaticMethod => "static " + super.functionDeclaration(function, parameters, outputType)
       case BeDefineFunction.Function if insideMain && targetLanguage == Java => "static " + super.functionDeclaration(function, parameters, outputType)
       case _ => super.functionDeclaration(function, parameters, outputType)
@@ -327,6 +372,8 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   }
 
   override def forOther(other: BeExpression): String = other match {
+    case BeMemberAccess(BeClassReference(owner), member) if isOwnStatic(owner, member) => javaName(member)
+    case BeAssignMember(BeClassReference(owner), member, value) if isOwnStatic(owner, member) => s"${javaName(member)} = ${forValue(value)}"
     case call: BeFunctionCall if targetLanguage == Java && ListFunctionality.isListOperation(call.funcDef) => listOperation(call) + ";"
     case BeUseValue(BeDataValueLiteral(raw @ ("True" | "False")), _) => raw.toLowerCase
     // Java strings are double-quoted: Python's '…' literals keep their text.

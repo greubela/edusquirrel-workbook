@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method, StaticMethod}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.BeReturn
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.parsed.ParsedExpression as E
 import it.evadid.vm.conversion.parsed.ParsedStatement as S
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
@@ -168,7 +168,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   /** The fields of a class, and the sources recorded while reading their initial values. */
   private def fields(definition: S.ClassDef, context: ParseContext): (List[BeDefineVariable], ParsedSources) = {
-    val (read, sources) = definition.fields.foldLeft((Vector.empty[BeDefineVariable], context.sources)) { case ((done, sources), field) =>
+    val (read, sources) = definition.fields.filterNot(_.isStatic).foldLeft((Vector.empty[BeDefineVariable], context.sources)) { case ((done, sources), field) =>
       val fieldContext = withParameters(context.child().withSources(_ => sources), field.assigned.toSeq.flatMap(_._2))
       val source = field.initial.orElse(field.assigned.map(_._1))
       lazy val value = source.map(expression(_).run(fieldContext))
@@ -183,9 +183,26 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     (read.groupBy(_.name).values.map(_.head).toList.sortBy(_.name.universalInterpretation()), sources)
   }
 
+  /** Static attributes in source order: each initializer runs once, in order, and may read the ones before it and call
+    * the class's methods, which the class (registered with those) offers as `Owner.name`.
+    */
+  private def staticFields(definition: S.ClassDef, context: ParseContext, sources: ParsedSources): (List[BeDefineVariable], ParsedSources) = {
+    val name = BeEntityName.fromCodeString(definition.name)
+    val (read, after) = definition.fields.filter(_.isStatic).foldLeft((Vector.empty[BeDefineVariable], sources)) { case ((done, sources), field) =>
+      val known = BeDefineClass(name, Nil, Nil, done.toList)
+      val fieldContext = context.child().registerClass(definition.name,
+        known.copy(methods = definition.methods.map(methodSignature(known, _)).toList)).withSources(_ => sources)
+      val value = field.initial.map(expression(_).run(fieldContext))
+      val fieldType = field.typeHint.map(dataType).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
+      (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, value.map(_._1)), value.fold(sources)(_._2.sources))
+    }
+    (read.toList, after)
+  }
+
   private def classSignatures(definition: S.ClassDef, context: ParseContext): (BeDefineClass, ParsedSources) = {
-    val (attributes, sources) = fields(definition, context)
-    val owner = BeDefineClass(BeEntityName.fromCodeString(definition.name), attributes, Nil)
+    val (attributes, instanceSources) = fields(definition, context)
+    val (statics, sources) = staticFields(definition, context, instanceSources)
+    val owner = BeDefineClass(BeEntityName.fromCodeString(definition.name), attributes, Nil, statics)
     (owner.copy(methods = definition.methods.map(methodSignature(owner, _)).toList), sources)
   }
 
@@ -288,10 +305,19 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
 
+  /** `receiver.name`: an object's attribute, or a static attribute when `receiver` names a class (and no variable). */
   private def memberAccess(receiver: ParsedExpression, name: String): ParseStep[BeExpression] = for {
-      instance <- expression(receiver)
+      instance <- receiver match {
+        case E.Name(owner) => ParseStep.inspect(context => Option.when(context.lookupVariable(owner).isEmpty)(context.lookupClass(owner)).flatten)
+          .flatMap(_.fold(expression(receiver))(owner => ParseStep.pure(BeClassReference(owner.name))))
+        case _ => expression(receiver)
+      }
       access <- ParseStep.inspect(_.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
-        owner.attributes.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
+        val members = instance match {
+          case _: BeClassReference => owner.staticAttributes
+          case _ => owner.attributes
+        }
+        members.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
           .map(member => BeMemberAccess(instance, member))
       }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language))))
     } yield access

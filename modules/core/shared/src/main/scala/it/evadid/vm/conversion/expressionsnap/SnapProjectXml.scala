@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.expressionsnap
 
-import it.evadid.vm.conversion.snapexpression.SnapTypeHeaders
+import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.vm.conversion.snapxml.SnapXmlText
 
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
@@ -13,6 +13,7 @@ import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapexpression.SnapInputCodec
+import it.evadid.vm.conversion.snapexpression.SnapStaticMembers
 
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.BeProgram
@@ -41,27 +42,67 @@ object SnapProjectXml {
 
   lazy val empty: String = toXml(BeStartProgram(None))
 
+  private def lowered(program: BeExpression): BeExpression = program match {
+    case start: BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.lowered(start)
+    case other => other
+  }
+  /** The program's own variables, before the entry function's become project variables too. */
+  private def ownVariables(program: BeExpression): Set[String] = (program match {
+    case start: BeStartProgram => SnapControlFlow.declaredVariables(it.evadid.vm.conversion.printing.EntryFunction.split(start)._1,
+      includeFunctions = false)
+    case other => SnapControlFlow.declaredVariables(other, includeFunctions = false)
+  }).map(_._1).toSet
+  /** A custom block's own variables: script variables and counters, not its inputs or the project's variables. */
+  private def blockLocals(definition: BeDefineFunction, sceneVariables: Seq[String]): Seq[String] = {
+    val bound = sceneVariables ++ definition.inputs.map(SnapControlFlow.variableName)
+    SnapControlFlow.declaredVariables(definition.body, includeFunctions = false).map(_._1).filterNot(bound.contains)
+  }
+
+  /** The meta information `program`'s structure implies in Snap, which keeps every variable as a project variable and
+    * has no types: each project variable's place (the program's, a local of `main`, a static member `Main.count`) and
+    * type, and each custom block's parameter, result and own variable types, by Snap name.
+    */
+  def metaInformation(program: BeExpression, dependencies: Set[it.evadid.vm.code.defining.BeDependency])
+      : it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation = {
+    import it.evadid.workbook.interactions.programming.state.{FunctionConfig, SnapStateMetaInformation, VariableConfig, VariablePosition}
+    def kept(dataType: BeDataType) = if SnapMetaHeader.keeps(dataType) then dataType else BeDataType.AnyType
+    val expression = lowered(SnapStaticMembers.flattened(program))
+    val own = ownVariables(SnapStaticMembers.flattened(program))
+    val types = SnapMetaHeader.programVariables(expression).toMap
+    val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false).map(_._1)
+    val variables = sceneVariables.map { name =>
+      val owner = Option(name.lastIndexOf('.')).filter(_ > 0).map(at => BeEntityName.fromCodeString(name.take(at)))
+      val position = owner.map(VariablePosition.StaticOf(_)).getOrElse(
+        if own(name) then VariablePosition.Program else VariablePosition.LocalOf(BeEntityName.fromCodeString("main")))
+      name -> VariableConfig(BeEntityName.fromCodeString(name), types.get(name).fold(BeDataType.AnyType)(kept), position)
+    }.toMap
+    val functions = collectFunctionDefs(expression).map { definition =>
+      val parameters = definition.inputs.map(input => SnapControlFlow.variableName(input) -> input.variableType).filter((_, t) => SnapMetaHeader.keeps(t))
+      val locals = blockLocals(definition, sceneVariables).toSet
+      SnapExpressionSupport.pythonNameOf(definition) -> FunctionConfig(parameters.toMap,
+        definition.outputs.map(_.variableType).filter(SnapMetaHeader.keeps),
+        SnapMetaHeader.variableTypes(definition.body.body).filter((name, t) => locals(name) && SnapMetaHeader.keeps(t)).toMap)
+    }.toMap
+    SnapStateMetaInformation(dependencies, variables, functions)
+  }
+
   /** Snap starts a program with its green flag and keeps a program's variables in the project: the entry function
     * ([[it.evadid.vm.conversion.printing.EntryFunction]]) runs in the green flag script, and its variables become
-    * project variables. The reader builds the entry function again from the green flag.
+    * project variables. The reader builds the entry function again from the green flag. Static members of a class of
+    * static members only are `Owner.member` variables and blocks ([[SnapStaticMembers]]). The scene header holds the
+    * program's meta information ([[metaInformation]], [[SnapMetaHeader]]).
     */
   def toXml(
-      program: BeExpression,
+      original: BeExpression,
       projectName: String = "fromBeExpression",
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
       newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory
   ): String = {
-    val expression = program match {
-      case start: BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.lowered(start)
-      case other => other
-    }
-    // The program's own variables, before the entry function's become project variables too: a block's variable of
-    // another name is its own script variable, which hides a project variable of the entry function's of that name.
-    val programVariables = (program match {
-      case start: BeStartProgram => SnapControlFlow.declaredVariables(it.evadid.vm.conversion.printing.EntryFunction.split(start)._1,
-        includeFunctions = false)
-      case other => SnapControlFlow.declaredVariables(other, includeFunctions = false)
-    }).map(_._1).toSet
+    val program = SnapStaticMembers.flattened(original)
+    val expression = lowered(program)
+    // A block's variable of another name is its own script variable, which hides a project variable of the entry
+    // function's of that name.
+    val programVariables = ownVariables(program)
     val functionDefs = collectFunctionDefs(expression)
     val plans = SnapCustomBlockMerge.planFor(functionDefs, newBlockCategory)
     given RenderContext = RenderContext(plans)
@@ -69,13 +110,12 @@ object SnapProjectXml {
     val xmlScripts = if scripts.nonEmpty then scripts.map(renderScript).mkString else ""
     val moduleBlocks = SnapModuleBlocks.requiredBy(expression)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
-    val globalVariables = renderGlobalVariables(sceneVariables, SnapTypeHeaders.programVariables(expression).toMap) + SnapModuleBlocks.variableXml(moduleBlocks)
+    val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap) + SnapModuleBlocks.variableXml(moduleBlocks)
     val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) + moduleBlocks.map(_.definitionXml).mkString
     val palette = renderPalette(plans)
-    // The scene's code-mapping headers keep the variables' types, which Snap's variables do not have.
-    // The header also marks the program's own variables, which Snap keeps among the entry function's as project ones.
-    val typeHeader = SnapTypeHeaders.variablesHeader(expression, programVariables)
-    val headers = if typeHeader.isEmpty then "" else s"<${SnapTypeHeaders.VariablesKey}>${SnapXmlText.escape(typeHeader)}</${SnapTypeHeaders.VariablesKey}>"
+    // The scene's code-mapping headers keep what Snap's variables and blocks cannot: places and types.
+    val meta = SnapXmlText.escape(SnapMetaHeader.write(metaInformation(original, Set.empty)))
+    val headers = s"<${SnapMetaHeader.Key}>$meta</${SnapMetaHeader.Key}>"
 
     s"""<project name="$projectName" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="$projectName"><notes></notes>$palette<hidden></hidden><headers>$headers</headers><code></code><blocks>$blockDefinitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360" costume="0" color="255,255,255,1" tempo="60" threadsafe="false" penlog="false" volume="100" pan="0" lines="round" ternary="false" hyperops="true" codify="false" inheritance="true" sublistIDs="false" id="6"><costumes><list struct="atomic" id="7"></list></costumes><sounds><list struct="atomic" id="8"></list></sounds><variables></variables><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1" x="0" y="0" heading="90" scale="0.1" volume="100" pan="0" rotation="1" draggable="true" hidden="true" costume="0" color="0,0,0,1" pen="tip" id="13"><costumes><list struct="atomic" id="14"></list></costumes><sounds><list struct="atomic" id="15"></list></sounds><blocks></blocks><variables></variables><scripts>$xmlScripts</scripts></sprite></sprites></stage><variables>$globalVariables</variables></scene></scenes><creator>anonymous</creator><origCreator></origCreator><origName></origName></project>"""
   }
@@ -246,9 +286,7 @@ object SnapProjectXml {
           }
           s"""<block s="doDeclareVariables"><list>${names.mkString}</list></block>"""
         }
-        val header = SnapTypeHeaders.functionHeader(defn, locals.toSet)
-        plan.copy(headerXml = s"<header>${SnapXmlText.escape(header)}</header>")
-          .toXml(declarations + renderScriptBody(defn.body)(using context.forDefinition(plan)))
+        plan.toXml(declarations + renderScriptBody(defn.body)(using context.forDefinition(plan)))
       }
       .mkString
 

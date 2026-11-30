@@ -60,7 +60,27 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     val statements = syntax.program.statements.map(_.statement).flatMap(withoutMainGuard)
     given ProgramNames = ProgramNames(statements.flatMap(usedNames).toSet, assignedNames(statements),
       statements.collect { case definition: PyClassDef => definition.name }.toSet)
-    ParsedProgram(this.statements(statements))
+    ParsedProgram(withClassInitializers(this.statements(statements)))
+  }
+
+  /** Assignments `Owner.name = value` right after `class Owner`, to class attributes declared without a value, are
+    * their initializers, as the printer writes values that call the class's methods (Java runs them in field order,
+    * after all methods exist).
+    */
+  private def withClassInitializers(statements: Seq[ParsedStatement]): Seq[ParsedStatement] = statements match {
+    case (owner: S.ClassDef) +: rest =>
+      def open(field: S.Field) = field.isStatic && field.initial.isEmpty
+      val (values, after) = rest.foldLeft((Vector.empty[(String, ParsedExpression)], Vector.empty[ParsedStatement])) {
+        case ((values, Seq()), S.AssignMember(E.Name(name), member, value)) if name == owner.name &&
+            !values.exists(_._1 == member) && owner.fields.exists(field => field.name == member && open(field)) =>
+          (values :+ (member -> value), Vector.empty)
+        case ((values, after), statement) => (values, after :+ statement)
+      }
+      val initialized = values.toMap
+      owner.copy(fields = owner.fields.map(field => initialized.get(field.name).filter(_ => open(field))
+        .fold(field)(value => field.copy(initial = Some(value))))) +: withClassInitializers(after)
+    case statement +: rest => statement +: withClassInitializers(rest)
+    case _ => Nil
   }
 
   /** `if __name__ == "__main__":` holds whenever the program runs, so its body runs as module
@@ -74,7 +94,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
 
   /** Imports that only resolve annotations emitted by the Python printer. */
   private def isBridgeImport(statement: PythonImportStatement): Boolean = statement match {
-    case PyImportFromStatement("typing", List(PyTarget("Any", Nil, None, _)), false) => true
+    case PyImportFromStatement("typing", targets, false) => targets.forall(target => Set("Any", "ClassVar")(target.identifier))
     case PyImportFromStatement("datetime", List(PyTarget("date", Nil, None, _)), false) => true
     case _ => false
   }
@@ -309,7 +329,20 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
         S.Field(assignment.target.identifier, assignment.target.typeHint.map(parsedType), None,
           assignment.value.map(value => expression(value) -> parsed.parameters))
       } }
-      val defaults = classFields.map(field => S.Field(field.target.identifier, field.target.typeHint.map(parsedType), field.value.map(expression)))
+      // A class attribute is the class's own (static) variable, read as `Owner.name`, when it is annotated `ClassVar[T]`
+      // or the program uses it as `Owner.name` and no method uses it through `self`; otherwise it is an instance field's
+      // default.
+      def usedThroughSelf(name: String) = s"""\\bself\\s*\\.\\s*${java.util.regex.Pattern.quote(name)}\\b""".r.findFirstIn(definition.source).nonEmpty
+      def usedThroughClass(name: String) = s"""\\b${java.util.regex.Pattern.quote(definition.name)}\\s*\\.\\s*${java.util.regex.Pattern.quote(name)}\\b"""
+        .r.findFirstIn(syntax.structured.source).nonEmpty
+      // In the class body an earlier class attribute is read by its plain name, as the class does not exist yet.
+      val defaults = classFields.foldLeft(Vector.empty[S.Field]) { (done, field) =>
+        val earlier = done.filter(_.isStatic).map(_.name).toSet
+        val value = field.value.map(expression).map(E.renamed(_) { case name if earlier(name) => E.Member(E.Name(definition.name), name) })
+        val isStatic = field.target.typeHint.exists(_.isInstanceOf[PYTHON_CLASS_VAR[?]]) ||
+          usedThroughClass(field.target.identifier) && !usedThroughSelf(field.target.identifier)
+        done :+ S.Field(field.target.identifier, field.target.typeHint.map(parsedType), value, isStatic = isStatic)
+      }
       S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, definition.source)
     }
   }
@@ -403,6 +436,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case PYTHON_NONE => ParsedType.Unit
     case PYTHON_UNION_TYPE(a, b) => ParsedType.Union(Seq(parsedType(a), parsedType(b)))
     case PYTHON_LIST(element) => ParsedType.ListOf(parsedType(element))
+    case PYTHON_CLASS_VAR(element) => parsedType(element)
     case named: PYTHON_UNPARSABLE_TYPE => named.str.toLowerCase match {
       case "number" | "double" => ParsedType.Numeric
       case "boolean" => ParsedType.Boolean

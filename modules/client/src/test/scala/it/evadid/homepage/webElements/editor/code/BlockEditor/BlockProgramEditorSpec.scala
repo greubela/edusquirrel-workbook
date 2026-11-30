@@ -103,17 +103,19 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   private def editor(start: BeProgram): (Var[BeProgram], BlockProgramEditor, () => Unit) = {
     val state = Var(start)
     val edited = BlockProgramEditor(state, BeBlockLibrary.turtle, labels)
-    (state, edited, mount(div(edited.getDomElement(), edited.classDiagram)))
+    (state, edited, mount(div(cls := "block-program-editor-spec", edited.getDomElement(), edited.classDiagram)))
   }
+  /** jsdom is shared by all specs: only this spec's elements count. */
+  private def root: dom.Element = dom.document.querySelector(".block-program-editor-spec")
   private def click(selector: String, index: Int = 0): Unit =
-    dom.document.querySelectorAll(selector)(index).asInstanceOf[dom.html.Element].click()
+    root.querySelectorAll(selector)(index).asInstanceOf[dom.html.Element].click()
   private def typeInto(selector: String, text: String): Unit = {
-    val field = dom.document.querySelector(selector).asInstanceOf[dom.html.Input]
+    val field = root.querySelector(selector).asInstanceOf[dom.html.Input]
     field.value = text
     field.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.Event)("input", js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
   }
   private def keyDown(selector: String, key: String): Unit =
-    dom.document.querySelector(selector).dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)("keydown",
+    root.querySelector(selector).dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)("keydown",
       js.Dynamic.literal(key = key, bubbles = true)).asInstanceOf[dom.Event])
 
   test("the class diagram adds a function and opens its body, where a new variable starts with its default") {
@@ -125,7 +127,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       click(".java-function-editor__dialog .uml-dialog__confirm")
       val spin = it.evadid.vm.editing.BeProgramStructure.definitions(state.now()).find(_.name == "spin")
       assert(spin.exists(_.function.inputs.size == 1), spin)
-      assert(dom.document.querySelector(".block-editor__heading:not(:first-child), .block-editor__program .block-editor__heading").textContent.endsWith(": spin"))
+      assert(root.querySelector(".block-editor__program .block-editor__heading").textContent.endsWith(": spin"))
       // The keyboard alternative of the variable block opens its dialog for the focused body.
       keyDown(".block-editor__template:nth-last-child(2)", "Enter")
       typeInto(".block-editor__variable-name", "count")

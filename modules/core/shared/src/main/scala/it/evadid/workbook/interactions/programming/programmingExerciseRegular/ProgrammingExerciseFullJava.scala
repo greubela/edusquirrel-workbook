@@ -21,11 +21,13 @@ enum ExerciseDataView derives ReadWriter {
 /**
  * A Java class program. Without `dataView` the editor previews turtle drawings; with it, the editor
  * shows the number list or sudoku after `main` instead. `instructionText` appears beside the editor.
+ * `startingProgram` is the learner's first answer, a state the author builds as they see fit (raw Java reads its
+ * `Main` as a class; see `docs/programming-state-meta-information.md`).
  */
 case class ProgrammingExerciseFullJava(
                                         override val elementId: String,
                                         testSuite: Option[BeTestSuite] = None,
-                                        startingProgram: String = ProgrammingExerciseFullJava.defaultStartingProgram,
+                                        startingProgram: ProgrammingState = ProgrammingExerciseFullJava.defaultStartingProgram,
                                         hintTask: Option[LanguageMapContentId] = None,
                                         instructionText: Option[LanguageMapContentId] = None,
                                         dataView: Option[ExerciseDataView] = None,
@@ -34,7 +36,7 @@ case class ProgrammingExerciseFullJava(
     with ProgrammingExerciseEnvironment derives upickle.default.ReadWriter {
   override val associatedFactory = ProgrammingExerciseFullJava.factory
 
-  override val defaultValue: ProgrammingState = ProgrammingState.fromRaw(startingProgram, Java)
+  override val defaultValue: ProgrammingState = startingProgram
   override val gradingElements = ProgrammingTestGrader.inEnvironment(testSuite.toList.flatMap(_.graders), environment)
   override val annotationElements = List(ProgramTraceAnnotator(environment), ClassDiagramAnnotator(environment))
   override val scaffoldingElement = hintTask.map(task =>
@@ -44,12 +46,13 @@ case class ProgrammingExerciseFullJava(
 }
 
 object ProgrammingExerciseFullJava {
-  val defaultStartingProgram: String =
+  /** An empty `Main`: the empty program. */
+  val defaultStartingProgram: ProgrammingState = ProgrammingState.fromRaw(
     """public class Main {
       |  public static void main(String[] args) {
       |  }
       |}
-      |""".stripMargin
+      |""".stripMargin, Java)
 
   val factory: WorkbookElementFactory[ProgrammingExerciseFullJava] =
     new WorkbookElementFactory[ProgrammingExerciseFullJava]() {
@@ -62,7 +65,7 @@ object ProgrammingExerciseFullJava {
         ProgrammingExerciseFullJava(
           element.elementId,
           element.getOptionalElementAs[Option[BeTestSuite]]("testSuite", None),
-          element.getOptionalElementAs[String]("startingProgram", defaultStartingProgram),
+          element.getOptionalElementAs[ProgrammingState]("startingProgram", defaultStartingProgram),
           element.getOptionalElementAs[Option[LanguageMapContentId]]("hintTask", None),
           element.getOptionalElementAs[Option[LanguageMapContentId]]("instructionText", None),
           element.getOptionalElementAs[Option[ExerciseDataView]]("dataView", None),
@@ -72,7 +75,7 @@ object ProgrammingExerciseFullJava {
       override def toSerializableElement(element: ProgrammingExerciseFullJava): WorkbookElementSerializable =
         val base = toFactoryBase(element).withElementAddedAs("testSuite", element.testSuite)
         val withSource = if element.startingProgram == defaultStartingProgram then base
-        else base.withElementAdded("startingProgram", element.startingProgram)
+        else base.withElementAddedAs("startingProgram", element.startingProgram)
         val withHint = element.hintTask.fold(withSource)(_ => withSource.withElementAddedAs("hintTask", element.hintTask))
         val withInstruction = element.instructionText.fold(withHint)(_ => withHint.withElementAddedAs("instructionText", element.instructionText))
         val withView = element.dataView.fold(withInstruction)(_ => withInstruction.withElementAddedAs("dataView", element.dataView))

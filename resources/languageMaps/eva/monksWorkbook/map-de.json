@@ -240,6 +240,7 @@
   "surveyScale2": "Teils, teils",
   "surveyScale3": "Stimme eher zu",
   "surveyScale4": "Stimme voll zu",
+  "surveyFlowchartItem": "Die Flowchart-Darstellung des Programmcodes im Editor hat mir beim Programmieren geholfen.",
   "surveyAdditional": {"markdown": "Anmerkungen:"},
   "submitTitle": "Abgeben der Übung",
   "submitInstruction": {"markdown": "Die Übung wird (nur) dieses Mal nicht über Moodle abgegeben. Trage stattdessen hier deinen Namen und deine E-Mail-Adresse ein und klicke auf 'Abgeben'!"}

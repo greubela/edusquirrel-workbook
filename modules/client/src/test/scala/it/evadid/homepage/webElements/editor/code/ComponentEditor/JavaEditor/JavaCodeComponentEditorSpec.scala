@@ -316,14 +316,15 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       def radio(setting: Int, caption: String) = all(settings(setting), "label").find(_.textContent == caption)
         .map(one(_, "input[type=radio]").asInstanceOf[dom.html.Input]).getOrElse(fail(s"No option '$caption'"))
       def pick(setting: Int, caption: String) = { val input = radio(setting, caption); input.checked = true; dispatch(input, "change") }
-      assert(radio(0, "Full Mode").checked && radio(1, "Hidden").checked && radio(3, "Hidden").checked)
+      // The flowchart is shown by default.
+      assert(radio(0, "Full Mode").checked && radio(1, "Hidden").checked && radio(3, "Shown").checked)
       pick(0, "Class Mode")
       assertEquals(config.now().mode, FractionalEditorMode.Class)
       pick(1, "Shown")
       pick(2, "Shown")
-      pick(3, "Shown")
+      pick(3, "Hidden")
       assertEquals(config.now().umlConfig, UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))
-      assert(config.now().codeMirrorConfig.showFlowchartGutter)
+      assert(!config.now().codeMirrorConfig.showFlowchartGutter)
       config.update(_.copy(mode = FractionalEditorMode.Function))
       assert(radio(0, "Function Mode").checked, "the buttons follow the configuration")
       assertEquals(settings.map(setting => all(setting, "input").map(_.getAttribute("name")).distinct.size), List(1, 1, 1, 1))

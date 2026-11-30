@@ -18,10 +18,12 @@ Read the repository layout and content-placement guide in [README.md](README.md)
 
 Programming conversions (hard rule): there are only three converter kinds — raw text → language state
 (`ProgrammingState.fromRaw`), language state → `ProgrammingStateBeExpression`, and `ProgrammingStateBeExpression` →
-language state — with exactly one implementation of each per language; never add direct language-to-language converters.
+language state (`ProgrammingStateJavaStructured.of`, `…PythonStructured.of`, `…SnapScalaModel.of`, which record the
+meta information the expression implies; never print and re-read raw text) — with exactly one implementation of each per
+language; never add direct language-to-language converters.
 `BeExpression` is the single source of truth: behavior is consistent across languages, what it cannot represent is not
 supported, and everything in a `ProgrammingStateBeExpression` must survive all round trips to any other language. States
-carry their dependencies (`usesDependencies`). See [programming conversions](docs/programming-conversions.md).
+carry their dependencies (`availableDependencies`) and language states their meta information (see [state meta information](docs/programming-state-meta-information.md)). See [programming conversions](docs/programming-conversions.md).
 
 Follow the workbook element/interaction → renderer → optional editor structure described in [docs/workbook-interaction-architecture.md](docs/workbook-interaction-architecture.md).
 
@@ -31,7 +33,7 @@ Editor architecture: create only the selected editor, bind it to the central ans
 
 Cache rule: do not implement custom caches. Anything that keeps results per input uses `AsyncDataCache` (core `datastructures/storage`): it shares running loads, retries failures, bounds unbounded inputs with its optional `capacity` and accepts synchronously computed outputs through `informAboutResult` (see `SourceParsing`). Give long-lived caches a non-recording logger such as `ConsoleLogger`.
 
-Persisted-data policy: there is no legacy data. When a saved schema changes, existing records are removed and only the current format is written and read; do not add migration readers, adapters for earlier formats, old field/tag aliases, or backward-compatible payloads. Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names; `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` reference files pin each format's saved history and the saved user configuration and session JSON. Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC text, also in database columns) through its single codec; convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`; browser code names no zones, so no time zone database is bundled) or zone-less boundaries such as ZIP entries. Catch malformed/unsupported data at storage boundaries and discard the affected record without crashing or clearing unrelated data.
+Persisted-data policy: there is no legacy data. When a saved schema changes, existing records are removed and only the current format is written and read; do not add migration readers, adapters for earlier formats, old field/tag aliases, or backward-compatible payloads. The one requested exception: `ProgrammingState`'s codec also reads the schema before state meta information (`usesDependencies`), after failing to read the current one. Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names; `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` reference files pin each format's saved history and the saved user configuration and session JSON. Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC text, also in database columns) through its single codec; convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`; browser code names no zones, so no time zone database is bundled) or zone-less boundaries such as ZIP entries. Catch malformed/unsupported data at storage boundaries and discard the affected record without crashing or clearing unrelated data.
 
 ## Serialization architecture
 

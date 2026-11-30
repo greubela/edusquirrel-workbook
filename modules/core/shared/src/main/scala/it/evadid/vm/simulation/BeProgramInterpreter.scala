@@ -4,10 +4,10 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeObjectExpression, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
 import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.{BeModule, BeModules, ListFunctionality, ModuleCommand, SystemCommand}
@@ -135,11 +135,22 @@ object BeProgramInterpreter {
   private object State {
     def initial(expression: BeExpression, world: DataWorld): State = {
       val defs = TurtleCommandSites.nodes(expression).collect {
-        case (_, definition: BeDefineFunction) => SnapExpressionSupport.pythonNameOf(definition) -> definition
+        case (_, definition: BeDefineFunction) => definitionKey(definition) -> definition
       }.toMap
       State(Map.empty, defs, world)
     }
   }
+
+  /** A function's key: its name, or `Owner.name` for a static method, which a module function's name cannot clash with. */
+  private def definitionKey(definition: BeDefineFunction): String =
+    if definition.functionTypeInfo.funcType == BeDefineFunction.StaticMethod then
+      staticKey(definition.functionTypeInfo.isMethodInClass.get.name, SnapExpressionSupport.pythonNameOf(definition))
+    else SnapExpressionSupport.pythonNameOf(definition)
+
+  /** Where a class keeps its static attribute or method `member`: `Owner.member`, which no program variable can name. */
+  private def staticKey(owner: BeEntityName, member: String): String = s"${owner.universalInterpretation()}.$member"
+
+  private def staticKey(owner: BeEntityName, member: BeDefineVariable): String = staticKey(owner, SnapControlFlow.variableName(member))
 
   private def guarded(state: State)(body: => State): State =
     try body catch {
@@ -170,6 +181,17 @@ object BeProgramInterpreter {
         case BeStartProgram(Some(seq)) => interpret(seq, state)
         case BeStartProgram(None) => state
         case seq: BeSequence => seq.body.foldLeft(state)((current, child) => interpret(child, current))
+        // A class's static attributes start with their initializers, in order, when startup reaches the class.
+        case owner: BeDefineClass => owner.staticAttributes.foldLeft(state) { (current, attribute) =>
+          val key = staticKey(owner.name, attribute)
+          attribute.initValue.fold(current.bind(key, current.env.getOrElse(key, Value.Num(0.0)))) { value =>
+            val (resolved, evaluated) = resolveCalls(value, current)
+            evaluated.bind(key, eval(resolved, evaluated))
+          }
+        }
+        case BeAssignMember(BeClassReference(owner), member, value) =>
+          val (resolved, evaluated) = resolveCalls(value, state)
+          evaluated.bind(staticKey(owner, member), eval(resolved, evaluated))
         case _: BeObjectExpression => unsupportedObjectExecution()
         case _: BeDefineFunction => state
         // A declared variable exists before it is assigned (Java fields and Python `x: float` start at 0); an initializer sets it.
@@ -381,10 +403,12 @@ object BeProgramInterpreter {
     state.copy(recorded = state.recorded :+ ModuleCommand.System(command))
   }
 
-  private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] =
-    if call.isOperator || !call.target.isInstanceOf[BeCallTarget.Function] || TurtleCommand.isTurtleMethod(call.funcDef) ||
-      isDataModule(call.funcDef) then None
-    else state.defs.get(SnapExpressionSupport.pythonName(call))
+  private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] = call.target match {
+    case BeCallTarget.StaticMethod(definition) => state.defs.get(definitionKey(definition))
+    case _ if call.isOperator || !call.target.isInstanceOf[BeCallTarget.Function] || TurtleCommand.isTurtleMethod(call.funcDef) ||
+      isDataModule(call.funcDef) => None
+    case _ => state.defs.get(SnapExpressionSupport.pythonName(call))
+  }
 
   private val stringLiterals = Serializer.stringLiteralIO(parseEverything = true)
 
@@ -406,7 +430,8 @@ object BeProgramInterpreter {
 
   /** A method call on an object other than the turtle; the simulator runs only functions and turtle commands. */
   private def isObjectOperation(call: BeFunctionCall): Boolean =
-    !call.target.isInstanceOf[BeCallTarget.Function] && !TurtleCommand.isTurtleMethod(call.funcDef)
+    !call.target.isInstanceOf[BeCallTarget.Function] && !call.target.isInstanceOf[BeCallTarget.StaticMethod] &&
+      !TurtleCommand.isTurtleMethod(call.funcDef)
 
   private def unsupportedObjectExecution(): Nothing =
     throw UnsupportedOperationException("The program simulator does not support object operations.")
@@ -415,6 +440,7 @@ object BeProgramInterpreter {
 
   private def numericArg(expression: BeExpression, state: State): Option[Double] =
     expression match
+      case BeMemberAccess(BeClassReference(_), _) => Some(evalNumber(expression, state))
       case _: BeObjectExpression => unsupportedObjectExecution()
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
       case BeUseValue(BeDataValueLiteral(value), _) => numericLiteral(value)
@@ -436,6 +462,7 @@ object BeProgramInterpreter {
 
   private def eval(expression: BeExpression, state: State): Value =
     expression match
+      case BeMemberAccess(BeClassReference(owner), member) => state.env.getOrElse(staticKey(owner, member), Value.Num(0.0))
       case _: BeObjectExpression => unsupportedObjectExecution()
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
       case BeUseValue(BeDataValueLiteral(value), _) if value.startsWith(listMarker) => Value.ListRef(value.stripPrefix(listMarker).toInt)

@@ -195,4 +195,6 @@ Only types crossing a [serialization boundary](serialization-boundaries.md) have
 that guide lists the boundaries and test expectations. History logic operates on typed
 events, never on JSON fields. Element definitions are covered in
 [session data](session-data-serialization.md). Keep current schemas strict; do not add
-migration readers or aliases for old fields and names.
+migration readers or aliases for old fields and names. The single exception, requested explicitly, is the
+`ProgrammingState` codec's reader for states saved before meta information
+([legacy states](programming-state-meta-information.md#legacy-states)); no other codec reads an earlier schema.

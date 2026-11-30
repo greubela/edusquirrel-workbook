@@ -45,7 +45,7 @@ object FlowchartGutter {
     def append(items: List[Positioned], next: Option[Int]): Option[Int] =
       items.foldRight(next) { (item, continuation) =>
         if (item.text.startsWith("#") || item.text == "pass" ||
-            Set("from typing import Any", "from datetime import date").contains(item.text)) continuation
+            Set("from typing import Any", "from typing import ClassVar", "from datetime import date").contains(item.text)) continuation
         else {
           val kind = if (item.text == "return" || item.text.startsWith("return ")) "return" else item.kind
           nodes += Node(item.line, kind, item.depth, item.text)

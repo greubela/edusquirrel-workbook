@@ -60,7 +60,13 @@ placeholders"); `Hidden` has no slots (library). `ControlFlowDisplay.Hidden` sta
 statements and draws `if`/`else`, `repeat … times` and `repeat while` as Snap!-like
 C-blocks around their bodies; library templates and drag previews use this view,
 so they look like the block that is inserted.
-The CodeMirror flowchart gutter uses the same `FlowLayout`.
+The CodeMirror flowchart gutter (`CodeMirrorFlowchartGutter`) uses the same `FlowLayout`
+with its connector backgrounds (`FlowLayout.backgrounds`). Its row heights come from
+CodeMirror's measured line heights instead of expressions: rows sharing a line split
+its height, closing rows move onto following lines without rows (such as `}`), a start
+sharing its line moves up onto a free line (or the header line CodeMirror shows above the
+first line while the chart uses it), and the segment size is the largest (up to 3 px) at
+which the most crowded line still fits. The gutter is shown by default.
 
 The drawings reproduce the former legacy block shapes: geometry, text positions
 and colours are pinned by `BlockShapeFixtureSpec` against recorded legacy output

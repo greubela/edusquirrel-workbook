@@ -240,6 +240,7 @@
   "surveyScale2": "Neither agree nor disagree",
   "surveyScale3": "Agree",
   "surveyScale4": "Strongly agree",
+  "surveyFlowchartItem": "The flowchart view of the program code in the editor helped me while programming.",
   "surveyAdditional": {"markdown": "Comments:"},
   "submitTitle": "Submitting the exercise",
   "submitInstruction": {"markdown": "(Only) this time the exercise is not submitted via Moodle. Instead, enter your name and email address here and click 'Submit'!"}

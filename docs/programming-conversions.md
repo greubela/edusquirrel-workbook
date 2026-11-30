@@ -7,9 +7,12 @@ There are exactly three kinds of converters, and exactly **one implementation of
 1. **Raw → state**: text in a language becomes that language's state. `ProgrammingState.fromRaw(text, language)`
    dispatches to `ProgrammingStateJavaStructured.fromRaw`, `ProgrammingStatePythonStructured.fromRaw` or
    `ProgrammingStateSnapScalaModel.fromRaw`; nothing else turns text into a state.
-2. **State → `ProgrammingStateBeExpression`**: each language's one parser (`ProgrammingStateDerivations.expression`).
-3. **`ProgrammingStateBeExpression` → state**: each language's one printer, read back by converter 1
-   (`toJavaStructured`, `toPythonStructured`, `toSnapScalaModel`).
+2. **State → `ProgrammingStateBeExpression`**: each language's one parser (`ProgrammingStateDerivations.expression`),
+   guided by the state's meta information (Java's `mainIsModule`, Snap's variable places and types).
+3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateJavaStructured.of`, `ProgrammingStatePythonStructured.of`
+   and `ProgrammingStateSnapScalaModel.of` (behind `toJavaStructured`, `toPythonStructured`, `toSnapScalaModel`): each
+   prints the program and records the meta information its structure implies. Printed text is never read back as raw
+   text, which would lose that information.
 
 There are no direct language-to-language converters (no Python → Snap, Java → Python, …): every conversion and every
 execution in another language goes through `BeExpression`. **`BeExpression` is the single source of truth**: behavior is
@@ -17,9 +20,11 @@ the same whatever the source language, and what `BeExpression` cannot represent 
 `ProgrammingStateBeExpression` holds must survive every round trip to any other language and back**; a loss is a bug in
 that language's parser or printer, tested by round-trip specs (e.g. `CrossLanguageRoundTripSpec`).
 
-States carry their `usesDependencies` (`getDependencies`): `fromRaw` detects the libraries text calls — also when it
-does not compile — plus optional `allowedDependencies`; edits (`withClasses`, `withSource`) and all three converters keep
-them. Views such as the UML diagrams read them from the state instead of re-analysing the code.
+States carry their `availableDependencies`, and language states their meta information
+([state meta information](programming-state-meta-information.md)): `fromRaw` gives text its language's defaults and
+detects the libraries it calls — also when it does not compile — plus optional `allowedDependencies`; edits
+(`withClasses`, `withSource`, `mergeInto`, Snap's `withModel`) and all three converters keep them. Views such as the UML
+diagrams read them from the state instead of re-analysing the code.
 
 ```
 raw text → (1) → language state → (2) → BeExpression → (3) → language state

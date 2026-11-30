@@ -29,7 +29,13 @@ object TurtleStitchProgramModel {
       origCreator: Option[String] = None,
       origName: Option[String] = None,
       /** Blocks the document contains outside scripts and block definitions; they have no meaning here. */
-      unreadBlocks: Vector[String] = Vector.empty
+      unreadBlocks: Vector[String] = Vector.empty,
+      /** What Snap cannot show: variables' places and types, blocks' types
+        * ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]); without entries, every project variable is the
+        * program's and numbers are `float`.
+        */
+      meta: it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation =
+        it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty)
   ) {
     /** Block definitions of every scene, stage and sprite. */
     def customDefinitions: Vector[CustomBlockDefinition] = scenes.flatMap(scene =>
@@ -41,13 +47,21 @@ object TurtleStitchProgramModel {
     /** Every block in scripts and definition bodies, nested blocks included. */
     def allBlocks: Vector[BlockLike] = (scripts ++ customDefinitions.flatMap(_.body)).flatMap(_.blocks).flatMap(_.withNested)
 
-    /** The program variables' types the scenes' code-mapping headers keep ([[it.evadid.vm.conversion.snapexpression.SnapTypeHeaders]]). */
-    def variableTypes: Map[String, it.evadid.vm.types.BeDataType] = scenes.flatMap(_.headers.get(
-      it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.VariablesKey)).map(it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.parseVariablesHeader).foldLeft(Map.empty)(_ ++ _)
+    /** The project variables' types the meta information keeps. */
+    def variableTypes: Map[String, it.evadid.vm.types.BeDataType] = meta.variables.collect {
+      case (name, config) if config.associatedType != it.evadid.vm.types.BeDataType.AnyType => name -> config.associatedType
+    }
 
-    /** The program variables the scenes' headers name as the program's own rather than locals of `main`. */
-    def globalVariables: Set[String] = scenes.flatMap(_.headers.get(
-      it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.VariablesKey)).map(it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.parseGlobals).foldLeft(Set.empty[String])(_ ++ _)
+    /** The project variables that are the program's own (or a class's static members) rather than locals of `main`:
+      * all those the meta information does not place in a function.
+      */
+    def globalVariables: Set[String] = variables.map(_.name.trim).filter(_.nonEmpty).filterNot(name =>
+      meta.variables.get(name).exists(_.position.isInstanceOf[it.evadid.workbook.interactions.programming.state.VariablePosition.LocalOf])).toSet
+
+    /** The types the meta information keeps for the block of `definition`. */
+    def functionTypes(definition: CustomBlockDefinition): it.evadid.workbook.interactions.programming.state.FunctionConfig =
+      meta.functions.getOrElse(it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec),
+        it.evadid.workbook.interactions.programming.state.FunctionConfig(Map.empty, None))
 
     /** Variables of every scene, stage and sprite. */
     def variables: Vector[Variable] = scenes.flatMap(scene =>

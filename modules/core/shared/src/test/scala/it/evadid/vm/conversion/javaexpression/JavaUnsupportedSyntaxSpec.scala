@@ -16,8 +16,11 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
   private def program(body: String, members: String = "") =
     s"class Main {\n$members\n    public static void main(String[] args) {\n$body\n        Turtle.forward(5);\n    }\n}\n"
 
+  /** Read with Main as module code, whose members are placeholders one by one; read as a class, an unsupported member
+    * makes the whole class one (see the last test).
+    */
   private def tree(java: String): ProgrammingStateBeExpression =
-    SourceParsing.parse(java, SourceLanguage.Java).parsed().fold(error => throw error, _.expression)
+    SourceParsing.parse(java, SourceLanguage.Java).parsed(mainIsModule = true).fold(error => throw error, _.expression)
 
   private def unsupported(java: String): Seq[BeExpressionUnsupported] =
     tree(java).expression.subtree.collect { case value: BeExpressionUnsupported => value }.toSeq
@@ -134,5 +137,12 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
     }
     val shifted = unsupported(program("int x = -8;\nx >>>= 1;"))
     assert(shifted.exists(_.reason.contains("unsigned right shift")), shifted.toString)
+  }
+
+  test("read as a class, an entry class with a member without a shared form is unsupported as a whole") {
+    val java = program("", "    static synchronized void step() { }")
+    val parsed = SourceParsing.parse(java, SourceLanguage.Java).parsed().fold(error => throw error, _.expression)
+    val found = parsed.expression.subtree.collect { case value: BeExpressionUnsupported => value }.toSeq
+    assert(found.exists(value => value.originalSource.contains("class Main") && value.reason.contains("synchronized")), found.toString)
   }
 }

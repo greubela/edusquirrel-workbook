@@ -44,7 +44,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
         Future.successful(reply)
       }
     }
-    val exercise = ProgrammingExerciseFullJava("hint-exercise", startingProgram = startingProgram, hintTask = Some(task))
+    val exercise = ProgrammingExerciseFullJava("hint-exercise", startingProgram = ProgrammingState.fromRaw(startingProgram, Java), hintTask = Some(task))
     val scaffolder = exercise.scaffoldingElement.get
     val answers = OfflineController.of(exercise)
     def evidence(state: ProgrammingState) = answers.feedback(exercise).evidenceFor(state)

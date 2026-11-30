@@ -11,43 +11,43 @@ class ProgrammingStateDependenciesSpec extends FunSuite {
 
   test("raw text records the libraries it calls, also when it does not compile") {
     val java = ProgrammingState.fromRaw("class Main { static void main(String[] a) { System.out.println(1); Turtle.forward(", Java)
-    assertEquals(java.getDependencies, Set(system, turtle))
+    assertEquals(java.availableDependencies, Set(system, turtle))
     val python = ProgrammingState.fromRaw("print('x')\ndef broken(:\n    forward(10)\n", Python)
-    assertEquals(python.getDependencies, Set(system, turtle))
-    assertEquals(ProgrammingState.fromRaw("x = fetch_text('https://example.invalid')", Python).getDependencies, Set(fetchText))
-    assertEquals(ProgrammingState.fromRaw("import turtle\n", Python).getDependencies, Set(turtle))
+    assertEquals(python.availableDependencies, Set(system, turtle))
+    assertEquals(ProgrammingState.fromRaw("x = fetch_text('https://example.invalid')", Python).availableDependencies, Set(fetchText))
+    assertEquals(ProgrammingState.fromRaw("import turtle\n", Python).availableDependencies, Set(turtle))
   }
 
   test("allowed dependencies are added to the detected ones") {
-    assertEquals(ProgrammingState.fromRaw("x = 1", Python, Set(turtle)).getDependencies, Set(turtle))
-    assertEquals(ProgrammingState.fromRaw("", SnapLanguage, Set(system)).getDependencies, Set(system))
+    assertEquals(ProgrammingState.fromRaw("x = 1", Python, Set(turtle)).availableDependencies, Set(turtle))
+    assertEquals(ProgrammingState.fromRaw("", SnapLanguage, Set(system)).availableDependencies, Set(system))
   }
 
   test("an edit that stops compiling keeps the dependencies the program had") {
     val state = ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }")
     val broken = state.withClasses(state.definedClasses.view.mapValues(_ => "class Main { static void main(String[] a) {").toMap)
-    assertEquals(broken.getDependencies, Set(system))
-    assertEquals(KnownDependencies.providedIn(broken.getDependencies, ProgrammingEnvironment.all), Seq(system))
+    assertEquals(broken.availableDependencies, Set(system))
+    assertEquals(KnownDependencies.providedIn(broken.availableDependencies, ProgrammingEnvironment.all), Seq(system))
   }
 
   test("all three converter kinds carry the dependencies") {
     val python = ProgrammingState.fromRaw("x = 1", Python, Set(system))
     val expression = python.toBeExpression
-    assert(expression.getDependencies.contains(system))
+    assert(expression.availableDependencies.contains(system))
     Seq(python.toJavaStructured, python.toSnapScalaModel, expression.toPythonStructured).foreach { state =>
-      assert(state.getDependencies.contains(system), state.getClass.getSimpleName)
+      assert(state.availableDependencies.contains(system), state.getClass.getSimpleName)
     }
   }
 
   test("dependencies persist with the state, by name") {
     val state = ProgrammingState.fromRaw("forward(1)\nprint(2)", Python)
-    assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state)).getDependencies, Set(turtle, system))
+    assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state)).availableDependencies, Set(turtle, system))
     val snap = state.toSnapScalaModel
-    assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(snap)).getDependencies, snap.getDependencies)
+    assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(snap)).availableDependencies, snap.availableDependencies)
   }
 
   test("views show only the dependencies the exercise provides") {
     val state = ProgrammingState.fromRaw("forward(1)\nprint(2)", Python)
-    assertEquals(KnownDependencies.providedIn(state.getDependencies, ProgrammingEnvironment.of(ProgrammingLibrary.System)), Seq(system))
+    assertEquals(KnownDependencies.providedIn(state.availableDependencies, ProgrammingEnvironment.of(ProgrammingLibrary.System)), Seq(system))
   }
 }

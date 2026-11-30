@@ -36,7 +36,9 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
 
   test("class bodies with initializer blocks are placeholders and mixed static and instance entry classes are rejected") {
     assert(placeholders("class Box { { Turtle.forward(1); } double size = 1; }").exists(_.contains("instance initializers are not supported")))
-    val mixed = intercept[ProgrammingConversionException](SourceParsing.parse(program("Turtle.forward(1);", "    double size = 1;"), SourceLanguage.Java).parsed().fold(error => throw error, _.expression))
+    // Only a Main holding module code must be all static; read as a class (raw Java), it may mix them.
+    val mixed = intercept[ProgrammingConversionException](SourceParsing.parse(program("Turtle.forward(1);", "    double size = 1;"), SourceLanguage.Java).parsed(mainIsModule = true).fold(error => throw error, _.expression))
+    assert(SourceParsing.parse(program("Turtle.forward(1);", "    double size = 1;"), SourceLanguage.Java).parsed().isRight)
     assert(mixed.getMessage.contains("Mixed static and instance members"), mixed.getMessage)
   }
 

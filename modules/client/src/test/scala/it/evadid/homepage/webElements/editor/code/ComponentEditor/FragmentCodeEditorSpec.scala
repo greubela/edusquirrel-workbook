@@ -157,7 +157,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
     import it.evadid.workbook.interactions.programming.state.ProgrammingState
     // As in Eva: the editor's answer is a view of the central answer.
     val central = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw(helperClass + "\n\n" + mainClass))
-    val view = it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView(central, ProgrammingStateJavaStructured(Map.empty, Set.empty)) {
+    val view = it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView(central, ProgrammingStateJavaStructured.empty) {
       case value: ProgrammingStateJavaStructured => value
     }((_, value) => value)
     widenedBy(JavaFunctionEditor(logger, view, Val("loading")), mainFunction(view), _.replace("forward(10);", "forward(10);\n    forward(20);"))

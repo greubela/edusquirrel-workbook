@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.printing
 
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
 import it.evadid.vm.naming.BeEntityName
 
 /** A program's entry function: a parameterless `main` that startup defines and calls once, as its last statement.
@@ -18,20 +19,44 @@ object EntryFunction {
 
   def isMainName(name: BeEntityName): Boolean = name.universalInterpretation() == mainName
 
-  /** The entry function of `program`, if it has one. */
+  private def isEntry(definition: BeDefineFunction): Boolean =
+    definition.inputs.isEmpty && definition.functionTypeInfo.funcType == BeDefineFunction.Function &&
+      isMainName(definition.functionTypeInfo.displayName)
+
+  /** The entry function of `program`, if it has one. Calls bind by name, so the definition is found by its name: a
+    * rewritten program may hold another copy of it in its call.
+    */
   def of(program: BeStartProgram): Option[BeDefineFunction] = program.startSequence.flatMap { sequence =>
     val body = sequence.body
-    body.lastOption.collect {
-      case call: BeFunctionCall if call.funcDef.inputs.isEmpty && isMainName(call.funcDef.functionTypeInfo.displayName) => call.funcDef
-    }.filter { main =>
-      body.exists {
-        case definition: BeDefineFunction => definition == main
-        case _ => false
-      } && sequence.subtree.count {
-        case call: BeFunctionCall => call.funcDef == main
+    val calledLast = body.lastOption.exists {
+      case call: BeFunctionCall => call.target.isInstanceOf[BeCallTarget.Function] && isEntry(call.funcDef)
+      case _ => false
+    }
+    // A redefined main (Python's later `def main()` replacing an earlier one) is no single entry function.
+    Option(body.collect { case definition: BeDefineFunction if isEntry(definition) => definition }).collect { case Seq(only) => only }.filter { _ =>
+      calledLast && sequence.subtree.count {
+        case call: BeFunctionCall => call.target.isInstanceOf[BeCallTarget.Function] && isEntry(call.funcDef)
         case _ => false
       } == 1
     }
+  }
+
+  /** The class whose static, parameterless `main` startup calls last, when startup defines only classes before it: a
+    * Java entry class read as a class (`Main` with `mainIsModule = false`), as Python's `class Main` + `Main.main()`.
+    */
+  def entryClass(program: BeStartProgram): Option[BeDefineClass] = program.startSequence.flatMap { sequence =>
+    val before = sequence.body.dropRight(1)
+    sequence.body.lastOption.collect {
+      case BeFunctionCall(BeCallTarget.StaticMethod(main), arguments) if arguments.isEmpty && main.inputs.isEmpty &&
+          isMainName(main.functionTypeInfo.displayName) => main
+    }.flatMap(main => before.collectFirst {
+      case owner: BeDefineClass if main.functionTypeInfo.isMethodInClass.exists(_.name == owner.name) &&
+          owner.methods.exists(method => method.functionTypeInfo.funcType == BeDefineFunction.StaticMethod &&
+            method.inputs.isEmpty && isMainName(method.functionTypeInfo.displayName)) => owner
+    }).filter(_ => before.forall {
+      case _: BeDefineClass | _: BeSingleLineComment => true
+      case _ => false
+    })
   }
 
   /** `program` without its entry function and the call of it, and that function's body: printers that start a program
@@ -41,7 +66,7 @@ object EntryFunction {
     (program.startSequence, of(program)) match {
       case (Some(sequence), Some(main)) =>
         val rest = sequence.body.filterNot {
-          case definition: BeDefineFunction => definition == main
+          case definition: BeDefineFunction => definition eq main
           case _ => false
         }.dropRight(1)
         (BeStartProgram(Some(sequence.copy(body = rest))), main.body.body.filterNot {
@@ -65,5 +90,19 @@ object EntryFunction {
   def lowered(program: BeStartProgram): BeStartProgram = split(program) match {
     case (rest, body) if of(program).nonEmpty => BeStartProgram(rest.startSequence.map(sequence => sequence.copy(body = sequence.body ++ body)))
     case _ => program
+  }
+
+  /** `edited`, an edit of `original`'s [[lowered]] form (as Snap and the block editor show it), with `original`'s entry
+    * function again: while the edit keeps the statements before the entry function's body, the statements after them
+    * are that function's body, so its variables stay its locals. Otherwise the edit is startup code as it is.
+    */
+  def raised(original: BeStartProgram, edited: BeStartProgram): BeStartProgram = (of(original), split(original)._1.startSequence, edited.startSequence) match {
+    case (Some(main), Some(before), Some(sequence)) if sequence.body.startsWith(before.body) =>
+      val entry = main.copy(body = main.body.copy(body = sequence.body.drop(before.body.size)))
+      BeStartProgram(Some(sequence.copy(body = before.body :+ entry :+ BeFunctionCall.fromDefinition(entry, Map.empty))))
+    case (Some(main), None, Some(sequence)) =>
+      val entry = main.copy(body = main.body.copy(body = sequence.body))
+      BeStartProgram(Some(sequence.copy(body = List(entry, BeFunctionCall.fromDefinition(entry, Map.empty)))))
+    case _ => edited
   }
 }

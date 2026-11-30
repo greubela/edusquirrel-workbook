@@ -93,9 +93,9 @@ class BlockShapeFixtureSpec extends EditorDomSuite {
     }
   }
 
-  test("the CodeMirror gutter draws the legacy overlay of its rows") {
+  test("the CodeMirror gutter draws the flow backgrounds and overlay of its rows at the editor's line heights") {
     val chart = PythonFlowchartGutter.fromPython("if True:\n    print(1)\nelse:\n    print(2)")
-    val image = CodeMirrorFlowchartGutter.render(chart).rows(1).slices.head.image
+    val image = CodeMirrorFlowchartGutter.render(chart, 0.0 :: List.fill(4)(20.0)).rows(1).slices.head.image
     val host = dom.document.createElement("div")
     host.innerHTML = decodeURIComponent(image.drop(image.indexOf(',') + 1))
     assertEquals(drawn(host.firstElementChild), legacy("gutter-if-else"))

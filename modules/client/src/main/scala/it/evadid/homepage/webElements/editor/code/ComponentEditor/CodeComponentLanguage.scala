@@ -27,10 +27,10 @@ trait CodeComponentLanguage[S] {
   def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram
   /** Where the program starts, in the mode that shows it. */
   def entryPoint(state: S): CodeComponentNavigation.Position
-  /** Raw source of the whole program as its state ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw]]),
-    * keeping the answer's `dependencies`.
+  /** The whole program's edited `source` as the `current` answer's next state: read like raw text, keeping the answer's
+    * meta information (its libraries; Java's `mainIsModule`).
     */
-  def parse(source: String, dependencies: Set[BeDependency]): S
+  def parse(source: String, current: S): S
   /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor. */
   def heading(key: UmlEntityKey, ofFunction: Boolean): String
 

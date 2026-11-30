@@ -163,13 +163,19 @@ test('monk stories and revised tasks work with the current editor and interactio
     await page.locator('.fullscreen-close-button').click();
     await section('sec4Title').click();
     assert.equal(await page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).count(), 1);
-    // Survey: eleven statements on a five point scale; consent is opt-in.
+    // Survey questions use a five point scale; the flowchart question is a separate interaction.
     await section('finishTitle').click();
     const rows = page.locator('.likert-interaction .likert-row');
-    assert.equal(await rows.count(), 11);
+    await rows.filter({hasText: labels['surveyItem0']}).waitFor();
+    const flowchart = rows.filter({hasText: labels['surveyFlowchartItem']});
+    assert.equal(await flowchart.count(), 1);
+    for (const row of await rows.all()) assert.equal(await row.locator('input[type=radio]').count(), 5);
+    assert.equal(await rows.locator('input:checked').count(), 0);
     const agree = rows.first().locator('input[type=radio]').nth(4);
     await agree.check();
     assert(await agree.isChecked());
+    await flowchart.locator('input[type=radio]').nth(3).check();
+    assert(await agree.isChecked(), 'answering the flowchart question preserves the other survey answers');
     const consent = page.locator('.interaction-element').filter({hasText: labels['surveyConsent']}).locator('input[type=checkbox]');
     assert.equal(await consent.isChecked(), false);
     assert.deepEqual(errors, []);

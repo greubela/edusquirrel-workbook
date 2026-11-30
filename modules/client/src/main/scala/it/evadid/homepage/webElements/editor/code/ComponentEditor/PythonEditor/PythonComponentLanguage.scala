@@ -31,19 +31,24 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
   override def diagram(state: ProgrammingStatePythonStructured): UmlClassDiagram = PythonUmlDiagram(state)
   override def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
     PythonUmlDiagram.external(libraries, unknown)
-  override def parse(source: String, dependencies: Set[BeDependency]): ProgrammingStatePythonStructured = ProgrammingStatePythonStructured.fromRaw(source, dependencies)
+  override def parse(source: String, current: ProgrammingStatePythonStructured): ProgrammingStatePythonStructured =
+    ProgrammingStatePythonStructured.fromRaw(source, current.availableDependencies)
   /** The module's functions are shown by their name, the module itself by its diagram name. */
   override def heading(key: UmlEntityKey, ofFunction: Boolean): String = (ofFunction, key.member) match {
     case (true, Some(member)) => if key.className == module.className then member.name else s"${key.className}.${member.name}"
     case _ => if key.className == module.className then key.className else s"class ${key.className}"
   }
 
-  /** Where the program starts ([[ProgramEntryPoint.python]]): its `main` function, else the whole program. */
+  /** Where the program starts ([[ProgramEntryPoint.python]]): its `main` function or its class's started `main`, else the whole program. */
   override def entryPoint(state: ProgrammingStatePythonStructured): CodeComponentNavigation.Position =
     ProgramEntryPoint.python(state) match {
       case ProgramEntryPoint.Python.Function(function) => PythonUmlDiagram(state).classes.find(_.key == module)
         .flatMap(_.functions.find(_.name == function.name)).map(_.key)
         .fold(CodeComponentNavigation.Position(Mode.Program, Some(module)))(key => CodeComponentNavigation.Position(Mode.Function, Some(key)))
+      case ProgramEntryPoint.Python.Method(className, function) =>
+        val owner = PythonUmlDiagram(state).classes.find(_.sourceKey == className)
+        owner.flatMap(_.functions.find(_.name == function.name)).map(_.key)
+          .fold(CodeComponentNavigation.Position(Mode.Program, Some(module)))(key => CodeComponentNavigation.Position(Mode.Function, Some(key)))
       case ProgramEntryPoint.Python.Module => CodeComponentNavigation.Position(Mode.Program, Some(module))
     }
 

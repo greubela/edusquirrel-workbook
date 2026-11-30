@@ -111,15 +111,18 @@ final case class FlowOverlayBuilder(paths: Seq[FlowPath], decorations: Seq[FlowD
     Dimension(ends.map(_.x).maxOption.getOrElse(0.0), ends.map(_.y).maxOption.getOrElse(0.0))
   }
 
-  /** Every segment and decoration as an absolute-coordinate path element, lines below decorations. */
-  def toShape(rendering: BlockRenderingConfig): AppShapeElement[Double] = {
+  /** Every segment and decoration as an absolute-coordinate path element, lines below decorations; the
+    * `backgrounds` (see [[FlowLayout.backgrounds]]) lie below both.
+    */
+  def toShape(rendering: BlockRenderingConfig, backgrounds: Seq[SvgPathBuilder[Double]] = Nil): AppShapeElement[Double] = {
     val paints = rendering.paints
     def element(path: SvgPathBuilder[Double], paint: BlockPaint) =
       BlockElements.fixedPath(path, BlockElementConfig(paint, rendering.font)) -> path.bounds
+    val underlay = backgrounds.map(element(_, paints.controlFlowBackground))
     val lines = paths.flatMap(_.segments).map(segment => element(segment.path, paints.flow(segment.stroke)))
     val symbols = decorations.map(decoration =>
       element(decoration.kind.path(decoration.center, rendering.segmentSize), decoration.kind.paint(paints)))
-    val all = (lines ++ symbols).toList
+    val all = (underlay ++ lines ++ symbols).toList
     BlockElements.composite(Fixed(all.map(_._2)), all.map(_._1), BlockElementConfig(paints.control, rendering.font))
   }
 }
@@ -259,14 +262,14 @@ enum FlowShape {
 object FlowShape {
   /** A straight row with start and end marks and an arrow per four segments of height. */
   private def directed(path: FlowPath, segment: Double, center: Point[Double], lineHeight: Double): (FlowPath, List[Point[Double]]) = {
-    val arrowStep = (segment * 4).toInt
+    val arrowStep = segment * 4
     val arrowHeight = segment / 5.0 * 9.0
     val gap = segment / 5.0
     val lineLength = arrowStep - arrowHeight - gap
     val top = center.y - lineHeight / 2
     def mark(builder: SvgPathBuilder[Double]) =
-      builder.moveToRel(Dimension(-5.0, 0.0)).horizontalLineWithWidth(10.0).moveToRel(Dimension(-5.0, 0.0))
-    val arrows = (0 until lineHeight.toInt / arrowStep).toList
+      builder.moveToRel(Dimension(-segment / 2, 0.0)).horizontalLineWithWidth(segment).moveToRel(Dimension(-segment / 2, 0.0))
+    val arrows = (0 until (lineHeight / arrowStep).toInt).toList
     val withArrows = arrows.foldLeft(path.changeLastPath(mark)) { (current, _) =>
       current.changeLastPath(_.verticalLineWithHeight(lineLength / 2).moveToRel(Dimension(0.0, arrowHeight + 2 * gap))
         .verticalLineWithHeight(lineLength / 2))
@@ -331,6 +334,29 @@ final case class FlowLayout(lines: Seq[FlowLine]) {
   /** The minimum row heights from the flow shapes alone. */
   def flowHeights(segment: Double): Seq[Double] =
     stacked.map((line, stack) => FlowLayout.minimumHeight(line, stack, segment))
+
+  /** The connector backgrounds under `overlay` for rows of the same heights: each row's own flow shape, and each
+    * enclosing column as one strip per run of rows it encloses, as the nested blocks of the block editor show them.
+    */
+  def backgrounds(segment: Double, heights: Seq[Double]): Seq[SvgPathBuilder[Double]] = {
+    require(heights.size == lines.size, "Every flow row needs a height")
+    val widths = columnWidths(segment)
+    val offsets = widths.scanLeft(0.0)(_ + _)
+    val tops = heights.scanLeft(segment)(_ + _)
+    val rows = stacked.indices.map(index => (stacked(index)._2.size, tops(index), heights(index)))
+    val strips = widths.indices.flatMap { column =>
+      val runs = rows.zipWithIndex.filter(_._1._1 > column).foldLeft(List.empty[(Int, Double, Double)]) {
+        case ((last, top, bottom) :: rest, ((_, _, height), index)) if index == last + 1 => (index, top, bottom + height) :: rest
+        case (runs, ((_, top, height), index)) => (index, top, top + height) :: runs
+      }
+      runs.reverse.map((_, top, bottom) => FlowDecorationPaths[Double](segment)
+        .buildControlFlowBackground(Bounds(Point(offsets(column), top), Dimension(widths(column), bottom - top)), false, true))
+    }
+    val own = stacked.zip(rows).map { case ((line, _), (depth, top, height)) =>
+      line.shape.background(Bounds(Point(offsets(depth), top), Dimension(line.shape.naturalSize(segment).width, height)), segment)
+    }
+    strips ++ own
+  }
 
   /** Draws the overlay for rows of the given heights; the first row starts one segment below the origin. */
   def overlay(rendering: BlockRenderingConfig, heights: Seq[Double]): FlowOverlayBuilder = {
