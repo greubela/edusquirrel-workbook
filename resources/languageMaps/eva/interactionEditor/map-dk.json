@@ -52,6 +52,7 @@
   "QrEditor-RegionRemainder": "Resterende bits",
   "TextEditor-AiGradingNotice": "AI-feedback kan indeholde fejl. Kontrollér begrundelsen. Dit svar sendes kun til vurdering, når du beder om det.",
   "Editor-SidePanelInstructionTitle": "Opgave",
+  "Editor-SidePanelPreviews": "Forhåndsvisning",
   "ProgrammingEditor-ShapeGraderDescription": "Sammenlign tegningen med målet",
   "ProgrammingEditor-UsageInCodeGraderDescription": "{command}: højst {maximum} forekomster i koden",
   "ProgrammingEditor-UsageInExecutionGraderDescription": "{command}: højst {maximum} kald under udførelsen",

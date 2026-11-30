@@ -48,7 +48,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     assertEquals(summary.unavailable, 4)
   }
 
-  test("sidebar omits hidden details, updates public feedback language, and preserves disclosure state") {
+  test("sidebar omits hidden details, updates public feedback language, and keeps its list across result updates") {
     val public = grader("public-description")
     val hidden = grader("SECRET-HIDDEN-DESCRIPTION", true)
     val exercise = ProgrammingExercise("feedback-sidebar", Some(ProgrammingTestSuite(List(public, hidden))))
@@ -62,8 +62,8 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       fullInfo.displayControl.changeHumanLanguage(German)
       val close = mount(sidebar)
       try {
-        val details = sidebar.ref.querySelector("details.feedback-grading")
-        assert(details.hasAttribute("open"), "the sidebar shows results expanded")
+        val entries = sidebar.ref.querySelector(".side-panel-grading .feedback-entries")
+        assert(entries != null, "the sidebar always shows the results in its grading card")
         assert(sidebar.ref.textContent.contains("Öffentliche Rückmeldung"))
         val time = sidebar.ref.querySelector(".feedback-entry .feedback-date")
         assertEquals(time.textContent, "12:30")
@@ -76,11 +76,9 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assertEquals(rows(1).querySelectorAll(".feedback-date, .feedback-text").length, 0)
         fullInfo.displayControl.changeHumanLanguage(English)
         assert(sidebar.ref.textContent.contains("Public feedback"))
-        details.removeAttribute("open")
         val changed = publicResult.copy(gradingStatus = GradingStatus.Incorrect, gradingTime = date.plus(java.time.Duration.ofMinutes(1)))
         fullInfo.interactions.updateHistory(exercise)(_.addGrading(changed))
-        assert(sidebar.ref.querySelector("details.feedback-grading") eq details)
-        assert(!details.hasAttribute("open"), "a result update keeps the reader's disclosure choice")
+        assert(sidebar.ref.querySelector(".side-panel-grading .feedback-entries") eq entries, "a result update keeps the list")
         assertEquals(sidebar.ref.querySelectorAll(".feedback-entry.feedback-status--incorrect").length, 1)
         assertEquals(sidebar.ref.querySelector(".feedback-score-chip").textContent, "1/2")
       } finally { close(); fullInfo.displayControl.changeHumanLanguage(previous) }
@@ -118,7 +116,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assertEquals(toggle.getAttribute("aria-expanded"), "true")
         toggle.click()
         assert(details.hasAttribute("hidden"))
-        assert(sidebar.ref.querySelector("details.feedback-grading").hasAttribute("open"), "the sidebar starts expanded")
+        assert(sidebar.ref.querySelector(".side-panel-grading .feedback-entry") != null, "the sidebar always shows the results")
       } finally close()
     }
   }
@@ -156,8 +154,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       val sidebar = InteractionInfoSidebar(fullInfo, exercise,GradingReporter(exercise, fullInfo.interactions)).getDomElement()
       val close = mount(sidebar)
       try {
-        assert(sidebar.ref.querySelector(".interaction-hint-panel").hasAttribute("open"))
-        assert(sidebar.ref.querySelector(".feedback-text").textContent.contains("PUBLIC-HINT"))
+        assert(sidebar.ref.querySelector(".side-panel-hints .feedback-hint-text").textContent.contains("PUBLIC-HINT"))
         val request = sidebar.ref.querySelector("button.scaffolding-info").asInstanceOf[org.scalajs.dom.HTMLButtonElement]
         assert(!request.disabled)
         exercise.isDisabledState.set(true)

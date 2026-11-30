@@ -306,6 +306,20 @@ dialog {
     margin-bottom: var(--space-md);
 }
 
+/* Several previews share one card: their tabs are its headline, the chosen one its content. */
+.side-panel-previews > .html-tabs > .html-tabs__header {
+    padding: var(--space-xs) var(--space-sm) 0;
+    border-bottom: 1px solid var(--color-border-soft);
+    background: var(--color-surface-muted);
+}
+
+.side-panel-previews__panel > .element-card-content {
+    min-width: 0;
+    padding: var(--space-md);
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+
 /* A collapsible card's whole headline is its header. */
 .element-card-label > .collapsible__header[aria-expanded]:is(button, :hover, :focus) { padding: 0; background: transparent; }
 

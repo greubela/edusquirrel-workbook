@@ -8,7 +8,10 @@ import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.homepage.control.info.interaction.GradingReporter
 
-/** Feedback of the interaction edited in a fullscreen editor; shown below the task in [[it.evadid.homepage.workbook.htmlRenderer.workbookEditors.GradingSidePanel]]. */
+/** Feedback of the interaction edited in a fullscreen editor, in two parts that
+  * [[it.evadid.homepage.workbook.htmlRenderer.workbookEditors.GradingSidePanel]] shows in cards of their own: the hint
+  * (request and text) and, below it, the grading (request and every check). Both share one view of the reporter.
+  */
 case class InteractionInfoSidebar[F <: InteractionFormat](
     fullInfo: FullInfo,
     underlyingInteraction: WorkbookInteractionElement[F],
@@ -16,7 +19,13 @@ case class InteractionInfoSidebar[F <: InteractionFormat](
 ) extends HtmlAppElement {
   private lazy val view = new InteractionFeedbackView(underlyingInteraction, gradingReporter, fullInfo, laminarHelper(fullInfo))
 
-  override def getDomElement(): Element = div(cls := "side-panel-interaction",
-    Option.when(gradingReporter.isGradingSupported || gradingReporter.isScaffoldingSupported)(
-      div(cls := "feedback-panel feedback-panel--sidebar", FeedbackPanels.panel(view, FeedbackPanels.Placement.Sidebar))))
+  /** The hint part, when the interaction offers hints. */
+  def hints: Option[Element] = Option.when(gradingReporter.isScaffoldingSupported)(FeedbackPanels.sidebarHints(view)).flatten
+    .map(parts => div(cls := "feedback-panel feedback-panel--sidebar side-panel-hints", parts))
+
+  /** The grading part, when the interaction is graded. */
+  def grading: Option[Element] = Option.when(gradingReporter.isGradingSupported)(FeedbackPanels.sidebarGrading(view)).flatten
+    .map(parts => div(cls := "feedback-panel feedback-panel--sidebar side-panel-grading", parts))
+
+  override def getDomElement(): Element = div(cls := "side-panel-interaction", hints, grading)
 }

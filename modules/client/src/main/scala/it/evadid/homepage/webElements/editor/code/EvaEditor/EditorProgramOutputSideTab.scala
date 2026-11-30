@@ -18,5 +18,5 @@ final class EditorProgramOutputSideTab(answer: Signal[ProgrammingState], environ
     ProgrammingExecutionPanel(answer, environment.programming, environment.labels.execution, trace,
       actions = Seq(ProjectDownloadButton(answer, environment.labels.execution, environment.projectName)) ++
         environment.resetToDefault.toSeq.map(reset => button(typ := "button", title <-- environment.labels.reset,
-          child.text <-- environment.labels.reset, onClick --> (_ => reset())))).getDomElement()
+          UiIcon.Reset.element, span(child.text <-- environment.labels.reset), onClick --> (_ => reset())))).getDomElement()
 }

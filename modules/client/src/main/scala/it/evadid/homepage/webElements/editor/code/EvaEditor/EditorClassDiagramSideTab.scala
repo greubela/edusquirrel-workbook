@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
   * each other; choosing an entry opens it in the editor.
   */
 final class EditorClassDiagramSideTab(selectedEditor: Signal[Option[HtmlAppElement]], labels: EvaEditorLabels) extends EvaSideTab {
-  override val tabKey: String = "eva-class-diagram"
+  override val tabKey: String = EditorClassDiagramSideTab.key
   override def caption(context: Any): Signal[String] = labels.classDiagramTab
   override def icon: UiIcon = UiIcon.ClassDiagram
 
@@ -16,4 +16,8 @@ final class EditorClassDiagramSideTab(selectedEditor: Signal[Option[HtmlAppEleme
     case Some(editor: EvaClassDiagramControls) => editor.classDiagram
     case _ => p(child.text <-- labels.noClassDiagram)
   }
+}
+
+object EditorClassDiagramSideTab {
+  val key: String = "eva-class-diagram"
 }

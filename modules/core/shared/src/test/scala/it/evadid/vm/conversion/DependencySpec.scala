@@ -28,8 +28,10 @@ class DependencySpec extends FunSuite {
 
   test("turtle programs carry the library each language needs and parse it back as the library, not a user class") {
     val python = ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)", Python)
-    val java = python.toJavaCode
-    assert(java.contains("class Turtle {"), java)
+    val converted = python.toJavaCode
+    assert(!converted.contains("class Turtle"), "the converted program names the library as a dependency only: " + converted)
+    assert(python.toJavaStructured.getDependencies.contains(KnownDependencies.turtle))
+    val java = converted + "\n\n" + KnownDependencies.turtle.definition(Java).get
     assert(java.contains("public static void forward(double distance)"), java)
     assertEquals(KnownDependencies.requiredBy(python.toBeExpression.expression), Seq(KnownDependencies.turtle))
     val fromJava = ProgrammingState.fromRaw(java, Java)
@@ -39,6 +41,14 @@ class DependencySpec extends FunSuite {
     assert(backToPython.startsWith("import turtle\n"), backToPython)
     assert(!backToPython.contains("class Turtle"), backToPython)
     assertEquals(fromJava.toBeExpression.turtleCommandExecutionInfo.completedCommands, python.toBeExpression.turtleCommandExecutionInfo.completedCommands)
+  }
+
+  test("Java -> Snap -> Java keeps the turtle a dependency, out of the program's classes and source") {
+    val java = ProgrammingState.fromRaw("public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n", Java)
+    val back = java.convertToLanguage(SnapLanguage).finalState.get.convertToLanguage(Java).finalState.get
+    assert(!back.toString.contains("class Turtle"), back.toString)
+    assert(back.getDependencies.contains(KnownDependencies.turtle))
+    assertEquals(userDefinitions(back).filter(_.toLowerCase.contains("turtle")), Set.empty[String])
   }
 
   test("turtle methods whose name is reserved in Java use a turtle alias that reads back") {
@@ -51,8 +61,7 @@ class DependencySpec extends FunSuite {
 
   test("the Java parser treats the generated Turtle class as its library, keeping program offsets") {
     val python = ProgrammingState.fromRaw("for _ in range(4):\n    forward(25)\n    right(90)\n", Python)
-    val java = python.toJavaCode
-    assert(java.contains("class Turtle {"), java)
+    val java = python.toJavaCode + "\n\n" + KnownDependencies.turtle.definition(Java).get
     val execution = ProgrammingState.fromRaw(java, Java).toBeExpression.programExecution
     assert(execution.completed, execution.status)
     assertEquals(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle).map(command => command.name.universalInterpretation() -> command.args),
@@ -63,7 +72,8 @@ class DependencySpec extends FunSuite {
   }
 
   test("a changed library class is the user's own class and keeps the existing name conflict check") {
-    val java = ProgrammingState.fromRaw("forward(100)", Python).toJavaCode.replace("move(distance);", "move(2 * distance);")
+    val java = (ProgrammingState.fromRaw("forward(100)", Python).toJavaCode + "\n\n" + KnownDependencies.turtle.definition(Java).get)
+      .replace("move(distance);", "move(2 * distance);")
     intercept[Exception](ProgrammingState.fromRaw(java, Java).toBeExpression)
   }
 
@@ -75,7 +85,9 @@ class DependencySpec extends FunSuite {
     assert(printedPython.contains("urllib.request.urlopen(url)"), printedPython)
     assertEquals(userDefinitions(ProgrammingState.fromRaw(printedPython, Python)), Set.empty[String], "the helper is library code")
     val java = python.toJavaCode
-    assert(java.contains("class Web {") && java.contains("Web.fetchText(\"https://example.org\")"), java)
+    assert(!java.contains("class Web") && java.contains("Web.fetchText(\"https://example.org\")"), java)
+    assert(python.toJavaStructured.getDependencies.exists(dependency => dependency.definition(Java).exists(_.contains("class Web {"))),
+      "the helper class is the program's dependency")
     assert(java.contains("System.out.println(page);"), java)
     assertEquals(ProgrammingState.fromRaw(java, Java).toPythonCode, printedPython)
     val snap = python.toSnapXml

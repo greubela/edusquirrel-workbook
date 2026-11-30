@@ -22,10 +22,12 @@ class StepNavigatorSpec extends EditorDomSuite {
       "keydown", js.Dynamic.literal(key = name, bubbles = true)).asInstanceOf[dom.Event])
   }
 
-  test("starts at the last step and moves with the buttons, disabling them at the ends") {
+  test("starts at step 0 and moves with the buttons, disabling them at the ends") {
     val fixture = Fixture(3)
     val close = mount(fixture.element)
     try {
+      assertEquals((fixture.shown.now(), fixture.position), (0, "0 / 3"))
+      fixture.button("stepnavigator-last").click()
       assertEquals((fixture.shown.now(), fixture.position), (3, "3 / 3"))
       assert(fixture.button("stepnavigator-next").disabled && fixture.button("stepnavigator-last").disabled)
       fixture.button("stepnavigator-previous").click()
@@ -44,6 +46,7 @@ class StepNavigatorSpec extends EditorDomSuite {
     val fixture = Fixture(4)
     val close = mount(fixture.element)
     try {
+      fixture.key("End")
       fixture.key("ArrowRight")
       assertEquals(fixture.shown.now(), 4, "cannot move beyond the last step")
       fixture.key("Home")
@@ -61,13 +64,13 @@ class StepNavigatorSpec extends EditorDomSuite {
     } finally close()
   }
 
-  test("a new execution jumps to its last step, and an empty one shows the initial state") {
+  test("a new execution starts again at step 0, and an empty one shows the initial state") {
     val fixture = Fixture(5)
     val close = mount(fixture.element)
     try {
-      fixture.button("stepnavigator-first").click()
+      fixture.button("stepnavigator-last").click()
       fixture.total.set(7)
-      assertEquals((fixture.shown.now(), fixture.position), (7, "7 / 7"))
+      assertEquals((fixture.shown.now(), fixture.position), (0, "0 / 7"))
       fixture.total.set(0)
       assertEquals(fixture.shown.now(), 0)
       assert(fixture.button("stepnavigator-previous").disabled && fixture.button("stepnavigator-next").disabled)

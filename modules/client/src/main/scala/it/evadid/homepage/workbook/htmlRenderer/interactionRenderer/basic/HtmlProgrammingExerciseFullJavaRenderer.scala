@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
+import it.evadid.homepage.webElements.basic.UiIcon
 import com.raquo.laminar.api.L.Var
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.homepage.control.model.FullInfo
@@ -24,10 +25,11 @@ case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFa
   private def sideCards(fullInfo: FullInfo, element: ProgrammingExerciseFullJava, answer: Var[ProgrammingState]): Seq[ElementCard] =
     element.dataView.toSeq.map { view =>
       ElementCard(fullInfo, InteractionEditorLabel.ProgramData("Title"),
-        new ProgramDataPreview(answer, view, id => fullInfo.signals.textSignal(id)).getDomElement())
+        new ProgramDataPreview(answer, view, id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(UiIcon.Data))
     } ++ element.gradingElements.collect { case grader: RecreateShapeGrader =>
       ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
-        CompareShapePreview(fullInfo, answer.signal, grader.desiredResult, grader.comparisonPolicy, element.environment).getDomElement())
+        CompareShapePreview(fullInfo, answer.signal, grader.desiredResult, grader.comparisonPolicy, element.environment).getDomElement(),
+        icon = Some(UiIcon.Compare))
     }
 
   private[homepage] def editor(fullInfo: FullInfo, element: ProgrammingExerciseFullJava, answer: Var[ProgrammingState]): EditorWithSidePanel =

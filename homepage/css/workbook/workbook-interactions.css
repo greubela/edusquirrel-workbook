@@ -985,6 +985,9 @@ textarea.workbook-interaction {
 }
 
 .fill-in-code-editor__reset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
     padding: var(--space-sm) var(--space-md);
     font-size: 0.9rem;
 }

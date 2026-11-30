@@ -90,7 +90,9 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   }
 
   test("the generated Turtle library is a read-only box; an edited copy is clickable") {
-    val source = ProgrammingState.fromRaw("forward(10)", it.evadid.core.datastructures.language.AppLanguage.Python).toJavaCode
+    // As in a downloaded project, which adds the library's class after the program.
+    val source = ProgrammingState.fromRaw("forward(10)", it.evadid.core.datastructures.language.AppLanguage.Python).toJavaCode + "\n\n" +
+      it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get
     assert(source.contains("class Turtle {"), source)
     val program = Var(ProgrammingStateJavaStructured.fromRaw(source))
     val selection = Var(Option.empty[UmlEntityKey])

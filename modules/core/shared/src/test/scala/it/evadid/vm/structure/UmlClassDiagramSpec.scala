@@ -10,15 +10,17 @@ import munit.FunSuite
 import upickle.default.*
 
 class UmlClassDiagramSpec extends FunSuite {
-  test("converted turtle programs expose their library class in the reusable UML model") {
+  test("converted turtle programs expose their library class, a dependency, in the reusable UML model") {
     val source = ProgrammingState.fromRaw("import turtle\nturtle.forward(20)\n", Python).toJavaStructured
-    val diagram = JavaUmlDiagram(source)
+    assert(!JavaUmlDiagram(source).classes.exists(_.name == "Turtle"), "the library is not part of the program")
+    val diagram = JavaUmlDiagram.external(KnownDependencies.providedIn(source.getDependencies, ProgrammingEnvironment.all), None)
     val turtle = diagram.classes.find(_.name == "Turtle").getOrElse(fail(source.toString))
     assert(turtle.functions.exists(_.name == "forward"))
   }
 
   test("a verbatim library definition is a read-only library box; an edited copy is the program's own class") {
-    val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode
+    // As in a downloaded project, which adds the library's class after the program.
+    val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode + "\n\n" + it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get
     def origins(code: String) = JavaUmlDiagram(ProgrammingStateJavaStructured.fromRaw(code)).classes.map(value => value.name -> value.origin)
     assertEquals(origins(source), Seq("Main" -> UmlClassOrigin.Program, "Turtle" -> UmlClassOrigin.Library))
     assertEquals(origins(source.replace("move(distance);", "move(2 * distance);")),

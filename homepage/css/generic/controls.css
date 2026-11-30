@@ -45,6 +45,8 @@
     min-width: 0;
     max-width: 100%;
     overflow-x: auto;
+    /* The tabs overlap the panel by its border's width; that overlap never scrolls. */
+    overflow-y: hidden;
     scrollbar-width: none;
 }
 

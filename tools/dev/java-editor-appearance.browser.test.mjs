@@ -102,7 +102,7 @@ test('Java hints retain in-flight feedback across editor close and display-langu
     await page.emulateMedia({reducedMotion:'reduce'});
     assert.equal(await spinner.evaluate(node => getComputedStyle(node).animationName), 'none');
     await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
-    const sidebarHint = page.locator('dialog[open] .interaction-hint-panel');
+    const sidebarHint = page.locator('dialog[open] .side-panel-hints');
     await sidebarHint.locator('.feedback-icon-spin').waitFor();
     assert(await page.locator('dialog[open] button.scaffolding-info').isDisabled());
     assert.equal(await sidebarHint.locator('.ai-badge').count(), 0);
@@ -261,6 +261,11 @@ test('Java method editing and theme changes preserve source and undo history', a
     // The class diagram is a side tab, its classes on top of each other.
     const diagramPanel = page.locator('dialog[open] .editor-side-panel');
     const openDiagram = () => diagramPanel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
+    await diagramPanel.getByRole('tab', {name: 'Settings', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class Mode', exact: true}).click();
+    assert.equal(await diagramPanel.getByRole('tab', {name: 'Class diagram', exact: true}).getAttribute('aria-selected'), 'true',
+      'choosing an editing mode shows the class diagram');
+    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
     await openDiagram();
     assert.equal(await editor.locator('.uml-class').count(), 0, 'the editor itself shows no diagram');
     const diagramEntry = label => diagramPanel.locator('.uml-entry').filter({hasText: label});

@@ -427,7 +427,8 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val source = state.toJavaCode
 
     assert(!source.contains("EvaEntityName") && !source.contains("EvaParsingHint"), clue = source)
-    assert(source.contains("class Turtle {"), clue = source)
+    assert(!source.contains("class Turtle"), "the library is a dependency, not part of the program: " + source)
+    assert(state.getDependencies.contains(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle), clue = source)
     assert(source.contains("static void draw(double distance) {"), "the parameter's type follows its use as a distance: " + source)
     assert(source.contains("public static void main(String[] unusableArgs) {"), clue = source)
     assertEquals(commands(state).flatMap(_.args), List(12.0))

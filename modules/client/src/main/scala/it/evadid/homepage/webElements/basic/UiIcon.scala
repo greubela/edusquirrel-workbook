@@ -31,6 +31,12 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   /** An empty UML class: the class diagram. */
   case ClassDiagram extends UiIcon("class-diagram")
   case Source extends UiIcon("source")
+  /** Previews of the side panel: the answer compared with the target, a step-by-step replay, the program's data. */
+  case Compare extends UiIcon("compare")
+  case Steps extends UiIcon("steps")
+  case Data extends UiIcon("data")
+  /** Back to the start: the exercise's default code. */
+  case Reset extends UiIcon("reset")
 
   /** The icon's file, served with the workbook. */
   def url: String = BrowserLoading.resource(s"icons/$file.svg")

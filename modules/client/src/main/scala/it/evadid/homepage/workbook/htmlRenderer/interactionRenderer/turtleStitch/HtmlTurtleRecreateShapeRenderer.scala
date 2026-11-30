@@ -3,6 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 import com.raquo.laminar.api.L.Signal
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorConfig
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
@@ -26,7 +27,8 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
   private[homepage] def turtleStepsCard(fullInfo: FullInfo, source: Signal[ProgrammingState], environment: ProgrammingEnvironment,
       analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, frame: Seq[Point[Double]] = Nil): ElementCard =
     ElementCard(fullInfo, InteractionEditorLabel.TurtleSteps("Title"),
-      new TurtleStepPanel(source, id => fullInfo.signals.textSignal(id), environment, analyzer = analyzer, frame = frame).getDomElement())
+      new TurtleStepPanel(source, id => fullInfo.signals.textSignal(id), environment, analyzer = analyzer, frame = frame).getDomElement(),
+      icon = Some(UiIcon.Steps))
 
   private def framePoints(target: TurtleGraphic) =
     scala.util.Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)
@@ -37,7 +39,8 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
       .getOrElse(throw IllegalArgumentException("A shape exercise needs its shape grader."))
     // Drawings and the shape comparison follow the answer itself, after a short pause in typing.
     def shapeCard = ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
-      CompareShapePreview(fullInfo, answer.signal, shapeGrader.desiredResult, shapeGrader.comparisonPolicy, element.environment).getDomElement())
+      CompareShapePreview(fullInfo, answer.signal, shapeGrader.desiredResult, shapeGrader.comparisonPolicy, element.environment).getDomElement(),
+      icon = Some(UiIcon.Compare))
 
     ProgrammingExerciseLine(fullInfo, element, answer,
       EvaEditorConfig(enabledLanguages = element.exerciseConfig.allowedEditorLanguages,

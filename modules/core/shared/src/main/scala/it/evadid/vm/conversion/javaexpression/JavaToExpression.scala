@@ -502,8 +502,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     (path, arguments) match {
       case (Seq("List", "of") | Seq("Arrays", "asList") | Seq("java", "util", "List", "of"), items) => E.ListOf(items)
       case (Seq("Collections", "nCopies"), Seq(length, value)) => E.ListFilled(length, value)
+      // The arithmetic helper is a dependency: its calls are the shared operators unless the program defines its own class.
       case (Seq("WorkbookMath", method), Seq(left, right)) if KnownDependencies.arithmeticMethods.contains(method) &&
-          syntax.structured.classes.exists(cls => cls.library && cls.name == "WorkbookMath") =>
+          !syntax.structured.classes.exists(cls => !cls.library && cls.name == "WorkbookMath") =>
         E.Binary(KnownDependencies.arithmeticMethods(method), left, right)
       // The Java printer spells Python's floor division and power with java.lang.Math.
       case (Seq("Math", "floor"), Seq(E.Binary("/", left, right))) => E.Binary("//", left, right)

@@ -158,13 +158,17 @@ final class CodeComponentEditor[S](
             else "java-function-editor__draft-warning"),
           child.text <-- labels(Key.DraftWarning))))
 
+  /** Mode choices on the toolbar; Eva then shows the class diagram. */
+  private val modeChoices = new EventBus[Unit]
+  override def diagramRequests: EventStream[Unit] = modeChoices.events
+
   /** The mode tabs. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.segments(labels.modes, "tablist", Mode.values.toSeq.map { choice =>
       button(typ := "button", role := "tab", modeIcon(choice).element, span(child.text <-- labels(modeLabel(choice))),
         aria.selected <-- navigation.mode.map(_ == choice),
         disabled <-- structureReady.map(ready => !ready && choice != Mode.Program),
-        onClick --> (_ => navigation.switchTo(choice))) }))
+        onClick --> (_ => { navigation.switchTo(choice); modeChoices.emit(()) })) }))
 
   /** The class diagram's private members and adding buttons. */
   override def configControls: Element = div(

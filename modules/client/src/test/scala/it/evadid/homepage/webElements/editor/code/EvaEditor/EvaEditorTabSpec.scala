@@ -26,9 +26,12 @@ class EvaEditorTabSpec extends FunSuite {
   }
   test("conversions read the draft in the exercise environment") {
     val python = ProgrammingState.fromRaw("forward(10)\n", Python)
-    def java(environment: ProgrammingEnvironment) = tabs.find(_.language == Java).get.convert(python, environment).finalState.get.toJavaCode
-    assert(java(ProgrammingEnvironment.all).contains("class Turtle"), java(ProgrammingEnvironment.all))
-    assert(!java(ProgrammingEnvironment.of(ProgrammingLibrary.System)).contains("class Turtle"), "an excluded library adds no definition")
+    def java(environment: ProgrammingEnvironment) = tabs.find(_.language == Java).get.convert(python, environment).finalState.get
+    val turtle = it.evadid.vm.conversion.dependencies.KnownDependencies.turtle
+    assert(java(ProgrammingEnvironment.all).getDependencies.contains(turtle), java(ProgrammingEnvironment.all).toString)
+    assert(!java(ProgrammingEnvironment.all).toString.contains("class Turtle"), "the library is a dependency, not program code")
+    assert(!java(ProgrammingEnvironment.of(ProgrammingLibrary.System)).toString.contains("Turtle.forward"),
+      "a call of an excluded library is not a library call: " + java(ProgrammingEnvironment.of(ProgrammingLibrary.System)).toString)
   }
   private def current(signal: Signal[String]): String = {
     val owner = new com.raquo.airstream.ownership.ManualOwner
