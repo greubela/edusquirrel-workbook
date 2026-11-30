@@ -131,7 +131,7 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   /** Commits a TEMPORARY current answer as MAJOR, so strategies that skip TEMPORARY answers send it. */
   def commitCurrentState[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Unit =
     updateHistory(interaction)(history => history.latestAnswer.filter(_.updateImportance == UpdateImportance.TEMPORARY)
-      .fold(history)(last => history.addState(InteractionState(last.value, UpdateImportance.MAJOR, Instant.now()))))
+      .fold(history)(last => history.addAnswer(InteractionState(last.value, UpdateImportance.MAJOR, Instant.now()))))
 
   /** Back to the default answer; the session and its completed feedback computations stay. */
   def resetLocalHistory[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Unit =

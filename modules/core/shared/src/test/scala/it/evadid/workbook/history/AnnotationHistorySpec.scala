@@ -73,6 +73,16 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(history.completedAnnotation(ProgramTraceFormat, typed), None)
   }
 
+  test("a result recorded with the same time as the latest one stays the later one; an older result keeps its time") {
+    val answered = InteractionHistory.empty(format).addState(InteractionState(program, UpdateImportance.MAJOR, at))
+    // The same time, as Scala.js's millisecond clock gives a completed result and a stop right after it.
+    val tied = answered.addAnnotation(record(time = at.plusSeconds(1))).addAnnotation(record(AnnotationStatus.Stopped, at.plusSeconds(1)))
+    assertEquals(tied.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Stopped))
+    assertEquals(tied.completedAnnotation(ProgramTraceFormat, program).map(_.time), Some(at.plusSeconds(1).plusNanos(1)))
+    val late = answered.addAnnotation(record(time = at.plusSeconds(2))).addAnnotation(record(AnnotationStatus.Stopped, at.plusSeconds(1)))
+    assertEquals(late.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
+  }
+
   test("a trace keeps its latest entries and counts the omitted ones; parts append") {
     val many = (1 to ProgramTrace.maxEntries + 7).map(i => ProgramLogEvent(at, ProgramLogKind.Output, s"$i\n"))
     val trace = ProgramTrace.of(many)
