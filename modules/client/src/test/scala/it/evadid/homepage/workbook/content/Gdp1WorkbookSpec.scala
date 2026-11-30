@@ -206,7 +206,7 @@ class Gdp1WorkbookSpec extends FunSuite {
   test("Java section: starting programs fail with explanations instead of execution errors") {
     Future.traverse(Seq("swap", "bubble", "sudoku")) { name =>
       val task = javaTask(name)
-      grade(task.gradingElements, ProgrammingStateJavaStructured.fromRaw(task.startingProgram))
+      grade(task.gradingElements, task.startingProgram)
         .map { results =>
           assert(results.exists(_ .gradingStatus == GradingStatus.Incorrect), name)
           assert(results.forall(result => result.gradingStatus.isCorrect || result.feedbackInformation.nonEmpty), name)

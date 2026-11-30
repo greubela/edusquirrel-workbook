@@ -144,7 +144,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
 
       ContentDisplay("java-square-pilot-instructions", javaSquareInstructions),
       ProgrammingExerciseFullJava("java-square-pilot", startingProgram =
-        startingProgramJava, hintTask = Some(javaSquareInstructions))
+        ProgrammingState.fromRaw(startingProgramJava, Java), hintTask = Some(javaSquareInstructions))
     ))
 
     section("sec1Id", "testWorkbook/Sec1", Seq[WorkbookElement](

@@ -11,7 +11,7 @@ import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStatePythonStructured, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStatePythonStructured, ProgrammingStateSnapScalaModel}
 import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette}
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{DataExpectation, ExerciseDataView, ListOperation, ProgramDataTestGrader, ProgrammingExerciseFullJava, SortListExercise, SortingMethod}
@@ -97,7 +97,7 @@ case class CreateGdp1Workbook(override val fullInfo: FullInfo) extends WorkbookF
     }
     container(key(s"${name}Title"), Seq(
       contentDisplay(key(s"${name}Instruction")),
-      ProgrammingExerciseFullJava(id, Some(ProgrammingTestSuite(graders.toList)), program,
+      ProgrammingExerciseFullJava(id, Some(ProgrammingTestSuite(graders.toList)), ProgrammingState.fromRaw(program, Java),
         hintTask = Some(content(s"${name}Instruction")), instructionText = Some(content(s"${name}Instruction")), dataView = Some(view))))
   }
 }
