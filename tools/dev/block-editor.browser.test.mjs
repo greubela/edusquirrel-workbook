@@ -11,6 +11,8 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.js
 
 /** Drags with real pointer events from the centre of one element to the centre of another. */
 async function drag(page, from, to) {
+  // The library scrolls: its later entries are dragged once scrolled into view, as a learner would.
+  await from.scrollIntoViewIfNeeded();
   const start = await from.boundingBox();
   const end = await to.boundingBox();
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);

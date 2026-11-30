@@ -168,7 +168,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     try {
       def statements = dom.document.querySelectorAll(".block-editor__drawing [data-block-role=statement]").length
       assertEquals(statements, 1)
-      assertEquals(dom.document.querySelectorAll(".block-editor__template").length, BeBlockLibrary.turtle.templates.size + VariableBlock.values.size)
+      assertEquals(dom.document.querySelectorAll(".block-editor__template").length, BeBlockLibrary.standard.templates.size + VariableBlock.values.size)
       // Keyboard alternative to dragging appends the focused template.
       val template = dom.document.querySelector(".block-editor__template")
       template.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)("keydown",

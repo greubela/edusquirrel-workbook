@@ -10,7 +10,7 @@ works on a `Var[BeProgram]`; its Eva tab binds it to the central answer through
 val program = ProgrammingStateView(answer, inactive = BeProgram.empty) {
   case ProgrammingStateBeExpression(expression) => BeProgram(expression)
 }(edited => ProgrammingStateBeExpression(edited.fullProgram))
-BlockProgramEditor(program, BeBlockLibrary.turtle, labels.blocks, humanLanguage)
+BlockProgramEditor(program, BeBlockLibrary.standard, labels.blocks, humanLanguage)
 ```
 
 Every edit replaces the program in that Var. Other tabs convert from the same
@@ -38,7 +38,7 @@ Every edit replaces the program in that Var. Other tabs convert from the same
 | --- | --- |
 | `BeProgramEditing` | Pure edits addressed by `BeNodePath` (child roles from the root): slots, `insert`, `move`, `remove`, `replace`. Slots enforce sequence capacity and required types; a statement cannot move into itself. |
 | `BeValueInput` | Parameter, repeat-count and assigned values. Typed positions accept literals (`true`, `2024-05-01`); otherwise the text is parsed with `SourceParsing`, calls are bound to the program's own functions, and `BeProgramInterpreter.foldConstants` computes operators on literals (`3+5` → `8`, `add(3+5, 3)` → `add(8, 3)`). The result must fit the expected type; unknown variables are rejected. |
-| `BeBlockLibrary` | Templates parsed from Python, so inserted blocks convert and execute like typed code. |
+| `BeBlockLibrary` | Templates parsed from Python, so inserted blocks convert and execute like typed code: `turtle` (motion, pen, loops, branches) and `values` (a list `items` with for-each, insert, remove, `in` and `index_of`; text length, letter, case, `strip`, `in`; π, rounding, random integers, shown printed). The Eva tab offers `standard`, both. |
 | `BeFreeScripts` | Free scripts as `unused_code` functions: `detach`, `add`, `tidy` (drop empty ones, renumber). |
 | `BeProgramStructure` | Classes, functions and methods of the main sequence; `BeFocus` (main or a function body); known variables; adding definitions; type defaults (`0`, `0.0`, `False`, `""`). |
 | `BeUmlDiagram` (`vm.structure`) | The class diagram of an expression: a `program` box (`main`, functions, globals) and one box per class; maps entries to `BeFocus`. |
