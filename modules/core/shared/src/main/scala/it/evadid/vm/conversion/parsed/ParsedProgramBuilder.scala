@@ -205,7 +205,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   private def classSignatures(definition: S.ClassDef, context: ParseContext): (BeDefineClass, ParsedSources) = {
     val (attributes, instanceSources) = fields(definition, context)
     val (statics, sources) = staticFields(definition, context, instanceSources)
-    val owner = BeDefineClass(BeEntityName.fromCodeString(definition.name), attributes, Nil, statics)
+    val owner = BeDefineClass(BeEntityName.fromCodeString(definition.name), attributes, Nil, statics, definition.visibility)
     (owner.copy(methods = definition.methods.map(methodSignature(owner, _)).toList), sources)
   }
 
@@ -389,13 +389,21 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case _ => objectCall(instance, name, methodName, arguments, context)
     }
 
-  private def objectCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeFunctionCall = {
-    val owner = context.classForType(instance.staticInformationExpression.staticType)
-      .getOrElse(throw IllegalArgumentException(s"Cannot resolve the receiver of '$name'."))
-    val method = findMethod(owner, methodName)
-    require(method.functionTypeInfo.funcType == Method, s"Static method '$name' must be called on its class.")
-    bind(name, BeCallTarget.InstanceMethod(instance, method), arguments)
-  }
+  /** A method call on an object of a known class; a call on anything else (`text.length()` on a value of no class)
+    * keeps its source as an unsupported part.
+    */
+  private def objectCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeExpression =
+    context.classForType(instance.staticInformationExpression.staticType).fold(unsupportedCall(name, arguments,
+      s"Cannot resolve the receiver of '$name'.")) { owner =>
+      val method = findMethod(owner, methodName)
+      if method.functionTypeInfo.funcType != Method then unsupportedCall(name, arguments, s"Static method '$name' must be called on its class.")
+      else bind(name, BeCallTarget.InstanceMethod(instance, method), arguments)
+    }
+
+  /** A call this reader cannot bind, with its source as written: `name(arguments)`. */
+  private def unsupportedCall(name: String, arguments: List[BeExpression], reason: String): BeExpressionUnsupported =
+    BeExpressionUnsupported(s"$name(${arguments.map(_.structureInfo.toStringInLanguage(language, English).trim.stripSuffix(";")).mkString(", ")})",
+      Some(language), reason)
 
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
     // Python counts a list's items with `len`, unless the program defines its own `len`.

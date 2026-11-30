@@ -296,7 +296,7 @@ test('Java method editing and theme changes preserve source and undo history', a
     });
     assert(original.includes(stored(square)));
     await checkFirstLine(original.slice(0, original.indexOf(stored(square))).split(/\r\n|\r|\n/).length);
-    await diagramEntry('+main()').click();
+    await diagramEntry('+main(args: String[])').click();
     await waitForDocumentPrefix(main);
     await checkFirstLine(mainFirstLine);
     assert(await page.evaluate(() => methodNumberingView === EduSquirrelCodeMirrorLibraries.EditorView
@@ -338,8 +338,7 @@ test('Java method editing and theme changes preserve source and undo history', a
     assert.match(await addMethod('instanceMethod', false, 'Public'), /^public void instanceMethod\(\)/);
     assert.match(await addMethod('hiddenHelper', false, 'Private'), /^private void hiddenHelper\(\)/);
     await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
-    // Structure edits write the class through BeExpression, which keeps no class modifiers.
-    await waitForDocumentPrefix('class Drawing {');
+    await waitForDocumentPrefix('public class Drawing {');
     const withMethods = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
     assert.match(withMethods, /static void square\(int side\)/, 'adding methods keeps the other methods of the class');
@@ -352,7 +351,7 @@ test('Java method editing and theme changes preserve source and undo history', a
       view.dispatch({changes: {from: view.state.doc.toString().indexOf('{') + 1, insert: '\n    Turtle.forward(7);'}});
     });
     await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
-    await waitForDocumentPrefix('class Drawing {');
+    await waitForDocumentPrefix('public class Drawing {');
     await page.waitForFunction(() => {
       const node = document.querySelector('dialog[open] .cm-editor');
       return node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node).state.doc.toString().includes('Turtle.forward(7);');

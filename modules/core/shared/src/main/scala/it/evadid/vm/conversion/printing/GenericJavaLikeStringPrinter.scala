@@ -166,7 +166,7 @@ abstract class GenericJavaLikeStringPrinter(
   def forDefinition(ds: BeDefineStructure): String = ds.match {
     case dependency: BeDependency => dependency.definition(progLang).getOrElse("")
     // Python declares static attributes as class attributes, like instance defaults; no method assigns them through self.
-    case BeDefineClass(name, instanceAttributes, methods, staticAttributes) => {
+    case BeDefineClass(name, instanceAttributes, methods, staticAttributes, _) => {
       val attributes = staticAttributes ++ instanceAttributes
       CodeStringBuilderMutable()
         .appendNextLine(defineClassLine(className(name)))

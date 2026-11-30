@@ -435,7 +435,7 @@
         },
         {
           "$type": "GradingStartedEvent",
-          "state": "StateReference(sha256:40c44707fa1b9aa1e1282da7f8ba0a9d39a0d7f7435f6632d086e9452478df0b)",
+          "state": "StateReference(sha256:940087eb4f23c16e3f0e9f918534af662d398f2895318ef2bcd81a2aa45ba384)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
           "grader": "GraderReference(sha256:9a1916388ddc5bd5796c266ce29951394570cfbee707955c667841f76b4f38c5)",
           "eventId": "00000000-0000-4000-8000-000000000002"
@@ -444,7 +444,7 @@
           "$type": "GradingCompletedEvent",
           "record": {
             "grader": "GraderReference(sha256:9a1916388ddc5bd5796c266ce29951394570cfbee707955c667841f76b4f38c5)",
-            "state": "StateReference(sha256:40c44707fa1b9aa1e1282da7f8ba0a9d39a0d7f7435f6632d086e9452478df0b)",
+            "state": "StateReference(sha256:940087eb4f23c16e3f0e9f918534af662d398f2895318ef2bcd81a2aa45ba384)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
               "$type": "LanguageMapBasedContent",
@@ -462,7 +462,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:40c44707fa1b9aa1e1282da7f8ba0a9d39a0d7f7435f6632d086e9452478df0b)",
+          "state": "StateReference(sha256:940087eb4f23c16e3f0e9f918534af662d398f2895318ef2bcd81a2aa45ba384)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -470,7 +470,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:40c44707fa1b9aa1e1282da7f8ba0a9d39a0d7f7435f6632d086e9452478df0b)",
+            "state": "StateReference(sha256:940087eb4f23c16e3f0e9f918534af662d398f2895318ef2bcd81a2aa45ba384)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",

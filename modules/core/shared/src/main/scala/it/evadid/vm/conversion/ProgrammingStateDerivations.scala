@@ -46,9 +46,11 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case value: ProgrammingStatePythonStructured =>
       // Package-private members, which Python cannot show, come from the meta information.
       val program = if value.metaInformation.visibilities.isEmpty then pythonSource.parsed(environment).program
-        else PythonToExpression.convert(pythonSource.neutral.withVisibility(Function.unlift((owner, member) =>
-          value.metaInformation.visibilities.get(it.evadid.vm.editing.BeProgramStructure.memberKey(
-            it.evadid.vm.naming.BeEntityName.fromCodeString(owner), it.evadid.vm.naming.BeEntityName.fromCodeString(member))))), environment)._1
+        else PythonToExpression.convert(pythonSource.neutral.withVisibility(Function.unlift((owner, member) => {
+          val ownerName = it.evadid.vm.naming.BeEntityName.fromCodeString(owner)
+          value.metaInformation.visibilities.get(member.fold(it.evadid.vm.editing.BeProgramStructure.classKey(ownerName))(name =>
+            it.evadid.vm.editing.BeProgramStructure.memberKey(ownerName, it.evadid.vm.naming.BeEntityName.fromCodeString(name))))
+        })), environment)._1
       ProgrammingStateBeExpression.of(program.fullProgram, source.availableDependencies)
     case value: ProgrammingStateSnapScalaModel =>
       ProgrammingStateBeExpression.of(SnapToExpression.convert(value.model, value.metaInformation).expression, value.availableDependencies)

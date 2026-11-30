@@ -84,7 +84,8 @@ object SnapProjectXml {
         SnapMetaHeader.variableTypes(definition.body.body).filter((name, t) => locals(name) && SnapMetaHeader.keeps(t)).toMap)
     }.toMap
     SnapStateMetaInformation(dependencies, variables, functions,
-      it.evadid.vm.editing.BeProgramStructure.memberVisibilities(program).filter(_._2 != it.evadid.vm.code.defining.BeVisibility.Public))
+      it.evadid.vm.editing.BeProgramStructure.memberVisibilities(program).filter(_._2 != it.evadid.vm.code.defining.BeVisibility.Public) ++
+        it.evadid.vm.editing.BeProgramStructure.classVisibilities(program).filter(_._2 != it.evadid.vm.code.defining.BeVisibility.Package))
   }
 
   /** Snap starts a program with its green flag and keeps a program's variables in the project: the entry function

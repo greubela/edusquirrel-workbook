@@ -183,7 +183,7 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
           owner.attributes.map(attribute => modifier(attribute.visibility) + forDefinition(attribute) + ";")
         val methods = owner.methods.map(forExpression)
         val groups = Seq(fields.mkString("\n")).filter(_.nonEmpty) ++ methods
-        s"class ${className(owner.name)} {\n${indent(groups.mkString("\n\n"))}\n}"
+        s"${modifier(owner.visibility)}class ${className(owner.name)} {\n${indent(groups.mkString("\n\n"))}\n}"
       } finally { declared = previous; ownClass = previousClass }
     case _ => super.forDefinition(definition)
   }

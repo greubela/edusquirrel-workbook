@@ -199,6 +199,12 @@ object BeProgramStructure {
   def memberKey(owner: BeEntityName, member: BeEntityName): String = s"${owner.universalInterpretation()}.${member.universalInterpretation()}"
 
   /** Every class member's visibility by [[memberKey]]: attributes, static attributes and named methods. */
+  /** The key of a class's visibility in meta information. */
+  def classKey(owner: BeEntityName): String = owner.universalInterpretation()
+
+  def classVisibilities(expression: BeExpression): Map[String, BeVisibility] =
+    expression.subtree.collect { case owner: BeDefineClass => classKey(owner.name) -> owner.visibility }.toMap
+
   def memberVisibilities(expression: BeExpression): Map[String, it.evadid.vm.code.defining.BeVisibility] =
     expression.subtree.collect { case owner: BeDefineClass => owner }.toSeq.flatMap { owner =>
       (owner.attributes ++ owner.staticAttributes).map(attribute => memberKey(owner.name, attribute.name) -> attribute.visibility) ++

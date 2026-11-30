@@ -257,7 +257,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
         val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
           field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.modifiers.contains("static"))), Map.empty, None))),
           isStatic = field.modifiers.contains("static"), visibility = visibility(field.modifiers)))
-        S.ClassDef(definition.name, parsedFields, parsedMethods, source)
+        S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers))
       }
     }
   }

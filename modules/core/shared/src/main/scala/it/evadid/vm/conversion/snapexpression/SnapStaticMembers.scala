@@ -57,7 +57,8 @@ object SnapStaticMembers {
       if owners.isEmpty then program else {
         def ownerOf(name: BeEntityName) = split(name).flatMap((owner, member) =>
           owners.find(_.equalsIgnoreCase(owner)).map(found => className(found) -> BeEntityName.fromCodeString(member)))
-        val stubs = owners.map(owner => owner.toLowerCase -> BeDefineClass(className(owner), Nil, Nil)).toMap
+        val stubs = owners.map(owner => owner.toLowerCase -> BeDefineClass(className(owner), Nil, Nil, visibility =
+          visibilities.getOrElse(it.evadid.vm.editing.BeProgramStructure.classKey(className(owner)), BeVisibility.Package))).toMap
         def visibility(owner: BeEntityName, name: BeEntityName) =
           visibilities.getOrElse(it.evadid.vm.editing.BeProgramStructure.memberKey(owner, name), BeVisibility.Public)
         def member(variable: BeDefineVariable) = {

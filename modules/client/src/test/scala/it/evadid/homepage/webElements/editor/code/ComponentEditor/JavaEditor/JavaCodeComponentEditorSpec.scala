@@ -74,7 +74,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(status(root), "Function view")
       assertEquals(heading(root), "Main.main")
       assert(valueOf(field(root)).startsWith("public static void main(String[] args)"), valueOf(field(root)))
-      assertEquals(entry(root, "+main()").getAttribute("aria-pressed"), "true")
+      assertEquals(entry(root, "+main(args: String[])").getAttribute("aria-pressed"), "true")
       // The program's two classes and, from the answer's own dependencies, the Turtle library it calls.
       assertEquals(all(root, ".uml-class").size, 3)
       assertEquals(all(root, ".uml-class--library").size, 1)
@@ -286,7 +286,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(addButtons, Nil)
       // Removing is hidden like adding: no Delete under a chosen method, none in the attribute dialog.
       def deleteButtons = all(root, "button").filter(_.textContent == "Delete")
-      click(entry(root, "+main()"))
+      click(entry(root, "+main(args: String[])"))
       assertEquals(deleteButtons, Nil)
       config.update(_.copy(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
       assertEquals(deleteButtons.size, 1, "the chosen method offers Delete")

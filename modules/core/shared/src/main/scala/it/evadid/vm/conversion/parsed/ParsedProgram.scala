@@ -16,14 +16,16 @@ final case class ParsedProgram(statements: Seq[ParsedStatement]) {
   import ParsedStatement as S
   import ParsedExpression as E
 
-  /** This program with the visibility `visibility` gives a class's member (by class and member name) where the source
-    * cannot show it, such as Python's package-private members kept in its state's meta information.
+  /** This program with the visibility `visibility` gives a class (by its name and no member) or a class's member (by
+    * class and member name) where the source cannot show it, such as Python's package-private members and public classes
+    * kept in its state's meta information.
     */
-  def withVisibility(visibility: PartialFunction[(String, String), BeVisibility]): ParsedProgram =
+  def withVisibility(visibility: PartialFunction[(String, Option[String]), BeVisibility]): ParsedProgram =
     ParsedProgram(statements.map {
-      case S.ClassDef(className, fields, methods, source) => S.ClassDef(className,
-        fields.map(field => visibility.lift(className -> field.name).fold(field)(found => field.copy(visibility = found))),
-        methods.map(method => visibility.lift(className -> method.name).fold(method)(found => method.copy(visibility = found))), source)
+      case definition: S.ClassDef => definition.copy(
+        fields = definition.fields.map(field => visibility.lift(definition.name -> Some(field.name)).fold(field)(found => field.copy(visibility = found))),
+        methods = definition.methods.map(method => visibility.lift(definition.name -> Some(method.name)).fold(method)(found => method.copy(visibility = found))),
+        visibility = visibility.lift(definition.name -> None).getOrElse(definition.visibility))
       case other => other
     })
 
@@ -51,12 +53,12 @@ final case class ParsedProgram(statements: Seq[ParsedStatement]) {
         visibility = renamed.fold(definition.visibility)(_._2))
     }
     def statement(value: ParsedStatement): ParsedStatement = value match {
-      case S.ClassDef(className, fields, methods, source) => S.ClassDef(className, fields.map { field =>
+      case definition: S.ClassDef => definition.copy(fields = definition.fields.map { field =>
         val renamed = member.lift(field.name)
         field.copy(name = renamed.fold(field.name)(_._1), initial = field.initial.map(expression),
           assigned = field.assigned.map((value, parameters) => expression(value) -> parameters),
           visibility = renamed.fold(field.visibility)(_._2))
-      }, methods.map(function(_, isMember = true)), source)
+      }, methods = definition.methods.map(function(_, isMember = true)))
       case definition: S.FunctionDef => function(definition, isMember = false)
       case S.Declare(variable, typeHint, initial) => S.Declare(variable, typeHint, initial.map(expression))
       case S.Assign(variable, typeHint, value) => S.Assign(variable, typeHint, expression(value))
@@ -95,7 +97,8 @@ sealed trait ParsedStatement
 
 object ParsedStatement {
   /** `source` is retained so that unsupported classes can be reported with their text. */
-  final case class ClassDef(name: String, fields: Seq[Field], methods: Seq[FunctionDef], source: String) extends ParsedStatement
+  final case class ClassDef(name: String, fields: Seq[Field], methods: Seq[FunctionDef], source: String,
+      visibility: BeVisibility = BeVisibility.Package) extends ParsedStatement
 
   /** A class attribute. A class-level default has `initial`; an instance field assigned in a method
     * keeps that `assigned` value with the method's parameters, which only determine the field type.

@@ -19,7 +19,7 @@ import it.evadid.vm.types.BeDataType
   * module code as a `main` of its own. A program started by a class's static `main` (Java's `Main` class) has that
   * class's `main` and shows the program box only for module functions or variables. Types are spelled in `language`
   * where it is Java or Python ([[BeDataType.formatTypeForDisplay]]), otherwise with neutral names; members show their
-  * visibility ([[BeVisibility]]).
+  * visibility ([[BeVisibility]]). In Java, every `main` shows as the usual `+main(args: String[])`.
   */
 object BeUmlDiagram {
   val programBox = "program"
@@ -70,13 +70,16 @@ object BeUmlDiagram {
     val definitions = BeProgramStructure.definitions(program)
     def member(definition: BeProgramStructure.Definition): UmlMember = {
       val function = definition.function
-      val shown = visibility(function.visibility)
-      UmlMember(keys(definition.path), s"${shown.symbol}${definition.name}(${function.inputs.map(typed).mkString(", ")})" +
-        function.outputs.fold("")(output => ": " + typeText(output.variableType)), shown,
-        definition.owner.isEmpty || function.functionTypeInfo.funcType == StaticMethod, false, "")
+      // Java shows any `main` as its usual entry method, whose arguments the program cannot use.
+      val javaMain = language.contains(Java) && definition.name == mainName
+      val shown = if javaMain then UmlVisibility.Public else visibility(function.visibility)
+      val signature = if javaMain then s"$mainName(args: String[])"
+        else s"${definition.name}(${function.inputs.map(typed).mkString(", ")})" + function.outputs.fold("")(output => ": " + typeText(output.variableType))
+      UmlMember(keys(definition.path), shown.symbol + signature, shown,
+        javaMain || definition.owner.isEmpty || function.functionTypeInfo.funcType == StaticMethod, false, "")
     }
-    val main = Option.when(syntheticMain(program))(
-      UmlMember(functionKey(programBox, mainName, 0), s"+$mainName()", UmlVisibility.Public, true, false, "")).toSeq
+    val main = Option.when(syntheticMain(program))(UmlMember(functionKey(programBox, mainName, 0),
+      if language.contains(Java) then s"+$mainName(args: String[])" else s"+$mainName()", UmlVisibility.Public, true, false, "")).toSeq
     val globals = BeProgramStructure.knownVariables(program, BeFocus.Main).map(attribute(programBox, _, true))
     val moduleFunctions = definitions.filter(_.owner.isEmpty).map(member)
     val programClass = Option.when(main.nonEmpty || globals.nonEmpty || moduleFunctions.nonEmpty)(UmlClass(
