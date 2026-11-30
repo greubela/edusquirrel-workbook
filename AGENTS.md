@@ -18,7 +18,9 @@ Read the repository layout and content-placement guide in [README.md](README.md)
 
 Programming conversions (hard rule): there are only three converter kinds — raw text → language state
 (`ProgrammingState.fromRaw`), language state → `ProgrammingStateBeExpression`, and `ProgrammingStateBeExpression` →
-language state — with exactly one implementation of each per language; never add direct language-to-language converters.
+language state (`ProgrammingStateJavaStructured.of`, `…PythonStructured.of`, `…SnapScalaModel.of`, which record the
+meta information the expression implies; never print and re-read raw text) — with exactly one implementation of each per
+language; never add direct language-to-language converters.
 `BeExpression` is the single source of truth: behavior is consistent across languages, what it cannot represent is not
 supported, and everything in a `ProgrammingStateBeExpression` must survive all round trips to any other language. States
 carry their dependencies (`availableDependencies`) and language states their meta information (see [state meta information](docs/programming-state-meta-information.md)). See [programming conversions](docs/programming-conversions.md).
