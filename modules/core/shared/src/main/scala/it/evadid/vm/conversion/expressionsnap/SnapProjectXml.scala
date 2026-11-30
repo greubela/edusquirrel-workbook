@@ -230,7 +230,9 @@ object SnapProjectXml {
           }
           s"""<block s="doDeclareVariables"><list>${names.mkString}</list></block>"""
         }
-        plan.toXml(declarations + renderScriptBody(defn.body)(using context.forDefinition(plan)))
+        val header = SnapTypeHeaders.functionHeader(defn, locals.toSet)
+        plan.copy(headerXml = s"<header>${SnapXmlText.escape(header)}</header>")
+          .toXml(declarations + renderScriptBody(defn.body)(using context.forDefinition(plan)))
       }
       .mkString
 

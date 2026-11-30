@@ -241,7 +241,7 @@ class PythonEditorSpec extends EditorDomSuite {
     assertEquals(tab.language, Python)
     val answer = Var[ProgrammingState](ProgrammingState.fromRaw("print('raw')", Python))
     val close = mount(tab.content(EvaEditorTab.Binding(answer,
-      Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Program)), EvaTestContext())).getDomElement())
+      Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Program)), Var(it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig.Testing), EvaTestContext())).getDomElement())
     finish(close) {
       assertEquals(fallback.value, "print('raw')")
       typeInFallback("print('edited')")

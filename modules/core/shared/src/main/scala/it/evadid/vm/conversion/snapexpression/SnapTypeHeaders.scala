@@ -26,6 +26,8 @@ object SnapTypeHeaders {
   /** The scene header key of the program variables' types. */
   val VariablesKey = "variables"
 
+
+
   private val spellings: Seq[(BeDataType, String)] =
     Seq(BeDataType.Int -> "int", BeDataType.Numeric -> "float", BeDataType.Boolean -> "bool", BeDataType.String -> "str")
 
@@ -48,14 +50,17 @@ object SnapTypeHeaders {
   private val Typed = (s"\\s*($identifier)\\s*:\\s*($typeSpelling)\\s*").r
 
   /** The types a function's header keeps: its parameters', its result's and its own variables'. */
-  final case class FunctionTypes(parameters: Map[String, BeDataType], result: Option[BeDataType], variables: Map[String, BeDataType])
+  final case class FunctionTypes(parameters: Map[String, BeDataType] = Map.empty, result: Option[BeDataType] = None,
+      variables: Map[String, BeDataType] = Map.empty)
 
-  /** A function's signature followed by its own variables' `name: type` lines, or "" when no type can be kept. */
-  def functionHeader(definition: BeDefineFunction): String = {
+  /** A function's signature followed by the `name: type` lines of its own variables (`localNames`: the block's script
+    * variables and loop counters), or "" when no type can be kept.
+    */
+  def functionHeader(definition: BeDefineFunction, localNames: Set[String]): String = {
     val parameters = definition.inputs.map(input => (SnapControlFlow.variableName(input), spelling(input.variableType)))
     val result = definition.outputs.flatMap(output => spelling(output.variableType))
     val parameterNames = parameters.map(_._1).toSet
-    val variables = typedLines(variableTypes(definition.body.body).filterNot((name, _) => parameterNames(name)), "    ")
+    val variables = typedLines(variableTypes(definition.body.body).filter((name, _) => localNames(name) && !parameterNames(name)), "    ")
     if parameters.forall(_._2.isEmpty) && result.isEmpty && variables.isEmpty then ""
     else {
       val shown = parameters.map((name, typed) => typed.fold(name)(type_ => s"$name: $type_")).mkString(", ")
@@ -101,7 +106,8 @@ object SnapTypeHeaders {
     variables.flatMap((name, dataType) => spelling(dataType).map(type_ => s"$indent$name: $type_"))
 
   /** The variables `statements` declare, assign or count with, in order, with their type; nested function and class
-    * definitions own theirs, but detached scripts (Snap's loose scripts) belong to the program, as in Snap.
+    * definitions own theirs, but detached scripts (Snap's loose scripts) belong to the program, as in Snap. A name
+    * whose variables have different types (`int step` in one branch, `double step` in another) has no single type.
     */
   private def variableTypes(statements: Seq[BeExpression]): Seq[(String, BeDataType)] = {
     def children(node: BeExpression): Seq[BeExpression] = node.structureInfo.getChildren(false, BeScope.GlobalScope())
@@ -114,6 +120,8 @@ object SnapTypeHeaders {
       case loop: BeFor => loop.variable +: children(loop).flatMap(variables)
       case other => children(other).flatMap(variables)
     }
-    statements.flatMap(variables).map(variable => SnapControlFlow.variableName(variable) -> variable.variableType).distinctBy(_._1)
+    val typed = statements.flatMap(variables).map(variable => SnapControlFlow.variableName(variable) -> variable.variableType)
+    val types = typed.groupMap(_._1)(_._2).view.mapValues(_.distinct).toMap
+    typed.distinctBy(_._1).filter((name, _) => types(name).size == 1)
   }
 }

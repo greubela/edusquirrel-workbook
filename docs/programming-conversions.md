@@ -66,7 +66,8 @@ every function and every variable keeps its type in the header of the scope that
 custom block's signature (`def koch(laenge: float, tiefe: int) -> int:`); a variable's is one `name: type` line, under
 that signature for the block's own variables (script variables and loop counters), and in the scene's `variables`
 header for the program's variables wherever startup first assigns them (also in branches, loops and detached
-scripts). Missing or damaged entries are ignored, so projects from Snap's own editor read numbers as `float`.
+scripts). A block variable declared `int` takes only whole numbers: assigning it a fractional value in Snap rejects
+the conversion. Missing or damaged entries are ignored, so projects from Snap's own editor read numbers as `float`.
 Variables start with their type's default (`0`, `False`, `""`) where Snap needs a value; the writer's guard around a
 one-way loop with computed bounds reads back as that loop. `NativeSnapFormatSpec` checks that the bundled
 editor keeps them. Names compare by their
