@@ -295,13 +295,14 @@
 
 /* Eva's side tabs (settings, console) share its shell; their groups and texts stack. */
 .eva-side-tab,
-.eva-side-tab :is(.programming-execution, fieldset) {
+.eva-side-tab :is(.programming-execution, .java-component-editor__diagram, .eva-settings > div) {
     display: grid;
     gap: var(--space-sm);
     min-width: 0;
     margin: 0;
 }
-.eva-side-tab fieldset { padding: 0; border: 0; }
+/* Settings are radio buttons in the single choice task's boxes (`choice-interaction` in digital-workbooks.css). */
+.eva-side-tab .eva-settings .choice-interaction { margin: 0; }
 /* The class diagram tab: the classes on top of each other, at least as wide as the tab; relationships run between
    them. Classes keep their full height and their members one line each; wider classes scroll sideways. */
 .class-diagram-tab { display: grid; gap: var(--space-sm); min-width: 0; }
@@ -309,9 +310,7 @@
 .class-diagram-tab .uml-structure-selector { flex-direction: column; align-items: flex-start; overflow-x: auto; overflow-y: hidden; padding: var(--space-xs) 0; gap: var(--space-xl); }
 .class-diagram-tab .uml-class { box-sizing: border-box; min-width: 100%; }
 .class-diagram-tab :is(.uml-class--library, .uml-class--unknown) .uml-class__compartment { max-height: none; overflow-y: visible; }
-.eva-side-tab legend { padding: 0; font-weight: 600; }
 .eva-side-tab p { margin: 0; color: var(--editor-muted); }
-.eva-side-tab .eva-editor__segments { width: fit-content; flex-wrap: wrap; }
 /* The program output tab gives its console the side panel's remaining height. */
 .html-tabs__panel:has(> .eva-side-tab > .programming-execution) { grid-template-rows: minmax(0, 1fr); }
 .eva-side-tab:has(> .programming-execution) { grid-template-rows: minmax(0, 1fr); }

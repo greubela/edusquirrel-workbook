@@ -307,6 +307,29 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("the settings are radio buttons like a single choice task, one group per option of the configuration") {
+    val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Program))
+    mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, answer(), Val("Loading"), config = config))) { root =>
+      val settings = all(root, "fieldset.choice-interaction")
+      assertEquals(settings.map(one(_, "legend").textContent), List("Java editing mode", "Private members",
+        "Buttons for adding and removing classes and members", "Flowchart beside the code"))
+      def radio(setting: Int, caption: String) = all(settings(setting), "label").find(_.textContent == caption)
+        .map(one(_, "input[type=radio]").asInstanceOf[dom.html.Input]).getOrElse(fail(s"No option '$caption'"))
+      def pick(setting: Int, caption: String) = { val input = radio(setting, caption); input.checked = true; dispatch(input, "change") }
+      assert(radio(0, "Full Mode").checked && radio(1, "Hidden").checked && radio(3, "Hidden").checked)
+      pick(0, "Class Mode")
+      assertEquals(config.now().mode, FractionalEditorMode.Class)
+      pick(1, "Shown")
+      pick(2, "Shown")
+      pick(3, "Shown")
+      assertEquals(config.now().umlConfig, UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))
+      assert(config.now().codeMirrorConfig.showFlowchartGutter)
+      config.update(_.copy(mode = FractionalEditorMode.Function))
+      assert(radio(0, "Function Mode").checked, "the buttons follow the configuration")
+      assertEquals(settings.map(setting => all(setting, "input").map(_.getAttribute("name")).distinct.size), List(1, 1, 1, 1))
+    }
+  }
+
   test("a program without a single entry point opens at its main class".tag(it.evadid.homepage.support.DesignDecision)) {
     val state = answer("class Main {\n  void draw() {}\n}")
     mounted(view(editor(state))) { root =>

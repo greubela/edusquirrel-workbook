@@ -156,6 +156,17 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(values(committed.events.values), refs("a", "b"), "in-flight feedback of retained answers stays")
   }
 
+  test("cleaning drops an answer's entry that the same answer with a higher importance supersedes") {
+    // The same time, as Scala.js's millisecond clock gives a MINOR answer and its MAJOR commit.
+    val upgraded = history(answer("a", 1), answer("a", 1, MAJOR)).cleanedHistory()
+    assertEquals(upgraded.answerStates, Set(InteractionState("a", MAJOR, t(1))))
+    val both = history(answer("a", 1), gradingDone("a", 2), answer("a", 3, MAJOR), answer("b", 4), answer("b", 4, MAJOR)).cleanedHistory()
+    assertEquals(both.answerStates, Set(InteractionState("a", MAJOR, t(3)), InteractionState("b", MAJOR, t(4))))
+    assertEquals(values(both.events.values), refs("a", "b"), "the upgraded answer's feedback stays")
+    val returned = history(answer("a", 1), answer("b", 2), answer("a", 3, MAJOR))
+    assertEquals(returned.cleanedHistory(), returned, "returning to an earlier answer upgrades nothing")
+  }
+
   test("SYNC_MAJOR skips TEMPORARY answers; SYNC_LAST sends only the current answer") {
     val typing = history(answer("start", 0, DEFAULT), answer("a", 1, MAJOR), gradingDone("a", 2), answer("b", 3),
       gradingDone("b", 4), answer("typing", 5, TEMPORARY), gradingStarted("typing", 6))

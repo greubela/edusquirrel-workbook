@@ -33,7 +33,10 @@ object NativeSnapFixtures {
     // Types Snap cannot show live in its code-mapping headers, which the native editor must keep.
     "java-types" -> ProgrammingState.fromRaw("class Main {\n    static int count = 3;\n    static double size = 2.5;\n\n    static int twice(int n) {\n" +
       "        return n * 2;\n    }\n\n    static void koch(double laenge, int tiefe) {\n        Turtle.forward(laenge * tiefe);\n    }\n\n" +
-      "    public static void main(String[] args) {\n        koch(twice(count) * size, 1);\n    }\n}\n", Java))
+      "    public static void main(String[] args) {\n        koch(twice(count) * size, 1);\n    }\n}\n", Java),
+    // A block's own variables keep their types as lines of its header, under the signature.
+    "py-local-types" -> ProgrammingState.fromRaw("def spiral(size: int, turns: int):\n    step: int = size * 2\n" +
+      "    done: bool = False\n    for k in range(turns):\n        forward(step + k)\n    done = True\n\nspiral(5, 3)\n", Python))
 
   def read(name: String): String = Files.readString(directory.resolve(name), StandardCharsets.UTF_8)
   def all: Vector[String] = {

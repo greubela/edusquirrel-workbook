@@ -118,18 +118,26 @@ case class InteractionHistory[F <: InteractionFormat](
   /** Records that an annotation of `format` was requested for `state`. */
   def addAnnotationRequest(state: InteractionFormat.State[F], format: AnnotationFormat[?, ?], timestamp: Instant): InteractionHistory[F] =
     addEvent(AnnotationRequestedEvent(referenceOf(state), timestamp, format))
-  /** Records a generated annotation; an equal record is recorded once. */
+  /** Records a generated annotation; an equal record is recorded once. A record with the same time as the latest one
+    * for its answer and format is recorded a nanosecond after it, so the later result stays the latest also when a
+    * coarse clock gives both the same time (Scala.js counts whole milliseconds).
+    */
   def addAnnotation(record: AnnotationRecord[?]): InteractionHistory[F] =
     if annotationEvents.exists {
       case event: AnnotationGeneratedEvent[F] => event.record == record
       case _ => false
     } then this
-    else addEvent(AnnotationGeneratedEvent(record))
+    else {
+      val latest = annotationEvents.collect {
+        case event: AnnotationGeneratedEvent[F] if event.record.state == record.state && event.record.format == record.format => event.record.time
+      }.maxOption
+      addEvent(AnnotationGeneratedEvent(if latest.contains(record.time) then record.copy(time = record.time.plusNanos(1)) else record))
+    }
 
   def addScaffoldings(results: Iterable[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]]): InteractionHistory[F] =
     results.foldLeft(this)(_.addScaffolding(_))
 
-  /** Removes superseded DEFAULT and TEMPORARY answers with the feedback of only those answers; see
+  /** Removes superseded DEFAULT and TEMPORARY answers and upgraded ones with the feedback of only those answers; see
     * [[InteractionHistory.retained]]. Feedback of retained answers stays.
     */
   def cleanedHistory(): InteractionHistory[F] = {
@@ -212,13 +220,20 @@ case class InteractionHistory[F <: InteractionFormat](
 
 object InteractionHistory {
   /** The answers a cleanup keeps: DEFAULT answers only while no other answer exists, TEMPORARY answers only while
-    * they are the latest. The latest answer always remains.
+    * they are the latest, and no answer that the next one upgrades (the same answer with a higher importance, e.g. MINOR
+    * committed as MAJOR, also at the same time). The latest answer always remains.
     */
   private def retained[T](answers: Set[InteractionState[T]]): Set[InteractionState[T]] = {
     val nonDefault = answers.filter(_.updateImportance != UpdateImportance.DEFAULT)
     val candidates = if nonDefault.nonEmpty then nonDefault else answers.maxByOption(_.timestamp).toSet
     val latest = candidates.iterator.map(_.timestamp).maxOption
-    candidates.filter(state => state.updateImportance != UpdateImportance.TEMPORARY || latest.contains(state.timestamp))
+    val kept = candidates.filter(state => state.updateImportance != UpdateImportance.TEMPORARY || latest.contains(state.timestamp))
+    val ordered = kept.toSeq.sortWith((a, b) => a.timestamp.isBefore(b.timestamp) ||
+      a.timestamp == b.timestamp && a.updateImportance.ordinal < b.updateImportance.ordinal)
+    val upgraded = ordered.zip(ordered.drop(1)).collect {
+      case (earlier, later) if later.value == earlier.value && later.updateImportance.ordinal > earlier.updateImportance.ordinal => earlier
+    }.toSet
+    kept -- upgraded
   }
 
   given [F <: InteractionFormat](using format: ValueOf[F]): ReadWriter[InteractionHistory[F]] =

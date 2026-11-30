@@ -88,18 +88,23 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       case _ => false
     })
     val nested = classes.flatMap(definition => definition.body.statements.collect { case inner: JavaClassDef => inner })
-    val objectClasses = (classes.filterNot(entry.contains) ++ nested).map(classDef)
+    val otherClasses = classes.filterNot(entry.contains) ++ nested
+    val objectClasses = otherClasses.map(classDef)
     val moduleName = entry.map(_.name).orElse(Option.when(!classes.exists(_.name == "Main"))("Main"))
     val moduleScope = Scope(None, Map.empty, moduleName)
     val loose = statements(topLevel.filterNot(_.isInstanceOf[JavaClassDef]), moduleScope)
-    ParsedProgram(objectClasses ++ loose ++ entry.toSeq.flatMap(module(_, moduleScope)))
+    ParsedProgram(objectClasses ++ loose ++ entry.toSeq.flatMap(module(_, otherClasses, moduleScope)))
   }
 
   private def isEntryPoint(method: JavaMethodDef): Boolean =
     method.name == "main" && method.modifiers.contains("static") && method.parameters.size <= 1 &&
       method.parameters.forall(_.javaType.isInstanceOf[JAVA_ARRAY[?]])
 
-  private def module(definition: JavaClassDef, scope: Scope): Seq[ParsedStatement] = located(definition) {
+  /** The entry class's static members, then `main`'s body as the main sequence. Startup variables are module
+    * variables, so when a local of `main` has the name of a variable another method or class uses, `main` stays a
+    * parameterless function that startup calls, and its locals stay its own.
+    */
+  private def module(definition: JavaClassDef, otherClasses: Seq[JavaClassDef], scope: Scope): Seq[ParsedStatement] = located(definition) {
     val members = definition.body.statements.filterNot(member => member.isInstanceOf[JavaCommentStatement] || member.isInstanceOf[JavaClassDef] || member == JavaEmptyStatement)
     val isStaticMember: JavaStatement => Boolean = {
       case field: JavaVariableDeclaration => field.modifiers.contains("static")
@@ -122,7 +127,26 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       case member: JavaUnsupportedStatement => statement(member, scope)
       case other => Seq(S.Unsupported(other.toString, "Unsupported class member", unparsable = false))
     }
-    declarations ++ block(main.body, scope)
+    val locals = declaredNames(main.body)
+    val others = members.filterNot(_ eq main) ++ otherClasses
+    if locals.isEmpty || !others.exists(other => variableNames(other).exists(locals)) then declarations ++ block(main.body, scope)
+    else {
+      val entryFunction = function(main.copy(parameters = Nil), ParsedFunctionKind.Function, scope)
+      declarations :+ entryFunction :+ S.Evaluate(E.Call(Seq(main.name), Nil))
+    }
+  }
+
+  /** Names of the variables a node declares. */
+  private def declaredNames(node: it.evadid.vm.parsing.generic.abstractions.GenericAST): Set[String] = node match {
+    case declaration: JavaVariableDeclaration => Set(declaration.name) ++ declaration.getChildren().flatMap(declaredNames)
+    case other => other.getChildren().flatMap(declaredNames).toSet
+  }
+
+  /** Names a node declares or names unqualified (reads and assignments). */
+  private def variableNames(node: it.evadid.vm.parsing.generic.abstractions.GenericAST): Set[String] = node match {
+    case declaration: JavaVariableDeclaration => Set(declaration.name) ++ declaration.getChildren().flatMap(variableNames)
+    case target: JavaTarget if target.locationString.isEmpty => Set(target.name) ++ target.getChildren().flatMap(variableNames)
+    case other => other.getChildren().flatMap(variableNames).toSet
   }
 
   private def mentions(node: it.evadid.vm.parsing.generic.abstractions.GenericAST, name: String): Boolean = node match {
@@ -190,13 +214,33 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
 
   /** Declarations extend the scope of the statements that follow them. */
   private def statements(values: Seq[JavaStatement], scope: Scope): Seq[ParsedStatement] =
-    values.foldLeft((Vector.empty[ParsedStatement], scope)) { case ((done, current), value) =>
+    counterDeclarations(values, scope).foldLeft((Vector.empty[ParsedStatement], scope)) { case ((done, current), value) =>
       val next = value match {
         case declaration: JavaVariableDeclaration => current.withLocal(declaration)
         case _ => current
       }
       (done ++ statement(value, current), next)
     }._1
+
+  /** The printer's declaration of a counter that Python keeps after the loop (`int j = 0;` right before a loop that
+    * copies its counter into `j`) declares the counter's type: Java needs the value, the loop sets it first.
+    */
+  private def counterDeclarations(values: Seq[JavaStatement], scope: Scope): Seq[JavaStatement] = values match {
+    case (declaration @ JavaVariableDeclaration(name, _, Some(initial), _)) +: (loop: JavaForStatement) +: rest
+        if E.wholeNumber(expression(initial, scope)).contains(0) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
+      declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
+    case first +: rest => first +: counterDeclarations(rest, first match {
+      case declaration: JavaVariableDeclaration => scope.withLocal(declaration)
+      case _ => scope
+    })
+    case _ => Seq.empty
+  }
+
+  /** The variable a counting loop copies its counter into, see [[copiedCounter]]. */
+  private def copiedInto(loop: JavaForStatement, scope: Scope): Option[String] = loop.init match {
+    case Seq(JavaVariableDeclaration(counter, _, Some(_), _)) => copiedCounter(counter, loop.bodyBlock, scope).map(_._1)
+    case _ => None
+  }
 
   private def statement(value: JavaStatement, scope: Scope): Seq[ParsedStatement] = located(value) {
     statementValue(value, scope).map {
@@ -302,10 +346,30 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
           case ">=" => E.offset(bound, -1)
           case _ => bound
         }
-        S.countingLoop(counter, expression(start, scope), stop, value, block(body, scope.copy(locals = scope.locals.updated(counter, declaration))), counterObserved = mentions(body, counter))
+        copiedCounter(counter, body, scope) match {
+          // The printer's form of a loop over a variable declared before it, which keeps its last value afterwards.
+          case Some((variable, rest)) =>
+            S.countingLoop(variable, expression(start, scope), stop, value, statements(rest, scope), counterObserved = true)
+          case None =>
+            S.countingLoop(counter, expression(start, scope), stop, value, block(body, scope.copy(locals = scope.locals.updated(counter, declaration))),
+              counterObserved = mentions(body, counter), typeHint = Some(parsedType(declaration.javaType)))
+        }
       }
     case _ => None
   }
+
+  /** A body that starts by copying the counter into a declared variable (`i = i2;`) and uses the counter nowhere else:
+    * the variable and the rest of the body. Java cannot count with a variable declared before the loop and leave it at
+    * its last value, so the printer counts with a fresh counter and copies it.
+    */
+  private def copiedCounter(counter: String, body: JavaExecutionBlock, scope: Scope): Option[(String, Seq[JavaStatement])] =
+    body.statements match {
+      case JavaAssignment(JavaTarget(variable, Seq(), None), JavaTarget(`counter`, Seq(), None)) +: rest
+          if variable != counter && !rest.exists(mentions(_, counter)) && !rest.exists(assigned(_).contains(variable)) &&
+            (scope.locals.contains(variable) || scope.module.exists(module => fieldTypes.contains(module -> variable))) =>
+        Some((variable, rest))
+      case _ => None
+    }
 
   /** Names a statement assigns, including increments. */
   private def assigned(node: it.evadid.vm.parsing.generic.abstractions.GenericAST): Set[String] = (node match {

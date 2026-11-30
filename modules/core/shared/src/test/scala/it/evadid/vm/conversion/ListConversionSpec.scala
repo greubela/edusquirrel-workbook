@@ -21,11 +21,10 @@ class ListConversionSpec extends FunSuite {
 
   test("Java arrays become lists: sized arrays start with the type's default, indices read and write items") {
     val printed = arrays.toPythonCode
-    assert(printed.contains("numbers: list[int]\n"), printed)
-    assert(printed.contains("numbers = [0] * 3"), printed)
+    assert(printed.contains("numbers: list[int] = [0] * 3"), printed)
     assert(printed.contains("numbers[0] = 1"), printed)
-    assert(printed.contains("x = numbers[1]"), printed)
-    assert(printed.contains("primes = [2, 3, 5]"), printed)
+    assert(printed.contains("x: int = numbers[1]"), printed)
+    assert(printed.contains("primes: list[int] = [2, 3, 5]"), printed)
     assert(printed.contains("print(primes[2] + len(numbers))"), printed)
     assertEquals(arrays.toBeExpression.programExecution.stdout, "8\n")
   }
@@ -33,11 +32,10 @@ class ListConversionSpec extends FunSuite {
   test("Java prints lists as java.util lists, arrays included") {
     val printed = arrays.toBeExpression.toJavaCode
     assert(printed.startsWith("import java.util.ArrayList;"), printed)
-    assert(printed.contains("static List<Integer> numbers;"), printed)
-    assert(printed.contains("numbers = new ArrayList<>(Collections.nCopies(3, 0));"), printed)
+    assert(printed.contains("List<Integer> numbers = new ArrayList<>(Collections.nCopies(3, 0));"), printed)
     assert(printed.contains("numbers.set(0, 1);"), printed)
-    assert(printed.contains("x = numbers.get(1);"), printed)
-    assert(printed.contains("primes = new ArrayList<>(List.of(2, 3, 5));"), printed)
+    assert(printed.contains("int x = numbers.get(1);"), printed)
+    assert(printed.contains("List<Integer> primes = new ArrayList<>(List.of(2, 3, 5));"), printed)
     assert(printed.contains("primes.get(2) + numbers.size()"), printed)
   }
 
@@ -59,8 +57,7 @@ class ListConversionSpec extends FunSuite {
         |print(items)
         |""".stripMargin)
     val printed = source.toJavaCode
-    assert(printed.contains("static List<Integer> items;"), printed)
-    assert(printed.contains("items = new ArrayList<>(List.of(1, 2));"), printed)
+    assert(printed.contains("List<Integer> items = new ArrayList<>(List.of(1, 2));"), printed)
     assert(printed.contains("items.add(3);"), printed)
     assert(printed.contains("items.set(0, 7);"), printed)
     val back = python(ProgrammingState.fromRaw(printed, Java).toPythonCode)

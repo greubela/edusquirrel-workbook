@@ -52,15 +52,15 @@ class InteractionControllerSpec extends FunSuite {
     assertEquals(answers.info.entryOption(essay).map(_.syncContext), Some(context.toSyncContext("essay_history")))
   }
 
-  test("user edits append states; repeating the same value and importance is ignored") {
+  test("user edits append states; repeating the same value and importance is ignored, a higher importance upgrades it") {
     val essay = TextInteraction("essay")
     val answers = controllerFor(essay)
     answers.setStateFromUserInteraction(essay, "draft", MINOR, at)
     answers.setStateFromUserInteraction(essay, "draft", MINOR, at.plusSeconds(1))
     assertEquals(answers.currentHistory(essay).answerEvents.map(_.newState), Set("draft"), "the default is superseded by the first edit")
     answers.setStateFromUserInteraction(essay, "draft", MAJOR, at.plusSeconds(2))
-    assertEquals(answers.currentHistory(essay).answerEvents.toList.sortBy(_.timestamp).map(event => event.newState -> event.updateImportance),
-      List("draft" -> MINOR, "draft" -> MAJOR))
+    assertEquals(answers.currentHistory(essay).answerEvents.map(event => (event.newState, event.updateImportance, event.timestamp)),
+      Set(("draft", MAJOR, at.plusSeconds(2))), "the MINOR entry of the same answer is replaced")
   }
 
   test("user changes select their importance and unchanged answers are ignored") {

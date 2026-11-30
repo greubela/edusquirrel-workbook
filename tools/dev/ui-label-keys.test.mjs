@@ -73,7 +73,8 @@ function interactionEditorLabels() {
   const code = scalaCode();
   const named = (editor, keys) => keys.map(key => `${editor}-${key}`);
   const component = enumCases(editorSource('code/ComponentEditor/CodeComponentLabels.scala'), 'Key').map(key =>
-    ['PrivateMembers', 'StructureButtons', 'Shown', 'Hidden'].includes(key) ? `ClassDiagram-${key}`
+    ['PrivateMembers', 'StructureButtons'].includes(key) ? `ClassDiagram-${key}`
+      : ['Shown', 'Hidden'].includes(key) ? `EvaEditor-${key}`
       : key === 'ClassDiagramHint' ? 'ClassDiagram-Hint' : `CodeComponentEditor-${key}`);
   const java = enumCases(editorSource('code/ComponentEditor/JavaEditor/JavaEditorLabels.scala'), 'Key').map(key =>
     key === 'Cancel' ? 'Editor-Cancel' : `JavaEditor-${key}`);

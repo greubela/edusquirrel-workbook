@@ -65,10 +65,12 @@ object ParsedStatement {
   final case class Repeat(times: ParsedExpression, body: Seq[ParsedStatement]) extends ParsedStatement
 
   /** A counting loop with an inclusive end that counts up (`up`) or down by one and makes no pass when
-    * the bounds point the other way, like Python's `range` and Java's counting `for`.
+    * the bounds point the other way, like Python's `range` and Java's counting `for`. A `typeHint` declares a new
+    * counter of that type (Java's `for (double d = 0; …)`); without one the loop counts with the visible variable of
+    * that name, as an assignment does, or a new `int` one, as Python's `range` counts with whole numbers.
     */
   final case class For(variable: String, start: ParsedExpression, endInclusive: ParsedExpression, body: Seq[ParsedStatement],
-      up: Boolean = true) extends ParsedStatement
+      up: Boolean = true, typeHint: Option[ParsedType] = None) extends ParsedStatement
 
   /** A loop that runs `update` after each pass, as Java's general `for` and Python's stepped `range`:
     * the initialisation, then a while loop whose body ends with the update. The shared tree has no
@@ -89,7 +91,7 @@ object ParsedStatement {
     * a Python counter remains visible after it.
     */
   def countingLoop(variable: String, start: ParsedExpression, stop: ParsedExpression, step: Int,
-      body: Seq[ParsedStatement], counterObserved: Boolean): Seq[ParsedStatement] = {
+      body: Seq[ParsedStatement], counterObserved: Boolean, typeHint: Option[ParsedType] = None): Seq[ParsedStatement] = {
     require(step != 0, "A counting loop needs a nonzero step.")
     val passes = (ParsedExpression.wholeNumber(start), ParsedExpression.wholeNumber(stop)) match {
       case (Some(first), Some(last)) => Some(math.max(0, if step > 0 then (last - first + step - 1) / step else (first - last - step - 1) / -step))
@@ -99,10 +101,10 @@ object ParsedStatement {
       case Some(times) if !counterObserved || times == 0 => Seq(Repeat(ParsedExpression.Literal(times.toString), body))
       // `range(n)` with an unobserved counter repeats n times, also when n is computed.
       case None if !counterObserved && step == 1 && ParsedExpression.wholeNumber(start).contains(0) => Seq(Repeat(stop, body))
-      case _ if step.abs == 1 => Seq(For(variable, start, ParsedExpression.offset(stop, -step), body, up = step > 0))
+      case _ if step.abs == 1 => Seq(For(variable, start, ParsedExpression.offset(stop, -step), body, up = step > 0, typeHint))
       case _ =>
         val (comparison, change) = if step > 0 then ("<", "+") else (">", "-")
-        loopWithUpdate(Seq(Assign(variable, None, start)), ParsedExpression.Binary(comparison, ParsedExpression.Name(variable), stop), body,
+        loopWithUpdate(Seq(Assign(variable, typeHint, start)), ParsedExpression.Binary(comparison, ParsedExpression.Name(variable), stop), body,
           Seq(Assign(variable, None, ParsedExpression.Binary(change, ParsedExpression.Name(variable), ParsedExpression.Literal(step.abs.toString)))))
     }
   }
