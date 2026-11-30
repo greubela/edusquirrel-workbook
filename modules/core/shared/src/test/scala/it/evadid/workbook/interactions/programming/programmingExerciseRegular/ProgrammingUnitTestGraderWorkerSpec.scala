@@ -7,7 +7,7 @@ import scala.concurrent.ExecutionContext
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.UpdateImportance
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
@@ -135,10 +135,10 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val grader = ProgrammingUnitTestGrader("area", """assert run_java("area", [2, 3])["commands"] == [["forward", 6]]""", publicDescription = Some(description),
       publishInvocationArguments = true)
     val exercise = ProgrammingExerciseFullJava("graded-hint", Some(ProgrammingTestSuite(List(grader))),
-      startingProgram = """public class Main {
+      startingProgram = ProgrammingState.fromRaw("""public class Main {
                           |  public static void main(String[] args) {}
                           |  static void area(int width, int height) { Turtle.forward(width + height); }
-                          |}""".stripMargin,
+                          |}""".stripMargin, Java),
       hintTask = Some(LanguageMapContentId("test/task")))
     final class Llm extends LocalExecutionClient[it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest, String] {
       val prompts = State(Vector.empty[String])

@@ -21,7 +21,9 @@ object TurtleStitchModelMapper {
       case Some(root) => fromProject(root.element)
       case None => fragment(document.root.element)
     }
-    project.copy(unreadBlocks = unread(document.root.element, project))
+    // Raw XML is read with the meta information its scene header holds.
+    project.copy(unreadBlocks = unread(document.root.element, project),
+      meta = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(document).getOrElse(project.meta))
   }
 
   /** Every block element in the document is read, apart from scratch scripts in a block editor. */

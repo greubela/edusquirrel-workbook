@@ -31,8 +31,8 @@ class RecreateShapeGraderSpec extends FunSuite {
     val interaction = TurtleRecreateShapeInteraction("dependencies", ProgrammingState.fromRaw("x = 1", Python),
       TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0"))
     import it.evadid.vm.conversion.dependencies.KnownDependencies
-    assert(interaction.initProgram.usesDependencies.isEmpty)
-    assertEquals(interaction.defaultValue.usesDependencies, Set(KnownDependencies.turtle, KnownDependencies.system),
+    assert(interaction.initProgram.availableDependencies.isEmpty)
+    assertEquals(interaction.defaultValue.availableDependencies, Set(KnownDependencies.turtle, KnownDependencies.system),
       "one System module covers the output and the error stream")
   }
 

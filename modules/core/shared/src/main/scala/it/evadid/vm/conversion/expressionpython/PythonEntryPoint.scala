@@ -21,10 +21,12 @@ object PythonEntryPoint {
     * entry function's body runs after startup's other statements, whose module variables `main` declares `global`.
     * A program that defines a function or class named `main` that is no entry function (names are compared by their
     * parts, so a class `Main` counts) keeps its startup at module level, so the entry point cannot replace or shadow it.
+    * Classes started by one class's static `main` ([[EntryFunction.entryClass]]) print as they are: `Main.main()`.
     */
   def wrap(program: BeStartProgram): BeStartProgram = {
     val (rest, entryBody) = EntryFunction.split(program)
-    if rest.startSequence.exists(_.body.exists {
+    if EntryFunction.entryClass(program).nonEmpty then program
+    else if rest.startSequence.exists(_.body.exists {
       case definition: BeDefineFunction => definition.functionTypeInfo.displayName.universalInterpretation() == mainName.universalInterpretation()
       case definition: BeDefineClass => definition.name.universalInterpretation() == mainName.universalInterpretation()
       case _ => false

@@ -11,11 +11,16 @@ import it.evadid.vm.naming.{BeEntityName, CodeRepresentationConfig}
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 import upickle.default.*
+/** A class: instance `attributes` (one per object), `methods` (instance methods, static methods and the constructor) and
+  * `staticAttributes`, one variable each for the whole class (Java `static int count = 3;`, a Python class attribute that
+  * no method assigns through `self`). Code reads and assigns a static attribute through the class, as
+  * `BeMemberAccess(BeClassReference(owner), attribute)`, also inside the class.
+  */
 case class BeDefineClass(
                           name: BeEntityName,
                           attributes: List[BeDefineVariable],
                           methods: List[BeDefineFunction],
-                       //   bodyExtras: List[BeExpression] = Nil
+                          staticAttributes: List[BeDefineVariable] = Nil
                         )
   extends BeDefineStructure derives upickle.default.ReadWriter {
 
@@ -43,6 +48,9 @@ case class BeDefineClass(
       ),
       methods = methods.zipWithIndex.map((method, index) =>
         newChildren.get(BeChildRole.MethodInClass(index)).collect { case replacement: BeDefineFunction => replacement }.getOrElse(method)
+      ),
+      staticAttributes = staticAttributes.zipWithIndex.map((attribute, index) =>
+        newChildren.get(BeChildRole.StaticAttributeInClass(index)).collect { case replacement: BeDefineVariable => replacement }.getOrElse(attribute)
       )
     )
 
@@ -51,6 +59,8 @@ case class BeDefineClass(
     override def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode] =
       attributes.zipWithIndex.map((attribute, index) =>
         BeExpressionReference(BeChildInfo(BeChildRole.AttributeInClass(index), myScope), attribute)
+      ) ++ staticAttributes.zipWithIndex.map((attribute, index) =>
+        BeExpressionReference(BeChildInfo(BeChildRole.StaticAttributeInClass(index), myScope), attribute)
       ) ++ methods.zipWithIndex.map((method, index) =>
         BeExpressionReference(BeChildInfo(BeChildRole.MethodInClass(index), myScope), method)
       )

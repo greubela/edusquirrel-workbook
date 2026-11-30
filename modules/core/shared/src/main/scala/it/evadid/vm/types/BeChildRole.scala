@@ -43,6 +43,11 @@ object BeChildRole {
     override def withIncrementedNrOrThis: BeChildRole = MethodInClass(nr + 1)
   }
 
+  /** A static attribute of a class: one variable for the class, not one per instance. */
+  case class StaticAttributeInClass(nr: Int) extends BeChildExpressionRole {
+    override def withIncrementedNrOrThis: BeChildRole = StaticAttributeInClass(nr + 1)
+  }
+
   /* DATA ROLES */
   sealed trait BeChildDataRole extends BeChildRole {
     

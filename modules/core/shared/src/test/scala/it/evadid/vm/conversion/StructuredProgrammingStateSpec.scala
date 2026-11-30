@@ -163,15 +163,22 @@ class StructuredProgrammingStateSpec extends FunSuite {
     val result = ProgrammingStatePythonStructured.fromRaw(python).toJavaStructured
     // The turtle library is a dependency of the program, not one of its classes.
     assertEquals(result.definedClasses.keySet, Set(name("Main")))
-    assert(result.getDependencies.contains(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
+    assert(result.availableDependencies.contains(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
     assertEquals(distances(result), distances(ProgrammingStatePythonStructured.fromRaw(python)))
     assert(result.toString.contains("static double x = 100;"), "a Python global is a static field: " + result.toString)
     assert(result.toString.contains("static void main(String[] unusableArgs)"), result.toString)
     assertEquals(distances(result), List(20.0, 20.0, 20.0, 100.0))
   }
 
-  test("an entirely static Main becomes Python module code and not a Python class") {
-    val result = ProgrammingStateJavaStructured.fromRaw(java).toPythonStructured
+  test("raw Java's static Main stays a Python class; as module code it becomes Python module code") {
+    val raw = ProgrammingStateJavaStructured.fromRaw(java)
+    assert(!raw.metaInformation.mainIsModule)
+    val asClass = raw.toPythonStructured
+    assertEquals(asClass.definedClasses.keySet, Set(name("Main")))
+    assert(asClass.mainScript.trim.endsWith("\nMain.main()") && !asClass.toString.contains("\ndef main"), asClass.toString)
+    assertEquals(distances(asClass), List(20.0, 20.0, 20.0, 100.0))
+    assertEquals(asClass.toJavaStructured.metaInformation.mainIsModule, false)
+    val result = raw.withMetaInformation(raw.metaInformation.copy(mainIsModule = true)).toPythonStructured
     assertEquals(result.definedClasses, Map.empty)
     assert(result.mainScript.contains("def do_something("), result.mainScript)
     assert(result.mainScript.trim.endsWith("def main():\n    do_something()\n    turtle.forward(x)\nmain()"), result.mainScript)
@@ -179,11 +186,13 @@ class StructuredProgrammingStateSpec extends FunSuite {
     assertEquals(distances(result.toJavaStructured.toPythonStructured), distances(result))
   }
 
-  test("mixed static and instance scope is rejected without changing source") {
+  test("a class with static and instance members keeps both: static fields are the class's own variables") {
     val source = ProgrammingStateJavaStructured.fromRaw("class Shape { int distance = 10; static int angle = 90; Shape() { forward(5); } void draw() { forward(20); } }")
-    val before = source.toString
-    intercept[IllegalArgumentException](source.toPythonStructured)
-    assertEquals(source.toString, before)
+    val python = source.toPythonStructured.toString
+    assert(python.contains("class Shape:") && python.contains("    angle: ClassVar[int] = 90") && python.contains("    distance: int = 10"), python)
+    val shape = source.toBeExpression.expression.subtree.collectFirst { case owner: it.evadid.vm.code.defining.BeDefineClass => owner }.get
+    assertEquals(shape.staticAttributes.map(_.name.universalInterpretation()), List("angle"))
+    assertEquals(shape.attributes.map(_.name.universalInterpretation()), List("distance"))
   }
 
   test("ordinary Python classes are retained in Java and precede startup in BeExpression") {

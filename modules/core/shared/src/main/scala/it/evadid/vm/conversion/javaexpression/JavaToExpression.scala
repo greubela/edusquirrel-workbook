@@ -23,9 +23,11 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
 
 /** Java front end: fastparse syntax tree → [[ParsedProgram]] → shared expression tree.
   *
-  * The class declaring a static `main` is the module: its static fields and methods are module
-  * variables and functions, and `main`'s body is the main sequence. Classes without an entry point are
-  * object classes. Loose statements and methods outside any class are module code as well.
+  * The class declaring a static `main` (the entry class) is read by the state's `mainIsModule`
+  * ([[it.evadid.workbook.interactions.programming.state.JavaStateMetaInformation]]): as the module, its static fields
+  * and methods are module variables and functions and `main` is the entry function; otherwise it is a class like any
+  * other, whose static `main` startup calls (`Main.main()`). Classes without an entry point are object classes. Loose
+  * statements and methods outside any class are module code.
   */
 object JavaToExpression {
   /** Step 3 for Java ([[it.evadid.vm.parsing.source.SourceParsing]]): the expression tree of the step-2 syntax tree,
@@ -53,12 +55,12 @@ object JavaToExpression {
   }
 
   /** The language-neutral program of the step-2 syntax tree. */
-  def neutral(syntax: JavaSyntax): ParsedProgram = new JavaAstToParsed(syntax).apply(syntax.program)
+  def neutral(syntax: JavaSyntax, mainIsModule: Boolean): ParsedProgram = new JavaAstToParsed(syntax, mainIsModule).apply(syntax.program)
 
 }
 
 /** Translates Java syntax into the language-neutral [[ParsedProgram]]. */
-private final class JavaAstToParsed(syntax: JavaSyntax) {
+private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   private val lines = it.evadid.vm.parsing.source.SourceLines(syntax.structured.source)
   private def origin(node: JavaAST) = syntax.sourceMap.rangeOf(node).map(range => lines.span(range.start, range.end))
   private def text(node: JavaAST): String =
@@ -103,9 +105,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       case _ => false
     })
     val nested = classes.flatMap(definition => definition.body.statements.collect { case inner: JavaClassDef => inner })
-    val otherClasses = classes.filterNot(entry.contains) ++ nested
-    val objectClasses = otherClasses.map(classDef)
-    val moduleName = entry.map(_.name).orElse(Option.when(!classes.exists(_.name == "Main"))("Main"))
+    val otherClasses = classes.filterNot(definition => mainIsModule && entry.contains(definition)) ++ nested
+    val objectClasses = otherClasses.flatMap(definition => if entry.contains(definition) then entryClass(definition) else Seq(classDef(definition)))
+    val moduleName = entry.filter(_ => mainIsModule).map(_.name).orElse(Option.when(!classes.exists(_.name == "Main"))("Main"))
     val moduleScope = Scope(None, Map.empty, moduleName)
     val loose = statements(topLevel.filterNot(_.isInstanceOf[JavaClassDef]), moduleScope)
     // Statements outside a class are the body of `main`, as a snippet of it: they become the entry function, so their
@@ -117,8 +119,45 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main"; case _ => false }
     val snippet = if entry.nonEmpty || ownMain || code.forall(_.isInstanceOf[S.Comment]) then loose
       else definitions :+ S.FunctionDef("main", Nil, None, code, ParsedFunctionKind.Function) :+ S.Evaluate(E.Call(Seq("main"), Nil))
-    ParsedProgram(objectClasses ++ snippet ++ entry.toSeq.flatMap(module(_, moduleScope)))
+    val start = entry.toSeq.flatMap(definition => if mainIsModule then module(definition, moduleScope) else startCall(definition))
+    ParsedProgram(objectClasses ++ snippet ++ start)
   }
+
+  private def entryMethods(definition: JavaClassDef): Seq[JavaMethodDef] =
+    definition.body.statements.collect { case method: JavaMethodDef if method.name == "main" => method }
+
+  /** `main` of the entry class, which the class has exactly once: overloads of the program's start are unsupported. */
+  private def entryMain(definition: JavaClassDef): JavaMethodDef = located(definition) {
+    if entryMethods(definition).size > 1 then
+      throw ProgrammingConversionException.unsupported(s"The class ${definition.name} may define only one method main, the program's start.")
+    val main = entryMethods(definition).find(isEntryPoint).get
+    main.parameters.headOption.foreach { arguments =>
+      if mentions(main.body, arguments.name) then
+        throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
+    }
+    main
+  }
+
+  /** Whether the entry class holds nothing but an empty `main`: the empty program, which starts nothing. */
+  private def isEmptyEntry(definition: JavaClassDef): Boolean = {
+    val members = definition.body.statements.filterNot(member => member.isInstanceOf[JavaCommentStatement] || member == JavaEmptyStatement)
+    members.size == 1 && members.head.eq(entryMain(definition)) &&
+      entryMain(definition).body.statements.forall(statement => statement.isInstanceOf[JavaCommentStatement] || statement == JavaEmptyStatement)
+  }
+
+  /** The entry class as a class of the program, its `main` without the unused program arguments. */
+  private def entryClass(definition: JavaClassDef): Seq[ParsedStatement] = {
+    val main = entryMain(definition)
+    if isEmptyEntry(definition) then Nil
+    else Seq(classDef(definition.copy(body = definition.body.copy(statements = definition.body.statements.map {
+      case method: JavaMethodDef if method eq main => method.copy(parameters = Nil)
+      case other => other
+    }))))
+  }
+
+  /** Startup's call of the entry class's `main`, e.g. `Main.main()`. */
+  private def startCall(definition: JavaClassDef): Seq[ParsedStatement] =
+    if isEmptyEntry(definition) then Nil else Seq(S.Evaluate(E.Call(Seq(definition.name, "main"), Nil)))
 
   private def isEntryPoint(method: JavaMethodDef): Boolean =
     method.name == "main" && method.modifiers.contains("static") && method.parameters.size <= 1 &&
@@ -140,9 +179,12 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     val checked = members.filterNot(_.isInstanceOf[JavaUnsupportedStatement])
     if checked.exists(isStaticMember) && !checked.forall(isStaticMember) then
       throw ProgrammingConversionException.unsupported("Mixed static and instance members are not supported by the shared expression tree.")
-    if members.count { case method: JavaMethodDef => method.name == "main"; case _ => false } > 1 then
-      throw ProgrammingConversionException.unsupported("The class Main may define only one method main, the program's start.")
-    val main = members.collect { case method: JavaMethodDef if isEntryPoint(method) => method }.head
+    // Module code may overload main: `main(String[] args)` is the start, a `main` of other parameters a helper function
+    // `main`, as Python's uncalled `def main()`. The start then runs as startup code, as the helper has the name.
+    val mains = entryMethods(definition)
+    val main = if mains.size > 1 then mains.find(method => isEntryPoint(method) && method.parameters.size == 1)
+        .getOrElse(throw ProgrammingConversionException.unsupported(s"The class ${definition.name} may define only one method main besides main(String[] args)."))
+      else entryMain(definition)
     main.parameters.headOption.foreach { arguments =>
       if mentions(main.body, arguments.name) then
         throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
@@ -156,7 +198,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       case member: JavaUnsupportedStatement => statement(member, scope)
       case other => Seq(S.Unsupported(other.toString, "Unsupported class member", unparsable = false))
     }
-    if main.body.statements.forall(statement => statement.isInstanceOf[JavaCommentStatement] || statement == JavaEmptyStatement) then
+    if mains.size > 1 || main.body.statements.forall(statement => statement.isInstanceOf[JavaCommentStatement] || statement == JavaEmptyStatement) then
       declarations ++ block(main.body, scope)
     else declarations :+ function(main.copy(parameters = Nil), ParsedFunctionKind.Function, scope) :+ S.Evaluate(E.Call(Seq(main.name), Nil))
   }
@@ -197,10 +239,10 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       val members = definition.body.statements.filterNot(member => member.isInstanceOf[JavaCommentStatement] || member.isInstanceOf[JavaClassDef] || member == JavaEmptyStatement)
       val fields = members.collect { case field: JavaVariableDeclaration => field }
       val methods = members.collect { case method: JavaMethodDef => method }
-      if fields.exists(_.modifiers.contains("static")) then
-        throw ProgrammingConversionException.unsupported("Static object fields are not supported by the shared expression model.")
       if members.size != fields.size + methods.size then S.Unsupported(source,
         members.collectFirst { case JavaUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements"), unparsable = false)
+      else if fields.exists(field => unsupportedType(field.javaType).nonEmpty) then
+        S.Unsupported(source, fields.flatMap(field => unsupportedType(field.javaType)).head, unparsable = false)
       else {
         val owner = Owner(definition.name, fields.map(field => field.name -> field).toMap,
           methods.filterNot(_.name == definition.name).map(method => method.name -> method.modifiers.contains("static")).toMap, isStatic = false)
@@ -209,8 +251,10 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
             else if method.modifiers.contains("static") then ParsedFunctionKind.StaticMethod else ParsedFunctionKind.Method
           function(method, kind, Scope(Some(owner.copy(isStatic = kind == ParsedFunctionKind.StaticMethod)), Map.empty, None))
         }
+        // A static field is the class's own variable; inside the class its name means `Owner.name`.
         val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
-          field.value.map(expression(_, Scope(Some(owner), Map.empty, None)))))
+          field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.modifiers.contains("static"))), Map.empty, None))),
+          isStatic = field.modifiers.contains("static")))
         S.ClassDef(definition.name, parsedFields, parsedMethods, source)
       }
     }
@@ -544,6 +588,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case JavaCallExpression(JavaAttributeAccess(receiver, "isEmpty"), Seq()) => E.Binary("==", expression(receiver, scope), E.Literal("\"\""))
     case JavaCallExpression(JavaAttributeAccess(receiver, name), arguments) =>
       names(receiver) match {
+        // A method of a static field's value, e.g. `items.add(3)` on a list field of the class.
+        case Some(Seq(field)) if !scope.locals.contains(field) && scope.owner.exists(_.fields.get(field).exists(_.modifiers.contains("static"))) =>
+          E.MethodCall(expression(receiver, scope), name, arguments.map(expression(_, scope)))
         case Some(path) => call(path :+ name, arguments.map(expression(_, scope)), scope)
         case None => E.MethodCall(expression(receiver, scope), name, arguments.map(expression(_, scope)))
       }
@@ -575,6 +622,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     val path = (target.locationString :+ target.name).dropWhile(name => scope.module.contains(name) && target.locationString.nonEmpty)
     path match {
       case Seq("this") => E.Self
+      case Seq(name) if !scope.locals.contains(name) && scope.owner.exists(_.fields.get(name).exists(_.modifiers.contains("static"))) =>
+        E.Member(E.Name(scope.owner.get.name), name)
       case Seq(name) if !scope.locals.contains(name) && scope.owner.exists(owner => owner.fields.contains(name) && !owner.isStatic) => E.Member(E.Self, name)
       case Seq(name) => E.Name(name)
       case head +: rest => rest.foldLeft[ParsedExpression](if head == "this" then E.Self else E.Name(head))(E.Member(_, _))

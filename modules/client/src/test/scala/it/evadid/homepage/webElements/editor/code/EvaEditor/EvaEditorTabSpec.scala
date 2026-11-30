@@ -28,7 +28,7 @@ class EvaEditorTabSpec extends FunSuite {
     val python = ProgrammingState.fromRaw("forward(10)\n", Python)
     def java(environment: ProgrammingEnvironment) = tabs.find(_.language == Java).get.convert(python, environment).finalState.get
     val turtle = it.evadid.vm.conversion.dependencies.KnownDependencies.turtle
-    assert(java(ProgrammingEnvironment.all).getDependencies.contains(turtle), java(ProgrammingEnvironment.all).toString)
+    assert(java(ProgrammingEnvironment.all).availableDependencies.contains(turtle), java(ProgrammingEnvironment.all).toString)
     assert(!java(ProgrammingEnvironment.all).toString.contains("class Turtle"), "the library is a dependency, not program code")
     assert(!java(ProgrammingEnvironment.of(ProgrammingLibrary.System)).toString.contains("Turtle.forward"),
       "a call of an excluded library is not a library call: " + java(ProgrammingEnvironment.of(ProgrammingLibrary.System)).toString)

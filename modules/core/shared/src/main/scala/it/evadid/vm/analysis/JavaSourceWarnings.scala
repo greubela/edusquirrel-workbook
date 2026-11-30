@@ -10,7 +10,7 @@ import it.evadid.vm.parsing.java.clean.model.JavaAST.*
   */
 object JavaSourceWarnings {
   /** The uses of the dotted `paths` (unknown calls and attributes) and the unreadable statements of `source`. */
-  def of(source: JavaSource, paths: Set[Seq[String]]): Seq[SourceWarning] = {
+  def of(source: JavaSource, paths: Set[Seq[String]], mainIsModule: Boolean): Seq[SourceWarning] = {
     val syntaxWarnings = source.syntax.toOption.toSeq.flatMap { syntax =>
       val located = syntax.sourceMap
       def warning(kind: SourceWarning.Kind, subject: String, range: JavaSourceMap.SourceRange) = for {
@@ -27,7 +27,7 @@ object JavaSourceWarnings {
       }
       visit(located.root)
     }
-    val adapterWarnings = source.neutral.fold(error => error.error.span.toSeq.map(span =>
+    val adapterWarnings = source.neutral(mainIsModule).fold(error => error.error.span.toSeq.map(span =>
       ParsedSourceWarnings.at(source.source, SourceWarning.Kind.Unsupported,
         span.text(source.source).trim.linesIterator.nextOption().getOrElse(""), span)), ParsedSourceWarnings.of(source.source, _))
     val failures = source.syntax.swap.toOption.toSeq.map { failure =>
@@ -35,7 +35,7 @@ object JavaSourceWarnings {
         it.evadid.vm.parsing.source.SourceLines(source.source).span(failure.offset, (failure.offset + 1).min(source.source.length)))
     }
     val known = (syntaxWarnings ++ adapterWarnings ++ failures).distinct
-    known ++ source.parsed().toOption.toSeq.flatMap(parsed => ParsedSourceWarnings.bound(source.source, parsed.sourceOrigins, known))
+    known ++ source.parsed(mainIsModule = mainIsModule).toOption.toSeq.flatMap(parsed => ParsedSourceWarnings.bound(source.source, parsed.sourceOrigins, known))
   }
 
   /** The used path of a call (its callee), an assignment (its target) or an attribute read, with the rest to visit. */

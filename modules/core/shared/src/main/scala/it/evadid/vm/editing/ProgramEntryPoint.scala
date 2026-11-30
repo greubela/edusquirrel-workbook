@@ -42,12 +42,21 @@ object ProgramEntryPoint {
   enum Python {
     /** The module-level `main` function. */
     case Function(function: PythonFunctionStructured)
+    /** The static `main` of the class whose `main` the module's code calls last (`Main.main()`, a Java class `Main`). */
+    case Method(className: BeEntityName, function: PythonFunctionStructured)
     /** Without one: the module's own code, without its classes. */
     case Module
   }
 
+  private val ClassStart = "([A-Za-z_][A-Za-z0-9_]*)\\.main\\(\\)".r
+
   def python(state: ProgrammingStatePythonStructured): Python =
-    PythonMethodEditing.functions(state.mainScript, moduleScope = true).find(_.name == "main").fold(Python.Module)(Python.Function(_))
+    PythonMethodEditing.functions(state.mainScript, moduleScope = true).find(_.name == "main").map(Python.Function(_))
+      .orElse(state.mainScript.linesIterator.map(_.trim).filterNot(line => line.isEmpty || line.startsWith("#") ||
+          line.startsWith("import ") || line.startsWith("from ")).toSeq.lastOption.collect { case ClassStart(owner) => owner }
+        .flatMap(owner => state.definedClasses.find((name, _) => named(name, BeEntityName.fromCodeString(owner))))
+        .flatMap((name, code) => PythonMethodEditing.functions(code, moduleScope = false).find(_.name == "main").map(Python.Method(name, _))))
+      .getOrElse(Python.Module)
 
   /** The program's green-flag scripts, or all scripts if none starts with the green flag. */
   def snap(document: SnapScalaModel.Document): SnapScalaModel.Document = {
@@ -79,6 +88,7 @@ object ProgramEntryPoint {
 
   def pythonSource(state: ProgrammingStatePythonStructured): String = python(state) match {
     case Python.Function(function) => function.code
+    case Python.Method(_, function) => SourceText.dedent(function.code)
     case Python.Module => state.mainScript
   }
 }

@@ -7,9 +7,12 @@ import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConv
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingState}
 import munit.FunSuite
 
+/** Java read with its entry class as module code (`mainIsModule`), as a converted state's `Main`; the last tests read
+  * it as raw Java does, as a class.
+  */
 class JavaToExpressionSpec extends FunSuite {
-  private def expression(java: String) =
-    SourceParsing.parse(java, SourceLanguage.Java).parsed().fold(error => throw error, _.expression)
+  private def expression(java: String, mainIsModule: Boolean = true) =
+    SourceParsing.parse(java, SourceLanguage.Java).parsed(mainIsModule = mainIsModule).fold(error => throw error, _.expression)
 
   private def python(java: String): String = expression(java).toPythonCode
 
@@ -89,13 +92,12 @@ class JavaToExpressionSpec extends FunSuite {
         |        double unit = Box.unit();
         |    }
         |}""".stripMargin)
-    assertContainsAll(code, "class Box", "self.size = size", "self.size = (self.size + 1)", "def unit", "box: Box = Box(3)", "box.size = box.grow()", "Box.unit()")
+    assertContainsAll(code, "class Box", "self.size = size", "self.size = self.size + 1", "def unit", "box: Box = Box(3)", "box.size = box.grow()", "Box.unit()")
   }
 
   test("constructs without a shared representation are rejected with an explanation") {
     val cases = Seq(
       program("Turtle.forward(args.length);") -> "Program arguments",
-      "class Box { static double size = 1; }" -> "Static object fields",
       program("Turtle.forward(1") -> "")
     val outcomes = cases.map { (source, expected) =>
       scala.util.Try(expression(source)).failed.toOption match {
@@ -158,5 +160,41 @@ class JavaToExpressionSpec extends FunSuite {
       val tree = expression(program(s"Turtle.forward(Math.$method);")).expression.toString
       assert(tree.contains(s"BeExpressionUnsupported(Math.${method.takeWhile(_ != '(')}(...)"), tree)
     }
+  }
+
+  test("read as a class, the entry class keeps its static members and startup calls its main") {
+    val java = program("Main.count = Main.count + 1;\nstep(count);",
+      "    static double count = 0;\n    static void step(double size) { Turtle.forward(size); }")
+    val code = expression(java, mainIsModule = false).toPythonCode
+    assertContainsAll(code, "class Main:", "    count: ClassVar[float] = 0", "    @staticmethod\n    def step(size: float):",
+      "        Main.count = Main.count + 1", "        Main.step(Main.count)")
+    assert(code.trim.endsWith("Main.main()"), code)
+    assertEquals(expression(java, mainIsModule = false).turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(1.0))
+  }
+
+  test("read as a class, mixed static and instance members are a class like any other; an empty main is the empty program") {
+    val mixed = expression(program("Turtle.forward(1);", "    double size = 1;"), mainIsModule = false).expression
+    assert(mixed.subtree.exists { case owner: it.evadid.vm.code.defining.BeDefineClass => owner.attributes.nonEmpty; case _ => false }, mixed.toString)
+    val empty = expression("class Main {\n    public static void main(String[] args) {\n    }\n}\n", mainIsModule = false).expression
+    assertEquals(empty, expression("", mainIsModule = false).expression)
+  }
+
+  test("read as a class, field initializers call the class's methods in field order, also in Python") {
+    val java = program("Turtle.forward(first); Turtle.forward(second); Turtle.forward(third);", """    static double seed = 10.0;
+      |    static double first = nextLength();
+      |    static double third = 1;
+      |    static double second = nextLength() + third;
+      |    static double nextLength() { seed += 15.0; return seed; }""".stripMargin)
+    assertEquals(expression(java, mainIsModule = false).turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
+    val state = ProgrammingState.fromRaw(java, Java)
+    val python = state.toBeExpression.convertToLanguage(it.evadid.core.datastructures.language.AppLanguage.Python)
+    val text = python.finalState.fold(fail(python.conversionInfo.toString))(_.toString)
+    // The class body cannot call next_length (it reads Main.seed before Main exists): from the first such value on,
+    // fields are declared in the class and assigned after it, in Java's order.
+    assertContainsAll(text, "    seed: ClassVar[float] = 10.0\n", "    first: ClassVar[float]\n", "    third: ClassVar[float]\n",
+      "    second: ClassVar[float]\n", "Main.first = Main.next_length()\nMain.third = 1\nMain.second = Main.next_length() + Main.third\n")
+    assertEquals(python.finalState.get.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
+    assertEquals(python.finalState.get.toBeExpression.convertToLanguage(Java).finalState.map(_.toString),
+      state.toBeExpression.convertToLanguage(Java).finalState.map(_.toString), "the Python form reads back as the static fields' values")
   }
 }

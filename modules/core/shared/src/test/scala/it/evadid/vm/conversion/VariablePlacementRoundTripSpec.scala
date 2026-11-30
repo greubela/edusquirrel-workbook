@@ -32,7 +32,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
   private val dependencies = Seq("title" -> "names", "count" -> "total", "sizes" -> "total", "title" -> "label",
     "label" -> "words", "count" -> "numbers", "total" -> "numbers", "x" -> "y", "y" -> "d", "ratio" -> "d", "x" -> "on")
 
-  private val java = ProgrammingState.fromRaw(
+  private val javaText =
     """import java.util.ArrayList;
       |import java.util.List;
       |
@@ -56,7 +56,14 @@ class VariablePlacementRoundTripSpec extends FunSuite {
       |        Turtle.forward(d + numbers.size() + words.size() + names.size());
       |    }
       |}
-      |""".stripMargin, Java)
+      |""".stripMargin
+  /** The program with Main as module code (`mainIsModule`), as converted Python module code is: its static fields
+    * are the program's variables.
+    */
+  private val java = {
+    val raw = ProgrammingStateJavaStructured.fromRaw(javaText)
+    raw.withMetaInformation(raw.metaInformation.copy(mainIsModule = true))
+  }
 
   private def lines(text: String) = text.linesIterator.toVector
   /** Whether `line` assigns `name`, as a declaration with a value (`int x = …`, `x: int = …`) or an assignment. */
@@ -136,6 +143,27 @@ class VariablePlacementRoundTripSpec extends FunSuite {
       assert(lines(text).exists(line => line == "    y: float" || line.startsWith("    y: float = ")), s"y stays main's float: $clue")
       assert(initialized(text, "x") < initialized(text, "y"), s"x is initialized before y: $clue")
       assertEquals(commands(route(python, languages)), commands(python), clue)
+    }
+  }
+
+  test("read as raw Java, Main is a class: its static fields stay class attributes and main's locals its locals") {
+    val raw = ProgrammingState.fromRaw(javaText, Java)
+    val expected = commands(raw)
+    assertEquals(expected, commands(java))
+    for languages <- Seq(Seq(Java), Seq(Python), Seq(SnapLanguage, Java), Seq(Python, Java), Seq(SnapLanguage, Python), Seq(Python, SnapLanguage, Java)) do {
+      val result = route(raw, languages)
+      val clue = s"via ${languages.mkString(" -> ")}"
+      assertEquals(commands(result), expected, clue)
+      result match {
+        case state: ProgrammingStateJavaStructured =>
+          assert(!state.metaInformation.mainIsModule, clue)
+          globals.foreach(variable => assert(lines(state.toString).exists(_.trim.startsWith(s"static ${variable.java} ${variable.name}")), s"$clue\n$state"))
+          locals.foreach(variable => assert(lines(state.toString).exists(_.startsWith(s"        ${variable.java} ${variable.name}")), s"$clue\n$state"))
+        case state =>
+          val text = state.toPythonStructured.toString
+          globals.foreach(variable => assert(lines(text).exists(_.startsWith(s"    ${variable.name}: ClassVar[${variable.python}]")), s"$clue\n$text"))
+          locals.foreach(variable => assert(lines(text).exists(_.startsWith(s"        ${variable.name}: ${variable.python}")), s"$clue\n$text"))
+      }
     }
   }
 }

@@ -14,15 +14,68 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 
 /** Snap execution metadata becomes ordinary startup and uncalled functions in the shared tree. */
 object SnapToExpression {
+  /** Raw XML's project, read with the meta information its scene header holds ([[SnapMetaHeader]]). */
   def convert(document: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document): TurtleStitchToBeExpressionParser.ParseWithLayout = {
     val project = it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper.toProject(document)
+    convert(project, SnapExpressionSupport.unsupportedSnapSelectors(document, project))
+  }
+
+  /** A Snap state's project, read with the state's `meta` information rather than its header's. */
+  def convert(document: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document,
+      meta: it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation): TurtleStitchToBeExpressionParser.ParseWithLayout = {
+    val project = it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper.toProject(document).copy(meta = meta)
     convert(project, SnapExpressionSupport.unsupportedSnapSelectors(document, project))
   }
 
   def convert(project: TurtleStitchProgramModel.Project, unsupported: List[String]): TurtleStitchToBeExpressionParser.ParseWithLayout =
     if unsupported.nonEmpty then
       throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(s"Unsupported Snap blocks: ${unsupported.mkString(", ")}")
-    else fromProject(project)
+    else {
+      // Each pass types the variables whose values are typed now; a value read from a variable still untyped waits.
+      def typed(project: TurtleStitchProgramModel.Project, passes: Int): TurtleStitchToBeExpressionParser.ParseWithLayout = {
+        val parsed = fromProject(project)
+        val inferred = assignedTypes(parsed.expression, project)
+        if inferred.isEmpty || passes == 0 then parsed
+        else typed(project.copy(meta = project.meta.copy(variables = project.meta.variables ++ inferred.map((name, dataType) =>
+          name -> it.evadid.workbook.interactions.programming.state.VariableConfig(BeEntityName.fromCodeString(name), dataType,
+            project.meta.variables.get(name).map(_.position).getOrElse(it.evadid.workbook.interactions.programming.state.VariablePosition.Program))))),
+          passes - 1)
+      }
+      val parsed = typed(project, 4)
+      parsed.copy(expression = SnapStaticMembers.restored(parsed.expression))
+    }
+
+  /** Types of the project variables the meta information does not type, from the values the program assigns them (its
+    * saved values included): numbers make a float, as in Snap; only truth values a bool, only text a str. A variable
+    * given values of different types stays untyped.
+    */
+  private def assignedTypes(expression: BeExpression, project: TurtleStitchProgramModel.Project): Map[String, BeDataType] = {
+    def key(name: BeEntityName) = name.universalInterpretation()
+    val untyped = project.variables.map(_.name.trim).filterNot(project.variableTypes.contains).map(name => key(BeEntityName.fromCodeString(name))).toSet
+    // A value that reads an untyped variable has no type yet; a later pass, with that variable typed, gives it one.
+    def waits(value: BeExpression) = value.subtree.exists {
+      case BeUseValue(it.evadid.vm.types.BeUseValueReference(used), _) => untyped(key(used.name))
+      case _ => false
+    }
+    val numbers = Set[BeDataType](BeDataType.Int, BeDataType.Numeric)
+    // Arithmetic on numbers is a number, whatever type the operator declares.
+    def valueType(value: BeExpression): BeDataType = value match {
+      case call: BeFunctionCall if call.isOperator && Set("+", "-", "*", "/", "//", "%", "**", "fmod")(
+          call.funcDef.functionTypeInfo.displayName.universalInterpretation()) && call.arguments.nonEmpty &&
+          call.arguments.forall(argument => numbers(valueType(argument))) => BeDataType.Numeric
+      case other => other.staticInformationExpression.staticType
+    }
+    val assigned = expression.subtree.collect {
+      case BeAssignVariable(target, value) if !waits(value) => key(target.name) -> valueType(value)
+      case loop: BeFor => key(loop.variable.name) -> BeDataType.Numeric
+    }.toSeq.groupMap(_._1)(_._2)
+    project.variables.map(_.name.trim).filter(name => name.nonEmpty && !project.variableTypes.contains(name)).distinct.flatMap { name =>
+      assigned.get(key(BeEntityName.fromCodeString(name))).map(_.distinct).collect {
+        case types if types.forall(numbers) => name -> BeDataType.Numeric
+        case Seq(single) if single == BeDataType.Boolean || single == BeDataType.String => name -> single
+      }
+    }.toMap
+  }
 
   private def fromProject(loaded: TurtleStitchProgramModel.Project): TurtleStitchToBeExpressionParser.ParseWithLayout = {
     val project = TurtleStitchToBeExpressionParser.withoutModuleLibraries(loaded)
@@ -108,11 +161,11 @@ object SnapToExpression {
         case Some(TurtleStitchProgramModel.BoolLiteral(value)) => if value then "True" else "False"
         case Some(TurtleStitchProgramModel.Literal(raw)) if raw.toDoubleOption.nonEmpty => raw
         case Some(TurtleStitchProgramModel.Literal(text)) => it.evadid.vm.types.StringLiteral.quote(text)
-        case None => SnapTypeHeaders.defaultLiteral(types.getOrElse(variable.name.trim, BeDataType.AnyType))
+        case None => SnapMetaHeader.defaultLiteral(types.getOrElse(variable.name.trim, BeDataType.AnyType))
         case Some(other) => throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(
           s"The saved value of Snap variable ${variable.name} (${other.getClass.getSimpleName}) has no Python form.")
       }
-      // Snap variables are untyped, like those its scripts assign, unless the type header names their type.
+      // Snap variables are untyped: the meta information or their saved value gives their type (Project.variableTypes).
       val target = BeDefineVariable(BeEntityName.fromCodeString(variable.name), types.getOrElse(variable.name.trim, BeDataType.AnyType))
       BeAssignVariable(target, BeUseValue(BeDataValueLiteral(literal), None))
     }

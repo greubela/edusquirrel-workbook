@@ -40,7 +40,7 @@ class CodeComponentNavigationSpec extends FunSuite {
   test("without an entry function, Function Mode opens where the entry point is: the main class or the whole program".tag(DesignDecision)) {
     val single = ProgrammingStateJavaStructured.fromRaw("class A { void f() {} }")
     assertEquals(initial(single, Mode.Function), Position(Mode.Class, JavaUmlDiagram(single).key(BeEntityName.fromCodeString("A"))))
-    assertEquals(initial(ProgrammingStateJavaStructured(Map.empty, Set.empty), Mode.Function), Position(Mode.Program, None))
+    assertEquals(initial(ProgrammingStateJavaStructured.empty, Mode.Function), Position(Mode.Program, None))
     val script = ProgrammingStatePythonStructured.fromRaw("def helper():\n    return 2\nprint(helper())\n")
     assertEquals(Position.initial(python.entryPoint(script), Mode.Function, python.diagram(script).editable).mode, Mode.Program)
     val withMain = ProgrammingStatePythonStructured.fromRaw("def main():\n    print(1)\nmain()\n")
@@ -50,7 +50,7 @@ class CodeComponentNavigationSpec extends FunSuite {
 
   test("transitions change the configured mode and the selection together") {
     val configured = Var(Mode.Function)
-    val navigation = CodeComponentNavigation(configured, java.entryPoint(ProgrammingStateJavaStructured(Map.empty, Set.empty)), () => diagram.editable)
+    val navigation = CodeComponentNavigation(configured, java.entryPoint(ProgrammingStateJavaStructured.empty), () => diagram.editable)
     assertEquals(configured.now(), Mode.Program, "the opening mode is written back")
     navigation.choose.onNext(helper)
     assertEquals(configured.now(), Mode.Class)

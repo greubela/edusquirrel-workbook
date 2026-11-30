@@ -98,7 +98,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     val selection = Var(Option.empty[UmlEntityKey])
     // As the structure editor composes it: the program's classes, then its dependencies' read-only boxes.
     val diagram = program.signal.map(state => JavaUmlDiagram(state).including(JavaUmlDiagram.external(
-      KnownDependencies.providedIn(state.getDependencies, ProgrammingEnvironment.all), None)))
+      KnownDependencies.providedIn(state.availableDependencies, ProgrammingEnvironment.all), None)))
     val selector = UmlStructureSelector(diagram, selection.signal, selection.writer.contramap(Some(_)),
       classFooter = _ => span(cls := "spec-footer"), labels = labels)
     val unmount = mount(selector.getDomElement())
@@ -125,7 +125,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   test("recognized library members, implied members and unknown classes are told apart") {
     val program = ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Helper.run(4); } }")
     val analysis = it.evadid.vm.analysis.ProgramAnalysis.of(program)
-    val diagram = JavaUmlDiagram(program).including(JavaUmlDiagram.external(KnownDependencies.providedIn(program.getDependencies, ProgrammingEnvironment.all), analysis.unknownDependency))
+    val diagram = JavaUmlDiagram(program).including(JavaUmlDiagram.external(KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency))
     val selection = Var(Option.empty[UmlEntityKey])
     val unmount = mount(UmlStructureSelector(Val(diagram), selection.signal, selection.writer.contramap(Some(_)), labels = labels).getDomElement())
     try {

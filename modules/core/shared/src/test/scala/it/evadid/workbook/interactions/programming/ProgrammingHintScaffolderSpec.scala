@@ -208,7 +208,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   private def exerciseWithHidden(checks: List[ProgrammingUnitTestGrader] = List(publicCheck, hiddenCheck)): Answered = {
     val element = ProgrammingExerciseFullJava(s"hidden-${java.util.UUID.randomUUID()}",
-      Some(ProgrammingTestSuite(checks)), startingProgram = source, hintTask = Some(task))
+      Some(ProgrammingTestSuite(checks)), startingProgram = ProgrammingState.fromRaw(source, Java), hintTask = Some(task))
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, element.defaultValue, UpdateImportance.MAJOR)
     Answered(element, answers)

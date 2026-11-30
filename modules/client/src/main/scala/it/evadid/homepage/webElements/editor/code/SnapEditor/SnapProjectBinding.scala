@@ -42,9 +42,11 @@ private[SnapEditor] final class SnapProjectBinding(
     * (Snap may re-serialize an unchanged answer differently, e.g. around a language change).
     */
   def publish(): Unit =
-    native.serialized().map(typed).filterNot(live => shown.now().exists(_.native.meaningfullyEquals(live))).foreach { live =>
-      shown.set(Some(Shown(live, live)))
-      if !project.now().exists(_.meaningfullyEquals(live)) then project.set(Some(live))
+    native.serialized().map(xml => xml -> typed(xml)).filterNot((_, live) => shown.now().exists(_.native.meaningfullyEquals(live))).foreach { (xml, live) =>
+      // The edit, as Snap saved it, is read with the answer's meta information (ProgrammingStateSnapScalaModel.withModel).
+      val edited = project.now().fold(live)(_.withModel(ProgrammingStateSnapScalaModel.model(SnapGeneratedImages.remove(xml)).withoutGeneratedImages))
+      shown.set(Some(Shown(edited, live)))
+      if !project.now().exists(_.meaningfullyEquals(edited)) then project.set(Some(edited))
     }
 
 

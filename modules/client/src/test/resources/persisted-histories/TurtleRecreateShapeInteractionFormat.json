@@ -423,7 +423,7 @@
                   }
                 }
               },
-              "usesDependencies": [
+              "availableDependencies": [
                 "Turtle",
                 "System"
               ]
@@ -435,7 +435,7 @@
         },
         {
           "$type": "GradingStartedEvent",
-          "state": "StateReference(sha256:40ee419cf6e5dbf02d00b0d342e8005b116ec304dffbb2c0331c08ba30fc1018)",
+          "state": "StateReference(sha256:9bd40f65f76d33c1149684f830b8209d8196eabd884c102dde7b245f32fce655)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
           "grader": "GraderReference(sha256:9a1916388ddc5bd5796c266ce29951394570cfbee707955c667841f76b4f38c5)",
           "eventId": "00000000-0000-4000-8000-000000000002"
@@ -444,7 +444,7 @@
           "$type": "GradingCompletedEvent",
           "record": {
             "grader": "GraderReference(sha256:9a1916388ddc5bd5796c266ce29951394570cfbee707955c667841f76b4f38c5)",
-            "state": "StateReference(sha256:40ee419cf6e5dbf02d00b0d342e8005b116ec304dffbb2c0331c08ba30fc1018)",
+            "state": "StateReference(sha256:9bd40f65f76d33c1149684f830b8209d8196eabd884c102dde7b245f32fce655)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
               "$type": "LanguageMapBasedContent",
@@ -462,7 +462,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:40ee419cf6e5dbf02d00b0d342e8005b116ec304dffbb2c0331c08ba30fc1018)",
+          "state": "StateReference(sha256:9bd40f65f76d33c1149684f830b8209d8196eabd884c102dde7b245f32fce655)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -470,7 +470,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:40ee419cf6e5dbf02d00b0d342e8005b116ec304dffbb2c0331c08ba30fc1018)",
+            "state": "StateReference(sha256:9bd40f65f76d33c1149684f830b8209d8196eabd884c102dde7b245f32fce655)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",

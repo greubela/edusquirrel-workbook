@@ -18,6 +18,17 @@ object BeExpression {
 
   val pass: BeSequence = BeSequence.optionalBody(List())
 
+  /** `expression` with every node `replace` matches replaced (that node's children are not visited), others rebuilt
+    * from their rewritten children.
+    */
+  def rewritten(expression: BeExpression)(replace: PartialFunction[BeExpression, BeExpression]): BeExpression =
+    replace.applyOrElse(expression, (other: BeExpression) => {
+      val children = other.structureInfo.getChildren(false, it.evadid.vm.types.BeScope.GlobalScope()).collect {
+        case it.evadid.vm.code.tree.BeExpressionReference(info, child) => info.myRoleInParent -> rewritten(child)(replace)
+      }.toMap
+      if children.isEmpty then other else other.structureInfo.withReplacedChildren(children)
+    })
+
   private[vm] given ReadWriter[BeDefineFunction] = macroRW
 
   private[vm] given ReadWriter[BeDefineClass] = macroRW
@@ -51,6 +62,7 @@ object BeExpression {
     taggedExpressionRW[BeStartProgram]("BeStartProgram"),
 
     taggedExpressionRW[BeCurrentInstance]("BeCurrentInstance"),
+    taggedExpressionRW[BeClassReference]("BeClassReference"),
     taggedExpressionRW[BeMemberAccess]("BeMemberAccess"),
     taggedExpressionRW[BeAssignMember]("BeAssignMember"),
     taggedExpressionRW[BeAssignVariable]("BeAssignVariable"),

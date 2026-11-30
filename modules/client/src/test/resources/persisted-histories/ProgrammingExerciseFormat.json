@@ -76,6 +76,21 @@
                                       "$type": "Headers",
                                       "element": {
                                         "tag": "headers",
+                                        "children": [
+                                          {
+                                            "$type": "MetaInformationHeader",
+                                            "element": {
+                                              "tag": "metaInformation",
+                                              "children": [
+                                                {
+                                                  "$type": "Text",
+                                                  "raw": "{&quot;$type&quot;:&quot;SnapStateMetaInformation&quot;,&quot;availableDependencies&quot;:[]}"
+                                                }
+                                              ],
+                                              "closing": "</metaInformation>"
+                                            }
+                                          }
+                                        ],
                                         "closing": "</headers>"
                                       }
                                     },
@@ -549,9 +564,12 @@
                   }
                 ]
               },
-              "usesDependencies": [
-                "Turtle"
-              ]
+              "metaInformation": {
+                "$type": "SnapStateMetaInformation",
+                "availableDependencies": [
+                  "Turtle"
+                ]
+              }
             }
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",
@@ -560,7 +578,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:8e621aecb898b4f230670611d975ea5ac66874f5d0d88f2c6ffade9031540fdc)",
+          "state": "StateReference(sha256:867504effbdd75fe01452b1596bf7a4dcb04f98610e2939b77910311e56b646b)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -568,7 +586,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:8e621aecb898b4f230670611d975ea5ac66874f5d0d88f2c6ffade9031540fdc)",
+            "state": "StateReference(sha256:867504effbdd75fe01452b1596bf7a4dcb04f98610e2939b77910311e56b646b)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",

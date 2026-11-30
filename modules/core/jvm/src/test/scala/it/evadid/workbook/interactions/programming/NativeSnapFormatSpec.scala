@@ -30,8 +30,8 @@ class NativeSnapFormatSpec extends FunSuite {
       val document = model(name)
       assertEquals(document.toXml, xml, "the model writes back exactly what the editor saved")
       assertEquals(read[Document](write(document)), document)
-      val state = ProgrammingStateSnapScalaModel(document, Set.empty)
-      assertEquals(read[ProgrammingStateSnapScalaModel](write(state)).toSnapXml, it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages.remove(xml))
+      val state = ProgrammingStateSnapScalaModel(document, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty))
+      assertEquals(read[ProgrammingStateSnapScalaModel](write(state)).model.toXml, it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages.remove(xml))
       assert(document.project.exists(_.app.exists(_.startsWith("Snap!"))), "saved by the bundled editor")
     }
 
@@ -64,7 +64,7 @@ class NativeSnapFormatSpec extends FunSuite {
     }
   }
 
-  test("the native editor keeps the type headers, so types at function boundaries and of variables survive it") {
+  test("the native editor keeps the meta information header, so types at function boundaries and of variables survive it") {
     val native = ProgrammingState.fromRaw(NativeSnapFixtures.read("java-types.xml"), SnapLanguage)
     val java = native.toJavaStructured.toString
     Seq("int count = 3;", "double size = 2.5;", "static int twice(int n)", "static void koch(double laenge, int tiefe)")

@@ -28,7 +28,7 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   /** The program in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PythonProgramParsed = byEnvironment(environment)
 
-  private val byEnvironment = PerEnvironment[PythonProgramParsed] { environment =>
+  private val byEnvironment = PerReading[ProgrammingEnvironment, PythonProgramParsed] { environment =>
     val (program, details) = PythonToExpression.convert(neutral, environment)
     PythonProgramParsed(structured, syntax, neutral, program, details, structured.functions.map(function =>
       PythonFunctionParsed(function, syntax.toOption.flatMap(_.functionOrigins.get(function.span)).flatMap(details.sourceFunctions.get))))
