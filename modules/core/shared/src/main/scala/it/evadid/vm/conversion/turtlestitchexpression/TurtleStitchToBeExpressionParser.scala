@@ -243,9 +243,12 @@ object TurtleStitchToBeExpressionParser {
       }
       val firstUse = body.body.find(_.subtree.exists {
         case BeAssignVariable(`local`, _) | BeUseValue(BeUseValueReference(`local`), _) => true
+        case loop: BeFor => loop.variable == local
         case _ => false
       })
       firstUse match {
+        // A loop sets its counter before any pass reads it, so the counter needs no value of its own.
+        case Some(loop: BeFor) if loop.variable == local && !readsLocal(loop.start) && !readsLocal(loop.end) => local
         case Some(BeAssignVariable(`local`, value)) if !readsLocal(value) =>
           if declared(local) then local else local.copy(variableType = snapValueType(value))
         case _ => local.copy(initValue = Some(literalValue(SnapTypeHeaders.defaultLiteral(local.variableType))))

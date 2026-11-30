@@ -56,15 +56,20 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case definition: S.FunctionDef => definition.name
       case definition: S.ClassDef => definition.name
     }.toSet))
-    built <- ParseStep.traverse(statements)(statement)
+    built <- ParseStep.traverse(typedCounters(statements))(statement)
   } yield built.filter(keep)
 
-  private def body(statements: Seq[ParsedStatement]): ParseStep[BeSequence] = block(statements).map(BeSequence.optionalBody)
-
-  private def isWhole(value: BeExpression): Boolean = value match {
-    case BeUseValue(it.evadid.vm.types.BeDataValueLiteral(raw), _) => raw.trim.toIntOption.nonEmpty
-    case other => other.staticInformationExpression.staticType == BeDataType.Int
+  /** A declaration without a value right before a loop over that name is the loop counter's type (Python's
+    * `d: float` before `for d in range(3)`), as Python cannot annotate the counter itself.
+    */
+  private def typedCounters(statements: Seq[ParsedStatement]): Seq[ParsedStatement] = statements match {
+    case S.Declare(name, typeHint, None) +: (loop: S.For) +: rest if loop.variable == name && loop.typeHint.isEmpty =>
+      loop.copy(typeHint = Some(typeHint)) +: typedCounters(rest)
+    case first +: rest => first +: typedCounters(rest)
+    case _ => Seq.empty
   }
+
+  private def body(statements: Seq[ParsedStatement]): ParseStep[BeSequence] = block(statements).map(BeSequence.optionalBody)
 
   private def defineVariable(name: String, dataType: BeDataType): ParseStep[BeDefineVariable] = ParseStep(_.defineVariable(name, dataType))
 
@@ -111,11 +116,11 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       count <- expression(times)
       repeated <- body(loopBody)
     } yield BeRepeatNr(count, repeated)
-    case S.For(variable, start, end, loopBody, up) => for {
+    case S.For(variable, start, end, loopBody, up, typeHint) => for {
       first <- expression(start)
       last <- expression(end)
-      // A counter counts in steps of one, so it is whole when it starts whole (Python's `range`, Java's `int i`).
-      counter <- defineVariable(variable, if isWhole(first) then BeDataType.Int else BeDataType.Numeric)
+      // Without a declared type, Python's `range` counts with whole numbers.
+      counter <- typeHint.fold(ParseStep(_.assignVariable(variable, BeDataType.Int)))(declared => defineVariable(variable, dataType(declared)))
       repeated <- body(loopBody)
     } yield BeFor(counter, first, last, repeated, if up then BeFor.Direction.Up else BeFor.Direction.Down)
     case S.Return(value) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))

@@ -186,9 +186,11 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(xml.contains("<header>def draw(size: float, count: int):\n    k: int\n    j: int</header>"), xml)
     assert(!xml.contains("reportJoinWords"), xml)
     val back = through(python, SnapLanguage, Python).toPythonStructured.toString
-    Seq("    doubled: int = n * 2", "    later: int = 0", "    inner: int = 0", "    k: int = count * 2", "    j: int = 0",
-      "    ok: bool = False", "    nested: int = 0", "    i: int = 0", "    looped: int = 0", "return (doubled + later) + len(items)")
+    Seq("    doubled: int = n * 2", "    later: int = 0", "    inner: int = 0", "    k: int = count * 2",
+      "    ok: bool = False", "    nested: int = 0", "    looped: int = 0", "return (doubled + later) + len(items)")
       .foreach(line => assert(back.contains(line), s"$line through Snap:\n$back"))
+    // A loop sets its counter first, so the counter gets no starting value of its own.
+    assert(!back.contains("j: int = 0") && !back.contains("i: int = 0"), back)
     assert(!back.contains("Any") && !back.contains("float =") && !back.contains("str("), back)
     // Each pass through Snap reads its guarded loop back as the loop, so the text is stable after one pass.
     assertEquals(through(through(python, SnapLanguage, Python), SnapLanguage, Python).toPythonStructured.toString, back)

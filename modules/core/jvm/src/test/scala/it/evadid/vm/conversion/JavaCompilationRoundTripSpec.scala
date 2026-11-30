@@ -74,6 +74,53 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     }
   }
 
+  test("loop counters compile in Java with their type, also when declared before or read after the loop, and round-trip") {
+    def converted(state: ProgrammingState, language: ProgrammingLanguage) =
+      state.toBeExpression.convertToLanguage(language).finalState.getOrElse(fail(s"no $language state for $state"))
+    def drawn(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+    def compiledDrawing(java: ProgrammingState) =
+      compileAndRun(java.toString)(JavaTestRuntime.turtleSegments).toList.map(segment => math.hypot(segment(2) - segment(0), segment(3) - segment(1)))
+    val java = ProgrammingState.fromRaw(
+      """class Main {
+        |    static void steps(int n) {
+        |        for (int k = 0; k <= n - 1; k++) {
+        |            Turtle.forward(k + 1);
+        |        }
+        |    }
+        |
+        |    public static void main(String[] unusableArgs) {
+        |        for (int i = 0; i <= 2; i++) {
+        |            Turtle.forward(i + 1);
+        |        }
+        |        for (double d = 0; d <= 1; d++) {
+        |            Turtle.forward(d + 0.5);
+        |        }
+        |        steps(2);
+        |    }
+        |}""".stripMargin, Java)
+    // Python keeps a counter after its loop: assigned before it, or only read after it.
+    val python = ProgrammingState.fromRaw("from turtle import *\n\ndef f(n: int):\n    for j in range(n):\n        forward(j + 1)\n" +
+      "    forward(j + 1)\n\ni = 5\nfor i in range(3):\n    forward(i + 1)\nforward(i + 1)\nf(2)\n", Python)
+    for source <- List(java, python); route <- List(Java, Python, SnapLanguage) do {
+      val printed = converted(converted(source, route), Java)
+      assertEquals(compiledDrawing(printed).map(math.round), drawn(source).map(math.round), s"$route:\n$printed")
+    }
+    // The Java counter types survive Python (an annotation before the loop) and Snap (its header).
+    val javaText = converted(java, Java).toString
+    for route <- List(Python, SnapLanguage) do assertEquals(converted(converted(java, route), Java).toString, javaText, s"via $route")
+    assert(converted(java, Python).toString.contains("    d: float\n    for d in range(2):"), converted(java, Python).toString)
+    val pythonText = converted(python, Python).toString
+    assertEquals(converted(converted(python, Java), Python).toString, pythonText)
+    val viaJava = converted(python, Java).toString
+    assert(viaJava.contains("int j = 0;\n        for (int j2 = 0; j2 <= n - 1; j2++) {\n            j = j2;"), viaJava)
+    // A loop from Snap without type headers counts with a double.
+    val untyped = converted(ProgrammingState.fromRaw("for i in range(1, 4):\n    forward(i)\n", Python), SnapLanguage).toSnapXml
+      .replaceAll("<headers>.*?</headers>", "").replaceAll("<header>[^<]*</header>", "<header></header>")
+    val fromSnap = converted(ProgrammingState.fromRaw(untyped, SnapLanguage), Java)
+    assert(fromSnap.toString.contains("for (double i = 1; i <= 3; i++) {") && !fromSnap.toString.contains("i = 0"), fromSnap.toString)
+    assertEquals(compiledDrawing(fromSnap).map(math.round), List(1L, 2L, 3L))
+  }
+
   test("programs that read a URL compile with the generated Web class") {
     val python = ProgrammingState.fromRaw("page = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n", Python)
     assertCompiles(python.convertToLanguage(Java).finalState.get.toString)

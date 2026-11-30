@@ -210,13 +210,33 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
 
   /** Declarations extend the scope of the statements that follow them. */
   private def statements(values: Seq[JavaStatement], scope: Scope): Seq[ParsedStatement] =
-    values.foldLeft((Vector.empty[ParsedStatement], scope)) { case ((done, current), value) =>
+    counterDeclarations(values, scope).foldLeft((Vector.empty[ParsedStatement], scope)) { case ((done, current), value) =>
       val next = value match {
         case declaration: JavaVariableDeclaration => current.withLocal(declaration)
         case _ => current
       }
       (done ++ statement(value, current), next)
     }._1
+
+  /** The printer's declaration of a counter that Python keeps after the loop (`int j = 0;` right before a loop that
+    * copies its counter into `j`) declares the counter's type: Java needs the value, the loop sets it first.
+    */
+  private def counterDeclarations(values: Seq[JavaStatement], scope: Scope): Seq[JavaStatement] = values match {
+    case (declaration @ JavaVariableDeclaration(name, _, Some(initial), _)) +: (loop: JavaForStatement) +: rest
+        if E.wholeNumber(expression(initial, scope)).contains(0) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
+      declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
+    case first +: rest => first +: counterDeclarations(rest, first match {
+      case declaration: JavaVariableDeclaration => scope.withLocal(declaration)
+      case _ => scope
+    })
+    case _ => Seq.empty
+  }
+
+  /** The variable a counting loop copies its counter into, see [[copiedCounter]]. */
+  private def copiedInto(loop: JavaForStatement, scope: Scope): Option[String] = loop.init match {
+    case Seq(JavaVariableDeclaration(counter, _, Some(_), _)) => copiedCounter(counter, loop.bodyBlock, scope).map(_._1)
+    case _ => None
+  }
 
   private def statement(value: JavaStatement, scope: Scope): Seq[ParsedStatement] = located(value) {
     statementValue(value, scope).map {
@@ -321,10 +341,30 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
           case ">=" => E.offset(bound, -1)
           case _ => bound
         }
-        S.countingLoop(counter, expression(start, scope), stop, value, block(body, scope.copy(locals = scope.locals.updated(counter, declaration))), counterObserved = mentions(body, counter))
+        copiedCounter(counter, body, scope) match {
+          // The printer's form of a loop over a variable declared before it, which keeps its last value afterwards.
+          case Some((variable, rest)) =>
+            S.countingLoop(variable, expression(start, scope), stop, value, statements(rest, scope), counterObserved = true)
+          case None =>
+            S.countingLoop(counter, expression(start, scope), stop, value, block(body, scope.copy(locals = scope.locals.updated(counter, declaration))),
+              counterObserved = mentions(body, counter), typeHint = Some(parsedType(declaration.javaType)))
+        }
       }
     case _ => None
   }
+
+  /** A body that starts by copying the counter into a declared variable (`i = i2;`) and uses the counter nowhere else:
+    * the variable and the rest of the body. Java cannot count with a variable declared before the loop and leave it at
+    * its last value, so the printer counts with a fresh counter and copies it.
+    */
+  private def copiedCounter(counter: String, body: JavaExecutionBlock, scope: Scope): Option[(String, Seq[JavaStatement])] =
+    body.statements match {
+      case JavaAssignment(JavaTarget(variable, Seq(), None), JavaTarget(`counter`, Seq(), None)) +: rest
+          if variable != counter && !rest.exists(mentions(_, counter)) && !rest.exists(assigned(_).contains(variable)) &&
+            (scope.locals.contains(variable) || scope.module.exists(module => fieldTypes.contains(module -> variable))) =>
+        Some((variable, rest))
+      case _ => None
+    }
 
   /** Names a statement assigns, including increments. */
   private def assigned(node: it.evadid.vm.parsing.generic.abstractions.GenericAST): Set[String] = (node match {

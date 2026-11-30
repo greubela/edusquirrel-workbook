@@ -126,6 +126,15 @@ become initialization plus `BeWhile`. Empty literal ranges remain empty; mutable
 bounds/counters must preserve their original behavior. `CountingLoopSpec` and
 `ParsedStructureSpec` cover these decisions.
 
+A counter has a type like any variable: Java's declared one (`for (double d = 0; …)`), else `int`, as Python's
+`range` counts with whole numbers, or the type of a variable already visible (an assignment before the loop). Python
+cannot annotate a counter, so a `float` one is declared just before the loop (`d: float`); Snap keeps it in the header
+of its scope, and an untyped Snap counter prints as `double`. Python and the interpreter leave the counter at its last
+value, which Java cannot do with a loop's own counter: when the variable exists before the loop or a later statement
+reads it, Java declares it before the loop (`int j = 0;`, as Java needs a value) and counts with a fresh counter copied
+into it (`for (int j2 = 0; …) { j = j2; … }`), which the reader reads back as the loop over `j`. A loop sets its
+counter first, so Snap's starting value is not added for it. `JavaCompilationRoundTripSpec` compiles these forms.
+
 ## Modules and the shared interpreter
 
 `BeModule[C]` owns typed library calls, intrinsic identities and dependency definitions

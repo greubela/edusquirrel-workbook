@@ -112,6 +112,18 @@ case class BeExpressionToPythonString
     }
   }
 
+  /** Python cannot annotate a loop counter and its `range` counts with `int`s, so a `float` counter (Java's
+    * `for (double d = 0; …)`) is declared just before the loop, which the reader reads as the counter's type.
+    */
+  override protected def countingLoop(loop: it.evadid.vm.code.controlStructures.BeFor, start: String, end: String): String = {
+    val name = entityName(loop.variable.name)
+    val counterType = loop.variable.variableType
+    val annotation = Option.when(!declared(name) && counterType == it.evadid.vm.types.BeDataType.Numeric)(
+      s"$name: ${counterType.formatTypeForDisplay.getInLanguage(Python)}\n")
+    declared += name
+    annotation.getOrElse("") + super.countingLoop(loop, start, end)
+  }
+
   override protected def assignToFunctionPar(parName: String, parType: String, parValue: BeExpression): String = {
     // Positional call args (same as Java). Named "par = value" is not parsed by
     // bound by the Python conversion and would drop Snap slot literals on reload.
