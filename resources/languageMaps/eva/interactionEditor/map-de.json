@@ -52,6 +52,7 @@
   "QrEditor-RegionRemainder": "Restbits",
   "TextEditor-AiGradingNotice": "KI-Feedback kann Fehler enthalten. Prüfe die Begründung. Deine Antwort wird nur auf Anfrage zum Prüfen gesendet.",
   "Editor-SidePanelInstructionTitle": "Aufgabe",
+  "Editor-SidePanelPreviews": "Vorschau",
   "ProgrammingEditor-ShapeGraderDescription": "Zeichnung mit der Vorlage vergleichen",
   "ProgrammingEditor-UsageInCodeGraderDescription": "{command}: höchstens {maximum} Vorkommen im Code",
   "ProgrammingEditor-UsageInExecutionGraderDescription": "{command}: höchstens {maximum} Aufrufe bei der Ausführung",

@@ -67,7 +67,7 @@ class JavaFlowchartGutterSpec extends FunSuite {
   }
 
   test("verbatim library definitions are not charted") {
-    val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode
+    val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode + "\n\n" + it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get
     val result = chart(source)
     assert(result.nodes.nonEmpty)
     val turtleStart = source.linesIterator.indexWhere(_.startsWith("class Turtle")) + 1

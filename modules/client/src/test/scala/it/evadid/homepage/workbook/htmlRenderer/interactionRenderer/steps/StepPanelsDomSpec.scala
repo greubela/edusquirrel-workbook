@@ -39,8 +39,10 @@ class StepPanelsDomSpec extends EditorDomSuite {
     val close = mount(panel)
     val root = panel.ref
     (for {
-      _ <- eventually(find(root, ".step-navigator__position") == "3 / 3", find(root, ".step-panel"))
+      _ <- eventually(find(root, ".step-navigator__position") == "0 / 3", find(root, ".step-panel"))
       _ = assert(root.querySelector(".deferred-rendering__status--hidden") != null)
+      _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start", "the replay starts before the first step")
+      _ = click(root, "stepnavigator-last")
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 3: forward(50)")
       _ = click(root, "stepnavigator-previous")
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 2: right(90)")
@@ -48,7 +50,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
       _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python))
       _ = assertEquals(find(root, ".deferred-rendering__status"), "contentdisplay-renderingwaiting")
-      _ <- eventually(find(root, ".step-navigator__position") == "1 / 1", "debounced update")
+      _ <- eventually(find(root, ".step-navigator__position") == "0 / 1", "debounced update")
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
       _ <- eventually(find(root, ".step-panel__problem").startsWith("Unavailable:"), find(root, ".step-panel"))
     } yield ()).andThen(_ => close())
@@ -70,7 +72,9 @@ class StepPanelsDomSpec extends EditorDomSuite {
     val root = panel.ref
     def values = (0 until root.querySelectorAll(".sort-bar__value").length).map(root.querySelectorAll(".sort-bar__value")(_).textContent)
     (for {
-      _ <- eventually(find(root, ".step-navigator__position") == "2 / 2", find(root, ".step-panel"))
+      _ <- eventually(find(root, ".step-navigator__position") == "0 / 2", find(root, ".step-panel"))
+      _ = assertEquals(values, Seq("3", "1", "2"), "the replay starts with the example list")
+      _ = click(root, "stepnavigator-last")
       _ = assertEquals(values, Seq("1", "2", "3"))
       _ = assert(root.querySelector(".sort-steps--sorted") != null)
       _ = assertEquals(find(root, ".step-panel__caption"), "Swap 1 and 2")
@@ -81,8 +85,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assert(root.querySelector(".sort-steps--sorted") == null)
       toggle = root.querySelector("input[type='checkbox']").asInstanceOf[dom.HTMLInputElement]
       _ = toggle.click()
-      _ <- eventually(find(root, ".step-navigator__position") == "9 / 9", "length, six reads and two swaps")
-      _ = click(root, "stepnavigator-first")
+      _ <- eventually(find(root, ".step-navigator__position") == "0 / 9", "length, six reads and two swaps")
       _ = click(root, "stepnavigator-next")
       _ = click(root, "stepnavigator-next")
       _ = assertEquals(find(root, ".step-panel__caption"), "Read 0: 3")

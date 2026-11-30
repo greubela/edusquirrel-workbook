@@ -21,7 +21,7 @@ case object HtmlSortListExerciseRenderer extends LineBasedRenderingFactory[SortL
 
   private[homepage] def sortStepsCard(fullInfo: FullInfo, element: SortListExercise, answer: Var[ProgrammingState]): ElementCard =
     ElementCard(fullInfo, InteractionEditorLabel.SortSteps("Title"), new SortStepPanel(answer, element.sortFunction, element.exampleList,
-      id => fullInfo.signals.textSignal(id)).getDomElement())
+      id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(it.evadid.homepage.webElements.basic.UiIcon.Steps))
 
   override protected def createRendering(fullInfo: FullInfo, element: SortListExercise): AtomarLineRendering = {
     val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)

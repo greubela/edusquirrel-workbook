@@ -302,12 +302,13 @@
     margin: 0;
 }
 .eva-side-tab fieldset { padding: 0; border: 0; }
-/* The class diagram tab: the classes on top of each other, as wide as the tab; relationships run between them. */
+/* The class diagram tab: the classes on top of each other, at least as wide as the tab; relationships run between
+   them. Classes keep their full height and their members one line each; wider classes scroll sideways. */
 .class-diagram-tab { display: grid; gap: var(--space-sm); min-width: 0; }
-.class-diagram-tab .uml-structure-selector { flex-direction: column; align-items: stretch; overflow: visible; padding: var(--space-xs) 0; gap: var(--space-xl); }
-.class-diagram-tab .uml-class { min-width: 0; }
-/* A narrow tab wraps long members instead of cutting them off. */
-.class-diagram-tab .uml-structure-selector :is(.uml-entry, .uml-entry:focus) { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Without a height limit nothing needs a vertical scrollbar; an explicit `hidden` keeps the sideways scroll from adding one. */
+.class-diagram-tab .uml-structure-selector { flex-direction: column; align-items: flex-start; overflow-x: auto; overflow-y: hidden; padding: var(--space-xs) 0; gap: var(--space-xl); }
+.class-diagram-tab .uml-class { box-sizing: border-box; min-width: 100%; }
+.class-diagram-tab :is(.uml-class--library, .uml-class--unknown) .uml-class__compartment { max-height: none; overflow-y: visible; }
 .eva-side-tab legend { padding: 0; font-weight: 600; }
 .eva-side-tab p { margin: 0; color: var(--editor-muted); }
 .eva-side-tab .eva-editor__segments { width: fit-content; flex-wrap: wrap; }

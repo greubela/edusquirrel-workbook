@@ -66,6 +66,12 @@ final case class EvaEditor(
   /** A tab click sets the workbook's language when there is one (which then converts the answer), else converts. */
   private def choose(tab: EvaEditorTab): Unit = language.fold(conversion.switchTo(tab))(_.set(tab.language))
 
+  /** Choosing an editing mode shows the class diagram, which highlights what the mode edits. */
+  override def sideTabRequests: EventStream[String] = editor.flatMapSwitch {
+    case Some(diagram: EvaClassDiagramControls) => diagram.diagramRequests.mapTo(EditorClassDiagramSideTab.key)
+    case _ => EventStream.empty
+  }
+
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     Seq(EditorConfigSideTab(editor, environment.labels), EditorClassDiagramSideTab(editor, environment.labels)) ++
       environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _))

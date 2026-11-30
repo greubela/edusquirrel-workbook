@@ -108,10 +108,10 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     load(sortExercise)
     val element = HtmlSortListExerciseRenderer.renderAppElement(fullInfo, sortExercise).getDomElement()
     val close = mount(element)
-    eventually(all(element.ref, ".step-navigator__position") == Seq("1 / 1"), element.ref.textContent).map { _ =>
+    eventually(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
       assert(element.ref.querySelector(".editor-card > .code-view + .editor-card__actions button") != null, "one card: program, then the button")
       assertEquals(element.ref.querySelectorAll(".feedback-panel .feedback-entry").length, 2)
-      assertEquals(all(element.ref, ".sort-bar__value"), Seq("1", "2", "3"))
+      assertEquals(all(element.ref, ".sort-bar__value"), Seq("2", "1", "3"), "the replay starts with the example list")
     }.andThen(_ => close())
   }
 
@@ -123,8 +123,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
     val close = mount(div(sortCard, turtleCard))
     (for {
-      _ <- eventually(all(sortCard.ref, ".step-navigator__position") == Seq("1 / 1"), sortCard.ref.textContent)
-      _ <- eventually(all(turtleCard.ref, ".step-navigator__position") == Seq("2 / 2"), turtleCard.ref.textContent)
+      _ <- eventually(all(sortCard.ref, ".step-navigator__position") == Seq("0 / 1"), sortCard.ref.textContent)
+      _ <- eventually(all(turtleCard.ref, ".step-navigator__position") == Seq("0 / 2"), turtleCard.ref.textContent)
     } yield {
       assert(sortCard.ref.querySelector(".sort-step-panel") != null && turtleCard.ref.querySelector(".turtle-step-panel") != null)
       assert(sortCard.ref.textContent.toLowerCase.contains("sortsteps-title") && turtleCard.ref.textContent.toLowerCase.contains("turtlesteps-title"))

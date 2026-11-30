@@ -53,6 +53,7 @@
   "QrEditor-RegionRemainder": "Remainder bits",
   "TextEditor-AiGradingNotice": "AI feedback may be mistaken. Review its reasoning. Your answer is sent for feedback only when you request it.",
   "Editor-SidePanelInstructionTitle": "Task",
+  "Editor-SidePanelPreviews": "Preview",
   "ProgrammingEditor-ShapeGraderDescription": "Compare the drawing with the target",
   "ProgrammingEditor-UsageInCodeGraderDescription": "{command}: at most {maximum} occurrences in code",
   "ProgrammingEditor-UsageInExecutionGraderDescription": "{command}: at most {maximum} calls during execution",

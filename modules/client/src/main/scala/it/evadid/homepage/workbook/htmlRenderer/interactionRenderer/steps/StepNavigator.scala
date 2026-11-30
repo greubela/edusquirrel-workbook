@@ -9,12 +9,11 @@ import org.scalajs.dom.KeyboardEvent
 
 /**
  * Navigation over the steps of one execution: step 0 is the initial state, step k the state after k
- * operations. A new execution (a changed total) jumps to its last step. Arrow keys, Home and End work
+ * operations. It starts at step 0, also for a new execution (a changed total). Arrow keys, Home and End work
  * while the controls have focus.
  */
 final class StepNavigator(total: Signal[Int], label: LanguageMapContentId => Signal[String]) {
-  /** Int.MaxValue means "the last step", whatever the total. */
-  private val requested = Var(Int.MaxValue)
+  private val requested = Var(0)
 
   val step: Signal[Int] = requested.signal.combineWith(total).map((wanted, count) => wanted.max(0).min(count)).distinct
 
@@ -31,7 +30,7 @@ final class StepNavigator(total: Signal[Int], label: LanguageMapContentId => Sig
       template.replace("{step}", current.toString).replace("{total}", count.toString)
     }
     div(cls := "step-navigator", role := "group", aria.label <-- label(InteractionEditorLabel.StepNavigator("Navigation")),
-      total.changes --> (_ => requested.set(Int.MaxValue)),
+      total.changes --> (_ => requested.set(0)),
       onKeyDown.compose(_.withCurrentValueOf(step, total)) --> { (event: KeyboardEvent, current: Int, count: Int) =>
         val target = event.key match {
           case "ArrowLeft" => Some(current - 1)

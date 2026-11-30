@@ -8,4 +8,7 @@ import com.raquo.laminar.api.L.*
 trait EvaClassDiagramControls {
   /** Creates the diagram's section; called each time the class diagram tab shows it. */
   def classDiagram: Element
+
+  /** Emits when the user does something the diagram follows, such as choosing an editing mode, so Eva shows it. */
+  def diagramRequests: EventStream[Unit]
 }

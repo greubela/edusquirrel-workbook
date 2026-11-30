@@ -77,7 +77,9 @@ class JavaStructuredSpec extends FunSuite {
   }
 
   test("verbatim library definitions are library classes and blanked in the masked source; edited copies are not") {
-    val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode
+    // As in a downloaded project, which adds the library's class after the program.
+    val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode + "\n\n" +
+      it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get
     val result = structured(source)
     val turtle = result.classes.find(_.name == "Turtle").get
     assert(turtle.library)

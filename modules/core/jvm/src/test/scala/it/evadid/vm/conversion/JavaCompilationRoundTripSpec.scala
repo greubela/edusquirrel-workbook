@@ -17,7 +17,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     val directory = Files.createTempDirectory("edusquirrel-java-web-")
     try {
       val file = directory.resolve("Main.java")
-      Files.writeString(file, code)
+      Files.writeString(file, JavaTestRuntime.withLibraries(code))
       val errors = new ByteArrayOutputStream()
       assertEquals(compiler.run(null, null, errors, "-d", directory.toString, file.toString), 0, errors.toString + "\n" + code)
     } finally {

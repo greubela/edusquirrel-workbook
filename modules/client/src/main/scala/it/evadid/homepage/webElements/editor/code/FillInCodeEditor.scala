@@ -60,7 +60,8 @@ object FillInCodeEditor {
         cls := "fill-in-code-editor__toolbar",
         button(
           cls := "fill-in-code-editor__reset-btn",
-          text <-- resetButtonLabel,
+          it.evadid.homepage.webElements.basic.UiIcon.Reset.element,
+          span(text <-- resetButtonLabel),
           onClick --> { _ => confirmOpen.set(true) }
         )
       ),

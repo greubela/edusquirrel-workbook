@@ -109,13 +109,14 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     val body = forExpression(BeSequence.optionalBody(layout.main.toList)).trim
     val main = s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}"
     val groups = Seq(parts.fields.mkString("\n")).filter(_.nonEmpty) ++ parts.methods :+ main
-    // Library classes follow the program so that it compiles and runs on a regular JVM.
+    // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
+    // `usesDependencies`, and a project download adds their files (JavaProjectExport.libraryFiles).
     val imports = Option.when(program.subtree.exists {
       case call: BeFunctionCall => ListFunctionality.isListOperation(call.funcDef)
       case variable: BeDefineVariable => variable.variableType.isInstanceOf[BeDataType.ListType]
       case _ => false
     })(BeExpressionToJavaStr.listImports)
-    (imports.toVector ++ parts.classes :+ s"class Main {\n${indent(groups.mkString("\n\n"))}\n}" :++ KnownDependencies.definitionsFor(program, Java)).mkString("\n\n")
+    (imports.toVector ++ parts.classes :+ s"class Main {\n${indent(groups.mkString("\n\n"))}\n}").mkString("\n\n")
   }
 
   override def forDefinition(definition: BeDefineStructure): String = definition match {
