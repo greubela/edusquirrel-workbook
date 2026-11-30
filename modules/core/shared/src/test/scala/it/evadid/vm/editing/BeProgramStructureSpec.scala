@@ -62,6 +62,16 @@ class BeProgramStructureSpec extends FunSuite {
     }
   }
 
+  test("functions and methods are deleted from where they are defined") {
+    val f = BeProgramStructure.definitions(program).find(_.name == "f").get
+    val withoutFunction = BeProgramStructure.deleteFunction(program, f.path).toOption.get
+    assertEquals(BeProgramStructure.definitions(withoutFunction).map(_.name), Seq("m"))
+    val m = BeProgramStructure.definitions(withoutFunction).find(_.name == "m").get
+    val withoutMethod = BeProgramStructure.deleteFunction(withoutFunction, m.path).toOption.get
+    assertEquals(BeProgramStructure.definitions(withoutMethod), Nil)
+    assertEquals(BeUmlDiagram(withoutMethod).classes.map(_.name), Seq(BeUmlDiagram.programBox, "A"))
+  }
+
   test("a new variable starts with its type's default value") {
     val created = BeProgramStructure.newVariable(program, BeFocus.Main, "flag", BeDataType.Boolean).toOption.get
     assertEquals(created.target.variableType, BeDataType.Boolean)

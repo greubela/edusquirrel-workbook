@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey}
-import it.evadid.homepage.webElements.editor.code.uml.UmlStructure
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
@@ -10,8 +10,8 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.naming.BeEntityName
 
-/** What [[CodeComponentEditor]] needs to know about one language's structured answer `S`: its class diagram, its
-  * entry point, its class and function editors and the dialogs that add classes and members.
+/** What [[CodeComponentEditor]] needs to know about one language's structured answer `S`: its own class diagram (by
+  * which the class and function editors navigate), its entry point, its editors and its converter from the expression.
   */
 trait CodeComponentLanguage[S] {
   /** Identifies a function for the function editor. */
@@ -44,8 +44,13 @@ trait CodeComponentLanguage[S] {
   /** The diagram entry of `function`, as edited into `state`. */
   def functionKey(state: S, function: Function): Option[UmlEntityKey]
 
-  /** The dialogs adding to `state`, renaming and deleting its classes; an added entry is shown through `reveal`.
-    * Their buttons removing entries are offered only while `removingShown` holds.
+  /** Converter 3 of the language: the program as this language's state, with the meta information it implies. Class
+    * diagram edits are made on the program's expression and written back with it.
     */
-  def structure(state: Var[S], reveal: Observer[UmlEntityKey], removingShown: Signal[Boolean]): UmlStructure
+  def fromExpression(program: ProgrammingStateBeExpression): S
+
+  /** The class of [[diagram]] that holds the program's module code and `main`, which the expression-based class
+    * diagram shows as its program box ([[it.evadid.homepage.webElements.editor.code.uml.UmlKeyCorrespondence]]).
+    */
+  def programClass(state: S): Option[String]
 }

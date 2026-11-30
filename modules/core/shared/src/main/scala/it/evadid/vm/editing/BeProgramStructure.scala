@@ -184,6 +184,16 @@ object BeProgramStructure {
   def deleteClass(program: BeProgram, classPath: BeNodePath): Either[String, BeProgram] =
     classes(program).find(_._1 == classPath).toRight("No class there.").flatMap(_ => BeProgramEditing.remove(program, classPath))
 
+  /** Removes the function or method at `path`; calls of it elsewhere stay, as when it is deleted from source code. */
+  def deleteFunction(program: BeProgram, path: BeNodePath): Either[String, BeProgram] =
+    definitions(program).find(_.path == path).toRight("No function there.").flatMap { definition =>
+      (path.parent, path.lastRole, definition.owner) match {
+        case (Some(classPath), Some(MethodInClass(index)), Some(owner)) =>
+          BeProgramEditing.replace(program, classPath, owner.copy(methods = owner.methods.patch(index, Nil, 1)))
+        case _ => BeProgramEditing.remove(program, path)
+      }
+    }
+
   /** Sets an existing `variable` to its type's default value. */
   def assignment(variable: BeDefineVariable): BeAssignVariable = BeAssignVariable(variable, defaultValue(variable.variableType))
 

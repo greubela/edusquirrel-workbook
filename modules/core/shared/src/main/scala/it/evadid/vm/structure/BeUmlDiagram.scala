@@ -1,42 +1,47 @@
 package it.evadid.vm.structure
 
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.defining.BeDefineFunction.StaticMethod
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.editing.{BeFocus, BeProgramStructure}
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeDataType
 
-/** The class diagram of a language-neutral program ([[BeProgramStructure]]): a program box with `main`, the
-  * functions and the global variables, then one box per class. Each function entry is a [[BeFocus]] the block
-  * editor can open.
+/** The class diagram of a language-neutral program ([[BeProgramStructure]]): a program box with `main`, the module
+  * functions and the global variables, then one box per class with its attributes, static attributes and methods.
+  * Each function entry is a [[BeFocus]] an editor can open.
+  *
+  * `main` is the program's entry function where it has one (Python's `def main()`); a program without one shows its
+  * module code as a `main` of its own. A program started by a class's static `main` (Java's `Main` class) has that
+  * class's `main` and shows the program box only for module functions or variables. Types are spelled in `language`
+  * where it is Java or Python ([[BeDataType.formatTypeForDisplay]]), otherwise with neutral names.
   */
 object BeUmlDiagram {
-  /** The program box's name; `main` is its first function. */
   val programBox = "program"
   val mainName = "main"
 
-  private def typed(variable: BeDefineVariable): String = s"${variable.name.spelling()}: ${BeProgramStructure.typeName(variable.variableType)}"
+  private def startOf(program: BeProgram): Option[BeStartProgram] = program.fullProgram match {
+    case start: BeStartProgram => Some(start)
+    case _ => None
+  }
 
-  private def signature(name: String, function: BeDefineFunction): String =
-    s"+$name(${function.inputs.map(typed).mkString(", ")})" +
-      function.outputs.fold("")(output => ": " + BeProgramStructure.typeName(output.variableType))
+  /** Whether the program's module code is a `main` of its own: it has neither an entry function nor an entry class. */
+  private def syntheticMain(program: BeProgram): Boolean =
+    startOf(program).forall(start => EntryFunction.of(start).isEmpty && EntryFunction.entryClass(start).isEmpty)
 
   private def functionKey(owner: String, name: String, occurrence: Int) =
     UmlEntityKey(owner, Some(UmlMemberKey(UmlEntityKind.Function, name, occurrence)))
 
-  private def attribute(owner: String, variable: BeDefineVariable, isStatic: Boolean) = UmlMember(
-    UmlEntityKey(owner, Some(UmlMemberKey(UmlEntityKind.Attribute, variable.name.spelling(), 0))),
-    "+" + typed(variable), UmlVisibility.Public, isStatic, false, "")
-
   /** Each function entry with its focus, in diagram order. */
   def entries(program: BeProgram): Seq[(UmlEntityKey, BeFocus)] = {
-    val main = functionKey(programBox, mainName, 0) -> BeFocus.Main
-    val definitions = BeProgramStructure.definitions(program)
-    main +: definitions.groupBy(_.owner.fold(programBox)(_.name.spelling())).toSeq.flatMap { (owner, group) =>
+    val main = Option.when(syntheticMain(program))(functionKey(programBox, mainName, 0) -> BeFocus.Main).toSeq
+    main ++ BeProgramStructure.definitions(program).groupBy(_.owner.fold(programBox)(_.name.spelling())).toSeq.flatMap { (owner, group) =>
       group.foldLeft(Vector.empty[(UmlEntityKey, BeFocus)]) { (done, definition) =>
-        val occurrence = done.count(_._1.member.exists(_.name == definition.name)) + (if owner == programBox && definition.name == mainName then 1 else 0)
-        done :+ functionKey(owner, definition.name, occurrence) -> BeFocus.Function(definition.path)
+        done :+ functionKey(owner, definition.name, done.count(_._1.member.exists(_.name == definition.name))) -> BeFocus.Function(definition.path)
       }
     }
   }
@@ -45,25 +50,39 @@ object BeUmlDiagram {
 
   def key(program: BeProgram, focus: BeFocus): Option[UmlEntityKey] = entries(program).collectFirst { case (key, `focus`) => key }
 
-  def apply(program: BeProgram): UmlClassDiagram = {
+  def apply(program: BeProgram, language: Option[ProgrammingLanguage] = None): UmlClassDiagram = {
+    def typeText(dataType: BeDataType): String = language.filter(Set(Java, Python)).fold(BeProgramStructure.typeName(dataType))(shown =>
+      dataType.formatTypeForDisplay.getInLanguage(shown))
+    // The expression has no visibility yet: every member is public.
+    def visibility(name: String): UmlVisibility = UmlVisibility.Public
+    def typed(variable: BeDefineVariable): String = s"${variable.name.spelling()}: ${typeText(variable.variableType)}"
+    def attribute(owner: String, variable: BeDefineVariable, isStatic: Boolean): UmlMember = {
+      val shown = visibility(variable.name.spelling())
+      UmlMember(UmlEntityKey(owner, Some(UmlMemberKey(UmlEntityKind.Attribute, variable.name.spelling(), 0))),
+        shown.symbol + typed(variable), shown, isStatic, false, "")
+    }
     val keys = entries(program).collect { case (key, BeFocus.Function(path)) => path -> key }.toMap
     val definitions = BeProgramStructure.definitions(program)
     def member(definition: BeProgramStructure.Definition): UmlMember = {
       val function = definition.function
-      val kind = function.functionTypeInfo.funcType
-      UmlMember(keys(definition.path), signature(definition.name, function), UmlVisibility.Public,
-        definition.owner.isEmpty || kind == StaticMethod, false, "")
+      val shown = visibility(definition.name)
+      UmlMember(keys(definition.path), s"${shown.symbol}${definition.name}(${function.inputs.map(typed).mkString(", ")})" +
+        function.outputs.fold("")(output => ": " + typeText(output.variableType)), shown,
+        definition.owner.isEmpty || function.functionTypeInfo.funcType == StaticMethod, false, "")
     }
+    val main = Option.when(syntheticMain(program))(
+      UmlMember(functionKey(programBox, mainName, 0), s"+$mainName()", UmlVisibility.Public, true, false, "")).toSeq
     val globals = BeProgramStructure.knownVariables(program, BeFocus.Main).map(attribute(programBox, _, true))
-    val programClass = UmlClass(BeEntityName.fromUniversalNameInParts(programBox), programBox, "", false, globals,
-      UmlMember(functionKey(programBox, mainName, 0), s"+$mainName()", UmlVisibility.Public, true, false, "") +:
-        definitions.filter(_.owner.isEmpty).map(member), UmlClassOrigin.Program)
+    val moduleFunctions = definitions.filter(_.owner.isEmpty).map(member)
+    val programClass = Option.when(main.nonEmpty || globals.nonEmpty || moduleFunctions.nonEmpty)(UmlClass(
+      BeEntityName.fromUniversalNameInParts(programBox), programBox, "", false, globals, main ++ moduleFunctions, UmlClassOrigin.Program))
     val classes = BeProgramStructure.classes(program).map { (path, definition) =>
       val name = definition.name.spelling()
-      UmlClass(definition.name, name, "", false, definition.attributes.map(attribute(name, _, false)),
+      UmlClass(definition.name, name, "", false,
+        definition.staticAttributes.map(attribute(name, _, true)) ++ definition.attributes.map(attribute(name, _, false)),
         definitions.filter(_.path.parent.contains(path)).map(member), UmlClassOrigin.Program)
     }
-    UmlClassDiagram(programClass +: classes)
+    UmlClassDiagram(programClass.toSeq ++ classes)
   }
 
   /** The program path of a class box, for adding members to it. */

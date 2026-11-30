@@ -66,7 +66,7 @@ object ProgramAnalysis {
       case _: ProgrammingStatePythonStructured => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths)
       case _ => Nil
     }
-    val classDiagram = expression.flatMap(value => Try(BeUmlDiagram(BeProgram(value.expression)))).toEither.left.map(reason)
+    val classDiagram = expression.flatMap(value => Try(BeUmlDiagram(BeProgram(value.expression), Some(state.associatedLanguage)))).toEither.left.map(reason)
     ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings, classDiagram)
   }
 }

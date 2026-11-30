@@ -1,7 +1,5 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
-import it.evadid.homepage.webElements.editor.code.uml.JavaEditor.JavaStructureDialog
-import it.evadid.homepage.webElements.editor.code.uml.UmlStructure
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey}
@@ -16,15 +14,15 @@ import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.editing.ProgramEntryPoint
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.structure.JavaUmlDiagram
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateJavaStructured}
 
-/** Java in a [[CodeComponentEditor]]: its classes, methods edited in a [[JavaFunctionEditor]], classes in a
-  * [[JavaClassEditor]], and the [[JavaStructureDialog]].
+/** Java in a [[CodeComponentEditor]]: its classes, methods edited in a [[JavaFunctionEditor]] and classes in a
+  * [[JavaClassEditor]].
   */
-final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeComponentLanguage[ProgrammingStateJavaStructured] {
+final class JavaComponentLanguage(editorLabels: JavaEditorLabels) extends CodeComponentLanguage[ProgrammingStateJavaStructured] {
   override type Function = JavaFunctionEditor.Function
   override def sources: FragmentSource[ProgrammingStateJavaStructured] = FragmentSource.java
-  override def labels: CodeComponentLabels = dialogLabels.component
+  override def labels: CodeComponentLabels = editorLabels.component
   override def css: String = "java-component-editor"
 
   override def diagram(state: ProgrammingStateJavaStructured): UmlClassDiagram = JavaUmlDiagram(state)
@@ -64,9 +62,11 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
     code.flatMap(found => JavaUmlDiagram(state).key(function.className, Some(found)))
   }
 
-  override def structure(state: Var[ProgrammingStateJavaStructured], reveal: Observer[UmlEntityKey],
-      removingShown: Signal[Boolean]): UmlStructure =
-    JavaStructureDialog(state, dialogLabels, reveal, removingShown)
+  override def fromExpression(program: ProgrammingStateBeExpression): ProgrammingStateJavaStructured = ProgrammingStateJavaStructured.of(program)
+
+  /** The class declaring `main`. */
+  override def programClass(state: ProgrammingStateJavaStructured): Option[String] =
+    JavaUmlDiagram(state).classes.find(_.functions.exists(_.name == "main")).map(_.name)
 }
 
 object JavaComponentLanguage {

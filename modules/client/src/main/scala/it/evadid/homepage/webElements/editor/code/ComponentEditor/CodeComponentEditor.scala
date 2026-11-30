@@ -3,7 +3,11 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.uml.*
-import it.evadid.homepage.webElements.editor.code.uml.{EvaClassDiagramControls, UmlStructurePanel}
+import it.evadid.homepage.webElements.editor.code.uml.{BeStructure, ClassDiagramSource, EvaClassDiagramControls, UmlKeyCorrespondence, UmlStructurePanel}
+import it.evadid.vm.BeProgram
+import it.evadid.vm.structure.BeUmlDiagram
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import scala.util.Try
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
@@ -34,13 +38,13 @@ final class CodeComponentEditor[S](
     config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     environment: ProgrammingEnvironment = ProgrammingEnvironment.all,
-    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
+    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
+    diagramAnnotation: Option[ClassDiagramSource] = None
 )(using programming: S <:< ProgrammingState) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls {
   import CodeComponentEditor.*
   private val labels = language.labels
   private val sources = language.sources
 
-  private val diagramModel = state.signal.map(language.diagram)
   private val analysis = analyzer.statusOf(state.signal.map(programming), environment)
   /** What the program uses without defining it: the libraries are the answer's own dependencies, so they stay shown while
     * the program does not compile; its unknown dependency comes from the worker's analysis, whose last result stays
@@ -66,12 +70,32 @@ final class CodeComponentEditor[S](
 
   private def editableDiagram(): UmlClassDiagram = language.diagram(state.now()).editable
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), () => editableDiagram())
-  private val structure = language.structure(state, navigation.choose, structureButtonsShown)
 
-  private val diagramPanel = UmlStructurePanel(diagramModel.combineWith(externalClasses).map(_.including(_)), navigation.highlighted,
-    navigation.choose, structure, labels.uml, labels.navigation, labels(Key.ClassDiagramHint),
+  /** The program's expression ([[ProgrammingState.toBeExpression]]); class diagram edits are written back with the
+    * language's converter 3. A program that cannot be read takes no such edits.
+    */
+  private def expressionOf(current: S): Option[BeProgram] = Try(BeProgram(programming(current).toBeExpression.expression)).toOption
+  private val program: Var[BeProgram] = state.zoomLazy(current => expressionOf(current).getOrElse(BeProgram.empty)) { (current, edited) =>
+    if expressionOf(current).isEmpty then current
+    else language.fromExpression(ProgrammingStateBeExpression.of(edited.fullProgram, programming(current).availableDependencies))
+  }
+  /** The class diagram annotation's newest diagram where the exercise annotates one, else derived here. */
+  private val shownDiagram: Signal[UmlClassDiagram] = diagramAnnotation.fold(state.signal.map(current =>
+    expressionOf(current).fold(UmlClassDiagram(Nil))(BeUmlDiagram(_, Some(programming(current).associatedLanguage)))))(_.shown.map(_.getOrElse(UmlClassDiagram(Nil))))
+  private def correspondence(): UmlKeyCorrespondence = UmlKeyCorrespondence(language.programClass(state.now()))
+  /** Opens a shown entry in the language's editors. */
+  private val chooseShown: Observer[UmlEntityKey] = Observer(key =>
+    correspondence().toLanguage(key, language.diagram(state.now())).foreach(navigation.choose.onNext))
+  private val structure = BeStructure(program, Observer(added =>
+    BeUmlDiagram.key(program.now(), added).foreach(chooseShown.onNext)), labels.structure)
+
+  private val diagramPanel = UmlStructurePanel(shownDiagram.combineWith(externalClasses).map(_.including(_)),
+    navigation.highlighted.combineWith(shownDiagram, state.signal.map(current => UmlKeyCorrespondence(language.programClass(current))).distinct)
+      .map((selected, shown, matching) => selected.flatMap(matching.toDiagram(_, shown))),
+    chooseShown, structure, labels.structure.diagram, labels.navigation, labels(Key.ClassDiagramHint),
     empty = Some(labels(Key.NoClasses) -> labels(Key.NoClassesHint)), ready = structureReady,
-    buttonsShown = structureButtonsShown, showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers))
+    buttonsShown = structureButtonsShown, showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers),
+    stale = diagramAnnotation.fold(Val(false))(_.stale))
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
   private val source = state.zoomLazy(sources.printed)((current, text) => language.parse(text, current)).distinct
@@ -98,7 +122,6 @@ final class CodeComponentEditor[S](
     val current = state.now()
     language.diagram(current).sourceKey(key).foreach { className =>
       classEditor.select(className)
-      key.member.filter(_.kind == UmlEntityKind.Attribute).foreach(member => structure.chooseAttribute(className, member.name))
       if key.isFunction then language.function(current, key).fold(functionEditor.clear())(functionEditor.select)
     }
   }
@@ -222,7 +245,7 @@ object CodeComponentEditor {
       val context = binding.context
       CodeComponentEditor(componentLanguage(context), context.logger, view(binding.answer), context.loading,
         appearance = Some(context.appearance), config = binding.fractionalConfig, diagnostics = context.conversionDiagnostics,
-        environment = context.environment.programming)
+        environment = context.environment.programming, diagramAnnotation = context.environment.classDiagram)
     }
   }
 }

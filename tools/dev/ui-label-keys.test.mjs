@@ -76,19 +76,16 @@ function interactionEditorLabels() {
     ['PrivateMembers', 'StructureButtons'].includes(key) ? `ClassDiagram-${key}`
       : ['Shown', 'Hidden'].includes(key) ? `EvaEditor-${key}`
       : key === 'ClassDiagramHint' ? 'ClassDiagram-Hint' : `CodeComponentEditor-${key}`);
-  const java = enumCases(editorSource('code/ComponentEditor/JavaEditor/JavaEditorLabels.scala'), 'Key').map(key =>
-    key === 'Cancel' ? 'Editor-Cancel' : `JavaEditor-${key}`);
   const helpers = [
     ['MailEditor', editorSource('mailbox/MailboxEditor.scala'), /(?:labelText|action|moveAction|draftAction|draftField)\("([A-Z][A-Za-z]+)"/g],
     ['MailEditor', coreSource('interactions/emailSimulator/MailDraft.scala'), /MailDraftError\("([A-Za-z]+)"\)/g],
-    ['PythonEditor', editorSource('code/uml/PythonEditor/PythonStructureDialog.scala'), /(?:labels|inputField|action)\("([A-Z][A-Za-z]+)"[),]/g],
     ['ProgramExecution', editorSource('code/EvaEditor/program/ProgrammingExecutionLabels.scala'), /label\("([A-Za-z]+)"\)/g],
     ['ClassDiagram', editorSource('code/uml/UmlDiagramLabels.scala'), /label\("([A-Za-z]+)"\)/g],
     ['ClassDiagram', editorSource('code/uml/BeStructureLabels.scala'), /label\("([A-Za-z]+)"\)/g],
   ].flatMap(([editor, source, pattern]) => named(editor, matches(source, pattern)));
   return new Set([
     ...namedLabels(code, 'InteractionEditorLabel'),
-    ...helpers, ...component, ...java,
+    ...helpers, ...component,
     ...named('MailEditor', matches(coreSource('interactions/emailSimulator/Mail.scala'), /extends MailFolder\("([a-z][A-Za-z]*)"\)/g)
       .map(name => `Folder${name[0].toUpperCase()}${name.slice(1)}`)),
     ...named('QrEditor', enumCases(coreSource('interactions/qr/QrCodeRegion.scala'), 'QrCodeRegion').map(region => `Region${region}`)),

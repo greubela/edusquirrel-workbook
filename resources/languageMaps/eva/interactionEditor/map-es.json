@@ -48,6 +48,7 @@
   "ClassDiagram-Create": "Crear",
   "ClassDiagram-NameInvalid": "Usa letras, dígitos y _, sin empezar por un dígito.",
   "ClassDiagram-NameTaken": "Este nombre ya está en uso.",
+  "ClassDiagram-DeleteFunction": "Eliminar",
   "BlockEditor-NewVariable": "nueva variable",
   "BlockEditor-SetVariable": "asignar variable",
   "BlockEditor-Variable": "Variable",

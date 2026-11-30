@@ -29,7 +29,7 @@ final case class ClassDiagramAnnotator(environment: ProgrammingEnvironment,
     given ExecutionContext = execution.futureExecutionContext
     val diagram = execution.availableExecutionClients.headOption.fold(
       // Without a worker, only the diagram is derived: the full analysis would also run the program.
-      Future(BeUmlDiagram(BeProgram(state.inEnvironment(environment).expression.expression))))(client =>
+      Future(BeUmlDiagram(BeProgram(state.inEnvironment(environment).expression.expression), Some(state.associatedLanguage))))(client =>
       WorkerCommands.programAnalysis.sendCommandTo(client, ProgramAnalysisRequest(state, environment)).map(_.result.classDiagram)
         .flatMap(_.fold(reason => Future.failed(SerializedException(reason)), Future.successful)))
     AnnotationRun(diagram, () => ())

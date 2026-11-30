@@ -24,4 +24,5 @@ final class BeStructureLabels(text: LanguageMapContentId => Signal[String]) {
   val create: Signal[String] = label("Create")
   val nameInvalid: Signal[String] = label("NameInvalid")
   val nameTaken: Signal[String] = label("NameTaken")
+  val deleteFunction: Signal[String] = label("DeleteFunction")
 }

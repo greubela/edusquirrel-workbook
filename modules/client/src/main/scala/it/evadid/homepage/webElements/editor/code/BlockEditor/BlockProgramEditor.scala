@@ -58,7 +58,7 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
   }
   private val drag = BlockDragController(program, roles, workspace, clicked, variables.declare, detachReach)
   private val libraryPanel = BlockLibraryPanel(program, library, labels, rendering, focus, drag, variables.declare, logger)
-  private val structure = BeStructure(program, chosen, labels.structure, labels.cancel)
+  private val structure = BeStructure(program, chosen.writer, labels.structure)
   /** The class diagram annotation's last diagram where the exercise annotates one, else derived here. */
   private val diagram = diagramAnnotation.fold(program.signal.map(BeUmlDiagram(_)))(source =>
     source.shown.combineWith(program.signal).map((shown, current) => shown.getOrElse(BeUmlDiagram(current))))

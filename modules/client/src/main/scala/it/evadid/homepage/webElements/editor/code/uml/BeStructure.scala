@@ -10,11 +10,10 @@ import it.evadid.vm.types.BeDataType
 
 /** The [[UmlStructure]] of a language-neutral program, independent of the editor showing it: dialogs adding classes,
   * functions, methods (typed parameters, result) and attributes ([[BeProgramStructure]]), and renaming and deleting
-  * classes. An added function or method becomes the `focus` the editor edits. The block editor edits its program
-  * this way; text editors can too, through a `Var[BeProgram]` view of their answer.
+  * classes and functions. An added function or method goes to `opened`, for the editor to edit it. The block editor
+  * edits its program this way, Java and Python through a `Var[BeProgram]` view of their answer.
   */
-final class BeStructure(program: Var[BeProgram], focus: Var[BeFocus], labels: BeStructureLabels, cancel: Signal[String])
-  extends UmlStructure {
+final class BeStructure(program: Var[BeProgram], opened: Observer[BeFocus], labels: BeStructureLabels) extends UmlStructure {
 
   private val form = Var(Option.empty[BeStructureForm])
 
@@ -35,10 +34,10 @@ final class BeStructure(program: Var[BeProgram], focus: Var[BeFocus], labels: Be
 
   private val outcome = program.signal.combineWith(form.signal).map((current, open) => open.map(result(current, _)))
 
-  private val commit: Observer[Option[Either[String, (BeProgram, Option[BeFocus])]]] = Observer(_.flatMap(_.toOption).foreach { (edited, opened) =>
+  private val commit: Observer[Option[Either[String, (BeProgram, Option[BeFocus])]]] = Observer(_.flatMap(_.toOption).foreach { (edited, added) =>
     form.set(None)
     program.set(edited)
-    opened.foreach(focus.set)
+    added.foreach(opened.onNext)
   })
 
   override def addClass: UmlAction = UmlAction(labels.addClass, () => form.set(Some(BeStructureForm.AddClass(""))))
@@ -49,6 +48,12 @@ final class BeStructure(program: Var[BeProgram], focus: Var[BeFocus], labels: Be
     else BeUmlDiagram.classPath(program.now(), umlClass.name).toSeq.flatMap(path => Seq(
       UmlAction(labels.addMethod, () => form.set(Some(BeStructureForm.AddFunction(Some(path), "", Nil, None)))),
       UmlAction(labels.addAttribute, () => form.set(Some(BeStructureForm.AddAttribute(path, "", BeProgramStructure.offeredTypes.head))))))
+
+  /** Deleting the selected function or method; `main` stays. */
+  override def functionActions(umlClass: UmlClass, key: UmlEntityKey): Seq[UmlAction] =
+    BeUmlDiagram.focus(program.now(), key).collect { case BeFocus.Function(path) =>
+      UmlAction(labels.deleteFunction, () => BeProgramStructure.deleteFunction(program.now(), path).foreach(program.set))
+    }.toSeq
 
   override def editsClass(umlClass: UmlClass): Boolean = umlClass.name != BeUmlDiagram.programBox
 
@@ -134,7 +139,7 @@ final class BeStructure(program: Var[BeProgram], focus: Var[BeFocus], labels: Be
     }.flatMapSwitch(_.getOrElse(Val("")))
     val confirmed = new EventBus[Unit]
     UmlStructureDialog(caption, div(cls := "java-function-editor__dialog-fields", fields, confirmed.events.sample(outcome) --> commit),
-      error, labels.create, cancel, confirmed.writer, () => form.set(None), confirmDisabled = outcome.map(!_.exists(_.isRight)))
+      error, labels.create, labels.diagram.cancel, confirmed.writer, () => form.set(None), confirmDisabled = outcome.map(!_.exists(_.isRight)))
   }
 
   override val dialog: Modifier[HtmlElement] =

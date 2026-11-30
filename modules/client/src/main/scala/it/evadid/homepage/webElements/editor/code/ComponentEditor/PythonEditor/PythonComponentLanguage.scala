@@ -1,7 +1,5 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
-import it.evadid.homepage.webElements.editor.code.uml.PythonEditor.PythonStructureDialog
-import it.evadid.homepage.webElements.editor.code.uml.UmlStructure
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey}
@@ -16,16 +14,16 @@ import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.editing.{ProgramEntryPoint, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.structure.PythonUmlDiagram
-import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStatePythonStructured}
 
 /** Python in a [[CodeComponentEditor]]: its module (`__main__`) and classes, functions edited in a
-  * [[PythonFunctionEditor]], the module and classes in a [[PythonClassEditor]], and the [[PythonStructureDialog]].
+  * [[PythonFunctionEditor]] and the module and classes in a [[PythonClassEditor]].
   */
-final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends CodeComponentLanguage[ProgrammingStatePythonStructured] {
+final class PythonComponentLanguage(editorLabels: PythonEditorLabels) extends CodeComponentLanguage[ProgrammingStatePythonStructured] {
   import PythonComponentLanguage.module
   override type Function = PythonFunctionEditor.Function
   override def sources: FragmentSource[ProgrammingStatePythonStructured] = FragmentSource.python
-  override def labels: CodeComponentLabels = dialogLabels.component
+  override def labels: CodeComponentLabels = editorLabels.component
   override def css: String = "python-component-editor"
 
   override def diagram(state: ProgrammingStatePythonStructured): UmlClassDiagram = PythonUmlDiagram(state)
@@ -67,10 +65,10 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
     PythonUmlDiagram(state).classes.find(_.sourceKey == function.owner).flatMap(_.functions.map(_.key).find(_.member.exists(member =>
       member.name == function.name && member.occurrence == function.occurrence)))
 
-  /** Python's dialogs only add entries. */
-  override def structure(state: Var[ProgrammingStatePythonStructured], reveal: Observer[UmlEntityKey],
-      removingShown: Signal[Boolean]): UmlStructure =
-    PythonStructureDialog(state, dialogLabels, reveal)
+  override def fromExpression(program: ProgrammingStateBeExpression): ProgrammingStatePythonStructured = ProgrammingStatePythonStructured.of(program)
+
+  /** The module. */
+  override def programClass(state: ProgrammingStatePythonStructured): Option[String] = Some(module.className)
 }
 
 object PythonComponentLanguage {

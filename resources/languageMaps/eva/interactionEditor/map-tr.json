@@ -48,6 +48,7 @@
   "ClassDiagram-Create": "Oluştur",
   "ClassDiagram-NameInvalid": "Harf, rakam ve _ kullan; rakamla başlama.",
   "ClassDiagram-NameTaken": "Bu ad zaten kullanılıyor.",
+  "ClassDiagram-DeleteFunction": "Sil",
   "BlockEditor-NewVariable": "yeni değişken",
   "BlockEditor-SetVariable": "değişkene ata",
   "BlockEditor-Variable": "Değişken",
