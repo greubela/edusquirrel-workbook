@@ -226,6 +226,9 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
           checklist(key("surveyConsent"), "monks-survey-consent"),
           LikertScaleInteraction("monks-survey", None, List.tabulate(11)(i => lm(s"surveyItem$i")),
             List.tabulate(5)(i => lm(s"surveyScale$i"))),
+          // Added while the workbook was live: a separate interaction keeps the saved answers of the survey above.
+          LikertScaleInteraction("monks-survey-flowchart", None, List(lm("surveyFlowchartItem")),
+            List.tabulate(5)(i => lm(s"surveyScale$i"))),
           text("surveyAdditional"),
           TextInteraction("free-feedback"))),
         container(key("submitTitle"), List(text("submitInstruction"), WorkbookSubmissionElement("monks-submission")))))

@@ -240,6 +240,7 @@
   "surveyScale2": "Hverken enig eller uenig",
   "surveyScale3": "Enig",
   "surveyScale4": "Helt enig",
+  "surveyFlowchartItem": "Flowchart-visningen af programkoden i editoren hjalp mig under programmeringen.",
   "surveyAdditional": {"markdown": "Bemærkninger:"},
   "submitTitle": "Aflevering af øvelsen",
   "submitInstruction": {"markdown": "(Kun) denne gang afleveres øvelsen ikke via Moodle. Indtast i stedet dit navn og din e-mailadresse her, og klik på 'Aflever'!"}
