@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, Stat
 import it.evadid.workbook.abstractions.grading.GradingRecord
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingRecord
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationState}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationState, AnnotationStatus}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.history.events.*
@@ -118,33 +118,31 @@ case class InteractionHistory[F <: InteractionFormat](
   /** Records that an annotation of `format` was requested for `state`. */
   def addAnnotationRequest(state: InteractionFormat.State[F], format: AnnotationFormat[?, ?], timestamp: Instant): InteractionHistory[F] =
     addEvent(AnnotationRequestedEvent(referenceOf(state), timestamp, format))
-  /** Records a generated annotation; an equal record is recorded once. A record with the same time as the latest one
-    * for its answer and format is recorded a nanosecond after it, so the later result stays the latest also when a
-    * coarse clock gives both the same time (Scala.js counts whole milliseconds).
-    */
+  /** Records a generated annotation; an equal record is recorded once. */
   def addAnnotation(record: AnnotationRecord[?]): InteractionHistory[F] =
     if annotationEvents.exists {
       case event: AnnotationGeneratedEvent[F] => event.record == record
       case _ => false
     } then this
-    else {
-      val latest = annotationEvents.collect {
-        case event: AnnotationGeneratedEvent[F] if event.record.state == record.state && event.record.format == record.format => event.record.time
-      }.maxOption
-      addEvent(AnnotationGeneratedEvent(if latest.contains(record.time) then record.copy(time = record.time.plusNanos(1)) else record))
-    }
+    else addEvent(AnnotationGeneratedEvent(record))
 
   def addScaffoldings(results: Iterable[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]]): InteractionHistory[F] =
     results.foldLeft(this)(_.addScaffolding(_))
 
   /** Removes superseded DEFAULT and TEMPORARY answers and upgraded ones with the feedback of only those answers; see
-    * [[InteractionHistory.retained]]. Feedback of retained answers stays.
+    * [[InteractionHistory.retained]]. Feedback of retained answers stays, except stopped and failed annotations that a
+    * completed annotation of the same answer and format supersedes: the completed one is the answer's result, whatever
+    * their times (a coarse clock, as Scala.js's, can give them the same time).
     */
   def cleanedHistory(): InteractionHistory[F] = {
     val states = InteractionHistory.retained(answerStates)
     val obsolete = answerEvents.filterNot(event => states(InteractionState(event.newState, event.updateImportance, event.timestamp)))
     val obsoleteAnswers = obsolete.map(stateOf) -- states.map(state => referenceOf(state.value))
-    copy(events = InteractionEvents(events.values.filterNot(event => obsoleteAnswers(stateOf(event))) -- obsolete))
+    val generated = annotationEvents.collect { case event: AnnotationGeneratedEvent[F] => event }
+    val completed = generated.collect { case event if event.record.status == AnnotationStatus.Completed => (event.record.state, event.record.format) }
+    val superseded = generated.filter(event => event.record.status != AnnotationStatus.Completed &&
+      completed((event.record.state, event.record.format))).map(event => event: InteractionEvent[F])
+    copy(events = InteractionEvents(events.values.filterNot(event => obsoleteAnswers(stateOf(event))) -- obsolete -- superseded))
   }
 
   /** Project the latest lifecycle event per configured grader identity. Completion wins a timestamp tie. */
