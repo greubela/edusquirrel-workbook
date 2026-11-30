@@ -54,8 +54,10 @@ supply target syntax such as Python's `self`. The tree contains no metadata that
 Drawing and console execution are described in [analysis and execution](program-analysis-and-execution.md):
 every language is drawn by the BeExpression interpreter and run (the editor's run button, unit tests) as the Python
 printed from its BeExpression; there is no separate Java runtime. Declared types keep their kind: Java `int`, `long`,
-`short`, `byte` and Python `int` become `BeDataType.Int` and print as `int`, Java `double`/`float` and Python `float` become
-`Numeric` (`double`/`float`); inferred types of unannotated Python stay `Numeric`. Java keeps integer division and
+`short` and Python `int` become `BeDataType.Int` and print as `int`, Java `double`/`float` and Python `float` become
+`Numeric` (`double`/`float`); inferred types of unannotated Python stay `Numeric`. Java's `char` and `byte` (also boxed or
+as list items) are unsupported, as Python has neither type. `VariablePlacementRoundTripSpec` checks that variables of every
+supported type keep their place, type and initialization order on every route. Java keeps integer division and
 remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The
 shared numeric type has no fixed width, so `int` overflow is not preserved (conversions warn). Snap shows the truncation
 `int(x)` of a repeatable number as `sign of x × floor of (abs of x)` and reads that pattern back as `int(x)`, so
@@ -208,7 +210,9 @@ prints `def main():` with startup's other statements, whose module variables it 
 function's body; Java prints them in `main(String[] args)`. Snap has no functions to start a program: its writer
 dissolves the entry function into the green flag (`EntryFunction.lowered`), so its locals become project variables, and
 its reader builds it again. Snap keeps every program variable as a project variable, so the scene's `variables` header
-marks the program's own ones `global` (`global x: int`, see `SnapTypeHeaders`), and they stay global through Snap. Only a
+marks the program's own ones `global` (`global x: int`, see `SnapTypeHeaders`), and they stay global through Snap. A program variable that startup sets before anything can read it is
+declared there rather than by Snap's saved value: a literal value initializes it where the program declares its variables,
+a computed one keeps its place after a typed declaration (`static List<String> names;`). Only a
 project variable without that mark, as one made in Snap, falls back to the rule above: global when a custom block or
 loose script uses it, else a local of `main`. A block's script variable hides a project variable of its name, as in
 Snap, and a function's local hides a module variable of its name. Unit tests run the program with its entry function

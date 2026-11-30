@@ -657,12 +657,13 @@ private class JavaGrammar {
 
   private def primitiveJavaType[$: P]: P[JavaType[?]] = P(
     keyword("boolean").map(_ => JAVA_BOOL) |
-      keyword("byte").map(_ => JAVA_INTEGER) |
+      // byte and char have no shared form (Python has neither); the adapter reports them as unsupported.
+      keyword("byte").map(_ => JAVA_UNPARSABLE_TYPE("byte")) |
       keyword("short").map(_ => JAVA_INTEGER) |
       keyword("int").map(_ => JAVA_INTEGER) |
       keyword("long").map(_ => JAVA_INTEGER) |
       keyword("float").map(_ => JAVA_FLOAT) |
       keyword("double").map(_ => JAVA_FLOAT) |
-      keyword("char").map(_ => JAVA_STRING)
+      keyword("char").map(_ => JAVA_UNPARSABLE_TYPE("char"))
   )
 }

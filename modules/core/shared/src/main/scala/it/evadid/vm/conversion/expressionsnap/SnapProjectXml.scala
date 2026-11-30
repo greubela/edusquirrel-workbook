@@ -295,6 +295,8 @@ object SnapProjectXml {
       .sortBy(_._1)
       .map { (name, literal) =>
         val valueXml = literal match
+          // Snap keeps a truth value as one, not as the text True or False.
+          case Some(value @ ("True" | "False")) => s"<bool>${value.toLowerCase}</bool>"
           case Some(value) => SnapInputCodec.renderLiteral(SnapInputKind.String, value)
           case None => types.get(name) match
             case Some(BeDataType.Boolean) => "<bool>false</bool>"

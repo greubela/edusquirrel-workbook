@@ -84,9 +84,25 @@ object SnapToExpression {
       case BeAssignVariable(target, value) => key(target) == name && !mentions(value, name)
       case _ => false
     }
+    // A program variable that startup sets before anything (a custom block called earlier included) can read it is
+    // declared by that assignment rather than by its saved value: a literal one initializes it where the program
+    // declares its variables, a computed one stays in the green flag's place after a declaration with the type.
+    val userFunctions = (definitions ++ unused).toSet
+    def callsUserFunction(statement: BeExpression) = statement.subtree.exists {
+      case call: BeFunctionCall => userFunctions(call.funcDef)
+      case _ => false
+    }
+    val globalSetters: Map[String, BeAssignVariable] = shared.flatMap { name =>
+      val index = startup.indexWhere(mentions(_, name))
+      Option.when(index >= 0)(startup(index)).collect {
+        case assignment @ BeAssignVariable(target, value)
+            if key(target) == name && !mentions(value, name) && !startup.take(index).exists(callsUserFunction) => name -> assignment
+      }
+    }.toMap
+    val hoisted: Set[BeExpression] = globalSetters.values.collect { case assignment @ BeAssignVariable(_, BeUseValue(_: BeDataValueLiteral, _)) => assignment }.toSet
     val variables = project.variables.filter { variable =>
       val name = BeEntityName.fromCodeString(variable.name).universalInterpretation()
-      variable.name.trim.nonEmpty && !isList(variable) && !initialized(name) && !setFirst(name)
+      variable.name.trim.nonEmpty && !isList(variable) && !initialized(name) && !setFirst(name) && !globalSetters.contains(name)
     }.distinctBy(_.name).map { variable =>
       val literal = variable.value match {
         case Some(TurtleStitchProgramModel.BoolLiteral(value)) => if value then "True" else "False"
@@ -104,8 +120,16 @@ object SnapToExpression {
       case BeAssignVariable(target, _) => shared(key(target))
       case _ => false
     }
-    val (sharedValues, localValues) = (variables.toList ++ initial).partition(isShared)
-    val entryBody = localValues ++ rest
+    val (savedShared, savedLocal) = variables.toList.partition(isShared)
+    // The program variables' leading literal assignments and those that declare them, in startup's order.
+    val moduleVariables = startup.filter(statement => hoisted(statement) || initial.contains(statement) && isShared(statement))
+    val localValues = savedLocal ++ initial.filterNot(isShared)
+    // Program variables without a value before the green flag (lists, computed values) are declared with their type.
+    val valued = (savedShared ++ moduleVariables).collect { case BeAssignVariable(target, _) => key(target) }.toSet
+    val declarations = startup.flatMap(_.subtree.collect { case BeAssignVariable(target, _) => target })
+      .filter(target => shared(key(target)) && !valued(key(target))).distinctBy(key).map(_.copy(initValue = None))
+    val sharedValues = savedShared ++ moduleVariables ++ declarations
+    val entryBody = localValues ++ rest.filterNot(hoisted)
     // A block named main would be shadowed by the entry function; such a program keeps its green flag at startup.
     val ownMain = definitions.exists(definition => it.evadid.vm.conversion.printing.EntryFunction.isMainName(definition.functionTypeInfo.displayName))
     val entry = if entryBody.isEmpty then Nil

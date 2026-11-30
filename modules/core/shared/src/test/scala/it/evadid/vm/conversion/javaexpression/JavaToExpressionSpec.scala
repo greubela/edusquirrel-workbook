@@ -104,7 +104,9 @@ class JavaToExpressionSpec extends FunSuite {
       }
     }
     assertEquals(outcomes.flatten.toList, Nil)
-    assert(python(program("char letter = 'a';")).contains("letter: str = \"a\""))
+    // Python has no character type, so char is unsupported, not a string.
+    val letter = expression(program("char letter = 'a';")).expression.toString
+    assert(letter.contains("BeExpressionUnsupported") && letter.contains("The Java type char is not supported"), letter)
     val inheritance = expression("class Box extends Base { }").expression.toString
     assert(inheritance.contains("BeExpressionUnsupported(class Box") && inheritance.contains("Inheritance"), inheritance)
     assertEquals(rejected(program("Turtle.forward(1")).error.kind, ProgrammingConversionKind.Unparsable)

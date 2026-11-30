@@ -61,6 +61,21 @@ object JavaToExpression {
 private final class JavaAstToParsed(syntax: JavaSyntax) {
   private val lines = it.evadid.vm.parsing.source.SourceLines(syntax.structured.source)
   private def origin(node: JavaAST) = syntax.sourceMap.rangeOf(node).map(range => lines.span(range.start, range.end))
+  private def text(node: JavaAST): String =
+    syntax.sourceMap.rangeOf(node).map(range => syntax.structured.source.slice(range.start, range.end)).getOrElse(node.toString)
+
+  /** Why a Java type has no shared form: `char` and `byte` (also boxed, or as items), which Python cannot express. */
+  private def unsupportedType(value: JavaType[?]): Option[String] = value match {
+    case JAVA_ARRAY(element) => unsupportedType(element)
+    case JAVA_LIST(element) => unsupportedType(element)
+    case named: JAVA_UNPARSABLE_TYPE => named.str match {
+      case "char" | "Character" => Some("The Java type char is not supported: Python has no character type.")
+      case "byte" | "Byte" => Some("The Java type byte is not supported: Python has no byte type.")
+      case _ => None
+    }
+    case _ => None
+  }
+
   private def located[A](node: JavaAST)(result: => A): A = try result catch {
     case error: ProgrammingConversionException if error.error.span.isEmpty =>
       val span = origin(node)
@@ -133,6 +148,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
         throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
     }
     val declarations = members.filterNot(_ eq main).flatMap {
+      case field: JavaVariableDeclaration if unsupportedType(field.javaType).nonEmpty =>
+        Seq(S.Unsupported(text(field), unsupportedType(field.javaType).get, unparsable = false))
       case field: JavaVariableDeclaration =>
         Seq(S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope))))
       case method: JavaMethodDef => Seq(function(method, ParsedFunctionKind.Function, scope))
@@ -249,6 +266,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case JavaEmptyStatement | _: JavaImportStatement | _: JavaPackageStatement => Nil
     case definition: JavaClassDef => Seq(classDef(definition))
     case method: JavaMethodDef => Seq(function(method, ParsedFunctionKind.Function, scope))
+    case declaration: JavaVariableDeclaration if unsupportedType(declaration.javaType).nonEmpty =>
+      Seq(S.Unsupported(text(declaration), unsupportedType(declaration.javaType).get, unparsable = false))
     case JavaVariableDeclaration(name, javaType, Some(initial), _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
     case JavaVariableDeclaration(name, javaType, None, _) => Seq(S.Declare(name, parsedType(javaType)))
     case JavaAssignment(target, value) => Seq(assign(target, expression(value, scope), scope))
@@ -607,11 +626,13 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case JAVA_BOOL => ParsedType.Boolean
     case JAVA_STRING => ParsedType.Text
     case JAVA_ANY => ParsedType.AnyValue
+    case named: JAVA_UNPARSABLE_TYPE if unsupportedType(named).nonEmpty =>
+      throw ProgrammingConversionException.unsupported(unsupportedType(named).get)
     case named: JAVA_UNPARSABLE_TYPE => named.str match {
       case "void" => ParsedType.Unit
       case "Object" => ParsedType.AnyValue
       // Boxed items of generic lists.
-      case "Integer" | "Long" | "Short" | "Byte" => ParsedType.Integer
+      case "Integer" | "Long" | "Short" => ParsedType.Integer
       case "Double" | "Float" => ParsedType.Numeric
       case "Boolean" => ParsedType.Boolean
       case "Date" | "LocalDate" => ParsedType.Date

@@ -19,7 +19,7 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
 
   test("statements and expressions without a shared form stay visible placeholders") {
     val cases = Seq(
-      program("int c = (char) 65;") -> "(String) ...",
+      program("int c = (char) 65;") -> "(char) ...",
       program("for (int i = 0; i < 3; Turtle.forward(i)) { }") -> "For-loop updates",
       program("do { Turtle.forward(1); } while (false);") -> "do-while loops",
       program("for (double d : v) { Turtle.forward(d); }") -> "Enhanced for loops",
