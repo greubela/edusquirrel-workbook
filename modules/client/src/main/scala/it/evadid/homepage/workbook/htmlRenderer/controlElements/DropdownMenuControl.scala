@@ -24,7 +24,6 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.{Failure, Success}
 import org.scalajs.dom
 import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
-import it.evadid.workbook.sync.SyncResetState
 
 case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbookInfo], curUser: Option[AllUserInfo]) extends HtmlAppElement {
 
@@ -34,28 +33,17 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
   private val credentialsOpen = Var(false)
 
 
-  private val resetState = fullInfo.interactions.resetStateSignal
-  private val resetLabel: Signal[String] = LabelSelection(resetState,
-    Seq(WorkbookLabel.UserMenu("ResetAllData"), WorkbookLabel.UserMenu("ResetAllDataRunning"), WorkbookLabel.UserMenu("ResetAllDataRetry")), id => fullInfo.signals.textSignal(id)) {
-      case SyncResetState.Idle => Some(WorkbookLabel.UserMenu("ResetAllData"))
-      case _: SyncResetState.Running => Some(WorkbookLabel.UserMenu("ResetAllDataRunning"))
-      case _: SyncResetState.Failed => Some(WorkbookLabel.UserMenu("ResetAllDataRetry"))
-    }
+  private val resetLabel: Signal[String] = fullInfo.signals.textSignal(WorkbookLabel.UserMenu("ResetAllData"))
 
-  private def resetOwner = fullInfo.signals.user.now().map(_.user.personId)
-
+  /** After confirmation, every answer of this workbook starts again from its default; the histories keep the rest. */
   private def resetAllData(): Unit = {
     val message = fullInfo.homepageInfoNow().languageMapStore.languageMaps
       .get(WorkbookLabel.UserMenu("ResetAllDataConfirm"))
       .flatMap(_.resolve(fullInfo.signals.languageSelection.now())).map(_.asString)
-      .getOrElse("Clear all configured local answer stores and delete your saved answers and feedback across all workbooks? This cannot be undone.")
-    if !resetState.now().isInstanceOf[SyncResetState.Running] && dom.window.confirm(message) then {
-      val owner = resetOwner
-      fullInfo.interactions.sync.resetAllData().onComplete {
-        case Success(_) if resetOwner == owner => dom.window.location.reload()
-        case Success(_) => ()
-        case Failure(error) => logger.logExceptionWarn("Reset was not confirmed by every destination", error)
-      }
+      .getOrElse("Set every answer in this workbook back to its default? Your earlier answers stay in the history.")
+    if dom.window.confirm(message) then {
+      fullInfo.interactions.resetAllToDefaults()
+      closeMenu()
     }
   }
 
@@ -122,8 +110,6 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
   private val domElement: Element = div(
     cls := "workbook-user-menu",
     uploadInput,
-    child.maybe <-- resetState.map(state => Option.when(state.isInstanceOf[SyncResetState.Failed])(
-      p(role := "alert", child.text <-- fullInfo.signals.textSignal(WorkbookLabel.UserMenu("ResetAllDataError"))))),
     div(
       cls := "workbook-user-menu-button",
       typ := "button",

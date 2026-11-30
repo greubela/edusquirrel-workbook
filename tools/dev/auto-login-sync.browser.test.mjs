@@ -76,12 +76,12 @@ async function historyKeys(page) {
   }));
 }
 
-test('automatic login restores answers; full reset clears every destination, pauses failed resets and retries',async()=>{
+test('automatic login restores answers; resetting all answers stores the defaults and deletes nothing',async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||chromium.executablePath(),chromiumSandbox:true});
   try {
     const page=await browser.newPage();
     const requests=[], errors=[], histories=new Map(formats.map(format=>[format,savedHistory]));
-    let navigations=0, failReset=true, confirmReset=false, deleteAttempts=0;
+    let navigations=0, confirmReset=false, deleteAttempts=0;
     page.on('dialog',dialog=>confirmReset?dialog.accept():dialog.dismiss());
     page.on('pageerror',error=>errors.push(error.message));
     page.on('framenavigated',frame=>{if(frame===page.mainFrame()&&frame.url().includes('/homepage/'))navigations++;});
@@ -104,7 +104,9 @@ test('automatic login restores answers; full reset clears every destination, pau
           const storedIds = new Set();
           for (const history of command.json.histories) {
             const events = history.historyJson.events.values;
-            if (events.some(event => event.newState === answer || event.newState === 'This updated answer should survive reload.')) {
+            // After the confirmed reset, the default (empty) answer is stored as well.
+            if (events.some(event => event.newState === answer || event.newState === 'This updated answer should survive reload.' ||
+                (confirmReset && event.newState === ''))) {
               histories.set(command.json.databaseFormat,mergeHistory(histories.get(command.json.databaseFormat),history));
               events.forEach(event => storedIds.add(event.eventId));
             }
@@ -116,8 +118,6 @@ test('automatic login restores answers; full reset clears every destination, pau
           assert.equal(command.json.allWorkbooks,true);
           assert.equal(command.json.usageContext.userId,user.id);
           assert.equal(command.json.limitToKey,null);
-          if(failReset&&command.json.databaseFormat==='BlobFormat')
-            return route.fulfill({status:503,headers,body:'fixture unavailable'});
           const removed = histories.has(command.json.databaseFormat) ? [context] : [];
           histories.delete(command.json.databaseFormat);
           value = syncSuccess({elementsRemoved: removed});
@@ -160,36 +160,21 @@ test('automatic login restores answers; full reset clears every destination, pau
     assert((await historyKeys(page)).includes('unreadable-record-fixture'),'one unreadable record must not erase the store');
     await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
     await page.locator('.workbook-user-menu-button').click({modifiers:['Shift']});
-    const reset=page.getByRole('menuitem',{name:'Alle gespeicherten Antworten zurücksetzen',exact:true});
+    // Resetting all answers records each default as a new answer; histories keep the earlier answers, nothing is deleted.
+    const reset=page.getByRole('menuitem',{name:'Alle Antworten zurücksetzen',exact:true});
     await reset.click();
-    assert.equal(deleteAttempts,0,'dismissing confirmation performs no deletion');
+    assert.equal(await page.locator('.text-input-feedback textarea').inputValue(),edited,'dismissing confirmation changes nothing');
     confirmReset=true;
     await reset.click();
-    await page.getByRole('alert').filter({hasText:'Nicht alle Ziele'}).waitFor();
-    assert.equal(deleteAttempts,2,'both backend layouts were attempted despite one failure');
-    assert.equal(navigations,2,'partial failure must not reload');
-    assert.deepEqual(await historyKeys(page),[],'full local reset clears malformed records without parsing');
-    assert.equal(await page.evaluate(()=>localStorage.getItem('obsolete-local-answer-fixture')),null);
-    const storesAfterFailure=requests.filter(r=>r.name==='sync-histories-to-db-request').length;
-    await input.fill('Editing during a failed reset must not recreate deleted rows.');
-    await page.waitForTimeout(150);
-    assert.equal(requests.filter(r=>r.name==='sync-histories-to-db-request').length,storesAfterFailure);
-    await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
-    await page.getByRole('alert').filter({hasText:'Not every destination'}).waitFor();
-    await page.locator('.workbook-user-menu-button').click({modifiers:['Shift']});
-    failReset=false;
-    await Promise.all([
-      page.waitForEvent('framenavigated', frame => frame === page.mainFrame()),
-      page.getByRole('menuitem',{name:'Retry full reset',exact:true}).click()
-    ]);
-    await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
-    await page.locator('.section-block').filter({hasText:feedbackTitle}).click();
-    await page.locator('.text-input-feedback textarea').waitFor();
-    assert.equal(await page.locator('.text-input-feedback textarea').inputValue(),'');
-    assert.equal(navigations,3,'successful reset reloads exactly once');
-    assert.equal(deleteAttempts,4);
-    assert.equal(histories.size,0);
-    assert(!(await historyKeys(page)).includes('unreadable-record-fixture'));
+    await page.waitForFunction(()=>document.querySelector('.text-input-feedback textarea')?.value==='');
+    const resetStored=()=>formats.every(format=>histories.get(format)?.historyJson.events.values.some(event=>event.newState===''));
+    for (let waited=0; !resetStored() && waited<10000; waited+=100) await page.waitForTimeout(100);
+    assert(resetStored(),'the default is stored as a new answer at every destination');
+    assert(formats.every(format=>histories.get(format).historyJson.events.values.some(event=>event.newState===edited)),
+      'the earlier answer stays in the history');
+    assert.equal(deleteAttempts,0,'nothing is deleted');
+    assert.equal(navigations,2,'resetting does not reload');
+    assert((await historyKeys(page)).includes('unreadable-record-fixture'),'local answer stores are not cleared');
     assert.equal(await page.evaluate(()=>new Promise(resolve=>{
       const open=indexedDB.open('EvaDidCacheDb',1);
       open.onsuccess=()=>{
