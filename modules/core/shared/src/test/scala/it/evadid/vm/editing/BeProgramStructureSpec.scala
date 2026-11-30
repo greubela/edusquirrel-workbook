@@ -81,6 +81,15 @@ class BeProgramStructureSpec extends FunSuite {
     assertEquals(BeUmlDiagram(deleted).classes.map(_.name), Seq(BeUmlDiagram.programBox))
   }
 
+  test("renaming a class keeps variables and parameters that happen to share its name") {
+    val shared = parse("class Box:\n    def m(self, Box: int):\n        print(Box)\nb = Box()\nb.m(1)\n")
+    val renamed = BeProgramStructure.renameClass(shared, BeUmlDiagram.classPath(shared, "Box").get, "Crate").toOption.get
+    assertEquals(BeUmlDiagram(renamed).classes.map(box => box.name -> box.functions.map(_.label)),
+      Seq(BeUmlDiagram.programBox -> Seq("+main()"), "Crate" -> Seq("+m(Box: int)")))
+    val python = ProgrammingStateBeExpression.of(renamed.fullProgram, Set.empty).convertToLanguage(Python).finalState.get.toString
+    assert(python.contains("class Crate") && python.contains("Crate()") && python.contains("print(box)"), python)
+  }
+
   test("identifiers are renamed outside strings and comments") {
     val java = "class A { A() {} /* A */ String s = \"A\"; // A\n A other; }"
     assertEquals(IdentifierRenaming.renamed(java, "A", "B", IdentifierRenaming.java),

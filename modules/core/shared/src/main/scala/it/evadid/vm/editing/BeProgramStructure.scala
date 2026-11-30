@@ -155,8 +155,9 @@ object BeProgramStructure {
     validName(name, knownVariables(program, focus).map(_.name))
       .map(entity => BeAssignVariable(BeDefineVariable(entity, dataType), defaultValue(dataType)))
 
-  /** Renames the class at `classPath` everywhere the program names it: its definition, its methods' owner, typed
-    * variables and calls. Names are values inside the expression, so each occurrence of the old name is replaced.
+  /** Renames the class at `classPath` wherever the program names that class: its definition (also as the owner of its
+    * methods and constructor), class types and `this`. Only class positions change, so a variable, parameter or
+    * method that happens to have the class's name keeps it.
     */
   def renameClass(program: BeProgram, classPath: BeNodePath, name: String): Either[String, BeProgram] =
     for {
@@ -164,8 +165,15 @@ object BeProgramStructure {
       entity <- validName(name, classes(program).map(_._2.name).filterNot(_ == definition.name))
     } yield {
       val (from, to) = (upickle.default.writeJs(definition.name), upickle.default.writeJs(entity))
-      def replaced(json: ujson.Value): ujson.Value = if json == from then to else json match {
-        case ujson.Obj(fields) => ujson.Obj.from(fields.map((key, value) => key -> replaced(value)))
+      // Class names are the `name` of a class definition (the object with attributes and methods) and the
+      // `className` of a class type or of `this`; no other node has these fields.
+      def isClass(fields: collection.Map[String, ujson.Value]) = fields.contains("attributes") && fields.contains("methods")
+      def replaced(json: ujson.Value): ujson.Value = json match {
+        case ujson.Obj(fields) => ujson.Obj.from(fields.map {
+          case ("className", value) if value == from => "className" -> to
+          case ("name", value) if value == from && isClass(fields) => "name" -> to
+          case (key, value) => key -> replaced(value)
+        })
         case ujson.Arr(values) => ujson.Arr.from(values.map(replaced))
         case other => other
       }
