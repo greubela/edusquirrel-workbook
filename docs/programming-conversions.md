@@ -62,7 +62,9 @@ shared numeric type has no fixed width, so `int` overflow is not preserved (conv
 whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types; its code-mapping headers,
 which Snap loads and saves unchanged and shows only with its hidden codification setting, keep them
 ([`SnapTypeHeaders`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapTypeHeaders.scala)):
-a custom block's `<header>` holds its signature (`def koch(laenge: float, tiefe: int) -> int:`) and the scene's
+a custom block's `<header>` holds its signature (`def koch(laenge: float, tiefe: int) -> int:`), followed by a
+`# local name: int` line per script variable that is an integer in every assignment (assigning it a fractional value
+in Snap then rejects the conversion), and the scene's
 `<headers>` a `variables` entry with one `name: type` line per program variable. Missing or damaged entries are
 ignored, so projects from Snap's own editor read numbers as `float`. `NativeSnapFormatSpec` checks that the bundled
 editor keeps them. Names compare by their
