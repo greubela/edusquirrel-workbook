@@ -154,10 +154,20 @@ final class CodeComponentEditor[S](
         disabled <-- structureReady.map(ready => !ready && choice != Mode.Program),
         onClick --> (_ => { navigation.switchTo(choice); modeChoices.emit(()) })) }))
 
-  /** The class diagram's private members and adding buttons. */
-  override def configControls: Element = div(
-    EvaConfigControls.switch(labels(Key.PrivateMembers), config.privateMembersShownVar, labels(Key.Shown), labels(Key.Hidden)),
-    EvaConfigControls.switch(labels(Key.StructureButtons), config.structureButtonsShownVar, labels(Key.Shown), labels(Key.Hidden)))
+  /** Every option of `config`: the mode (as the toolbar sets it, but without leaving the settings), the class
+    * diagram's private members and adding buttons, and the fragment editors' flowchart.
+    */
+  override def configControls: Element = {
+    def shownOrHidden(name: String, key: Key, value: Var[Boolean]) =
+      EvaConfigControls.switch(name, labels(key), value, labels(Key.Shown), labels(Key.Hidden))
+    div(
+      EvaConfigControls.choice("mode", labels.modes, navigation.mode, Mode.values.toSeq.map(mode => mode -> labels(modeLabel(mode))),
+        navigation.switchTo, mode => structureReady.map(_ || mode == Mode.Program)),
+      shownOrHidden("private-members", Key.PrivateMembers, config.privateMembersShownVar),
+      shownOrHidden("structure-buttons", Key.StructureButtons, config.structureButtonsShownVar),
+      shownOrHidden("flowchart", Key.FlowchartGutter,
+        editorConfig.zoomLazy(_.showFlowchartGutter)((current, shown) => current.copy(showFlowchartGutter = shown))))
+  }
 
   /** The editors follow the selection; the selection follows the function edited in Function Mode, and the mode
     * widens to show a draft that holds several declarations.

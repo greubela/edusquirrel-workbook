@@ -13,12 +13,13 @@ import it.evadid.vm.types.{BeDataValueLiteral, BeScope}
 /** Where printers place the parts of a program around its entry point.
   *
   * Python prints a called `def main()` and Java a `Main` class with a static `main`; both use this
-  * split so they agree. Classes, functions and module variables whose first assignment is a literal
-  * stay at module level (Python) or become static members (Java). All other statements run, in
-  * order, in `main`. Each module variable they assign is declared with its type at module level
-  * (`x: float`, `static double x;`) unless the module already declares it, so both languages keep
-  * their type hints; Python's `main` then declares those names `global`. Comments stay with the item
-  * that follows them, and classes come first because structured sources hoist class definitions.
+  * split so they agree. Startup's variables are the program's (module) variables; the locals of `main` belong to
+  * the program's entry function ([[EntryFunction]]). Classes, functions and module variables whose first assignment
+  * is a literal stay at module level (Python) or become static members (Java). All other statements run, in order,
+  * in `main`. Each module variable they assign is declared with its type at module level (`x: float`,
+  * `static double x;`) unless the module already declares it, so both languages keep their type hints; Python's
+  * `main` then declares those names `global`. Comments stay with the item that follows them, and classes come first
+  * because structured sources hoist class definitions.
   */
 object ModuleLayout {
   final case class Layout(module: Seq[BeExpression], main: Seq[BeExpression], mainVariables: Seq[BeDefineVariable])
@@ -44,9 +45,17 @@ object ModuleLayout {
     val mainStatements = state.main ++ state.comments
     val mainVariables = mainStatements.flatMap(assigned).distinctBy(name)
     val declarations = mainVariables.filterNot(variable => state.declared(name(variable))).map(_.copy(initValue = None))
-    // Classes come first, as structured sources hoist class definitions.
+    // Classes come first, as structured sources hoist class definitions; then the module variables with a literal or
+    // no value, as Java lists its fields before its methods (defining a function runs nothing, so such an assignment
+    // may precede it). A value that calls a function keeps its place after that function's definition.
     val (classes, others) = state.module.partition(_.lastOption.exists(_.isInstanceOf[BeDefineClass]))
-    Layout(classes.flatten ++ declarations ++ others.flatten, mainStatements, mainVariables)
+    val (variables, functions) = others.partition(_.lastOption.exists {
+      case BeAssignVariable(_, BeUseValue(_: BeDataValueLiteral, _)) => true
+      case BeDefineVariable(_, _, None) => true
+      case BeDefineVariable(_, _, Some(BeUseValue(_: BeDataValueLiteral, _))) => true
+      case _ => false
+    })
+    Layout(classes.flatten ++ declarations ++ variables.flatten ++ functions.flatten, mainStatements, mainVariables)
   }
 
   def name(variable: BeDefineVariable): String = variable.name.getNameIn(English, NamingStyle.SnakeCase)

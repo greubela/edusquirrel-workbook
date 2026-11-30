@@ -106,7 +106,7 @@ class FeedbackAnnotationSpec extends FunSuite {
     }
   }
 
-  test("requests join a running one and reuse a completed result; a forced request generates only a stopped one anew") {
+  test("requests join a running one and reuse a completed result, which supersedes a later stopped one") {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val one = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
@@ -123,9 +123,25 @@ class FeedbackAnnotationSpec extends FunSuite {
     }.flatMap { again =>
       assertEquals(annotator.runs.now().size, 1, "a forced request keeps the unchanged answer's completed result")
       assertEquals(again.value, trace("1"))
-      // A stopped result is generated anew.
+      // A stopped result of the same answer, also one recorded later, is superseded by the completed one.
       value.controller.updateHistory(value.interaction)(_.addAnnotation(AnnotationRecord(value.history.referenceOf(first),
         ProgramTraceFormat, AnnotationStatus.Stopped, trace("half"), Instant.now())))
+      assertEquals(value.history.completedAnnotation(ProgramTraceFormat, first).map(_.status), Some(AnnotationStatus.Completed))
+      value.control.getOrCalculateAnnotation(ProgramTraceFormat, force = true)
+    }.map { kept =>
+      assertEquals(annotator.runs.now().size, 1, "the completed result is kept")
+      assertEquals(kept.value, trace("1"))
+    }
+  }
+
+  test("a forced request generates a stopped result anew") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    annotator.last.partial(trace("half"))
+    value.control.stopAnnotation(ProgramTraceFormat)
+    pending.flatMap { stopped =>
+      assertEquals(stopped.status, AnnotationStatus.Stopped)
       val forced = value.control.getOrCalculateAnnotation(ProgramTraceFormat, force = true)
       assertEquals(annotator.runs.now().size, 2)
       value.state() match {
@@ -136,10 +152,8 @@ class FeedbackAnnotationSpec extends FunSuite {
       forced
     }.map { latest =>
       assertEquals(latest.value, trace("2"))
-      assert(value.history.annotationEvents.exists {
-        case event: AnnotationGeneratedEvent[?] => event.record.value == trace("2") && event.record.status == AnnotationStatus.Completed
-        case _ => false
-      }, "the new run is recorded")
+      assertEquals(value.history.annotationEvents.collect { case event: AnnotationGeneratedEvent[?] => event.record.status },
+        Set[AnnotationStatus](AnnotationStatus.Completed), "the completed run supersedes the stopped one")
     }
   }
 

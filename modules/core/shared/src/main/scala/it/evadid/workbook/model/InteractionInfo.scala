@@ -65,7 +65,9 @@ final case class InteractionInfo(session: InteractionInfo.Session, usageContext:
         relevance(InteractionStateChange(last, DesignatedInteractionState(value, timestamp))), timestamp))
     })
 
-  /** Records `value` with `importance`; repeating the current answer and importance changes nothing. */
+  /** Records `value` with `importance`; repeating the current answer and importance changes nothing, and the cleanup
+    * after every change drops a less important entry of the same answer ([[InteractionHistory.cleanedHistory]]).
+    */
   def withAnswer[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], value: InteractionFormat.State[F],
       importance: UpdateImportance, timestamp: Instant = Instant.now()): Try[InteractionInfo] =
     withHistory(interaction)(history =>

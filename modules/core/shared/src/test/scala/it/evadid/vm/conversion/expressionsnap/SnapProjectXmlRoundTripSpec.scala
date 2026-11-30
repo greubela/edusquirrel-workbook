@@ -50,7 +50,38 @@ class SnapProjectXmlRoundTripSpec extends FunSuite {
     assertEquals(commands(snap), commands(java))
     assertEquals(commands(result), commands(java))
     assert(result.toJavaCode.contains("double part"), result.toJavaCode)
+    assert(result.toJavaCode.contains("int remaining"), result.toJavaCode)
     assert(!result.toJavaCode.contains("static Object"), result.toJavaCode)
+  }
+
+  test("a fractional assignment to an integer local prevents conversion") {
+    val java = ProgrammingState.fromRaw(
+      "class Main { public static void main(String[] args) { draw(); } " +
+      "static void draw() { int remaining = 2; Turtle.forward(remaining); } }", Java)
+    val assignment = "<block s=\"doSetVar\"><l>remaining</l><l>2</l></block>"
+    val xml = java.toSnapXml
+    assert(xml.contains(assignment), xml)
+    val edited = xml.replace(assignment, assignment.replace("<l>2</l>", "<l>1.5</l>"))
+    val converted = ProgrammingState.fromRaw(edited, SnapLanguage).convertToLanguage(Java)
+    assertEquals(converted.finalState, None)
+    assert(converted.conversionInfo.exists(_.warningMsg.contains("'remaining' needs a whole-number value")))
+    val native = ProgrammingState.fromRaw(edited.replace("\n    remaining: int", ""), SnapLanguage)
+    assertEquals(commands(native).map(_.args), List(List(1.5)))
+  }
+
+  test("a counting loop can assign its counter to an integer local") {
+    val java = ProgrammingState.fromRaw(
+      "class Main { public static void main(String[] args) { draw(); } " +
+      "static void draw() { int steps = 0; for (int i = 0; i < 3; i++) { steps = i; } Turtle.forward(steps); } }", Java)
+    assertEquals(commands(java.toSnapScalaModel).map(_.args), List(List(2.0)))
+  }
+
+  test("locals sharing a name across branches are not marked integer if their types differ") {
+    val java = ProgrammingState.fromRaw(
+      "class Main { public static void main(String[] args) { draw(1); draw(2); } " +
+      "static void draw(int n) { if (n < 2) { int step = 2; Turtle.forward(step); } " +
+      "else { double step = 2.5; Turtle.forward(step); } } }", Java)
+    assertEquals(commands(java.toSnapScalaModel).map(_.args), List(List(2.0), List(2.5)))
   }
 
   test("integer division truncates towards zero through Snap's sign, floor and abs, and comes back as int") {

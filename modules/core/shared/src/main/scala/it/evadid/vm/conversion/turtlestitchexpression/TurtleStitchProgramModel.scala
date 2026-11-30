@@ -45,6 +45,10 @@ object TurtleStitchProgramModel {
     def variableTypes: Map[String, it.evadid.vm.types.BeDataType] = scenes.flatMap(_.headers.get(
       it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.VariablesKey)).map(it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.parseVariablesHeader).foldLeft(Map.empty)(_ ++ _)
 
+    /** The program variables the scenes' headers name as the program's own rather than locals of `main`. */
+    def globalVariables: Set[String] = scenes.flatMap(_.headers.get(
+      it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.VariablesKey)).map(it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.parseGlobals).foldLeft(Set.empty[String])(_ ++ _)
+
     /** Variables of every scene, stage and sprite. */
     def variables: Vector[Variable] = scenes.flatMap(scene =>
       scene.variables ++ scene.stage.variables ++ scene.stage.sprites.flatMap(_.variables))

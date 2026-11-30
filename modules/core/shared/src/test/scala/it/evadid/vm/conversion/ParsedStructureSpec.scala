@@ -83,7 +83,13 @@ class ParsedStructureSpec extends FunSuite {
     case other => s"<${other.getClass.getSimpleName}>"
   }
 
-  private def outlineOf(state: ProgrammingState): String = outline(state.toBeExpression.expression)
+  /** The program's tree with its entry function dissolved into startup: these outlines compare statements, not where
+    * startup code lives (a Python script's top level, Java's main, Snap's green flag).
+    */
+  private def outlineOf(state: ProgrammingState): String = outline(state.toBeExpression.expression match {
+    case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.lowered(start)
+    case other => other
+  })
 
   private def java(members: String, main: String) =
     ProgrammingState.fromRaw(s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n", Java)

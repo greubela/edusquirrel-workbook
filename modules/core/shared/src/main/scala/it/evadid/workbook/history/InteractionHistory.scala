@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, Stat
 import it.evadid.workbook.abstractions.grading.GradingRecord
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingRecord
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationState}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationState, AnnotationStatus}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.history.events.*
@@ -129,14 +129,20 @@ case class InteractionHistory[F <: InteractionFormat](
   def addScaffoldings(results: Iterable[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]]): InteractionHistory[F] =
     results.foldLeft(this)(_.addScaffolding(_))
 
-  /** Removes superseded DEFAULT and TEMPORARY answers with the feedback of only those answers; see
-    * [[InteractionHistory.retained]]. Feedback of retained answers stays.
+  /** Removes superseded DEFAULT and TEMPORARY answers and upgraded ones with the feedback of only those answers; see
+    * [[InteractionHistory.retained]]. Feedback of retained answers stays, except stopped and failed annotations that a
+    * completed annotation of the same answer and format supersedes: the completed one is the answer's result, whatever
+    * their times (a coarse clock, as Scala.js's, can give them the same time).
     */
   def cleanedHistory(): InteractionHistory[F] = {
     val states = InteractionHistory.retained(answerStates)
     val obsolete = answerEvents.filterNot(event => states(InteractionState(event.newState, event.updateImportance, event.timestamp)))
     val obsoleteAnswers = obsolete.map(stateOf) -- states.map(state => referenceOf(state.value))
-    copy(events = InteractionEvents(events.values.filterNot(event => obsoleteAnswers(stateOf(event))) -- obsolete))
+    val generated = annotationEvents.collect { case event: AnnotationGeneratedEvent[F] => event }
+    val completed = generated.collect { case event if event.record.status == AnnotationStatus.Completed => (event.record.state, event.record.format) }
+    val superseded = generated.filter(event => event.record.status != AnnotationStatus.Completed &&
+      completed((event.record.state, event.record.format))).map(event => event: InteractionEvent[F])
+    copy(events = InteractionEvents(events.values.filterNot(event => obsoleteAnswers(stateOf(event))) -- obsolete -- superseded))
   }
 
   /** Project the latest lifecycle event per configured grader identity. Completion wins a timestamp tie. */
@@ -212,13 +218,20 @@ case class InteractionHistory[F <: InteractionFormat](
 
 object InteractionHistory {
   /** The answers a cleanup keeps: DEFAULT answers only while no other answer exists, TEMPORARY answers only while
-    * they are the latest. The latest answer always remains.
+    * they are the latest, and no answer that the next one upgrades (the same answer with a higher importance, e.g. MINOR
+    * committed as MAJOR, also at the same time). The latest answer always remains.
     */
   private def retained[T](answers: Set[InteractionState[T]]): Set[InteractionState[T]] = {
     val nonDefault = answers.filter(_.updateImportance != UpdateImportance.DEFAULT)
     val candidates = if nonDefault.nonEmpty then nonDefault else answers.maxByOption(_.timestamp).toSet
     val latest = candidates.iterator.map(_.timestamp).maxOption
-    candidates.filter(state => state.updateImportance != UpdateImportance.TEMPORARY || latest.contains(state.timestamp))
+    val kept = candidates.filter(state => state.updateImportance != UpdateImportance.TEMPORARY || latest.contains(state.timestamp))
+    val ordered = kept.toSeq.sortWith((a, b) => a.timestamp.isBefore(b.timestamp) ||
+      a.timestamp == b.timestamp && a.updateImportance.ordinal < b.updateImportance.ordinal)
+    val upgraded = ordered.zip(ordered.drop(1)).collect {
+      case (earlier, later) if later.value == earlier.value && later.updateImportance.ordinal > earlier.updateImportance.ordinal => earlier
+    }.toSet
+    kept -- upgraded
   }
 
   given [F <: InteractionFormat](using format: ValueOf[F]): ReadWriter[InteractionHistory[F]] =

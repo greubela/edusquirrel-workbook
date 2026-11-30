@@ -320,7 +320,7 @@ test('Java method editing and theme changes preserve source and undo history', a
       await sidePanel.getByRole('tab', {name: 'Settings', exact: true}).click();
       // The adding buttons are hidden by default.
       await sidePanel.locator('.eva-side-tab fieldset').filter({hasText: 'Buttons for adding'})
-        .getByRole('button', {name: 'Show', exact: true}).click();
+        .getByRole('radio', {name: 'Shown', exact: true}).check();
       await openDiagram();
       await diagramPanel.locator('.uml-class').filter({has: page.getByRole('button', {name:'Drawing',exact:true})}).getByRole('button', {name: 'Add function', exact: true}).click();
       const dialog = page.getByRole('dialog', {name: 'Add function', exact: true});

@@ -73,6 +73,26 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(history.completedAnnotation(ProgramTraceFormat, typed), None)
   }
 
+  test("cleaning drops stopped and failed annotations that a completed one of the same answer and format supersedes") {
+    val typed = ProgrammingState.fromRaw("print(2)\n", Python)
+    val answered = InteractionHistory.empty(format).addState(InteractionState(program, UpdateImportance.MAJOR, at))
+      .addState(InteractionState(typed, UpdateImportance.MAJOR, at.plusSeconds(1)))
+    def statuses(history: InteractionHistory[F], state: ProgrammingState) = history.annotationEvents.collect {
+      case event: AnnotationGeneratedEvent[F] if event.record.state == ref(state) => event.record.status
+    }
+    // The same time, as Scala.js's millisecond clock gives a completed result and a stop right after it.
+    val cleaned = answered.addAnnotation(record(time = at.plusSeconds(2)))
+      .addAnnotation(record(AnnotationStatus.Stopped, at.plusSeconds(2)))
+      .addAnnotation(record(AnnotationStatus.Failed("late"), at.plusSeconds(3)))
+      .addAnnotationRequest(program, ProgramTraceFormat, at.plusSeconds(4))
+      .addAnnotation(AnnotationRecord(ref(typed), ProgramTraceFormat, AnnotationStatus.Stopped, ProgramTrace(log, 3), at.plusSeconds(5)))
+      .cleanedHistory()
+    assertEquals(statuses(cleaned, program), Set[AnnotationStatus](AnnotationStatus.Completed))
+    assertEquals(cleaned.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
+    assertEquals(statuses(cleaned, typed), Set[AnnotationStatus](AnnotationStatus.Stopped), "without a completed result a stop stays")
+    assertEquals(cleaned.annotationEvents.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1, "requests stay")
+  }
+
   test("a trace keeps its latest entries and counts the omitted ones; parts append") {
     val many = (1 to ProgramTrace.maxEntries + 7).map(i => ProgramLogEvent(at, ProgramLogKind.Output, s"$i\n"))
     val trace = ProgramTrace.of(many)

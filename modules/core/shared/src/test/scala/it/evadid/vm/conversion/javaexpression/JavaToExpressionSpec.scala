@@ -46,7 +46,7 @@ class JavaToExpressionSpec extends FunSuite {
         |x--;
         |if (ready && !(x > 3) || false) { x = Math.floor(x / 2); } else { x = Math.pow(x, 2); }
         |while (x < 10) { x = java.lang.Math.pow(x, 1) + 1; }""".stripMargin))
-    assertContainsAll(code, "x: float = 1", "ready: bool = True", "label = None", "x = x + 2", "x = x - 1", "x = x + 1", "x = x - 1",
+    assertContainsAll(code, "x: float = 1", "ready: bool = True", "label: str = None", "x = x + 2", "x = x - 1", "x = x + 1", "x = x - 1",
       "(ready and (not (x > 3))) or False", "x // 2", "x ** 2", "while x < 10", "x ** 1")
   }
 
@@ -89,7 +89,7 @@ class JavaToExpressionSpec extends FunSuite {
         |        double unit = Box.unit();
         |    }
         |}""".stripMargin)
-    assertContainsAll(code, "class Box", "self.size = size", "self.size = (self.size + 1)", "def unit", "box = Box(3)", "box.size = box.grow()", "Box.unit()")
+    assertContainsAll(code, "class Box", "self.size = size", "self.size = (self.size + 1)", "def unit", "box: Box = Box(3)", "box.size = box.grow()", "Box.unit()")
   }
 
   test("constructs without a shared representation are rejected with an explanation") {
@@ -104,7 +104,9 @@ class JavaToExpressionSpec extends FunSuite {
       }
     }
     assertEquals(outcomes.flatten.toList, Nil)
-    assert(python(program("char letter = 'a';")).contains("letter: str = \"a\""))
+    // Python has no character type, so char is unsupported, not a string.
+    val letter = expression(program("char letter = 'a';")).expression.toString
+    assert(letter.contains("BeExpressionUnsupported") && letter.contains("The Java type char is not supported"), letter)
     val inheritance = expression("class Box extends Base { }").expression.toString
     assert(inheritance.contains("BeExpressionUnsupported(class Box") && inheritance.contains("Inheritance"), inheritance)
     assertEquals(rejected(program("Turtle.forward(1")).error.kind, ProgrammingConversionKind.Unparsable)
@@ -114,7 +116,7 @@ class JavaToExpressionSpec extends FunSuite {
     val code = python(program("Date today;\nObject anything = 1;\nBox box = null;"))
     assert(code.contains("anything: Any = 1"), code)
     assert(code.contains("today: date"), code)
-    assert(code.contains("box = None"), code)
+    assert(code.contains("box: Box = None"), code)
   }
 
   test("full class programs and loose statements both run through the shared expression") {
@@ -126,7 +128,7 @@ class JavaToExpressionSpec extends FunSuite {
   }
 
   test("array reads, chained calls and parenthesised values translate") {
-    assert(python(program("double x = (1 + 2) * 3;")).contains("x = (1 + 2) * 3"), python(program("double x = (1 + 2) * 3;")))
+    assert(python(program("double x = (1 + 2) * 3;")).contains("x: float = (1 + 2) * 3"), python(program("double x = (1 + 2) * 3;")))
     assert(python(program("double[] v = new double[2];\nTurtle.forward(v[0]);")).contains("turtle.forward(v[0])"))
     assert(expression(program("int[][] grid = new int[2][2];")).expression.toString.contains("BeExpressionUnsupported(new int"),
       "arrays of arrays stay placeholders")
@@ -136,10 +138,13 @@ class JavaToExpressionSpec extends FunSuite {
     assert(chained.contains("pen.self().draw()"), chained)
   }
 
-  test("static methods cannot call instance methods without an object and other class bodies are rejected") {
+  test("static methods cannot call instance methods without an object and other class bodies are unsupported") {
     val error = intercept[IllegalArgumentException](python("class Box { void grow() { } static void make() { grow(); } }"))
     assert(error.getMessage.contains("needs an object"), error.getMessage)
-    assert(rejected("class Box { static { Turtle.forward(1); } }").getMessage.nonEmpty)
+    assert(expression("class Box { static { Turtle.forward(1); } }").expression.subtree.exists {
+      case it.evadid.vm.code.errors.BeExpressionUnsupported(_, _, reason) => reason.contains("Static initializer blocks")
+      case _ => false
+    })
     val nested = python("class Outer { class Inner { double size = 1; } public static void main(String[] args) { Turtle.forward(1); } }")
     assert(nested.contains("class Inner"), nested)
   }

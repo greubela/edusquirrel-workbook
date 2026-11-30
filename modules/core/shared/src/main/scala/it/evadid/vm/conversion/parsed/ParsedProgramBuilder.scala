@@ -56,8 +56,18 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case definition: S.FunctionDef => definition.name
       case definition: S.ClassDef => definition.name
     }.toSet))
-    built <- ParseStep.traverse(statements)(statement)
+    built <- ParseStep.traverse(typedCounters(statements))(statement)
   } yield built.filter(keep)
+
+  /** A declaration without a value right before a loop over that name is the loop counter's type (Python's
+    * `d: float` before `for d in range(3)`), as Python cannot annotate the counter itself.
+    */
+  private def typedCounters(statements: Seq[ParsedStatement]): Seq[ParsedStatement] = statements match {
+    case S.Declare(name, typeHint, None) +: (loop: S.For) +: rest if loop.variable == name && loop.typeHint.isEmpty =>
+      loop.copy(typeHint = Some(typeHint)) +: typedCounters(rest)
+    case first +: rest => first +: typedCounters(rest)
+    case _ => Seq.empty
+  }
 
   private def body(statements: Seq[ParsedStatement]): ParseStep[BeSequence] = block(statements).map(BeSequence.optionalBody)
 
@@ -106,10 +116,11 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       count <- expression(times)
       repeated <- body(loopBody)
     } yield BeRepeatNr(count, repeated)
-    case S.For(variable, start, end, loopBody, up) => for {
+    case S.For(variable, start, end, loopBody, up, typeHint) => for {
       first <- expression(start)
       last <- expression(end)
-      counter <- defineVariable(variable, BeDataType.Numeric)
+      // Without a declared type, Python's `range` counts with whole numbers, with the variable of its own scope.
+      counter <- typeHint.fold(ParseStep(_.localVariable(variable, BeDataType.Int)))(declared => defineVariable(variable, dataType(declared)))
       repeated <- body(loopBody)
     } yield BeFor(counter, first, last, repeated, if up then BeFor.Direction.Up else BeFor.Direction.Down)
     case S.Return(value) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))
@@ -274,7 +285,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         .getOrElse(throw IllegalArgumentException(s"Cannot convert construction of unknown class '$className'.")))
       bound <- arguments(values)
     } yield bind(className, BeCallTarget.Constructor(constructor(owner)), bound)
-    case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language)), value.origin)
+    case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
 
   private def memberAccess(receiver: ParsedExpression, name: String): ParseStep[BeExpression] = for {

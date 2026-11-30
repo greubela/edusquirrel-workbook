@@ -66,15 +66,22 @@ case class ProgramStructureGrader(
       case _ => false
     }
 
-  private def functionSignatures(nodes: Seq[BeExpression]): Seq[(String, Seq[String])] = {
+  /** The program's own functions: neither its entry function (the program's start, Java's and Python's `main`, Snap's
+    * green flag) nor Snap's detached scripts.
+    */
+  private def functionSignatures(nodes: Seq[BeExpression], entry: Option[BeDefineFunction]): Seq[(String, Seq[String])] = {
     nodes.collect {
-      case function: BeDefineFunction if !BeProgram.isUnusedCode(function) =>
+      case function: BeDefineFunction if !BeProgram.isUnusedCode(function) && !entry.contains(function) =>
         SnapExpressionSupport.pythonNameOf(function) -> function.inputs.map(_.name.universalInterpretation())
     }
   }
 
   private def satisfies(expression: BeExpression): Boolean = {
     val nodes = nodesOf(expression)
+    val entry = expression match {
+      case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.of(start)
+      case _ => None
+    }
     requirement match {
       case ProgramStructureRequirement.OnlyCommands(commands) =>
         val allowed = commands.map(name => TurtleCommand.resolveCanonicalNames(name)
@@ -82,9 +89,9 @@ case class ProgramStructureGrader(
         TurtleProgramAnalysis.commandSites(expression).forall(site => allowed(site.name))
       case ProgramStructureRequirement.UsesLoop => containsLoop(nodes)
       case ProgramStructureRequirement.NoLoops => !containsLoop(nodes)
-      case ProgramStructureRequirement.NoFunctions => functionSignatures(nodes).isEmpty
+      case ProgramStructureRequirement.NoFunctions => functionSignatures(nodes, entry).isEmpty
       case ProgramStructureRequirement.DefinesFunction(name, parameters) =>
-        functionSignatures(nodes).exists((actual, inputs) => actual == name && parameters.forall(inputs.contains))
+        functionSignatures(nodes, entry).exists((actual, inputs) => actual == name && parameters.forall(inputs.contains))
     }
   }
 }

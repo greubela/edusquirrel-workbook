@@ -61,6 +61,21 @@ object JavaToExpression {
 private final class JavaAstToParsed(syntax: JavaSyntax) {
   private val lines = it.evadid.vm.parsing.source.SourceLines(syntax.structured.source)
   private def origin(node: JavaAST) = syntax.sourceMap.rangeOf(node).map(range => lines.span(range.start, range.end))
+  private def text(node: JavaAST): String =
+    syntax.sourceMap.rangeOf(node).map(range => syntax.structured.source.slice(range.start, range.end)).getOrElse(node.toString)
+
+  /** Why a Java type has no shared form: `char` and `byte` (also boxed, or as items), which Python cannot express. */
+  private def unsupportedType(value: JavaType[?]): Option[String] = value match {
+    case JAVA_ARRAY(element) => unsupportedType(element)
+    case JAVA_LIST(element) => unsupportedType(element)
+    case named: JAVA_UNPARSABLE_TYPE => named.str match {
+      case "char" | "Character" => Some("The Java type char is not supported: Python has no character type.")
+      case "byte" | "Byte" => Some("The Java type byte is not supported: Python has no byte type.")
+      case _ => None
+    }
+    case _ => None
+  }
+
   private def located[A](node: JavaAST)(result: => A): A = try result catch {
     case error: ProgrammingConversionException if error.error.span.isEmpty =>
       val span = origin(node)
@@ -88,17 +103,32 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       case _ => false
     })
     val nested = classes.flatMap(definition => definition.body.statements.collect { case inner: JavaClassDef => inner })
-    val objectClasses = (classes.filterNot(entry.contains) ++ nested).map(classDef)
+    val otherClasses = classes.filterNot(entry.contains) ++ nested
+    val objectClasses = otherClasses.map(classDef)
     val moduleName = entry.map(_.name).orElse(Option.when(!classes.exists(_.name == "Main"))("Main"))
     val moduleScope = Scope(None, Map.empty, moduleName)
     val loose = statements(topLevel.filterNot(_.isInstanceOf[JavaClassDef]), moduleScope)
-    ParsedProgram(objectClasses ++ loose ++ entry.toSeq.flatMap(module(_, moduleScope)))
+    // Statements outside a class are the body of `main`, as a snippet of it: they become the entry function, so their
+    // variables are locals of main; methods among them stay the program's functions.
+    val (definitions, code) = loose.partition {
+      case _: S.FunctionDef | _: S.ClassDef => true
+      case _ => false
+    }
+    val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main"; case _ => false }
+    val snippet = if entry.nonEmpty || ownMain || code.forall(_.isInstanceOf[S.Comment]) then loose
+      else definitions :+ S.FunctionDef("main", Nil, None, code, ParsedFunctionKind.Function) :+ S.Evaluate(E.Call(Seq("main"), Nil))
+    ParsedProgram(objectClasses ++ snippet ++ entry.toSeq.flatMap(module(_, moduleScope)))
   }
 
   private def isEntryPoint(method: JavaMethodDef): Boolean =
     method.name == "main" && method.modifiers.contains("static") && method.parameters.size <= 1 &&
       method.parameters.forall(_.javaType.isInstanceOf[JAVA_ARRAY[?]])
 
+  /** The entry class's static members, which are the program's variables and functions, then `main` as the program's
+    * entry function ([[it.evadid.vm.conversion.printing.EntryFunction]]), so its variables stay locals. The class has
+    * exactly one `main`, the program's start: overloads of it are unsupported. An empty `main` starts nothing, so an
+    * empty program stays empty.
+    */
   private def module(definition: JavaClassDef, scope: Scope): Seq[ParsedStatement] = located(definition) {
     val members = definition.body.statements.filterNot(member => member.isInstanceOf[JavaCommentStatement] || member.isInstanceOf[JavaClassDef] || member == JavaEmptyStatement)
     val isStaticMember: JavaStatement => Boolean = {
@@ -106,20 +136,29 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       case method: JavaMethodDef => method.modifiers.contains("static")
       case _ => true
     }
-    if members.exists(isStaticMember) && !members.forall(isStaticMember) then
+    // Members without a shared form stay placeholders whatever they declare.
+    val checked = members.filterNot(_.isInstanceOf[JavaUnsupportedStatement])
+    if checked.exists(isStaticMember) && !checked.forall(isStaticMember) then
       throw ProgrammingConversionException.unsupported("Mixed static and instance members are not supported by the shared expression tree.")
-    val main = members.collect { case method: JavaMethodDef if isEntryPoint(method) => method }.sortBy(_.parameters.isEmpty).head
+    if members.count { case method: JavaMethodDef => method.name == "main"; case _ => false } > 1 then
+      throw ProgrammingConversionException.unsupported("The class Main may define only one method main, the program's start.")
+    val main = members.collect { case method: JavaMethodDef if isEntryPoint(method) => method }.head
     main.parameters.headOption.foreach { arguments =>
       if mentions(main.body, arguments.name) then
         throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
     }
     val declarations = members.filterNot(_ eq main).flatMap {
+      case field: JavaVariableDeclaration if unsupportedType(field.javaType).nonEmpty =>
+        Seq(S.Unsupported(text(field), unsupportedType(field.javaType).get, unparsable = false))
       case field: JavaVariableDeclaration =>
         Seq(S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope))))
       case method: JavaMethodDef => Seq(function(method, ParsedFunctionKind.Function, scope))
+      case member: JavaUnsupportedStatement => statement(member, scope)
       case other => Seq(S.Unsupported(other.toString, "Unsupported class member", unparsable = false))
     }
-    declarations ++ block(main.body, scope)
+    if main.body.statements.forall(statement => statement.isInstanceOf[JavaCommentStatement] || statement == JavaEmptyStatement) then
+      declarations ++ block(main.body, scope)
+    else declarations :+ function(main.copy(parameters = Nil), ParsedFunctionKind.Function, scope) :+ S.Evaluate(E.Call(Seq(main.name), Nil))
   }
 
   private def mentions(node: it.evadid.vm.parsing.generic.abstractions.GenericAST, name: String): Boolean = node match {
@@ -160,7 +199,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       val methods = members.collect { case method: JavaMethodDef => method }
       if fields.exists(_.modifiers.contains("static")) then
         throw ProgrammingConversionException.unsupported("Static object fields are not supported by the shared expression model.")
-      if members.size != fields.size + methods.size then S.Unsupported(source, "Class-body statements", unparsable = false)
+      if members.size != fields.size + methods.size then S.Unsupported(source,
+        members.collectFirst { case JavaUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements"), unparsable = false)
       else {
         val owner = Owner(definition.name, fields.map(field => field.name -> field).toMap,
           methods.filterNot(_.name == definition.name).map(method => method.name -> method.modifiers.contains("static")).toMap, isStatic = false)
@@ -186,13 +226,33 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
 
   /** Declarations extend the scope of the statements that follow them. */
   private def statements(values: Seq[JavaStatement], scope: Scope): Seq[ParsedStatement] =
-    values.foldLeft((Vector.empty[ParsedStatement], scope)) { case ((done, current), value) =>
+    counterDeclarations(values, scope).foldLeft((Vector.empty[ParsedStatement], scope)) { case ((done, current), value) =>
       val next = value match {
         case declaration: JavaVariableDeclaration => current.withLocal(declaration)
         case _ => current
       }
       (done ++ statement(value, current), next)
     }._1
+
+  /** The printer's declaration of a counter that Python keeps after the loop (`int j = 0;` right before a loop that
+    * copies its counter into `j`) declares the counter's type: Java needs the value, the loop sets it first.
+    */
+  private def counterDeclarations(values: Seq[JavaStatement], scope: Scope): Seq[JavaStatement] = values match {
+    case (declaration @ JavaVariableDeclaration(name, _, Some(initial), _)) +: (loop: JavaForStatement) +: rest
+        if E.wholeNumber(expression(initial, scope)).contains(0) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
+      declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
+    case first +: rest => first +: counterDeclarations(rest, first match {
+      case declaration: JavaVariableDeclaration => scope.withLocal(declaration)
+      case _ => scope
+    })
+    case _ => Seq.empty
+  }
+
+  /** The variable a counting loop copies its counter into, see [[copiedCounter]]. */
+  private def copiedInto(loop: JavaForStatement, scope: Scope): Option[String] = loop.init match {
+    case Seq(JavaVariableDeclaration(counter, _, Some(_), _)) => copiedCounter(counter, loop.bodyBlock, scope).map(_._1)
+    case _ => None
+  }
 
   private def statement(value: JavaStatement, scope: Scope): Seq[ParsedStatement] = located(value) {
     statementValue(value, scope).map {
@@ -206,6 +266,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case JavaEmptyStatement | _: JavaImportStatement | _: JavaPackageStatement => Nil
     case definition: JavaClassDef => Seq(classDef(definition))
     case method: JavaMethodDef => Seq(function(method, ParsedFunctionKind.Function, scope))
+    case declaration: JavaVariableDeclaration if unsupportedType(declaration.javaType).nonEmpty =>
+      Seq(S.Unsupported(text(declaration), unsupportedType(declaration.javaType).get, unparsable = false))
     case JavaVariableDeclaration(name, javaType, Some(initial), _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
     case JavaVariableDeclaration(name, javaType, None, _) => Seq(S.Declare(name, parsedType(javaType)))
     case JavaAssignment(target, value) => Seq(assign(target, expression(value, scope), scope))
@@ -222,6 +284,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case loop: JavaForStatement => forLoop(loop, scope)
     case JavaReturnStatement(value) => Seq(S.Return(value.map(expression(_, scope))))
     case JavaUnparsableStatement(source) => Seq(S.Unsupported(source, "This Java source contains unsupported or unfinished syntax.", unparsable = true))
+    case JavaUnsupportedStatement(source, reason) => Seq(S.Unsupported(source, reason, unparsable = false))
     case _: JavaDoWhileStatement => Seq(S.Unsupported("do ... while", "do-while loops are not supported", unparsable = false))
     case _: JavaYieldStatement => Seq(S.Unsupported("yield ...", "yield is not supported", unparsable = false))
     case _: JavaSwitchStatement => Seq(S.Unsupported("switch (...)", "switch statements are not supported", unparsable = false))
@@ -249,7 +312,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
         case unsupported: E.Unsupported => unsupported.copy(origin = origin(value))
         case quotient => quotient
       }
-    else E.Binary(operator.stripSuffix("="), expression(target, scope), expression(value, scope))
+    else expressionValue(JavaOperationBinary(target, operator.stripSuffix("="), value), scope)
 
   /** A counting `for` declares one counter, compares it with a bound (`<`, `<=`, `>`, `>=`) and
     * changes it by a whole-number literal in the direction of the bound, without the body assigning
@@ -297,10 +360,30 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
           case ">=" => E.offset(bound, -1)
           case _ => bound
         }
-        S.countingLoop(counter, expression(start, scope), stop, value, block(body, scope.copy(locals = scope.locals.updated(counter, declaration))), counterObserved = mentions(body, counter))
+        copiedCounter(counter, body, scope) match {
+          // The printer's form of a loop over a variable declared before it, which keeps its last value afterwards.
+          case Some((variable, rest)) =>
+            S.countingLoop(variable, expression(start, scope), stop, value, statements(rest, scope), counterObserved = true)
+          case None =>
+            S.countingLoop(counter, expression(start, scope), stop, value, block(body, scope.copy(locals = scope.locals.updated(counter, declaration))),
+              counterObserved = mentions(body, counter), typeHint = Some(parsedType(declaration.javaType)))
+        }
       }
     case _ => None
   }
+
+  /** A body that starts by copying the counter into a declared variable (`i = i2;`) and uses the counter nowhere else:
+    * the variable and the rest of the body. Java cannot count with a variable declared before the loop and leave it at
+    * its last value, so the printer counts with a fresh counter and copies it.
+    */
+  private def copiedCounter(counter: String, body: JavaExecutionBlock, scope: Scope): Option[(String, Seq[JavaStatement])] =
+    body.statements match {
+      case JavaAssignment(JavaTarget(variable, Seq(), None), JavaTarget(`counter`, Seq(), None)) +: rest
+          if variable != counter && !rest.exists(mentions(_, counter)) && !rest.exists(assigned(_).contains(variable)) &&
+            (scope.locals.contains(variable) || scope.module.exists(module => fieldTypes.contains(module -> variable))) =>
+        Some((variable, rest))
+      case _ => None
+    }
 
   /** Names a statement assigns, including increments. */
   private def assigned(node: it.evadid.vm.parsing.generic.abstractions.GenericAST): Set[String] = (node match {
@@ -452,6 +535,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case JavaOperationUnary(operator, operand) => E.Unary(JavaSpelling.operators.getOrElse(operator, operator), expression(operand, scope))
     case JavaOperationBinary(left, "/", right) => division(left, right, scope)
     case JavaOperationBinary(left, "%", right) => remainder(left, right, scope)
+    case JavaOperationBinary(_, ">>>", _) => E.Unsupported("... >>> ...", reason = "The unsigned right shift >>> is not supported.")
     case JavaOperationBinary(left, operator, right) =>
       E.Binary(JavaSpelling.operators.getOrElse(operator, operator), expression(left, scope), expression(right, scope))
     case JavaFunctionCall(target, arguments) => call(target.locationString :+ target.name, arguments.map(expression(_, scope)), scope)
@@ -474,6 +558,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case _: JavaLambdaExpression => E.Unsupported("(...) -> ...")
     case _: JavaSwitchExpression => E.Unsupported("switch (...) { ... }")
     case JavaMethodReference(_, name) => E.Unsupported(s"...::$name")
+    case JavaUnsupportedExpression(source, reason) => E.Unsupported(source, reason = reason)
     case other => E.Unsupported(other.getClass.getSimpleName.stripPrefix("Java"))
   }
 
@@ -541,11 +626,13 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     case JAVA_BOOL => ParsedType.Boolean
     case JAVA_STRING => ParsedType.Text
     case JAVA_ANY => ParsedType.AnyValue
+    case named: JAVA_UNPARSABLE_TYPE if unsupportedType(named).nonEmpty =>
+      throw ProgrammingConversionException.unsupported(unsupportedType(named).get)
     case named: JAVA_UNPARSABLE_TYPE => named.str match {
       case "void" => ParsedType.Unit
       case "Object" => ParsedType.AnyValue
       // Boxed items of generic lists.
-      case "Integer" | "Long" | "Short" | "Byte" => ParsedType.Integer
+      case "Integer" | "Long" | "Short" => ParsedType.Integer
       case "Double" | "Float" => ParsedType.Numeric
       case "Boolean" => ParsedType.Boolean
       case "Date" | "LocalDate" => ParsedType.Date

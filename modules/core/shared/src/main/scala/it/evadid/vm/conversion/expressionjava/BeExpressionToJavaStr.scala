@@ -4,17 +4,17 @@ import it.evadid.vm.parsing.source.SourceText.indent
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, JavaScript, ProgrammingLanguage}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeDefineStructure, BeExpression}
-import it.evadid.vm.code.controlStructures.{BeRepeatNr, BeSequence}
+import it.evadid.vm.code.controlStructures.{BeFor, BeRepeatNr, BeSequence}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
-import it.evadid.vm.conversion.printing.{GenericJavaLikeStringPrinter, ModuleLayout}
+import it.evadid.vm.conversion.printing.{EntryFunction, GenericJavaLikeStringPrinter, ModuleLayout}
 import it.evadid.vm.conversion.printing.GenericJavaLikeStringPrinter.{JavaScriptSeparation, JavaSeparation}
-import it.evadid.vm.naming.NamingStyle
+import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.naming.NamingStyle.SnakeCase
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.modules.ListFunctionality
 
 /** Java prints a program as its object classes followed by `class Main`, whose static members hold the
@@ -45,6 +45,7 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     renderingDepth += 1
     try expression match {
       case program: BeStartProgram if renderingDepth == 1 && targetLanguage == Java => module(program)
+      case sequence: BeSequence if targetLanguage == Java && sequence.body.exists(_.isInstanceOf[BeFor]) => countersDeclared(sequence)
       case _ => super.forExpression(expression)
     } finally renderingDepth -= 1
   }
@@ -81,7 +82,15 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   }
 
   /** Object classes, then `class Main` with static fields and methods and the `main` entry point. */
-  private def module(program: BeStartProgram): String = {
+  private def module(whole: BeStartProgram): String = {
+    // The entry function is Java's `main`: its body runs after startup's other statements, its variables stay locals.
+    val (program, entryBody) = EntryFunction.split(whole)
+    // Java's `main(String[] args)` is the program's start and may not be overloaded: a function main that is not the
+    // entry function (it takes parameters, or is not what startup calls last) has no Java form.
+    if program.startSequence.exists(_.body.exists {
+      case definition: BeDefineFunction => EntryFunction.isMainName(definition.functionTypeInfo.displayName)
+      case _ => false
+    }) then throw ProgrammingConversionException.unsupported("Only the program's start may be called main in Java.")
     val layout = ModuleLayout.of(program)
     declared = layout.module.collect {
       case BeAssignVariable(target, _) => javaName(target)
@@ -106,12 +115,12 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       case (parts, other) =>
         parts.copy(methods = parts.methods :+ parts.withComments(forExpression(other)), comments = Vector.empty)
     }
-    val body = forExpression(BeSequence.optionalBody(layout.main.toList)).trim
+    val body = forExpression(BeSequence.optionalBody((layout.main ++ entryBody).toList)).trim
     val main = s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}"
     val groups = Seq(parts.fields.mkString("\n")).filter(_.nonEmpty) ++ parts.methods :+ main
     // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
     // `usesDependencies`, and a project download adds their files (JavaProjectExport.libraryFiles).
-    val imports = Option.when(program.subtree.exists {
+    val imports = Option.when(whole.subtree.exists {
       case call: BeFunctionCall => ListFunctionality.isListOperation(call.funcDef)
       case variable: BeDefineVariable => variable.variableType.isInstanceOf[BeDataType.ListType]
       case _ => false
@@ -184,6 +193,50 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     s"for (int $counter = 0; $counter < $amount; $counter++) {"
   }
 
+  /** A sequence whose later statements read a loop's counter, which Python keeps after the loop: the counter is
+    * declared before the loop with its type's default (Java requires a value), and the loop copies into it.
+    */
+  private def countersDeclared(sequence: BeSequence): String = {
+    val lines = sequence.body.zipWithIndex.flatMap {
+      case (loop: BeFor, index) if !declared(javaName(loop.variable)) && sequence.body.drop(index + 1).exists(_.subtree.exists {
+        case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == javaName(loop.variable)
+        case BeAssignVariable(variable, _) => javaName(variable) == javaName(loop.variable)
+        case _ => false
+      }) => Seq(forStatement(BeAssignVariable(loop.variable, BeUseValue(BeDataValueLiteral("0"), None))), forStatement(loop))
+      case (statement, _) => Seq(forStatement(statement))
+    }
+    it.evadid.core.util.CodeStringBuilderMutable().appendAllAsLines(lines).toString
+  }
+
+  /** The counter keeps its type (`for (double d = 0; …)`; an untyped one counts as `double`). Java scopes a loop's own
+    * counter to the loop, so a variable declared before it, which keeps its last value afterwards as in Python, is
+    * counted with a fresh counter copied into it at the start of each pass; the reader reads that form back.
+    */
+  override protected def countingLoop(loop: BeFor, start: String, end: String): String = {
+    val name = javaName(loop.variable)
+    val down = countsDown(start, end, loop.direction)
+    if targetLanguage != Java then super.countingLoop(loop, start, end)
+    else if !declared(name) then {
+      val counterType = loop.variable.variableType match {
+        case BeDataType.Int => "int"
+        case BeDataType.Numeric => "double"
+        case _ => "double"
+      }
+      typedRange(counterType, name, start, end, down, loop.body)
+    } else {
+      val counter = Iterator.from(2).map(index => s"$name$index").filterNot(candidate => usedNames(candidate) || declared(candidate)).next()
+      val copy = BeAssignVariable(loop.variable, BeUseValue(BeUseValueReference(loop.variable.copy(name = BeEntityName.fromCodeString(counter),
+        initValue = None)), None))
+      typedRange("int", counter, start, end, down, loop.body.copy(body = copy +: loop.body.body))
+    }
+  }
+
+  private def typedRange(counterType: String, counter: String, start: String, end: String, down: Boolean, body: BeExpression): String = {
+    val header = if down then s"for ($counterType $counter = $start; $counter >= $end; $counter--) {"
+      else s"for ($counterType $counter = $start; $counter <= $end; $counter++) {"
+    indentedBlock(header, body)
+  }
+
   override protected def assignToFunctionPar(parName: String, parType: String, parValue: BeExpression): String = {
     forValue(parValue)
   }
@@ -191,7 +244,9 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   override protected def assignToDefinedVar(varName: String, varType: String, varValue: BeExpression): String = {
     val first = !declared(varName)
     declared += varName
-    val value = forValue(varValue)
+    val value = if targetLanguage == Java && varType == "int" && !isJavaInt(varValue) && isJavaInt(varValue, wholeRemainder = true) then
+      s"(int) ${forOperand(varValue)}"
+    else forValue(varValue)
     if targetLanguage == JavaScript || !first then s"$varName = $value"
     else s"$varType $varName = $value"
   }
@@ -238,12 +293,14 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   /** Whether Java computes `value` as an `int`: whole numbers, `int`s and loop counters, truncations and their sums,
     * differences and products.
     */
-  private def isJavaInt(value: BeExpression): Boolean = value match {
+  private def isJavaInt(value: BeExpression, wholeRemainder: Boolean = false): Boolean = value match {
     case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim.matches("-?[0-9]+")
     case BeUseValue(it.evadid.vm.types.BeUseValueReference(variable), _) => loopCounters(variable) || variable.variableType == BeDataType.Int
     case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) => true
-    case call: BeFunctionCall if call.isOperator => Set("+", "-", "*")(call.funcDef.functionTypeInfo.displayName.universalInterpretation()) &&
-      call.arguments.nonEmpty && call.arguments.forall(isJavaInt)
+    case call: BeFunctionCall if call.isOperator =>
+      val operator = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+      (Set("+", "-", "*")(operator) || wholeRemainder && operator == "fmod") &&
+        call.arguments.nonEmpty && call.arguments.forall(isJavaInt(_, wholeRemainder))
     case other => other.staticInformationExpression.staticType == BeDataType.Int
   }
 

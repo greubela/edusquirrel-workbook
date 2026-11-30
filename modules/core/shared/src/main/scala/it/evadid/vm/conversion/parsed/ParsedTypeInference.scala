@@ -148,7 +148,7 @@ object ParsedTypeInference {
     case S.If(condition, thenBody, elseBody) => subexpressions(condition) ++ expressionsIn(thenBody, nested) ++ expressionsIn(elseBody, nested)
     case S.While(condition, body) => subexpressions(condition) ++ expressionsIn(body, nested)
     case S.Repeat(times, body) => subexpressions(times) ++ expressionsIn(body, nested)
-    case S.For(_, start, end, body, _) => subexpressions(start) ++ subexpressions(end) ++ expressionsIn(body, nested)
+    case S.For(_, start, end, body, _, _) => subexpressions(start) ++ subexpressions(end) ++ expressionsIn(body, nested)
     case S.Return(value) => value.toSeq.flatMap(subexpressions)
     case S.Evaluate(value) => subexpressions(value)
     case definition: S.FunctionDef if nested => expressionsIn(definition.body, nested)
@@ -173,7 +173,7 @@ object ParsedTypeInference {
     case S.If(_, thenBody, elseBody) => Seq(thenBody, elseBody)
     case S.While(_, body) => Seq(body)
     case S.Repeat(_, body) => Seq(body)
-    case S.For(_, _, _, body, _) => Seq(body)
+    case S.For(_, _, _, body, _, _) => Seq(body)
     case _ => Nil
   }
 

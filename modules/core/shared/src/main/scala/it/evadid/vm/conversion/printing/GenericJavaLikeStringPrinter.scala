@@ -101,7 +101,11 @@ abstract class GenericJavaLikeStringPrinter(
   protected def blockBody(rendered: String): String = rendered
 
   /** A header line, the indented [[blockBody]] and the closing line. */
-  private def indentedBlock(headerLine: String, body: BeExpression): String =
+  /** A counting loop; Java declares its counter with the counter's type. */
+  protected def countingLoop(loop: BeFor, start: String, end: String): String =
+    indentedBlock(namedRangeLine(NameInfo(loop.variable.name).inCurLanguage, start, end, countsDown(start, end, loop.direction)), loop.body)
+
+  protected def indentedBlock(headerLine: String, body: BeExpression): String =
     CodeStringBuilderMutable()
       .appendNextLine(headerLine)
       .changeIntLevel(1)
@@ -209,12 +213,8 @@ abstract class GenericJavaLikeStringPrinter(
     }
     case BeRepeatNr(amount, body) =>
       indentedBlock(repetitionLine(forValue(amount)), body)
-    case BeFor(variable, start, end, body, direction) => {
-      val varName = NameInfo(variable.name).inCurLanguage
-      val startStr = forExpression(start).replaceAll("\n", "").trim
-      val endStr = forExpression(end).replaceAll("\n", "").trim
-      indentedBlock(namedRangeLine(varName, startStr, endStr, countsDown(startStr, endStr, direction)), body)
-    }
+    case loop @ BeFor(_, start, end, _, _) =>
+      countingLoop(loop, forExpression(start).replaceAll("\n", "").trim, forExpression(end).replaceAll("\n", "").trim)
     case BeSequence(body, sequenceInfo) => {
       val rendered = CodeStringBuilderMutable()
         .appendAllAsLines(body.map(forStatement))

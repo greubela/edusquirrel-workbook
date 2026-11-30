@@ -3,66 +3,39 @@ package it.evadid.vm.conversion.expressionpython
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.conversion.printing.ModuleLayout
+import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
 import it.evadid.vm.naming.BeEntityName
 
 /** Python's entry point: the program's main sequence is printed as `def main():` followed by `main()`.
   *
-  * [[ModuleLayout]] decides what stays at module level; variables assigned in `main` are declared
-  * `global`, so the code behaves as module-level statements. Reading reverses this: a parameterless
-  * `main` called once, by the last top-level statement, is the main sequence rather than a helper.
+  * A program with an entry function ([[it.evadid.vm.conversion.printing.EntryFunction]]) prints as it is. Other
+  * startup code, such as a Python script's, is wrapped: [[ModuleLayout]] decides what stays at module level, and the
+  * module variables the wrapped statements assign are declared `global`, so they stay the program's variables.
   */
 object PythonEntryPoint {
   private val mainName = BeEntityName.fromCodeString("main")
-  private def isMain(definition: BeDefineFunction): Boolean =
-    definition.inputs.isEmpty &&
-      definition.functionTypeInfo.displayName.universalInterpretation() == mainName.universalInterpretation()
-
-  /** Inline a `def main(): …` + final `main()` entry point into the main sequence. */
-  def inline(program: BeStartProgram): BeStartProgram = program.startSequence match {
-    case Some(sequence) =>
-      val body = sequence.body
-      val entry = body.lastOption.collect { case call: BeFunctionCall if isMain(call.funcDef) => call.funcDef }
-      val definitionIndex = entry.map(main => body.indexWhere {
-        case definition: BeDefineFunction => definition == main
-        case _ => false
-      }).filter(_ >= 0)
-      val calls = entry.map(main => sequence.subtree.count {
-        case call: BeFunctionCall => call.funcDef == main
-        case _ => false
-      })
-      (entry, definitionIndex, calls) match {
-        case (Some(main), Some(index), Some(1)) =>
-          val statements = main.body.body.filterNot {
-            case pass: BeSequence => pass.body.isEmpty
-            case _ => false
-          }
-          val rest = body.patch(index, Nil, 1).dropRight(1)
-          BeStartProgram(Some(sequence.copy(body = rest ++ statements)))
-        case _ => program
-      }
-    case None => program
-  }
-
-  /** Move the main sequence into `def main():`, called at the end of the module; see [[ModuleLayout]].
-    * A program that defines a function or class named `main` of its own (names are compared by their parts, so a
-    * class `Main` counts) keeps its main sequence at module level, so the entry point cannot replace or shadow it.
+  /** The program as `def main():`, called at the end of the module, laid out as Java's `Main` is ([[ModuleLayout]]): the
+    * entry function's body runs after startup's other statements, whose module variables `main` declares `global`.
+    * A program that defines a function or class named `main` that is no entry function (names are compared by their
+    * parts, so a class `Main` counts) keeps its startup at module level, so the entry point cannot replace or shadow it.
     */
-  def wrap(program: BeStartProgram): BeStartProgram =
-    if program.startSequence.exists(_.body.exists {
+  def wrap(program: BeStartProgram): BeStartProgram = {
+    val (rest, entryBody) = EntryFunction.split(program)
+    if rest.startSequence.exists(_.body.exists {
       case definition: BeDefineFunction => definition.functionTypeInfo.displayName.universalInterpretation() == mainName.universalInterpretation()
       case definition: BeDefineClass => definition.name.universalInterpretation() == mainName.universalInterpretation()
       case _ => false
     }) then program
-    else wrapped(program)
+    else wrapped(rest, entryBody)
+  }
 
-  private def wrapped(program: BeStartProgram): BeStartProgram = {
+  private def wrapped(program: BeStartProgram, entryBody: Seq[BeExpression]): BeStartProgram = {
     val layout = ModuleLayout.of(program)
     // The Python printer declares the module variables that `main` assigns `global`.
-    val entry = BeDefineFunction(Nil, None, BeSequence.optionalBody(layout.main.toList),
+    val entry = BeDefineFunction(Nil, None, BeSequence.optionalBody((layout.main ++ entryBody).toList),
       BeDefineFunction.functionInfo(mainName))
     BeStartProgram(Some(BeSequence.optionalBody((layout.module :+ entry :+ BeFunctionCall.fromDefinition(entry, Map.empty)).toList)))
   }

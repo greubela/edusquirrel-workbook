@@ -41,12 +41,27 @@ object SnapProjectXml {
 
   lazy val empty: String = toXml(BeStartProgram(None))
 
+  /** Snap starts a program with its green flag and keeps a program's variables in the project: the entry function
+    * ([[it.evadid.vm.conversion.printing.EntryFunction]]) runs in the green flag script, and its variables become
+    * project variables. The reader builds the entry function again from the green flag.
+    */
   def toXml(
-      expression: BeExpression,
+      program: BeExpression,
       projectName: String = "fromBeExpression",
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
       newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory
   ): String = {
+    val expression = program match {
+      case start: BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.lowered(start)
+      case other => other
+    }
+    // The program's own variables, before the entry function's become project variables too: a block's variable of
+    // another name is its own script variable, which hides a project variable of the entry function's of that name.
+    val programVariables = (program match {
+      case start: BeStartProgram => SnapControlFlow.declaredVariables(it.evadid.vm.conversion.printing.EntryFunction.split(start)._1,
+        includeFunctions = false)
+      case other => SnapControlFlow.declaredVariables(other, includeFunctions = false)
+    }).map(_._1).toSet
     val functionDefs = collectFunctionDefs(expression)
     val plans = SnapCustomBlockMerge.planFor(functionDefs, newBlockCategory)
     given RenderContext = RenderContext(plans)
@@ -54,11 +69,12 @@ object SnapProjectXml {
     val xmlScripts = if scripts.nonEmpty then scripts.map(renderScript).mkString else ""
     val moduleBlocks = SnapModuleBlocks.requiredBy(expression)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
-    val globalVariables = renderGlobalVariables(sceneVariables) + SnapModuleBlocks.variableXml(moduleBlocks)
-    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, sceneVariables.map(_._1).toSet) + moduleBlocks.map(_.definitionXml).mkString
+    val globalVariables = renderGlobalVariables(sceneVariables, SnapTypeHeaders.programVariables(expression).toMap) + SnapModuleBlocks.variableXml(moduleBlocks)
+    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) + moduleBlocks.map(_.definitionXml).mkString
     val palette = renderPalette(plans)
     // The scene's code-mapping headers keep the variables' types, which Snap's variables do not have.
-    val typeHeader = SnapTypeHeaders.variablesHeader(expression)
+    // The header also marks the program's own variables, which Snap keeps among the entry function's as project ones.
+    val typeHeader = SnapTypeHeaders.variablesHeader(expression, programVariables)
     val headers = if typeHeader.isEmpty then "" else s"<${SnapTypeHeaders.VariablesKey}>${SnapXmlText.escape(typeHeader)}</${SnapTypeHeaders.VariablesKey}>"
 
     s"""<project name="$projectName" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="$projectName"><notes></notes>$palette<hidden></hidden><headers>$headers</headers><code></code><blocks>$blockDefinitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360" costume="0" color="255,255,255,1" tempo="60" threadsafe="false" penlog="false" volume="100" pan="0" lines="round" ternary="false" hyperops="true" codify="false" inheritance="true" sublistIDs="false" id="6"><costumes><list struct="atomic" id="7"></list></costumes><sounds><list struct="atomic" id="8"></list></sounds><variables></variables><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1" x="0" y="0" heading="90" scale="0.1" volume="100" pan="0" rotation="1" draggable="true" hidden="true" costume="0" color="0,0,0,1" pen="tip" id="13"><costumes><list struct="atomic" id="14"></list></costumes><sounds><list struct="atomic" id="15"></list></sounds><blocks></blocks><variables></variables><scripts>$xmlScripts</scripts></sprite></sprites></stage><variables>$globalVariables</variables></scene></scenes><creator>anonymous</creator><origCreator></origCreator><origName></origName></project>"""
@@ -230,7 +246,9 @@ object SnapProjectXml {
           }
           s"""<block s="doDeclareVariables"><list>${names.mkString}</list></block>"""
         }
-        plan.toXml(declarations + renderScriptBody(defn.body)(using context.forDefinition(plan)))
+        val header = SnapTypeHeaders.functionHeader(defn, locals.toSet)
+        plan.copy(headerXml = s"<header>${SnapXmlText.escape(header)}</header>")
+          .toXml(declarations + renderScriptBody(defn.body)(using context.forDefinition(plan)))
       }
       .mkString
 
@@ -270,14 +288,20 @@ object SnapProjectXml {
     }
   }
 
-  private def renderGlobalVariables(variables: List[(String, Option[String])]): String =
+  /** Project variables with their first literal value, else the default value of their type. */
+  private def renderGlobalVariables(variables: List[(String, Option[String])], types: Map[String, BeDataType]): String =
     variables
       // Snap lists project variables by name; a fixed order keeps exports stable.
       .sortBy(_._1)
       .map { (name, literal) =>
         val valueXml = literal match
+          // Snap keeps a truth value as one, not as the text True or False.
+          case Some(value @ ("True" | "False")) => s"<bool>${value.toLowerCase}</bool>"
           case Some(value) => SnapInputCodec.renderLiteral(SnapInputKind.String, value)
-          case None => "<l>0</l>"
+          case None => types.get(name) match
+            case Some(BeDataType.Boolean) => "<bool>false</bool>"
+            case Some(BeDataType.String) => "<l></l>"
+            case _ => "<l>0</l>"
         s"""<variable name="${SnapXmlText.escape(name)}">$valueXml</variable>"""
       }
       .mkString

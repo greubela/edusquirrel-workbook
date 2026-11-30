@@ -29,16 +29,23 @@ private[source] object PythonStructureStep {
     def bodyStart(index: Int, rest: Seq[Token]): Int =
       rest.collect { case Symbol(_, colonEnd, ":") => colonEnd }.lastOption.getOrElse(logical(index).end)
 
+    /** The decorator lines directly above the definition on logical line `index`. */
+    def decoratorsOf(index: Int) = logical.take(index).reverse.takeWhile(previous => code(previous).headOption.exists {
+      case Symbol(_, _, "@") => previous.indent == logical(index).indent
+      case _ => false
+    }).reverse
+
     val classes = logical.indices.flatMap { index =>
       code(logical(index)) match {
         case Seq(Word(_, _, "class"), Word(_, _, name), rest*) =>
           val line = logical(index)
+          val start = decoratorsOf(index).headOption.fold(line.start)(_.start)
           val end = blockEnd(index)
           val after = bodyStart(index, rest)
           val bases = rest.collectFirst { case group: Group if group.open == '(' => source.substring(group.start + 1, group.end - (if group.closed then 1 else 0)) }
           Some(PythonClassStructured(name, bases.getOrElse("").trim, source.substring(line.start, after).trim,
-            SourceText.dedent(source.substring(after, end)), SourceText.dedent(source.substring(line.start, end)), line.indent,
-            sourceLines.span(line.start, end)))
+            SourceText.dedent(source.substring(after, end)), SourceText.dedent(source.substring(start, end)), line.indent,
+            sourceLines.span(start, end)))
         case _ => None
       }
     }.toVector
@@ -47,10 +54,7 @@ private[source] object PythonStructureStep {
       code(logical(index)).dropWhile { case Word(_, _, "async") => true; case _ => false } match {
         case Seq(Word(_, _, "def"), Word(_, _, name), rest*) =>
           val line = logical(index)
-          val decorators = logical.take(index).reverse.takeWhile(previous => code(previous).headOption.exists {
-            case Symbol(_, _, "@") => previous.indent == line.indent
-            case _ => false
-          }).reverse
+          val decorators = decoratorsOf(index)
           val start = decorators.headOption.fold(line.start)(_.start)
           val end = blockEnd(index)
           val after = bodyStart(index, rest)

@@ -19,7 +19,7 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
 
   test("statements and expressions without a shared form stay visible placeholders") {
     val cases = Seq(
-      program("int c = (char) 65;") -> "(String) ...",
+      program("int c = (char) 65;") -> "(char) ...",
       program("for (int i = 0; i < 3; Turtle.forward(i)) { }") -> "For-loop updates",
       program("do { Turtle.forward(1); } while (false);") -> "do-while loops",
       program("for (double d : v) { Turtle.forward(d); }") -> "Enhanced for loops",
@@ -35,7 +35,7 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
   }
 
   test("class bodies with initializer blocks are placeholders and mixed static and instance entry classes are rejected") {
-    intercept[ProgrammingConversionException](SourceParsing.parse("class Box { { Turtle.forward(1); } double size = 1; }", SourceLanguage.Java).parsed().fold(error => throw error, _.expression))
+    assert(placeholders("class Box { { Turtle.forward(1); } double size = 1; }").exists(_.contains("instance initializers are not supported")))
     val mixed = intercept[ProgrammingConversionException](SourceParsing.parse(program("Turtle.forward(1);", "    double size = 1;"), SourceLanguage.Java).parsed().fold(error => throw error, _.expression))
     assert(mixed.getMessage.contains("Mixed static and instance members"), mixed.getMessage)
   }

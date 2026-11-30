@@ -31,5 +31,20 @@ object JavaLexer {
       "=", ">", "<", "!", "~", "?", ":", "+", "-", "*", "/", "&", "|", "^", "%"
     ).!).filter(ops.contains)
   def STRING_LITERAL[$: P]: P[String] = P(("\"" ~ (("\\" ~ AnyChar) | (!"\"" ~ AnyChar)).rep ~ "\"") | ("'" ~ (("\\" ~ AnyChar) | (!"'" ~ AnyChar)).rep ~ "'")).!
-  def NUMBER_LITERAL[$: P]: P[String] = P(CharIn("0-9").rep(1) ~ ("." ~ CharIn("0-9").rep(1)).?).!
+  /** A text block, `"""` up to the next unescaped `"""`. */
+  def TEXT_BLOCK[$: P]: P[String] = P("\"\"\"" ~ (("\\" ~ AnyChar) | (!"\"\"\"" ~ AnyChar)).rep ~ "\"\"\"").!
+
+  /** Any Java number spelling: hexadecimal, binary, underscores, exponents and the suffixes `L`, `f` and `d`
+    * included. Only plain decimals ([[isPlainNumber]]) have a shared form.
+    */
+  def NUMBER_LITERAL[$: P]: P[String] = P((
+    "0" ~ CharIn("xX") ~ CharIn("0-9a-fA-F_").rep(1) |
+      "0" ~ CharIn("bB") ~ CharIn("01_").rep(1) |
+      (DIGITS ~ ("." ~ CharIn("0-9_").rep).? | "." ~ DIGITS) ~ (CharIn("eE") ~ CharIn("+\\-").? ~ DIGITS).?
+  ) ~ CharIn("lLfFdD").? ~ !ID_CONTINUE).!
+
+  private def DIGITS[$: P]: P[Unit] = P(CharIn("0-9") ~ CharIn("0-9_").rep)
+
+  /** `12` or `1.5`; `017` is octal in Java, so a leading zero is no plain number. */
+  def isPlainNumber(raw: String): Boolean = raw.matches("(0|[1-9][0-9]*)(\\.[0-9]+)?")
 }
