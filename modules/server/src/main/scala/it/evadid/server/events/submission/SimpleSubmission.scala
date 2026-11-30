@@ -6,6 +6,7 @@ import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.serialization.WorkbookElementReference
+import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.reports.GradingSummary
 import it.evadid.workbook.session.SessionData
 import upickle.default.*
@@ -27,9 +28,15 @@ object SubmittingUser {
   given ReadWriter[SubmittingUser] = macroRW
 }
 
-/** Abbreviated submission sent to the learner: one entry per answered interaction, in workbook order. */
+/** Abbreviated submission sent to the learner: one entry per answered interaction, in workbook order.
+  * `interactionCount` counts the workbook's interactions, `gradedInteractionCount` those with authored graders.
+  */
 case class SimpleSubmission(submittedAt: Instant, workbook: WorkbookElementReference, submittingUser: SubmittingUser,
-                            submittedInteractions: Seq[SubmittedInteractionState]) derives ReadWriter
+                            interactionCount: Int, gradedInteractionCount: Int,
+                            submittedInteractions: Seq[SubmittedInteractionState]) derives ReadWriter {
+  def missingCount: Int = interactionCount - submittedInteractions.size
+  def correctCount: Int = submittedInteractions.count(_.gradingStatus.contains(GradingStatus.Correct))
+}
 
 object SimpleSubmission {
 
@@ -39,7 +46,8 @@ object SimpleSubmission {
     val histories = session.knownUsageData.collect {
       case (context, history) if context.scenarioId == workbook.workbookId => context.keyForSerialisation -> history
     }
-    val submitted = workbook.allInteractionsInThisInstance.distinctBy(_.elementId).flatMap { interaction =>
+    val interactions = workbook.allInteractionsInThisInstance.distinctBy(_.elementId)
+    val submitted = interactions.flatMap { interaction =>
       histories.get(interaction.keyForSerialization).flatMap(stored =>
         Try(latestAnswer(interaction, stored)).fold(error => {
           logger.logExceptionWarn(s"Left the unreadable history of ${interaction.elementId} out of the submission summary", error)
@@ -47,14 +55,17 @@ object SimpleSubmission {
         }, identity))
     }
     SimpleSubmission(session.timestampStorage, workbook.asRef,
-      SubmittingUser(session.userInfo.name, session.userInfo.mail, userIp), submitted)
+      SubmittingUser(session.userInfo.name, session.userInfo.mail, userIp),
+      interactions.size, interactions.count(_.gradingElements.nonEmpty), submitted)
   }
 
-  /** The latest answer, with the combined status of the interaction's authored graders for exactly that answer. */
+  /** The latest answer the learner gave (DEFAULT answers are not given), with the combined status of the interaction's
+    * authored graders for exactly that answer.
+    */
   private def latestAnswer[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], stored: InteractionHistoryJson): Option[SubmittedInteractionState] = {
     val history = stored.typedAs(interaction.interactionFormat)
     val graders = interaction.gradingElements
-    history.latestAnswer.map { latest =>
+    history.answerStates.filter(_.updateImportance != UpdateImportance.DEFAULT).maxByOption(_.timestamp).map { latest =>
       SubmittedInteractionState(interaction.asRef, interaction.interactionFormat,
         InteractionFormat.codecsFor(interaction.interactionFormat).stateSerializer.serialize(latest.value),
         Option.when(graders.nonEmpty)(GradingSummary(graders, history.gradingForState(graders, latest.value)).status))

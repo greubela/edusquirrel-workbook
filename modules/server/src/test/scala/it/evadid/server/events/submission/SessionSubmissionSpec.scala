@@ -57,7 +57,8 @@ class SessionSubmissionSpec extends FunSuite {
     val summary = SimpleSubmission.from(session(), address, BasicLogger())
     assertEquals(summary.workbook, workbook.asRef)
     assertEquals(summary.submittingUser, SubmittingUser(student.name, student.mail, address))
-    assertEquals(summary.submittedInteractions.map(_.interaction), Seq(essay.asRef, quiz.asRef), "unanswered and foreign histories are left out")
+    assertEquals(summary.submittedInteractions.map(_.interaction), Seq(essay.asRef, quiz.asRef), "DEFAULT answers and foreign histories are left out")
+    assertEquals((summary.interactionCount, summary.missingCount, summary.gradedInteractionCount, summary.correctCount), (3, 1, 1, 1))
     val Seq(text, choice) = summary.submittedInteractions
     assertEquals(text.format, TextInteractionFormat)
     assertEquals(text.lastStateSerialized, write("final answer"))
@@ -88,6 +89,11 @@ class SessionSubmissionSpec extends FunSuite {
     assertEquals(confirmation.attachments.map(_.description.filenameWithExtension), Seq(s"$baseName-summary.json.zip"))
     assertEquals(read[SimpleSubmission](attachmentText(confirmation, 0)), SimpleSubmission.from(session(), address, BasicLogger()))
     assert(confirmation.content.contains(student.name) && confirmation.content.contains(workbook.workbookId))
+    assert(confirmation.content.contains("Your submission has answers for 2 exercises (1 missing), 1 of which were graded as correct " +
+      "(out of 1 exercises with grading)."), confirmation.content)
+    assert(confirmation.content.contains("Ihre Abgabe enthält Antworten zu 2 Aufgaben (1 fehlen), davon wurden 1 als richtig bewertet " +
+      "(von 1 Aufgaben mit Bewertung)."), confirmation.content)
+    assert(archive.content.contains("Beantwortet: 2 von 3 Aufgaben (1 fehlen); als richtig bewertet: 1 von 1 Aufgaben mit Bewertung."), archive.content)
     mails.foreach { mail =>
       val text = mail.content + mail.attachments.indices.map(attachmentText(mail, _)).mkString
       assert(!text.contains("private-"), s"credentials leaked to ${mail.recipientMail}")

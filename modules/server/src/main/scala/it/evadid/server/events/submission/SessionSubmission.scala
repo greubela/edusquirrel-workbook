@@ -96,18 +96,28 @@ object SessionSubmission {
   private def summaryAttachment(baseName: String, summary: SimpleSubmission): LoadedFile =
     zipped(baseName + "-summary.json", write(summary, indent = 2))
 
+  /** How many tasks the learner answered (DEFAULT answers are not given) and how many of those were graded correct. */
+  private def overviewGerman(summary: SimpleSubmission): String =
+    s"Ihre Abgabe enthält Antworten zu ${summary.submittedInteractions.size} Aufgaben (${summary.missingCount} fehlen), " +
+      s"davon wurden ${summary.correctCount} als richtig bewertet (von ${summary.gradedInteractionCount} Aufgaben mit Bewertung)."
+
+  private def overviewEnglish(summary: SimpleSubmission): String =
+    s"Your submission has answers for ${summary.submittedInteractions.size} exercises (${summary.missingCount} missing), " +
+      s"${summary.correctCount} of which were graded as correct (out of ${summary.gradedInteractionCount} exercises with grading)."
+
   private[server] def confirmationMail(recipient: String, summary: SimpleSubmission, receivedAt: Instant): SendMailRequest = {
     val workbook = summary.workbook.referencedId
     val received = InfoUtil.localDateTime(summary.submittedAt).format(mailTimeFormat)
-    val count = summary.submittedInteractions.size
     SendMailRequest(recipient, s"EduSquirrel: Abgabe „$workbook“ eingegangen / submission received",
       s"""Guten Tag ${summary.submittingUser.userName},
          |
          |Ihre Abgabe zum Arbeitsheft „$workbook“ (gespeichert $received) ist eingegangen.
-         |Im Anhang (ZIP) finden Sie eine Zusammenfassung Ihrer $count bearbeiteten Aufgaben.
+         |${overviewGerman(summary)}
+         |Im Anhang (ZIP) finden Sie eine Zusammenfassung Ihrer Antworten.
          |
          |Your submission for the workbook "$workbook" (saved $received) has been received.
-         |The attached ZIP file summarizes your $count answered tasks.
+         |${overviewEnglish(summary)}
+         |The attached ZIP file summarizes your answers.
          |""".stripMargin, List(summaryAttachment(attachmentBaseName(summary, receivedAt), summary)))
   }
 
@@ -117,7 +127,7 @@ object SessionSubmission {
     SendMailRequest(archiveRecipient, s"EduSquirrel-Abgabe: ${summary.workbook.referencedId} – ${user.userName}",
       s"""Abgabe zum Arbeitsheft „${summary.workbook.referencedId}“, eingegangen ${InfoUtil.localDateTime(receivedAt).format(mailTimeFormat)}.
          |Angegeben: ${user.userName} <${user.userMail}> (Konto ${session.userInfo.id}), IP ${user.userIp.getHostAddress}.
-         |Bearbeitete Aufgaben: ${summary.submittedInteractions.size}.
+         |Beantwortet: ${summary.submittedInteractions.size} von ${summary.interactionCount} Aufgaben (${summary.missingCount} fehlen); als richtig bewertet: ${summary.correctCount} von ${summary.gradedInteractionCount} Aufgaben mit Bewertung.
          |
          |Anhänge (ZIP): vollständige Sitzungsdaten ($baseName.eva, entpackt über „Sitzung fortsetzen“ ladbar) und die Zusammenfassung.
          |""".stripMargin,
