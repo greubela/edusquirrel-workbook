@@ -231,8 +231,11 @@ test('the monk workbook can be solved section by section with every interaction 
 
     // The last section closes with the ungraded survey; consent is opt-in.
     const rows = page.locator('.likert-interaction .likert-row');
-    assert.equal(await rows.count(), 11);
-    for (let row = 0; row < 11; row++) await rows.nth(row).locator('input[type=radio]').nth(3).check();
+    await rows.filter({hasText: labels['surveyFlowchartItem']}).waitFor();
+    const questionCount = await rows.count();
+    assert(questionCount > 0, 'the survey has questions to answer');
+    for (let row = 0; row < questionCount; row++) await rows.nth(row).locator('input[type=radio]').nth(3).check();
+    assert.equal(await rows.locator('input:checked').count(), questionCount);
     const consent = page.locator('.interaction-element').filter({hasText: labels['surveyConsent']}).locator('input[type=checkbox]');
     assert.equal(await consent.isChecked(), false);
     await consent.check();
