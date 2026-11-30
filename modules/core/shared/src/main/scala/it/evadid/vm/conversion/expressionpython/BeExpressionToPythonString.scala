@@ -171,6 +171,11 @@ case class BeExpressionToPythonString
     annotation.getOrElse("") + super.countingLoop(loop, start, end)
   }
 
+  override protected def forEachLoop(loop: it.evadid.vm.code.controlStructures.BeForEach, list: String): String = {
+    declared += entityName(loop.variable.name)
+    indentedBlock(s"for ${entityName(loop.variable.name)} in $list:", loop.body)
+  }
+
   override protected def assignToFunctionPar(parName: String, parType: String, parValue: BeExpression): String = {
     // Positional call args (same as Java). Named "par = value" is not parsed by
     // bound by the Python conversion and would drop Snap slot literals on reload.

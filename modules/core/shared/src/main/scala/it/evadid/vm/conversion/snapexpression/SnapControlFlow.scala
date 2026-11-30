@@ -159,6 +159,8 @@ object SnapControlFlow {
         isSupportedValue(forExpr.start, userFunctions) &&
           isSupportedValue(forExpr.end, userFunctions) &&
           bodyHasSupported(forExpr.body, userFunctions)
+      case loop: it.evadid.vm.code.controlStructures.BeForEach =>
+        isSupportedValue(loop.list, userFunctions) && bodyHasSupported(loop.body, userFunctions)
       case defn: BeDefineFunction =>
         bodyHasSupported(defn.body, userFunctions)
       case seq: BeSequence =>
@@ -204,6 +206,8 @@ object SnapControlFlow {
       case forExpr: BeFor =>
         if !isSupportedValue(forExpr.start, userFunctions) || !isSupportedValue(forExpr.end, userFunctions) then Some("for range")
         else bodyProblems(forExpr.body, userFunctions)
+      case loop: it.evadid.vm.code.controlStructures.BeForEach =>
+        if !isSupportedValue(loop.list, userFunctions) then Some("for each list") else bodyProblems(loop.body, userFunctions)
       case defn: BeDefineFunction =>
         if BeProgram.isUnusedCode(defn) && (defn.inputs.nonEmpty || defn.outputs.exists(_.variableType != BeDataType.Unit)) then
           Some("unusedCode must have no parameters or return value")
@@ -390,6 +394,10 @@ object SnapControlFlow {
         walk(forExpr.start)
         walk(forExpr.end)
         forExpr.body.body.foreach(walk)
+      case loop: it.evadid.vm.code.controlStructures.BeForEach =>
+        note(variableName(loop.variable))
+        walk(loop.list)
+        loop.body.body.foreach(walk)
       case defn: BeDefineFunction if includeFunctions || BeProgram.isUnusedCode(defn) =>
         walk(defn.body)
       case seq: BeSequence =>

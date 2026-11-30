@@ -4,7 +4,7 @@ import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.core.util.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeDefineStructure, BeExpression}
-import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
@@ -108,6 +108,10 @@ abstract class GenericJavaLikeStringPrinter(
   /** A counting loop; Java declares its counter with the counter's type. */
   protected def countingLoop(loop: BeFor, start: String, end: String): String =
     indentedBlock(namedRangeLine(NameInfo(loop.variable.name).inCurLanguage, start, end, countsDown(start, end, loop.direction)), loop.body)
+
+  /** A loop over a list's items, `list` already printed. */
+  protected def forEachLoop(loop: BeForEach, list: String): String =
+    indentedBlock(s"for (${entityName(loop.variable.name)} : $list) ${sepLogic.startBlockWith}", loop.body)
 
   protected def indentedBlock(headerLine: String, body: BeExpression): String =
     CodeStringBuilderMutable()
@@ -225,6 +229,7 @@ abstract class GenericJavaLikeStringPrinter(
       indentedBlock(repetitionLine(forValue(amount)), body)
     case loop @ BeFor(_, start, end, _, _) =>
       countingLoop(loop, forExpression(start).replaceAll("\n", "").trim, forExpression(end).replaceAll("\n", "").trim)
+    case loop: BeForEach => forEachLoop(loop, forValue(loop.list))
     case BeSequence(body, sequenceInfo) => {
       val rendered = CodeStringBuilderMutable()
         .appendAllAsLines(body.map(forStatement))

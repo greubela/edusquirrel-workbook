@@ -29,7 +29,7 @@ class LocatedSourceWarningsSpec extends FunSuite {
       assertEquals(kinds(statement), Nil, statement)
     }
     Seq("int[][] grid = new int[2][3];", "int[][] grid = {{1}, {2}};",
-      "int sign = 1 > 0 ? 1 : -1;", "do { tick(); } while (running);", "for (int value : values) { tick(); }",
+      "int sign = 1 > 0 ? 1 : -1;", "do { tick(); } while (running);",
       "switch (day) { case 1, 2: tick(); break; default: tick(); }", "switch (day) { case 1 -> tick(); default -> { tick(); } }",
       "Runnable task = () -> tick();", "apply((a, b) -> { return a; });", "String text = (String) value;",
       "Object items = (int[]) value;", "char letter = (char) 65;", "apply(System.out::println);", "apply(this::tick);",

@@ -266,11 +266,13 @@ object TurtleStitchToBeExpressionParser {
       val firstUse = body.body.find(_.subtree.exists {
         case BeAssignVariable(`local`, _) | BeUseValue(BeUseValueReference(`local`), _) => true
         case loop: BeFor => loop.variable == local
+        case loop: BeForEach => loop.variable == local
         case _ => false
       })
       firstUse match {
         // A loop sets its counter before any pass reads it, so the counter needs no value of its own.
         case Some(loop: BeFor) if loop.variable == local && !readsLocal(loop.start) && !readsLocal(loop.end) => local
+        case Some(loop: BeForEach) if loop.variable == local && !readsLocal(loop.list) => local
         case Some(BeAssignVariable(`local`, value)) if !readsLocal(value) =>
           if declared(local) then local else local.copy(variableType = snapValueType(value))
         case _ => local.copy(initValue = Some(literalValue(SnapMetaHeader.defaultLiteral(local.variableType))))
@@ -399,6 +401,7 @@ object TurtleStitchToBeExpressionParser {
         blockSelector(block).flatMap {
           case "doRepeat" => Some(parseDoRepeat(block, phaseOne))
           case "doFor" => Some(parseDoFor(block, phaseOne))
+          case "doForEach" => Some(parseDoForEach(block, phaseOne))
           case "doIfElse" => Some(parseDoIfElse(block, phaseOne))
           case "doIf" => Some(parseDoIf(block, phaseOne))
           case "doUntil" => Some(parseDoUntil(block, phaseOne))
@@ -492,6 +495,15 @@ object TurtleStitchToBeExpressionParser {
     // The count is a number or a reporter; an empty slot repeats zero times, as in Snap.
     val amount = valueFromModelInputs(inputs.take(1), phaseOne).getOrElse(literalValue("0"))
     BeRepeatNr(amount, firstScriptBody(inputs, phaseOne))
+  }
+
+  /** `for each item in list`: a loop over the list's items. */
+  private def parseDoForEach(block: BlockLike, phaseOne: PhaseOneResult): BeExpression = {
+    val inputs = block.inputs.toList
+    val name = literalNameFromModelInputs(inputs).getOrElse("item")
+    val list = dropNameModelInput(inputs).headOption.map(parseInputValue(_, None, phaseOne))
+      .getOrElse(throw ProgrammingConversionException.unsupported("Snap's for each needs a list."))
+    BeForEach(currentVars.intern(name), list, firstScriptBody(inputs, phaseOne))
   }
 
   private def parseDoFor(block: BlockLike, phaseOne: PhaseOneResult): BeExpression = {

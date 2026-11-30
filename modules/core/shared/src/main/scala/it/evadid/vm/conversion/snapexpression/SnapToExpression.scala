@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.snapexpression
 
 import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeSequence}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeSequence}
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
@@ -68,6 +68,7 @@ object SnapToExpression {
     val assigned = expression.subtree.collect {
       case BeAssignVariable(target, value) if !waits(value) => key(target.name) -> valueType(value)
       case loop: BeFor => key(loop.variable.name) -> BeDataType.Numeric
+      case loop: BeForEach => key(loop.variable.name) -> it.evadid.vm.modules.ListFunctionality.elementOf(loop.list)
     }.toSeq.groupMap(_._1)(_._2)
     project.variables.map(_.name.trim).filter(name => name.nonEmpty && !project.variableTypes.contains(name)).distinct.flatMap { name =>
       assigned.get(key(BeEntityName.fromCodeString(name))).map(_.distinct).collect {
@@ -114,6 +115,7 @@ object SnapToExpression {
       case BeAssignVariable(target, _) => key(target) == name
       case BeUseValue(it.evadid.vm.types.BeUseValueReference(used), _) => key(used) == name
       case loop: BeFor => key(loop.variable) == name
+      case loop: BeForEach => key(loop.variable) == name
       case _ => false
     }
     // A project variable the scene's header marks `global` is the program's variable, as it was before Snap; without
@@ -124,16 +126,18 @@ object SnapToExpression {
       case BeAssignVariable(target, _) => key(target)
       case BeUseValue(it.evadid.vm.types.BeUseValueReference(used), _) => key(used)
       case loop: BeFor => key(loop.variable)
+      case loop: BeForEach => key(loop.variable)
     }.toSet
     val own = project.customDefinitions.map(defn => SnapTurtleCatalog.pythonNameFromCustomSpec(defn.spec) ->
       TurtleStitchToBeExpressionParser.ownNames(defn).map(name => BeEntityName.fromCodeString(name).universalInterpretation())).toMap
     val shared = definitions.flatMap { definition =>
-      val counters = definition.body.subtree.collect { case loop: BeFor => key(loop.variable) }
+      val counters = definition.body.subtree.collect { case loop: BeFor => key(loop.variable); case loop: BeForEach => key(loop.variable) }
       names(definition.body) -- own.getOrElse(SnapExpressionSupport.pythonNameOf(definition), Set.empty) -- definition.inputs.map(key) -- counters
     }.toSet ++ unused.flatMap(function => names(function.body)) ++
       project.globalVariables.map(name => BeEntityName.fromCodeString(name).universalInterpretation())
     def setFirst(name: String) = !shared(name) && (initial ++ rest).find(mentions(_, name)).exists {
       case loop: BeFor => key(loop.variable) == name && !mentions(loop.start, name) && !mentions(loop.end, name)
+      case loop: BeForEach => key(loop.variable) == name && !mentions(loop.list, name)
       case BeAssignVariable(target, value) => key(target) == name && !mentions(value, name)
       case _ => false
     }

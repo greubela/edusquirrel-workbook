@@ -68,6 +68,7 @@ final case class ParsedProgram(statements: Seq[ParsedStatement]) {
       case S.While(condition, body) => S.While(expression(condition), body.map(statement))
       case S.Repeat(times, body) => S.Repeat(expression(times), body.map(statement))
       case loop: S.For => loop.copy(start = expression(loop.start), endInclusive = expression(loop.endInclusive), body = loop.body.map(statement))
+      case loop: S.ForEach => loop.copy(list = expression(loop.list), body = loop.body.map(statement))
       case S.Return(value) => S.Return(value.map(expression))
       case S.Evaluate(value) => S.Evaluate(expression(value))
       case other => other
@@ -139,6 +140,12 @@ object ParsedStatement {
     */
   final case class For(variable: String, start: ParsedExpression, endInclusive: ParsedExpression, body: Seq[ParsedStatement],
       up: Boolean = true, typeHint: Option[ParsedType] = None) extends ParsedStatement
+
+  /** A loop over the items of `list` (Java's `for (T item : list)`, Python's `for item in list`); a `typeHint`
+    * declares the item variable's type, otherwise it takes the list's item type.
+    */
+  final case class ForEach(variable: String, list: ParsedExpression, body: Seq[ParsedStatement], typeHint: Option[ParsedType] = None)
+      extends ParsedStatement
 
   /** A loop that runs `update` after each pass, as Java's general `for` and Python's stepped `range`:
     * the initialisation, then a while loop whose body ends with the update. The shared tree has no

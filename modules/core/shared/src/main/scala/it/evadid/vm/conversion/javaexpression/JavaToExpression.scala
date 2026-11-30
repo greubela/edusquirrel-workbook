@@ -341,7 +341,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case _: JavaDoWhileStatement => Seq(S.Unsupported("do ... while", "do-while loops are not supported", unparsable = false))
     case _: JavaYieldStatement => Seq(S.Unsupported("yield ...", "yield is not supported", unparsable = false))
     case _: JavaSwitchStatement => Seq(S.Unsupported("switch (...)", "switch statements are not supported", unparsable = false))
-    case _: JavaForEachStatement => Seq(S.Unsupported("for (... : ...)", "Enhanced for loops are not supported", unparsable = false))
+    case JavaForEachStatement(declaration, iterable, body) =>
+      Seq(S.ForEach(declaration.name, expression(iterable, scope), block(body, scope.withLocal(declaration)), Some(parsedType(declaration.javaType))))
     case value: JavaExpression => Seq(S.Evaluate(expression(value, scope)))
     case other => Seq(S.Unsupported(other.getClass.getSimpleName.stripPrefix("Java"), "Unsupported Java statement", unparsable = false))
   }

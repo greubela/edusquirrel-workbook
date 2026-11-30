@@ -121,6 +121,11 @@ object BeExpressionToFlowchart {
         val test = node(name + (if down then " >= " else " <= ") + label(repetition.end), NodeKind.Decision, Some(repetition))
         loop(test, repetition.body, next, Some(name + (if down then " -= 1" else " += 1")))
         process(name + " = " + label(repetition.start), test)
+      case repetition: it.evadid.vm.code.controlStructures.BeForEach =>
+        val name = repetition.variable.name.getNameIn(English, SnakeCase)
+        val test = node(s"next $name in ${label(repetition.list)}?", NodeKind.Decision, Some(repetition))
+        loop(test, repetition.body, next, None)
+        test
       case returned: BeReturn => process(label(returned), end, Some(returned))
       case _: BeSingleLineComment => next
       case other => process(label(other), next, Some(other))

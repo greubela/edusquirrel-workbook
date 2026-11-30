@@ -3,7 +3,7 @@ package it.evadid.vm.simulation
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
@@ -226,6 +226,13 @@ object BeProgramInterpreter {
             case BeFor.Direction.Either => if start <= end then 1L else -1L
           }
           forBody(loop, start, end, step, bounded)
+        case loop: BeForEach =>
+          // The items as they are before the first pass, as Java, Python and Snap read the list once.
+          val (list, evaluated) = resolveCalls(loop.list, state)
+          eval(list, evaluated) match {
+            case Value.ListRef(index) => forEachBody(loop, evaluated.lists(index).toList, evaluated)
+            case _ => throw IllegalArgumentException("Only a list has items to loop over.")
+          }
         case branch: BeIfElse =>
           val (condition, evaluated) = resolveCalls(branch.condition.body.headOption.getOrElse(BeUseValue(BeDataValueLiteral("True"), None)), state)
           interpret(if evalBool(condition, evaluated) then branch.thenBody else branch.elseBody, evaluated)
@@ -245,6 +252,12 @@ object BeProgramInterpreter {
         val bound = state.bind(SnapControlFlow.variableName(loop.variable), Value.Num(index.toDouble))
         forBody(loop, index + step, end, step, interpret(loop.body, bound))
       }
+
+    @tailrec private def forEachBody(loop: BeForEach, items: List[Value], state: State): State = items match {
+      case item :: rest if state.running =>
+        forEachBody(loop, rest, interpret(loop.body, state.bind(SnapControlFlow.variableName(loop.variable), item)))
+      case _ => state
+    }
 
     @tailrec private def whileBody(loop: BeWhile, iterations: Int, state: State): State =
       if !state.running then state

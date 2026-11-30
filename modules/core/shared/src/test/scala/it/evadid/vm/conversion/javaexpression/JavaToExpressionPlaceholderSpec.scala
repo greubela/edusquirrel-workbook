@@ -22,7 +22,8 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
       program("int c = (char) 65;") -> "(char) ...",
       program("for (int i = 0; i < 3; Turtle.forward(i)) { }") -> "For-loop updates",
       program("do { Turtle.forward(1); } while (false);") -> "do-while loops",
-      program("for (double d : v) { Turtle.forward(d); }") -> "Enhanced for loops",
+      // A loop over the items of something that is not a list.
+      program("for (double d : v) { Turtle.forward(d); }") -> "Only lists can be looped over item by item.",
       program("switch (1) { case 1: Turtle.forward(1); break; default: Turtle.forward(2); }") -> "switch statements",
       program("double x = 1;\nTurtle.forward(x > 0 ? x : -x);") -> "? ... :",
       program("Runnable r = () -> Turtle.forward(1);") -> "(...) -> ...")

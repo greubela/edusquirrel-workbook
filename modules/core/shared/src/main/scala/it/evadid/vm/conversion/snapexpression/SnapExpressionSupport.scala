@@ -37,6 +37,8 @@ object SnapExpressionSupport {
       // Lists: new list, reshape (a list of n copies), item of, replace item, add and length of.
       "reportNewList" + "reportReshape" + "reportListItem" + "doReplaceInList" + "doAddToList" + "reportListAttribute" +
       // Texts: length, letter, upper and lower case; maths: round, min and max of two.
+      // A loop over a list's items.
+      "doForEach" +
       "reportTextAttribute" + "reportStringSize" + "reportLetter" + "reportRound" + "reportVariadicMin" + "reportVariadicMax"
 
 
@@ -77,6 +79,9 @@ object SnapExpressionSupport {
         repeat.body.body.foreach(walk)
       case forExpr: it.evadid.vm.code.controlStructures.BeFor =>
         forExpr.body.body.foreach(walk)
+      case loop: it.evadid.vm.code.controlStructures.BeForEach =>
+        walk(loop.list)
+        loop.body.body.foreach(walk)
       case _ => ()
     walk(expression)
     arities.toMap

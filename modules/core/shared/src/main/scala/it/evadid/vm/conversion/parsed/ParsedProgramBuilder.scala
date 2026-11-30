@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.parsed
 import it.evadid.core.datastructures.language.AppLanguage.{English, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method, StaticMethod}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
@@ -123,6 +123,14 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       counter <- typeHint.fold(ParseStep(_.localVariable(variable, BeDataType.Int)))(declared => defineVariable(variable, dataType(declared)))
       repeated <- body(loopBody)
     } yield BeFor(counter, first, last, repeated, if up then BeFor.Direction.Up else BeFor.Direction.Down)
+    case S.ForEach(variable, list, loopBody, typeHint) => expression(list).flatMap {
+      case items if items.staticInformationExpression.staticType.isInstanceOf[ListType] => for {
+        // The item variable is the loop's own, typed like the list's items unless declared.
+        item <- defineVariable(variable, typeHint.fold(ListFunctionality.elementOf(items))(dataType))
+        repeated <- body(loopBody)
+      } yield BeForEach(item, items, repeated)
+      case _ => ParseStep.pure(BeExpressionUnsupported(s"for $variable in ${describe(list)}", Some(language), "Only lists can be looped over item by item."))
+    }
     case S.Return(value) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))
     case S.Evaluate(value) => expression(value)
     case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))

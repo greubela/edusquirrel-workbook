@@ -60,9 +60,10 @@ object ModuleLayout {
 
   def name(variable: BeDefineVariable): String = variable.name.getNameIn(English, NamingStyle.SnakeCase)
 
-  /** Variables a statement writes, in source order: assignment targets and the counters of counting loops. */
+  /** Variables a statement writes, in source order: assignment targets and the counters of loops. */
   def assigned(statement: BeExpression): Seq[BeDefineVariable] = statement.subtree.collect {
     case BeAssignVariable(target, _) => target
     case loop: it.evadid.vm.code.controlStructures.BeFor => loop.variable
+    case loop: it.evadid.vm.code.controlStructures.BeForEach => loop.variable
   }
 }

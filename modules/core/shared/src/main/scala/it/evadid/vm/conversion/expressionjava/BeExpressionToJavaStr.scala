@@ -5,7 +5,7 @@ import it.evadid.vm.parsing.source.SourceText.indent
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, JavaScript, ProgrammingLanguage}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeDefineStructure, BeExpression}
-import it.evadid.vm.code.controlStructures.{BeFor, BeRepeatNr, BeSequence}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeRepeatNr, BeSequence}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.BeStartProgram
@@ -286,6 +286,11 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       typedRange("int", counter, start, end, down, loop.body.copy(body = copy +: loop.body.body))
     }
   }
+
+  /** Java's `for (T item : list)`, with the item type spelled in Java. */
+  override protected def forEachLoop(loop: BeForEach, list: String): String =
+    if targetLanguage != Java then super.forEachLoop(loop, list)
+    else indentedBlock(s"for (${loop.variable.variableType.formatTypeForDisplay.getInLanguage(Java)} ${javaName(loop.variable)} : $list) {", loop.body)
 
   private def typedRange(counterType: String, counter: String, start: String, end: String, down: Boolean, body: BeExpression): String = {
     val header = if down then s"for ($counterType $counter = $start; $counter >= $end; $counter--) {"

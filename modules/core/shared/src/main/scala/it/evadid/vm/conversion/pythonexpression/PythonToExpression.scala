@@ -306,7 +306,9 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
           S.countingLoop(name, start, stop, step, body, counterObserved = counterObserved)
         case _ => Seq(S.Unsupported("for ... in range(...)", "The step of range(...) must be a nonzero whole number", unparsable = false))
       }
-    case _ => Seq(S.Unsupported("for ...", "For statements must use range(...)", unparsable = false))
+    // Any other iterable is a loop over a list's items; the builder rejects what is not a list.
+    case (PyTarget(name, Nil, None, _), iterable) => Seq(S.ForEach(name, expression(iterable), block(loop.bodyBlock)))
+    case _ => Seq(S.Unsupported("for ...", "For statements must use range(...) or loop over a list", unparsable = false))
   }
 
   private def assigns(node: GenericAST, name: String): Boolean = node match {

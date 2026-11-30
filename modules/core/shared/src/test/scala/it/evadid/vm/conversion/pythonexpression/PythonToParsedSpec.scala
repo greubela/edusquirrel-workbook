@@ -44,7 +44,7 @@ class PythonToParsedSpec extends FunSuite {
     assertEquals(drawn("for i in range(0, 7, 3):\n    forward(i)\n"), List(0.0, 3.0, 6.0))
     assertEquals(drawn("for i in range(5, 0, -2):\n    forward(i)\n"), List(5.0, 3.0, 1.0))
     assertEquals(drawn("for i in range(5, 1):\n    forward(i)\n"), Nil)
-    assertEquals(parse("for item in items:\n    pass\n"), Seq(S.Unsupported("for ...", "For statements must use range(...)", unparsable = false)))
+    assertEquals(parse("for item in items:\n    pass\n"), Seq(S.ForEach("item", E.Name("items"), Seq(S.Pass))))
     parse("for i in range(0, 4, 0):\n    pass\n") match {
       case Seq(S.Unsupported(_, reason, false, _)) => assert(reason.contains("nonzero whole number"), reason)
       case other => fail(s"Unexpected $other")

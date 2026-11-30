@@ -197,6 +197,7 @@ object SnapProjectXml {
     case whileExpr: BeWhile => 40 + estimatedHeight(whileExpr.body.body.toList)
     case repeat: BeRepeatNr => 40 + estimatedHeight(repeat.body.body.toList)
     case forExpr: BeFor => 40 + estimatedHeight(forExpr.body.body.toList)
+    case loop: it.evadid.vm.code.controlStructures.BeForEach => 40 + estimatedHeight(loop.body.body.toList)
     case _ => 25
   }.sum
 
@@ -249,6 +250,7 @@ object SnapProjectXml {
         walk(repeat.amount)
         repeat.body.body.foreach(walk)
       case forExpr: BeFor => forExpr.body.body.foreach(walk)
+      case loop: it.evadid.vm.code.controlStructures.BeForEach => loop.body.body.foreach(walk)
       case _ => ()
     walk(expression)
     found.result()
@@ -307,6 +309,8 @@ object SnapProjectXml {
     case whileExpr: BeWhile => renderDoUntil(whileExpr)
     case repeat: BeRepeatNr => renderRepeat(repeat)
     case forExpr: BeFor => renderDoFor(forExpr)
+    case loop: it.evadid.vm.code.controlStructures.BeForEach =>
+      s"""<block s="doForEach"><l>${variableXmlName(loop.variable)}</l>${renderArgument(loop.list)}<script>${renderScriptBody(loop.body)}</script></block>"""
     case BeReturn(None) => """<block s="doStopThis"><l><option>this block</option></l></block>"""
     case BeReturn(Some(value)) => s"""<block s="doReport">${renderReported(value)}</block>"""
     case _ => ""

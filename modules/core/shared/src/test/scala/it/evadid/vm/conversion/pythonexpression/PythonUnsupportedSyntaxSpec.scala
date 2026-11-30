@@ -44,8 +44,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "@functools.cache\ndef cached(n):\n    return n" -> "Decorators with arguments or dotted names",
       "@dataclass\nclass Point:\n    x: int" -> "Class decorators are not supported",
       "class Names(make_base()):\n    pass" -> "Inheritance is not supported",
-      "for i, x in enumerate([1, 2]):\n    forward(x)" -> "For statements must use range(...)",
-      "for x in [1, 2]:\n    forward(x)" -> "For statements must use range(...)")
+      "for i, x in enumerate([1, 2]):\n    forward(x)" -> "For statements must use range(...) or loop over a list")
   }
 
   test("simple statements without a shared form are unsupported") {
