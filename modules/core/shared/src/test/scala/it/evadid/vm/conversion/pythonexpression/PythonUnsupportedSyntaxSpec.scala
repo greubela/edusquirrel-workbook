@@ -116,7 +116,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
     // Strings keep their line breaks; an unclosed bracket leaves its line unparsable instead of swallowing the program.
     val text = tree("print(\"\"\"a\nb\"\"\")\n")
     assert(!text.expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]))
-    assert(text.toPythonCode.contains("\"\"\"a\n"), text.toPythonCode)
+    assert(text.toPythonCode.contains("\"\"\"a\nb\"\"\""), text.toPythonCode)
     assert(tree("forward(1\nforward(2)\n").expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]))
   }
 
@@ -128,5 +128,14 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       assert(compound.toPythonCode.contains(s"x = x $operator 2"), compound.toPythonCode)
       assert(!compound.toPythonCode.contains(s"$operator="), compound.toPythonCode)
     }
+  }
+
+  test("printing indents code, not the continuation lines of multi-line strings") {
+    val q = "\"\"\""
+    val source = s"for i in range(2):\n    if i > 0:\n        print(${q}first # not a comment\n  second\nthird$q)\n    print('''x\ny''')\n"
+    val printed = tree(source).toPythonCode
+    assert(printed.contains(s"${q}first # not a comment\n  second\nthird$q"), printed)
+    assert(printed.contains("x\ny"), printed)
+    assertEquals(tree(printed).toPythonCode, printed)
   }
 }
