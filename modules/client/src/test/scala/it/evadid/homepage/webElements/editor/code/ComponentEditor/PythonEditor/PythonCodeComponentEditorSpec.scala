@@ -17,16 +17,6 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 class PythonCodeComponentEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
-  private val dialogs = EditorDomSuite.window.HTMLDialogElement.prototype
-  override def beforeAll(): Unit = {
-    super.beforeAll()
-    dialogs.updateDynamic("showModal")(((self: js.Dynamic) => self.setAttribute("open", "")): js.ThisFunction0[js.Dynamic, Unit])
-    dialogs.updateDynamic("close")(((self: js.Dynamic) => self.removeAttribute("open")): js.ThisFunction0[js.Dynamic, Unit])
-  }
-  override def afterAll(): Unit = {
-    js.special.delete(dialogs, "showModal"); js.special.delete(dialogs, "close")
-    super.afterAll()
-  }
 
   /** The editor below the toolbar controls Eva shows above it. */
   private def view(component: CodeComponentEditor[?]) = div(component.toolbarControls, component.configControls, component.classDiagram, component.getDomElement())
