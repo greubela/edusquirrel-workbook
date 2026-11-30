@@ -123,9 +123,11 @@ class FeedbackAnnotationSpec extends FunSuite {
     }.flatMap { again =>
       assertEquals(annotator.runs.now().size, 1, "a forced request keeps the unchanged answer's completed result")
       assertEquals(again.value, trace("1"))
-      // A stopped result is generated anew.
+      // A stopped result is generated anew. It is a millisecond after the completed one: Scala.js clocks tick in
+      // milliseconds, and in a tie the completed result would win.
+      val stoppedAt = value.history.completedAnnotation(ProgramTraceFormat, first).get.time.plusMillis(1)
       value.controller.updateHistory(value.interaction)(_.addAnnotation(AnnotationRecord(value.history.referenceOf(first),
-        ProgramTraceFormat, AnnotationStatus.Stopped, trace("half"), Instant.now())))
+        ProgramTraceFormat, AnnotationStatus.Stopped, trace("half"), stoppedAt)))
       val forced = value.control.getOrCalculateAnnotation(ProgramTraceFormat, force = true)
       assertEquals(annotator.runs.now().size, 2)
       value.state() match {
