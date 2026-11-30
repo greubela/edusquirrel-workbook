@@ -10,7 +10,7 @@ import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionExcep
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
-import it.evadid.vm.conversion.printing.{GenericJavaLikeStringPrinter, ModuleLayout}
+import it.evadid.vm.conversion.printing.{EntryFunction, GenericJavaLikeStringPrinter, ModuleLayout}
 import it.evadid.vm.conversion.printing.GenericJavaLikeStringPrinter.{JavaScriptSeparation, JavaSeparation}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.naming.NamingStyle.SnakeCase
@@ -82,7 +82,15 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   }
 
   /** Object classes, then `class Main` with static fields and methods and the `main` entry point. */
-  private def module(program: BeStartProgram): String = {
+  private def module(whole: BeStartProgram): String = {
+    // The entry function is Java's `main`: its body runs after startup's other statements, its variables stay locals.
+    val (program, entryBody) = EntryFunction.split(whole)
+    // Java's `main(String[] args)` is the program's start and may not be overloaded: a function main that is not the
+    // entry function (it takes parameters, or is not what startup calls last) has no Java form.
+    if program.startSequence.exists(_.body.exists {
+      case definition: BeDefineFunction => EntryFunction.isMainName(definition.functionTypeInfo.displayName)
+      case _ => false
+    }) then throw ProgrammingConversionException.unsupported("Only the program's start may be called main in Java.")
     val layout = ModuleLayout.of(program)
     declared = layout.module.collect {
       case BeAssignVariable(target, _) => javaName(target)
@@ -107,12 +115,12 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       case (parts, other) =>
         parts.copy(methods = parts.methods :+ parts.withComments(forExpression(other)), comments = Vector.empty)
     }
-    val body = forExpression(BeSequence.optionalBody(layout.main.toList)).trim
+    val body = forExpression(BeSequence.optionalBody((layout.main ++ entryBody).toList)).trim
     val main = s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}"
     val groups = Seq(parts.fields.mkString("\n")).filter(_.nonEmpty) ++ parts.methods :+ main
     // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
     // `usesDependencies`, and a project download adds their files (JavaProjectExport.libraryFiles).
-    val imports = Option.when(program.subtree.exists {
+    val imports = Option.when(whole.subtree.exists {
       case call: BeFunctionCall => ListFunctionality.isListOperation(call.funcDef)
       case variable: BeDefineVariable => variable.variableType.isInstanceOf[BeDataType.ListType]
       case _ => false

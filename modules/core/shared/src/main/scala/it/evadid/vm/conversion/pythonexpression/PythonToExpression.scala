@@ -8,7 +8,6 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.parsed.SymbolTable
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.parsing.source.{PythonSourceStructured, PythonSyntax, SyntaxFailure}
-import it.evadid.vm.conversion.expressionpython.PythonEntryPoint
 import it.evadid.vm.conversion.parsed.{ParsedExpression, ParsedFunctionKind, ParsedParameter, ParsedProgram, ParsedProgramBuilder, ParsedStatement, ParsedType}
 import it.evadid.vm.conversion.parsed.ParsedExpression as E
 import it.evadid.vm.conversion.parsed.ParsedStatement as S
@@ -39,7 +38,7 @@ object PythonToExpression {
     */
   def convert(neutral: ParsedProgram, environment: ProgrammingEnvironment): (BeProgram, Details) = {
     val built = ParsedProgramBuilder(Python, environment).build(neutral)
-    val start = PythonEntryPoint.inline(BeStartProgram(built.expression))
+    val start = it.evadid.vm.conversion.printing.EntryFunction.withoutEmpty(BeStartProgram(built.expression))
     val live = start.subtree.collect { case function: BeDefineFunction =>
       it.evadid.vm.parsing.source.SourceIdentity(function) }.toSet
     (BeProgram(start), Details(built.context.definedClasses, built.context.definedFunctions, built.context.definedVariables,

@@ -78,7 +78,10 @@ object StructuredProgramConversions {
     hoist(source, structured.classes.map(owner => owner.name -> owner.span), python = true, warn)
   }
 
-  /** Loose Java code becomes `Main`: declarations become static members, other statements `main`'s body in order. */
+  /** Loose Java code becomes `Main`: it is a snippet of `main`, so its statements, declarations included, become
+    * `main`'s body in order and its variables are locals of main. Methods and declarations marked `static` become
+    * static members; a static declaration's initializer remains at its original execution position.
+    */
   def javaWithLooseCode(classes: Map[BeEntityName, String], loose: String): Map[BeEntityName, String] = {
     val existingMain = classes.get(mainName).flatMap(source => SourceParsing.parse(source, SourceLanguage.Java).structured.topLevelClasses.headOption
       .map(owner => source.take(owner.span.start) -> owner))
@@ -88,10 +91,9 @@ object StructuredProgramConversions {
     val definitions = looseMembers.collect { case function: JavaFunctionStructured => function }
     val staticDefinitions = definitions.map(function => if function.isStatic then function.code else "static " + function.code)
     val executable = looseMembers.filterNot(_.isInstanceOf[JavaFunctionStructured])
-    // Declarations belong to Main, but initializers remain at their original execution position.
-    val fields = executable.collect { case field: JavaFieldStructured => s"static ${field.javaType} ${field.name};" }
+    val fields = executable.collect { case field: JavaFieldStructured if field.isStatic => s"static ${field.javaType} ${field.name};" }
     val startup = executable.flatMap {
-      case field: JavaFieldStructured => field.initializer.map(initial => s"${field.name} = $initial;")
+      case field: JavaFieldStructured if field.isStatic => field.initializer.map(initial => s"${field.name} = $initial;")
       case other => Some(other.code)
     }
     val main = existing.collectFirst { case function: JavaFunctionStructured if function.name == "main" &&

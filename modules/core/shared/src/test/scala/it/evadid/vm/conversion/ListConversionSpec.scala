@@ -57,7 +57,9 @@ class ListConversionSpec extends FunSuite {
         |print(items)
         |""".stripMargin)
     val printed = source.toJavaCode
-    assert(printed.contains("List<Integer> items = new ArrayList<>(List.of(1, 2));"), printed)
+    // A Python global is a static field in Java.
+    assert(printed.contains("static List<Integer> items;"), printed)
+    assert(printed.contains("items = new ArrayList<>(List.of(1, 2));"), printed)
     assert(printed.contains("items.add(3);"), printed)
     assert(printed.contains("items.set(0, 7);"), printed)
     val back = python(ProgrammingState.fromRaw(printed, Java).toPythonCode)

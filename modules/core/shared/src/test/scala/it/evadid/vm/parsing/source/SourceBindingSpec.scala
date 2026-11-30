@@ -18,8 +18,11 @@ class SourceBindingSpec extends FunSuite {
     assertEquals(functions.map(_.definition.get.inputs.head.name.spelling()), Vector("outer", "inner"))
   }
 
-  test("an inlined main is not associated with a definition absent from the final tree") {
+  test("the entry function main is associated with its definition in the final tree, an empty one with none") {
     val source = SourceParsing.parse("def main():\n    forward(10)\nmain()\n", SourceLanguage.Python)
-    assertEquals(source.parsed().functions.map(_.definition), Vector(None))
+    assertEquals(source.parsed().functions.map(_.definition.map(_.functionTypeInfo.displayName.universalInterpretation())),
+      Vector(Some(it.evadid.vm.naming.BeEntityName.fromCodeString("main").universalInterpretation())))
+    val empty = SourceParsing.parse("def main():\n    pass\nmain()\n", SourceLanguage.Python)
+    assertEquals(empty.parsed().functions.map(_.definition), Vector(None), "an empty main starts nothing and is dropped")
   }
 }

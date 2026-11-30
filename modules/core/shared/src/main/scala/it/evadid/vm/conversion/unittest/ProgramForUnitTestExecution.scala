@@ -42,7 +42,8 @@ private[evadid] object ProgramForUnitTestExecution {
         case sequence: BeSequence => BeStartProgram(sequence)
         case other => BeStartProgram(BeSequence.optionalBody(List(other)))
       }
-      val layout = ModuleLayout.of(program, startupLocals = false)
+      // Tests run the whole program as startup: the entry function is the program, not a function they call.
+      val layout = ModuleLayout.of(it.evadid.vm.conversion.printing.EntryFunction.lowered(program))
       val functionNames = layout.module.collect {
         case definition: BeDefineFunction if !it.evadid.vm.BeProgram.isUnusedCode(definition) =>
           SnapExpressionSupport.pythonNameOf(definition)

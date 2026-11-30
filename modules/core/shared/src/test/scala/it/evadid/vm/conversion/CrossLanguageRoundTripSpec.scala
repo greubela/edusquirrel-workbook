@@ -228,6 +228,90 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertRoundTripsFromEachLanguage(java, Some(Seq(forward(10), forward(3), forward(1), forward(2))))
   }
 
+  test("locals of Java's main stay locals of main through every route") {
+    val java = ProgrammingStateJavaStructured.fromRaw(
+      """class Main {
+        |    public static void main(String[] unusableArgs) {
+        |        int x = 3;
+        |        int y = x + 2;
+        |        Turtle.forward(y);
+        |    }
+        |}
+        |""".stripMargin)
+    val expected = converted(java.toBeExpression, Java).toJavaStructured.toString
+    assert(expected.contains("        int x = 3;\n        int y = x + 2;") && !expected.contains("static int"), expected)
+    for language <- all do assertEquals(through(java, language, Java).toJavaStructured.toString, expected, s"via $language")
+    val python = converted(java.toBeExpression, Python).toPythonStructured.toString
+    assert(python.contains("def main():\n    x: int = 3\n    y: int = x + 2\n") && !python.contains("global"), python)
+    assertRoundTripsFromEachLanguage(java, Some(Seq(forward(5))))
+  }
+
+  test("Python's globals and Java's static fields stay the program's variables; main's locals stay locals") {
+    val python = ProgrammingState.fromRaw(
+      """from turtle import *
+        |
+        |x: int = 3
+        |
+        |def main():
+        |    y: int = x + 2
+        |    forward(y)
+        |
+        |main()
+        |""".stripMargin, Python)
+    val normalized = converted(python.toBeExpression, Python).toPythonStructured.toString
+    assert(normalized.contains("x: int = 3\n") && normalized.contains("def main():\n    y: int = x + 2\n"), normalized)
+    assertEquals(through(python, Java, Python).toPythonStructured.toString, normalized)
+    val java = converted(python.toBeExpression, Java).toJavaStructured.toString
+    assert(java.contains("static int x = 3;") && java.contains("        int y = x + 2;"), java)
+    val staticField = ProgrammingStateJavaStructured.fromRaw(java)
+    assertEquals(through(staticField, Python, Java).toJavaStructured.toString, java, "a static field used only by main stays static")
+  }
+
+  test("a program has one main, its start: Java may not overload it, Python may not define it twice") {
+    val overloaded = ProgrammingState.fromRaw(
+      """class Main {
+        |    static void main() {
+        |        Turtle.forward(1);
+        |    }
+        |
+        |    public static void main(String[] args) {
+        |        main();
+        |    }
+        |}
+        |""".stripMargin, Java)
+    val rejected = intercept[it.evadid.vm.code.errors.ProgrammingConversionException](overloaded.toBeExpression)
+    assert(rejected.getMessage.contains("only one method main"), rejected.getMessage)
+    val twice = ProgrammingState.fromRaw("def main():\n    forward(1)\n\ndef main():\n    forward(2)\n\nmain()\n", Python)
+    assert(twice.toBeExpression.convertToLanguage(Java).hasLostFunctionality, twice.toBeExpression.convertToLanguage(Java).conversionInfo)
+  }
+
+  test("Snap's project variables are locals of main unless a custom block uses them") {
+    val python = ProgrammingState.fromRaw(
+      """from turtle import *
+        |
+        |size: int = 2
+        |
+        |def step(times: int):
+        |    forward(size * times)
+        |
+        |def main():
+        |    count: int = 3
+        |    step(count)
+        |
+        |main()
+        |""".stripMargin, Python)
+    val expected = converted(python.toBeExpression, Python).toPythonStructured.toString
+    // size is used by the block step, so it stays the program's variable; count is a local of main.
+    assertEquals(through(python, SnapLanguage, Python).toPythonStructured.toString, expected)
+    // A global that only startup uses has no other place in Snap than a project variable; it comes back as a local of
+    // main, and stays there.
+    val onlyMain = ProgrammingState.fromRaw("from turtle import *\n\nx: int = 3\n\ndef main():\n    forward(x)\n\nmain()\n", Python)
+    val viaSnap = through(onlyMain, SnapLanguage, Python)
+    assert(viaSnap.toPythonStructured.toString.contains("def main():\n    x: int = 3\n    turtle.forward(x)"), viaSnap.toPythonStructured.toString)
+    assertEquals(through(viaSnap, SnapLanguage, Python).toPythonStructured.toString, viaSnap.toPythonStructured.toString)
+    assertRoundTripsFromEachLanguage(python, Some(Seq(forward(6))))
+  }
+
   test("a Java list survives Java -> Python -> Java and Java -> Snap -> Java") {
     val java = ProgrammingState.fromRaw(
       """class Main {
@@ -349,15 +433,18 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertRoundTrips(state, all, Some(Seq(forward(20))))
   }
 
-  test("a Python main() that is not the last statement stays a helper in every language pair") {
-    val python = """def main():
+  test("a Python main() that is not the program's start stays a helper; Java, whose main is the start, rejects it") {
+    val python = ProgrammingState.fromRaw("""def main():
       |    forward(20)
       |
       |main()
       |left(90)
       |main()
-      |""".stripMargin
-    assertRoundTrips(ProgrammingState.fromRaw(python, Python), all, Some(Seq(forward(20), left(90), forward(20))))
+      |""".stripMargin, Python)
+    assertRoundTrips(python, Seq(SnapLanguage, Python), Some(Seq(forward(20), left(90), forward(20))))
+    val java = python.toBeExpression.convertToLanguage(Java)
+    assertEquals(java.finalState, None)
+    assert(java.conversionInfo.exists(_.warningMsg.contains("Only the program's start may be called main in Java")), java.conversionInfo)
   }
 
   test("pen up and down survive every language pair") {
@@ -603,6 +690,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       |    x = random()*10 + 5
       |    print(3+pow(x,2)*2-2 > 23+56/8 * sqrt(64))
       |    y = True or False and True
+      |
+      |main()
       |""".stripMargin
 
   test("strings with quotes, math functions and precedence survive every language pair, starting in Python") {

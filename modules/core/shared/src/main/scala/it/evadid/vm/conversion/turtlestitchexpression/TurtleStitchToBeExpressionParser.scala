@@ -38,6 +38,15 @@ object TurtleStitchToBeExpressionParser {
   }
 
 
+  /** The names a custom block owns: its inputs and its script variables, which hide project variables of that name. */
+  def ownNames(defn: CustomBlockDefinition): Set[String] = {
+    val declared = defn.body.headOption.toSeq.flatMap(_.blocks.takeWhile {
+      case PrimitiveBlock(selector, _, _, _) => selector.contains("doDeclareVariables")
+      case _ => false
+    }).flatMap(_.inputs.collect { case ListLiteral(items) => items.collect { case Literal(name) => name.trim } }.flatten)
+    (declared ++ SnapTurtleCatalog.inputNamesFromSpec(defn.spec)).toSet
+  }
+
   private final class Reader {
   private val OperatorSymbols = Set(
     "+", "-", "*", "/", "//", "%", "fmod", "quotient", "**",
@@ -231,7 +240,9 @@ object TurtleStitchToBeExpressionParser {
       }
       case _ => throw ProgrammingConversionException.unsupported("A script variable needs a literal name.")
     })
-    val occupied = currentVars.names.toSet ++ parameters.map(SnapControlFlow.variableName)
+    // A script variable hides a project variable of its name, as in Snap; the program checks that the project variable
+    // is then no variable of the program (SnapToExpression), which a function's local could not hide.
+    val occupied = parameters.map(SnapControlFlow.variableName).toSet
     if names.distinct.size != names.size then
       throw ProgrammingConversionException.unsupported("The same script variable is declared more than once.")
     val locals = names.map { name =>

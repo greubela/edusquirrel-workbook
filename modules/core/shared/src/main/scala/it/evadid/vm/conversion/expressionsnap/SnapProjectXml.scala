@@ -41,12 +41,27 @@ object SnapProjectXml {
 
   lazy val empty: String = toXml(BeStartProgram(None))
 
+  /** Snap starts a program with its green flag and keeps a program's variables in the project: the entry function
+    * ([[it.evadid.vm.conversion.printing.EntryFunction]]) runs in the green flag script, and its variables become
+    * project variables. The reader builds the entry function again from the green flag.
+    */
   def toXml(
-      expression: BeExpression,
+      program: BeExpression,
       projectName: String = "fromBeExpression",
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
       newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory
   ): String = {
+    val expression = program match {
+      case start: BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.lowered(start)
+      case other => other
+    }
+    // The program's own variables, before the entry function's become project variables too: a block's variable of
+    // another name is its own script variable, which hides a project variable of the entry function's of that name.
+    val programVariables = (program match {
+      case start: BeStartProgram => SnapControlFlow.declaredVariables(it.evadid.vm.conversion.printing.EntryFunction.split(start)._1,
+        includeFunctions = false)
+      case other => SnapControlFlow.declaredVariables(other, includeFunctions = false)
+    }).map(_._1).toSet
     val functionDefs = collectFunctionDefs(expression)
     val plans = SnapCustomBlockMerge.planFor(functionDefs, newBlockCategory)
     given RenderContext = RenderContext(plans)
@@ -55,7 +70,7 @@ object SnapProjectXml {
     val moduleBlocks = SnapModuleBlocks.requiredBy(expression)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
     val globalVariables = renderGlobalVariables(sceneVariables, SnapTypeHeaders.programVariables(expression).toMap) + SnapModuleBlocks.variableXml(moduleBlocks)
-    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, sceneVariables.map(_._1).toSet) + moduleBlocks.map(_.definitionXml).mkString
+    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) + moduleBlocks.map(_.definitionXml).mkString
     val palette = renderPalette(plans)
     // The scene's code-mapping headers keep the variables' types, which Snap's variables do not have.
     val typeHeader = SnapTypeHeaders.variablesHeader(expression)

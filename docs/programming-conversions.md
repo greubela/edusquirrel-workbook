@@ -187,18 +187,29 @@ checks every language pair.
 
 ## Entry points and empty programs
 
-`ModuleLayout` gives startup one canonical form: Snap's green flag, Java's static
-`Main.main`, and a called Python `main`. Object classes precede module code. A parameterless
-`main` called once as the final top-level statement (Python) or Java's `main` lowers back to
-startup, so startup's variables are module variables in `BeExpression`. If a local of `main` has
-the name of a variable another function or class uses, lowering would merge the two, so `main`
-stays an ordinary function that startup calls (Java prints it as `static void main()` called by
-`main(String[])`). Printers make a startup variable that no
-function or class uses a local of `main` (`int total = 3;` in Java, `total: int = 3` in Python's
-`main`); behavior is the same, and Java fields only `main` uses normalise to locals once. Shared
-variables stay module variables: literal initializers may become fields, other initialization
-stays in execution order, and Python's `main` declares them `global`. Unit-test execution keeps
-every startup variable at module level so tests can read it (`ModuleLayout.of(…, startupLocals = false)`).
+A program starts with its entry function ([`EntryFunction`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/printing/EntryFunction.scala)):
+a parameterless `main` that startup defines and calls once, last. Variables keep their place on every route: startup's
+variables are the program's (Python module variables, Java's static fields of `Main`), and the entry function's are
+locals of `main`. Readers build it from each language's start:
+
+| | Python | Java | Snap |
+| --- | --- | --- | --- |
+| entry function | `def main()` + final `main()` | `main(String[] args)`; loose code is a snippet of it | the green flag script |
+| program variables | module variables | static fields of `Main` (also `static` loose declarations) | project variables a custom block or loose script uses |
+| locals of `main` | `main`'s variables | `main`'s variables, loose declarations | all other project variables |
+
+A program has one `main`, its start: Java's `Main` may not overload it (rejected as unsupported), and Python defines it
+once. A `main` that is no entry function (it takes parameters, or is not called once, last) prints in Python and Snap,
+but Java, whose `main` is the start, rejects it. An empty `main` starts nothing, so an empty program stays empty.
+
+Printers follow this structure. `ModuleLayout` places startup: classes first, then the module variables with a literal
+or no value (Java lists fields before methods), then functions; values that call functions keep their order. Python
+prints `def main():` with startup's other statements, whose module variables it declares `global`, before the entry
+function's body; Java prints them in `main(String[] args)`. Snap has no functions to start a program: its writer
+dissolves the entry function into the green flag (`EntryFunction.lowered`), so its locals become project variables, and
+its reader builds it again. A global that only startup uses has no other place in Snap, so it comes back as a local of
+`main`, once. A block's script variable hides a project variable of its name, as in Snap; hiding one that other scripts
+use has no shared form. Unit tests run the program with its entry function dissolved, so they read its variables.
 
 Each detached Snap script becomes its own reserved, uncalled function (`unused_code`,
 `unused_code_2`, … in Python; `unusedCode`, `unusedCode2`, … in Java; see `BeProgram.unusedCodeName`)

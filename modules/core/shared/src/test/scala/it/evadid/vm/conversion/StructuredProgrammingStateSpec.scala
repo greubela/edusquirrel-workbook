@@ -75,9 +75,14 @@ class StructuredProgrammingStateSpec extends FunSuite {
     assert(isEmpty(ProgrammingState.fromRaw("def main():\n    pass\n\nmain()", Python)), "a hand-written entry point is read the same way")
   }
 
-  test("Python's called main idiom is the main program, not a helper function") {
-    val idiom = ProgrammingState.fromRaw("x = 100\ndef main():\n    forward(x)\n\nmain()", Python)
-    assertEquals(idiom.toBeExpression, ProgrammingState.fromRaw("x = 100\nforward(x)", Python).toBeExpression)
+  test("Python's called main idiom is the program's entry function, which keeps its locals; a script is module code") {
+    val idiom = ProgrammingState.fromRaw("x = 100\ndef main():\n    y = x\n    forward(y)\n\nmain()", Python)
+    val entry = idiom.toBeExpression.expression match {
+      case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.of(start)
+      case _ => None
+    }
+    assertEquals(entry.map(_.body.body.size), Some(2), "main's body, with its local y, stays the entry function's")
+    assertEquals(distances(idiom), distances(ProgrammingState.fromRaw("x = 100\nforward(x)", Python)))
     val helper = ProgrammingState.fromRaw("def main():\n    forward(1)\n\nmain()\nmain()", Python)
     assertNotEquals(helper.toBeExpression, ProgrammingState.fromRaw("forward(1)\nforward(1)", Python).toBeExpression,
       "a main called twice stays an ordinary function")
@@ -144,23 +149,23 @@ class StructuredProgrammingStateSpec extends FunSuite {
     assertEquals(ProgrammingStatePythonStructured.fromRaw("def f(a,\n      b):\n    return (a +\n  b)\nx = 1").mainScript.linesIterator.next(), "def f(a,")
   }
 
-  test("loose Java variables, methods and statements become static Main members and startup") {
-    val state = ProgrammingStateJavaStructured.fromRaw("int x = 100; void draw() { forward(x); } draw();")
+  test("loose Java code is a snippet of main: methods become static Main members, declarations locals of main") {
+    val state = ProgrammingStateJavaStructured.fromRaw("int y = 100; static int x = 100; void draw() { forward(x); } draw(); forward(y);")
     assertEquals(state.definedClasses.keySet, Set(name("Main")))
-    assert(state.toString.contains("static int x;"))
-    assert(state.toString.contains("x = 100;"))
+    assert(state.toString.contains("static int x;") && state.toString.contains("x = 100;"), "a static declaration stays a static field")
+    assert(state.toString.contains("int y = 100;") && !state.toString.contains("static int y"), state.toString)
     assert(state.toString.contains("static void draw()"))
     assert(state.toString.contains("static void main(String[] unusableArgs)"))
-    assertEquals(distances(state), List(100.0))
+    assertEquals(distances(state), List(100.0, 100.0))
   }
 
-  test("the requested Python example becomes a complete Java class whose main keeps its locals") {
+  test("the requested Python example becomes a complete Java class with static globals and helpers") {
     val result = ProgrammingStatePythonStructured.fromRaw(python).toJavaStructured
     // The turtle library is a dependency of the program, not one of its classes.
     assertEquals(result.definedClasses.keySet, Set(name("Main")))
     assert(result.getDependencies.contains(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
     assertEquals(distances(result), distances(ProgrammingStatePythonStructured.fromRaw(python)))
-    assert(result.toString.contains("        double x = 100;"), result.toString)
+    assert(result.toString.contains("static double x = 100;"), "a Python global is a static field: " + result.toString)
     assert(result.toString.contains("static void main(String[] unusableArgs)"), result.toString)
     assertEquals(distances(result), List(20.0, 20.0, 20.0, 100.0))
   }
@@ -169,7 +174,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     val result = ProgrammingStateJavaStructured.fromRaw(java).toPythonStructured
     assertEquals(result.definedClasses, Map.empty)
     assert(result.mainScript.contains("def do_something("), result.mainScript)
-    assert(result.mainScript.trim.endsWith("def main():\n    x: int = 100\n    do_something()\n    turtle.forward(x)\nmain()"), result.mainScript)
+    assert(result.mainScript.trim.endsWith("def main():\n    do_something()\n    turtle.forward(x)\nmain()"), result.mainScript)
     assertEquals(distances(result), List(20.0, 20.0, 20.0, 100.0))
     assertEquals(distances(result.toJavaStructured.toPythonStructured), distances(result))
   }

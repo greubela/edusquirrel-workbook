@@ -93,18 +93,28 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     val moduleName = entry.map(_.name).orElse(Option.when(!classes.exists(_.name == "Main"))("Main"))
     val moduleScope = Scope(None, Map.empty, moduleName)
     val loose = statements(topLevel.filterNot(_.isInstanceOf[JavaClassDef]), moduleScope)
-    ParsedProgram(objectClasses ++ loose ++ entry.toSeq.flatMap(module(_, otherClasses, moduleScope)))
+    // Statements outside a class are the body of `main`, as a snippet of it: they become the entry function, so their
+    // variables are locals of main; methods among them stay the program's functions.
+    val (definitions, code) = loose.partition {
+      case _: S.FunctionDef | _: S.ClassDef => true
+      case _ => false
+    }
+    val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main"; case _ => false }
+    val snippet = if entry.nonEmpty || ownMain || code.forall(_.isInstanceOf[S.Comment]) then loose
+      else definitions :+ S.FunctionDef("main", Nil, None, code, ParsedFunctionKind.Function) :+ S.Evaluate(E.Call(Seq("main"), Nil))
+    ParsedProgram(objectClasses ++ snippet ++ entry.toSeq.flatMap(module(_, moduleScope)))
   }
 
   private def isEntryPoint(method: JavaMethodDef): Boolean =
     method.name == "main" && method.modifiers.contains("static") && method.parameters.size <= 1 &&
       method.parameters.forall(_.javaType.isInstanceOf[JAVA_ARRAY[?]])
 
-  /** The entry class's static members, then `main`'s body as the main sequence. Startup variables are module
-    * variables, so when a local of `main` has the name of a variable another method or class uses, `main` stays a
-    * parameterless function that startup calls, and its locals stay its own.
+  /** The entry class's static members, which are the program's variables and functions, then `main` as the program's
+    * entry function ([[it.evadid.vm.conversion.printing.EntryFunction]]), so its variables stay locals. The class has
+    * exactly one `main`, the program's start: overloads of it are unsupported. An empty `main` starts nothing, so an
+    * empty program stays empty.
     */
-  private def module(definition: JavaClassDef, otherClasses: Seq[JavaClassDef], scope: Scope): Seq[ParsedStatement] = located(definition) {
+  private def module(definition: JavaClassDef, scope: Scope): Seq[ParsedStatement] = located(definition) {
     val members = definition.body.statements.filterNot(member => member.isInstanceOf[JavaCommentStatement] || member.isInstanceOf[JavaClassDef] || member == JavaEmptyStatement)
     val isStaticMember: JavaStatement => Boolean = {
       case field: JavaVariableDeclaration => field.modifiers.contains("static")
@@ -115,7 +125,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     val checked = members.filterNot(_.isInstanceOf[JavaUnsupportedStatement])
     if checked.exists(isStaticMember) && !checked.forall(isStaticMember) then
       throw ProgrammingConversionException.unsupported("Mixed static and instance members are not supported by the shared expression tree.")
-    val main = members.collect { case method: JavaMethodDef if isEntryPoint(method) => method }.sortBy(_.parameters.isEmpty).head
+    if members.count { case method: JavaMethodDef => method.name == "main"; case _ => false } > 1 then
+      throw ProgrammingConversionException.unsupported("The class Main may define only one method main, the program's start.")
+    val main = members.collect { case method: JavaMethodDef if isEntryPoint(method) => method }.head
     main.parameters.headOption.foreach { arguments =>
       if mentions(main.body, arguments.name) then
         throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
@@ -127,26 +139,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       case member: JavaUnsupportedStatement => statement(member, scope)
       case other => Seq(S.Unsupported(other.toString, "Unsupported class member", unparsable = false))
     }
-    val locals = declaredNames(main.body)
-    val others = members.filterNot(_ eq main) ++ otherClasses
-    if locals.isEmpty || !others.exists(other => variableNames(other).exists(locals)) then declarations ++ block(main.body, scope)
-    else {
-      val entryFunction = function(main.copy(parameters = Nil), ParsedFunctionKind.Function, scope)
-      declarations :+ entryFunction :+ S.Evaluate(E.Call(Seq(main.name), Nil))
-    }
-  }
-
-  /** Names of the variables a node declares. */
-  private def declaredNames(node: it.evadid.vm.parsing.generic.abstractions.GenericAST): Set[String] = node match {
-    case declaration: JavaVariableDeclaration => Set(declaration.name) ++ declaration.getChildren().flatMap(declaredNames)
-    case other => other.getChildren().flatMap(declaredNames).toSet
-  }
-
-  /** Names a node declares or names unqualified (reads and assignments). */
-  private def variableNames(node: it.evadid.vm.parsing.generic.abstractions.GenericAST): Set[String] = node match {
-    case declaration: JavaVariableDeclaration => Set(declaration.name) ++ declaration.getChildren().flatMap(variableNames)
-    case target: JavaTarget if target.locationString.isEmpty => Set(target.name) ++ target.getChildren().flatMap(variableNames)
-    case other => other.getChildren().flatMap(variableNames).toSet
+    if main.body.statements.forall(statement => statement.isInstanceOf[JavaCommentStatement] || statement == JavaEmptyStatement) then
+      declarations ++ block(main.body, scope)
+    else declarations :+ function(main.copy(parameters = Nil), ParsedFunctionKind.Function, scope) :+ S.Evaluate(E.Call(Seq(main.name), Nil))
   }
 
   private def mentions(node: it.evadid.vm.parsing.generic.abstractions.GenericAST, name: String): Boolean = node match {

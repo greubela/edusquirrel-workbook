@@ -347,9 +347,9 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val execution = executed(state)
     assertEquals(execution.status, TurtleExecutionStatus.Completed)
     assertEquals(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), squareCommands(25))
-    // `square` is a helper; `main` is the program's entry, its startup sequence.
+    // `square` is a helper; `main` is the program's entry function, which keeps its locals.
     assertEquals(state.toBeExpression.expression.subtree.collect { case function: it.evadid.vm.code.defining.BeDefineFunction =>
-      function.functionTypeInfo.displayName.universalInterpretation() }.filter(Set("square", "main")).toSet, Set("square"))
+      function.functionTypeInfo.displayName.universalInterpretation() }.filter(Set("square", "main")).toSet, Set("square", "main"))
     assertEquals(state.toJavaCode, squareJava().trim)
   }
 
@@ -541,9 +541,8 @@ class ProgrammingStateConversionSpec extends FunSuite {
   test("Java double declarations keep float hints even with integer initializers") {
     val java = ProgrammingState.fromRaw("double steps = 12; forward(steps);", Java)
     val converted = java.toPythonStructured
-    // Loose Java statements run in `Main.main`, so the declaration is a typed module variable assigned there.
-    assert(converted.toPythonCode.contains("steps: float\n"), clue = converted.toPythonCode)
-    assert(converted.toPythonCode.contains("steps = 12"), clue = converted.toPythonCode)
+    // Loose Java code is a snippet of `main`, so the declaration is a typed local of `main`.
+    assert(converted.toPythonCode.contains("    steps: float = 12\n"), clue = converted.toPythonCode)
     assertEquals(normalized(converted.toBeExpression), converted.toPythonCode.trim)
   }
 
@@ -559,10 +558,8 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val converted = java.toPythonStructured
     assert(converted.toPythonCode.contains("def distance(length: float, enabled: bool, label: str) -> float:"), clue = converted.toPythonCode)
     assert(converted.toPythonCode.contains("result: float = length"), clue = converted.toPythonCode)
-    assert(converted.toPythonCode.contains("active: bool\n"), clue = converted.toPythonCode)
-    assert(converted.toPythonCode.contains("active = True"), clue = converted.toPythonCode)
-    assert(converted.toPythonCode.contains("title: str\n"), clue = converted.toPythonCode)
-    assert(converted.toPythonCode.contains("title = \"path\""), clue = converted.toPythonCode)
+    assert(converted.toPythonCode.contains("    active: bool = True\n"), clue = converted.toPythonCode)
+    assert(converted.toPythonCode.contains("    title: str = \"path\""), clue = converted.toPythonCode)
     assertEquals(normalized(converted.toBeExpression), converted.toPythonCode.trim)
   }
 
