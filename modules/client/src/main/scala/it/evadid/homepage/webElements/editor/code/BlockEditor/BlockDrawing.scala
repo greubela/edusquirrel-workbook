@@ -4,8 +4,6 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
 import com.raquo.laminar.keys.SvgAttr
 import com.raquo.laminar.nodes.ReactiveSvgElement
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
 import it.evadid.core.datastructures.vectorShapes.blocks.*
 import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer
@@ -25,8 +23,8 @@ object BlockDrawing {
               highlight: BlockHighlight = BlockHighlight()): AppElementRendered[Double] =
     BlockElements.layout(BeExpressionBlocks.program(current, view, config, highlight))
 
-  def template(statement: BeExpression, label: Option[LanguageMap[HumanLanguage]], config: BlockRenderingConfig): AppElementRendered[Double] =
-    BlockElements.layout(BeExpressionBlocks.template(statement, label, config))
+  def template(statement: BeExpression, config: BlockRenderingConfig): AppElementRendered[Double] =
+    BlockElements.layout(BeExpressionBlocks.template(statement, config))
 
   def image(logger: Logger, rendered: AppElementRendered[Double]): ReactiveSvgElement[SVGSVGElement] = SvgLaminarRenderer.renderSvgImage(logger, rendered)
 

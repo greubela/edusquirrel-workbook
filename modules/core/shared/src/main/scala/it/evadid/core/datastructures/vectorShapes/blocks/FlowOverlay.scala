@@ -127,6 +127,8 @@ final case class FlowOverlayBuilder(paths: Seq[FlowPath], decorations: Seq[FlowD
 /** The control-flow column of one program row: its background and how it continues the flow paths. */
 enum FlowShape {
   case ProgramStarter, ProgramStopper, Empty, FunctionCall
+  /** A drop slot between statements: no height of its own, the flow passes straight through. */
+  case Gap
   case Directed(goesDown: Boolean, isActive: Boolean)
   case DownUp(isActive: Boolean)
   case IfElseSplit, IfElseCross, IfElseUnion, RepetitionSplit, RepetitionUnion
@@ -137,6 +139,7 @@ enum FlowShape {
   }
 
   def minHeightInSegments: Int = this match {
+    case Gap => 0
     case ProgramStarter | ProgramStopper => 3
     case Empty => 1
     case FunctionCall | Directed(_, _) | DownUp(_) => 2
@@ -173,6 +176,7 @@ enum FlowShape {
         flow.changeFirstOpenPath(_.changeLastPath(_.lineToRel(Dimension(0.0, height / 2)).moveToRel(Dimension(-segment, 0.0))
           .horizontalLineWithWidth(2 * segment)).copy(status = FlowPathStatus.Finished))
       case Empty => flow.changeFirstOpenPath(_.changeLastPath(_.moveToRel(Dimension(0.0, lineHeight))))
+      case Gap => flow.changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(lineHeight)))
       case FunctionCall => Directed(true, true).continueFlow(flow, segment, center, lineHeight)
       case Directed(down, active) =>
         val (path, arrows) = FlowShape.directed(flow.firstOpenPath, segment, center, lineHeight)
@@ -326,7 +330,7 @@ final case class FlowLayout(lines: Seq[FlowLine]) {
 
   /** The minimum row heights from the flow shapes alone. */
   def flowHeights(segment: Double): Seq[Double] =
-    stacked.map((line, stack) => (line.shape :: stack).map(_.naturalSize(segment).height).max)
+    stacked.map((line, stack) => FlowLayout.minimumHeight(line, stack, segment))
 
   /** Draws the overlay for rows of the given heights; the first row starts one segment below the origin. */
   def overlay(rendering: BlockRenderingConfig, heights: Seq[Double]): FlowOverlayBuilder = {
@@ -344,4 +348,10 @@ final case class FlowLayout(lines: Seq[FlowLine]) {
         (line.shape.continueFlow(nested, segment, Point(ownX, centerY), height).resetHandledToOpen(), top + height)
     }._1
   }
+}
+
+object FlowLayout {
+  /** A row's minimum height from its own and the enclosing flow shapes; a gap row takes no height. */
+  def minimumHeight(line: FlowLine, stack: List[FlowShape], segment: Double): Double =
+    if line.shape == FlowShape.Gap then 0.0 else (line.shape :: stack).map(_.naturalSize(segment).height).max
 }

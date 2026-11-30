@@ -45,7 +45,16 @@ Every edit replaces the program in that Var. Other tabs convert from the same
 `BlockPaths` outlines and centered text; `FlowLayout` draws the control-flow
 overlay (`FlowShape` per row, nested via a stack). Elements carry a typed
 `BlockRole` (`Statement`, `Slot`, `Value`) that the client uses for hit testing.
-`BlockHighlight` recolours slots while dragging; layout does not depend on it.
+`BlockHighlight` recolours blocks while dragging; layout does not depend on it, so
+no block moves during a drag.
+
+`BlockView` selects the drawing: `SlotDisplay.OnDrop` (default, as in Snap!) lays
+slots out as invisible zero-height gaps and draws a thin bar over the destination
+gap while dragging; `Always` draws every slot as a placeholder row ("Show
+placeholders"); `Hidden` has no slots (library). `ControlFlowDisplay.Hidden` stacks
+statements and draws `if`/`else`, `repeat … times` and `repeat while` as Snap!-like
+C-blocks around their bodies; library templates and drag previews use this view,
+so they look like the block that is inserted.
 The CodeMirror flowchart gutter uses the same `FlowLayout`.
 
 The drawings reproduce the former legacy block shapes: geometry, text positions

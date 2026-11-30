@@ -80,7 +80,7 @@ test('the Eva block tab inserts, moves, removes and edits blocks of the central 
 
     // A loop dragged to the end accepts a command in its body; its count must be a whole number.
     const slots = editor.locator('.block-editor__drawing [data-block-role=slot]');
-    await drag(page, editor.locator('.block-editor__template', {hasText:'REPEAT-TIMES'}), slots.last());
+    await drag(page, editor.locator('.block-editor__template', {hasText:'times'}), slots.last());
     await page.waitForFunction(count => document.querySelectorAll('dialog[open] .block-editor__drawing [data-block-role=statement]').length === count + 1, initial);
     const loopBody = slots.nth(await slots.count() - 2);
     const start = await forward.boundingBox();

@@ -51,13 +51,13 @@ class BeExpressionBlocksSpec extends FunSuite {
     assert(statements.forall(path => BeProgramEditing.find(program, path).nonEmpty), statements)
     val literals = roles.collect { case BlockRole.Value(path) => path }
     assert(literals.exists(path => BeProgramEditing.find(program, path).exists(_.toString.contains("BeDataValueLiteral(100)"))), literals)
-    assert(BlockElements.roles(laidOut(BlockView(placeholders = false))).forall(!_._1.isInstanceOf[BlockRole.Slot]))
+    assert(BlockElements.roles(laidOut(BlockView(SlotDisplay.Hidden))).forall(!_._1.isInstanceOf[BlockRole.Slot]))
   }
 
   test("placeholders show where a dragged block may go") {
     val slots = BeProgramEditing.slots(program)
     val highlight = BlockHighlight(dragging = true, accepting = slots.take(2).toSet, destination = slots.headOption)
-    val rendered = laidOut(BlockView(), highlight)
+    val rendered = laidOut(BlockView(SlotDisplay.Always), highlight)
     def paintOf(role: BlockRole) = leaves(rendered).collectFirst {
       case leaf if leaf.elementConfig.asInstanceOf[BlockElementConfig].role.contains(role) => leaf.elementConfig.asInstanceOf[BlockElementConfig].paint
     }.get
@@ -65,7 +65,38 @@ class BeExpressionBlocksSpec extends FunSuite {
     assertEquals(paintOf(BlockRole.Slot(slots.head)), paints.destination)
     assertEquals(paintOf(BlockRole.Slot(slots(1))), paints.accepting)
     assertEquals(paintOf(BlockRole.Slot(slots.last)), paints.error)
-    assertEquals(BlockElements.roles(laidOut(BlockView())).map(_._2), BlockElements.roles(rendered).map(_._2))
+    assertEquals(BlockElements.roles(laidOut(BlockView(SlotDisplay.Always))).map(_._2), BlockElements.roles(rendered).map(_._2))
+  }
+
+  test("by default slots take no space and a marker over the destination moves no block") {
+    val slots = BeProgramEditing.slots(program)
+    def slotBounds(rendered: AppElementRendered[Double]) = BlockElements.roles(rendered).collect { case (BlockRole.Slot(slot), bounds) => slot -> bounds }.toMap
+    ControlFlowDisplay.values.foreach { display =>
+      val idle = laidOut(BlockView(controlFlow = display))
+      assert(slotBounds(idle).values.forall(_.height == 0.0), display)
+      assert(idle.outerBounds.height < laidOut(BlockView(SlotDisplay.Always, display)).outerBounds.height, display)
+      slots.foreach { destination =>
+        val dragging = laidOut(BlockView(controlFlow = display), BlockHighlight(dragging = true, accepting = slots.toSet, destination = Some(destination)))
+        assertEquals(BlockElements.roles(dragging), BlockElements.roles(idle), (display, destination))
+        assertEquals(dragging.outerBounds, idle.outerBounds, (display, destination))
+      }
+    }
+  }
+
+  test("without control flow, control structures are C-blocks around their indented bodies") {
+    val rendered = laidOut(BlockView(controlFlow = ControlFlowDisplay.Hidden))
+    val placed = BlockElements.roles(rendered).collect { case (BlockRole.Statement(path), bounds) => path -> bounds }.toMap
+    import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr, BeWhile}
+    val structures = placed.filter((path, _) => BeProgramEditing.find(program, path).exists {
+      case BeIfElse(_, _, _) | BeWhile(_, _) | BeRepeatNr(_, _) => true
+      case _ => false
+    })
+    assertEquals(structures.size, 3)
+    structures.foreach { (path, outer) =>
+      val inner = placed.filter((other, _) => other != path && path.contains(other)).values
+      assert(inner.nonEmpty, path)
+      assert(inner.forall(bounds => bounds.startX > outer.startX && bounds.startY > outer.startY && bounds.endY < outer.endY), (path, outer, inner))
+    }
   }
 
   test("the control-flow overlay rows line up with the block rows") {
@@ -81,7 +112,7 @@ class BeExpressionBlocksSpec extends FunSuite {
 
   test("library templates draw labelled control structures and plain commands") {
     BeBlockLibrary.turtle.templates.foreach { template =>
-      val size = BlockElements.size(BeExpressionBlocks.template(template.statement, template.label))
+      val size = BlockElements.size(BeExpressionBlocks.template(template.statement))
       assert(size.width > 0 && size.height > 0, template)
     }
     assert(BlockElements.roles(BlockElements.layout(BeExpressionBlocks.program(BeProgram.empty, BlockView()))).nonEmpty)

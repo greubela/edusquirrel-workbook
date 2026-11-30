@@ -16,14 +16,9 @@ import it.evadid.vm.editing.BeBlockLibrary
 final class BlockLibraryPanel(program: Var[BeProgram], library: BeBlockLibrary, labels: BlockEditorLabels,
                               rendering: Signal[BlockRenderingConfig], drag: BlockDragController, logger: Logger) extends HtmlAppElement {
 
-  /** How a dragged statement looks; templates keep their library label. */
-  def preview(source: DragSource, config: BlockRenderingConfig): AppElementRendered[Double] = {
-    val label = source match {
-      case DragSource.Template(statement) => library.templates.find(_.statement == statement).flatMap(_.label)
-      case DragSource.Moving(_, _) => None
-    }
-    BlockDrawing.template(source.statement, label, config)
-  }
+  /** How a dragged statement looks: as in the library, the block that is inserted. */
+  def preview(source: DragSource, config: BlockRenderingConfig): AppElementRendered[Double] =
+    BlockDrawing.template(source.statement, config)
 
   private def append(template: BeExpression): Unit = BlockDragging.appended(program.now(), template).foreach(program.set)
 
@@ -40,7 +35,7 @@ final class BlockLibraryPanel(program: Var[BeProgram], library: BeBlockLibrary, 
             event.preventDefault()
             append(template.statement)
           },
-          BlockDrawing.image(logger, BlockDrawing.template(template.statement, template.label, config)))
+          BlockDrawing.image(logger, BlockDrawing.template(template.statement, config)))
       }))
   )
 }
