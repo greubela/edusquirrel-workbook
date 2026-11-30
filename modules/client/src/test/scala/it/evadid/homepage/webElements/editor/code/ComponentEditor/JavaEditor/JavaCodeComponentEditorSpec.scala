@@ -32,17 +32,6 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     "  static int twice(int x) {\n    return x * 2;\n  }\n}"
   private val helperClass = "class Helper {\n  int size = 3;\n  void other() {}\n}"
   private val main = BeEntityName.fromCodeString("Main")
-  private val dialogs = EditorDomSuite.window.HTMLDialogElement.prototype
-  /** jsdom has no modal dialogs; opening and closing toggle the `open` attribute as browsers do. */
-  override def beforeAll(): Unit = {
-    super.beforeAll()
-    dialogs.updateDynamic("showModal")(((self: js.Dynamic) => self.setAttribute("open", "")): js.ThisFunction0[js.Dynamic, Unit])
-    dialogs.updateDynamic("close")(((self: js.Dynamic) => self.removeAttribute("open")): js.ThisFunction0[js.Dynamic, Unit])
-  }
-  override def afterAll(): Unit = {
-    js.special.delete(dialogs, "showModal"); js.special.delete(dialogs, "close")
-    super.afterAll()
-  }
 
   /** The English `interactionEditor` map, so the assertions read the texts users see. */
   private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")

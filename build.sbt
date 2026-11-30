@@ -81,7 +81,9 @@ lazy val client = (project in file("./modules/client"))
     scalaJSUseMainModuleInitializer := true,
     Compile / mainClass := Some("mainApp"),
     libraryDependencies += "org.scalameta" %%% "munit" % "1.3.6" % Test,
-    Test / jsEnv := new NodeJSEnv()
+    Test / jsEnv := new NodeJSEnv(),
+    // The suites share one jsdom window and global state (EditorDomSuite), so they run one at a time.
+    Test / parallelExecution := false
   )
 
 lazy val worker = (project in file("./modules/worker"))
