@@ -117,6 +117,8 @@ print them; Java arrays are lists too:
 | new | `[1, 2]`, `[0] * n` | `new ArrayList<>(List.of(1, 2))`, `{1, 2}`, `new int[n]`, `Collections.nCopies(n, 0)` | `list`, `reshape 0 to n` |
 | read, replace | `xs[i]`, `xs[i] = v` | `xs.get(i)`, `xs.set(i, v)`, `xs[i]`, `xs[i] = v` | `item (i + 1) of`, `replace item` |
 | append, count | `xs.append(v)`, `len(xs)` | `xs.add(v)`, `xs.size()`, `xs.length` | `add … to`, `length of` |
+| contains, index | `v in xs`, `index_of(xs, v)` | `xs.contains(v)`, `xs.indexOf(v)` | `contains`, `(index of …) - 1` |
+| remove, insert | `xs.pop(i)`, `xs.insert(i, v)` | `xs.remove(i)`, `xs.add(i, v)` | `delete`, `insert … at` |
 
 Indices count from 0; Snap's positions are shifted where Snap is read and written. `new int[n]` holds the type's
 default (`0`, `False`); `new ArrayList<>(n)` only reserves room, so it is empty, as in Java. Whole-number literals make
@@ -124,7 +126,8 @@ default (`0`, `False`); `new ArrayList<>(n)` only reserves room, so it is empty,
 list stays unsupported (and is marked in the source). The interpreter keeps lists in a per-run store, so assigned and
 passed lists are shared and changes show everywhere. Python's literal negative indices count from the end
 (`xs[-1]` is `xs[len(xs) - 1]`, Java `xs.get(xs.size() - 1)`); computed indices keep the shared meaning. Not yet
-supported: arrays of arrays, slices and removing items. `ListConversionSpec` and `CrossLanguageRoundTripSpec` cover lists.
+supported: arrays of arrays and slices. A value's index is -1 without one; Python's `index` fails instead, so Python calls
+the function `index_of` its printed program defines. Java's `remove` with a value (not an `int` index) stays unsupported. `ListConversionSpec` and `CrossLanguageRoundTripSpec` cover lists.
 
 ## Texts and maths
 
@@ -137,10 +140,13 @@ dependency `Text`), like lists. A method call on a value of no known class stays
 | case | `t.upper()`, `t.lower()` | `t.toUpperCase()`, `t.toLowerCase()` | `upper case` / `lower case of text` |
 | trim, contains | `t.strip()`, `part in t` | `t.trim()`, `t.contains(part)` | `trim`, `contains` |
 | π, rounding | `math.pi`, `math.floor(x + 0.5)` | `Math.PI`, `Math.round(x)` | `pi`, `round` |
+| split | `t.split(sep)` | `WorkbookText.split(t, sep)` | `split … by` |
+| random whole number | `randint(a, b)` | `WorkbookRandom.between(a, b)` | `pick random a to b` |
 
 Snap has no primitive for trim, contains and π: written projects define them as custom blocks built from primitives
 ([`SnapLibraryBlocks`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapLibraryBlocks.scala)),
-whose calls read back as the built-ins. Rounding goes halves up everywhere; Python's own `round` (halves to even) is not
+whose calls read back as the built-ins. Java's own `split` takes a pattern and drops trailing empty pieces, so the shared
+split, which keeps them, is the dependency class `WorkbookText`; random whole numbers include both bounds. Rounding goes halves up everywhere; Python's own `round` (halves to even) is not
 shared. `abs`, `min` and `max` of two are Snap's `abs of`, `min` and `max`. `TextAndMathConversionSpec` covers them.
 
 ## Loops

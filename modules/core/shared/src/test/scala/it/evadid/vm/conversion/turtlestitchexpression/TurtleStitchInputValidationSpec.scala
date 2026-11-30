@@ -20,13 +20,14 @@ class TurtleStitchInputValidationSpec extends FunSuite {
       """<block s="doStopThis"><l>all</l></block>""" -> "stop this block",
       """<block s="reportMonadic"><l>sin</l><l>30</l></block>""" -> "only 'sqrt of'",
       """<block s="reportMonadic"/>""" -> "chosen function",
-      """<block s="reportRandom"><l>1</l><l>6</l></block>""" -> "pick random",
       """<block s="doDeclareVariables"><list><l>local</l></list></block>""" -> "start of a custom block")
     cases.foreach { (block, message) =>
       val error = intercept[ProgrammingConversionException](parse(project(block)))
       assert(error.getMessage.contains(message), error.getMessage)
     }
     assert(python("""<block s="doStopThis"><l>this block</l></block>""").contains("return"))
+    // Pick random with whole-number bounds is the shared randint.
+    assert(python("""<block s="forward"><block s="reportRandom"><l>1</l><l>6</l></block></block>""").contains("randint(1, 6)"))
   }
 
   test("local variable declarations reject missing, duplicate and ambiguous names") {

@@ -649,6 +649,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     (path, arguments) match {
       case (Seq("List", "of") | Seq("Arrays", "asList") | Seq("java", "util", "List", "of"), items) => E.ListOf(items)
       case (Seq("Collections", "nCopies"), Seq(length, value)) => E.ListFilled(length, value)
+      // The shared split is a dependency: `WorkbookText.split(t, sep)` unless the program defines its own class.
+      case (Seq("WorkbookText", "split"), Seq(text, separator)) if !syntax.structured.classes.exists(cls => !cls.library && cls.name == "WorkbookText") =>
+        E.MethodCall(text, "splitText", Seq(separator))
       // The arithmetic helper is a dependency: its calls are the shared operators unless the program defines its own class.
       case (Seq("WorkbookMath", method), Seq(left, right)) if KnownDependencies.arithmeticMethods.contains(method) &&
           !syntax.structured.classes.exists(cls => !cls.library && cls.name == "WorkbookMath") =>

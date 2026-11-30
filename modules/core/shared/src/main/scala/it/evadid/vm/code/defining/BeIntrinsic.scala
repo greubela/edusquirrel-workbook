@@ -32,6 +32,15 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("ListSet") case ListSet
   @upickle.implicits.key("ListAppend") case ListAppend
   @upickle.implicits.key("ListLength") case ListLength
+  /** Whether a list holds a value, the index of its first occurrence (-1 without one), removing the item at an index
+    * and inserting a value at an index.
+    */
+  @upickle.implicits.key("ListContains") case ListContains
+  @upickle.implicits.key("ListIndexOf") case ListIndexOf
+  @upickle.implicits.key("ListRemoveAt") case ListRemoveAt
+  @upickle.implicits.key("ListInsert") case ListInsert
+  /** A random whole number from `low` to `high`, both included (Python `randint`, Snap `pick random`). */
+  @upickle.implicits.key("RandomInteger") case RandomInteger
   /** Text objects ([[it.evadid.vm.modules.TextFunctionality]]): counting letters, the letter at an index (from 0), upper
     * and lower case, the text without surrounding whitespace, and whether it contains another text.
     */
@@ -41,6 +50,8 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("TextLowerCase") case TextLowerCase
   @upickle.implicits.key("TextTrim") case TextTrim
   @upickle.implicits.key("TextContains") case TextContains
+  /** The pieces of a text between the occurrences of a separator, as a list of texts. */
+  @upickle.implicits.key("TextSplit") case TextSplit
   /** π (Java `Math.PI`, Python `math.pi`). */
   @upickle.implicits.key("Pi") case Pi
   /** Rounding to the nearest whole number, halves up (Java `Math.round`, Python `math.floor(x + 0.5)`, Snap `round`). */

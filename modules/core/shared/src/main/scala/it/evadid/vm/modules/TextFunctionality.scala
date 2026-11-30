@@ -18,6 +18,7 @@ import it.evadid.vm.types.BeDataType
   * | `lowerCase` | `t.lower()` | `t.toLowerCase()` | `lower case of text t` |
   * | `trim` | `t.strip()` | `t.trim()` | `trim t` (a block the project defines) |
   * | `contains` | `part in t` | `t.contains(part)` | `t contains part` (a block the project defines) |
+  * | `split` | `t.split(sep)` | `WorkbookText.split(t, sep)` (a class the program defines) | `split t by sep` |
   *
   * Indices count from 0; Snap's positions are translated where Snap is read and written.
   */
@@ -34,7 +35,8 @@ object TextFunctionality {
     BeIntrinsic.TextUpperCase -> ("upperCase", Nil, BeDataType.String),
     BeIntrinsic.TextLowerCase -> ("lowerCase", Nil, BeDataType.String),
     BeIntrinsic.TextTrim -> ("trim", Nil, BeDataType.String),
-    BeIntrinsic.TextContains -> ("contains", List(variable("part", BeDataType.String)), BeDataType.Boolean))
+    BeIntrinsic.TextContains -> ("contains", List(variable("part", BeDataType.String)), BeDataType.Boolean),
+    BeIntrinsic.TextSplit -> ("split", List(variable("separator", BeDataType.String)), BeDataType.ListType(BeDataType.String)))
 
   val intrinsics: Set[BeIntrinsic] = signatures.keySet
 
@@ -64,6 +66,8 @@ object TextFunctionality {
     case ("Java", "toLowerCase", 0) | ("Python", "lower", 0) => Some(BeIntrinsic.TextLowerCase)
     case ("Java", "trim", 0) | ("Python", "strip", 0) => Some(BeIntrinsic.TextTrim)
     case ("Java", "contains", 1) => Some(BeIntrinsic.TextContains)
+    // Java's own `split` takes a pattern and drops trailing empty pieces; the shared split is `WorkbookText.split`.
+    case ("Java", "splitText", 1) | ("Python", "split", 1) => Some(BeIntrinsic.TextSplit)
     case _ => None
   }
 

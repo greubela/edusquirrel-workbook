@@ -262,6 +262,10 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case ("Java", "set", 2) => Some(BeIntrinsic.ListSet)
     case ("Java", "add", 1) | ("Python", "append", 1) => Some(BeIntrinsic.ListAppend)
     case ("Java", "size", 0) => Some(BeIntrinsic.ListLength)
+    case ("Java", "contains", 1) => Some(BeIntrinsic.ListContains)
+    case ("Java", "indexOf", 1) => Some(BeIntrinsic.ListIndexOf)
+    case ("Java", "remove", 1) | ("Python", "pop", 1) => Some(BeIntrinsic.ListRemoveAt)
+    case ("Java", "add", 2) | ("Python", "insert", 2) => Some(BeIntrinsic.ListInsert)
     case _ => None
   }
 
@@ -301,7 +305,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       part <- expression(left)
       text <- expression(right)
     } yield if TextFunctionality.isText(text) then TextFunctionality.call(BeIntrinsic.TextContains, text, List(part))
-      else BeExpressionUnsupported(s"${describe(left)} in ${describe(right)}", Some(language), "Only texts can be searched with 'in'.")
+      else if text.staticInformationExpression.staticType.isInstanceOf[ListType] then ListFunctionality.call(BeIntrinsic.ListContains, text, List(part))
+      else BeExpressionUnsupported(s"${describe(left)} in ${describe(right)}", Some(language), "Only texts and lists can be searched with 'in'.")
     case E.Binary(operator, left, right) => for {
       first <- expression(left)
       second <- expression(right)
@@ -397,7 +402,12 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   private def instanceCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeExpression =
     instance.staticInformationExpression.staticType match {
-      case _: ListType => listMethod(methodName, arguments.size).fold[BeExpression](
+      // Java's `remove` with an object removes that value, which lists do not share; with an `int` it removes at an index.
+      case _: ListType => listMethod(methodName, arguments.size).filterNot(intrinsic => intrinsic == BeIntrinsic.ListRemoveAt &&
+          language.name == "Java" && arguments.head.staticInformationExpression.staticType != BeDataType.Int && (arguments.head match {
+            case BeUseValue(BeDataValueLiteral(raw), _) => !raw.trim.matches("[0-9]+")
+            case _ => true
+          })).fold[BeExpression](
         BeExpressionUnsupported(name, Some(language), s"Lists have no method '$methodName' with ${arguments.size} arguments."))(
         ListFunctionality.call(_, instance, arguments))
       case BeDataType.String => TextFunctionality.ofMethod(language.name, methodName, arguments.size).fold[BeExpression](
@@ -434,6 +444,10 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case List(text) if name == "len" && language.name == "Python" && TextFunctionality.isText(text) =>
       ParseStep.inspect(_.declaredCallableNames("len")).flatMap(own =>
         if own then functionCall(name, arguments) else ParseStep.pure(TextFunctionality.call(BeIntrinsic.TextLength, text, Nil)))
+    // Python's index of a value, -1 without one, is the function `index_of` the printed program defines.
+    case List(list, value) if name == "index_of" && language.name == "Python" && list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
+      ParseStep.inspect(_.declaredCallableNames("index_of")).flatMap(own =>
+        if own then functionCall(name, arguments) else ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListIndexOf, list, List(value))))
     // Java prints a text's letter as `String.valueOf(t.charAt(i))`: it is that letter.
     case List(letter: BeFunctionCall) if name == "str" && language.name == "Java" && letter.funcDef.intrinsic.contains(BeIntrinsic.TextLetter) =>
       ParseStep.pure(letter)

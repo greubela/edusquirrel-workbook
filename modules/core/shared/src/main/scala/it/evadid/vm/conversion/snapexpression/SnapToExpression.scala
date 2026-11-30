@@ -46,7 +46,7 @@ object SnapToExpression {
     }
 
   /** Types of the project variables the meta information does not type, from the values the program assigns them (its
-    * saved values included): numbers make a float, as in Snap; only truth values a bool, only text a str. A variable
+    * saved values included): numbers make a float, as in Snap; only truth values a bool, only text a str, only lists of one item type such a list. A variable
     * given values of different types stays untyped.
     */
   private def assignedTypes(expression: BeExpression, project: TurtleStitchProgramModel.Project): Map[String, BeDataType] = {
@@ -74,6 +74,8 @@ object SnapToExpression {
       assigned.get(key(BeEntityName.fromCodeString(name))).map(_.distinct).collect {
         case types if types.forall(numbers) => name -> BeDataType.Numeric
         case Seq(single) if single == BeDataType.Boolean || single == BeDataType.String => name -> single
+        // A variable that only ever holds lists of one item type (Snap's `list`, a text's split) is such a list.
+        case Seq(list: BeDataType.ListType) => name -> list
       }
     }.toMap
   }

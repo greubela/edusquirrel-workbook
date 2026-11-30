@@ -38,7 +38,10 @@ object NativeSnapFixtures {
     // Texts, maths and a loop over a list's items; trim, contains and pi are blocks the project defines.
     "py-text" -> ProgrammingState.fromRaw("import math\nforward(len(\"  abc  \".strip()))\nif \"ell\" in \"hello\":\n    forward(5)\n" +
       "if \"xyz\" in \"hello\":\n    forward(100)\nforward(math.floor(2.5 + 0.5))\nforward(math.pi)\nforward(len(\"  \".strip()) + 1)\n" +
-      "forward(len(\"Hey\".upper() + \"x\"))\nfor step in [2, 4]:\n    forward(step)\n", Python),
+      "forward(len(\"Hey\".upper() + \"x\"))\nfor step in [2, 4]:\n    forward(step)\n" +
+      "values = [3, 1, 4]\nvalues.insert(1, 9)\nvalues.pop(0)\nif 4 in values:\n    forward(6)\nforward(index_of(values, 4) + 10)\n" +
+      "forward(index_of(values, 7) + 20)\nforward(len(\"a,b,,c\".split(\",\")))\n" +
+      "def index_of(items, value):\n    return items.index(value) if value in items else -1\n", Python),
     "java-loop" -> moduleJava("public class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i < 4; i++) {\n      forward(40);\n      right(90);\n    }\n  }\n}\n"),
     // Types Snap cannot show live in its code-mapping headers, which the native editor must keep.
     "java-types" -> moduleJava("class Main {\n    static int count = 3;\n    static double size = 2.5;\n\n    static int twice(int n) {\n" +

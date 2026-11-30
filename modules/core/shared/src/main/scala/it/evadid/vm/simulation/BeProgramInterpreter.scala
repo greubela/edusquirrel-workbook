@@ -310,6 +310,15 @@ object BeProgramInterpreter {
             if evaluated.lists.map(_.size).sum >= maxListItems then (Value.Num(0.0), evaluated.copy(status = TurtleExecutionStatus.LimitExceeded))
             else changed(items :+ arguments.head)
           case BeIntrinsic.ListLength => (Value.Num(items.size.toDouble), evaluated)
+          case BeIntrinsic.ListContains => (truth(items.contains(arguments.head)), evaluated)
+          case BeIntrinsic.ListIndexOf => (Value.Num(items.indexOf(arguments.head).toDouble), evaluated)
+          case BeIntrinsic.ListRemoveAt => changed(items.patch(position(arguments.head), Nil, 1))
+          case BeIntrinsic.ListInsert =>
+            val index = number(arguments.head)
+            if index != math.rint(index) || index < 0 || index > items.size then
+              throw IndexOutOfBoundsException(s"The list cannot take an item at position ${text(arguments.head)}; it holds ${items.size} items.")
+            if evaluated.lists.map(_.size).sum >= maxListItems then (Value.Num(0.0), evaluated.copy(status = TurtleExecutionStatus.LimitExceeded))
+            else changed(items.patch(index.toInt, Seq(arguments(1)), 0))
           case other => throw IllegalArgumentException(s"$other is not a list operation")
         }
       }
@@ -377,7 +386,13 @@ object BeProgramInterpreter {
         case call: BeFunctionCall if TextFunctionality.isTextOperation(call.funcDef) =>
           val (receiver, afterReceiver) = resolveCalls(call.target.receiver.get, state)
           val (resolved, evaluated) = resolveArguments(call, afterReceiver)
-          (literal(textOperation(call.funcDef.intrinsic.get, eval(receiver, evaluated), resolved.arguments.map(eval(_, evaluated)))), evaluated)
+          val content = eval(receiver, evaluated)
+          if call.funcDef.intrinsic.contains(BeIntrinsic.TextSplit) then {
+            // The pieces become a new list, as Python's split makes one.
+            val pieces = text(content).split(java.util.regex.Pattern.quote(text(eval(resolved.arguments.head, evaluated))), -1)
+              .toVector.map(Value.Text(_))
+            (literal(Value.ListRef(evaluated.lists.size)), evaluated.copy(lists = evaluated.lists :+ pieces))
+          } else (literal(textOperation(call.funcDef.intrinsic.get, content, resolved.arguments.map(eval(_, evaluated)))), evaluated)
         case call: BeFunctionCall =>
           val (resolved, evaluated) = resolveArguments(call, state)
           if isDataModule(resolved.funcDef) then {
@@ -513,7 +528,7 @@ object BeProgramInterpreter {
         Value.Text(call.arguments.headOption.map(argument => display(eval(argument, state), state)).getOrElse(""))
       case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToBoolean) =>
         truth(call.arguments.headOption.exists(evalBool(_, state)))
-      case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.Random) =>
+      case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.Random, BeIntrinsic.RandomInteger)) =>
         throw IllegalArgumentException("A random number cannot be computed in advance.")
       case call: BeFunctionCall if call.funcDef.intrinsic.exists(numericIntrinsics) =>
         val values = call.arguments.map(evalNumber(_, state))

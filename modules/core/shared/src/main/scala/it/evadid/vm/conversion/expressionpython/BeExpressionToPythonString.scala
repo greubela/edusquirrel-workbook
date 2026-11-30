@@ -120,6 +120,10 @@ case class BeExpressionToPythonString
       case BeIntrinsic.ListSet => s"$list[${arguments.head}] = ${arguments(1)}"
       case BeIntrinsic.ListAppend => s"$list.append(${arguments.head})"
       case BeIntrinsic.ListLength => s"len($list)"
+      case BeIntrinsic.ListContains => s"${forOperand(call.arguments.head)} in $list"
+      case BeIntrinsic.ListIndexOf => s"index_of(${forValue(call.target.receiver.get)}, ${arguments.head})"
+      case BeIntrinsic.ListRemoveAt => s"$list.pop(${arguments.head})"
+      case BeIntrinsic.ListInsert => s"$list.insert(${arguments.head}, ${arguments(1)})"
       case other => throw IllegalArgumentException(s"$other is not a list operation")
     }
   }
@@ -135,6 +139,7 @@ case class BeExpressionToPythonString
       case BeIntrinsic.TextLowerCase => s"$text.lower()"
       case BeIntrinsic.TextTrim => s"$text.strip()"
       case BeIntrinsic.TextContains => s"${forOperand(call.arguments.head)} in $text"
+      case BeIntrinsic.TextSplit => s"$text.split(${arguments.head})"
       case other => throw IllegalArgumentException(s"$other is not a text operation")
     }
   }

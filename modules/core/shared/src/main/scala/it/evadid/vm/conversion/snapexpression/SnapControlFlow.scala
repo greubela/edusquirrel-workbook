@@ -452,7 +452,7 @@ object SnapControlFlow {
     * `sign of x × floor of (abs of x)`, which [[it.evadid.vm.conversion.turtlestitchexpression]] reads back.
     */
   def isMathReporter(call: BeFunctionCall): Boolean =
-    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random, BeIntrinsic.Absolute, BeIntrinsic.Maximum,
+    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random, BeIntrinsic.RandomInteger, BeIntrinsic.Absolute, BeIntrinsic.Maximum,
       BeIntrinsic.Minimum, BeIntrinsic.RoundHalfUp, BeIntrinsic.Pi)) || isTruncation(call)
 
   def isTruncation(call: BeFunctionCall): Boolean =
@@ -486,7 +486,7 @@ object SnapControlFlow {
   }
 
   /** List operations that are Snap commands (`replace item`, `add`); the others are reporters. */
-  private val listCommands: Set[BeIntrinsic] = Set(BeIntrinsic.ListSet, BeIntrinsic.ListAppend)
+  private val listCommands: Set[BeIntrinsic] = Set(BeIntrinsic.ListSet, BeIntrinsic.ListAppend, BeIntrinsic.ListRemoveAt, BeIntrinsic.ListInsert)
 
   /** The list a list method is called on, then its arguments. */
   private def listInputs(call: BeFunctionCall): List[BeExpression] = call.target.receiver.toList ++ call.arguments

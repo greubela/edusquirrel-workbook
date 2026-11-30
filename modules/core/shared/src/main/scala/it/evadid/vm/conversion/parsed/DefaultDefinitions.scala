@@ -135,6 +135,9 @@ object DefaultDefinitions {
     // Python's own `round` rounds halves to even, so the shared rounding has a name of its own.
     builtinFunctionDefinition("round_half_up", List("value" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.RoundHalfUp)),
     builtinFunctionDefinition("pi", Nil, Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Pi)),
+    builtinFunctionDefinition("randint", List("low" -> it.evadid.vm.types.BeDataType.Int, "high" -> it.evadid.vm.types.BeDataType.Int),
+      Some(it.evadid.vm.types.BeDataType.Int),
+      Some(it.evadid.vm.code.defining.BeIntrinsic.RandomInteger)),
     builtinFunctionDefinition("print_to_err", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.PrintErr)),
     builtinFunctionDefinition("print", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.Print)),
     builtinFunctionDefinition("fetch_text", List("url" -> StringType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.FetchText))

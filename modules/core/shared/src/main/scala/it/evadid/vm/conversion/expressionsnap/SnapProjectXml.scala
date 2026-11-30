@@ -452,6 +452,11 @@ object SnapProjectXml {
       case (BeIntrinsic.ListSet, Seq(index, value)) => s"""<block s="doReplaceInList">${position(index)}$list${renderArgument(value)}</block>"""
       case (BeIntrinsic.ListAppend, Seq(value)) => s"""<block s="doAddToList">${renderArgument(value)}$list</block>"""
       case (BeIntrinsic.ListLength, Nil) => s"""<block s="reportListAttribute"><l><option>length</option></l>$list</block>"""
+      case (BeIntrinsic.ListContains, Seq(value)) => s"""<block s="reportListContainsItem">$list${renderArgument(value)}</block>"""
+      case (BeIntrinsic.ListIndexOf, Seq(value)) =>
+        s"""<block s="reportDifference"><block s="reportListIndex">${renderArgument(value)}$list</block><l>1</l></block>"""
+      case (BeIntrinsic.ListRemoveAt, Seq(index)) => s"""<block s="doDeleteFromList">${position(index)}$list</block>"""
+      case (BeIntrinsic.ListInsert, Seq(index, value)) => s"""<block s="doInsertInList">${renderArgument(value)}${position(index)}$list</block>"""
       case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
     }
   }
@@ -462,6 +467,7 @@ object SnapProjectXml {
     def attribute(option: String) = s"""<block s="reportTextAttribute"><l><option>$option</option></l>$text</block>"""
     (call.funcDef.intrinsic.get, call.arguments) match {
       case (BeIntrinsic.TextLength, Nil) => attribute("length")
+      case (BeIntrinsic.TextSplit, Seq(separator)) => s"""<block s="reportTextSplit">$text${renderArgument(separator)}</block>"""
       case (BeIntrinsic.TextUpperCase, Nil) => attribute("upper case")
       case (BeIntrinsic.TextLowerCase, Nil) => attribute("lower case")
       case (BeIntrinsic.TextLetter, Seq(index)) =>
@@ -517,6 +523,7 @@ object SnapProjectXml {
     }
     else call.funcDef.intrinsic.get match {
       case BeIntrinsic.Random => s"""<block s="reportRandom"><l>0</l><l>${SnapControlFlow.RandomUpperBound}</l></block>"""
+      case BeIntrinsic.RandomInteger => s"""<block s="reportRandom">${call.arguments.map(renderConditionValue).mkString}</block>"""
       case BeIntrinsic.Absolute => s"""<block s="reportMonadic"><l><option>abs</option></l>${call.arguments.map(renderConditionValue).mkString}</block>"""
       case BeIntrinsic.Maximum => s"""<block s="reportVariadicMax"><list>${call.arguments.map(renderConditionValue).mkString}</list></block>"""
       case BeIntrinsic.Minimum => s"""<block s="reportVariadicMin"><list>${call.arguments.map(renderConditionValue).mkString}</list></block>"""

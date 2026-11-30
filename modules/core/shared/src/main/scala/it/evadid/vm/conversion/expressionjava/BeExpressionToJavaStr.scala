@@ -342,6 +342,10 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       case (BeIntrinsic.ListSet, Seq(position, value)) => s"$list.set(${index(position)}, ${item(value)})"
       case (BeIntrinsic.ListAppend, Seq(value)) => s"$list.add(${item(value)})"
       case (BeIntrinsic.ListLength, Nil) => s"$list.size()"
+      case (BeIntrinsic.ListContains, Seq(value)) => s"$list.contains(${item(value)})"
+      case (BeIntrinsic.ListIndexOf, Seq(value)) => s"$list.indexOf(${item(value)})"
+      case (BeIntrinsic.ListRemoveAt, Seq(position)) => s"$list.remove(${index(position)})"
+      case (BeIntrinsic.ListInsert, Seq(position, value)) => s"$list.add(${index(position)}, ${item(value)})"
       case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
     }
   }
@@ -356,6 +360,7 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       case (BeIntrinsic.TextLowerCase, Nil) => s"$text.toLowerCase()"
       case (BeIntrinsic.TextTrim, Nil) => s"$text.trim()"
       case (BeIntrinsic.TextContains, Seq(part)) => s"$text.contains(${forValue(part)})"
+      case (BeIntrinsic.TextSplit, Seq(separator)) => s"WorkbookText.split(${forValue(call.target.receiver.get)}, ${forValue(separator)})"
       case (other, _) => throw IllegalArgumentException(s"$other is not a text operation")
     }
   }

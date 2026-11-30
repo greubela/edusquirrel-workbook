@@ -430,9 +430,19 @@ object TurtleStitchToBeExpressionParser {
           case "reportRandom" => block.inputs.toList match {
             case List(Literal(low), Literal(high)) if low.trim.toDoubleOption.contains(0.0) && high.trim == SnapControlFlow.RandomUpperBound =>
               Some(SnapControlFlow.mathCall("random", Nil))
-            case _ => throw ProgrammingConversionException.unsupported(
-              s"Snap's 'pick random' translates only as random(), from 0 to ${SnapControlFlow.RandomUpperBound}.")
+            // Other bounds draw a whole number between them, both included, as `randint` does.
+            case _ => Some(SnapControlFlow.mathCall("randint", expandModelInputsToExpressions(block.inputs.toList, phaseOne)))
           }
+          // `(index of v in xs) - 1`, as written for a list's index of a value, is that index.
+          case "reportDifference" if (block.inputs.toList match {
+                case List(NestedBlock(PrimitiveBlock(Some("reportListIndex"), _, _, _)), Literal(one)) => one.trim == "1"
+                case _ => false
+              }) =>
+            val NestedBlock(index) :: _ = block.inputs.toList: @unchecked
+            Some(listBlock("reportListIndex", expandModelInputsToExpressions(index.inputs.toList, phaseOne)) match {
+              case call: BeFunctionCall if call.isOperator => call.arguments.head
+              case other => other
+            })
           case selector if ListBlocks.contains(selector) => Some(listBlock(selector, expandModelInputsToExpressions(block.inputs.toList, phaseOne)))
           case selector if TextBlocks.contains(selector) => Some(textBlock(selector, expandModelInputsToExpressions(block.inputs.toList, phaseOne)))
           case "reportRound" => Some(SnapControlFlow.mathCall("round_half_up", expandModelInputsToExpressions(block.inputs.toList, phaseOne)))
@@ -448,7 +458,8 @@ object TurtleStitchToBeExpressionParser {
         }
 
   /** Snap's list blocks, read as the shared list objects; Snap's positions count from 1. */
-  private val ListBlocks = Set("reportNewList", "reportReshape", "reportListItem", "doReplaceInList", "doAddToList", "reportListAttribute")
+  private val ListBlocks = Set("reportNewList", "reportReshape", "reportListItem", "doReplaceInList", "doAddToList", "reportListAttribute",
+    "reportListContainsItem", "reportListIndex", "doDeleteFromList", "doInsertInList")
 
   private def listBlock(selector: String, inputs: List[BeExpression]): BeExpression = {
     def index(position: BeExpression) = position match {
@@ -465,16 +476,22 @@ object TurtleStitchToBeExpressionParser {
       case ("reportListAttribute", List(BeUseValue(BeDataValueLiteral(attribute), _), list)) if StringLiteral.content(attribute).trim == "length" =>
         ListFunctionality.call(BeIntrinsic.ListLength, list, Nil)
       case ("reportListAttribute", _) => throw ProgrammingConversionException.unsupported("Of Snap's list attributes only 'length' has a translation.")
+      case ("reportListContainsItem", List(list, value)) => ListFunctionality.call(BeIntrinsic.ListContains, list, List(value))
+      // Snap's position of a value (0 without one) is the shared index (-1 without one) plus one.
+      case ("reportListIndex", List(value, list)) => SnapControlFlow.listPosition(ListFunctionality.call(BeIntrinsic.ListIndexOf, list, List(value)))
+      case ("doDeleteFromList", List(position, list)) => ListFunctionality.call(BeIntrinsic.ListRemoveAt, list, List(index(position)))
+      case ("doInsertInList", List(value, position, list)) => ListFunctionality.call(BeIntrinsic.ListInsert, list, List(index(position), value))
       case ("reportReshape", _) => throw ProgrammingConversionException.unsupported("Snap's reshape translates only to one dimension.")
       case _ => throw ProgrammingConversionException.unsupported(s"Snap's $selector block needs all its inputs.")
     }
   }
 
   /** Snap's text reporters, read as the shared text methods; Snap's letter positions count from 1. */
-  private val TextBlocks = Set("reportTextAttribute", "reportStringSize", "reportLetter")
+  private val TextBlocks = Set("reportTextAttribute", "reportStringSize", "reportLetter", "reportTextSplit")
 
   private def textBlock(selector: String, inputs: List[BeExpression]): BeExpression = (selector, inputs) match {
     case ("reportStringSize", List(text)) => TextFunctionality.call(BeIntrinsic.TextLength, text, Nil)
+    case ("reportTextSplit", List(text, separator)) => TextFunctionality.call(BeIntrinsic.TextSplit, text, List(separator))
     case ("reportLetter", List(position, text)) => TextFunctionality.call(BeIntrinsic.TextLetter, text, List(SnapControlFlow.listIndex(position)))
     case ("reportTextAttribute", List(BeUseValue(BeDataValueLiteral(attribute), _), text)) =>
       StringLiteral.content(attribute).trim match {

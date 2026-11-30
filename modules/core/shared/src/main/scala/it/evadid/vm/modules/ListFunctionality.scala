@@ -20,6 +20,10 @@ import it.evadid.vm.types.BeDataType.ListType
   * | `set` | `xs[i] = v` | `xs.set(i, v)`, `xs[i] = v` | `replace item (i + 1) of xs with v` |
   * | `append` | `xs.append(v)` | `xs.add(v)` | `add v to xs` |
   * | `length` | `len(xs)` | `xs.size()`, `xs.length` | `length of xs` |
+  * | `contains` | `v in xs` | `xs.contains(v)` | `xs contains v` |
+  * | `indexOf` | `index_of(xs, v)` (a function the program defines) | `xs.indexOf(v)` | `(index of v in xs) - 1` |
+  * | `removeAt` | `xs.pop(i)` | `xs.remove(i)` | `delete (i + 1) of xs` |
+  * | `insert` | `xs.insert(i, v)` | `xs.add(i, v)` | `insert v at (i + 1) of xs` |
   *
   * Indices count from 0; Snap's positions are translated where Snap is read and written.
   */
@@ -35,7 +39,9 @@ object ListFunctionality {
 
   /** The methods called on a list, by intrinsic, with their shared names. */
   private val methodNames: Map[BeIntrinsic, String] = Map(
-    BeIntrinsic.ListGet -> "get", BeIntrinsic.ListSet -> "set", BeIntrinsic.ListAppend -> "append", BeIntrinsic.ListLength -> "length")
+    BeIntrinsic.ListGet -> "get", BeIntrinsic.ListSet -> "set", BeIntrinsic.ListAppend -> "append", BeIntrinsic.ListLength -> "length",
+    BeIntrinsic.ListContains -> "contains", BeIntrinsic.ListIndexOf -> "indexOf", BeIntrinsic.ListRemoveAt -> "removeAt",
+    BeIntrinsic.ListInsert -> "insert")
 
   val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.ListOf + BeIntrinsic.ListFilled
 
@@ -49,6 +55,10 @@ object ListFunctionality {
       case BeIntrinsic.ListSet => (List(index, variable("value", element)), None)
       case BeIntrinsic.ListAppend => (List(variable("value", element)), None)
       case BeIntrinsic.ListLength => (Nil, Some(BeDataType.Int))
+      case BeIntrinsic.ListContains => (List(variable("value", element)), Some(BeDataType.Boolean))
+      case BeIntrinsic.ListIndexOf => (List(variable("value", element)), Some(BeDataType.Int))
+      case BeIntrinsic.ListRemoveAt => (List(index), None)
+      case BeIntrinsic.ListInsert => (List(index, variable("value", element)), None)
       case other => throw IllegalArgumentException(s"$other is not a list method")
     }
     BeDefineFunction(inputs, output.map(variable("result", _)), BeExpression.pass,

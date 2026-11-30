@@ -50,6 +50,31 @@ object KnownDependencies {
   val text: BeDependency = BeDependency(BeEntityName.fromLiteral("TextFunctionality"), Map.empty,
     definedClasses = List(it.evadid.vm.modules.TextFunctionality.library))
 
+  /** Java's split takes a pattern and drops trailing empty pieces; the shared split cuts at the separator as written. */
+  val textSplit: BeDependency = BeDependency(BeEntityName.fromCodeString("WorkbookText"), Map(Java ->
+    """class WorkbookText {
+      |    // The pieces of a text between the occurrences of a separator, as Python's split.
+      |    static java.util.List<String> split(String text, String separator) {
+      |        return new java.util.ArrayList<>(java.util.Arrays.asList(text.split(java.util.regex.Pattern.quote(separator), -1)));
+      |    }
+      |}""".stripMargin))
+
+  /** A random whole number between two bounds, both included: Python's `randint`, Snap's `pick random`. */
+  val randomInteger: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("randint"), Map(
+    Python -> "from random import randint",
+    Java ->
+      """class WorkbookRandom {
+        |    // A random whole number from low to high, both included.
+        |    static int between(int low, int high) {
+        |        return low + (int) Math.floor(Math.random() * (high - low + 1));
+        |    }
+        |}""".stripMargin))
+
+  /** A list's index of a value, -1 without one: Python's `index` fails instead, so Python calls this function. */
+  val listIndexOf: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("index_of"), Map(Python ->
+    """def index_of(items, value):
+      |    return items.index(value) if value in items else -1""".stripMargin))
+
   /** Python prints to the error stream with `print(..., file=sys.stderr)`: a detail of printing, not a module. */
   private val pythonErrorStreamImport = "import sys"
 
@@ -105,7 +130,8 @@ object KnownDependencies {
 
   private val byIntrinsic: Seq[(BeIntrinsic, BeDependency)] = Seq(BeIntrinsic.Turtle -> turtle, BeIntrinsic.FetchText -> fetchText,
     BeIntrinsic.Print -> system, BeIntrinsic.PrintErr -> system, BeIntrinsic.SquareRoot -> squareRoot, BeIntrinsic.Random -> random) ++
-    it.evadid.vm.modules.TextFunctionality.intrinsics.toSeq.sortBy(_.ordinal).map(_ -> text)
+    it.evadid.vm.modules.TextFunctionality.intrinsics.toSeq.sortBy(_.ordinal).map(_ -> text) ++
+    Seq(BeIntrinsic.TextSplit -> textSplit, BeIntrinsic.RandomInteger -> randomInteger, BeIntrinsic.ListIndexOf -> listIndexOf)
 
   /** Python modules that provide a dependency: importing one in any form (`import turtle`,
     * `from turtle import *`, `from turtle import forward`) means that library, not user code.
@@ -115,7 +141,8 @@ object KnownDependencies {
   def providedByPythonModule(module: String): Option[BeDependency] = pythonModules.get(module)
 
   /** Java calls a library function as a static method of the class its definition adds. */
-  private val javaFunctionCalls: Map[BeIntrinsic, Seq[String]] = Map(BeIntrinsic.FetchText -> Seq("Web", "fetchText"))
+  private val javaFunctionCalls: Map[BeIntrinsic, Seq[String]] = Map(BeIntrinsic.FetchText -> Seq("Web", "fetchText"),
+    BeIntrinsic.RandomInteger -> Seq("WorkbookRandom", "between"))
 
   def javaCall(intrinsic: BeIntrinsic): Option[String] = javaFunctionCalls.get(intrinsic).map(_.mkString("."))
 
@@ -149,7 +176,8 @@ object KnownDependencies {
   /** Every dependency a state can use, by its persisted name (an explicit literal, not derived from code). */
   private val byKey: Seq[(String, BeDependency)] = Seq("Turtle" -> turtle, "FetchText" -> fetchText, "System" -> system,
     "SquareRoot" -> squareRoot, "Random" -> random, "WorkbookMath" -> modulo,
-    "IeeeDivide" -> ieeeDivide, "SignedRemainder" -> signedRemainderImport, "Text" -> text)
+    "IeeeDivide" -> ieeeDivide, "SignedRemainder" -> signedRemainderImport, "Text" -> text,
+    "TextSplit" -> textSplit, "RandomInteger" -> randomInteger, "ListIndexOf" -> listIndexOf)
 
   /** The dependencies of `environment`'s libraries: what a program in it may use from the start. */
   def ofLibraries(environment: ProgrammingEnvironment): Set[BeDependency] =

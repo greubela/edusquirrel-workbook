@@ -38,7 +38,7 @@ object SnapExpressionSupport {
       "reportNewList" + "reportReshape" + "reportListItem" + "doReplaceInList" + "doAddToList" + "reportListAttribute" +
       // Texts: length, letter, upper and lower case; maths: round, min and max of two.
       // A loop over a list's items.
-      "doForEach" +
+      "doForEach" + "reportListContainsItem" + "reportListIndex" + "doDeleteFromList" + "doInsertInList" + "reportTextSplit" +
       "reportTextAttribute" + "reportStringSize" + "reportLetter" + "reportRound" + "reportVariadicMin" + "reportVariadicMax"
 
 

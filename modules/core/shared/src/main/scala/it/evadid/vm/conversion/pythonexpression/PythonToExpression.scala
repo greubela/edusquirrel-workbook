@@ -432,7 +432,8 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
         E.Binary("fmod", expression(positional.head), expression(positional(1)))
       case Seq() if (path == Seq("pow") && !definedFunctions("pow") || path == Seq("math", "pow")) && positional.size == 2 =>
         E.Binary("**", expression(positional.head), expression(positional(1)))
-      case Seq() if path == Seq("math", "sqrt") || path == Seq("random", "random") => E.Call(path.tail, positional.map(expression))
+      case Seq() if path == Seq("math", "sqrt") || path == Seq("random", "random") || path == Seq("random", "randint") =>
+        E.Call(path.tail, positional.map(expression))
       // The Python printer spells the shared rounding (halves up) as `math.floor(x + 0.5)`.
       case Seq() if path == Seq("math", "floor") && (positional match {
             case Seq(PyOperationBinary(_, "+", PythonLiteral(half, _))) => half.trim == "0.5"
