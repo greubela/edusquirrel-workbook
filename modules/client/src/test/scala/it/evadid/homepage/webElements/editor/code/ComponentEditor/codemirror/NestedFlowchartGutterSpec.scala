@@ -16,7 +16,9 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     val nodes = element.querySelectorAll("path")
     (0 until nodes.length).map(index => (nodes(index).getAttribute("d"), nodes(index).getAttribute("stroke"))).toList
   }
-  private def lines(source: String, height: Double = 20.0) = List.fill(source.count(_ == '\n') + 1)(height)
+  /** Heights of `source`'s lines at index 1 onwards; the header line (index 0) is absent unless `header` is set. */
+  private def lines(source: String, height: Double = 20.0, header: Double = 0.0) =
+    header :: List.fill(source.count(_ == '\n') + 1)(height)
   private def python(source: String, heights: Seq[Double] = Nil) =
     CodeMirrorFlowchartGutter.render(PythonFlowchartGutter.fromPython(source), if heights.isEmpty then lines(source) else heights)
 
@@ -31,8 +33,8 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
   }
 
   test("each line's slice spans exactly the height the editor reports for it") {
-    val first = python("while True:\n    print(1)", List(20.0, 30.0))
-    val second = python("while True:\n    print(123456789)", List(20.0, 30.0))
+    val first = python("while True:\n    print(1)", List(0.0, 20.0, 30.0))
+    val second = python("while True:\n    print(123456789)", List(0.0, 20.0, 30.0))
     assertEquals(first.rows.keySet, Set(1, 2))
     assertEquals(first.rows(1).slices.head.image, second.rows(1).slices.head.image, "drawings ignore expression labels")
     assertEquals(first.rows(1).slices.head.span, 20.0)
@@ -64,5 +66,21 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     val slices = rendered.rows(4).slices.sortBy(_.x)
     assertEquals(slices.map(_.x), List(0.0, slices.head.width))
     assertEquals(rendered.rows(1).slices.map(_.x), List(0.0))
+  }
+
+  test("a start sharing the first line with a statement moves onto the header line and leaves room to draw larger") {
+    val source = "while True:\n    print(1)"
+    val withoutHeader = python(source)
+    val withHeader = python(source, lines(source, header = 20.0))
+    assertEquals(withoutHeader.rows.keySet, Set(1, 2))
+    assertEquals(withHeader.rows.keySet, Set(0, 1, 2))
+    assertEquals(withHeader.rows(0).slices.head.span, 20.0)
+    assert(withHeader.width > withoutHeader.width, s"${withHeader.width} > ${withoutHeader.width}")
+  }
+
+  test("a start alone on its line, such as a method signature, stays there") {
+    val source = "void main() {\n    a();\n}"
+    val rendered = CodeMirrorFlowchartGutter.render(JavaFlowchartGutter.fromJava(source), lines(source, header = 20.0))
+    assert(!rendered.rows.contains(0), rendered.rows.keySet)
   }
 }

@@ -16,7 +16,10 @@ object CodeMirrorFlowchartGutter {
   /** Rows that end a structure; they move onto following source lines without rows of their own (such as `}`). */
   private val closing = Set("else", "endif", "endloop", "stop")
 
-  /** `lineHeights(n - 1)` is the height in pixels of source line `n`. */
+  /** `lineHeights(n)` is the height in pixels of source line `n`; `lineHeights(0)`, that of the editor's empty
+    * header line above the first (0 without one). A graph's start that shares its line with other rows moves up
+    * onto the line above where that line is free, as closing rows move down.
+    */
   def render(chart: FlowchartGutter.Chart, lineHeights: Seq[Double]): it.evadid.facades.CodeMirror.Flowchart = {
     import it.evadid.facades.CodeMirror.{Flowchart, FlowchartRow, FlowchartSlice}
     import it.evadid.core.datastructures.vectorShapes.blocks.{BlockElements, BlockRenderingConfig, FlowLayout, FlowLine, FlowShape}
@@ -24,19 +27,26 @@ object CodeMirrorFlowchartGutter {
     import org.scalajs.dom
     import scala.scalajs.js.URIUtils.encodeURIComponent
 
-    def lineHeight(line: Int) = lineHeights.lift(line - 1).filter(_ > 0).getOrElse(fallbackLineHeight)
+    def lineHeight(line: Int) = lineHeights.lift(line).filter(_ > 0).getOrElse(fallbackLineHeight)
+    val lineCount = lineHeights.size - 1
+    val hasHeader = lineHeights.headOption.exists(_ > 0)
     val spans = chart.flow.filter(_.nonEmpty).map(plan => (plan.map(_.line).min, plan.map(_.line).max))
     val plans = chart.flow.filter(_.nonEmpty).zipWithIndex.map { (plan, index) =>
       val others = spans.patch(index, Nil, 1)
       val (_, last) = spans(index)
-      val trailing = Iterator.from(last + 1)
-        .takeWhile(line => line <= lineHeights.size && !others.exists((from, to) => from <= line && line <= to))
+      def free(line: Int) = (if line == 0 then hasHeader else line <= lineCount) &&
+        !others.exists((from, to) => from <= line && line <= to)
+      val trailing = Iterator.from(last + 1).takeWhile(free)
         .take(plan.reverse.takeWhile(row => closing(row.kind)).size).map(FlowchartGutter.FlowLine(_, "after")).toList
       val gaps = plan.zipWithIndex.flatMap { (line, index) =>
         val next = plan.lift(index + 1).map(_.line).getOrElse(line.line)
         line :: ((line.line + 1) until next).map(FlowchartGutter.FlowLine(_, "gap")).toList
       }
-      val rows = settle(gaps ::: trailing)
+      val rows = settle(gaps ::: trailing) match {
+        case start :: next :: rest if start.kind == "start" && next.line == start.line && start.line > 0 && free(start.line - 1) =>
+          start.copy(line = start.line - 1) :: next :: rest
+        case settled => settled
+      }
       val layout = FlowLayout(rows.map { row => row.kind match {
         case "start" => FlowLine.Plain(FlowShape.ProgramStarter)
         case "stop" => FlowLine.Plain(FlowShape.ProgramStopper)
@@ -57,7 +67,8 @@ object CodeMirrorFlowchartGutter {
 
     def depthOf(plan: List[FlowchartGutter.FlowLine]) =
       chart.nodes.filter(node => plan.exists(_.line == node.line)).map(_.depth).minOption.getOrElse(0)
-    val drawn = plans.zip(spans).map { case ((plan, rows, layout, weighted), span) =>
+    val drawn = plans.map { (plan, rows, layout, weighted) =>
+      val span = (rows.map(_.line).min, rows.map(_.line).max)
       val units = perLine(weighted)
       val heights = weighted.map((row, weight) => lineHeight(row.line) * weight / units(row.line))
       val overlay = layout.overlay(config, heights)

@@ -16,15 +16,20 @@ private[evadid] object CodeMirrorFlowchartRendering {
     attributes.foreach { case (key, value) => node.setAttribute(key, value) }
     node
   }
+  /** How far a slice reaches into the row above: rows at fractional pixel positions would otherwise leave an
+    * anti-aliased seam between them; the overlapping part shows the same drawing.
+    */
+  private val bleed = 1.0
+
   /** A line's slices at the height they were drawn for, which is the line's height unless it changed since. */
   private def row(chart: Flowchart, line: Int): dom.Element = {
     val slices = chart.rows.get(line).toList.flatMap(_.slices)
     val height = slices.map(_.span).maxOption.getOrElse(1.0)
     val svg = element("svg", "viewBox" -> s"0 0 ${chart.width} $height", "aria-hidden" -> "true",
-      "preserveAspectRatio" -> "none")
+      "preserveAspectRatio" -> "none", "overflow" -> "visible")
     slices.foreach { slice =>
-      val viewport = element("svg", "x" -> slice.x.toString, "y" -> "0", "width" -> slice.width.toString,
-        "height" -> slice.span.toString, "viewBox" -> s"0 ${slice.top} ${slice.width} ${slice.span}",
+      val viewport = element("svg", "x" -> slice.x.toString, "y" -> (-bleed).toString, "width" -> slice.width.toString,
+        "height" -> (slice.span + bleed).toString, "viewBox" -> s"0 ${slice.top - bleed} ${slice.width} ${slice.span + bleed}",
         "preserveAspectRatio" -> "none", "overflow" -> "hidden")
       viewport.appendChild(element("image", "href" -> slice.image, "width" -> slice.width.toString,
         "height" -> slice.height.toString))
@@ -32,7 +37,29 @@ private[evadid] object CodeMirrorFlowchartRendering {
     }
     svg
   }
+  /** Line 0: the non-editable line above the first one, where a graph whose start shares the first line with a
+    * statement starts instead. It is one line high, holds no text and is shown only while the chart has a row on it.
+    */
+  private class Header extends WidgetType {
+    override def eq(other: WidgetType): Boolean = other.isInstanceOf[Header]
+    override def toDOM(view: View): dom.Element = {
+      val header = dom.document.createElement("div")
+      header.setAttribute("class", "cm-flowchart-header")
+      header.setAttribute("aria-hidden", "true")
+      header
+    }
+  }
+  private def header: DecorationSet = Libraries.Decoration.set(js.Array(
+    Libraries.Decoration.widget(js.Dynamic.literal(widget = new Header, block = true, side = -1)).range(0)), false)
+
+  /** The height of the document text in a line block, without the block widgets beside it. */
+  private def textHeight(block: BlockInfo): Double = block.`type` match {
+    case parts: js.Array[?] => parts.asInstanceOf[js.Array[BlockInfo]].filter(_.`type` == 0).map(_.height).sum
+    case _ => block.height
+  }
+
   private class Marker(val layout: Flowchart, val line: Int) extends GutterMarker {
+    val elementClass: String = if line == 0 then "cm-flowchart-header-row" else ""
     override def eq(other: GutterMarker): Boolean = other match {
       case marker: Marker => (layout eq marker.layout) && line == marker.line
       case _ => false
@@ -46,7 +73,9 @@ private[evadid] object CodeMirrorFlowchartRendering {
       container
     }
   }
-  /** Charts are requested for the document and the heights of its lines, so each row is drawn at its line's size. */
+  /** Charts are requested for the document and the heights of its lines (with the header line at index 0), so
+    * each row is drawn at its line's size.
+    */
   def extension(chartForDoc: (String, Seq[Double]) => Future[Flowchart]): Extension = {
     val ready = Libraries.StateEffect.define[Flowchart]()
     val empty = Flowchart.empty
@@ -74,7 +103,8 @@ private[evadid] object CodeMirrorFlowchartRendering {
           view.dispatch(js.Dynamic.literal(effects = ready.of(next)))
       def inputs(): (String, Seq[Double]) = {
         val doc = view.state.doc
-        (doc.toString(), (1 to doc.lines).map(number => view.lineBlockAt(doc.line(number).from).height))
+        // The header is one line high whether or not it is shown yet.
+        (doc.toString(), view.defaultLineHeight +: (1 to doc.lines).map(number => textHeight(view.lineBlockAt(doc.line(number).from))))
       }
       def schedule(delay: Int): Unit = {
         timer.now().foreach(clearTimeout)
@@ -119,14 +149,26 @@ private[evadid] object CodeMirrorFlowchartRendering {
         }
       }
     }, js.Dynamic.literal())
-    js.Array[Extension](field, analysis, Libraries.gutter(js.Dynamic.literal(
+    val headerField = Libraries.StateField.define[DecorationSet](js.Dynamic.literal(
+      create = (() => Libraries.Decoration.none): js.Function0[DecorationSet],
+      update = ((current: DecorationSet, transaction: Transaction) =>
+        transaction.effects.find(_.is(ready)).map(_.value.asInstanceOf[Flowchart]).fold(current)(chart =>
+          if chart.rows.contains(0) then header else Libraries.Decoration.none)
+      ): js.Function2[DecorationSet, Transaction, DecorationSet],
+      provide = ((value: Field[DecorationSet]) => Libraries.EditorView.decorations.from(value)): js.Function1[Field[DecorationSet], Extension]))
+    js.Array[Extension](field, headerField, analysis, Libraries.gutter(js.Dynamic.literal(
       `class` = "cm-flowchart-gutter", renderEmptyElements = true,
       lineMarker = ((view: View, line: js.Dynamic) => {
         val current = view.state.field(field)
         if current.rows.isEmpty then null else new Marker(current, view.state.doc.lineAt(line.from.asInstanceOf[Int]).number)
       }): js.Function2[View, js.Dynamic, GutterMarker],
-      initialSpacer = ((view: View) => new Marker(view.state.field(field), 0)): js.Function1[View, GutterMarker],
-      updateSpacer = ((_: GutterMarker, event: ViewUpdate) => new Marker(event.state.field(field), 0)): js.Function2[GutterMarker, ViewUpdate, GutterMarker],
+      widgetMarker = ((view: View, widget: WidgetType, _: js.Any) => {
+        val current = view.state.field(field)
+        if widget.isInstanceOf[Header] && current.rows.nonEmpty then new Marker(current, 0) else null
+      }): js.Function3[View, WidgetType, js.Any, GutterMarker],
+      // The spacer only sets the gutter's width; it shows no line.
+      initialSpacer = ((view: View) => new Marker(view.state.field(field), -1)): js.Function1[View, GutterMarker],
+      updateSpacer = ((_: GutterMarker, event: ViewUpdate) => new Marker(event.state.field(field), -1)): js.Function2[GutterMarker, ViewUpdate, GutterMarker],
       lineMarkerChange = ((event: ViewUpdate) => event.transactions.exists(_.effects.exists(_.is(ready)))): js.Function1[ViewUpdate, Boolean]
     )))
   }

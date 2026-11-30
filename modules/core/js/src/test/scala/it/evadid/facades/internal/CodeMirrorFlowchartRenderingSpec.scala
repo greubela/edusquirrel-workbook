@@ -37,6 +37,7 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
   private def rows(parent: dom.Element): List[(String, List[String])] =
     parent.querySelectorAll(".cm-flowchart-gutter .cm-gutterElement").toList
       .filterNot(_.asInstanceOf[dom.html.Element].style.visibility == "hidden")
+      .filterNot(_.classList.contains("cm-flowchart-header-row"))
       .map(_.querySelector(".cm-flowchart-row"))
       .filter(_ != null)
       .map(row => row.getAttribute("title") -> row.querySelectorAll("image").toList.map(_.getAttribute("href")))
@@ -55,7 +56,7 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
     withEditor("a\nb\nc") { (_, parent, analysis) =>
       waitUntil(analysis.requests.length == 1).flatMap { _ =>
         assertEquals(analysis.requests(0)._1, "a\nb\nc")
-        assertEquals(analysis.heights(0).size, 3, "the chart is requested for the height of every line")
+        assertEquals(analysis.heights(0).size, 4, "the chart is requested for the header and every line")
         assert(analysis.heights(0).forall(_ > 0), analysis.heights(0))
         assertEquals(rows(parent), Nil, "no rows are shown before the chart arrives")
         analysis.answer(0, chart)
@@ -68,9 +69,27 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
         assertEquals(outer.getAttribute("viewBox"), "0 0 30 20")
         assertEquals(outer.getAttribute("preserveAspectRatio"), "none")
         val viewport = parent.querySelectorAll("svg svg").toList.map(slice =>
-          List("x", "width", "viewBox").map(slice.getAttribute))
-        assertEquals(viewport, List(List("0", "30", "0 0 30 20"), List("0", "12", "0 20 12 20"), List("12", "18", "0 5 18 20")))
+          List("x", "y", "width", "viewBox").map(slice.getAttribute))
+        // Each slice reaches one pixel into the row above so that rows meet without a seam.
+        assertEquals(viewport, List(List("0", "-1", "30", "0 -1 30 21"), List("0", "-1", "12", "0 19 12 21"),
+          List("12", "-1", "18", "0 4 18 21")))
         assertEquals(parent.querySelector("image[href='img-2b']").getAttribute("height"), "40")
+      }
+    }
+  }
+
+  test("the header line above the first is shown only while the chart draws on it") {
+    withEditor("a\nb") { (view, parent, analysis) =>
+      showChart(parent, analysis).flatMap { _ =>
+        assertEquals(parent.querySelectorAll(".cm-flowchart-header").length, 0, "a chart without line 0 has no header")
+        edit(view, "c")
+        waitUntil(analysis.requests.length == 2)
+      }.flatMap { _ =>
+        analysis.answer(1, chart.copy(rows = chart.rows + (0 -> FlowchartRow(List(FlowchartSlice("img-0", 30, 60, 0, 20)), "Header"))))
+        waitUntil(parent.querySelectorAll(".cm-flowchart-header").length == 1)
+      }.map { _ =>
+        assertEquals(view.state.doc.toString().asInstanceOf[String], "a\nbc", "the header holds no document text")
+        assertEquals(parent.querySelectorAll(".cm-flowchart-header-row").length, 1, "the gutter draws the header's row")
       }
     }
   }

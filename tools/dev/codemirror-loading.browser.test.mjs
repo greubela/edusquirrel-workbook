@@ -66,8 +66,8 @@ test('slow CodeMirror loading leaves the app usable, shares one load and ignores
     await dialog.getByRole('tab', {name:/^(Full Mode|Gesamtmodus)$/}).click();
     await dialog.locator('.cm-editor').waitFor();
     assert.match(await dialog.locator('.cm-content').innerText(), /forward\(77\)/, 'text entered while loading survives enhancement');
-    // Eva's default configuration has no flowchart gutter (codemirror-flowchart.test.mjs covers the gutter).
-    assert.equal(await dialog.locator('.cm-flowchart-gutter').count(), 0, 'Python shows no flowchart gutter unless configured');
+    // Eva shows the flowchart gutter by default (codemirror-flowchart.test.mjs covers its layout).
+    assert.equal(await dialog.locator('.cm-flowchart-gutter').count(), 1, 'Python shows the flowchart gutter by default');
     assert.match(await dialog.locator('.cm-content').innerText(), /forward\(77\)/);
     const source = 'while True:\n    if True:\n        print(1)\n    else:\n        print(2)\nprint(3)';
     await dialog.locator('.cm-content').click();
@@ -97,7 +97,7 @@ test('slow CodeMirror loading leaves the app usable, shares one load and ignores
     }
     await dialog.getByRole('tab', {name:'Java',exact:true}).click();
     await dialog.locator('.cm-editor').waitFor();
-    assert.equal(await dialog.locator('.cm-flowchart-gutter').count(), 0, 'Java shows no flowchart gutter unless configured');
+    assert.equal(await dialog.locator('.cm-flowchart-gutter').count(), 1, 'Java shows the flowchart gutter by default');
     const bounds = await dialog.locator('.cm-editor').boundingBox();
     assert(bounds.height >= 80, 'the class diagram leaves usable space for the editor at the default viewport');
     assert.equal(requests(), 1, 'all tabs reuse the same module load');
