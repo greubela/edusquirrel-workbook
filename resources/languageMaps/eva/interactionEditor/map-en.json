@@ -192,8 +192,6 @@
   "EvaEditor-Shown": "Shown",
   "EvaEditor-Hidden": "Hidden",
   "EvaEditor-SnapHeadline": "Menu bar (project, saving)",
-  "EvaEditor-SnapPalette": "Block palette",
-  "EvaEditor-SnapLibraryCategories": "Palette categories",
   "EvaEditor-SnapStage": "Stage",
   "EvaEditor-SnapSpriteControls": "Sprite controls (scripts, costumes, sounds)",
   "CodeComponentEditor-FlowchartGutter": "Flowchart beside the code",

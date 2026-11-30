@@ -192,8 +192,6 @@
   "EvaEditor-Shown": "Vist",
   "EvaEditor-Hidden": "Skjult",
   "EvaEditor-SnapHeadline": "Menulinje (projekt, gemning)",
-  "EvaEditor-SnapPalette": "Blokpalet",
-  "EvaEditor-SnapLibraryCategories": "Paletkategorier",
   "EvaEditor-SnapStage": "Scene",
   "EvaEditor-SnapSpriteControls": "Figurkontroller (scripts, kostumer, lyde)",
   "CodeComponentEditor-FlowchartGutter": "Rutediagram ved siden af koden",

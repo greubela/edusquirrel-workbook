@@ -15,14 +15,16 @@ class SnapEditorSettingsSpec extends UiDomSuite {
       assertEquals(settings.map(one(_, "legend").textContent), SnapEditorSettings.Part.values.toList.map(_.toString))
       def radio(part: String, caption: String) = settings.find(one(_, "legend").textContent == part).toList
         .flatMap(all(_, "label")).find(_.textContent == caption).map(one(_, "input").asInstanceOf[dom.html.Input]).get
-      assert(radio("Stage", "Hidden").checked && radio("Palette", "Shown").checked)
+      assert(radio("Stage", "Hidden").checked && radio("Headline", "Shown").checked)
+      assert(!settings.exists(setting => Set("Palette", "LibraryCategories")(one(setting, "legend").textContent)),
+        "the exercise defines the palette")
       val stage = radio("Stage", "Shown")
       stage.checked = true
       dispatch(stage, "change")
-      val palette = radio("Palette", "Hidden")
-      palette.checked = true
-      dispatch(palette, "change")
-      assertEquals(config.now().parts, SnapEditorParts(stage = true, palette = false))
+      val headline = radio("Headline", "Hidden")
+      headline.checked = true
+      dispatch(headline, "change")
+      assertEquals(config.now().parts, SnapEditorParts(stage = true, headline = false))
     }
   }
 }
