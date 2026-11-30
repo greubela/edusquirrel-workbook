@@ -47,9 +47,11 @@ class ProgrammingStateSerializationSpec extends FunSuite {
   test("states saved before meta information are read with their dependencies") {
     states.foreach { state =>
       val saved = legacy(state)
-      assert(saved.contains("usesDependencies") && !saved.contains("availableDependencies"), saved.take(300))
+      val value = ujson.read(saved)("value").obj
+      assert(value.contains("usesDependencies") && !value.contains("availableDependencies") && !value.contains("metaInformation"), saved.take(300))
       val read = serializer.deserialize(saved)
-      assertEquals(read.fingerprint(), state.fingerprint())
+      // A Snap state's meta information was its type headers then (LegacyProgrammingStateHistorySpec reads such states).
+      if !state.isInstanceOf[ProgrammingStateSnapScalaModel] then assertEquals(read.fingerprint(), state.fingerprint())
       assertEquals(read.availableDependencies, state.availableDependencies)
       assertEquals(read.getClass, state.getClass)
     }

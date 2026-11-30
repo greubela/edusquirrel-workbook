@@ -38,7 +38,8 @@ sealed trait ProgrammingState {
   /** This program, also using `added`. */
   def withDependencies(added: Set[BeDependency]): ProgrammingState = this match {
     case state: ProgrammingStateBeExpression => state.copy(availableDependencies = state.availableDependencies ++ added)
-    case state: ProgrammingStateSnapScalaModel => state.copy(availableDependencies = state.availableDependencies ++ added)
+    case state: ProgrammingStateSnapScalaModel => state.copy(metaInformation = state.metaInformation.copy(
+      availableDependencies = state.availableDependencies ++ added))
     case state: ProgrammingStateJavaStructured => state.withMetaInformation(state.metaInformation.copy(
       availableDependencies = state.availableDependencies ++ added))
     case state: ProgrammingStatePythonStructured => state.copy(metaInformation = PythonStateMetaInformation(state.availableDependencies ++ added))
@@ -83,7 +84,7 @@ sealed trait ProgrammingState {
 
   def fingerprint(): String = this match {
     case ProgrammingStateBeExpression(expression, _) => s"expression:${expression.toString}"
-    case snap: ProgrammingStateSnapScalaModel => s"snap:${snap.model.toXml}"
+    case snap: ProgrammingStateSnapScalaModel => s"snap:${snap.projectXml}"
     case state: ProgrammingStateJavaStructured => s"java:${state.toString}"
     case state: ProgrammingStatePythonStructured => s"python:${state.toString}"
   }
@@ -152,7 +153,9 @@ object ProgrammingState {
     case Expression(value: LegacyState.Expression)
 
     def state: ProgrammingState = this match {
-      case SnapModel(value) => ProgrammingStateSnapScalaModel(value.model.withoutGeneratedImages, value.usesDependencies)
+      // Its type headers held what the meta information holds now.
+      case SnapModel(value) => ProgrammingStateSnapScalaModel(value.model.withoutGeneratedImages,
+        it.evadid.vm.conversion.snapexpression.SnapLegacyHeaders.metaInformation(value.model, value.usesDependencies))
       // That schema read every entry class as module code.
       case JavaStructured(value) => ProgrammingStateJavaStructured(value.definedClasses,
         JavaStateMetaInformation(value.usesDependencies, mainIsModule = true))
@@ -231,20 +234,26 @@ object ProgrammingStateBeExpression {
 }
 
 /** Full Snap project state. Converting representations preserves native project XML.
-  * Executing or translating this state still uses the existing checked subset converters. Its meta information besides
-  * the libraries lives in the project's scene header, its single source of truth.
+  * Executing or translating this state still uses the existing checked subset converters. Its meta information is an
+  * attribute, as for the other languages; its project XML ([[projectXml]]) also holds it in the scene header
+  * ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]), so the native editor keeps it.
   */
 @upickle.implicits.key("ProgrammingStateSnapScalaModel")
 final case class ProgrammingStateSnapScalaModel(
     model: snap.SnapScalaModel.Document,
-    override val availableDependencies: Set[BeDependency]
+    metaInformation: SnapStateMetaInformation
 ) extends ProgrammingLanguageState {
-  // The header's variable and block entries become VariableConfigs and FunctionConfigs with its JSON form (phase 4).
-  lazy val metaInformation: SnapStateMetaInformation = SnapStateMetaInformation(availableDependencies)
   def persistent: ProgrammingStateSnapScalaModel = copy(model = model.withoutGeneratedImages)
   def meaningfullyEquals(other: ProgrammingStateSnapScalaModel): Boolean =
-    model.meaningfullyEquals(other.model)
-
+    metaInformation == other.metaInformation && model.meaningfullyEquals(other.model)
+  /** The project's XML, its scene header holding this state's meta information; a project whose header already holds
+    * its variables and blocks (or which needs none) stays as it is.
+    */
+  lazy val projectXml: String = {
+    val header = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(model).getOrElse(SnapStateMetaInformation(Set.empty))
+    if header.variables == metaInformation.variables && header.functions == metaInformation.functions then model.toXml
+    else it.evadid.vm.conversion.snapexpression.SnapMetaHeader.withMeta(model, metaInformation).toXml
+  }
 }
 
 object ProgrammingStateSnapScalaModel {
@@ -252,22 +261,36 @@ object ProgrammingStateSnapScalaModel {
   lazy val mini: ProgrammingStateSnapScalaModel = fromRaw(SnapProjectXml.mini)
 
   /** Raw Snap XML to its project state, the one converter for Snap text; blank XML is the [[empty]] project, unreadable
-    * XML fails. The dependencies are those its blocks call into, plus `allowedDependencies`.
+    * XML fails. Its meta information is what the scene header holds; without it, every project variable is the
+    * program's and numbers are `float`. The dependencies are the header's, those its blocks call into, and
+    * `allowedDependencies`.
     */
   def fromRaw(xml: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel =
-    if xml.trim.isEmpty then empty.copy(availableDependencies = empty.availableDependencies ++ allowedDependencies)
+    if xml.trim.isEmpty then empty.withDependencies(allowedDependencies).asInstanceOf[ProgrammingStateSnapScalaModel]
     else {
       val model = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => throw failure.unparsable(), identity)
-      val used = scala.util.Try(KnownDependencies.requiredBy(it.evadid.vm.conversion.snapexpression.SnapToExpression.convert(model).expression))
+      val meta = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(model).getOrElse(SnapStateMetaInformation(Set.empty))
+      val used = scala.util.Try(KnownDependencies.requiredBy(it.evadid.vm.conversion.snapexpression.SnapToExpression.convert(model, meta).expression))
         .getOrElse(Nil)
-      ProgrammingStateSnapScalaModel(model, allowedDependencies ++ used)
+      ProgrammingStateSnapScalaModel(model, meta.copy(availableDependencies = meta.availableDependencies ++ allowedDependencies ++ used))
     }
 
+  /** Converter 3 for Snap: `program` as a Snap project, with the meta information its structure implies
+    * ([[it.evadid.vm.conversion.expressionsnap.SnapProjectXml.metaInformation]]).
+    * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a Snap form
+    */
+  def of(program: ProgrammingStateBeExpression): ProgrammingStateSnapScalaModel = {
+    val xml = it.evadid.vm.conversion.expressionsnap.ExpressionToSnap.convert(program.expression, program.availableDependencies)
+    val model = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => throw failure.unparsable(), identity)
+    ProgrammingStateSnapScalaModel(model, it.evadid.vm.conversion.expressionsnap.SnapProjectXml.metaInformation(program.expression,
+      program.availableDependencies))
+  }
+
   @upickle.implicits.key("Saved")
-  private case class Saved(model: snap.SnapScalaModel.Document, availableDependencies: Set[BeDependency]) derives ReadWriter
+  private case class Saved(model: snap.SnapScalaModel.Document, metaInformation: SnapStateMetaInformation) derives ReadWriter
   given ReadWriter[ProgrammingStateSnapScalaModel] = upickle.default.readwriter[Saved].bimap(
-    state => Saved(state.model.withoutGeneratedImages, state.availableDependencies),
-    saved => ProgrammingStateSnapScalaModel(saved.model.withoutGeneratedImages, saved.availableDependencies))
+    state => Saved(state.model.withoutGeneratedImages, state.metaInformation),
+    saved => ProgrammingStateSnapScalaModel(saved.model.withoutGeneratedImages, saved.metaInformation))
 }
 
 /** Class values are full source declarations, including bodies that the VM cannot yet parse. */

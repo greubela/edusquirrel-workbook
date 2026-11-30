@@ -65,7 +65,7 @@ class SnapProjectXmlRoundTripSpec extends FunSuite {
     val converted = ProgrammingState.fromRaw(edited, SnapLanguage).convertToLanguage(Java)
     assertEquals(converted.finalState, None)
     assert(converted.conversionInfo.exists(_.warningMsg.contains("'remaining' needs a whole-number value")))
-    val native = ProgrammingState.fromRaw(edited.replace("\n    remaining: int", ""), SnapLanguage)
+    val native = ProgrammingState.fromRaw(edited.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage)
     assertEquals(commands(native).map(_.args), List(List(1.5)))
   }
 

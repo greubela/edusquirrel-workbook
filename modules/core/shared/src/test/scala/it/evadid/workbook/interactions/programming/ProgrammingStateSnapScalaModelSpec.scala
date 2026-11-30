@@ -156,7 +156,7 @@ two</options></input></inputs>
   test("newly authored typed trees serialize, and editing a self-closing node creates a closing tag") {
     val empty = Project(Element("project", selfClosing = true))
     val withNotes = Project(empty.element.copy(children = Vector(Notes(Element("notes", children = Vector(Text("new story")))))))
-    val state = ProgrammingStateSnapScalaModel(Document(Vector(withNotes)), Set.empty)
+    val state = ProgrammingStateSnapScalaModel(Document(Vector(withNotes)), it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty))
     assertEquals(state.toSnapXml, "<project><notes>new story</notes></project>")
     assertRoundTrip(state.toSnapXml)
   }

@@ -88,7 +88,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   test("other stop choices cannot silently become a function return") {
     for choice <- List("all", "this script", "other scripts in sprite", "") do {
       val xml = s"""<script><block s="doStopThis"><l><option>$choice</option></l></block></script>"""
-      val state = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => fail(failure.message), ProgrammingStateSnapScalaModel(_, Set.empty))
+      val state = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => fail(failure.message), ProgrammingStateSnapScalaModel(_, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty)))
       assert(state.convertToLanguage(Python).finalState.isEmpty, choice)
     }
   }

@@ -8,7 +8,8 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, S
 /** Shared primitive decoding and the verified subset for Python unit-test execution. */
 object SnapStateConversion {
 
-  def expressionForExecution(document: SnapScalaModel.Document): Either[String, BeExpression] = for {
+  def expressionForExecution(document: SnapScalaModel.Document,
+      meta: it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation): Either[String, BeExpression] = for {
     project <- document.project.filter(_ == document.root).toRight("Unit tests need a complete Snap project.")
     _ <- Either.cond(project.scenes.size <= 1 && project.element.named("scenes").size <= 1, (),
       "Unit tests currently support one Snap scene.")
@@ -29,7 +30,7 @@ object SnapStateConversion {
     _ <- Either.cond(project.definitions.isEmpty && project.scenes.forall(_.definitions.isEmpty) &&
       stage.definitions.isEmpty && stage.sprites.forall(_.definitions.isEmpty), (),
       "Custom Snap blocks are not yet supported by unit-test execution.")
-    mapped = it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper.toProject(document)
+    mapped = it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper.toProject(document).copy(meta = meta)
     unsupported = SnapExpressionSupport.unsupportedSnapSelectors(document, mapped)
     _ <- Either.cond(unsupported.isEmpty, (), s"Unsupported Snap blocks: ${unsupported.mkString(", ")}")
     scripts = owners.flatMap(_.scripts)

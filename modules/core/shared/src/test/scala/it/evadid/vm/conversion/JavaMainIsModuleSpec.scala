@@ -103,7 +103,9 @@ class JavaMainIsModuleSpec extends FunSuite {
     val raw = ProgrammingStateJavaStructured.fromRaw(classText)
     val xml = raw.toSnapXml
     assert(xml.contains("""<block-definition s="main.twice %n"""") && xml.contains("""<block-definition s="main.main""""), xml)
-    assert(xml.contains("global main.count: int"), xml)
+    val meta = ProgrammingStateSnapScalaModel.of(raw.toBeExpression).metaInformation
+    assertEquals(meta.variables("main.count").position, VariablePosition.StaticOf(it.evadid.vm.naming.BeEntityName.fromCodeString("main")))
+    assertEquals(meta.functions("main.twice"), FunctionConfig(Map("n" -> it.evadid.vm.types.BeDataType.Int), Some(it.evadid.vm.types.BeDataType.Int)))
     assert(xml.contains("""<custom-block s="main.main">"""), "the green flag starts the class's main")
     val read = ProgrammingState.fromRaw(xml, SnapLanguage)
     val owner = program(read).startSequence.get.body.collectFirst { case owner: BeDefineClass => owner }.get

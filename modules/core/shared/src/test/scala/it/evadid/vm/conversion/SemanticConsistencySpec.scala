@@ -226,7 +226,7 @@ class SemanticConsistencySpec extends FunSuite {
     val spacedName = snap("""<block s="doSetVar"><l>my size</l><l>7</l></block><block s="forward"><block var="my size"/></block>""",
       """<variable name="my size"><l>0</l></variable>""")
     val python = text(converted(spacedName, Python))
-    assert(python.contains("my_size: Any = 7") && python.contains("turtle.forward(my_size)") && !python.contains("my size"), python)
+    assert(python.contains("my_size: float = 7") && python.contains("turtle.forward(my_size)") && !python.contains("my size"), python)
   }
 
   test("unsupported Snap blocks are reported without internal messages") {

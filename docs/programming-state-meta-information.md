@@ -114,7 +114,13 @@ Snap and uploaded again keeps it where it still fits.
      imports precede the classes, so annotations such as `ClassVar` resolve.
    - Legacy Java states (before meta information) read with `mainIsModule = true`, the meaning they were saved with.
 4. Snap: meta information as a state attribute, written to and read from a JSON header entry; raw default
-   all-program; `toSnapState`.
+   all-program; `toSnapState`. **Done**: `ProgrammingStateSnapScalaModel(model, metaInformation)`; converter 3 is
+   `ProgrammingStateSnapScalaModel.of` (meta from `SnapProjectXml.metaInformation`); the scene header entry
+   `metaInformation` (`SnapMetaHeader`) replaces the `variables` lines and block `<header>` signatures, which only
+   legacy states' codec still reads (`SnapLegacyHeaders`). `projectXml` writes the entry only when the attribute
+   differs from what the XML holds, so raw projects stay byte-identical. Without meta information, a project variable
+   is the program's, typed by the values the program assigns it (only numbers: `float`; only truth values: `bool`;
+   mixed: untyped). The native-editor fixtures were regenerated: Snap keeps the entry.
 5. `toPythonState`; `convertToLanguage` uses the three `to…State` converters; print-and-reparse removed.
 6. `mergeInto` and Snap edits with conflict renaming.
 7. AGENTS.md hard rule, docs, round-trip specs for every language pair and position.

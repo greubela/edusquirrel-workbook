@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
-import it.evadid.vm.conversion.snapexpression.SnapTypeHeaders
+import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapexpression.SnapInputCodec
@@ -189,7 +189,7 @@ object TurtleStitchToBeExpressionParser {
   /** Snap-native body is a direct `<script>` child; `<scripts>` holds extras / legacy bodies. */
   private def buildDefinitions(project: Project): PhaseOneResult = {
     val customDefs = project.customDefinitions.toList.map { defn =>
-      defn -> defn.codeHeader.fold(SnapTypeHeaders.FunctionTypes())(SnapTypeHeaders.parseFunctionHeader)
+      defn -> project.functionTypes(defn)
     }
     val signatures = (collectSignatures(project) ++ customDefs.map((defn, _) => customSignature(defn))).distinct
     // Reporters and predicates return a value; their calls, also inside definitions, are expressions.
@@ -272,7 +272,7 @@ object TurtleStitchToBeExpressionParser {
         case Some(loop: BeFor) if loop.variable == local && !readsLocal(loop.start) && !readsLocal(loop.end) => local
         case Some(BeAssignVariable(`local`, value)) if !readsLocal(value) =>
           if declared(local) then local else local.copy(variableType = snapValueType(value))
-        case _ => local.copy(initValue = Some(literalValue(SnapTypeHeaders.defaultLiteral(local.variableType))))
+        case _ => local.copy(initValue = Some(literalValue(SnapMetaHeader.defaultLiteral(local.variableType))))
       }
     }
     val variables = bindings.map(_.copy(initValue = None))

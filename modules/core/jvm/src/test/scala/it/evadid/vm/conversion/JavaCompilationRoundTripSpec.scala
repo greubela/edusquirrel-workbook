@@ -142,11 +142,11 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     assertEquals(converted(converted(python, Java), Python).toString, pythonText)
     val viaJava = converted(python, Java).toString
     assert(viaJava.contains("int j = 0;\n        for (int j2 = 0; j2 <= n - 1; j2++) {\n            j = j2;"), viaJava)
-    // A loop from Snap without type headers counts with a double.
+    // A loop from Snap without meta information counts with a double, a program variable as all project variables are.
     val untyped = converted(ProgrammingState.fromRaw("for i in range(1, 4):\n    forward(i)\n", Python), SnapLanguage).toSnapXml
-      .replaceAll("<headers>.*?</headers>", "").replaceAll("<header>[^<]*</header>", "<header></header>")
+      .replaceAll("<metaInformation>.*?</metaInformation>", "")
     val fromSnap = converted(ProgrammingState.fromRaw(untyped, SnapLanguage), Java)
-    assert(fromSnap.toString.contains("for (double i = 1; i <= 3; i++) {") && !fromSnap.toString.contains("i = 0"), fromSnap.toString)
+    assert(fromSnap.toString.contains("static double i") && !fromSnap.toString.contains("Object"), fromSnap.toString)
     assertEquals(compiledDrawing(fromSnap).map(math.round), List(1L, 2L, 3L))
   }
 

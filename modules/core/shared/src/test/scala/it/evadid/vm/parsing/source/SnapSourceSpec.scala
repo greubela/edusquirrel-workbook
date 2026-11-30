@@ -84,7 +84,7 @@ class SnapSourceSpec extends FunSuite {
 
   test("raw Snap and typed documents keep the same behavior through both text languages") {
     val raw = ProgrammingState.fromRaw(xml, SnapLanguage)
-    val model = ProgrammingStateSnapScalaModel(SourceParsing.parse(xml, SourceLanguage.Snap).syntax.toOption.get, Set.empty)
+    val model = ProgrammingStateSnapScalaModel(SourceParsing.parse(xml, SourceLanguage.Snap).syntax.toOption.get, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty))
     val expected = raw.toBeExpression.turtleCommandExecutionInfo.completedCommands
     assertEquals(expected.map(_.args.head), List(25.0))
     assertEquals(model.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)

@@ -74,7 +74,7 @@ private[evadid] object ProgramForUnitTestExecution {
       case value: ProgrammingStatePythonStructured => Right(ProgramForUnitTestExecution(value.toString))
       // Java runs as the Python printed from its BeExpression, the shared semantics of every language.
       case value: ProgrammingStateJavaStructured => fromSharedExpression(value, ProgrammingEnvironment.all).left.map(_.message)
-      case value: ProgrammingStateSnapScalaModel => SnapStateConversion.expressionForExecution(value.model).flatMap(fromExpression)
+      case value: ProgrammingStateSnapScalaModel => SnapStateConversion.expressionForExecution(value.model, value.metaInformation).flatMap(fromExpression)
       case ProgrammingStateBeExpression(expression, _) => fromExpression(expression)
     } catch {
       case NonFatal(_) => Left("This program cannot be converted for unit-test execution.")

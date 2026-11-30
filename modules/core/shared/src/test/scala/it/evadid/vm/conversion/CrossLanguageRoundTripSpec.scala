@@ -73,6 +73,14 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     (source +: others).foreach(assertRoundTrips(_, all, expectedCommands))
   }
   private def forward(distance: Double) = "Forward" -> Seq(distance)
+  private def name(text: String) = it.evadid.vm.naming.BeEntityName.fromCodeString(text)
+  private val int = it.evadid.vm.types.BeDataType.Int
+  private val float = it.evadid.vm.types.BeDataType.Numeric
+  private val bool = it.evadid.vm.types.BeDataType.Boolean
+  private val ofMain = VariablePosition.LocalOf(name("main"))
+  private def snapMeta(state: ProgrammingState) = converted(state.toBeExpression, SnapLanguage).asInstanceOf[ProgrammingStateSnapScalaModel].metaInformation
+  /** Snap XML without its meta information, as a project made in Snap's own editor. */
+  private def withoutMeta(xml: String) = xml.replaceAll("<metaInformation>.*?</metaInformation>", "")
   private def right(angle: Double) = "Right" -> Seq(angle)
   private def left(angle: Double) = "Left" -> Seq(angle)
   private val all = Seq(SnapLanguage, Python, Java)
@@ -180,11 +188,15 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |main()
         |""".stripMargin, Python)
     val xml = converted(python.toBeExpression, SnapLanguage).toSnapXml
-    // Program variables are lines of the scene's header; a block's own variables follow its signature.
-    assert(xml.contains("<variables>global shared: int\ntotal: int\nok: bool\nnested: int\ni: int\nlooped: int</variables>"), xml)
-    assert(xml.contains("<header>def twice(n: int) -&gt; int:\n    doubled: int\n    flag: bool\n    items: list[int]\n" +
-      "    later: int\n    inner: int</header>"), xml)
-    assert(xml.contains("<header>def draw(size: float, count: int):\n    k: int\n    j: int</header>"), xml)
+    // The meta information places and types every project variable and types every block's slots and own variables.
+    val meta = snapMeta(python)
+    assertEquals(meta.variables("shared"), VariableConfig(name("shared"), int, VariablePosition.Program))
+    Seq("total" -> int, "ok" -> bool, "nested" -> int, "i" -> int, "looped" -> int).foreach((variable, dataType) =>
+      assertEquals(meta.variables(variable), VariableConfig(name(variable), dataType, ofMain)))
+    assertEquals(meta.functions("twice"), FunctionConfig(Map("n" -> int), Some(int), Map("doubled" -> int, "flag" -> bool,
+      "items" -> it.evadid.vm.types.BeDataType.ListType(int), "later" -> int, "inner" -> int)))
+    assertEquals(meta.functions("draw"), FunctionConfig(Map("size" -> float, "count" -> int), None, Map("k" -> int, "j" -> int)))
+    assert(xml.contains("<metaInformation>") && !xml.contains("<header>def "), xml)
     assert(!xml.contains("reportJoinWords"), xml)
     val back = through(python, SnapLanguage, Python).toPythonStructured.toString
     Seq("    doubled: int = n * 2", "    later: int = 0", "    inner: int = 0", "    k: int = count * 2",
@@ -289,7 +301,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(twice.toBeExpression.convertToLanguage(Java).hasLostFunctionality, twice.toBeExpression.convertToLanguage(Java).conversionInfo)
   }
 
-  test("Snap's project variables are locals of main unless a custom block uses them") {
+  test("Snap's project variables keep their place through the meta information; without it they are the program's") {
     val python = ProgrammingState.fromRaw(
       """from turtle import *
         |
@@ -307,18 +319,22 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val expected = converted(python.toBeExpression, Python).toPythonStructured.toString
     // size is used by the block step, so it stays the program's variable; count is a local of main.
     assertEquals(through(python, SnapLanguage, Python).toPythonStructured.toString, expected)
-    // Snap keeps every program variable as a project variable; the scene's header marks the program's own ones
-    // `global`, so a global that only startup uses stays global.
+    // Snap keeps every program variable as a project variable; the meta information places each, so a global that
+    // only startup uses stays global and main's local stays local.
     val onlyMain = ProgrammingState.fromRaw("from turtle import *\n\nx: int = 3\n\ndef main():\n    y: int = x + 1\n    forward(y)\n\nmain()\n", Python)
     val normalized = converted(onlyMain.toBeExpression, Python).toPythonStructured.toString
     val xml = converted(onlyMain.toBeExpression, SnapLanguage).toSnapXml
-    assert(xml.contains("<variables>global x: int\ny: int</variables>"), xml)
+    assertEquals(snapMeta(onlyMain).variables, Map("x" -> VariableConfig(name("x"), int, VariablePosition.Program),
+      "y" -> VariableConfig(name("y"), int, ofMain)))
     assertEquals(through(onlyMain, SnapLanguage, Python).toPythonStructured.toString, normalized)
     assertEquals(through(onlyMain, SnapLanguage, Java).toJavaStructured.toString, converted(onlyMain.toBeExpression, Java).toJavaStructured.toString)
-    // Without that mark, as for a variable made in Snap, a variable no custom block uses is a local of main.
-    val unmarked = ProgrammingState.fromRaw(xml.replace("global x: int", "x: int"), SnapLanguage)
+    // Without meta information, as in a project made in Snap, every project variable is the program's, a saved number
+    // a float.
+    val unmarked = ProgrammingState.fromRaw(withoutMeta(xml), SnapLanguage)
     val fallback = converted(unmarked.toBeExpression, Python).toPythonStructured.toString
-    assert(fallback.contains("def main():\n    x: int = 3\n    y: int = x + 1\n"), fallback)
+    assert(fallback.linesIterator.exists(_.startsWith("x: float = 3")) && fallback.linesIterator.exists(_.startsWith("y: float")) &&
+      !fallback.contains("    x: "), fallback)
+    assertEquals(converted(unmarked.toBeExpression, Python).toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(4.0))
     assertRoundTripsFromEachLanguage(python, Some(Seq(forward(6))))
   }
 
@@ -656,16 +672,18 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertRoundTripsFromEachLanguage(state, Some(Seq(forward(15))))
     val snap = state.toSnapXml
     // Snap keeps the class Main's static members as `Main.member` variables and blocks.
-    assert(snap.contains("<header>def main.twice(n: int) -&gt; int:</header>"), snap)
-    assert(snap.contains("<variables>global main.count: int\nglobal main.size: float</variables>"), snap)
+    val meta = snapMeta(state)
+    assertEquals(meta.functions("main.twice"), FunctionConfig(Map("n" -> int), Some(int)))
+    assertEquals(meta.variables("main.count"), VariableConfig(name("main.count"), int, VariablePosition.StaticOf(name("main"))))
+    assertEquals(meta.variables("main.size").associatedType, float)
   }
 
   test("a Snap project without type headers reads numbers as float, as from Snap's own editor") {
     val typed = ProgrammingStateJavaStructured.fromRaw("class Main {\n    static int twice(int n) {\n        return n * 2;\n    }\n\n    public static void main(String[] args) {\n        Turtle.forward(twice(3));\n    }\n}\n").toSnapXml
-    val plain = typed.replaceAll("<header>[^<]*</header>", "<header></header>").replaceAll("<headers>.*?</headers>", "<headers></headers>")
+    val plain = withoutMeta(typed)
     val python = ProgrammingState.fromRaw(plain, SnapLanguage).toPythonStructured.toString
     assert(python.contains("def twice(n: float) -> float:"), python)
-    val damaged = typed.replace("def main.twice(n: int) -&gt; int:", "this is not a signature")
+    val damaged = typed.replaceAll("<metaInformation>.*?</metaInformation>", "<metaInformation>{this is not meta information</metaInformation>")
     assert(ProgrammingState.fromRaw(damaged, SnapLanguage).toPythonStructured.toString.contains("def twice(n: float)"), "a damaged header is ignored")
   }
 

@@ -44,8 +44,8 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
       ProgrammingStateBeExpression.of(javaSource.parsed(environment, mainIsModule).fold(error => throw error, _.expression.expression), source.availableDependencies)
     case _: ProgrammingStatePythonStructured =>
       ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.availableDependencies)
-    case ProgrammingStateSnapScalaModel(model, dependencies) =>
-      ProgrammingStateBeExpression.of(SnapToExpression.convert(model).expression, dependencies)
+    case value: ProgrammingStateSnapScalaModel =>
+      ProgrammingStateBeExpression.of(SnapToExpression.convert(value.model, value.metaInformation).expression, value.availableDependencies)
   })
 
   /** A program whose state depends on a library cannot define a class of that library's name (its own `Turtle` next to
@@ -76,11 +76,11 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   }
   /** Snap project XML: a Snap state's own project, otherwise generated from [[expression]]. */
   lazy val snapXml: String = source match {
-    case ProgrammingStateSnapScalaModel(model, _) => model.toXml
-    case _ => ExpressionToSnap.convert(expression.expression)
+    case value: ProgrammingStateSnapScalaModel => value.projectXml
+    case _ => ExpressionToSnap.convert(expression.expression, expression.availableDependencies)
   }
-  /** Converter 3, BeExpression to a language: Java's [[ProgrammingStateJavaStructured.of]]; Python and Snap still read
-    * the printed text with their raw-to-state converter.
+  /** Converter 3, BeExpression to a language: Java's [[ProgrammingStateJavaStructured.of]] and Snap's
+    * [[ProgrammingStateSnapScalaModel.of]]; Python still reads the printed text with its raw-to-state converter.
     */
   lazy val javaStructured: ProgrammingStateJavaStructured = source match {
     // A state saved while converted Java still held its library classes reads them as dependencies (see fromRaw).
@@ -96,7 +96,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   }
   lazy val snapModel: Either[ProgrammingConversionException, ProgrammingStateSnapScalaModel] = source match {
     case value: ProgrammingStateSnapScalaModel => Right(value)
-    case _ => scala.util.Try(ProgrammingStateSnapScalaModel.fromRaw(snapXml, expression.availableDependencies)).toEither.left.map {
+    case _ => scala.util.Try(ProgrammingStateSnapScalaModel.of(expression)).toEither.left.map {
       case conversion: ProgrammingConversionException => conversion
       case other => throw other
     }
