@@ -96,14 +96,33 @@ object SessionSubmission {
   private def summaryAttachment(baseName: String, summary: SimpleSubmission): LoadedFile =
     zipped(baseName + "-summary.json", write(summary, indent = 2))
 
-  /** How many tasks the learner answered (DEFAULT answers are not given) and how many of those were graded correct. */
-  private def overviewGerman(summary: SimpleSubmission): String =
-    s"Ihre Abgabe enthält Antworten zu ${summary.submittedInteractions.size} Aufgaben (${summary.missingCount} fehlen), " +
-      s"davon wurden ${summary.correctCount} als richtig bewertet (von ${summary.gradedInteractionCount} Aufgaben mit Bewertung)."
+  /** `one` for a count of 1, else `many`; the count itself is written by the caller. */
+  private def byCount(count: Int, one: String, many: String): String = if count == 1 then one else many
 
-  private def overviewEnglish(summary: SimpleSubmission): String =
-    s"Your submission has answers for ${summary.submittedInteractions.size} exercises (${summary.missingCount} missing), " +
-      s"${summary.correctCount} of which were graded as correct (out of ${summary.gradedInteractionCount} exercises with grading)."
+  private def aufgaben(count: Int): String = s"$count ${byCount(count, "Aufgabe", "Aufgaben")}"
+
+  /** How many tasks the learner answered (DEFAULT answers are not given) and how many of those were graded correct. */
+  private def overviewGerman(summary: SimpleSubmission): String = {
+    import summary.*
+    s"Ihre Abgabe enthält Antworten zu ${aufgaben(submittedInteractions.size)} " +
+      s"($missingCount ${byCount(missingCount, "fehlt", "fehlen")}), davon ${byCount(correctCount, "wurde", "wurden")} " +
+      s"$correctCount als richtig bewertet (von ${aufgaben(gradedInteractionCount)} mit Bewertung)."
+  }
+
+  private def overviewEnglish(summary: SimpleSubmission): String = {
+    import summary.*
+    def exercises(count: Int) = s"$count ${byCount(count, "exercise", "exercises")}"
+    s"Your submission has answers for ${exercises(submittedInteractions.size)} ($missingCount missing), " +
+      s"$correctCount of which ${byCount(correctCount, "was", "were")} graded as correct " +
+      s"(out of ${exercises(gradedInteractionCount)} with grading)."
+  }
+
+  /** The archive's one-line overview. */
+  private def overviewArchive(summary: SimpleSubmission): String = {
+    import summary.*
+    s"Beantwortet: ${submittedInteractions.size} von ${aufgaben(interactionCount)} ($missingCount ${byCount(missingCount, "fehlt", "fehlen")}); " +
+      s"als richtig bewertet: $correctCount von ${aufgaben(gradedInteractionCount)} mit Bewertung."
+  }
 
   private[server] def confirmationMail(recipient: String, summary: SimpleSubmission, receivedAt: Instant): SendMailRequest = {
     val workbook = summary.workbook.referencedId
@@ -127,7 +146,7 @@ object SessionSubmission {
     SendMailRequest(archiveRecipient, s"EduSquirrel-Abgabe: ${summary.workbook.referencedId} – ${user.userName}",
       s"""Abgabe zum Arbeitsheft „${summary.workbook.referencedId}“, eingegangen ${InfoUtil.localDateTime(receivedAt).format(mailTimeFormat)}.
          |Angegeben: ${user.userName} <${user.userMail}> (Konto ${session.userInfo.id}), IP ${user.userIp.getHostAddress}.
-         |Beantwortet: ${summary.submittedInteractions.size} von ${summary.interactionCount} Aufgaben (${summary.missingCount} fehlen); als richtig bewertet: ${summary.correctCount} von ${summary.gradedInteractionCount} Aufgaben mit Bewertung.
+         |${overviewArchive(summary)}
          |
          |Anhänge (ZIP): vollständige Sitzungsdaten ($baseName.eva, entpackt über „Sitzung fortsetzen“ ladbar) und die Zusammenfassung.
          |""".stripMargin,
