@@ -50,20 +50,22 @@ class UmlClassEditingSpec extends EditorDomSuite {
     val structure = BeStructure(program, Var(BeFocus.Main), labels, Val("Cancel"))
     val panel = UmlStructurePanel(program.signal.map(BeUmlDiagram(_)), Val(None), Observer.empty, structure,
       labels.diagram, labels.navigation, labels.diagramHint)
-    val unmount = mount(div(panel.element, structure.dialog))
-    def tools = dom.document.querySelectorAll(".uml-class__tool")
+    val unmount = mount(div(cls := "uml-class-editing-spec", panel.element, structure.dialog))
+    // jsdom is shared by all specs: only this spec's elements count.
+    def root = dom.document.querySelector(".uml-class-editing-spec")
+    def tools = root.querySelectorAll(".uml-class__tool")
     try {
       // The program box has no class tools; the class Box has rename and delete.
       assertEquals(tools.length, 2)
       tools(0).asInstanceOf[dom.html.Element].click()
-      val name = dom.document.querySelector(".uml-dialog__name").asInstanceOf[dom.html.Input]
+      val name = root.querySelector(".uml-dialog__name").asInstanceOf[dom.html.Input]
       name.value = "Crate"
       name.dispatchEvent(scala.scalajs.js.Dynamic.newInstance(scala.scalajs.js.Dynamic.global.window.Event)("input",
         scala.scalajs.js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
-      dom.document.querySelector(".uml-dialog__confirm").asInstanceOf[dom.html.Element].click()
+      root.querySelector(".uml-dialog__confirm").asInstanceOf[dom.html.Element].click()
       assertEquals(BeUmlDiagram(program.now()).classes.map(_.name), Seq(BeUmlDiagram.programBox, "Crate"))
       tools(1).asInstanceOf[dom.html.Element].click()
-      dom.document.querySelector(".uml-dialog__confirm").asInstanceOf[dom.html.Element].click()
+      root.querySelector(".uml-dialog__confirm").asInstanceOf[dom.html.Element].click()
       assertEquals(BeUmlDiagram(program.now()).classes.map(_.name), Seq(BeUmlDiagram.programBox))
     } finally unmount()
   }
