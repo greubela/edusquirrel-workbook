@@ -34,6 +34,7 @@ object ExpressionToPython {
     } then throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported("The name ieee_divide conflicts with the floating-point division helper.")
     val imports = dependencyImports ++ List(
       "Any" -> "from typing import Any",
+      "ClassVar" -> "from typing import ClassVar",
       "date" -> "from datetime import date"
     ).collect {
       case (typeName, importLine) if

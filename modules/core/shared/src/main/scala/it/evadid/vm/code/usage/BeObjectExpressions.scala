@@ -31,6 +31,16 @@ case class BeCurrentInstance(className: BeEntityName) extends BeObjectExpression
   }
 }
 
+/** The class `className` itself, as the receiver of its static attributes (`Main.count`). */
+case class BeClassReference(className: BeEntityName) extends BeObjectExpression {
+  protected def children = Seq.empty
+  protected def replace(children: Map[BeChildRole, BeExpression]) = this
+  override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation {
+    override def staticType: BeDataType = BeDataType.ClassType(className)
+    override def hasSideEffects: Boolean = false
+  }
+}
+
 case class BeMemberAccess(receiver: BeExpression, member: BeDefineVariable) extends BeObjectExpression {
   protected def children = Seq(BeChildRole.Receiver -> receiver)
   protected def replace(children: Map[BeChildRole, BeExpression]) = copy(receiver = children.getOrElse(BeChildRole.Receiver, receiver))

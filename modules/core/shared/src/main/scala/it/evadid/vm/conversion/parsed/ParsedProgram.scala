@@ -40,7 +40,7 @@ object ParsedStatement {
     * keeps that `assigned` value with the method's parameters, which only determine the field type.
     */
   final case class Field(name: String, typeHint: Option[ParsedType], initial: Option[ParsedExpression],
-      assigned: Option[(ParsedExpression, Seq[ParsedParameter])] = None)
+      assigned: Option[(ParsedExpression, Seq[ParsedParameter])] = None, isStatic: Boolean = false)
 
   final case class FunctionDef(name: String, parameters: Seq[ParsedParameter], returnType: Option[ParsedType],
       body: Seq[ParsedStatement], kind: ParsedFunctionKind, origin: Option[SourceSpan] = None) extends ParsedStatement
@@ -166,6 +166,24 @@ object ParsedExpression {
   final case class Index(receiver: ParsedExpression, index: ParsedExpression, origin: Option[SourceSpan] = None) extends ParsedExpression
 
   /** The value of a whole-number literal, possibly negated. */
+  /** `expression` with each name `rename` maps replaced by that expression, in every nested expression. */
+  def renamed(expression: ParsedExpression)(rename: PartialFunction[String, ParsedExpression]): ParsedExpression = {
+    def go(value: ParsedExpression): ParsedExpression = value match {
+      case Name(name) if rename.isDefinedAt(name) => rename(name)
+      case Unary(operator, operand) => Unary(operator, go(operand))
+      case Binary(operator, left, right) => Binary(operator, go(left), go(right))
+      case Call(path, arguments) => Call(path, arguments.map(go))
+      case MethodCall(receiver, name, arguments) => MethodCall(go(receiver), name, arguments.map(go))
+      case Member(receiver, name) => Member(go(receiver), name)
+      case Construct(className, arguments) => Construct(className, arguments.map(go))
+      case ListOf(items, element) => ListOf(items.map(go), element)
+      case ListFilled(length, item, element) => ListFilled(go(length), go(item), element)
+      case Index(receiver, index, origin) => Index(go(receiver), go(index), origin)
+      case other => other
+    }
+    go(expression)
+  }
+
   def wholeNumber(expression: ParsedExpression): Option[Int] = expression match {
     case Literal(raw) => raw.toIntOption
     case Unary("-", operand) => wholeNumber(operand).map(-_)

@@ -127,6 +127,7 @@ abstract class GenericJavaLikeStringPrinter(
     case BeSingleLineComment(commentStr) => s"${sepLogic.startSingleLineComment} ${commentStr.getInLanguage(humLang)}"
     case source: BeExpressionUnsupported => source.sourceFor(progLang)
     case BeCurrentInstance(_) => currentInstanceName
+    case BeClassReference(name) => className(name)
     case BeMemberAccess(receiver, member) => s"${forOperand(receiver)}.${entityName(member.name)}"
     case BeAssignMember(receiver, member, value) => s"${forOperand(receiver)}.${entityName(member.name)} = ${forOperand(value)}"
     case BeReturn(value) => s"return ${value.map(forValue).getOrElse("")}${sepLogic.endLineWith}"
@@ -158,7 +159,9 @@ abstract class GenericJavaLikeStringPrinter(
 
   def forDefinition(ds: BeDefineStructure): String = ds.match {
     case dependency: BeDependency => dependency.definition(progLang).getOrElse("")
-    case BeDefineClass(name, attributes, methods) => {
+    // Python declares static attributes as class attributes, like instance defaults; no method assigns them through self.
+    case BeDefineClass(name, instanceAttributes, methods, staticAttributes) => {
+      val attributes = staticAttributes ++ instanceAttributes
       CodeStringBuilderMutable()
         .appendNextLine(defineClassLine(className(name)))
         .changeIntLevel(1)

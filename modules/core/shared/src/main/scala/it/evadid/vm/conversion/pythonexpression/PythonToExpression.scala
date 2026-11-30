@@ -74,7 +74,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
 
   /** Imports that only resolve annotations emitted by the Python printer. */
   private def isBridgeImport(statement: PythonImportStatement): Boolean = statement match {
-    case PyImportFromStatement("typing", List(PyTarget("Any", Nil, None, _)), false) => true
+    case PyImportFromStatement("typing", targets, false) => targets.forall(target => Set("Any", "ClassVar")(target.identifier))
     case PyImportFromStatement("datetime", List(PyTarget("date", Nil, None, _)), false) => true
     case _ => false
   }
@@ -309,7 +309,20 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
         S.Field(assignment.target.identifier, assignment.target.typeHint.map(parsedType), None,
           assignment.value.map(value => expression(value) -> parsed.parameters))
       } }
-      val defaults = classFields.map(field => S.Field(field.target.identifier, field.target.typeHint.map(parsedType), field.value.map(expression)))
+      // A class attribute is the class's own (static) variable, read as `Owner.name`, when it is annotated `ClassVar[T]`
+      // or the program uses it as `Owner.name` and no method uses it through `self`; otherwise it is an instance field's
+      // default.
+      def usedThroughSelf(name: String) = s"""\\bself\\s*\\.\\s*${java.util.regex.Pattern.quote(name)}\\b""".r.findFirstIn(definition.source).nonEmpty
+      def usedThroughClass(name: String) = s"""\\b${java.util.regex.Pattern.quote(definition.name)}\\s*\\.\\s*${java.util.regex.Pattern.quote(name)}\\b"""
+        .r.findFirstIn(syntax.structured.source).nonEmpty
+      // In the class body an earlier class attribute is read by its plain name, as the class does not exist yet.
+      val defaults = classFields.foldLeft(Vector.empty[S.Field]) { (done, field) =>
+        val earlier = done.filter(_.isStatic).map(_.name).toSet
+        val value = field.value.map(expression).map(E.renamed(_) { case name if earlier(name) => E.Member(E.Name(definition.name), name) })
+        val isStatic = field.target.typeHint.exists(_.isInstanceOf[PYTHON_CLASS_VAR[?]]) ||
+          usedThroughClass(field.target.identifier) && !usedThroughSelf(field.target.identifier)
+        done :+ S.Field(field.target.identifier, field.target.typeHint.map(parsedType), value, isStatic = isStatic)
+      }
       S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, definition.source)
     }
   }
@@ -403,6 +416,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case PYTHON_NONE => ParsedType.Unit
     case PYTHON_UNION_TYPE(a, b) => ParsedType.Union(Seq(parsedType(a), parsedType(b)))
     case PYTHON_LIST(element) => ParsedType.ListOf(parsedType(element))
+    case PYTHON_CLASS_VAR(element) => parsedType(element)
     case named: PYTHON_UNPARSABLE_TYPE => named.str.toLowerCase match {
       case "number" | "double" => ParsedType.Numeric
       case "boolean" => ParsedType.Boolean

@@ -197,8 +197,6 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
       val members = definition.body.statements.filterNot(member => member.isInstanceOf[JavaCommentStatement] || member.isInstanceOf[JavaClassDef] || member == JavaEmptyStatement)
       val fields = members.collect { case field: JavaVariableDeclaration => field }
       val methods = members.collect { case method: JavaMethodDef => method }
-      if fields.exists(_.modifiers.contains("static")) then
-        throw ProgrammingConversionException.unsupported("Static object fields are not supported by the shared expression model.")
       if members.size != fields.size + methods.size then S.Unsupported(source,
         members.collectFirst { case JavaUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements"), unparsable = false)
       else {
@@ -209,8 +207,10 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
             else if method.modifiers.contains("static") then ParsedFunctionKind.StaticMethod else ParsedFunctionKind.Method
           function(method, kind, Scope(Some(owner.copy(isStatic = kind == ParsedFunctionKind.StaticMethod)), Map.empty, None))
         }
+        // A static field is the class's own variable; inside the class its name means `Owner.name`.
         val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
-          field.value.map(expression(_, Scope(Some(owner), Map.empty, None)))))
+          field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.modifiers.contains("static"))), Map.empty, None))),
+          isStatic = field.modifiers.contains("static")))
         S.ClassDef(definition.name, parsedFields, parsedMethods, source)
       }
     }
@@ -575,6 +575,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax) {
     val path = (target.locationString :+ target.name).dropWhile(name => scope.module.contains(name) && target.locationString.nonEmpty)
     path match {
       case Seq("this") => E.Self
+      case Seq(name) if !scope.locals.contains(name) && scope.owner.exists(_.fields.get(name).exists(_.modifiers.contains("static"))) =>
+        E.Member(E.Name(scope.owner.get.name), name)
       case Seq(name) if !scope.locals.contains(name) && scope.owner.exists(owner => owner.fields.contains(name) && !owner.isStatic) => E.Member(E.Self, name)
       case Seq(name) => E.Name(name)
       case head +: rest => rest.foldLeft[ParsedExpression](if head == "this" then E.Self else E.Name(head))(E.Member(_, _))

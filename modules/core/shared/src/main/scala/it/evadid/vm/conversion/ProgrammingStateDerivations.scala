@@ -32,7 +32,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   lazy val pythonSource: PythonSource = SourceParsing.parse(preparedSource.code, SourceLanguage.Python)
 
   /** Converter 2, state to BeExpression: each language's one parser. The expression keeps the state's dependencies. */
-  lazy val expression: ProgrammingStateBeExpression = source match {
+  lazy val expression: ProgrammingStateBeExpression = withoutOwnLibraryClasses(source match {
     case value: ProgrammingStateBeExpression => value
     case _: ProgrammingStateJavaStructured =>
       ProgrammingStateBeExpression.of(javaSource.parsed(environment).fold(error => throw error, _.expression.expression), source.usesDependencies)
@@ -40,6 +40,23 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
       ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.usesDependencies)
     case ProgrammingStateSnapScalaModel(model, dependencies) =>
       ProgrammingStateBeExpression.of(SnapToExpression.convert(model).expression, dependencies)
+  })
+
+  /** A program whose state depends on a library cannot define a class of that library's name (its own `Turtle` next to
+    * the turtle module): calls of the name would be ambiguous. Library classes are not part of the program's tree.
+    */
+  private def withoutOwnLibraryClasses(program: ProgrammingStateBeExpression): ProgrammingStateBeExpression = {
+    val libraryClasses = program.usesDependencies.flatMap(dependency => dependency.definedClasses.map(_.name.universalInterpretation() -> dependency))
+      .toMap
+    program.expression.subtree.collectFirst {
+      case owner: it.evadid.vm.code.defining.BeDefineClass if libraryClasses.contains(owner.name.universalInterpretation()) => owner
+    }.foreach { owner =>
+      throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(
+        s"The class ${owner.name.spelling(it.evadid.core.datastructures.language.AppLanguage.English)} conflicts with the library " +
+          s"${libraryClasses(owner.name.universalInterpretation()).structureName.spelling(it.evadid.core.datastructures.language.AppLanguage.English)}" +
+          " this program uses; rename the program's own class.")
+    }
+    program
   }
   /** Python source text: a Python state's own text, otherwise printed from [[expression]]. */
   lazy val pythonCode: String = source match {

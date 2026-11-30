@@ -150,6 +150,32 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     assertEquals(compiledDrawing(fromSnap).map(math.round), List(1L, 2L, 3L))
   }
 
+  test("static class members compile in Java and draw the same, also after a route through Python") {
+    val java = ProgrammingState.fromRaw(
+      """class Counter {
+        |    static int start = 2;
+        |    static int step = start + 1;
+        |
+        |    static int next() {
+        |        start = start + step;
+        |        return start;
+        |    }
+        |}
+        |
+        |class Main {
+        |    public static void main(String[] args) {
+        |        Turtle.forward(Counter.next());
+        |        Turtle.forward(Counter.next());
+        |    }
+        |}
+        |""".stripMargin, Java)
+    for route <- List(List(Java), List(Python, Java)) do {
+      val printed = route.foldLeft(java)((state, language) => state.toBeExpression.convertToLanguage(language).finalState.get)
+      val segments = compileAndRun(printed.toString)(JavaTestRuntime.turtleSegments).toList
+      assertEquals(segments.map(segment => math.round(math.hypot(segment(2) - segment(0), segment(3) - segment(1)))), List(5L, 8L), printed.toString)
+    }
+  }
+
   test("programs that read a URL compile with the generated Web class") {
     val python = ProgrammingState.fromRaw("page = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n", Python)
     assertCompiles(python.convertToLanguage(Java).finalState.get.toString)

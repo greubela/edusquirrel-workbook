@@ -52,7 +52,8 @@ class LocatedSourceWarningsSpec extends FunSuite {
   }
 
   test("Java adapter exceptions retain locations rather than guessing source fragments") {
-    val text = "class Box {\n    static int size;\n}\n"
+    // Main's members are all static (module code) or none: an instance field next to main has no shared form.
+    val text = "class Main {\n    int size;\n    public static void main(String[] args) {\n    }\n}\n"
     val source = SourceParsing.parse(text, SourceLanguage.Java)
     val error = source.parsed().swap.toOption.get
     assert(error.error.span.nonEmpty)

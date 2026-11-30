@@ -52,6 +52,11 @@ object PythonType {
     TopLevelSplitter.brackets.collectionSerializer(elementType.serializerScalaValue, "List(", ")")
   )
 
+  /** `ClassVar[T]`: a class attribute that is the class's own variable (static), not an instance field's default. */
+  final case class PYTHON_CLASS_VAR[Element](elementType: PythonType[Element]) extends PythonTypeImpl[Element](
+    s"ClassVar[${elementType.typeStringInPython}]", elementType.serializerPythonValue, elementType.serializerScalaValue
+  )
+
   final case class PYTHON_ARRAY[Element](elementType: PythonType[Element]) extends PythonTypeImpl[List[Element]](
     s"array[${elementType.typeStringInPython}]",
     TopLevelSplitter.brackets.collectionSerializer(elementType.serializerPythonValue, "[", "]"),

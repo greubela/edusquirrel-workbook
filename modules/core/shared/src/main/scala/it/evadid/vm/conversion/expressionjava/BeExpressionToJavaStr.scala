@@ -140,7 +140,8 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       val previous = declared
       declared = owner.attributes.map(javaName).toSet
       try {
-        val fields = owner.attributes.map(attribute => forDefinition(attribute) + ";")
+        val fields = owner.staticAttributes.map(attribute => "static " + forDefinition(attribute) + ";") ++
+          owner.attributes.map(attribute => forDefinition(attribute) + ";")
         val methods = owner.methods.map(forExpression)
         val groups = Seq(fields.mkString("\n")).filter(_.nonEmpty) ++ methods
         s"class ${className(owner.name)} {\n${indent(groups.mkString("\n\n"))}\n}"

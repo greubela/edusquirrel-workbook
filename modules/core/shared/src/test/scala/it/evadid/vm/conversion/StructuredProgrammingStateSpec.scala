@@ -179,11 +179,13 @@ class StructuredProgrammingStateSpec extends FunSuite {
     assertEquals(distances(result.toJavaStructured.toPythonStructured), distances(result))
   }
 
-  test("mixed static and instance scope is rejected without changing source") {
+  test("a class with static and instance members keeps both: static fields are the class's own variables") {
     val source = ProgrammingStateJavaStructured.fromRaw("class Shape { int distance = 10; static int angle = 90; Shape() { forward(5); } void draw() { forward(20); } }")
-    val before = source.toString
-    intercept[IllegalArgumentException](source.toPythonStructured)
-    assertEquals(source.toString, before)
+    val python = source.toPythonStructured.toString
+    assert(python.contains("class Shape:") && python.contains("    angle: ClassVar[int] = 90") && python.contains("    distance: int = 10"), python)
+    val shape = source.toBeExpression.expression.subtree.collectFirst { case owner: it.evadid.vm.code.defining.BeDefineClass => owner }.get
+    assertEquals(shape.staticAttributes.map(_.name.universalInterpretation()), List("angle"))
+    assertEquals(shape.attributes.map(_.name.universalInterpretation()), List("distance"))
   }
 
   test("ordinary Python classes are retained in Java and precede startup in BeExpression") {

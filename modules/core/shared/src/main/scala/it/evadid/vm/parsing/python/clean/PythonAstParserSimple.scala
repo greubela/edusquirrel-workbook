@@ -704,6 +704,7 @@ private final class PythonGrammar(original: String, input: PythonSourceText) {
 
   def collection_type[ctx: P]: P[PythonType[?]] = {
     P("list" ~~ LSQB ~~ SPACES.? ~~ expression_type ~~ SPACES.? ~~ RSQB).map(PYTHON_LIST(_))
+      | P("ClassVar" ~~ LSQB ~~ SPACES.? ~~ expression_type ~~ SPACES.? ~~ RSQB).map(PYTHON_CLASS_VAR(_))
       | P("array" ~~ LSQB ~~ SPACES.? ~~ expression_type ~~ SPACES.? ~~ RSQB).map(PYTHON_ARRAY(_))
       | P("set" ~~ LSQB ~~ SPACES.? ~~ expression_type ~~ SPACES.? ~~ RSQB).map(PYTHON_SET(_))
       | P("dict" ~~ LSQB ~~ SPACES.? ~~ expression_type ~~ SPACES.? ~~ COMMA ~~ SPACES.? ~~ expression_type ~~ SPACES.? ~~ RSQB).map { case (keyType, valueType) => PYTHON_DICT(keyType, valueType) }

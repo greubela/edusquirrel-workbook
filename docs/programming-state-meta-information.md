@@ -87,7 +87,9 @@ replacing today's `variables` lines and the blocks' `<header>` signatures. Snap'
 
 ## Phases (each with tests, all suites green)
 
-1. Static class members in `BeExpression`: tree, interpreter, Java and Python readers and printers.
+1. Static class members in `BeExpression`: tree, interpreter, Java and Python readers and printers. **Done**: Python marks
+   them `ClassVar[T]`; an unannotated class attribute is static when the program uses it as `Owner.name` and no method
+   uses it through `self`. A program whose state depends on a library cannot define a class of that library's name.
 2. Meta information types, codecs and state attributes (replacing `usesDependencies`); persisted snapshots rewritten.
 3. Java: `mainIsModule`, raw default `false`, `toJavaState`.
 4. Snap: JSON header meta information, raw default all-program, `toSnapState`, static members as `Owner.name`.

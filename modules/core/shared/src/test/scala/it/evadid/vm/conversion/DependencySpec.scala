@@ -91,7 +91,27 @@ class DependencySpec extends FunSuite {
   test("a changed library class is the user's own class and keeps the existing name conflict check") {
     val java = (ProgrammingState.fromRaw("forward(100)", Python).toJavaCode + "\n\n" + KnownDependencies.turtle.definition(Java).get)
       .replace("move(distance);", "move(2 * distance);")
-    intercept[Exception](ProgrammingState.fromRaw(java, Java).toBeExpression)
+    // The changed copy is the program's own class, not the library: its record keeps it an unsupported placeholder.
+    val placeholders = ProgrammingState.fromRaw(java, Java).toBeExpression.expression.subtree.collect {
+      case placeholder: it.evadid.vm.code.errors.BeExpressionUnsupported => placeholder.toString
+    }
+    assert(placeholders.exists(_.contains("class Turtle")), placeholders)
+    assert(ProgrammingState.fromRaw(java, Java).toBeExpression.convertToLanguage(Python).hasLostFunctionality)
+    // A class Turtle of the program hides the turtle library: its calls of library commands are rejected.
+    val conflicting = intercept[Exception](ProgrammingState.fromRaw("class Turtle {\n    int x = 1;\n}\n\nclass Main {\n" +
+      "    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n", Java).toBeExpression)
+    assert(conflicting.getMessage.contains("has no method 'forward'"), conflicting.getMessage)
+  }
+
+  test("a program that depends on the turtle module cannot define its own class Turtle") {
+    val java = "class Turtle {\n    int x = 1;\n}\n\nclass Main {\n    public static void main(String[] args) {\n        int y = 2;\n    }\n}\n"
+    val withTurtle = ProgrammingState.fromRaw(java, Java, Set(KnownDependencies.turtle))
+    val rejected = intercept[it.evadid.vm.code.errors.ProgrammingConversionException](withTurtle.toBeExpression)
+    assert(rejected.getMessage.contains("conflicts with the library"), rejected.getMessage)
+    // Without the module, Turtle is an ordinary class of the program.
+    val own = ProgrammingState.fromRaw(java, Java)
+    assert(!own.usesDependencies.contains(KnownDependencies.turtle), own.usesDependencies)
+    assert(userDefinitions(own).contains("turtle"), userDefinitions(own))
   }
 
   test("text behind a URL needs a helper in Python and Java and the url reporter in Snap") {

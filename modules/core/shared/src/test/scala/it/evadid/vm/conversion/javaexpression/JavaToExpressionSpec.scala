@@ -95,7 +95,6 @@ class JavaToExpressionSpec extends FunSuite {
   test("constructs without a shared representation are rejected with an explanation") {
     val cases = Seq(
       program("Turtle.forward(args.length);") -> "Program arguments",
-      "class Box { static double size = 1; }" -> "Static object fields",
       program("Turtle.forward(1") -> "")
     val outcomes = cases.map { (source, expected) =>
       scala.util.Try(expression(source)).failed.toOption match {

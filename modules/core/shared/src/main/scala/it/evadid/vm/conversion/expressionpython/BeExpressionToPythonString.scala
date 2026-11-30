@@ -53,13 +53,21 @@ case class BeExpressionToPythonString
       val printed = if globals.isEmpty then function else function.copy(body = function.body.copy(body =
         it.evadid.vm.code.errors.BeExpressionUnsupported(s"global ${globals.mkString(", ")}", Some(Python)) +: function.body.body))
       try super.forDefinition(printed) finally declared = previous
-    case BeDefineVariable(name, variableType, initValue) =>
+    // The class body runs before the class exists, so its static attributes read earlier ones by their plain names.
+    case owner: it.evadid.vm.code.defining.BeDefineClass if owner.staticAttributes.nonEmpty =>
+      val plain = owner.staticAttributes.map(attribute => attribute.copy(initValue = attribute.initValue.map(value =>
+        BeExpression.rewritten(value) {
+          case it.evadid.vm.code.usage.BeMemberAccess(it.evadid.vm.code.usage.BeClassReference(name), member)
+              if name.universalInterpretation() == owner.name.universalInterpretation() =>
+            BeUseValue(it.evadid.vm.types.BeUseValueReference(member), Some(member))
+        })))
+      classVariables = plain.toSet
+      try super.forDefinition(owner.copy(staticAttributes = plain)) finally classVariables = Set.empty
+    case variable @ BeDefineVariable(name, variableType, initValue) =>
       declared += entityName(name)
-      defineVariableLine(
-        entityName(name),
-        variableType.formatTypeForDisplay.getInLanguage(Python),
-        initValue
-      )
+      // A static attribute is annotated ClassVar[T], so it reads back as the class's own, not an instance default.
+      val typeText = variableType.formatTypeForDisplay.getInLanguage(Python)
+      defineVariableLine(entityName(name), if classVariables(variable) then s"ClassVar[$typeText]" else typeText, initValue)
     case _ => super.forDefinition(definition)
   }
 
@@ -129,6 +137,9 @@ case class BeExpressionToPythonString
     // bound by the Python conversion and would drop Snap slot literals on reload.
     forValue(parValue)
   }
+
+  /** The static attributes of the class being printed. */
+  private var classVariables = Set.empty[BeDefineVariable]
 
   /** Names already annotated in the current scope: a variable's type hint is printed once. */
   private var declared = Set.empty[String]
