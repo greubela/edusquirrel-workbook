@@ -24,7 +24,9 @@ const cases = [
   {name:'detached script', xml:project(forward(literal(11)), '', '', script(forward(literal(999))))},
   {name:'empty numeric input', xml:project(forward(literal('')))},
   {name:'timed thought bubble', xml:project(forward(literal(3)) + block('doThinkFor', literal('hello') + literal(0)))},
-  {name:'unsupported native visibility block', xml:project(forward(literal(3)) + block('hide')), unsupported:true}
+  {name:'unsupported native visibility block', xml:project(forward(literal(3)) + block('hide')), unsupported:true},
+  // Our writer's blocks for trim, contains and pi run in native Snap, next to text, maths and for-each primitives.
+  {name:'texts, maths and for each', xml:await readFile(path.join(root, 'modules/core/jvm/src/test/resources/snap-native/py-text.xml'), 'utf8')}
 ];
 
 function result(reply) {

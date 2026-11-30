@@ -124,7 +124,24 @@ default (`0`, `False`); `new ArrayList<>(n)` only reserves room, so it is empty,
 list stays unsupported (and is marked in the source). The interpreter keeps lists in a per-run store, so assigned and
 passed lists are shared and changes show everywhere. Python's literal negative indices count from the end
 (`xs[-1]` is `xs[len(xs) - 1]`, Java `xs.get(xs.size() - 1)`); computed indices keep the shared meaning. Not yet
-supported: arrays of arrays, slices, removing items and iterating with `for x in xs`. `ListConversionSpec` and `CrossLanguageRoundTripSpec` cover lists.
+supported: arrays of arrays, slices and removing items. `ListConversionSpec` and `CrossLanguageRoundTripSpec` cover lists.
+
+## Texts and maths
+
+Texts are objects of the built-in class `String` ([`TextFunctionality`](../modules/core/shared/src/main/scala/it/evadid/vm/modules/TextFunctionality.scala),
+dependency `Text`), like lists. A method call on a value of no known class stays an unsupported part with its source.
+
+| | Python | Java | Snap |
+| --- | --- | --- | --- |
+| length, letter | `len(t)`, `t[i]` | `t.length()`, `String.valueOf(t.charAt(i))` | `length of text`, `letter (i + 1) of` |
+| case | `t.upper()`, `t.lower()` | `t.toUpperCase()`, `t.toLowerCase()` | `upper case` / `lower case of text` |
+| trim, contains | `t.strip()`, `part in t` | `t.trim()`, `t.contains(part)` | `trim`, `contains` |
+| π, rounding | `math.pi`, `math.floor(x + 0.5)` | `Math.PI`, `Math.round(x)` | `pi`, `round` |
+
+Snap has no primitive for trim, contains and π: written projects define them as custom blocks built from primitives
+([`SnapLibraryBlocks`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapLibraryBlocks.scala)),
+whose calls read back as the built-ins. Rounding goes halves up everywhere; Python's own `round` (halves to even) is not
+shared. `abs`, `min` and `max` of two are Snap's `abs of`, `min` and `max`. `TextAndMathConversionSpec` covers them.
 
 ## Loops
 
@@ -133,6 +150,10 @@ counters become `BeRepeatNr`, unit steps become inclusive `BeFor`, and other ste
 become initialization plus `BeWhile`. Empty literal ranges remain empty; mutable
 bounds/counters must preserve their original behavior. `CountingLoopSpec` and
 `ParsedStructureSpec` cover these decisions.
+
+`BeForEach` loops over a list's items, read once before the first pass: Java's `for (T x : xs)`, Python's
+`for x in xs` (any iterable that is not `range(...)`), Snap's `for each`. A loop over anything but a list stays
+unsupported. `ForEachConversionSpec` covers it.
 
 A counter has a type like any variable: Java's declared one (`for (double d = 0; …)`), else `int`, as Python's
 `range` counts with whole numbers, or the type of a variable already visible (an assignment before the loop). Python

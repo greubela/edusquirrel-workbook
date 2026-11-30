@@ -35,6 +35,10 @@ object NativeSnapFixtures {
     "py-power" -> ProgrammingState.fromRaw("side = 2\nforward(side ** 3)\nright(90)\n", Python),
     "py-reporters" -> ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 10\n\ndef fact(n: float) -> float:\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nif big(double(fact(3))):\n    forward(double(5))\n", Python),
     "py-print" -> ProgrammingState.fromRaw("name = \"Ada\"\nprint(\"Hello \" + name)\n", Python),
+    // Texts, maths and a loop over a list's items; trim, contains and pi are blocks the project defines.
+    "py-text" -> ProgrammingState.fromRaw("import math\nforward(len(\"  abc  \".strip()))\nif \"ell\" in \"hello\":\n    forward(5)\n" +
+      "if \"xyz\" in \"hello\":\n    forward(100)\nforward(math.floor(2.5 + 0.5))\nforward(math.pi)\nforward(len(\"  \".strip()) + 1)\n" +
+      "forward(len(\"Hey\".upper() + \"x\"))\nfor step in [2, 4]:\n    forward(step)\n", Python),
     "java-loop" -> moduleJava("public class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i < 4; i++) {\n      forward(40);\n      right(90);\n    }\n  }\n}\n"),
     // Types Snap cannot show live in its code-mapping headers, which the native editor must keep.
     "java-types" -> moduleJava("class Main {\n    static int count = 3;\n    static double size = 2.5;\n\n    static int twice(int n) {\n" +

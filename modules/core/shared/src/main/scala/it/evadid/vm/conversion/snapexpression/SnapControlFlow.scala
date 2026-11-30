@@ -281,7 +281,9 @@ object SnapControlFlow {
             supportedOperator(call) &&
               call.arguments.forall(arg => isSupportedCondition(arg, userFunctions) || isSupportedValue(arg, userFunctions))
           case _ =>
-            isUserReporterCall(call, userFunctions) || ListFunctionality.isListOperation(call.funcDef) && isSupportedValue(call, userFunctions)
+            isUserReporterCall(call, userFunctions) ||
+              (ListFunctionality.isListOperation(call.funcDef) || it.evadid.vm.modules.TextFunctionality.isTextOperation(call.funcDef)) &&
+              isSupportedValue(call, userFunctions)
       case _ => false
 
   /** @param userFunctions the program's own functions (name -> arity); those returning a value are Snap reporters */
