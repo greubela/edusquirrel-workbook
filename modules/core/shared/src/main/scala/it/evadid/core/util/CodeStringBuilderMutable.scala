@@ -70,8 +70,9 @@ case class CodeStringBuilderMutable(initStr: String = "") {
 }
 
 object CodeStringBuilderMutable {
-  /** For each line, whether it starts inside a multi-line string literal opened on an earlier line. Single-quoted
-    * literals end with their line; `#` and `//` start comments outside literals.
+  /** For each line, whether it starts inside a string literal opened on an earlier line: a triple-quoted one, or one
+    * whose line ends with an escaping backslash. Other literals end with their line; `#` and `//` start comments
+    * outside literals.
     */
   def continuesLiteral(lines: Seq[String]): Seq[Boolean] =
     lines.scanLeft(Option.empty[String])((open, line) => openAfter(line, 0, open)).init.map(_.nonEmpty)
@@ -82,7 +83,8 @@ object CodeStringBuilderMutable {
     if index >= line.length then open.filter(_.length == 3)
     else open match {
       case Some(delimiter) =>
-        if line.charAt(index) == '\\' then openAfter(line, index + 2, open)
+        // A backslash at the line's end escapes the line break: any literal continues on the next line.
+        if line.charAt(index) == '\\' then if index + 1 >= line.length then open else openAfter(line, index + 2, open)
         else if line.startsWith(delimiter, index) then openAfter(line, index + delimiter.length, None)
         else openAfter(line, index + 1, open)
       case None =>
