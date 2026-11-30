@@ -46,7 +46,7 @@ final class CodeComponentEditor[S](
     * the program does not compile; its unknown dependency comes from the worker's analysis, whose last result stays
     * while the next is pending.
     */
-  private val externalClasses = state.signal.map(current => KnownDependencies.providedIn(programming(current).getDependencies, environment))
+  private val externalClasses = state.signal.map(current => KnownDependencies.providedIn(programming(current).availableDependencies, environment))
     .distinct.combineWith(ProgramAnalyzer.latest(analysis, Option.empty[BeUnknownDependency])(_.unknownDependency))
     .map(language.external)
   /** Located warnings (unknown dependencies, unreadable statements), only while the analysis describes the current source. */
@@ -82,7 +82,7 @@ final class CodeComponentEditor[S](
     labels = labels.uml)
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
-  private val source = state.zoomLazy(sources.printed)((current, text) => language.parse(text, programming(current).getDependencies)).distinct
+  private val source = state.zoomLazy(sources.printed)((current, text) => language.parse(text, programming(current).availableDependencies)).distinct
   /** Where the full source continues after a draft widened into it. */
   private val sourceCaret = Var(Option.empty[Int])
   private lazy val sourceEditor = CodeMirrorEditor(logger, source, language = sources.language, config = editorConfig,

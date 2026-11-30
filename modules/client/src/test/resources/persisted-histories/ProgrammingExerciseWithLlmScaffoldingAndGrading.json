@@ -23,7 +23,11 @@
                   "public class Drawing {\n  static void square(int side) {\n\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}"
                 ]
               ],
-              "usesDependencies": []
+              "metaInformation": {
+                "$type": "JavaStateMetaInformation",
+                "availableDependencies": [],
+                "mainIsModule": true
+              }
             }
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",

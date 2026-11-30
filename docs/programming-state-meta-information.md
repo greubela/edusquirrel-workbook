@@ -18,7 +18,7 @@ conversion: it would lose the meta information.
 ```scala
 sealed trait ProgrammingStateMetaInformation {
   def forLanguage: ProgrammingLanguage
-  def availableDependencies: Set[BeDependency]   // today's usesDependencies
+  def availableDependencies: Set[BeDependency]
 }
 
 final case class JavaStateMetaInformation(availableDependencies: Set[BeDependency],
@@ -41,8 +41,9 @@ enum VariablePosition {
 }
 ```
 
-Meta information is serialized with its state (one current schema; saved states of the previous schema are dropped, as
-the persisted-data policy requires).
+Meta information is serialized with its state. As a requested exception to the persisted-data policy, reading falls
+back to the schema before meta information (`usesDependencies`; `ProgrammingState`'s `LegacyPayload`): Java gets raw
+Java's meta information, Python and Snap keep their libraries.
 
 ## Defaults of raw text
 
@@ -91,6 +92,8 @@ replacing today's `variables` lines and the blocks' `<header>` signatures. Snap'
    them `ClassVar[T]`; an unannotated class attribute is static when the program uses it as `Owner.name` and no method
    uses it through `self`. A program whose state depends on a library cannot define a class of that library's name.
 2. Meta information types, codecs and state attributes (replacing `usesDependencies`); persisted snapshots rewritten.
+   **Done**: Java and Python states hold their meta information, Snap derives it (its header entries follow in phase 4),
+   `mainIsModule` is `true` for raw Java until phase 3; the previous schema is still read.
 3. Java: `mainIsModule`, raw default `false`, `toJavaState`.
 4. Snap: JSON header meta information, raw default all-program, `toSnapState`, static members as `Owner.name`.
 5. `toPythonState`; `convertToLanguage` uses the three `to…State` converters; print-and-reparse removed.

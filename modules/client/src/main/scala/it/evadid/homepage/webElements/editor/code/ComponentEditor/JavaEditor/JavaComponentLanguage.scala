@@ -69,7 +69,7 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
 
 object JavaComponentLanguage {
   val forEvaTab: EvaEditorTab = CodeComponentEditor.evaTab(Java, " eva-editor--java",
-    answer => ProgrammingStateView(answer, inactive = ProgrammingStateJavaStructured(Map.empty, Set.empty)) {
+    answer => ProgrammingStateView(answer, inactive = ProgrammingStateJavaStructured.empty) {
       // A saved answer may still hold a library class verbatim; the editor shows it as the dependency it is.
       case value: ProgrammingStateJavaStructured => value.toJavaStructured
     }((_, value) => value),

@@ -17,7 +17,7 @@ the same whatever the source language, and what `BeExpression` cannot represent 
 `ProgrammingStateBeExpression` holds must survive every round trip to any other language and back**; a loss is a bug in
 that language's parser or printer, tested by round-trip specs (e.g. `CrossLanguageRoundTripSpec`).
 
-States carry their `usesDependencies` (`getDependencies`): `fromRaw` detects the libraries text calls — also when it
+States carry their `availableDependencies`: `fromRaw` detects the libraries text calls — also when it
 does not compile — plus optional `allowedDependencies`; edits (`withClasses`, `withSource`) and all three converters keep
 them. Views such as the UML diagrams read them from the state instead of re-analysing the code.
 

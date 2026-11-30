@@ -27,20 +27,21 @@ import it.evadid.vm.code.defining.BeDependency
 
 /** The source representation currently edited by a programming exercise.
   *
-  * Its [[usesDependencies]] are part of the state: they are detected when text becomes a state and are kept by
-  * edits and conversions, so they remain known while the program does not compile.
+  * Its [[availableDependencies]] are part of the state: they are detected when text becomes a state and are kept by
+  * edits and conversions, so they remain known while the program does not compile. A language state also carries its
+  * [[ProgrammingStateMetaInformation]]; the `BeExpression` state carries none.
   */
 sealed trait ProgrammingState {
   /** The libraries this program uses or may use. */
-  def usesDependencies: Set[BeDependency]
-  def getDependencies: Set[BeDependency] = usesDependencies
+  def availableDependencies: Set[BeDependency]
 
   /** This program, also using `added`. */
   def withDependencies(added: Set[BeDependency]): ProgrammingState = this match {
-    case state: ProgrammingStateBeExpression => state.copy(usesDependencies = state.usesDependencies ++ added)
-    case state: ProgrammingStateSnapScalaModel => state.copy(usesDependencies = state.usesDependencies ++ added)
-    case state: ProgrammingStateJavaStructured => state.copy(usesDependencies = state.usesDependencies ++ added)
-    case state: ProgrammingStatePythonStructured => state.copy(usesDependencies = state.usesDependencies ++ added)
+    case state: ProgrammingStateBeExpression => state.copy(availableDependencies = state.availableDependencies ++ added)
+    case state: ProgrammingStateSnapScalaModel => state.copy(availableDependencies = state.availableDependencies ++ added)
+    case state: ProgrammingStateJavaStructured => state.withMetaInformation(state.metaInformation.copy(
+      availableDependencies = state.availableDependencies ++ added))
+    case state: ProgrammingStatePythonStructured => state.copy(metaInformation = PythonStateMetaInformation(state.availableDependencies ++ added))
   }
 
   /** Derivations where every library exists; see [[inEnvironment]]. */
@@ -88,6 +89,12 @@ sealed trait ProgrammingState {
   }
 }
 
+/** A program in a language's own source: Java, Python or Snap, with the meta information its conversions need. */
+sealed trait ProgrammingLanguageState extends ProgrammingState {
+  def metaInformation: ProgrammingStateMetaInformation
+  def availableDependencies: Set[BeDependency] = metaInformation.availableDependencies
+}
+
 object ProgrammingState {
   /** The explicit state of `rawString` written in `language`: Java and Python become their structured states,
     * Snap XML its project model (blank XML the empty project). Its dependencies are those the text uses, detected
@@ -115,18 +122,55 @@ object ProgrammingState {
     @upickle.implicits.key("Expression")
     case Expression(value: ProgrammingStateBeExpression)
   }
+  /** Writes the current schema; reads it, or else [[LegacyPayload]]. */
   given ReadWriter[ProgrammingState] =
-    readwriter[Payload].bimap({
+    readwriter[ujson.Value].bimap(state => writeJs(state match {
       case value: ProgrammingStateSnapScalaModel => Payload.SnapModel(value)
       case value: ProgrammingStateJavaStructured => Payload.JavaStructured(value)
       case value: ProgrammingStatePythonStructured => Payload.PythonStructured(value)
       case value: ProgrammingStateBeExpression => Payload.Expression(value)
-    }, {
+    }), json => scala.util.Try(read[Payload](json)).fold(failure =>
+      scala.util.Try(read[LegacyPayload](json).state).getOrElse(throw failure), {
       case Payload.SnapModel(value) => value
       case Payload.JavaStructured(value) => value
       case Payload.PythonStructured(value) => value
       case Payload.Expression(value) => value
-    })
+    }))
+
+  /** The schema before meta information (states saved with `usesDependencies`), read only, as an exception to the
+    * persisted-data policy: such answers are kept. Java states get raw Java's meta information.
+    */
+  private enum LegacyPayload derives ReadWriter {
+    @upickle.implicits.key("SnapModel")
+    case SnapModel(value: LegacyState.Snap)
+    @upickle.implicits.key("JavaStructured")
+    case JavaStructured(value: LegacyState.Java)
+    @upickle.implicits.key("PythonStructured")
+    case PythonStructured(value: LegacyState.Python)
+    @upickle.implicits.key("Expression")
+    case Expression(value: LegacyState.Expression)
+
+    def state: ProgrammingState = this match {
+      case SnapModel(value) => ProgrammingStateSnapScalaModel(value.model.withoutGeneratedImages, value.usesDependencies)
+      case JavaStructured(value) => ProgrammingStateJavaStructured(value.definedClasses,
+        ProgrammingStateJavaStructured.rawMetaInformation(value.usesDependencies))
+      case PythonStructured(value) => ProgrammingStatePythonStructured(value.definedClasses, value.mainScript,
+        PythonStateMetaInformation(value.usesDependencies))
+      case Expression(value) => ProgrammingStateBeExpression(value.expression, value.usesDependencies)
+    }
+  }
+  private sealed trait LegacyState
+  private object LegacyState {
+    // Saved without a type tag, unlike the other states.
+    final case class Snap(model: snap.SnapScalaModel.Document, usesDependencies: Set[BeDependency]) derives ReadWriter
+    @upickle.implicits.key("ProgrammingStateJavaStructured")
+    final case class Java(definedClasses: Map[BeEntityName, String], usesDependencies: Set[BeDependency]) extends LegacyState derives ReadWriter
+    @upickle.implicits.key("ProgrammingStatePythonStructured")
+    final case class Python(definedClasses: Map[BeEntityName, String], mainScript: String, usesDependencies: Set[BeDependency])
+        extends LegacyState derives ReadWriter
+    @upickle.implicits.key("ProgrammingStateBeExpression")
+    final case class Expression(expression: BeExpression, usesDependencies: Set[BeDependency]) extends LegacyState derives ReadWriter
+  }
 
   lazy val serializer: it.evadid.core.util.io.Serializer[ProgrammingState] =
     it.evadid.core.util.io.Serializer.fromUpickleJson
@@ -134,7 +178,7 @@ object ProgrammingState {
 }
 
 @upickle.implicits.key("ProgrammingStateBeExpression")
-final case class ProgrammingStateBeExpression(expression: BeExpression, usesDependencies: Set[BeDependency])
+final case class ProgrammingStateBeExpression(expression: BeExpression, availableDependencies: Set[BeDependency])
     extends ProgrammingState derives ReadWriter {
   /** Definitions the program calls without defining them and without a configured dependency providing them. */
   lazy val unknownDependency: Option[it.evadid.vm.code.defining.BeUnknownDependency] =
@@ -185,13 +229,16 @@ object ProgrammingStateBeExpression {
 }
 
 /** Full Snap project state. Converting representations preserves native project XML.
-  * Executing or translating this state still uses the existing checked subset converters.
+  * Executing or translating this state still uses the existing checked subset converters. Its meta information besides
+  * the libraries lives in the project's scene header, its single source of truth.
   */
 @upickle.implicits.key("ProgrammingStateSnapScalaModel")
 final case class ProgrammingStateSnapScalaModel(
     model: snap.SnapScalaModel.Document,
-    usesDependencies: Set[BeDependency]
-) extends ProgrammingState {
+    override val availableDependencies: Set[BeDependency]
+) extends ProgrammingLanguageState {
+  // The header's variable and block entries become VariableConfigs and FunctionConfigs with its JSON form (phase 4).
+  lazy val metaInformation: SnapStateMetaInformation = SnapStateMetaInformation(availableDependencies)
   def persistent: ProgrammingStateSnapScalaModel = copy(model = model.withoutGeneratedImages)
   def meaningfullyEquals(other: ProgrammingStateSnapScalaModel): Boolean =
     model.meaningfullyEquals(other.model)
@@ -206,7 +253,7 @@ object ProgrammingStateSnapScalaModel {
     * XML fails. The dependencies are those its blocks call into, plus `allowedDependencies`.
     */
   def fromRaw(xml: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel =
-    if xml.trim.isEmpty then empty.copy(usesDependencies = empty.usesDependencies ++ allowedDependencies)
+    if xml.trim.isEmpty then empty.copy(availableDependencies = empty.availableDependencies ++ allowedDependencies)
     else {
       val model = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => throw failure.unparsable(), identity)
       val used = scala.util.Try(KnownDependencies.requiredBy(it.evadid.vm.conversion.snapexpression.SnapToExpression.convert(model).expression))
@@ -215,22 +262,31 @@ object ProgrammingStateSnapScalaModel {
     }
 
   @upickle.implicits.key("Saved")
-  private case class Saved(model: snap.SnapScalaModel.Document, usesDependencies: Set[BeDependency]) derives ReadWriter
+  private case class Saved(model: snap.SnapScalaModel.Document, availableDependencies: Set[BeDependency]) derives ReadWriter
   given ReadWriter[ProgrammingStateSnapScalaModel] = upickle.default.readwriter[Saved].bimap(
-    state => Saved(state.model.withoutGeneratedImages, state.usesDependencies),
-    saved => ProgrammingStateSnapScalaModel(saved.model.withoutGeneratedImages, saved.usesDependencies))
+    state => Saved(state.model.withoutGeneratedImages, state.availableDependencies),
+    saved => ProgrammingStateSnapScalaModel(saved.model.withoutGeneratedImages, saved.availableDependencies))
 }
 
 /** Class values are full source declarations, including bodies that the VM cannot yet parse. */
 @upickle.implicits.key("ProgrammingStateJavaStructured")
-final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName, String], usesDependencies: Set[BeDependency])
-    extends ProgrammingState derives ReadWriter {
-  /** These dependencies with edited classes: dependencies stay, and those the new classes call are added. */
+final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName, String], metaInformation: JavaStateMetaInformation)
+    extends ProgrammingLanguageState derives ReadWriter {
+  def withMetaInformation(meta: JavaStateMetaInformation): ProgrammingStateJavaStructured = copy(metaInformation = meta)
+  /** This meta information with edited classes: dependencies stay, and those the new classes call are added. */
   def withClasses(classes: Map[BeEntityName, String]): ProgrammingStateJavaStructured =
-    ProgrammingStateJavaStructured(classes, usesDependencies ++ ProgrammingStateJavaStructured.detected(classes.values.mkString("\n\n")))
+    ProgrammingStateJavaStructured(classes, metaInformation.copy(availableDependencies =
+      availableDependencies ++ ProgrammingStateJavaStructured.detected(classes.values.mkString("\n\n"))))
   override def toString: String = definedClasses.values.mkString("\n\n")
 }
 object ProgrammingStateJavaStructured {
+  /** Raw Java's meta information. Until `Main` is read as a class (phase 3 of the meta information design), raw Java
+    * reads a `Main` class as module code.
+    */
+  def rawMetaInformation(dependencies: Set[BeDependency]): JavaStateMetaInformation =
+    JavaStateMetaInformation(dependencies, mainIsModule = true)
+  /** No classes yet, with raw Java's meta information. */
+  lazy val empty: ProgrammingStateJavaStructured = ProgrammingStateJavaStructured(Map.empty, rawMetaInformation(Set.empty))
   /** Raw Java to its structured state, the one converter for Java text. Loose code, including none at all, becomes
     * `Main.main`: an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
     * `Turtle` of a downloaded project or of answers saved before libraries became dependencies) are dependencies,
@@ -245,7 +301,7 @@ object ProgrammingStateJavaStructured {
     val parts = StructuredProgramConversions.javaParts(program)
     val classes = if parts.remaining.isEmpty && parts.definedClasses.nonEmpty then parts.definedClasses
       else StructuredProgramConversions.javaWithLooseCode(parts.definedClasses, parts.remaining)
-    ProgrammingStateJavaStructured(classes, allowedDependencies ++ libraryDependencies ++ detected(program))
+    ProgrammingStateJavaStructured(classes, rawMetaInformation(allowedDependencies ++ libraryDependencies ++ detected(program)))
   }
   private def detected(source: String) = KnownDependencies.detectedIn(source, Java, ProgrammingEnvironment.all)
 }
@@ -253,11 +309,11 @@ object ProgrammingStateJavaStructured {
 /** Classes precede module-level variables, functions and startup code when printed. */
 @upickle.implicits.key("ProgrammingStatePythonStructured")
 final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityName, String], mainScript: String,
-    usesDependencies: Set[BeDependency]) extends ProgrammingState derives ReadWriter {
+    metaInformation: PythonStateMetaInformation) extends ProgrammingLanguageState derives ReadWriter {
   /** These dependencies with edited source: dependencies stay, and those the new source calls are added. */
   def withSource(classes: Map[BeEntityName, String], script: String): ProgrammingStatePythonStructured = {
-    val edited = ProgrammingStatePythonStructured(classes, script, usesDependencies)
-    edited.copy(usesDependencies = usesDependencies ++ ProgrammingStatePythonStructured.detected(edited.toString))
+    val edited = ProgrammingStatePythonStructured(classes, script, metaInformation)
+    edited.copy(metaInformation = PythonStateMetaInformation(availableDependencies ++ ProgrammingStatePythonStructured.detected(edited.toString)))
   }
   /** Execute this source on the supplied worker client, preserving stdout/stderr on the console.
     * Turtle operations print their calls; they do not create a drawing window.
@@ -292,7 +348,7 @@ object ProgrammingStatePythonStructured {
     val parts = StructuredProgramConversions.pythonParts(source)
     ProgrammingStatePythonStructured(parts.definedClasses,
       if parts.remaining.isEmpty && parts.definedClasses.isEmpty then emptyMainScript else parts.remaining,
-      allowedDependencies ++ detected(source))
+      PythonStateMetaInformation(allowedDependencies ++ detected(source)))
   }
   private def detected(source: String) = KnownDependencies.detectedIn(source, Python, ProgrammingEnvironment.all)
 }

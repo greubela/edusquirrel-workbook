@@ -32,7 +32,7 @@ class DependencySpec extends FunSuite {
     val python = ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)", Python)
     val converted = python.toJavaCode
     assert(!converted.contains("class Turtle"), "the converted program names the library as a dependency only: " + converted)
-    assert(python.toJavaStructured.getDependencies.contains(KnownDependencies.turtle))
+    assert(python.toJavaStructured.availableDependencies.contains(KnownDependencies.turtle))
     val java = converted + "\n\n" + KnownDependencies.turtle.definition(Java).get
     assert(java.contains("public static void forward(double distance)"), java)
     assertEquals(KnownDependencies.requiredBy(python.toBeExpression.expression), Seq(KnownDependencies.turtle))
@@ -49,7 +49,7 @@ class DependencySpec extends FunSuite {
     val java = ProgrammingState.fromRaw("public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n", Java)
     val back = java.convertToLanguage(SnapLanguage).finalState.get.convertToLanguage(Java).finalState.get
     assert(!back.toString.contains("class Turtle"), back.toString)
-    assert(back.getDependencies.contains(KnownDependencies.turtle))
+    assert(back.availableDependencies.contains(KnownDependencies.turtle))
     assertEquals(userDefinitions(back).filter(_.toLowerCase.contains("turtle")), Set.empty[String])
   }
 
@@ -57,15 +57,15 @@ class DependencySpec extends FunSuite {
     val program = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}"
     val state = ProgrammingStateJavaStructured.fromRaw(program + "\n\n" + KnownDependencies.turtle.definition(Java).get)
     assertEquals(state.toString, program)
-    assert(state.getDependencies.contains(KnownDependencies.turtle))
+    assert(state.availableDependencies.contains(KnownDependencies.turtle))
     val edited = ProgrammingStateJavaStructured.fromRaw(program + "\n\n" +
       KnownDependencies.turtle.definition(Java).get.replace("move(distance);", "move(2 * distance);"))
     assert(edited.toString.contains("class Turtle"), "an edited copy is the program's own class")
     // A structured state saved with the library as one of its classes shows it as a dependency.
     val saved = ProgrammingStateJavaStructured(Map(BeEntityName.fromCodeString("Main") -> program,
-      BeEntityName.fromCodeString("Turtle") -> KnownDependencies.turtle.definition(Java).get), Set.empty)
+      BeEntityName.fromCodeString("Turtle") -> KnownDependencies.turtle.definition(Java).get), ProgrammingStateJavaStructured.rawMetaInformation(Set.empty))
     assertEquals(saved.toJavaStructured.toString, program)
-    assert(saved.toJavaStructured.getDependencies.contains(KnownDependencies.turtle))
+    assert(saved.toJavaStructured.availableDependencies.contains(KnownDependencies.turtle))
   }
 
   test("turtle methods whose name is reserved in Java use a turtle alias that reads back") {
@@ -110,7 +110,7 @@ class DependencySpec extends FunSuite {
     assert(rejected.getMessage.contains("conflicts with the library"), rejected.getMessage)
     // Without the module, Turtle is an ordinary class of the program.
     val own = ProgrammingState.fromRaw(java, Java)
-    assert(!own.usesDependencies.contains(KnownDependencies.turtle), own.usesDependencies)
+    assert(!own.availableDependencies.contains(KnownDependencies.turtle), own.availableDependencies)
     assert(userDefinitions(own).contains("turtle"), userDefinitions(own))
   }
 
@@ -123,7 +123,7 @@ class DependencySpec extends FunSuite {
     assertEquals(userDefinitions(ProgrammingState.fromRaw(printedPython, Python)), Set.empty[String], "the helper is library code")
     val java = python.toJavaCode
     assert(!java.contains("class Web") && java.contains("Web.fetchText(\"https://example.org\")"), java)
-    assert(python.toJavaStructured.getDependencies.exists(dependency => dependency.definition(Java).exists(_.contains("class Web {"))),
+    assert(python.toJavaStructured.availableDependencies.exists(dependency => dependency.definition(Java).exists(_.contains("class Web {"))),
       "the helper class is the program's dependency")
     assert(java.contains("System.out.println(page);"), java)
     assertEquals(ProgrammingState.fromRaw(java, Java).toPythonCode, printedPython)

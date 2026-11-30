@@ -119,7 +119,7 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     val main = s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}"
     val groups = Seq(parts.fields.mkString("\n")).filter(_.nonEmpty) ++ parts.methods :+ main
     // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
-    // `usesDependencies`, and a project download adds their files (JavaProjectExport.libraryFiles).
+    // `availableDependencies`, and a project download adds their files (JavaProjectExport.libraryFiles).
     val imports = Option.when(whole.subtree.exists {
       case call: BeFunctionCall => ListFunctionality.isListOperation(call.funcDef)
       case variable: BeDefineVariable => variable.variableType.isInstanceOf[BeDataType.ListType]

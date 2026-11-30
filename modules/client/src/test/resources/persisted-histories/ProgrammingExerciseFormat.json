@@ -549,7 +549,7 @@
                   }
                 ]
               },
-              "usesDependencies": [
+              "availableDependencies": [
                 "Turtle"
               ]
             }

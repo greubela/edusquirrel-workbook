@@ -35,9 +35,9 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   lazy val expression: ProgrammingStateBeExpression = withoutOwnLibraryClasses(source match {
     case value: ProgrammingStateBeExpression => value
     case _: ProgrammingStateJavaStructured =>
-      ProgrammingStateBeExpression.of(javaSource.parsed(environment).fold(error => throw error, _.expression.expression), source.usesDependencies)
+      ProgrammingStateBeExpression.of(javaSource.parsed(environment).fold(error => throw error, _.expression.expression), source.availableDependencies)
     case _: ProgrammingStatePythonStructured =>
-      ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.usesDependencies)
+      ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.availableDependencies)
     case ProgrammingStateSnapScalaModel(model, dependencies) =>
       ProgrammingStateBeExpression.of(SnapToExpression.convert(model).expression, dependencies)
   })
@@ -46,7 +46,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     * the turtle module): calls of the name would be ambiguous. Library classes are not part of the program's tree.
     */
   private def withoutOwnLibraryClasses(program: ProgrammingStateBeExpression): ProgrammingStateBeExpression = {
-    val libraryClasses = program.usesDependencies.flatMap(dependency => dependency.definedClasses.map(_.name.universalInterpretation() -> dependency))
+    val libraryClasses = program.availableDependencies.flatMap(dependency => dependency.definedClasses.map(_.name.universalInterpretation() -> dependency))
       .toMap
     program.expression.subtree.collectFirst {
       case owner: it.evadid.vm.code.defining.BeDefineClass if libraryClasses.contains(owner.name.universalInterpretation()) => owner
@@ -77,17 +77,17 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   lazy val javaStructured: ProgrammingStateJavaStructured = source match {
     // A state saved while converted Java still held its library classes reads them as dependencies (see fromRaw).
     case value: ProgrammingStateJavaStructured if value.definedClasses.values.exists(KnownDependencies.isJavaDefinition) =>
-      ProgrammingStateJavaStructured.fromRaw(value.toString, value.usesDependencies)
+      ProgrammingStateJavaStructured.fromRaw(value.toString, value.availableDependencies)
     case value: ProgrammingStateJavaStructured => value
-    case _ => ProgrammingStateJavaStructured.fromRaw(javaCode, expression.usesDependencies)
+    case _ => ProgrammingStateJavaStructured.fromRaw(javaCode, expression.availableDependencies)
   }
   lazy val pythonStructured: ProgrammingStatePythonStructured = source match {
     case value: ProgrammingStatePythonStructured => value
-    case _ => ProgrammingStatePythonStructured.fromRaw(pythonCode, expression.usesDependencies)
+    case _ => ProgrammingStatePythonStructured.fromRaw(pythonCode, expression.availableDependencies)
   }
   lazy val snapModel: Either[ProgrammingConversionException, ProgrammingStateSnapScalaModel] = source match {
     case value: ProgrammingStateSnapScalaModel => Right(value)
-    case _ => scala.util.Try(ProgrammingStateSnapScalaModel.fromRaw(snapXml, expression.usesDependencies)).toEither.left.map {
+    case _ => scala.util.Try(ProgrammingStateSnapScalaModel.fromRaw(snapXml, expression.availableDependencies)).toEither.left.map {
       case conversion: ProgrammingConversionException => conversion
       case other => throw other
     }

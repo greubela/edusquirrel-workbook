@@ -163,7 +163,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     val result = ProgrammingStatePythonStructured.fromRaw(python).toJavaStructured
     // The turtle library is a dependency of the program, not one of its classes.
     assertEquals(result.definedClasses.keySet, Set(name("Main")))
-    assert(result.getDependencies.contains(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
+    assert(result.availableDependencies.contains(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
     assertEquals(distances(result), distances(ProgrammingStatePythonStructured.fromRaw(python)))
     assert(result.toString.contains("static double x = 100;"), "a Python global is a static field: " + result.toString)
     assert(result.toString.contains("static void main(String[] unusableArgs)"), result.toString)
