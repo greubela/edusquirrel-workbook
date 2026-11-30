@@ -15,12 +15,12 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import scala.concurrent.{ExecutionContext, Future}
 
 /** Annotates a program with its class diagram ([[ClassDiagramFormat]]), derived from the shared BeExpression by the
-  * worker's program analysis (or, without a worker, directly in this context). It runs after each change of at least
-  * MINOR importance; a newer run stops the older one. A program that cannot be read fails the annotation, and
-  * editors keep showing the last diagram that was generated.
+  * worker's program analysis (or, without a worker, directly in this context), asynchronously. It runs after every
+  * change of the answer; a newer run stops the older one. A program that cannot be read fails the annotation, and
+  * editors keep showing the newest diagram the history holds ([[it.evadid.workbook.history.InteractionHistory.latestCompletedAnnotation]]).
   */
 final case class ClassDiagramAnnotator(environment: ProgrammingEnvironment,
-    override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)
+    override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ALWAYS)
     extends WorkbookInteractionAnnotator[ProgrammingState, UmlClassDiagram] {
   val format: AnnotationFormat[ProgrammingState, UmlClassDiagram] = ClassDiagramFormat
   override val maxConcurrentRuns: Int = 1

@@ -43,6 +43,20 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(codecs.historySerializer.deserialize(codecs.historySerializer.serialize(history)), history)
   }
 
+  test("the newest answer with a completed annotation is found, also while newer answers have none") {
+    import AnnotationFormat.ClassDiagramFormat
+    import it.evadid.core.datastructures.uml.UmlClassDiagram
+    val (first, second, third) = (program, ProgrammingState.fromRaw("print(2)\n", Python), ProgrammingState.fromRaw("print(3\n", Python))
+    val diagram = UmlClassDiagram(Nil)
+    def answer(state: ProgrammingState, seconds: Int) = AnswerChangedEvent[F](state, at.plusSeconds(seconds), UpdateImportance.MINOR)
+    def annotated(state: ProgrammingState, seconds: Int, status: AnnotationStatus) =
+      AnnotationGeneratedEvent[F](AnnotationRecord(ref(state), ClassDiagramFormat, status, diagram, at.plusSeconds(seconds)))
+    val history = InteractionHistory[F](format, InteractionEvents(Set(answer(first, 0), annotated(first, 1, AnnotationStatus.Completed),
+      answer(second, 2), annotated(second, 3, AnnotationStatus.Completed), answer(third, 4), annotated(third, 5, AnnotationStatus.Failed("unreadable")))))
+    assertEquals(history.latestCompletedAnnotation(ClassDiagramFormat).map(_._1.value), Some(second))
+    assertEquals(history.latestCompletedAnnotation(ProgramTraceFormat), None)
+  }
+
   test("a record of an unknown annotation format cannot be read") {
     val json = ujson.read(write[AnnotationRecord[?]](record()))
     json("format") = "Unknown"

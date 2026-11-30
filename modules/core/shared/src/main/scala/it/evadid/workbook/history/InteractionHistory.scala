@@ -183,6 +183,20 @@ case class InteractionHistory[F <: InteractionFormat](
       .maxByOption(_.time).map(_.asInstanceOf[AnnotationRecord[A]])
   }
 
+  /** The newest recorded answer that has a completed annotation of `format`, with that annotation: what a view shows
+    * while newer answers are not annotated yet (or cannot be, such as unreadable programs).
+    */
+  def latestCompletedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A])
+      : Option[(InteractionState[InteractionFormat.State[F]], AnnotationRecord[A])] = {
+    val completed = annotationEvents.collect {
+      case event: AnnotationGeneratedEvent[F] if event.format == format && event.record.status == AnnotationStatus.Completed => event.record
+    }.groupBy(_.state).view.mapValues(_.maxBy(_.time)).toMap
+    answerStates.toSeq.sortBy(_.timestamp)(using Ordering[Instant].reverse).iterator
+      // The format determines the value's type.
+      .flatMap(answer => completed.get(referenceOf(answer.value)).map(record => answer -> record.asInstanceOf[AnnotationRecord[A]]))
+      .nextOption()
+  }
+
   /** The latest annotation of `format` for `state`: generated, or only requested; a result wins a timestamp tie. */
   def annotationForState[A](format: AnnotationFormat[InteractionFormat.State[F], A],
       state: InteractionFormat.State[F]): Option[AnnotationState[A]] = {

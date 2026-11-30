@@ -58,6 +58,15 @@ object InteractionSignals {
           history.latestAnswer.flatMap(answer => control.getCurrentStateOfAnnotation(format, answer.value)))
       }.distinct
 
+    /** The newest completed annotation of `format` in `interaction`'s history, and whether a newer answer than the
+      * annotated one exists (so the annotation is outdated): what to show while newer answers are being annotated.
+      */
+    def latestCompletedAnnotationSignal[F <: InteractionFormat, A](interaction: WorkbookInteractionElement[F],
+        format: AnnotationFormat[InteractionFormat.State[F], A]): Signal[Option[(A, Boolean)]] =
+      historySignal(interaction).map(history => history.latestCompletedAnnotation(format).map { (annotated, record) =>
+        record.value -> history.latestAnswer.exists(latest => history.referenceOf(latest.value) != history.referenceOf(annotated.value))
+      }).distinct
+
     /** The sync report of `interaction`. */
     def reportSignal(interaction: WorkbookInteractionElement[? <: InteractionFormat]): Signal[InteractionSyncReport[SyncInformationWithContext]] =
       projection(_.reportOf(interaction))
