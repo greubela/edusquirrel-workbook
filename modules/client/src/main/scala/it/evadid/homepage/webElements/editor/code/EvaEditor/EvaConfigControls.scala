@@ -11,14 +11,19 @@ trait EvaConfigControls {
 }
 
 object EvaConfigControls {
-  /** One labelled setting of the configuration tab. */
-  def setting(label: Signal[String], control: Element): Element =
-    fieldSet(legend(child.text <-- label), control)
+  /** One labelled setting as radio buttons that look like a single choice task (`choice-interaction`). `name` groups
+    * the buttons within the configuration tab's form; an option whose `enabled` signal is false cannot be chosen.
+    */
+  def choice[A](name: String, caption: Signal[String], selected: Signal[A], options: Seq[(A, Signal[String])],
+      choose: A => Unit, enabled: A => Signal[Boolean] = (_: A) => Val(true)): Element =
+    fieldSet(cls := "choice-interaction", legend(child.text <-- caption),
+      options.map { (option, text) => label(
+        input(typ := "radio", nameAttr := name, checked <-- selected.map(_ == option),
+          disabled <-- enabled(option).map(!_),
+          onChange.mapToChecked.filter(identity) --> (_ => choose(option))),
+        span(child.text <-- text)) })
 
-  /** A labelled On/Off pair that sets `value`. */
-  def switch(label: Signal[String], value: Var[Boolean], on: Signal[String], off: Signal[String]): Element =
-    setting(label, EvaToolbarControls.segments(label, "group", Seq(true -> on, false -> off).map { (choice, caption) =>
-      button(typ := "button", aria.pressed <-- value.signal.map(current => (current == choice).toString),
-        child.text <-- caption, onClick --> (_ => value.set(choice)))
-    }))
+  /** A labelled On/Off choice that sets `value`. */
+  def switch(name: String, caption: Signal[String], value: Var[Boolean], on: Signal[String], off: Signal[String]): Element =
+    choice(name, caption, value.signal, Seq(true -> on, false -> off), value.set)
 }
