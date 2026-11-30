@@ -191,7 +191,9 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   override protected def assignToDefinedVar(varName: String, varType: String, varValue: BeExpression): String = {
     val first = !declared(varName)
     declared += varName
-    val value = forValue(varValue)
+    val value = if targetLanguage == Java && varType == "int" && !isJavaInt(varValue) && isJavaInt(varValue, wholeRemainder = true) then
+      s"(int) ${forOperand(varValue)}"
+    else forValue(varValue)
     if targetLanguage == JavaScript || !first then s"$varName = $value"
     else s"$varType $varName = $value"
   }
@@ -238,12 +240,14 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
   /** Whether Java computes `value` as an `int`: whole numbers, `int`s and loop counters, truncations and their sums,
     * differences and products.
     */
-  private def isJavaInt(value: BeExpression): Boolean = value match {
+  private def isJavaInt(value: BeExpression, wholeRemainder: Boolean = false): Boolean = value match {
     case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim.matches("-?[0-9]+")
     case BeUseValue(it.evadid.vm.types.BeUseValueReference(variable), _) => loopCounters(variable) || variable.variableType == BeDataType.Int
     case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) => true
-    case call: BeFunctionCall if call.isOperator => Set("+", "-", "*")(call.funcDef.functionTypeInfo.displayName.universalInterpretation()) &&
-      call.arguments.nonEmpty && call.arguments.forall(isJavaInt)
+    case call: BeFunctionCall if call.isOperator =>
+      val operator = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+      (Set("+", "-", "*")(operator) || wholeRemainder && operator == "fmod") &&
+        call.arguments.nonEmpty && call.arguments.forall(isJavaInt(_, wholeRemainder))
     case other => other.staticInformationExpression.staticType == BeDataType.Int
   }
 

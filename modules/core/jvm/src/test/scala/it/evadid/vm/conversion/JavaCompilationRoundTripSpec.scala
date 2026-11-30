@@ -37,6 +37,35 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     }
   }
 
+  test("Java locals keep their types through Snap so recursive calls still compile") {
+    val source = ProgrammingState.fromRaw(
+      """class Main {
+        |    public static void main(String[] args) { draw(81, 2); }
+        |    static int next(int depth) {
+        |        int step = depth % 5;
+        |        return step - 1;
+        |    }
+        |    static void draw(double size, int depth) {
+        |        if (depth == 0) { part(size); return; }
+        |        int remaining = next(depth);
+        |        draw(size / 3.0, remaining);
+        |        draw(size / 3.0, remaining);
+        |    }
+        |    static void part(double size) {
+        |        double remaining = size / 2.0;
+        |        Turtle.forward(remaining);
+        |    }
+        |}""".stripMargin, Java)
+    val savedSnap = ProgrammingState.fromRaw(source.toSnapXml, SnapLanguage)
+    val code = savedSnap.toJavaCode
+    compileAndRun(code) { loader =>
+      val distances = JavaTestRuntime.turtleSegments(loader).map(segment => segment(2) - segment(0))
+      assertEquals(distances, Vector.fill(4)(4.5))
+    }
+    assert(code.contains("int remaining = next(depth);"), code)
+    assert(code.contains("double remaining"), code)
+  }
+
   test("lists and arrays from Python and Java print as java.util lists that compile and share changes") {
     val python = ProgrammingState.fromRaw(
       """def fill(target: list[int], value: int):
