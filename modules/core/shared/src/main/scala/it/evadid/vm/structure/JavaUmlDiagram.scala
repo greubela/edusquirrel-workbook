@@ -40,7 +40,15 @@ object JavaUmlDiagram {
   }
 
   /** Java forms of library classes that `java.lang` provides, so no definition is printed for them. */
-  private val javaLibraryViews: Map[BeEntityName, String] = Map(KnownDependencies.system.structureName ->
+  private val javaLibraryViews: Map[BeEntityName, String] = Map(KnownDependencies.text.structureName ->
+    """public final class String {
+      |    public int length() { }
+      |    public char charAt(int index) { }
+      |    public String toUpperCase() { }
+      |    public String toLowerCase() { }
+      |    public String trim() { }
+      |    public boolean contains(String part) { }
+      |}""".stripMargin, KnownDependencies.system.structureName ->
     """public final class System {
       |    public static PrintStream out;
       |    public static PrintStream err;

@@ -35,7 +35,9 @@ object SnapExpressionSupport {
       // `sqrt of` and `pick random 0 to 0.99…` (see SnapControlFlow.RandomUpperBound); other options stop the conversion.
       "reportMonadic" + "reportRandom" +
       // Lists: new list, reshape (a list of n copies), item of, replace item, add and length of.
-      "reportNewList" + "reportReshape" + "reportListItem" + "doReplaceInList" + "doAddToList" + "reportListAttribute"
+      "reportNewList" + "reportReshape" + "reportListItem" + "doReplaceInList" + "doAddToList" + "reportListAttribute" +
+      // Texts: length, letter, upper and lower case; maths: round, min and max of two.
+      "reportTextAttribute" + "reportStringSize" + "reportLetter" + "reportRound" + "reportVariadicMin" + "reportVariadicMax"
 
 
   def isScriptStatement(expression: BeExpression): Boolean =

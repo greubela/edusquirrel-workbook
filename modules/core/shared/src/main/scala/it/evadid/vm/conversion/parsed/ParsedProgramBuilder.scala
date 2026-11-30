@@ -18,7 +18,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, ListType}
 import it.evadid.vm.code.defining.BeIntrinsic
-import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.modules.{ListFunctionality, TextFunctionality}
 
 /** Second front-end step: binds a [[ParsedProgram]] to definitions and builds the shared tree.
   *
@@ -267,7 +267,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case E.Index(receiver, index, origin) => for {
       list <- expression(receiver)
       position <- expression(index)
-      built <- listOperation(list, BeIntrinsic.ListGet, List(position), s"${describe(receiver)}[...]") match {
+      built <- (if TextFunctionality.isText(list) then TextFunctionality.call(BeIntrinsic.TextLetter, list, List(position))
+          else listOperation(list, BeIntrinsic.ListGet, List(position), s"${describe(receiver)}[...]")) match {
         case unsupported: BeExpressionUnsupported => located(unsupported, origin)
         case call => ParseStep.pure(call)
       }
@@ -288,6 +289,11 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       value <- expression(operand)
       function <- ParseStep(_.resolveOperator(operator, 1, List(value)))
     } yield BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> value))
+    case E.Binary("in", left, right) => for {
+      part <- expression(left)
+      text <- expression(right)
+    } yield if TextFunctionality.isText(text) then TextFunctionality.call(BeIntrinsic.TextContains, text, List(part))
+      else BeExpressionUnsupported(s"${describe(left)} in ${describe(right)}", Some(language), "Only texts can be searched with 'in'.")
     case E.Binary(operator, left, right) => for {
       first <- expression(left)
       second <- expression(right)
@@ -369,8 +375,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
             require(method.functionTypeInfo.funcType == StaticMethod, s"Instance method '$name' needs an object.")
             ParseStep.pure(bind(name, BeCallTarget.StaticMethod(method), arguments))
           case None if path.head == "self" || path.head == "this" ||
-              context.lookupVariable(path.head).exists(variable =>
-                context.classForType(variable.variableType).nonEmpty || variable.variableType.isInstanceOf[ListType]) =>
+              context.lookupVariable(path.head).exists(variable => context.classForType(variable.variableType).nonEmpty ||
+                variable.variableType.isInstanceOf[ListType] || variable.variableType == BeDataType.String) =>
             val receiverPath = path.init
             val receiver = receiverPath.tail.foldLeft[ParsedExpression](
               if receiverPath.head == "self" || receiverPath.head == "this" then E.Self else E.Name(receiverPath.head))(E.Member(_, _))
@@ -386,6 +392,9 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case _: ListType => listMethod(methodName, arguments.size).fold[BeExpression](
         BeExpressionUnsupported(name, Some(language), s"Lists have no method '$methodName' with ${arguments.size} arguments."))(
         ListFunctionality.call(_, instance, arguments))
+      case BeDataType.String => TextFunctionality.ofMethod(language.name, methodName, arguments.size).fold[BeExpression](
+        unsupportedCall(name, arguments, s"Texts have no method '$methodName' with ${arguments.size} arguments."))(
+        TextFunctionality.call(_, instance, arguments))
       case _ => objectCall(instance, name, methodName, arguments, context)
     }
 
@@ -393,8 +402,12 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     * keeps its source as an unsupported part.
     */
   private def objectCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeExpression =
-    context.classForType(instance.staticInformationExpression.staticType).fold(unsupportedCall(name, arguments,
-      s"Cannot resolve the receiver of '$name'.")) { owner =>
+    context.classForType(instance.staticInformationExpression.staticType).fold(unsupportedCall(
+      if name.contains('.') then name else {
+        val receiver = instance.structureInfo.toStringInLanguage(language, English).trim.stripSuffix(";")
+        s"${if instance.isInstanceOf[BeFunctionCall] && instance.asInstanceOf[BeFunctionCall].isOperator then s"($receiver)" else receiver}.$methodName"
+      },
+      arguments, s"Cannot resolve the receiver of '$name'.")) { owner =>
       val method = findMethod(owner, methodName)
       if method.functionTypeInfo.funcType != Method then unsupportedCall(name, arguments, s"Static method '$name' must be called on its class.")
       else bind(name, BeCallTarget.InstanceMethod(instance, method), arguments)
@@ -410,6 +423,12 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case List(list) if name == "len" && language.name == "Python" && list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
       ParseStep.inspect(_.declaredCallableNames("len")).flatMap(own =>
         if own then functionCall(name, arguments) else ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListLength, list, Nil)))
+    case List(text) if name == "len" && language.name == "Python" && TextFunctionality.isText(text) =>
+      ParseStep.inspect(_.declaredCallableNames("len")).flatMap(own =>
+        if own then functionCall(name, arguments) else ParseStep.pure(TextFunctionality.call(BeIntrinsic.TextLength, text, Nil)))
+    // Java prints a text's letter as `String.valueOf(t.charAt(i))`: it is that letter.
+    case List(letter: BeFunctionCall) if name == "str" && language.name == "Java" && letter.funcDef.intrinsic.contains(BeIntrinsic.TextLetter) =>
+      ParseStep.pure(letter)
     case _ => functionCall(name, arguments)
   }
 

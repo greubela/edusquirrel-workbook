@@ -44,6 +44,12 @@ object KnownDependencies {
   val system: BeDependency = BeDependency(BeEntityName.fromLiteral("SystemFunctionality"), Map.empty,
     definedClasses = List(it.evadid.vm.modules.SystemFunctionality.library))
 
+  /** Text methods ([[it.evadid.vm.modules.TextFunctionality]]): built into every language, so nothing is printed for
+    * them; Snap's trim and contains are blocks a written project defines ([[it.evadid.workbook.interactions.programming.state.snap.SnapLibraryBlocks]]).
+    */
+  val text: BeDependency = BeDependency(BeEntityName.fromLiteral("TextFunctionality"), Map.empty,
+    definedClasses = List(it.evadid.vm.modules.TextFunctionality.library))
+
   /** Python prints to the error stream with `print(..., file=sys.stderr)`: a detail of printing, not a module. */
   private val pythonErrorStreamImport = "import sys"
 
@@ -98,7 +104,8 @@ object KnownDependencies {
       |}""".stripMargin))
 
   private val byIntrinsic: Seq[(BeIntrinsic, BeDependency)] = Seq(BeIntrinsic.Turtle -> turtle, BeIntrinsic.FetchText -> fetchText,
-    BeIntrinsic.Print -> system, BeIntrinsic.PrintErr -> system, BeIntrinsic.SquareRoot -> squareRoot, BeIntrinsic.Random -> random)
+    BeIntrinsic.Print -> system, BeIntrinsic.PrintErr -> system, BeIntrinsic.SquareRoot -> squareRoot, BeIntrinsic.Random -> random) ++
+    it.evadid.vm.modules.TextFunctionality.intrinsics.toSeq.sortBy(_.ordinal).map(_ -> text)
 
   /** Python modules that provide a dependency: importing one in any form (`import turtle`,
     * `from turtle import *`, `from turtle import forward`) means that library, not user code.
@@ -128,7 +135,7 @@ object KnownDependencies {
     val used = calls.flatMap(_.funcDef.intrinsic).toSet
     val operators = calls.filter(_.isOperator).map(_.funcDef.functionTypeInfo.displayName.universalInterpretation()).toSet
     byIntrinsic.collect { case (intrinsic, dependency) if used(intrinsic) => dependency }.distinct ++
-      Option.when(calls.exists(call => call.isOperator && javaArithmeticMethod(call).isDefined))(modulo) ++ Option.when(operators("fmod"))(signedRemainderImport) ++
+      Option.when(calls.exists(call => call.isOperator && javaArithmeticMethod(call).isDefined))(modulo) ++ Option.when(operators("fmod") || used(BeIntrinsic.Pi) || used(BeIntrinsic.RoundHalfUp))(signedRemainderImport) ++
       Option.when(operators("quotient"))(ieeeDivide)
   }
 
@@ -142,7 +149,7 @@ object KnownDependencies {
   /** Every dependency a state can use, by its persisted name (an explicit literal, not derived from code). */
   private val byKey: Seq[(String, BeDependency)] = Seq("Turtle" -> turtle, "FetchText" -> fetchText, "System" -> system,
     "SquareRoot" -> squareRoot, "Random" -> random, "WorkbookMath" -> modulo,
-    "IeeeDivide" -> ieeeDivide, "SignedRemainder" -> signedRemainderImport)
+    "IeeeDivide" -> ieeeDivide, "SignedRemainder" -> signedRemainderImport, "Text" -> text)
 
   /** The dependencies of `environment`'s libraries: what a program in it may use from the start. */
   def ofLibraries(environment: ProgrammingEnvironment): Set[BeDependency] =

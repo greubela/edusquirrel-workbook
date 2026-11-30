@@ -32,6 +32,19 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("ListSet") case ListSet
   @upickle.implicits.key("ListAppend") case ListAppend
   @upickle.implicits.key("ListLength") case ListLength
+  /** Text objects ([[it.evadid.vm.modules.TextFunctionality]]): counting letters, the letter at an index (from 0), upper
+    * and lower case, the text without surrounding whitespace, and whether it contains another text.
+    */
+  @upickle.implicits.key("TextLength") case TextLength
+  @upickle.implicits.key("TextLetter") case TextLetter
+  @upickle.implicits.key("TextUpperCase") case TextUpperCase
+  @upickle.implicits.key("TextLowerCase") case TextLowerCase
+  @upickle.implicits.key("TextTrim") case TextTrim
+  @upickle.implicits.key("TextContains") case TextContains
+  /** π (Java `Math.PI`, Python `math.pi`). */
+  @upickle.implicits.key("Pi") case Pi
+  /** Rounding to the nearest whole number, halves up (Java `Math.round`, Python `math.floor(x + 0.5)`, Snap `round`). */
+  @upickle.implicits.key("RoundHalfUp") case RoundHalfUp
   /** Operations on the provided number list ([[it.evadid.vm.simulation.data.DataLibraries]]). */
   @upickle.implicits.key("NumberList")
   case NumberList

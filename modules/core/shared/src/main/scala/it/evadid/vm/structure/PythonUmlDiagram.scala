@@ -39,6 +39,9 @@ object PythonUmlDiagram {
     }.mkString("\n"))
     case KnownDependencies.system.structureName => Seq("builtins" -> "def print(*values, file=None): ...")
     case KnownDependencies.fetchText.structureName => Seq("fetch_text" -> "def fetch_text(url: str) -> str: ...")
+    case KnownDependencies.text.structureName => Seq("str" -> Seq("def __len__(self) -> int: ...", "def __getitem__(self, index: int) -> str: ...",
+      "def upper(self) -> str: ...", "def lower(self) -> str: ...", "def strip(self) -> str: ...",
+      "def __contains__(self, part: str) -> bool: ...").mkString("\n"))
     case _ => Nil
   }
 

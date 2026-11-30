@@ -29,7 +29,8 @@ object JavaSpelling {
     Seq("Math", "max") -> "max",
     Seq("Math", "min") -> "min",
     Seq("Math", "sqrt") -> "sqrt",
-    Seq("Math", "random") -> "random")
+    Seq("Math", "random") -> "random",
+    Seq("Math", "round") -> "round_half_up")
 
   /** The built-in a primitive cast means: `(int)` truncates like `int`, `(double)` converts like `float`. */
   def cast(javaTypeName: String): Option[String] = javaTypeName match {
@@ -51,7 +52,7 @@ object JavaSpelling {
 
   def handles(intrinsic: BeIntrinsic): Boolean = intrinsic match {
     case BeIntrinsic.ToInteger | BeIntrinsic.ToNumber | BeIntrinsic.ToText | BeIntrinsic.ToBoolean | BeIntrinsic.Absolute |
-        BeIntrinsic.Maximum | BeIntrinsic.Minimum | BeIntrinsic.SquareRoot | BeIntrinsic.Random => true
+        BeIntrinsic.Maximum | BeIntrinsic.Minimum | BeIntrinsic.SquareRoot | BeIntrinsic.Random | BeIntrinsic.RoundHalfUp | BeIntrinsic.Pi => true
     case _ => false
   }
 
@@ -64,6 +65,7 @@ object JavaSpelling {
     case (BeIntrinsic.Maximum, Seq(first, second)) => s"Math.max(${first.printed}, ${second.printed})"
     case (BeIntrinsic.Minimum, Seq(first, second)) => s"Math.min(${first.printed}, ${second.printed})"
     case (BeIntrinsic.Random, Seq()) => "Math.random()"
+    case (BeIntrinsic.Pi, Seq()) => "Math.PI"
     case (_, Seq(Argument(value, argument, operand))) =>
       val valueType = value.staticInformationExpression.staticType
       val isText = valueType == BeDataType.String
@@ -73,6 +75,7 @@ object JavaSpelling {
         case BeIntrinsic.ToText => s"String.valueOf($argument)"
         case BeIntrinsic.Absolute => s"Math.abs($argument)"
         case BeIntrinsic.SquareRoot => s"Math.sqrt($argument)"
+        case BeIntrinsic.RoundHalfUp => s"Math.round($argument)"
         case BeIntrinsic.ToBoolean if valueType == BeDataType.Boolean => argument
         case BeIntrinsic.ToBoolean if valueType == BeDataType.Numeric => s"($operand != 0)"
         case BeIntrinsic.ToBoolean => throw ProgrammingConversionException.unsupported(

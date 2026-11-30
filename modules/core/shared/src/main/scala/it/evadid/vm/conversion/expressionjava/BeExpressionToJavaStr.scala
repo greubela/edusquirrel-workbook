@@ -16,7 +16,7 @@ import it.evadid.vm.conversion.printing.GenericJavaLikeStringPrinter.{JavaScript
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.naming.NamingStyle.SnakeCase
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
-import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.modules.{ListFunctionality, TextFunctionality}
 
 /** Java prints a program as its object classes followed by `class Main`, whose static members hold the
   * module and whose `main` runs the main sequence ([[ModuleLayout]]). A program that only defines classes and starts
@@ -341,6 +341,20 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     }
   }
 
+  /** Java's text methods ([[TextFunctionality]]); a letter is a one-letter `String`, not a `char`. */
+  private def textOperation(call: BeFunctionCall): String = {
+    def text = forOperand(call.target.receiver.get)
+    (call.funcDef.intrinsic.get, call.arguments) match {
+      case (BeIntrinsic.TextLength, Nil) => s"$text.length()"
+      case (BeIntrinsic.TextLetter, Seq(position)) => s"String.valueOf($text.charAt(${asNumber(position, BeDataType.Int)}))"
+      case (BeIntrinsic.TextUpperCase, Nil) => s"$text.toUpperCase()"
+      case (BeIntrinsic.TextLowerCase, Nil) => s"$text.toLowerCase()"
+      case (BeIntrinsic.TextTrim, Nil) => s"$text.trim()"
+      case (BeIntrinsic.TextContains, Seq(part)) => s"$text.contains(${forValue(part)})"
+      case (other, _) => throw IllegalArgumentException(s"$other is not a text operation")
+    }
+  }
+
   private def isToText(value: BeExpression): Boolean = value match {
     case call: BeFunctionCall => call.funcDef.intrinsic.contains(BeIntrinsic.ToText) && call.arguments.size == 1
     case _ => false
@@ -386,6 +400,7 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     case BeMemberAccess(BeClassReference(owner), member) if isOwnStatic(owner, member) => javaName(member)
     case BeAssignMember(BeClassReference(owner), member, value) if isOwnStatic(owner, member) => s"${javaName(member)} = ${forValue(value)}"
     case call: BeFunctionCall if targetLanguage == Java && ListFunctionality.isListOperation(call.funcDef) => listOperation(call) + ";"
+    case call: BeFunctionCall if targetLanguage == Java && TextFunctionality.isTextOperation(call.funcDef) => textOperation(call) + ";"
     case BeUseValue(BeDataValueLiteral(raw @ ("True" | "False")), _) => raw.toLowerCase
     // Java strings are double-quoted: Python's '…' literals keep their text.
     case BeUseValue(BeDataValueLiteral(raw), _) if targetLanguage == Java && raw.startsWith("'") && it.evadid.vm.types.StringLiteral.isQuoted(raw) =>

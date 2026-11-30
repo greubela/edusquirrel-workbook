@@ -24,7 +24,8 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.modules.{ListFunctionality, TextFunctionality}
+import it.evadid.workbook.interactions.programming.state.snap.SnapLibraryBlocks
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
 import it.evadid.vm.conversion.expressionsnap.SnapCustomBlockMerge.{CustomBlockPlan, CustomBlockPlans}
@@ -113,7 +114,8 @@ object SnapProjectXml {
     val moduleBlocks = SnapModuleBlocks.requiredBy(expression)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
     val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap) + SnapModuleBlocks.variableXml(moduleBlocks)
-    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) + moduleBlocks.map(_.definitionXml).mkString
+    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) + moduleBlocks.map(_.definitionXml).mkString +
+      SnapLibraryBlocks.requiredBy(expression).map(_.definitionXml).mkString
     val palette = renderPalette(plans)
     // The scene's code-mapping headers keep what Snap's variables and blocks cannot: places and types.
     val meta = SnapXmlText.escape(SnapMetaHeader.write(metaInformation(original, Set.empty)))
@@ -402,6 +404,7 @@ object SnapProjectXml {
   private def renderCall(call: BeFunctionCall)(using context: RenderContext): String = {
     if call.isOperator then renderOperator(call)
     else if ListFunctionality.isListOperation(call.funcDef) then renderList(call)
+    else if TextFunctionality.isTextOperation(call.funcDef) then renderText(call)
     else SnapModuleBlocks.of(call.funcDef) match
       case Some(block) =>
         val inputXml = call.arguments.map(renderArgument(_, SnapInputKind.Numeric)).mkString
@@ -449,6 +452,26 @@ object SnapProjectXml {
     }
   }
 
+  /** Snap's text reporters; a letter's position counts from 1. Trimming and searching are blocks the project defines. */
+  private def renderText(call: BeFunctionCall)(using RenderContext): String = {
+    def text = renderArgument(call.target.receiver.get)
+    def attribute(option: String) = s"""<block s="reportTextAttribute"><l><option>$option</option></l>$text</block>"""
+    (call.funcDef.intrinsic.get, call.arguments) match {
+      case (BeIntrinsic.TextLength, Nil) => attribute("length")
+      case (BeIntrinsic.TextUpperCase, Nil) => attribute("upper case")
+      case (BeIntrinsic.TextLowerCase, Nil) => attribute("lower case")
+      case (BeIntrinsic.TextLetter, Seq(index)) =>
+        s"""<block s="reportLetter">${renderArgument(SnapControlFlow.listPosition(index), SnapInputKind.Numeric)}$text</block>"""
+      case _ => renderLibraryBlock(call)
+    }
+  }
+
+  /** A call of a block the project defines for a built-in ([[SnapLibraryBlocks]]). */
+  private def renderLibraryBlock(call: BeFunctionCall)(using RenderContext): String = {
+    val (block, inputs) = SnapLibraryBlocks.of(call).getOrElse(throw IllegalArgumentException(s"${call.funcDef.intrinsic} has no Snap block"))
+    s"""<custom-block s="${SnapXmlText.escape(block.blockSpec)}">${inputs.map(renderArgument(_)).mkString}</custom-block>"""
+  }
+
   /** Arguments in their slots' kinds; slots the catalog does not know take text. */
   private def renderInputs(arguments: List[BeExpression], kinds: Seq[SnapInputKind])(using RenderContext): String =
     arguments.zipWithIndex.map { (argument, index) =>
@@ -488,9 +511,15 @@ object SnapProjectXml {
       val value = renderConditionValue(call.arguments.head)
       s"""<block s="reportVariadicProduct"><list>${monadic("sign", value)}${monadic("floor", monadic("abs", value))}</list></block>"""
     }
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.Random) then
-      s"""<block s="reportRandom"><l>0</l><l>${SnapControlFlow.RandomUpperBound}</l></block>"""
-    else s"""<block s="reportMonadic"><l><option>sqrt</option></l>${call.arguments.map(renderConditionValue).mkString}</block>"""
+    else call.funcDef.intrinsic.get match {
+      case BeIntrinsic.Random => s"""<block s="reportRandom"><l>0</l><l>${SnapControlFlow.RandomUpperBound}</l></block>"""
+      case BeIntrinsic.Absolute => s"""<block s="reportMonadic"><l><option>abs</option></l>${call.arguments.map(renderConditionValue).mkString}</block>"""
+      case BeIntrinsic.Maximum => s"""<block s="reportVariadicMax"><list>${call.arguments.map(renderConditionValue).mkString}</list></block>"""
+      case BeIntrinsic.Minimum => s"""<block s="reportVariadicMin"><list>${call.arguments.map(renderConditionValue).mkString}</list></block>"""
+      case BeIntrinsic.RoundHalfUp => s"""<block s="reportRound">${call.arguments.map(renderConditionValue).mkString}</block>"""
+      case BeIntrinsic.Pi => renderLibraryBlock(call)
+      case _ => s"""<block s="reportMonadic"><l><option>sqrt</option></l>${call.arguments.map(renderConditionValue).mkString}</block>"""
+    }
 
   /** Snap's `join`, which converts its items to text; `str(value)` items are their value. */
   private def renderJoin(items: List[BeExpression])(using RenderContext): String =

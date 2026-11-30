@@ -156,7 +156,7 @@ class JavaToExpressionSpec extends FunSuite {
     assertContainsAll(code, "abs(-3)", "max(1, 2)", "min(4, 5)", "abs(-1)", "2 ** 3", "7 // 2", "sqrt(16)", "random()")
     assert(!code.contains("math.") && code.contains("from math import sqrt") && code.contains("from random import random"), code)
     assertEquals(drawn(program("Turtle.forward(Math.abs(-3) + Math.max(1, 2));")), List(5.0))
-    for method <- Seq("round(2.5)", "ceil(2.1)", "sin(0)") do {
+    for method <- Seq("ceil(2.1)", "sin(0)") do {
       val tree = expression(program(s"Turtle.forward(Math.$method);")).expression.toString
       assert(tree.contains(s"BeExpressionUnsupported(Math.${method.takeWhile(_ != '(')}(...)"), tree)
     }

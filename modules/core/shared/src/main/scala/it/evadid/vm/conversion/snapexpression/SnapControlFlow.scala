@@ -294,6 +294,8 @@ object SnapControlFlow {
           case _ if isToText(call) || isMathReporter(call) => call.arguments.forall(isSupportedValue(_, userFunctions))
           case _ if ListFunctionality.isListOperation(call.funcDef) =>
             !call.funcDef.intrinsic.exists(listCommands) && listInputs(call).forall(isSupportedValue(_, userFunctions))
+          case _ if it.evadid.vm.modules.TextFunctionality.isTextOperation(call.funcDef) =>
+            (call.target.receiver.toList ++ call.arguments).forall(isSupportedValue(_, userFunctions))
           case _ =>
             SnapModuleBlocks.of(call.funcDef).exists(_.blockType == SnapVocabulary.BlockType.Reporter) &&
               call.arguments.forall(isSupportedValue(_, userFunctions)) ||
@@ -440,7 +442,8 @@ object SnapControlFlow {
     * `sign of x × floor of (abs of x)`, which [[it.evadid.vm.conversion.turtlestitchexpression]] reads back.
     */
   def isMathReporter(call: BeFunctionCall): Boolean =
-    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random)) || isTruncation(call)
+    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random, BeIntrinsic.Absolute, BeIntrinsic.Maximum,
+      BeIntrinsic.Minimum, BeIntrinsic.RoundHalfUp, BeIntrinsic.Pi)) || isTruncation(call)
 
   def isTruncation(call: BeFunctionCall): Boolean =
     call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&
@@ -504,6 +507,8 @@ object SnapControlFlow {
     else if ListFunctionality.isListOperation(call.funcDef) then
       if !call.funcDef.intrinsic.exists(listCommands) then Some(s"$name(...) reports a value; Snap has no command block for a reporter")
       else Option.when(!listInputs(call).forall(isSupportedValue(_, userFunctions)))(s"list $name(...)")
+    else if it.evadid.vm.modules.TextFunctionality.isTextOperation(call.funcDef) then
+      Some(s"$name(...) reports a value; Snap has no command block for a reporter")
     else if !call.target.isInstanceOf[BeCallTarget.Function] &&
         !TurtleCommand.isTurtleMethod(call.funcDef) &&
         !call.funcDef.intrinsic.exists(value => value == BeIntrinsic.Print || value == BeIntrinsic.PrintErr) then

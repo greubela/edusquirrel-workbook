@@ -10,7 +10,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
 import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.{BeModule, BeModules, ListFunctionality, ModuleCommand, SystemCommand}
+import it.evadid.vm.modules.{BeModule, BeModules, ListFunctionality, ModuleCommand, SystemCommand, TextFunctionality}
 import it.evadid.vm.simulation.data.{DataLibraries, DataWorld, ListCommand, SudokuCommand, SudokuGrid}
 import it.evadid.vm.simulation.turtle.{TurtleCommandSites, TurtleExecutionLimits, TurtleExecutionStatus}
 import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference}
@@ -361,6 +361,10 @@ object BeProgramInterpreter {
         case call: BeFunctionCall if ListFunctionality.isListOperation(call.funcDef) =>
           val (value, after) = listOperation(call, state)
           (literal(value), after)
+        case call: BeFunctionCall if TextFunctionality.isTextOperation(call.funcDef) =>
+          val (receiver, afterReceiver) = resolveCalls(call.target.receiver.get, state)
+          val (resolved, evaluated) = resolveArguments(call, afterReceiver)
+          (literal(textOperation(call.funcDef.intrinsic.get, eval(receiver, evaluated), resolved.arguments.map(eval(_, evaluated)))), evaluated)
         case call: BeFunctionCall =>
           val (resolved, evaluated) = resolveArguments(call, state)
           if isDataModule(resolved.funcDef) then {
@@ -431,7 +435,25 @@ object BeProgramInterpreter {
   /** A method call on an object other than the turtle; the simulator runs only functions and turtle commands. */
   private def isObjectOperation(call: BeFunctionCall): Boolean =
     !call.target.isInstanceOf[BeCallTarget.Function] && !call.target.isInstanceOf[BeCallTarget.StaticMethod] &&
-      !TurtleCommand.isTurtleMethod(call.funcDef)
+      !TurtleCommand.isTurtleMethod(call.funcDef) && !TextFunctionality.isTextOperation(call.funcDef)
+
+  /** A text method on `text`; letters count from 0, and trimming removes whitespace as Java's `trim` and Python's `strip` do. */
+  private def textOperation(intrinsic: BeIntrinsic, receiver: Value, arguments: List[Value]): Value = {
+    val content = text(receiver)
+    intrinsic match {
+      case BeIntrinsic.TextLength => Value.Num(content.length.toDouble)
+      case BeIntrinsic.TextLetter =>
+        val index = number(arguments.head)
+        if index != math.rint(index) || index < 0 || index >= content.length then
+          throw IndexOutOfBoundsException(s"The text has no letter at position ${text(arguments.head)}; it has ${content.length} letters.")
+        Value.Text(content(index.toInt).toString)
+      case BeIntrinsic.TextUpperCase => Value.Text(content.toUpperCase)
+      case BeIntrinsic.TextLowerCase => Value.Text(content.toLowerCase)
+      case BeIntrinsic.TextTrim => Value.Text(content.strip)
+      case BeIntrinsic.TextContains => truth(content.contains(text(arguments.head)))
+      case other => throw IllegalArgumentException(s"$other is not a text operation")
+    }
+  }
 
   private def unsupportedObjectExecution(): Nothing =
     throw UnsupportedOperationException("The program simulator does not support object operations.")
@@ -489,6 +511,8 @@ object BeProgramInterpreter {
           case BeIntrinsic.Maximum => values.max
           case BeIntrinsic.Minimum => values.min
           case BeIntrinsic.SquareRoot => math.sqrt(value)
+          case BeIntrinsic.RoundHalfUp => math.floor(value + 0.5)
+          case BeIntrinsic.Pi => math.Pi
           case _ => value)
       case _ => Value.Num(0.0)
 
@@ -507,7 +531,8 @@ object BeProgramInterpreter {
 
   /** Built-ins whose numeric result the interpreter computes; `int` truncates towards zero. */
   private val numericIntrinsics: Set[BeIntrinsic] =
-    Set(BeIntrinsic.ToInteger, BeIntrinsic.ToNumber, BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum, BeIntrinsic.SquareRoot)
+    Set(BeIntrinsic.ToInteger, BeIntrinsic.ToNumber, BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum, BeIntrinsic.SquareRoot,
+      BeIntrinsic.RoundHalfUp, BeIntrinsic.Pi)
 
   private def evalOperator(call: BeFunctionCall, state: State): Value = {
     val op = SnapControlFlow.operatorSymbol(call)

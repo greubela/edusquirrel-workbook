@@ -500,6 +500,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     } else path.mkString(".").stripPrefix("java.lang.") match {
       case "Math.sqrt" | "Math.pow" | "Math.floor" | "Math.random" | "Double.parseDouble" => Floating
       case "Integer.parseInt" => Int32
+      case "Math.round" => PossiblyWidened
       case "Math.abs" | "Math.max" | "Math.min" => promoted(values.map(divisionOperand(_, scope)))
       case _ => Unknown
     }
@@ -606,6 +607,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     // `Main.count` reads a module variable of the entry class.
     case JavaAttributeAccess(JavaTarget(owner, Seq(), None), name) if scope.module.contains(owner) && !scope.locals.contains(owner) =>
       qualified(JavaTarget(name, Seq(owner)), scope)
+    case JavaAttributeAccess(JavaTarget("Math", Seq(), None), "PI") if !scope.locals.contains("Math") => E.Call(Seq("pi"), Nil)
     case JavaAttributeAccess(receiver, name) => E.Member(expression(receiver, scope), name)
     case JavaNewExpression(javaType, arguments) => E.Construct(javaType.typenameInCode, arguments.map(expression(_, scope)))
     case JavaArrayCreation(elementType, _, _) => E.Unsupported(s"new ${elementType.typenameInCode}[...]")
@@ -631,6 +633,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     val path = (target.locationString :+ target.name).dropWhile(name => scope.module.contains(name) && target.locationString.nonEmpty)
     path match {
       case Seq("this") => E.Self
+      case Seq("Math", "PI") if !scope.locals.contains("Math") => E.Call(Seq("pi"), Nil)
       case Seq(name) if !scope.locals.contains(name) && scope.owner.exists(_.fields.get(name).exists(_.modifiers.contains("static"))) =>
         E.Member(E.Name(scope.owner.get.name), name)
       case Seq(name) if !scope.locals.contains(name) && scope.owner.exists(owner => owner.fields.contains(name) && !owner.isStatic) => E.Member(E.Self, name)

@@ -387,6 +387,8 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case PyOperationBinary(PyListDisplay(List(item)), "*", length) => E.ListFilled(expression(length), expression(item))
     case PyOperationBinary(length, "*", PyListDisplay(List(item))) => E.ListFilled(expression(length), expression(item))
     case target: PyTarget if target.sliceExpr.nonEmpty => E.Index(targetExpression(target.copy(sliceExpr = None)), expression(target.sliceExpr.get))
+    // `math.pi` is the shared π.
+    case constant if names(constant).contains(Seq("math", "pi")) => E.Call(Seq("pi"), Nil)
     case target: PyTarget => targetExpression(target)
     case PyOperationUnary(operator, operand) => E.Unary(operator, expression(operand))
     case PyOperationBinary(left, operator, right) => E.Binary(operator, expression(left), expression(right))
@@ -429,6 +431,13 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
       case Seq() if (path == Seq("pow") && !definedFunctions("pow") || path == Seq("math", "pow")) && positional.size == 2 =>
         E.Binary("**", expression(positional.head), expression(positional(1)))
       case Seq() if path == Seq("math", "sqrt") || path == Seq("random", "random") => E.Call(path.tail, positional.map(expression))
+      // The Python printer spells the shared rounding (halves up) as `math.floor(x + 0.5)`.
+      case Seq() if path == Seq("math", "floor") && (positional match {
+            case Seq(PyOperationBinary(_, "+", PythonLiteral(half, _))) => half.trim == "0.5"
+            case _ => false
+          }) =>
+        val Seq(PyOperationBinary(value, _, _)) = positional: @unchecked
+        E.Call(Seq("round_half_up"), Seq(expression(value)))
       case Seq() => E.Call(path, positional.map(expression))
       case Seq(("file", stream)) if path == Seq("print") && names(stream).contains(Seq("sys", "stderr")) =>
         E.Call(Seq("print_to_err"), positional.map(expression))

@@ -10,7 +10,7 @@ import it.evadid.vm.conversion.printing.GenericJavaLikeStringPrinter.PythonSepar
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.BeDataValueUnit
 import it.evadid.vm.code.defining.BeIntrinsic
-import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.modules.{ListFunctionality, TextFunctionality}
 
 case class BeExpressionToPythonString
 (language: HumanLanguage, skipUnparsable: Boolean)
@@ -92,6 +92,11 @@ case class BeExpressionToPythonString
 
   override def forOther(other: BeExpression): String = other match {
     case call: BeFunctionCall if ListFunctionality.isListOperation(call.funcDef) => listOperation(call)
+    case call: BeFunctionCall if TextFunctionality.isTextOperation(call.funcDef) => textOperation(call)
+    case call: BeFunctionCall if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.Pi) => "math.pi"
+    // Python's `round` rounds halves to even; the shared rounding goes up.
+    case call: BeFunctionCall if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.RoundHalfUp) =>
+      s"math.floor(${forValue(call.arguments.head)} + 0.5)"
     case BeUseValue(BeDataValueUnit(), _) => "None"
     // Strings print double-quoted whatever their source spelling, so '…' and "…" convert alike.
     case BeUseValue(it.evadid.vm.types.BeDataValueLiteral(raw), _) if raw.startsWith("'") && it.evadid.vm.types.StringLiteral.isQuoted(raw) =>
@@ -116,6 +121,21 @@ case class BeExpressionToPythonString
       case BeIntrinsic.ListAppend => s"$list.append(${arguments.head})"
       case BeIntrinsic.ListLength => s"len($list)"
       case other => throw IllegalArgumentException(s"$other is not a list operation")
+    }
+  }
+
+  /** Python texts: `len(t)`, `t[i]`, `t.upper()`, `t.lower()`, `t.strip()` and `part in t`. */
+  private def textOperation(call: BeFunctionCall): String = {
+    val arguments = call.arguments.map(forValue)
+    def text = forOperand(call.target.receiver.get)
+    call.funcDef.intrinsic.get match {
+      case BeIntrinsic.TextLength => s"len($text)"
+      case BeIntrinsic.TextLetter => s"$text[${arguments.head}]"
+      case BeIntrinsic.TextUpperCase => s"$text.upper()"
+      case BeIntrinsic.TextLowerCase => s"$text.lower()"
+      case BeIntrinsic.TextTrim => s"$text.strip()"
+      case BeIntrinsic.TextContains => s"${forOperand(call.arguments.head)} in $text"
+      case other => throw IllegalArgumentException(s"$other is not a text operation")
     }
   }
 

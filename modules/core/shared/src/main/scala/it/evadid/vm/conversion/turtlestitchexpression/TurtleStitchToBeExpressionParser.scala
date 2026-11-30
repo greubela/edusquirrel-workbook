@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
 import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
-import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.modules.{ListFunctionality, TextFunctionality}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
@@ -31,7 +31,8 @@ object TurtleStitchToBeExpressionParser {
    * module functions instead (see [[SnapModuleBlocks]]).
    */
   def withoutModuleLibraries(project: Project): Project = {
-    def definitions(blocks: Vector[CustomBlockDefinition]) = blocks.filter(block => SnapModuleBlocks.bySpec(block.spec).isEmpty)
+    def definitions(blocks: Vector[CustomBlockDefinition]) =
+      blocks.filter(block => SnapModuleBlocks.bySpec(block.spec).isEmpty && SnapLibraryBlocks.bySpec(block.spec).isEmpty)
     def variables(values: Vector[TurtleStitchProgramModel.Variable]) = values.filterNot(variable => SnapModuleBlocks.isDataVariable(variable.name))
     project.copy(scenes = project.scenes.map(scene => scene.copy(customBlocks = definitions(scene.customBlocks),
       variables = variables(scene.variables), stage = scene.stage.copy(variables = variables(scene.stage.variables)))))
@@ -389,6 +390,9 @@ object TurtleStitchToBeExpressionParser {
         Some(call)
       case PrimitiveBlock(None, Some(name), _, _) =>
         Some(SnapControlFlow.useVariable(currentVars.intern(name)))
+      // Blocks a written project defines for built-ins Snap lacks (π, trim, contains) call those built-ins.
+      case CustomBlockCall(spec, _, inputs, _, _) if SnapLibraryBlocks.bySpec(spec).nonEmpty =>
+        Some(SnapLibraryBlocks.bySpec(spec).get.call(expandModelInputsToExpressions(inputs.toList, phaseOne)))
       case PrimitiveBlock(Some("reportGetVar"), variable, inputs, _) =>
         Some(SnapControlFlow.useVariable(currentVars.intern(variableNameFromReporter(variable, inputs))))
       case _ =>
@@ -414,10 +418,10 @@ object TurtleStitchToBeExpressionParser {
             case _ => parseGenericBlock(block, phaseOne)
           }
           case "reportMonadic" => block.inputs.toList match {
-            case Literal(function) :: value if function.trim == "sqrt" =>
-              Some(SnapControlFlow.mathCall("sqrt", expandModelInputsToExpressions(value, phaseOne)))
+            case Literal(function) :: value if Set("sqrt", "abs")(function.trim) =>
+              Some(SnapControlFlow.mathCall(function.trim, expandModelInputsToExpressions(value, phaseOne)))
             case Literal(function) :: _ => throw ProgrammingConversionException.unsupported(
-              s"Snap's '${function.trim} of' has no translation; only 'sqrt of' has.")
+              s"Snap's '${function.trim} of' has no translation; only 'sqrt of' and 'abs of' have.")
             case _ => throw ProgrammingConversionException.unsupported("Snap's function reporter needs a chosen function.")
           }
           case "reportRandom" => block.inputs.toList match {
@@ -427,6 +431,12 @@ object TurtleStitchToBeExpressionParser {
               s"Snap's 'pick random' translates only as random(), from 0 to ${SnapControlFlow.RandomUpperBound}.")
           }
           case selector if ListBlocks.contains(selector) => Some(listBlock(selector, expandModelInputsToExpressions(block.inputs.toList, phaseOne)))
+          case selector if TextBlocks.contains(selector) => Some(textBlock(selector, expandModelInputsToExpressions(block.inputs.toList, phaseOne)))
+          case "reportRound" => Some(SnapControlFlow.mathCall("round_half_up", expandModelInputsToExpressions(block.inputs.toList, phaseOne)))
+          case selector @ ("reportVariadicMin" | "reportVariadicMax") => expandModelInputsToExpressions(block.inputs.toList, phaseOne) match {
+            case values @ List(_, _) => Some(SnapControlFlow.mathCall(if selector == "reportVariadicMin" then "min" else "max", values))
+            case _ => throw ProgrammingConversionException.unsupported(s"Snap's ${if selector == "reportVariadicMin" then "min" else "max"} translates only with two inputs.")
+          }
           case "reportJoinWords" => Some(SnapControlFlow.textJoin(expandModelInputsToExpressions(block.inputs.toList, phaseOne)))
           case "doReport" => Some(BeReturn(Some(block.inputs.headOption.map(parseInputValue(_, None, phaseOne)).getOrElse(BeExpression.pass))))
           case name if SnapControlFlow.isSnapValueReporter(name) =>
@@ -455,6 +465,22 @@ object TurtleStitchToBeExpressionParser {
       case ("reportReshape", _) => throw ProgrammingConversionException.unsupported("Snap's reshape translates only to one dimension.")
       case _ => throw ProgrammingConversionException.unsupported(s"Snap's $selector block needs all its inputs.")
     }
+  }
+
+  /** Snap's text reporters, read as the shared text methods; Snap's letter positions count from 1. */
+  private val TextBlocks = Set("reportTextAttribute", "reportStringSize", "reportLetter")
+
+  private def textBlock(selector: String, inputs: List[BeExpression]): BeExpression = (selector, inputs) match {
+    case ("reportStringSize", List(text)) => TextFunctionality.call(BeIntrinsic.TextLength, text, Nil)
+    case ("reportLetter", List(position, text)) => TextFunctionality.call(BeIntrinsic.TextLetter, text, List(SnapControlFlow.listIndex(position)))
+    case ("reportTextAttribute", List(BeUseValue(BeDataValueLiteral(attribute), _), text)) =>
+      StringLiteral.content(attribute).trim match {
+        case "length" => TextFunctionality.call(BeIntrinsic.TextLength, text, Nil)
+        case "upper case" => TextFunctionality.call(BeIntrinsic.TextUpperCase, text, Nil)
+        case "lower case" => TextFunctionality.call(BeIntrinsic.TextLowerCase, text, Nil)
+        case other => throw ProgrammingConversionException.unsupported(s"Snap's text attribute '$other' has no translation.")
+      }
+    case _ => throw ProgrammingConversionException.unsupported(s"Snap's $selector block needs all its inputs.")
   }
 
   private def blockSelector(block: BlockLike): Option[String] = block match
