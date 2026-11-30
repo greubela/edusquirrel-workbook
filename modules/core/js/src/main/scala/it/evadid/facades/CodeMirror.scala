@@ -111,6 +111,8 @@ object CodeMirror {
       val viewportChanged: Boolean = js.native
       val selectionSet: Boolean = js.native
       val focusChanged: Boolean = js.native
+      val heightChanged: Boolean = js.native
+      val geometryChanged: Boolean = js.native
       val transactions: js.Array[Transaction] = js.native
     }
 
@@ -119,11 +121,19 @@ object CodeMirror {
       val to: Int = js.native
     }
 
+    /** A line's vertical extent: measured where it was drawn, estimated elsewhere. */
+    @js.native trait BlockInfo extends js.Object {
+      val top: Double = js.native
+      val height: Double = js.native
+    }
+
     @js.native trait View extends js.Object {
       val state: State = js.native
       val dom: org.scalajs.dom.html.Div = js.native
       val visibleRanges: js.Array[VisibleRange] = js.native
       val hasFocus: Boolean = js.native
+
+      def lineBlockAt(position: Int): BlockInfo = js.native
 
       def dispatch(spec: js.Object): Unit = js.native
 
@@ -332,7 +342,8 @@ object CodeMirror {
     doc: String = "",
     onDocChange: String => Unit = _ => (),
     language: String = "python",
-    flowchart: Option[String => Future[Flowchart]] = None,
+    /** The chart of a source drawn for its lines' heights in pixels (line `n` at index `n - 1`). */
+    flowchart: Option[(String, Seq[Double]) => Future[Flowchart]] = None,
     firstLineNumber: Int = 1,
     /** Shows the document without letting the reader change it. */
     readOnly: Boolean = false
@@ -344,7 +355,7 @@ object CodeMirror {
     val doc: js.UndefOr[String]
     val language: js.UndefOr[String]
     val onDocChange: js.UndefOr[js.Function1[String, Unit]]
-    val flowchart: js.UndefOr[js.Function1[String, js.Promise[js.Object]]]
+    val flowchart: js.UndefOr[js.Function2[String, js.Array[Double], js.Promise[js.Object]]]
     val firstLineNumber: js.UndefOr[Int]
   }
 

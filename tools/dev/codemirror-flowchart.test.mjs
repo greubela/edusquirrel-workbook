@@ -43,8 +43,10 @@ test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', asy
       // Semantic graph generation is exercised by PythonFlowchartGutterSpec;
       // these fixtures exercise the actual editor and marker layout lifecycle.
       window.graphCalls = 0;
-      const chart = doc => {
+      window.graphHeights = [];
+      const chart = (doc, heights) => {
         window.graphCalls++;
+        window.graphHeights.push(heights);
         if (doc.includes('INVALID')) return {width:1,rows:{}};
         const image = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><path d="M20 0V20" stroke="black"/></svg>');
         const rows = Object.fromEntries(doc.split('\n').flatMap((label,index) => label.trim() ? [[index+1, {
@@ -85,13 +87,18 @@ test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', asy
       assert(result.differences.every(value => value < 1), `SVG and number gutters share physical row bounds: ${JSON.stringify(result)}`);
     };
     await aligned();
+    const smallLine = await page.evaluate(() => graphHeights.at(-1)[0]);
+    assert.equal(await page.evaluate(() => graphHeights.at(-1).length), 100, 'the chart is requested for every line height');
     await page.evaluate(() => { document.querySelector('#flow').style.setProperty('--code-font-size', '22px'); });
-    await page.waitForTimeout(100);
+    await page.waitForFunction(count => window.graphCalls > count, initialCalls);
+    assert(await page.evaluate(() => graphHeights.at(-1)[0]) > smallLine, 'a larger font redraws the chart for taller lines');
+    await page.waitForTimeout(300);
     await aligned();
+    const fontCalls = await page.evaluate(() => window.graphCalls);
     await page.evaluate(() => { document.querySelector('#flow .cm-scroller').scrollTop = 650; });
-    await page.waitForTimeout(100);
+    await page.waitForTimeout(300);
     await aligned();
-    assert.equal(await page.evaluate(() => window.graphCalls), initialCalls, "scrolling and font changes do not reparse source");
+    assert.equal(await page.evaluate(() => window.graphCalls), fontCalls, "scrolling keeps the chart of unchanged line heights");
     await page.evaluate(() => editor.focus());
     await page.keyboard.press('Control+Home');
     await page.keyboard.type('# edited\n');

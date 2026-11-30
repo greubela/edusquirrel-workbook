@@ -15,9 +15,11 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
   /** The analysis boundary: each requested source waits for the test to answer it. */
   private final class Analysis {
     val requests: js.Array[(String, Promise[Flowchart])] = js.Array()
-    def chartFor(source: String): Future[Flowchart] = {
+    val heights: js.Array[Seq[Double]] = js.Array()
+    def chartFor(source: String, lineHeights: Seq[Double]): Future[Flowchart] = {
       val answer = Promise[Flowchart]()
       requests.push(source -> answer)
+      heights.push(lineHeights)
       answer.future
     }
     def answer(index: Int, value: Flowchart): Unit = requests(index)._2.success(value)
@@ -53,6 +55,8 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
     withEditor("a\nb\nc") { (_, parent, analysis) =>
       waitUntil(analysis.requests.length == 1).flatMap { _ =>
         assertEquals(analysis.requests(0)._1, "a\nb\nc")
+        assertEquals(analysis.heights(0).size, 3, "the chart is requested for the height of every line")
+        assert(analysis.heights(0).forall(_ > 0), analysis.heights(0))
         assertEquals(rows(parent), Nil, "no rows are shown before the chart arrives")
         analysis.answer(0, chart)
         waitUntil(rows(parent).nonEmpty)

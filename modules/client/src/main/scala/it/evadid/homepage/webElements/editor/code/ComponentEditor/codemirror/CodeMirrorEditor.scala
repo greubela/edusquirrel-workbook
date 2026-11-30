@@ -82,7 +82,8 @@ case class CodeMirrorEditor(
               val created = createEditor(EditorConfig(ctx.thisNode.ref, underlyingVar.now(),
                 value => if !lifetime.isKilled then
                   unwrittenText.set(Some(value)),
-                languageToJs(language), analysis.map(current => source => current.chart(source).map(CodeMirrorFlowchartGutter.render)),
+                languageToJs(language), analysis.map(current => (source, heights) =>
+                  current.chart(source).map(CodeMirrorFlowchartGutter.render(_, heights))),
                 firstLineNumber = lineNumbers.now()))
               created.foreach { native =>
                 if lifetime.isKilled || !ctx.thisNode.ref.isConnected then native.destroy()

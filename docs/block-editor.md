@@ -46,7 +46,11 @@ Every edit replaces the program in that Var. Other tabs convert from the same
 overlay (`FlowShape` per row, nested via a stack). Elements carry a typed
 `BlockRole` (`Statement`, `Slot`, `Value`) that the client uses for hit testing.
 `BlockHighlight` recolours slots while dragging; layout does not depend on it.
-The CodeMirror flowchart gutter uses the same `FlowLayout`.
+The CodeMirror flowchart gutter (`CodeMirrorFlowchartGutter`) uses the same `FlowLayout`
+with its connector backgrounds (`FlowLayout.backgrounds`). Its row heights come from
+CodeMirror's measured line heights instead of expressions: rows sharing a line split
+its height, closing rows move onto following lines without rows (such as `}`), and the
+segment size is the largest (up to 3 px) at which the most crowded line still fits.
 
 The drawings reproduce the former legacy block shapes: geometry, text positions
 and colours are pinned by `BlockShapeFixtureSpec` against recorded legacy output
