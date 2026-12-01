@@ -7,45 +7,58 @@ import it.evadid.core.datastructures.vectorShapes.blocks.BlockRenderingConfig
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
-import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.editing.BeBlockLibrary
+import it.evadid.core.datastructures.geometry.Point
+import it.evadid.vm.code.defining.BeDefineVariable
+import it.evadid.vm.editing.{BeBlockLibrary, BeFocus, BeProgramStructure}
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeDataType
 
-/** The template library. Templates start a drag in `drag`; Enter or Space on a focused template appends it to
-  * the main program instead. Program statements dropped on the library are removed (see [[BlockDragController]]).
+/** The template library and the variable blocks. Entries start a drag in `drag`; Enter or Space on a focused entry
+  * appends it to the focused body instead (a variable block through its dialog, `declare`). Program statements
+  * dropped on the library are removed (see [[BlockDragController]]).
   */
 final class BlockLibraryPanel(program: Var[BeProgram], library: BeBlockLibrary, labels: BlockEditorLabels,
-                              rendering: Signal[BlockRenderingConfig], drag: BlockDragController, logger: Logger) extends HtmlAppElement {
+                              rendering: Signal[BlockRenderingConfig], focus: Signal[BeFocus], drag: BlockDragController,
+                              declare: Observer[(VariableBlock, Placement, Point[Double])], logger: Logger) extends HtmlAppElement {
+  import BlockLibraryPanel.*
 
-  /** How a dragged statement looks; templates keep their library label. */
-  def preview(source: DragSource, config: BlockRenderingConfig): AppElementRendered[Double] = {
-    val label = source match {
-      case DragSource.Template(statement) => library.templates.find(_.statement == statement).flatMap(_.label)
-      case DragSource.Moving(_, _) => None
-    }
-    BlockDrawing.template(source.statement, label, config)
+  /** The variable blocks' captions. */
+  val captions: Signal[VariableBlock => String] = labels.newVariable.combineWith(labels.setVariable)
+    .map((created, set) => { case VariableBlock.New => created; case VariableBlock.Set => set })
+
+  /** How a dragged statement looks: as in the library, the block that is inserted. */
+  def preview(source: DragSource, config: BlockRenderingConfig, caption: VariableBlock => String): AppElementRendered[Double] = source match {
+    case DragSource.Declaring(kind, _) => BlockDrawing.labelled(caption(kind), config)
+    case other => BlockDrawing.template(other.statement, config)
   }
 
-  private def append(template: BeExpression): Unit = BlockDragging.appended(program.now(), template).foreach(program.set)
+  private def entry(source: DragSource, name: String, drawing: AppElementRendered[Double], keyboard: Observer[BeFocus]): Element =
+    div(cls := "block-editor__template", role := "listitem", tabIndex := 0, aria.label := name,
+      drag.pressTemplate(source),
+      onKeyDown.filter(event => event.key == "Enter" || event.key == " ").preventDefault.compose(_.sample(focus)) --> keyboard,
+      BlockDrawing.image(logger, drawing))
 
   override def getDomElement(): Element = div(
-    cls := BlockLibraryPanel.libraryClass,
+    cls := libraryClass,
     h3(cls := "block-editor__heading", child.text <-- labels.library),
     p(cls := "block-editor__hint", child.text <-- labels.libraryHint),
     div(cls := "block-editor__templates", role := "list",
-      children <-- rendering.map(config => library.templates.map { template =>
-        div(cls := "block-editor__template", role := "listitem", tabIndex := 0,
-          aria.label := it.evadid.vm.pipeline.pythoncode.BeToPython.fragment(template.statement, config.language),
-          drag.pressTemplate(template.statement),
-          onKeyDown.filter(event => event.key == "Enter" || event.key == " ") --> { event =>
-            event.preventDefault()
-            append(template.statement)
-          },
-          BlockDrawing.image(logger, BlockDrawing.template(template.statement, template.label, config)))
-      }))
+      children <-- rendering.combineWith(captions).map { (config, caption) =>
+        library.templates.map(template => entry(DragSource.Template(template.statement),
+          it.evadid.vm.pipeline.pythoncode.BeToPython.fragment(template.statement, config.language),
+          BlockDrawing.template(template.statement, config),
+          Observer(at => BlockDragging.appended(program.now(), template.statement, at).foreach(program.set)))) ++
+        VariableBlock.values.toSeq.map(kind => entry(DragSource.Declaring(kind, standIn), caption(kind),
+          BlockDrawing.labelled(caption(kind), config),
+          Observer(at => BlockDragging.end(program.now(), at).foreach(slot => declare.onNext((kind, Placement.At(slot), Point(0.0, 0.0)))))))
+      })
   )
 }
 
 object BlockLibraryPanel {
+  /** What variable blocks are while dragged: an assignment, accepted wherever statements are. */
+  private val standIn = BeProgramStructure.assignment(BeDefineVariable(BeEntityName.fromCodeString("variable"), BeDataType.Int))
+
   /** The library's CSS class; releasing a dragged statement inside it removes the statement. */
   val libraryClass = "block-editor__library"
 }

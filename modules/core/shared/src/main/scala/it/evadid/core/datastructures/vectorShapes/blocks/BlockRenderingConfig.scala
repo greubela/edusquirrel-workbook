@@ -30,10 +30,11 @@ final case class BlockPaints(palette: RGBYColorPalette, segmentSize: Double) {
   val text: BlockPaint = BlockPaint(gray(0), gray(0))
   /** Variable names set only the outline; their fill is the SVG default, black. */
   val invertedText: BlockPaint = BlockPaint(RGBColor.black, gray(4))
-  val libraryLabel: BlockPaint = BlockPaint(palette.yellows(2), RGBColor.transparent)
   val variableDefinition: BlockPaint = BlockPaint(gray(1), gray(0))
   val variableUse: BlockPaint = BlockPaint(gray(4), gray(3))
   val muted: BlockPaint = BlockPaint(gray(4), gray(4))
+  /** Control-flow backgrounds while muted: darker than muted blocks, so these stay visible on them. */
+  val mutedBackground: BlockPaint = BlockPaint(gray(3), gray(2))
   val mutedFunction: BlockPaint = BlockPaint(palette.yellows(4), palette.yellows(4))
   val error: BlockPaint = BlockPaint(palette.reds(3), palette.reds(1))
   val destination: BlockPaint = BlockPaint(palette.greens(0), palette.greens(0))
@@ -42,6 +43,7 @@ final case class BlockPaints(palette: RGBYColorPalette, segmentSize: Double) {
   val function: BlockPaint = BlockPaint(palette.yellows(3), palette.yellows(2))
   val control: BlockPaint = BlockPaint(palette.yellows(2), palette.yellows(0))
   val controlFlowBackground: BlockPaint = control
+  val hidden: BlockPaint = BlockPaint(RGBColor.transparent, RGBColor.transparent)
   val activeDecoration: BlockPaint = BlockPaint(gray(0), RGBColor.transparent)
   val inactiveDecoration: BlockPaint = BlockPaint(palette.yellows(3), RGBColor.transparent)
   val flowSymbol: BlockPaint = BlockPaint(gray(4), gray(0), flowStroke)

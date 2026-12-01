@@ -35,7 +35,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   test("a press picks the innermost statement and value under the pointer") {
     val distance = main / ExpressionInSequence(0) / FunctionParameter(0)
     val (source, literal) = BlockDragging.pressAt(program, roles(program), centerOf(BlockRole.Value(distance)))
-    assertEquals(literal, Some(distance))
+    assertEquals(literal, Some(BlockRole.Value(distance)))
     assertEquals(source.collect { case DragSource.Moving(path, _) => path }, Some(main / ExpressionInSequence(0)))
     val nested = main / ExpressionInSequence(1) / BodySequence(0) / ExpressionInSequence(0)
     val (inner, _) = BlockDragging.pressAt(program, roles(program), centerOf(BlockRole.Statement(nested)))
@@ -48,7 +48,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     val accepted = BlockDragging.accepted(program, DragSource.Moving(loopPath, loop))
     assert(accepted.contains(BeSequenceSlot(main, 0)))
     assert(!accepted.exists(slot => loopPath.contains(slot.sequence)), accepted)
-    val target = BlockDragging.nearest(roles(program), accepted, centerOf(BlockRole.Slot(BeSequenceSlot(main, 0))))
+    val target = BlockDragging.nearest(roles(program), accepted, centerOf(BlockRole.Slot(BeSequenceSlot(main, 0)))).map(_._1)
     assertEquals(target, Some(BeSequenceSlot(main, 0)))
     val moved = BlockDragging.drop(program, DragSource.Moving(loopPath, loop), target.get).toOption.get
     assert(BeProgramEditing.find(moved, main / ExpressionInSequence(0)).exists(_.isInstanceOf[BeRepeatNr]))
@@ -56,19 +56,101 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     assertEquals(BeProgramEditing.slots(discarded), Seq(BeSequenceSlot(main, 0), BeSequenceSlot(main, 1)))
   }
 
+  test("a statement dropped far from every slot and its origin becomes a free script, and back") {
+    val first = main / ExpressionInSequence(0)
+    val moving = DragSource.Moving(first, BeProgramEditing.find(program, first).get)
+    val placed = roles(program)
+    val origin = centerOf(BlockRole.Statement(first))
+    val accepted = BlockDragging.accepted(program, moving)
+    val reach = BlockDragging.defaultReach
+    assertEquals(BlockDragging.decide(placed, accepted, origin, Some(origin), reach) match {
+      case DropDecision.Insert(_) => "insert"
+      case other => other.toString
+    }, "insert")
+    val far = Point(origin.x + 1000, origin.y + 1000)
+    assertEquals(BlockDragging.decide(placed, accepted, far, Some(origin), reach), DropDecision.Detach)
+    assertEquals(BlockDragging.decide(placed, Set.empty, origin, Some(origin), reach), DropDecision.Stay)
+
+    val detached = BlockDragging.apply(program, moving, DropDecision.Detach).toOption.get
+    val scripts = it.evadid.vm.editing.BeFreeScripts.of(detached)
+    assertEquals(scripts.map(_._2.functionTypeInfo.displayName.universalInterpretation()), Seq("unused_code"))
+    val freeRoles = roles(detached).collect { case (BlockRole.Statement(path), bounds) if scripts.head._1.contains(path) => bounds }
+    assertEquals(freeRoles.size, 1)
+    assert(freeRoles.head.startX > roles(detached).collect { case (BlockRole.Statement(path), bounds) if path.roles.size == 2 => bounds.endX }.max)
+    // Moving the free script's only statement back empties the script, which then disappears.
+    val freeStatement = scripts.head._1 / BodySequence(0) / ExpressionInSequence(0)
+    val back = BlockDragging.apply(detached, DragSource.Moving(freeStatement, BeProgramEditing.find(detached, freeStatement).get),
+      DropDecision.Insert(BeSequenceSlot(main, 0))).toOption.get
+    assertEquals(it.evadid.vm.editing.BeFreeScripts.of(back), Seq.empty)
+    assertEquals(BeProgramEditing.find(back, first), BeProgramEditing.find(program, first))
+  }
+
   test("appending a template adds it to the end of the main program") {
     val template = BeBlockLibrary.turtle.templates.head.statement
-    val appended = BlockDragging.appended(program, template).get
+    val appended = BlockDragging.appended(program, template, it.evadid.vm.editing.BeFocus.Main).get
     assertEquals(BeProgramEditing.find(appended, main / ExpressionInSequence(2)), Some(template))
     assertEquals(BeProgramEditing.find(appended, main / ExpressionInSequence(1) / BodySequence(0) / ExpressionInSequence(1)), None)
   }
 
   test("a press only becomes a drag past the threshold and only with a source") {
     val start = Point(10.0, 10.0)
-    val press = Press(Some(DragSource.Template(program.fullProgram)), None, start, start, false, None)
+    val press = Press(Some(DragSource.Template(program.fullProgram)), None, start, start, false, None, None, BlockDragging.defaultReach)
     assert(!press.movedTo(Point(12.0, 12.0), None).active)
     assert(press.movedTo(Point(20.0, 10.0), None).active)
     assert(!press.copy(source = None).movedTo(Point(40.0, 10.0), None).active)
+  }
+
+  private def editor(start: BeProgram): (Var[BeProgram], BlockProgramEditor, () => Unit) = {
+    val state = Var(start)
+    val edited = BlockProgramEditor(state, BeBlockLibrary.turtle, labels)
+    (state, edited, mount(div(cls := "block-program-editor-spec", edited.getDomElement())))
+  }
+  /** jsdom is shared by all specs: only this spec's elements count. */
+  private def root: dom.Element = dom.document.querySelector(".block-program-editor-spec")
+  private def click(selector: String, index: Int = 0): Unit =
+    root.querySelectorAll(selector)(index).asInstanceOf[dom.html.Element].click()
+  private def typeInto(selector: String, text: String): Unit = {
+    val field = root.querySelector(selector).asInstanceOf[dom.html.Input]
+    field.value = text
+    field.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.Event)("input", js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
+  }
+  private def keyDown(selector: String, key: String): Unit =
+    root.querySelector(selector).dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)("keydown",
+      js.Dynamic.literal(key = key, bubbles = true)).asInstanceOf[dom.Event])
+
+  test("the body chooser opens a function's body, where a new variable starts with its default") {
+    val (state, _, unmount) = editor(SourceParsing.parse("def spin(n: int):\n    print(n)\nspin(1)\n", SourceLanguage.Python).parsed().program)
+    try {
+      val chooser = root.querySelector(".block-editor__focus").asInstanceOf[dom.html.Select]
+      assertEquals((0 until chooser.options.length).map(chooser.options(_).value), Seq("main", "spin"))
+      chooser.value = "spin"
+      chooser.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.Event)("change", js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
+      assertEquals(root.querySelector(".block-editor__focus").asInstanceOf[dom.html.Select].value, "spin")
+      // The keyboard alternative of the variable block opens its dialog for the focused body.
+      keyDown(".block-editor__template:nth-last-child(2)", "Enter")
+      typeInto(".block-editor__variable-name", "count")
+      click(".block-editor__variable-popup .block-editor__popup-apply")
+      val body = it.evadid.vm.editing.BeProgramStructure.definitions(state.now()).find(_.name == "spin").get.function.body.body
+      assertEquals(body.toList.collect { case it.evadid.vm.code.usage.BeAssignVariable(target, value) => target.name.spelling() -> value },
+        List("count" -> it.evadid.vm.editing.BeProgramStructure.defaultValue(it.evadid.vm.types.BeDataType.Int)))
+    } finally unmount()
+  }
+
+  test("clicking an assignment's variable chooses among the known ones") {
+    val assigned = SourceParsing.parse("x = 0\nflag = True\nx = 5\n", SourceLanguage.Python).parsed().program
+    val (state, _, unmount) = editor(assigned)
+    try {
+      val target = roles(assigned).collect { case (BlockRole.Target(path), _) => path }
+      assertEquals(target.size, 3)
+      val (_, clicked) = BlockDragging.pressAt(assigned, roles(assigned), roles(assigned).collectFirst {
+        case (BlockRole.Target(path), bounds) if path == target(2) => bounds.centerPoint }.get)
+      assertEquals(clicked, Some(BlockRole.Target(target(2))))
+      val retargeted = it.evadid.vm.editing.BeProgramStructure.retarget(assigned, target(2),
+        it.evadid.vm.editing.BeProgramStructure.knownVariables(assigned, it.evadid.vm.editing.BeFocus.Main).find(_.name.spelling() == "flag").get).toOption.get
+      // 5 is no boolean: the value becomes the default.
+      assertEquals(BeProgramEditing.find(retargeted, target(2)).collect { case it.evadid.vm.code.usage.BeAssignVariable(variable, value) =>
+        variable.name.spelling() -> value }, Some("flag" -> it.evadid.vm.editing.BeProgramStructure.defaultValue(it.evadid.vm.types.BeDataType.Boolean)))
+    } finally unmount()
   }
 
   test("the Eva tab edits the central answer's expression representation") {
@@ -84,7 +166,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     try {
       def statements = dom.document.querySelectorAll(".block-editor__drawing [data-block-role=statement]").length
       assertEquals(statements, 1)
-      assertEquals(dom.document.querySelectorAll(".block-editor__template").length, BeBlockLibrary.turtle.templates.size)
+      assertEquals(dom.document.querySelectorAll(".block-editor__template").length, BeBlockLibrary.standard.templates.size + VariableBlock.values.size)
       // Keyboard alternative to dragging appends the focused template.
       val template = dom.document.querySelector(".block-editor__template")
       template.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)("keydown",

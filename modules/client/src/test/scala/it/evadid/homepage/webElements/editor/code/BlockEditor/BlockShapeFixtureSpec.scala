@@ -67,18 +67,17 @@ class BlockShapeFixtureSpec extends EditorDomSuite {
 
   private val nested = SourceParsing.parse("forward(100)\nwhile True:\n    right(90)\nif True:\n    left(45)\nelse:\n    backward(10)\n", SourceLanguage.Python).parsed().program
 
-  test("commands and library labels draw the legacy outlines, text and colours") {
+  test("commands draw the legacy outlines, text and colours") {
     val forward = SourceParsing.parse("forward(100)\n", SourceLanguage.Python).parsed().program
     val call = BeProgramEditing.find(forward, BeNodePath.root / BodySequence(0) / ExpressionInSequence(0)).get.asInstanceOf[BeFunctionCall]
     assertEquals(drawing(BeExpressionBlocks.program(BeProgram(call), BlockView.library)), legacy("forward-command"))
-    assertEquals(drawing(BeExpressionBlocks.template(call, Some(LanguageMap.universalMap[HumanLanguage]("REPEAT-WHILE")))), legacy("library-label"))
   }
 
   test("sequences, loops, branches and placeholders nest like the legacy blocks") {
-    val actual = drawing(BeExpressionBlocks.program(nested, BlockView(placeholders = false, ControlFlowDisplay.Backgrounds)))
+    val actual = drawing(BeExpressionBlocks.program(nested, BlockView(SlotDisplay.Hidden, ControlFlowDisplay.Backgrounds)))
     assertEquals(actual, legacy("nested-program"))
     assert(actual.size > 20, actual)
-    assertEquals(drawing(BeExpressionBlocks.program(BeProgram.empty, BlockView(controlFlow = ControlFlowDisplay.Backgrounds))),
+    assertEquals(drawing(BeExpressionBlocks.program(BeProgram.empty, BlockView(SlotDisplay.Always, ControlFlowDisplay.Backgrounds))),
       legacy("placeholder-program"))
   }
 

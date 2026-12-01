@@ -48,6 +48,17 @@
     margin: 0;
 }
 
+/* The program's heading with the chooser of the edited body. */
+.block-editor__program > .block-editor__heading {
+    display: flex;
+    gap: var(--space-sm);
+    align-items: center;
+}
+
+.block-editor__heading h3 {
+    margin: 0;
+}
+
 .block-editor__hint {
     color: var(--color-text-secondary);
     max-width: var(--block-editor-library-width);
@@ -97,6 +108,10 @@
 
 .block-editor__value {
     cursor: text;
+}
+
+.block-editor__target {
+    cursor: pointer;
 }
 
 .block-editor__ghost {

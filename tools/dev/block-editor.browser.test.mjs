@@ -11,6 +11,8 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.js
 
 /** Drags with real pointer events from the centre of one element to the centre of another. */
 async function drag(page, from, to) {
+  // The library scrolls: its later entries are dragged once scrolled into view, as a learner would.
+  await from.scrollIntoViewIfNeeded();
   const start = await from.boundingBox();
   const end = await to.boundingBox();
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
@@ -80,7 +82,7 @@ test('the Eva block tab inserts, moves, removes and edits blocks of the central 
 
     // A loop dragged to the end accepts a command in its body; its count must be a whole number.
     const slots = editor.locator('.block-editor__drawing [data-block-role=slot]');
-    await drag(page, editor.locator('.block-editor__template', {hasText:'REPEAT-TIMES'}), slots.last());
+    await drag(page, editor.locator('.block-editor__template', {hasText:'times'}), slots.last());
     await page.waitForFunction(count => document.querySelectorAll('dialog[open] .block-editor__drawing [data-block-role=statement]').length === count + 1, initial);
     const loopBody = slots.nth(await slots.count() - 2);
     const start = await forward.boundingBox();
@@ -106,6 +108,13 @@ test('the Eva block tab inserts, moves, removes and edits blocks of the central 
     await input.press('Enter');
     await editor.locator('.block-editor__drawing [data-block-role=value]', {hasText:/^8$/}).waitFor();
     await editor.screenshot({path:path.join(root, 'tmp/work/browser-tests/block-editor-loop.png')});
+
+    // A dropped new variable asks for its name and type and starts with the type's default value.
+    await drag(page, editor.locator('.block-editor__template', {hasText:'new variable'}), slots.first());
+    await editor.locator('.block-editor__variable-name').fill('steps');
+    await editor.locator('.block-editor__variable-type').selectOption('decimal');
+    await editor.locator('.block-editor__variable-popup .block-editor__popup-apply').click();
+    await editor.locator('.block-editor__drawing [data-block-role=target]', {hasText:'steps'}).waitFor();
 
     // The other editors see the block edits.
     await dialog.getByRole('tab', {name:'Python'}).click();
