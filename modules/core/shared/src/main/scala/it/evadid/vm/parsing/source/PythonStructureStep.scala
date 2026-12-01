@@ -5,7 +5,7 @@ import it.evadid.vm.parsing.source.SourceTokens.*
 import it.evadid.vm.pipeline.pythoncode.PythonLibraryCode
 
 /** Builds [[PythonSourceStructured]] from the lexer's tokens; it accepts any text. */
-private[source] object PythonStructureStep {
+private[vm] object PythonStructureStep {
   private final case class Line(start: Int, end: Int, indent: Int, tokens: Seq[Token])
 
   def apply(source: String, tokens: Seq[Token]): PythonSourceStructured = {
