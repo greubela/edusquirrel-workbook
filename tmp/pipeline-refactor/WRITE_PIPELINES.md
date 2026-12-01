@@ -3,7 +3,11 @@
 Status: in progress on `pipeline-writers` (PR into `andre-dev`). Done: Java (`BeToJava`, `javaWriting`, `javaFragment`,
 `javaNormalized`, `JavaWritingRoundTripSpec`) and Python (`BeToPython`, `pythonWriting`, `pythonForExecution`,
 `pythonFragment`, `pythonNormalized`, `PythonWritingRoundTripSpec`); the old Java and Python printers,
-`GenericJavaLikeStringPrinter` and `toStringInLanguage` are deleted and every fragment caller uses the writers. Next: Snap. The reading pipeline is
+`GenericJavaLikeStringPrinter` and `toStringInLanguage` are deleted and every fragment caller uses the writers. Snap:
+`BeToSnap` (moved from `SnapProjectXml`) behind `snapWriting`, still building XML text that is read again.
+Open: Snap's document built from elements (W5), bidirectional `IntrinsicSpellings` absorbing `JavaSpelling` (W2),
+`withDependencyDefinitions` as its own step (W6; Python's imports and helpers are written by `BeToPython` today), and
+human-language names in Snap (W9). The reading pipeline is
 `text → language tree → neutral → (patterns) → binder → BeExpression` (`ControllerPipelines`). Writing starts from
 `BeExpression`, which alone knows types, bound call targets and scopes, and writes the normalized form: the form the
 reading patterns produce. Patterns need no inverses.

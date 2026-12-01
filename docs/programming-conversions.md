@@ -40,10 +40,17 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Reading routes, syntax trees, grammars and lowerings to `NeutralProgram` | `pipeline` (`ControllerPipelines`), `pipeline.javacode`, `pipeline.pythoncode`, `pipeline.snapcode` |
 | Shared binder of the neutral layer (Java, Python, Snap) | `conversion.parsed` |
 | Language adapters, Snap block validation | `conversion.javaexpression`, `pythonexpression`, `snapexpression` |
-| Printers and module layout | `conversion.printing`, `expressionjava`, `expressionpython`, `expressionsnap` |
+| Writers (`BeToJava`, `BeToPython`, `BeToSnap`) and module layout | `pipeline.javacode`, `pipeline.pythoncode`, `pipeline.snapcode`, `conversion.printing` |
 | Class hoisting / structured states | `conversion.structured` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
+
+Writing is converter 3 and has one writer per language, reached only through `ControllerPipelines` (`javaWriting`,
+`pythonWriting`, `snapWriting`; `javaFragment` / `pythonFragment` for single statements and values, e.g. labels;
+`pythonForExecution` for unit tests). Each writer is one immutable converter with one match over `BeExpression`, where
+the types, bound calls and scopes are known: it writes the normalized form the reading patterns produce (`i = i + 1`,
+not `i++`), one module per class. Round trips compare normalized programs (`javaNormalized`, `pythonNormalized`: the
+reading steps up to the patterns, positions erased); see `JavaWritingRoundTripSpec` and `PythonWritingRoundTripSpec`.
 
 Snap reads like Java and Python: `SnapToNeutral` lowers the project (custom blocks to functions, the green flag to
 the entry function, detached scripts to `unused_code…`, `Owner.member` names to static classes) to a `NeutralProgram`,
