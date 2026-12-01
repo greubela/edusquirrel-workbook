@@ -60,8 +60,8 @@ RawProgram (ordered class texts / script texts / unused scripts, dependencies, m
   counter are visible; a counter not defined in that function is not eligible.
 - Language-specific patterns (Java `main` → startup code, Python main guard) on the language AST; shared ones
   (counting loops, compound assignment) on `NeutralAst`. One bottom-up rewrite pass, explicit order per pipeline.
-- Writing goes BeExpression → NeutralAst → neutral write patterns → per-language writer → text (no language trees;
-  see [WRITE_PIPELINES.md](WRITE_PIPELINES.md)).
+- Writing goes BeExpression → per-language converter (types decided there) → canonical text → language tree →
+  inverse patterns → text (see [WRITE_PIPELINES.md](WRITE_PIPELINES.md)).
 
 ## Dependencies, intrinsics, identifiers
 
@@ -78,7 +78,7 @@ RawProgram (ordered class texts / script texts / unused scripts, dependencies, m
 4. One tolerant parser per language (merging the structure step and the grammar).
 5. Snap lowered into `NeutralAst` (done: `pipeline/snapcode`, `ControllerPipelines.snapReading`; Snap's variable typing
    stays a Snap step before binding).
-6. Writers through the neutral layer ([WRITE_PIPELINES.md](WRITE_PIPELINES.md)).
+6. Writers with inverse patterns ([WRITE_PIPELINES.md](WRITE_PIPELINES.md)).
 
 Keep `SourceParsing` / `ProgrammingStateDerivations` as the outer interface during the migration and the round-trip
 specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading` and
