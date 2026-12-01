@@ -64,7 +64,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
   private def statement(value: PythonStatement)(using ProgramNames): Seq[NeutralStatement] =
     statementValue(value).map {
       case function: S.FunctionDef => function.copy(origin = Some(value.span))
-      case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)),
+      case unsupported: S.Unsupported => unsupported.copy(source = if unsupported.unparsable then value.span.text(source) else value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)),
         definition = unsupported.definition.orElse(Option.unless(summon[ProgramNames].insideFunction)(value.asDefinition).flatten))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
       case deletion: S.DeleteIndex => deletion.copy(origin = Some(value.span))

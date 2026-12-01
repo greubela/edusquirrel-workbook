@@ -130,6 +130,8 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   private def indentedStatement[$: P](level: Int): P[Seq[PythonStatement]] =
     P(" ".rep(level) ~~ commentLine).map(Seq(_))
       | P(checkIndent(level) ~~ statement(level))
+      | P(" ".rep(exactly = level) ~~ captured(" ".rep(1) ~~ ANYLINE) ~~ NEWLINE).map((range, _) =>
+        Seq(PythonUnparsable(range, "Unexpected indentation.")))
       | emptyLine.map(_ => Nil)
 
   private def comment[$: P]: P[PythonComment] =
@@ -150,7 +152,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       | compoundStatement(level).map(Seq(_))
       | emptyLine.map(_ => Nil)
       | unsupportedStatement(level).map(Seq(_))
-      | P(INLINE_WS ~~ captured(ANYLINE) ~~ NEWLINE).map((range, text) => Seq(PythonUnparsable(range, unreadable(text.trim))))
+      | P(captured(INLINE_WS ~~ ANYLINE) ~~ NEWLINE).map((range, text) => Seq(PythonUnparsable(range, unreadable(text.trim))))
   )
 
   private def compoundStatement[$: P](level: Int): P[PythonStatement] =
@@ -498,6 +500,10 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     P(captured(AWAIT ~~ SPACES ~~ primary)).map((range, _) => PythonUnsupportedExpression(range, "await is not supported."))
 
   /** `(a)`, a tuple `(a, b)` or `()`, or a generator expression `(x for x in xs)`, which has no shared form. */
+  private def parenthesizedYield[$: P]: P[PythonExpression] =
+    P(captured(LPAR ~~ SPACES.? ~~ yieldExpression ~~ SPACES.? ~~ RPAR)).map((range, _) =>
+      PythonUnsupportedExpression(range, "yield is not supported."))
+
   private def parenthesizedOrTuple[$: P]: P[PythonExpression] =
     P(captured(LPAR ~~ SPACES.? ~~ (listItem ~~ SPACES.? ~~ (comprehensionClauses.map(_ => None) |
       (COMMA ~~ SPACES.? ~~ listItems).?.map(Some(_)))).? ~~ SPACES.? ~~ RPAR)).map {
@@ -515,7 +521,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     trailers.foldLeft(base) { case (receiver, (make, end)) => make(receiver, span(start, end)) }
   }
 
-  private def atom[$: P]: P[PythonExpression] = P(listDisplay | braceDisplay | parenthesizedOrTuple | ellipsis | literal | targetAtom)
+  private def atom[$: P]: P[PythonExpression] = P(listDisplay | braceDisplay | parenthesizedYield | parenthesizedOrTuple | ellipsis | literal | targetAtom)
 
   private def ellipsis[$: P]: P[PythonExpression] =
     P(captured(ELLIPSIS)).map((range, _) => PythonUnsupportedExpression(range, "The ellipsis ... is not supported."))

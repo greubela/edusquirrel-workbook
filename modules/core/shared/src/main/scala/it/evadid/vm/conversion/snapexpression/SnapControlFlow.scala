@@ -231,7 +231,7 @@ object SnapControlFlow {
           // Library reporters such as `url` produce a value in Snap as well.
           case _ if isToText(call) || isMathReporter(call) || it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) => call.arguments.forall(isSupportedValue(_, userFunctions))
           case _ if ListFunctionality.isListOperation(call.funcDef) =>
-            !call.funcDef.intrinsic.exists(listCommands) && !call.funcDef.intrinsic.exists(listsWithoutBlocks) &&
+            (!call.funcDef.intrinsic.exists(listCommands) || call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && !call.funcDef.intrinsic.exists(listsWithoutBlocks) &&
               listInputs(call).forall(isSupportedValue(_, userFunctions))
           case _ =>
             isUserReporterCall(call, userFunctions) || call.funcDef.outputs.nonEmpty &&

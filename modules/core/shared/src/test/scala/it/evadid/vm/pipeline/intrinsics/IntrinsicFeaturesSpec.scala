@@ -36,4 +36,11 @@ class IntrinsicFeaturesSpec extends FunSuite {
   test("None is a missing value, distinct from zero and empty text") {
     check("value = None\nif value is None:\n    print('missing')\nif 0 is not None:\n    print('zero')\nif '' != None:\n    print('text')\n", "missing\nzero\ntext\n", snap = false)
   }
+  test("removing a list item returns it as well as changing the list") {
+    check("items = [2, 4, 6]\nprint(items.pop(1))\nprint(len(items))\nprint(items[1])\n", "4\n2\n6\n")
+  }
+  test("literal separators also work when Snap has a splitting mode of that name") {
+    check("print(len('a,wordb,word'.split(',word')))\nprint(len('csvcsv'.split('csv')))\nif 'word' in 'a word b':\n    print('found')\n", "3\n3\nfound\n")
+  }
+
 }

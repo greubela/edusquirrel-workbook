@@ -23,12 +23,41 @@ private[snapcode] object SnapIntrinsicBlocks {
       "type" -> (if predicate then "predicate" else "reporter"), "category" -> "operators")(
       element("inputs")(parameters.map(_ => element("input", "type" -> "%s")())*), element("script")(statements*))
   }
+  private def sum(left: Node, right: Node) = variadic("reportVariadicSum")(left, right)
+  private def equal(left: Node, right: Node) = variadic("reportVariadicEquals")(left, right)
+  private def greater(left: Node, right: Node) = variadic("reportVariadicGreaterThan")(left, right)
+  private def join(left: Node, right: Node) = block("reportJoinWords")(element("list")(left, right))
+  private def custom(spec: String, arguments: Node*) = element("custom-block", "s" -> spec)(arguments*)
+
+  // Snap's primitive split treats words such as "line" and "csv" as modes. This reporter always uses a literal separator.
+  private val split = Reporter("text split %'text' %'separator'", Seq("text", "separator"), false, Vector(
+    block("doDeclareVariables")(element("list")(Seq("parts", "part", "index", "offset", "matches").map(literal)*)),
+    assign("parts", block("reportNewList")(element("list")())), assign("part", literal("")), assign("index", literal("1")),
+    // A nonempty separator is the shared operation's precondition; stop on invalid input too.
+    block("doIf")(equal(length(variable("separator")), literal("0")), element("script")(report(variable("parts")))),
+    until(greater(variable("index"), length(variable("text"))),
+      assign("offset", literal("1")), assign("matches", element("bool")(text("true")*)),
+      until(variadic("reportVariadicOr")(greater(variable("offset"), length(variable("separator"))), block("reportNot")(variable("matches"))),
+        assign("matches", block("reportIsIdentical")(
+          block("reportLetter")(block("reportDifference")(sum(variable("index"), variable("offset")), literal("1")), variable("text")),
+          block("reportLetter")(variable("offset"), variable("separator")))), increment("offset", "1")),
+      block("doIfElse")(variable("matches"),
+        element("script")(block("doAddToList")(variable("part"), variable("parts")), assign("part", literal("")),
+          assign("index", sum(variable("index"), length(variable("separator"))))),
+        element("script")(assign("part", join(variable("part"), block("reportLetter")(variable("index"), variable("text")))), increment("index", "1")))),
+    block("doAddToList")(variable("part"), variable("parts")), report(variable("parts"))))
+
+  private val removeAt = Reporter("list remove at %'items' %'index'", Seq("items", "index"), false, Vector(
+    block("doDeclareVariables")(element("list")(literal("removed"))),
+    assign("removed", block("reportListItem")(sum(variable("index"), literal("1")), variable("items"))),
+    block("doDeleteFromList")(sum(variable("index"), literal("1")), variable("items")), report(variable("removed"))))
+
   private val contains = Reporter("text contains %'text' %'part'", Seq("text", "part"), true, Vector(
     report(variadic("reportVariadicOr")(
       variadic("reportVariadicEquals")(variable("part"), literal("")),
       variadic("reportVariadicGreaterThan")(
         block("reportListAttribute")(element("l")(element("option")(text("length")*)),
-          block("reportTextSplit")(variable("text"), variable("part"))), literal("1"))))))
+          custom("text split %s %s", variable("text"), variable("part"))), literal("1"))))))
 
   private def whitespace(index: String) = block("reportListContainsItem")(
     block("reportNewList")(element("list")(Seq(" ", "\t", "\r", "\n").map(literal)*)),
@@ -49,11 +78,11 @@ private[snapcode] object SnapIntrinsicBlocks {
     report(variable("result"))))
   private val pi = Reporter("pi", Nil, false, Vector(report(literal(math.Pi.toString))))
 
-  private val reporters = Map(BeIntrinsic.TextTrim -> trim, BeIntrinsic.TextContains -> contains, BeIntrinsic.Pi -> pi)
+  private val reporters = Map(BeIntrinsic.TextTrim -> trim, BeIntrinsic.TextContains -> contains, BeIntrinsic.TextSplit -> split, BeIntrinsic.ListRemoveAt -> removeAt, BeIntrinsic.Pi -> pi)
   def owns(spec: String): Boolean = reporters.values.exists(_.spec == spec)
   def definitions(program: BeExpression): Vector[Node] = program.subtree.collect {
     case call: BeFunctionCall => call.funcDef.intrinsic.flatMap(reporters.get)
-  }.flatten.toVector.distinct.map(_.definition)
+  }.flatten.toVector.flatMap(reporter => if reporter == contains then Vector(split, reporter) else Vector(reporter)).distinct.map(_.definition)
   def call(intrinsic: BeIntrinsic, arguments: Seq[Node]): SnapElement =
-    element("custom-block", "s" -> reporters(intrinsic).spec.replaceAll("%'[^']+'", "%s"))(arguments*)
+    custom(reporters(intrinsic).spec.replaceAll("%'[^']+'", "%s"), arguments*)
 }

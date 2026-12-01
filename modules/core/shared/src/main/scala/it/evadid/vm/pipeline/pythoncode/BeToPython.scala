@@ -99,7 +99,7 @@ object BeToPython {
   /** What the writer knows where it writes: the names annotated so far in the current scope (a variable's type hint is
     * written once) and the static attributes of the class being written (annotated `ClassVar[T]`).
     */
-  private final case class Scope(declared: Set[String], classVariables: Set[BeDefineVariable]) {
+  private final case class Scope(declared: Set[String], classVariables: Set[BeDefineVariable], returnType: Option[BeDataType] = None) {
     def declaring(name: String): Scope = copy(declared = declared + name)
   }
 
@@ -178,7 +178,11 @@ object BeToPython {
         val written = value(assigned, scope)
         (if written.trim.startsWith("lambda ") || scope.declared(name) then s"$name = $written"
           else s"$name: ${typeName(target.variableType)} = $written") -> scope.declaring(name)
-      case BeReturn(result) => result.fold("return")(returned => s"return ${value(returned, scope)}") -> scope
+      case BeReturn(result) => result.fold("return")(returned => {
+        val raw = value(returned, scope)
+        val typed = if scope.returnType.contains(BeDataType.Int) && returned.staticInformationExpression.staticType != BeDataType.Int then s"int($raw)" else raw
+        s"return $typed"
+      }) -> scope
       case other => value(other, scope) -> scope
     }
 
@@ -266,7 +270,7 @@ object BeToPython {
       val globals = ModuleLayout.assigned(function.body).map(variable => entityName(variable.name)).distinct
         .filter(name => moduleVariables(name) && !parameters(name))
       // Parameters are annotated in the signature; names declared `global` cannot be annotated.
-      val inner = Scope(parameters ++ globals, scope.classVariables)
+      val inner = Scope(parameters ++ globals, scope.classVariables, function.outputs.headOption.map(_.variableType))
       val explicit = function.inputs.map(input => s"${entityName(input.name)}: ${typeName(input.variableType)}")
       val withSelf = if info.funcType == BeDefineFunction.Method || info.funcType == BeDefineFunction.Constructor then "self" +: explicit else explicit
       val parameterList = withSelf.mkString("(", ", ", ")")
@@ -353,6 +357,7 @@ object BeToPython {
       else if definition.intrinsic.contains(BeIntrinsic.RandomInteger) then s"randint(${call.arguments.map(value(_, scope)).mkString(", ")})"
       else if ListFunctionality.isListOperation(definition) then listOperation(call, scope)
       else if SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) then setOrDictOperation(call, scope)
+      else if definition.intrinsic.contains(BeIntrinsic.Print) && call.arguments.isEmpty then "print(\"\")"
       else if definition.intrinsic.contains(BeIntrinsic.PrintErr) then
         s"print(${(call.arguments.map(value(_, scope)) :+ "file=sys.stderr").mkString(", ")})"
       else if call.isOperator then operator(call, scope)
@@ -443,7 +448,9 @@ object BeToPython {
     }
 
     private def operator(call: BeFunctionCall, scope: Scope): String = {
-      val symbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+      val declaredSymbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+      val symbol = if Set("==", "!=")(declaredSymbol) && call.arguments.exists(_.staticInformationExpression.staticType == BeDataType.Unit) then
+        (if declaredSymbol == "==" then "is" else "is not") else declaredSymbol
       def isText(expression: BeExpression) = expression.staticInformationExpression.staticType == BeDataType.String
       // Python joins text only with text, so other values in a text `+` are converted with str().
       val joinsText = symbol == "+" && call.arguments.exists(isText)

@@ -549,7 +549,14 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         val definition = it.evadid.vm.pipeline.intrinsics.CoreLibrary.operatorDefinitionsWithSymbols.collectFirst {
           case ("*", function) if function.inputs.head.variableType == BeDataType.String => function
         }.get
-        BeFunctionCall.fromDefinition(definition, definition.inputs.zip(instance :: arguments).toMap)
+        val count = arguments.head match {
+          case maximum: BeFunctionCall if maximum.funcDef.intrinsic.contains(BeIntrinsic.Maximum) && maximum.arguments.headOption.exists {
+            case BeUseValue(BeDataValueLiteral("0"), _) => true
+            case _ => false
+          } => maximum.arguments(1)
+          case other => other
+        }
+        BeFunctionCall.fromDefinition(definition, definition.inputs.zip(List(instance, count)).toMap)
       case BeDataType.String => TextIntrinsics.methods.get((language, methodName, arguments.size)).fold[BeExpression](
         unsupportedMethod(instance, methodName, arguments))(TextIntrinsics.call(_, instance, arguments))
       case _: ListType => listMethod(methodName, arguments.size).fold[BeExpression](

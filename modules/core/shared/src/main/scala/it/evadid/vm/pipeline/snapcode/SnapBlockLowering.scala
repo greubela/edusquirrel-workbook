@@ -157,7 +157,8 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     val signature = signatures.getOrElse((name, block.inputs.size), SnapBlockSignature(Seq(name), block.inputs.map(_ => false)))
     // A missing input is an empty slot; extra inputs have no parameter.
     val arguments = signature.numericSlots.zipWithIndex.map { (numeric, index) => input(block.inputs.lift(index).getOrElse(Literal("")), numeric) }
-    Right(E.Call(signature.path, arguments))
+    if name == "list_remove_at" && arguments.size == 2 then Right(E.ListOperation(NeutralListOperation.RemoveAt, arguments.head, arguments.tail))
+    else Right(E.Call(signature.path, arguments))
   }
 
   /** A block's input as a value: slot text is text, unless it is a number or an empty number slot (0). */
@@ -280,7 +281,7 @@ object SnapBlockLowering {
   /** Snap's operator blocks and the shared operators they report. */
   private val Reporters: Map[String, NeutralOperator] = Map(
     "reportVariadicLessThan" -> NeutralOperator.Less, "reportVariadicGreaterThan" -> NeutralOperator.Greater,
-    "reportVariadicEquals" -> NeutralOperator.Equal, "reportVariadicLessThanOrEquals" -> NeutralOperator.LessEqual,
+    "reportIsIdentical" -> NeutralOperator.Is, "reportVariadicEquals" -> NeutralOperator.Equal, "reportVariadicLessThanOrEquals" -> NeutralOperator.LessEqual,
     "reportVariadicGreaterThanOrEquals" -> NeutralOperator.GreaterEqual, "reportVariadicNotEquals" -> NeutralOperator.NotEqual,
     "reportVariadicAnd" -> NeutralOperator.And, "reportVariadicOr" -> NeutralOperator.Or, "reportNot" -> NeutralOperator.Not,
     "reportVariadicSum" -> NeutralOperator.Plus, "reportDifference" -> NeutralOperator.Minus,

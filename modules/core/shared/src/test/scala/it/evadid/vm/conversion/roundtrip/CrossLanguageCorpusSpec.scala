@@ -31,7 +31,8 @@ class CrossLanguageCorpusSpec extends FunSuite {
         case other => throw IllegalStateException(s"No text state: $other")
       }
       Try(reread.toBeExpression).fold(error => found += s"reading the $other text fails: $error", second => {
-        val ownBefore = RoundTripChecks.printed(first.toBeExpression, origin).toString
+        val expectedOrigin = if origin == Python then example.normalizedThroughJava.fold(first)(ProgrammingState.fromRaw(_, origin)) else first
+        val ownBefore = RoundTripChecks.printed(expectedOrigin.toBeExpression, origin).toString
         val ownAfter = RoundTripChecks.printed(second, origin).toString
         check(RoundTripChecks.behaviour(second) == RoundTripChecks.behaviour(first.toBeExpression),
           s"behaviour changes: ${RoundTripChecks.behaviour(first.toBeExpression)} became ${RoundTripChecks.behaviour(second)}\n--- $other:\n$otherText")

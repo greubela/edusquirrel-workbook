@@ -128,7 +128,7 @@ object CoreLibrary {
 
   private val standardFunctions: List[NamedFunction] = List(
     builtinFunctionDefinition("str", List("value" -> AnyType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToText)),
-    builtinFunctionDefinition("int", List("value" -> AnyType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToInteger)),
+    builtinFunctionDefinition("int", List("value" -> AnyType), Some(BeDataType.Int), Some(it.evadid.vm.code.defining.BeIntrinsic.ToInteger)),
     builtinFunctionDefinition("float", List("value" -> AnyType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToNumber)),
     builtinFunctionDefinition("bool", List("value" -> AnyType), Some(BooleanType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToBoolean)),
     builtinFunctionDefinition("abs", List("value" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Absolute)),

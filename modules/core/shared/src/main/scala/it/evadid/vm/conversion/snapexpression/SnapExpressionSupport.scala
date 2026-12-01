@@ -35,7 +35,7 @@ object SnapExpressionSupport {
       "doSayFor" + "doThinkFor" + "reportJoinWords" +
       // `sqrt of` and `pick random 0 to 0.99…` (see SnapControlFlow.RandomUpperBound); other options stop the conversion.
       "reportMonadic" + "reportRandom" + "reportRound" + "reportTextAttribute" + "reportLetter" + "reportTextSplit" +
-      "reportListContainsItem" + "reportListIndex" + "doDeleteFromList" + "doInsertInList" +
+      "reportIsIdentical" + "reportListContainsItem" + "reportListIndex" + "doDeleteFromList" + "doInsertInList" +
       // Lists: new list, reshape (a list of n copies), item of, replace item, add and length of.
       "reportNewList" + "reportReshape" + "reportListItem" + "doReplaceInList" + "doAddToList" + "reportListAttribute" +
       // `for each item in list`.

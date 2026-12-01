@@ -31,7 +31,8 @@ object PythonCorpus {
 
   val printing: Seq[RoundTripCase] = Seq(
     supported("print without arguments", py("print()", "print(1)")),
-    supported("print several values", py("print(1, \"a\", 2.5)")),
+    supported("print several values", py("print(1, \"a\", 2.5)")).copy(
+      normalizedThroughJava = Some(py("print(str(1) + \" \" + \"a\" + \" \" + str(2.5))"))),
     supported("print to stderr", py("import sys", "print(\"oops\", file=sys.stderr)")),
     supported("comment line", py("# a note", "print(1)")),
     supported("comment after code", py("print(1)  # a note")),

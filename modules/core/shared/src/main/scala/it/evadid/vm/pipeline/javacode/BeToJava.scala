@@ -62,7 +62,7 @@ object BeToJava {
     * (which hide those members), and how deeply repetitions nest.
     */
   private final case class Scope(declared: Set[String], insideMain: Boolean, ownClass: Option[BeEntityName], localNames: Set[String],
-      repeatDepth: Int, entryClass: Option[BeDefineClass]) {
+      repeatDepth: Int, entryClass: Option[BeDefineClass], returnType: Option[BeDataType] = None) {
     def declaring(name: String): Scope = copy(declared = declared + name)
   }
 
@@ -102,7 +102,7 @@ object BeToJava {
     private def entityName(name: BeEntityName): String = SourceNames.identifier(name.getNameIn(humanLanguage, NamingStyle.CamelCase), Java)
     private def javaName(variable: BeDefineVariable): String = entityName(variable.name)
     private def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Java)
-    private def javaType(variable: BeDefineVariable): String = typeName(variable.variableType)
+    private def javaType(variable: BeDefineVariable): String = if variable.variableType == BeDataType.Unit then "Void" else typeName(variable.variableType)
     private def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
 
     private def isOwnStatic(scope: Scope, owner: BeEntityName, member: BeDefineVariable): Boolean =
@@ -238,7 +238,8 @@ object BeToJava {
       case owner: BeDefineClass => defineClass(owner, scope) -> scope
       case variable: BeDefineVariable => variableLine(variable, scope) -> scope.declaring(javaName(variable))
       case BeAssignVariable(target, value) => assignment(target, value, scope)
-      case BeReturn(value) => value.fold("return;")(result => s"return ${this.value(result, scope)};") -> scope
+      case BeReturn(value) => value.fold("return;")(result =>
+        s"return ${if scope.returnType.contains(BeDataType.Int) && result.staticInformationExpression.staticType != BeDataType.Int then s"(int) ${operand(result, scope)}" else this.value(result, scope)};") -> scope
       case other => value(other, scope) -> scope
     }
 
@@ -389,7 +390,7 @@ object BeToJava {
       val info = function.functionTypeInfo
       if info.isNamed.isEmpty && info.funcType != BeDefineFunction.Constructor then
         throw UnsupportedOperationException("Anonymous function declarations have no Java form.")
-      val inner = scope.copy(declared = scope.declared ++ function.inputs.map(javaName),
+      val inner = scope.copy(returnType = function.outputs.headOption.map(_.variableType), declared = scope.declared ++ function.inputs.map(javaName),
         localNames = (function.inputs ++ function.body.subtree.collect { case variable: BeDefineVariable => variable } ++
           ModuleLayout.assigned(function.body)).map(javaName).toSet)
       val parameters = function.inputs.map(input => variableLine(input, inner).replace("\n", "")).mkString("(", ", ", ")")
@@ -451,7 +452,7 @@ object BeToJava {
       case BeUseValue(BeUseValueReference(variable), _) => javaName(variable)
       case BeUseValue(BeDataValueLiteral(raw @ ("True" | "False")), _) => raw.toLowerCase
       // Java strings are double-quoted: Python's '…' literals keep their text.
-      case BeUseValue(BeDataValueLiteral(raw), _) if raw.startsWith("'") && StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
+      case BeUseValue(BeDataValueLiteral(raw), _) if StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
       case BeUseValue(BeDataValueLiteral(raw), _) => raw
       case call: BeFunctionCall => this.call(call, scope)
       case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeDefineFunction |
@@ -466,9 +467,12 @@ object BeToJava {
       case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
       case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
       case _ if SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) => setOrDictOperation(call, scope)
-      case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.size != 1 =>
-        // Like Python's `print(a, b)`, several values print on one line separated by spaces.
-        s"${printer(call)}(${call.arguments.map(operand(_, scope)).mkString(" + \" \" + ")})"
+      case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.isEmpty => s"${printer(call)}(\"\")"
+      case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.size > 1 =>
+        // Joining is left-associative, just like the shared text + operator read from this source.
+        val terms = call.arguments.map(operand(_, scope)).flatMap(argument => Seq("\" \"", argument)).drop(1)
+        val joined = terms.reduceLeft((left, right) => s"($left + $right)")
+        s"${printer(call)}(${joined.drop(1).dropRight(1)})"
       case Some(intrinsic) if builtins(intrinsic) => builtin(call, scope)
       case _ if call.isOperator => operator(call, scope)
       case _ =>

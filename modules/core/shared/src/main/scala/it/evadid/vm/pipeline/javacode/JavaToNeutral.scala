@@ -65,6 +65,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     // variables are locals of main; methods among them stay the program's functions.
     val (definitions, code) = loose.partition {
       case _: S.FunctionDef | _: S.ClassDef => true
+      case source: S.Unsupported if source.definition.nonEmpty => true
       case _ => false
     }
     val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main"; case _ => false }
@@ -211,10 +212,6 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case (declaration @ JavaVariableDeclaration(_, name, _, Some(initial), _)) +: (loop: JavaFor) +: rest
         if E.wholeNumber(expression(initial, scope)).contains(0) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
       declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
-    case (declaration @ JavaVariableDeclaration(_, name, _, Some(JavaLiteral(_, _, initial)), _)) +: (loop: JavaForEach) +: rest
-        if Set("0", "0.0", "false", "\"\"", "null")(initial) &&
-          copiedCounter(loop.variable.name, loop.body, scope.withLocal(declaration)).exists(_._1 == name) =>
-      declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
     case first +: rest => first +: counterDeclarations(rest, first match {
       case declaration: JavaVariableDeclaration => scope.withLocal(declaration)
       case _ => scope
@@ -231,7 +228,11 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   private def statement(value: JavaStatement, scope: Scope): Seq[NeutralStatement] = located(value) {
     statementValue(value, scope).map {
       case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)),
-        definition = unsupported.definition.orElse(value.asDefinition.filter(_.typeToDefine != it.evadid.vm.pipeline.ast.StructureType.Variable)))
+        definition = unsupported.definition.orElse(value.asDefinition.filter(_.typeToDefine != it.evadid.vm.pipeline.ast.StructureType.Variable)).orElse(value match {
+          case JavaUnsupportedStatement(_, _, Some(outline: JavaDeclarationOutline.TypeDeclaration)) =>
+            Some(it.evadid.vm.pipeline.ast.StructureDefinition(it.evadid.vm.pipeline.ast.StructureType.Class, outline.name))
+          case _ => None
+        }))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
       case other => other
     }

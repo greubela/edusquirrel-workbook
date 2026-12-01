@@ -29,7 +29,7 @@ object SnapToNeutral {
         name -> VariableConfig(BeEntityName.fromCodeString(name), dataType,
           project.meta.variables.get(name).fold(VariablePosition.Program)(_.position))))), passes - 1)
     }
-    val (typedProject, lowered) = typed(project, TypingPasses)
+    val (typedProject, lowered) = typed(withoutIntrinsicHelpers(project), TypingPasses)
     val types = typedProject.variableTypes
     lowered.copy(program = SnapStaticClasses(lowered.program, name => types.getOrElse(name.trim, it.evadid.vm.types.BeDataType.AnyType)))
   }

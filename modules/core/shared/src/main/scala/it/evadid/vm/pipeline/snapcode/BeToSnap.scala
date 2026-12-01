@@ -313,6 +313,8 @@ object BeToSnap {
     element("script", "x" -> script.x.toString, "y" -> script.y.toString)(script.statements.toVector.flatMap(renderStatement)*)
 
   private def renderStatement(expression: BeExpression)(using RenderContext): Nodes = expression match {
+    case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt) =>
+      Vector(block("doDeleteFromList")(renderArgument(SnapControlFlow.listPosition(call.arguments.head)), renderArgument(call.target.receiver.get)))
     case call: BeFunctionCall => Vector(renderCall(call))
     case assign: BeAssignVariable => Vector(renderAssignment(assign))
     case variable: BeDefineVariable => variable.initValue.map(value => renderAssignment(BeAssignVariable(variable, value))).toVector
@@ -444,7 +446,7 @@ object BeToSnap {
       case BeIntrinsic.TextUpper => attribute("upper case")
       case BeIntrinsic.TextLower => attribute("lower case")
       case BeIntrinsic.TextLetter => block("reportLetter")(renderArgument(SnapControlFlow.listPosition(call.arguments(1)), SnapInputKind.Numeric), receiver)
-      case BeIntrinsic.TextSplit => block("reportTextSplit")(receiver, renderArgument(call.arguments(1)))
+      case BeIntrinsic.TextSplit => SnapIntrinsicBlocks.call(BeIntrinsic.TextSplit, Seq(receiver, renderArgument(call.arguments(1))))
       case intrinsic => SnapIntrinsicBlocks.call(intrinsic, call.arguments.map(renderArgument(_)))
     }
   }
@@ -462,7 +464,7 @@ object BeToSnap {
       case (BeIntrinsic.ListAppend, Seq(value)) => block("doAddToList")(renderArgument(value), items)
       case (BeIntrinsic.ListContains, Seq(item)) => block("reportListContainsItem")(items, renderArgument(item))
       case (BeIntrinsic.ListIndexOf, Seq(item)) => block("reportDifference")(block("reportListIndex")(renderArgument(item), items), literal("1"))
-      case (BeIntrinsic.ListRemoveAt, Seq(index)) => block("doDeleteFromList")(position(index), items)
+      case (BeIntrinsic.ListRemoveAt, Seq(index)) => SnapIntrinsicBlocks.call(BeIntrinsic.ListRemoveAt, Seq(items, renderArgument(index)))
       case (BeIntrinsic.ListInsert, Seq(index, item)) => block("doInsertInList")(renderArgument(item), position(index), items)
       case (BeIntrinsic.ListLength, Nil) => block("reportListAttribute")(option("length"), items)
       case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")

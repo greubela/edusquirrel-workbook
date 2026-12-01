@@ -27,6 +27,13 @@ object NativeSnapFixtures {
   }
 
   val programs: List[(String, ProgrammingState)] = List(
+    "py-text-intrinsics" -> ProgrammingState.fromRaw(
+      "t = '  Ab c  '\nforward(len(t.strip()))\nif t.strip().upper() == 'AB C':\n    forward(7)\n" +
+      "if 'csv' in 'a csv b':\n    forward(8)\nforward(len('csvcsv'.split('csv')))\n", Python),
+    "py-list-intrinsics" -> ProgrammingState.fromRaw(
+      "items = [2, 4, 6]\nitems.insert(1, 3)\nforward(items.pop(2))\nforward(index_of(items, 6))\nforward(items[1])\n", Python),
+    "py-math-intrinsics" -> ProgrammingState.fromRaw(
+      "import math\nif math.pi > 3:\n    forward(math.floor(-2.5 + 0.5))\n", Python),
     "py-repeat" -> ProgrammingState.fromRaw("for _ in range(4):\n    forward(50)\n    right(90)\n", Python),
     "py-variables" -> ProgrammingState.fromRaw("n = 3\nsize = 10\nfor _ in range(n * 2):\n    forward(size)\n    size = size + 5\n    left(360 / n)\n", Python),
     "py-counting" -> ProgrammingState.fromRaw("for i in range(1, 6):\n    forward(i * 10)\n    right(72)\nfor j in range(5, 0, -1):\n    back(j)\n", Python),
