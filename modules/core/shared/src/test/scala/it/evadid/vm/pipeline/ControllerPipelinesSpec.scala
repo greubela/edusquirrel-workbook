@@ -24,4 +24,17 @@ class ControllerPipelinesSpec extends FunSuite {
     assertEquals(error.error.kind, it.evadid.vm.code.errors.ProgrammingConversionKind.UnsupportedConstruct)
     assertEquals(failing.asInstanceOf[PipelineResult.Failed].step.value, "java-lowering")
   }
+
+  test("every reading of a text is a pipeline step: tokens, structure, syntax and Snap's document") {
+    assertEquals(ControllerPipelines.javaStructure.steps.map(_.id.value), Vector("java-tokens", "java-structure"))
+    assertEquals(ControllerPipelines.pythonStructure.steps.map(_.id.value), Vector("python-tokens", "python-structure"))
+    val source = it.evadid.vm.parsing.source.SourceParsing.parse(java, it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Java)
+    assertEquals(source.structured.classes.map(_.name), Vector("Main"))
+    // The calls a text makes are read from the same cached tokens as its structure.
+    assert(ControllerPipelines.javaTokens(java).toOption.get eq ControllerPipelines.javaTokens(java).toOption.get)
+    assert(it.evadid.vm.parsing.source.SourceCalls.of(java, python = false).exists(_.path == Seq("Turtle", "forward")))
+    val snap = it.evadid.vm.parsing.source.SourceParsing.parse("<project name=\"p\"></project>",
+      it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Snap)
+    assert(snap.syntax.isRight, snap.syntax.toString)
+  }
 }

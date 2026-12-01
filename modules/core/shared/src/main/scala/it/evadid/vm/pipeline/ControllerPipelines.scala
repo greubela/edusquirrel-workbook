@@ -77,6 +77,42 @@ object ControllerPipelines {
       case PipelineDiagnostic(description, Some(PipelineLocation(`readText`, span)), _, _) => AppliedPattern(step.step.value, description, span)
     })
 
+  /** A text and its tokens ([[it.evadid.vm.parsing.source.SourceTokens]]). */
+  final case class TokensRead(source: String, tokens: Seq[it.evadid.vm.parsing.source.SourceTokens.Token])
+
+  /** Java's tokens; the structure step and the calls a text makes ([[it.evadid.vm.parsing.source.SourceCalls]]) read them.
+    * Cached by the text.
+    */
+  val javaTokens: SyncPipeline[String, TokensRead] =
+    step("java-tokens", "Read the Java tokens", "Java-Tokens lesen")((text: String) =>
+      TokensRead(text, it.evadid.vm.parsing.source.SourceTokens.lex(text, python = false))).cachedBy(identity, Some(32))
+
+  /** Python's tokens, cached by the text. */
+  val pythonTokens: SyncPipeline[String, TokensRead] =
+    step("python-tokens", "Read the Python tokens", "Python-Tokens lesen")((text: String) =>
+      TokensRead(text, it.evadid.vm.parsing.source.SourceTokens.lex(text, python = true))).cachedBy(identity, Some(32))
+
+  /** Step 1 for Java: tolerant declarations (classes, members, bracket balance) of text that may be unfinished, which
+    * editors and the class hoisting of raw text read ([[it.evadid.vm.parsing.source.JavaSourceStructured]]).
+    */
+  val javaStructure: SyncPipeline[String, it.evadid.vm.parsing.source.JavaSourceStructured] = javaTokens.andThen(
+    step("java-structure", "Find the Java declarations", "Java-Deklarationen finden")((read: TokensRead) =>
+      it.evadid.vm.parsing.source.JavaStructureStep(read.source, read.tokens)))
+
+  /** Step 1 for Python: tolerant lines and declarations ([[it.evadid.vm.parsing.source.PythonSourceStructured]]). */
+  val pythonStructure: SyncPipeline[String, it.evadid.vm.parsing.source.PythonSourceStructured] = pythonTokens.andThen(
+    step("python-structure", "Find the Python declarations", "Python-Deklarationen finden")((read: TokensRead) =>
+      it.evadid.vm.parsing.source.PythonStructureStep(read.source, read.tokens)))
+
+  /** Step 1 for Snap: the XML text's lexical structure ([[it.evadid.vm.parsing.source.SnapSourceStructured]]). */
+  val snapStructure: SyncPipeline[String, it.evadid.vm.parsing.source.SnapSourceStructured] =
+    step("snap-structure", "Find the Snap XML structure", "Snap-XML-Struktur finden")(it.evadid.vm.parsing.source.SnapSourceStructured.lex)
+
+  /** Step 2 for Snap: the document's XML nodes, or where the XML is broken. */
+  val snapDocument: SyncPipeline[it.evadid.vm.parsing.source.SnapSourceStructured,
+      Either[it.evadid.vm.parsing.source.SyntaxFailure, Vector[SnapScalaModel.Node]]] =
+    step("snap-document", "Read the Snap XML", "Snap-XML lesen")(it.evadid.vm.parsing.source.SnapDocumentStep(_))
+
   /** Modules 1–2: a Java text read into its syntax tree; unreadable statements stay as nodes. */
   val javaSyntax: SyncPipeline[String, JavaRead] = step("java-syntax", "Read Java", "Java lesen") { text =>
     JavaRead(text, Program(AppLanguage.Java, classDefinitions = Vector(JavaProgramParser.parseModuleStep((ProgramPart.ClassDefinition, text))

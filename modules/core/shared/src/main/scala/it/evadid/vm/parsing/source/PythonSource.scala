@@ -10,7 +10,8 @@ import it.evadid.vm.pipeline.pythoncode.{PythonFunctionDef, PythonModule, Python
 final class PythonSource private[source] (val source: String) extends ParsedSource {
   override def language: ProgrammingLanguage = AppLanguage.Python
 
-  lazy val structured: PythonSourceStructured = PythonStructureStep(source, SourceTokens.lex(source, python = true))
+  lazy val structured: PythonSourceStructured = ControllerPipelines.pythonStructure(source).toOption
+    .getOrElse(throw IllegalStateException("Reading the Python structure failed."))
 
   /** Step 2: the syntax tree ([[PythonProgramParser]]) of the source with its library definitions blanked
     * (`structured.masked`). Every text is read; what the grammar cannot read stays as [[PythonUnparsable]] statements.

@@ -447,7 +447,8 @@ object ProgrammingStateJavaStructured {
     * not program classes: they leave the text and the state lists their library; edited copies stay the program's.
     */
   def fromRaw(source: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateJavaStructured = {
-    val libraries = SourceParsing.parse(source, SourceLanguage.Java).structured.topLevelClasses.filter(_.library)
+    val libraries = SourceParsing.parse(source, SourceLanguage.Java).syntax.declaredBelow
+      .filter(owner => owner.kind == it.evadid.vm.pipeline.ast.StructureType.Class && KnownDependencies.isJavaDefinition(owner.span.text(source)))
     val program = if libraries.isEmpty then source
       else it.evadid.vm.parsing.source.SourceText.remove(source, libraries.map(owner => owner.span.start -> owner.span.end)).trim
     val libraryDependencies = libraries.flatMap(owner => KnownDependencies.all.find(_.structureName.universalInterpretation() ==

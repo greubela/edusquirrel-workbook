@@ -11,7 +11,8 @@ import it.evadid.vm.pipeline.neutral.NeutralProgram
 final class JavaSource private[source] (val source: String) extends ParsedSource {
   override def language: ProgrammingLanguage = AppLanguage.Java
 
-  lazy val structured: JavaSourceStructured = JavaStructureStep(source, SourceTokens.lex(source, python = false))
+  lazy val structured: JavaSourceStructured = ControllerPipelines.javaStructure(source).toOption
+    .getOrElse(throw IllegalStateException("Reading the Java structure failed."))
 
   /** Step 2: the syntax tree ([[JavaProgramParser]]). Every text is read; what the grammar cannot read stays as
     * [[JavaUnparsable]] statements.

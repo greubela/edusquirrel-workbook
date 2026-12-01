@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.parsing.source.SourceTokens.*
 
 /** Builds [[JavaSourceStructured]] from the lexer's tokens; it accepts any text. */
-private[source] object JavaStructureStep {
+private[vm] object JavaStructureStep {
   private val classModifiers = Set("public", "private", "protected", "static", "final", "abstract", "strictfp", "sealed", "non-sealed")
   private val memberModifiers = classModifiers ++ Set("synchronized", "native", "default", "transient", "volatile")
   private val statementKeywords = Set("return", "new", "throw", "else", "case", "yield", "class", "interface", "enum", "record")

@@ -76,7 +76,11 @@ RawProgram (ordered class texts / script texts / unused scripts, dependencies, m
 1. Pipeline, step ids, output/diagnostics types, cached and async/worker wrappers.
 2. Typed `NeutralAst` replacing `ParsedProgram`.
 3. Existing lowerings as named patterns with inverses and tests.
-4. One tolerant parser per language (merging the structure step and the grammar).
+4. One tolerant parser per language (merging the structure step and the grammar). Done in part: every reading is a
+   pipeline step (`javaTokens`/`pythonTokens`, `javaStructure`/`pythonStructure`, `snapStructure`/`snapDocument`, the
+   syntax steps); the token-level structure step remains for the editors' unfinished code and the class hoisting of raw
+   text (`StructuredProgramConversions`), until the editors read the syntax tree. UML diagrams, project export, the
+   flowchart gutter's class check and Java's library detection already read the syntax tree.
 5. Snap lowered into `NeutralAst` (done: `pipeline/snapcode`, `ControllerPipelines.snapReading`; Snap's variable typing
    stays a Snap step before binding).
 6. Writers of the normalized form ([WRITE_PIPELINES.md](WRITE_PIPELINES.md)).

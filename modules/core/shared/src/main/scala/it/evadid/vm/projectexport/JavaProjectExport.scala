@@ -45,7 +45,7 @@ object JavaProjectExport {
   def classFiles(structured: ProgrammingStateJavaStructured): Seq[JavaClassFile] = {
     val sources = structured.definedClasses.values.toSeq
     val split = sources.flatMap { source =>
-      SourceParsing.parse(source, SourceLanguage.Java).structured.classes.headOption.map { owner =>
+      firstClass(source).map { owner =>
         val preamble = source.substring(0, owner.span.start)
         (owner.name, preamble, source.substring(owner.span.start).trim)
       }
@@ -79,9 +79,13 @@ object JavaProjectExport {
       Option.when(program.moduleCalls(BeModules.NumberList).nonEmpty)(DataLibrarySources.javaNumberList(world.list)),
       Option.when(program.moduleCalls(BeModules.Sudoku).nonEmpty)(DataLibrarySources.javaSudoku(world.sudoku))).flatten
     (dependencies ++ data).flatMap { source =>
-      SourceParsing.parse(source, SourceLanguage.Java).structured.classes.headOption.map(owner => JavaClassFile(owner.name, source.trim + "\n", library = true))
+      firstClass(source).map(owner => JavaClassFile(owner.name, source.trim + "\n", library = true))
     }
   }
+
+  /** The first class a Java text declares, from its syntax tree. */
+  private def firstClass(source: String): Option[it.evadid.vm.pipeline.ast.Declaration] =
+    SourceParsing.parse(source, SourceLanguage.Java).syntax.declaredBelow.find(_.kind == it.evadid.vm.pipeline.ast.StructureType.Class)
 
   /** BlueJ's project file: the classes as targets in a grid, the program's own classes first. */
   def packageFile(classes: Seq[JavaClassFile]): String = {

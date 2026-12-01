@@ -34,7 +34,7 @@ object SnapSourceStructured {
 
   private def program[$: P]: P[Seq[Token]] = P(token.rep ~ End)
 
-  private[source] def lex(source: String): SnapSourceStructured =
+  private[vm] def lex(source: String): SnapSourceStructured =
     fastparse.parse(source, context => program(using context)) match {
       case Parsed.Success(tokens, _) => SnapSourceStructured(source, tokens)
       case failure: Parsed.Failure => throw IllegalStateException(s"The Snap lexer must accept any text: ${failure.msg}")
