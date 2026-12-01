@@ -52,8 +52,7 @@ class SerializerPackageSpec extends FunSuite {
     assertEquals(Serializer.fromUpickleJson[Option[String]].deserialize(Serializer.fromUpickleJson[Option[String]].serialize(value)), value)
   }
   test("Python numeric type serializers emit Python's octal syntax") {
-    import it.evadid.vm.parsing.python.clean.model.PythonType
-    val python = PythonType.PYTHON_INTEGER_OCT.serializerPythonValue
+    val python = Serializer.intOctalIO
     assertEquals(python.serialize(BigInt(15)), "0o17")
     assertEquals(python.deserialize("0o17"), BigInt(15))
   }

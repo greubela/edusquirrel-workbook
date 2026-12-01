@@ -1,8 +1,8 @@
 package it.evadid.vm.parsing.source
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.parsing.source.SourceTokens.*
+import it.evadid.vm.pipeline.pythoncode.PythonLibraryCode
 
 /** Builds [[PythonSourceStructured]] from the lexer's tokens; it accepts any text. */
 private[source] object PythonStructureStep {
@@ -73,7 +73,7 @@ private[source] object PythonStructureStep {
       }
     }.toVector
 
-    PythonSourceStructured(source, lines, classes, functions, balanced(tokens), blank(source, libraryRanges(source)),
+    PythonSourceStructured(source, lines, classes, functions, balanced(tokens), PythonLibraryCode.masked(source),
       blank(source, flatten(tokens).collect { case opaque: Opaque => opaque.start -> opaque.end }))
   }
 
@@ -92,20 +92,6 @@ private[source] object PythonStructureStep {
         def part(from: Int, until: Int) = Option.when(from >= 0 && from + 1 < until)(source.substring(tokens(from + 1).start, tokens(until - 1).end).trim)
         PythonParameterStructured(name, part(colon, if equals >= 0 then equals else tokens.size), part(equals, tokens.size), text)
       }
-    }
-  }
-
-  /** Each library definition's first run of whole lines, ignoring indentation and blank lines. */
-  private def libraryRanges(source: String): Seq[(Int, Int)] = {
-    val lines = (0 +: source.indices.filter(source(_) == '\n').map(_ + 1)).map { start =>
-      val end = source.indexOf('\n', start)
-      start -> (if end < 0 then source.length else end)
-    }
-    val code = lines.filter((start, end) => source.substring(start, end).trim.nonEmpty)
-    KnownDependencies.pythonLibraryDefinitions.flatMap { definition =>
-      val wanted = definition.linesIterator.map(_.trim).filter(_.nonEmpty).toVector
-      code.indices.find(first => code.slice(first, first + wanted.size).map((start, end) => source.substring(start, end).trim) == wanted)
-        .map(first => code(first)._1 -> math.min(source.length, code(first + wanted.size - 1)._2 + 1))
     }
   }
 }

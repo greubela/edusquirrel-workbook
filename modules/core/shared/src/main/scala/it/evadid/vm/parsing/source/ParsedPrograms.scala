@@ -6,6 +6,7 @@ import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.pipeline.neutral.NeutralProgram
 import it.evadid.vm.conversion.pythonexpression.PythonToExpression
 import it.evadid.vm.pipeline.javacode.{JavaCompilationUnit, JavaMethodDef}
+import it.evadid.vm.pipeline.pythoncode.PythonModule
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** Step 3 for Java ([[SourceParsing]]): the language-neutral program ([[NeutralProgram]]), the shared expression tree
@@ -17,9 +18,9 @@ final case class JavaProgramParsed(structured: JavaSourceStructured, syntax: Jav
 final case class JavaFunctionParsed(structured: JavaFunctionStructured, syntax: JavaMethodDef, definition: Option[BeDefineFunction])
 
 /** Step 3 for Python ([[SourceParsing]]): the program, the bound definitions and each structured function with its
-  * definition. An unreadable source (`syntax` failed) is a program of one unparsable statement.
+  * definition. Lines the grammar cannot read are unparsable statements.
   */
-final case class PythonProgramParsed(structured: PythonSourceStructured, syntax: Either[SyntaxFailure, PythonSyntax], neutral: NeutralProgram,
+final case class PythonProgramParsed(structured: PythonSourceStructured, syntax: PythonModule, neutral: NeutralProgram,
     program: BeProgram, details: PythonToExpression.Details, functions: Vector[PythonFunctionParsed])
 
 final case class PythonFunctionParsed(structured: PythonFunctionStructured, definition: Option[BeDefineFunction])

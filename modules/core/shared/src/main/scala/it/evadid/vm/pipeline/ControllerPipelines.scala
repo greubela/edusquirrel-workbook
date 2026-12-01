@@ -13,6 +13,7 @@ import it.evadid.vm.pipeline.javacode.{JavaCompilationUnit, JavaProgramParser, J
 import it.evadid.vm.pipeline.names.UnifyNames
 import it.evadid.vm.pipeline.neutral.{NeutralPatterns, NeutralProgram}
 import it.evadid.vm.pipeline.patterns.SameTypePattern
+import it.evadid.vm.pipeline.pythoncode.{PythonLibraryCode, PythonModule, PythonProgramParser, PythonToNeutral}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** Module 7: the reading routes as compositions of the modules' steps. Each atomic step has one implementation; a
@@ -52,6 +53,24 @@ object ControllerPipelines {
     "Java in die gemeinsame Form übersetzen")(read => JavaToNeutral(read.source, read.program))
 
   val javaToNeutral: SyncPipeline[String, NeutralProgram] = javaSyntax.andThen(javaGlobalCode).andThen(javaLowering)
+
+  /** A Python program's text as read (verbatim library definitions blanked, [[PythonLibraryCode]]), its tree (one
+    * module of global code) and the module-level functions among the blanked library definitions.
+    */
+  final case class PythonRead(source: String, program: Program[PythonModule], libraryFunctions: Set[String])
+
+  /** Modules 1–2: a Python text read into its syntax tree; unreadable lines stay as nodes. */
+  val pythonSyntax: SyncPipeline[String, PythonRead] = step("python-syntax", "Read Python", "Python lesen") { text =>
+    val masked = PythonLibraryCode.masked(text)
+    PythonRead(masked, Program(AppLanguage.Python, globalCode = Vector(PythonProgramParser.parseModuleStep((ProgramPart.GlobalCode, masked))
+      .toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))), PythonLibraryCode.functions(text))
+  }
+
+  /** Python's lowering to the neutral layer. */
+  val pythonLowering: SyncPipeline[PythonRead, NeutralProgram] = step("python-lowering", "Translate Python to the shared form",
+    "Python in die gemeinsame Form übersetzen")(read => PythonToNeutral(read.source, read.program, read.libraryFunctions))
+
+  val pythonToNeutral: SyncPipeline[String, NeutralProgram] = pythonSyntax.andThen(pythonLowering)
 
   /** Modules 4–6 on the neutral layer: the language's built-in spellings, the exercise's names, the shared patterns. */
   def neutralReading(language: ProgrammingLanguage, environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, NeutralProgram] =

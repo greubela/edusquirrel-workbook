@@ -3,6 +3,7 @@ package it.evadid.vm.parsing.source
 import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.pipeline.neutral.NeutralStatement
 import it.evadid.vm.pipeline.javacode.JavaClassDef
+import it.evadid.vm.pipeline.pythoncode.{PythonProgramParser, PythonUnparsable}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import munit.FunSuite
 
@@ -27,9 +28,11 @@ class SourceParsingSpec extends FunSuite {
   }
 
   test("Python syntax keeps lines it cannot read as unparsable statements") {
-    import it.evadid.vm.parsing.python.clean.model.PyAST.PyUnparsableStatement
-    val syntax = SourceParsing.parse("x = 1\nif x\n    y = 2\n", SourceLanguage.Python).syntax.toOption.get
-    assertEquals(syntax.program.statements.map(_.statement).collect { case PyUnparsableStatement(text) => text.trim }, List("if x", "y = 2"))
+    val text = "x = 1\nif x\n    y = 2\n"
+    val source = SourceParsing.parse(text, SourceLanguage.Python)
+    assertEquals(source.syntax.statements.collect { case node: PythonUnparsable => node.span.text(text) }, Vector("if x", "y = 2"))
+    assertEquals(source.unreadable.map(node => (node.span.startLine, node.reason)),
+      Vector((2, "If statements must end with ':'"), (3, PythonProgramParser.unreadableLine)))
   }
 
   test("parsed Java pairs each structured function with its syntax node and definition") {
