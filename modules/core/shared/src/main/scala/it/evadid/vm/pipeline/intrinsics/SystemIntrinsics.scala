@@ -9,6 +9,9 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 object SystemIntrinsics extends IntrinsicTheme {
   override val readByName: Boolean = true
 
+  /** The classes of the fields Java prints through: `System.out` and `System.err` are `PrintStream`s. */
+  val javaFieldClasses: Map[Seq[String], String] = Map(Seq("System", "out") -> "PrintStream", Seq("System", "err") -> "PrintStream")
+
   override val spellings: Seq[IntrinsicSpelling] = Seq(
     IntrinsicSpelling(Java, Seq("System", "out", "println"), None, None, IntrinsicTheme.shared("print")),
     IntrinsicSpelling(Java, Seq("System", "err", "println"), None, None, IntrinsicTheme.shared("print_to_err")))

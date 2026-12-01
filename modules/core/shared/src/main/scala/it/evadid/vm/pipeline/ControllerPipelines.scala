@@ -153,6 +153,10 @@ object ControllerPipelines {
   val pythonNormalized: SyncPipeline[String, NormalizedTree] = pythonSyntax.andThen(pythonPatterns)
     .andThen(step("python-normalized", "Normalize Python", "Python normalisieren")((read: PythonRead) => NormalizedTree.of(read.program, read.source)))
 
+  /** A Python text's module code and classes as UML boxes, read as written ([[it.evadid.vm.pipeline.uml.PythonUmlClasses]]). */
+  val pythonUmlDiagram: SyncPipeline[String, it.evadid.vm.pipeline.uml.PythonUmlClasses.PythonUml] =
+    pythonSyntax.andThen(it.evadid.vm.pipeline.uml.PythonUmlClasses.step)
+
   val pythonToNeutral: SyncPipeline[String, NeutralProgram] = pythonSyntax.andThen(pythonPatterns).andThen(pythonLowering)
 
   /** Modules 4–6 on the neutral layer: the language's built-in spellings, the exercise's names, the shared patterns. */
