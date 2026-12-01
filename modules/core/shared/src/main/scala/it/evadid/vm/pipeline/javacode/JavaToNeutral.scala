@@ -22,40 +22,12 @@ object JavaToNeutral {
 private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompilationUnit]) {
   private val lines = SourceLines(source)
 
-  private def text(node: JavaAstElement): String = node.span.text(source)
-
-  private def isLibrary(definition: JavaClassDef): Boolean = KnownDependencies.isJavaDefinition(text(definition))
-
-  /** Every class the program defines itself, nested ones included. */
-  private lazy val programClasses: Vector[JavaClassDef] = {
-    def classes(statements: Seq[JavaStatement]): Vector[JavaClassDef] = statements.toVector.flatMap {
-      case definition: JavaClassDef if isLibrary(definition) => Vector.empty
-      case definition: JavaClassDef => definition +: classes(definition.members)
-      case _ => Vector.empty
-    }
-    classes(javaProgram.classDefinitions.flatMap(_.statements))
-  }
-
-  /** The variables of global code, by name. */
-  private lazy val moduleFields: Map[String, JavaType] =
-    javaProgram.globalCode.flatMap(_.statements.collect { case field: JavaVariableDeclaration => field.name -> field.javaType }).toMap
-
-  private lazy val fieldTypes: Map[(String, String), JavaType] = programClasses.flatMap(owner =>
-    owner.members.collect { case field: JavaVariableDeclaration => (owner.name, field.name) -> field.javaType }).toMap
-
-  /** Methods of the program's classes and loose methods (of no class), as `(class, method)`. */
-  private lazy val programMethods: Vector[(String, JavaMethodDef)] =
-    programClasses.flatMap(owner => owner.members.collect { case method: JavaMethodDef => owner.name -> method }) ++
-      (javaProgram.classDefinitions ++ javaProgram.globalCode).flatMap(_.statements.collect { case method: JavaMethodDef => "" -> method })
-
-  /** Why a Java type has no shared form: `char` and `byte` (also boxed, or as items), which Python cannot express. */
-  private def unsupportedType(value: JavaType): Option[String] = value match {
-    case JavaType.ArrayOf(element) => unsupportedType(element)
-    case JavaType.ListOf(_, element) => element.flatMap(unsupportedType)
-    case JavaType.Primitive.Char | JavaType.Named("Character") => Some("The Java type char is not supported: Python has no character type.")
-    case JavaType.Primitive.Byte | JavaType.Named("Byte") => Some("The Java type byte is not supported: Python has no byte type.")
-    case _ => None
-  }
+  private val facts = JavaProgramFacts(source, javaProgram)
+  private val widths = JavaNumericWidths(facts)
+  private def text(node: JavaAstElement): String = facts.text(node)
+  private def isLibrary(definition: JavaClassDef): Boolean = facts.isLibrary(definition)
+  private def unsupportedType(value: JavaType): Option[String] = JavaTypeLowering.unsupported(value)
+  private def parsedType(value: JavaType): NeutralType = JavaTypeLowering.lowered(value)
 
   private def located[A](node: JavaAstElement)(result: => A): A = try result catch {
     case error: ProgrammingConversionException if error.error.span.isEmpty =>
@@ -68,7 +40,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration]) {
     def withLocal(declaration: JavaVariableDeclaration): Scope = {
-      if owner.isEmpty && moduleFields.contains(declaration.name) then located(declaration) {
+      if owner.isEmpty && facts.globalFields.contains(declaration.name) then located(declaration) {
         throw ProgrammingConversionException.unsupported(s"The local variable ${declaration.name} hides a module field with the same name.")
       }
       copy(locals = locals.updated(declaration.name, declaration))
@@ -162,9 +134,9 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   private def remainder(left: JavaExpression, right: JavaExpression, scope: Scope): NeutralExpression = {
     val divisor = expression(right, scope)
     val operands = Seq(divisionOperand(left, scope), divisionOperand(right, scope))
-    if operands.contains(DivisionOperand.PossiblyWidened) || operands.contains(DivisionOperand.Unknown) then
+    if operands.contains(NumericWidth.PossiblyWidened) || operands.contains(NumericWidth.Unknown) then
       E.Unsupported("Java remainder with an unverified numeric range")
-    else if operands.contains(DivisionOperand.Floating) && !numericLiteral(divisor).exists(value => value.isFinite && value != 0) then
+    else if operands.contains(NumericWidth.Floating) && !numericLiteral(divisor).exists(value => value.isFinite && value != 0) then
       E.Unsupported("Java floating-point remainder whose divisor may be zero")
     else E.Binary(NeutralOperator.Fmod, expression(left, scope), divisor)
   }
@@ -300,11 +272,11 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private def compoundValue(target: JavaExpression, operator: JavaBinaryOperator, value: JavaExpression, scope: Scope): NeutralExpression =
     operator match {
-      case JavaBinaryOperator.Remainder if divisionOperand(target, scope) != DivisionOperand.Floating && divisionOperand(value, scope) == DivisionOperand.Floating =>
+      case JavaBinaryOperator.Remainder if divisionOperand(target, scope) != NumericWidth.Floating && divisionOperand(value, scope) == NumericWidth.Floating =>
         E.Unsupported("Java integer compound remainder with a floating-point divisor", Some(value.span))
       case JavaBinaryOperator.Remainder => remainder(target, value, scope)
       case JavaBinaryOperator.Divide =>
-        if divisionOperand(target, scope) != DivisionOperand.Floating && divisionOperand(value, scope) == DivisionOperand.Floating then
+        if divisionOperand(target, scope) != NumericWidth.Floating && divisionOperand(value, scope) == NumericWidth.Floating then
           E.Unsupported("Java integer compound division with a floating-point or unknown divisor", Some(value.span))
         else division(target, value, scope) match {
           case unsupported: E.Unsupported => unsupported.copy(origin = Some(value.span))
@@ -383,7 +355,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     body.statements match {
       case JavaAssignment(_, JavaName(_, variable), None, JavaName(_, `counter`)) +: rest
           if variable != counter && !rest.exists(mentions(_, counter)) && !rest.exists(assigned(_).contains(variable)) &&
-            (scope.locals.contains(variable) || (scope.owner.isEmpty && moduleFields.contains(variable))) =>
+            (scope.locals.contains(variable) || (scope.owner.isEmpty && facts.globalFields.contains(variable))) =>
         Some((variable, rest))
       case _ => None
     }
@@ -414,74 +386,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     }
   }
 
-  private enum DivisionOperand { case Int32, PossiblyWidened, Floating, Unknown }
-  import DivisionOperand.*
-
-  private def width(javaType: JavaType): DivisionOperand = javaType match {
-    case JavaType.Primitive.Byte | JavaType.Primitive.Short | JavaType.Primitive.Int => Int32
-    case JavaType.Primitive.Long => PossiblyWidened
-    case JavaType.Primitive.Double | JavaType.Primitive.Float => Floating
-    case _ => Unknown
-  }
-
-  private def promoted(kinds: Seq[DivisionOperand]): DivisionOperand =
-    if kinds.contains(Floating) then Floating
-    else if kinds.isEmpty || kinds.contains(Unknown) then Unknown
-    else PossiblyWidened
-
-  private def returnWidth(path: Seq[String], values: Seq[JavaExpression], scope: Scope): DivisionOperand = {
-    val currentClass = scope.owner.map(_.name)
-    val receiverClass = path.dropRight(1) match {
-      case Seq() | Seq("this") => currentClass
-      case Seq(receiver) => Some(scope.locals.get(receiver).fold(receiver)(_.javaType.spelling))
-      case _ => None
-    }
-    val returns = programMethods.filter((owner, method) => method.name == path.last && method.parameters.size == values.size &&
-      (receiverClass.contains(owner) || (path.size == 1 && owner.isEmpty))).flatMap(_._2.returnType).map(width).distinct
-    if returns.nonEmpty then returns match {
-      case Seq(only) => only
-      case _ => Unknown
-    } else path.mkString(".").stripPrefix("java.lang.") match {
-      case "Math.sqrt" | "Math.pow" | "Math.floor" | "Math.random" | "Double.parseDouble" => Floating
-      case "Integer.parseInt" => Int32
-      case "Math.abs" | "Math.max" | "Math.min" => promoted(values.map(divisionOperand(_, scope)))
-      case _ => Unknown
-    }
-  }
-
-  private def isIntegral(javaType: JavaType): Boolean = javaType match {
-    case JavaType.Primitive.Byte | JavaType.Primitive.Short | JavaType.Primitive.Int | JavaType.Primitive.Long => true
-    case _ => false
-  }
-
-  private def isFractional(javaType: JavaType): Boolean = javaType == JavaType.Primitive.Double || javaType == JavaType.Primitive.Float
-
-  private def divisionOperand(value: JavaExpression, scope: Scope): DivisionOperand = value match {
-    case JavaLiteral(_, JavaLiteralKind.Integer, raw) => if raw.toIntOption.isDefined then Int32 else PossiblyWidened
-    case JavaLiteral(_, JavaLiteralKind.Decimal, _) => Floating
-    case JavaCast(_, javaType, _) if isFractional(javaType) => Floating
-    case JavaCast(_, javaType, _) if isIntegral(javaType) => PossiblyWidened
-    case JavaParenthesized(_, inner) => divisionOperand(inner, scope)
-    case JavaUnary(_, operator @ (JavaUnaryOperator.Plus | JavaUnaryOperator.Negate), inner) =>
-      val kind = divisionOperand(inner, scope)
-      if kind == Int32 && operator == JavaUnaryOperator.Negate && !inner.isInstanceOf[JavaLiteral] then PossiblyWidened else kind
-    case _: JavaName | _: JavaFieldAccess | _: JavaThis => names(value).fold(Unknown) { path =>
-      val owner = scope.owner.map(_.name)
-      val receiver = path.dropRight(1) match {
-        case Seq() | Seq("this") => owner
-        case Seq(name) => Some(scope.locals.get(name).fold(name)(_.javaType.spelling))
-        case _ => None
-      }
-      val local = if path.size == 1 then scope.locals.get(path.head).map(declaration => width(declaration.javaType)) else None
-      val global = if path.size == 1 then moduleFields.get(path.head).map(width) else None
-      local.orElse(receiver.flatMap(cls => fieldTypes.get(cls -> path.last)).map(width)).orElse(global).getOrElse(Unknown)
-    }
-    case JavaMethodCall(_, None, name, values, _) => returnWidth(Seq(name), values, scope)
-    case JavaMethodCall(_, Some(receiver), name, values, _) => names(receiver).map(path => returnWidth(path :+ name, values, scope)).getOrElse(Unknown)
-    case JavaBinary(_, left, JavaBinaryOperator.Plus | JavaBinaryOperator.Minus | JavaBinaryOperator.Times | JavaBinaryOperator.Divide |
-        JavaBinaryOperator.Remainder, right) => promoted(Seq(divisionOperand(left, scope), divisionOperand(right, scope)))
-    case _ => Unknown
-  }
+  private def divisionOperand(value: JavaExpression, scope: Scope): NumericWidth = widths.of(value, scope.locals, scope.owner.map(_.name))
 
   private def division(left: JavaExpression, right: JavaExpression, scope: Scope): NeutralExpression = {
     def operand(value: JavaExpression): NeutralExpression = value match {
@@ -493,10 +398,10 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     val divisor = operand(right)
     val quotient = E.Binary(NeutralOperator.Divide, dividend, divisor)
     (divisionOperand(left, scope), divisionOperand(right, scope)) match {
-      case (Floating, _) | (_, Floating) =>
+      case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) =>
         if numericLiteral(divisor).exists(value => value.isFinite && value != 0) then quotient
         else E.Binary(NeutralOperator.Quotient, dividend, divisor)
-      case (Int32, Int32) if E.wholeNumber(divisor).exists { denominator =>
+      case (NumericWidth.Int32, NumericWidth.Int32) if E.wholeNumber(divisor).exists { denominator =>
         denominator != 0 && (denominator != -1 || E.wholeNumber(dividend).exists(_ != Int.MinValue))
       } => E.Call(Seq("int"), Seq(quotient))
       case _ => E.Unsupported("Java division with an unverified divisor or numeric range")
@@ -508,7 +413,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   /** The type name of a cast, as the shared built-ins name it: every whole number is an `int`, every fraction a `double`. */
   private def castName(javaType: JavaType): String =
-    if isIntegral(javaType) then "int" else if isFractional(javaType) then "double" else javaType.spelling
+    if JavaNumericWidths.isIntegral(javaType) then "int" else if JavaNumericWidths.isFractional(javaType) then "double" else javaType.spelling
 
   private def expressionValue(value: JavaExpression, scope: Scope): NeutralExpression = value match {
     case JavaLiteral(_, JavaLiteralKind.Null, _) => E.NoneValue
@@ -519,7 +424,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     // Arrays of arrays (nested initializers, several dimensions) have no shared form yet.
     case JavaArrayCreation(_, elementType, Vector(length), None) if !elementType.isInstanceOf[JavaType.ArrayOf] =>
       val element = parsedType(elementType)
-      E.ListFilled(expression(length, scope), E.Literal(defaultItem(element)), Some(element))
+      E.ListFilled(expression(length, scope), E.Literal(JavaTypeLowering.defaultItem(element)), Some(element))
     case JavaArrayCreation(_, JavaType.ArrayOf(element), Vector(), Some(JavaArrayInitializer(_, values)))
         if !element.isInstanceOf[JavaType.ArrayOf] && !values.exists(_.isInstanceOf[JavaArrayInitializer]) =>
       E.ListOf(values.map(expression(_, scope)), Some(parsedType(element)))
@@ -566,7 +471,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
         case None => E.MethodCall(expression(receiver, scope), name, arguments.map(expression(_, scope)))
       }
     // A global variable read through its former class where a local of its name hides it (see MoveMainMethodsToGlobalCode).
-    case JavaFieldAccess(_, JavaName(_, owner), name) if moduleFields.contains(name) && !programClasses.exists(_.name == owner) &&
+    case JavaFieldAccess(_, JavaName(_, owner), name) if facts.globalFields.contains(name) && !facts.isClass(owner) &&
         !scope.locals.contains(owner) && scope.locals.contains(name) =>
       throw ProgrammingConversionException.unsupported(s"The local variable $name hides a global variable with the same name.")
     case JavaFieldAccess(_, receiver, name) => E.Member(expression(receiver, scope), name)
@@ -581,13 +486,8 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case other @ (_: JavaCallOnValue | _: JavaAssignmentExpression | _: JavaUpdate) => E.Unsupported(text(other))
   }
 
-  /** The dotted path of a name, `this` or a member of them, e.g. `this.pen.color`. */
-  private def names(value: JavaExpression): Option[Seq[String]] = value match {
-    case JavaName(_, name) => Some(Seq(name))
-    case JavaThis(_) => Some(Seq("this"))
-    case JavaFieldAccess(_, receiver, name) => names(receiver).map(_ :+ name)
-    case _ => None
-  }
+  private def names(value: JavaExpression): Option[Seq[String]] = JavaNumericWidths.path(value)
+
 
   /** Resolves implicit `this` and `this.` prefixes of a dotted path. */
   private def qualified(path: Seq[String], scope: Scope): NeutralExpression =
@@ -607,7 +507,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       case (Seq("Collections", "nCopies"), Seq(length, value)) => E.ListFilled(length, value)
       // The arithmetic helper is a dependency: its calls are the shared operators unless the program defines its own class.
       case (Seq("WorkbookMath", method), Seq(left, right)) if KnownDependencies.arithmeticMethods.contains(method) &&
-          !programClasses.exists(_.name == "WorkbookMath") =>
+          !facts.isClass("WorkbookMath") =>
         E.Binary(NeutralOperator.bySymbol(KnownDependencies.arithmeticMethods(method)).get, left, right)
       // The Java printer spells Python's floor division and power with java.lang.Math.
       case (Seq("Math", "floor"), Seq(E.Binary(NeutralOperator.Divide, left, right))) => E.Binary(NeutralOperator.FloorDivide, left, right)
@@ -628,35 +528,5 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     }
   }
 
-  /** The value Java gives a new array item of `element` type. */
-  private def defaultItem(element: NeutralType): String = element match {
-    case NeutralType.Integer | NeutralType.Numeric => "0"
-    case NeutralType.Boolean => "False"
-    case NeutralType.Text => throw ProgrammingConversionException.unsupported("New String arrays hold null items, which have no shared form. Initialize them with {...}.")
-    case _ => throw ProgrammingConversionException.unsupported("Arrays of this item type need their items, for example {a, b}.")
-  }
 
-  private def parsedType(value: JavaType): NeutralType = unsupportedType(value) match {
-    case Some(reason) if !value.isInstanceOf[JavaType.ArrayOf] && !value.isInstanceOf[JavaType.ListOf] =>
-      throw ProgrammingConversionException.unsupported(reason)
-    case _ => value match {
-      case JavaType.ArrayOf(element) => NeutralType.ListOf(parsedType(element))
-      case JavaType.ListOf(_, element) => NeutralType.ListOf(element.fold(NeutralType.AnyValue)(parsedType))
-      case JavaType.Primitive.Short | JavaType.Primitive.Int | JavaType.Primitive.Long => NeutralType.Integer
-      case JavaType.Primitive.Float | JavaType.Primitive.Double => NeutralType.Numeric
-      case JavaType.Primitive.Boolean => NeutralType.Boolean
-      case JavaType.Primitive.Byte | JavaType.Primitive.Char => throw ProgrammingConversionException.unsupported(unsupportedType(value).get)
-      case JavaType.Text => NeutralType.Text
-      case JavaType.Void => NeutralType.Unit
-      case JavaType.Named(name) => name match {
-        case "Object" => NeutralType.AnyValue
-        // Boxed items of generic lists.
-        case "Integer" | "Long" | "Short" => NeutralType.Integer
-        case "Double" | "Float" => NeutralType.Numeric
-        case "Boolean" => NeutralType.Boolean
-        case "Date" | "LocalDate" => NeutralType.Date
-        case other => NeutralType.Named(other)
-      }
-    }
-  }
 }
