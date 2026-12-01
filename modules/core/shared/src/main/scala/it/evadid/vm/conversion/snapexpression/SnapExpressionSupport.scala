@@ -166,10 +166,25 @@ object SnapExpressionSupport {
   def validateSubset(original: BeExpression): Either[String, List[BeExpression]] =
     val expression = SnapStaticMembers.flattened(original)
     duplicateFunctionNames(expression) match
+      case _ if usesSetsOrDictionaries(expression) =>
+        Left("Snap has no sets or dictionaries; programs that use them cannot be converted to Snap.")
       case Nil =>
         SnapControlFlow.validateStatements(topLevelStatements(expression), collectUserFunctionArities(expression))
       case names =>
         Left(s"Two block definitions would share the name(s): ${names.mkString(", ")}")
+
+  /** Whether `expression` makes, changes or declares a set or a dictionary, which Snap has no blocks or types for. */
+  private def usesSetsOrDictionaries(expression: BeExpression): Boolean = {
+    def isSetOrDictionary(dataType: it.evadid.vm.types.BeDataType) =
+      dataType.isInstanceOf[it.evadid.vm.types.BeDataType.SetType] || dataType.isInstanceOf[it.evadid.vm.types.BeDataType.DictType]
+    expression.subtree.exists {
+      case call: BeFunctionCall => it.evadid.vm.modules.SetFunctionality.isSetOperation(call.funcDef) ||
+        it.evadid.vm.modules.DictFunctionality.isDictOperation(call.funcDef)
+      case variable: BeDefineVariable => isSetOrDictionary(variable.variableType)
+      case function: BeDefineFunction => (function.inputs ++ function.outputs).exists(variable => isSetOrDictionary(variable.variableType))
+      case _ => false
+    }
+  }
 
   def hasSupportedStatements(expression: BeExpression): Boolean =
     SnapControlFlow.hasSupportedStatements(expression, collectUserFunctionArities(expression))

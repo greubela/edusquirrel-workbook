@@ -19,9 +19,9 @@ import it.evadid.vm.conversion.parsed.SymbolTable.{CurrentlyKnownStructures, Par
 import it.evadid.vm.parsing.source.{SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
-import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, ListType}
+import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, DictType, ListType, SetType}
 import it.evadid.vm.code.defining.BeIntrinsic
-import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 
 /** Second front-end step: binds a [[NeutralProgram]] to definitions and builds the shared tree.
   *
@@ -107,13 +107,17 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       list <- expression(receiver)
       position <- expression(index)
       built <- expression(value)
-    } yield listOperation(list, BeIntrinsic.ListSet, List(position, built), s"${describe(receiver)}[...] = ...")
+    } yield list.staticInformationExpression.staticType match {
+      // Python's `d[k] = v` puts an entry.
+      case _: DictType => DictFunctionality.call(BeIntrinsic.DictPut, list, List(position, built))
+      case _ => listOperation(list, BeIntrinsic.ListSet, List(position, built), s"${describe(receiver)}[...] = ...")
+    }
     case S.If(condition, thenBody, elseBody) => for {
       test <- expression(condition)
       thenBranch <- body(thenBody)
       elseBranch <- body(elseBody)
     } yield BeIfElse(BeSequence.conditionalBody(List(test)), thenBranch, elseBranch)
-    case S.While(condition, loopBody) => for {
+    case S.While(condition, loopBody, _) => for {
       test <- expression(condition)
       repeated <- body(loopBody)
     } yield BeWhile(BeSequence.conditionalBody(List(test)), repeated)
@@ -244,8 +248,16 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       length <- expression(list.length)
       value <- expression(list.value)
     } yield ListFunctionality.filled(length, value, element)
+    case (set: E.SetOf, SetType(element)) if set.element.isEmpty => arguments(set.items).map(SetFunctionality.of(_, element))
+    case (dict: E.DictOf, DictType(key, value)) if dict.types.isEmpty => entries(dict.entries).map(DictFunctionality.of(_, key, value))
     case _ => expression(parsed)
   }
+
+  private def entries(parsed: Seq[(NeutralExpression, NeutralExpression)]): ParseStep[List[(BeExpression, BeExpression)]] =
+    ParseStep.traverse(parsed)((key, value) => for {
+      builtKey <- expression(key)
+      builtValue <- expression(value)
+    } yield (builtKey, builtValue))
 
   /** `intrinsic` on a value that is a list, or the unsupported `source` when it is not known to be one. */
   private def listOperation(list: BeExpression, intrinsic: BeIntrinsic, arguments: List[BeExpression], source: String): BeExpression =
@@ -256,7 +268,34 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   private def listMethod(name: String, arity: Int): Option[BeIntrinsic] = IntrinsicSpellings.listMethod(language, name, arity)
 
+  /** Lists, sets and dictionaries: values whose methods are intrinsics found by the receiver's type. */
+  private def isCollection(dataType: BeDataType): Boolean = dataType match {
+    case _: ListType | _: SetType | _: DictType => true
+    case _ => false
+  }
+
+  /** Whether `item` is in `collection` (an item of a list or set, a key of a dictionary), or the unsupported `source`. */
+  private def contains(collection: BeExpression, item: BeExpression, source: String): BeExpression =
+    collection.staticInformationExpression.staticType match {
+      case _: ListType => ListFunctionality.call(BeIntrinsic.ListContains, collection, List(item))
+      case _: SetType => SetFunctionality.call(BeIntrinsic.SetContains, collection, List(item))
+      case _: DictType => DictFunctionality.call(BeIntrinsic.DictContainsKey, collection, List(item))
+      case _ => BeExpressionUnsupported(source, Some(language), "Only values known to be lists, sets or dictionaries can contain items.")
+    }
+
   private def expression(parsed: NeutralExpression): ParseStep[BeExpression] = parsed match {
+    case E.SetOf(items, element) => arguments(items).map(built =>
+      SetFunctionality.of(built, element.map(dataType).getOrElse(ListFunctionality.commonType(built))))
+    case E.DictOf(pairs, types) => entries(pairs).map(built => types match {
+      case Some((key, value)) => DictFunctionality.of(built, dataType(key), dataType(value))
+      case None => DictFunctionality.of(built, ListFunctionality.commonType(built.map(_._1)), ListFunctionality.commonType(built.map(_._2)))
+    })
+    case E.CollectionOperation(NeutralCollectionOperation.Contains, receiver, Seq(value)) => for {
+      collection <- expression(receiver)
+      item <- expression(value)
+    } yield contains(collection, item, s"... in ${describe(receiver)}")
+    case E.CollectionOperation(operation, _, values) =>
+      ParseStep.pure(BeExpressionUnsupported(s"$operation", Some(language), s"$operation takes one value, not ${values.size}."))
     case E.ListOf(items, element) => arguments(items).map(built =>
       ListFunctionality.of(built, element.map(dataType).getOrElse(ListFunctionality.commonType(built))))
     case E.ListFilled(length, value, element) => for {
@@ -266,7 +305,11 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case E.Index(receiver, index, origin) => for {
       list <- expression(receiver)
       position <- expression(index)
-      built <- listOperation(list, BeIntrinsic.ListGet, List(position), s"${describe(receiver)}[...]") match {
+      built <- (list.staticInformationExpression.staticType match {
+        // Python's `d[k]` reads a key's value.
+        case _: DictType => DictFunctionality.call(BeIntrinsic.DictGet, list, List(position))
+        case _ => listOperation(list, BeIntrinsic.ListGet, List(position), s"${describe(receiver)}[...]")
+      }) match {
         case unsupported: BeExpressionUnsupported => located(unsupported, origin)
         case call => ParseStep.pure(call)
       }
@@ -379,7 +422,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
             ParseStep.pure(bind(name, BeCallTarget.StaticMethod(method), arguments))
           case None if path.head == "self" || path.head == "this" ||
               context.lookupVariable(path.head).exists(variable =>
-                context.classForType(variable.variableType).nonEmpty || variable.variableType.isInstanceOf[ListType]) =>
+                context.classForType(variable.variableType).nonEmpty || isCollection(variable.variableType)) =>
             val receiverPath = path.init
             val receiver = receiverPath.tail.foldLeft[NeutralExpression](
               if receiverPath.head == "self" || receiverPath.head == "this" then E.Self else E.Name(receiverPath.head))(E.Member(_, _))
@@ -395,6 +438,12 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case _: ListType => listMethod(methodName, arguments.size).fold[BeExpression](
         BeExpressionUnsupported(name, Some(language), s"Lists have no method '$methodName' with ${arguments.size} arguments."))(
         ListFunctionality.call(_, instance, arguments))
+      case _: SetType => IntrinsicSpellings.setMethod(language, methodName, arguments.size).fold[BeExpression](
+        BeExpressionUnsupported(name, Some(language), s"Sets have no method '$methodName' with ${arguments.size} arguments."))(
+        SetFunctionality.call(_, instance, arguments))
+      case _: DictType => IntrinsicSpellings.dictMethod(language, methodName, arguments.size).fold[BeExpression](
+        BeExpressionUnsupported(name, Some(language), s"Dictionaries have no method '$methodName' with ${arguments.size} arguments."))(
+        DictFunctionality.call(_, instance, arguments))
       case _ => objectCall(instance, name, methodName, arguments, context)
     }
 
@@ -408,9 +457,13 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
     // Python counts a list's items with `len`, unless the program defines its own `len`.
-    case List(list) if ListIntrinsics.lengthFunction(language).contains(name) && list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
+    case List(collection) if ListIntrinsics.lengthFunction(language).contains(name) && isCollection(collection.staticInformationExpression.staticType) =>
       ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
-        if own then functionCall(name, arguments) else ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListLength, list, Nil)))
+        if own then functionCall(name, arguments) else ParseStep.pure(collection.staticInformationExpression.staticType match {
+          case _: SetType => SetFunctionality.call(BeIntrinsic.SetSize, collection, Nil)
+          case _: DictType => DictFunctionality.call(BeIntrinsic.DictSize, collection, Nil)
+          case _ => ListFunctionality.call(BeIntrinsic.ListLength, collection, Nil)
+        }))
     case _ => functionCall(name, arguments)
   }
 
@@ -435,6 +488,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case NeutralType.Named(name) => BeDataType.ClassType(environment.entityName(name))
     case NeutralType.Union(options) => BeUnionAllowedTypes(options.map(dataType).toSet)
     case NeutralType.ListOf(element) => ListType(dataType(element))
+    case NeutralType.SetOf(element) => SetType(dataType(element))
+    case NeutralType.DictOf(key, value) => DictType(dataType(key), dataType(value))
   }
 
   private def dataType(parsed: Option[NeutralType]): BeDataType = parsed.map(dataType).getOrElse(BeDataType.AnyType)

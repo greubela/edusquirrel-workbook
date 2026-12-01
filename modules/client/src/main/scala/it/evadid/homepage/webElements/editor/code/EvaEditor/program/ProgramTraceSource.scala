@@ -11,9 +11,9 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.ExecutionContext
 
-/** How Eva's program output tab runs the program: `run` requests a new trace annotation of the exercise's current
-  * answer, `stop` stops it, and `annotation` is that answer's trace, running or recorded. The feedback control owns
-  * the run; the tab only shows it.
+/** How Eva's program output tab runs the program: `run` commits what the editor shows (up to unreadable statements,
+  * [[it.evadid.vm.editing.CommitSize]]) and requests a new trace annotation of the exercise's current answer, `stop` stops it, and
+  * `annotation` is that answer's trace, running or recorded. The feedback control owns the run; the tab only shows it.
   */
 final case class ProgramTraceSource(annotation: Signal[Option[AnnotationState[ProgramTrace]]], run: () => Unit, stop: () => Unit)
 
@@ -22,9 +22,11 @@ object ProgramTraceSource {
   def of[F <: InteractionFormat](interactions: InteractionController, exercise: WorkbookInteractionElement[F], logger: Logger)
       (using programs: InteractionFormat.State[F] =:= ProgrammingState): ProgramTraceSource = {
     val format = programs.substituteContra[[S] =>> AnnotationFormat[S, ProgramTrace]](AnnotationFormat.ProgramTraceFormat)
-    ProgramTraceSource(interactions.annotationSignal(exercise, format),
-      () => interactions.feedback(exercise).getOrCalculateAnnotation(format, force = true).failed
-        .foreach(error => logger.logExceptionWarn(s"The program of ${exercise.elementId} did not run", error))(using ExecutionContext.parasitic),
-      () => interactions.feedback(exercise).stopAnnotation(format))
+    def run(): Unit = {
+      interactions.commitShownEdits(exercise)
+      interactions.feedback(exercise).getOrCalculateAnnotation(format, force = true).failed
+        .foreach(error => logger.logExceptionWarn(s"The program of ${exercise.elementId} did not run", error))(using ExecutionContext.parasitic)
+    }
+    ProgramTraceSource(interactions.annotationSignal(exercise, format), () => run(), () => interactions.feedback(exercise).stopAnnotation(format))
   }
 }

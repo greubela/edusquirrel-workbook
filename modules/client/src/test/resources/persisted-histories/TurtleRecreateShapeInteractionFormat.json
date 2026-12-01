@@ -31,14 +31,25 @@
                                       "languageMapWithPartsString": [
                                         [
                                           "AllLanguages",
-                                          "arg1"
+                                          "distance"
                                         ]
                                       ]
                                     },
-                                    "variableType": "AnyType"
+                                    "variableType": "Numeric"
                                   }
                                 ],
-                                "outputs": null,
+                                "outputs": {
+                                  "name": {
+                                    "$type": "BeEntityNamePartsBased",
+                                    "languageMapWithPartsString": [
+                                      [
+                                        "AllLanguages",
+                                        "result"
+                                      ]
+                                    ]
+                                  },
+                                  "variableType": "Unit"
+                                },
                                 "body": {
                                   "body": [
                                     {
@@ -89,11 +100,11 @@
                                     "languageMapWithPartsString": [
                                       [
                                         "AllLanguages",
-                                        "arg1"
+                                        "distance"
                                       ]
                                     ]
                                   },
-                                  "variableType": "AnyType"
+                                  "variableType": "Numeric"
                                 },
                                 {
                                   "$type": "BeUseValue",
@@ -118,14 +129,25 @@
                                       "languageMapWithPartsString": [
                                         [
                                           "AllLanguages",
-                                          "arg1"
+                                          "distance"
                                         ]
                                       ]
                                     },
-                                    "variableType": "AnyType"
+                                    "variableType": "Numeric"
                                   }
                                 ],
-                                "outputs": null,
+                                "outputs": {
+                                  "name": {
+                                    "$type": "BeEntityNamePartsBased",
+                                    "languageMapWithPartsString": [
+                                      [
+                                        "AllLanguages",
+                                        "result"
+                                      ]
+                                    ]
+                                  },
+                                  "variableType": "Unit"
+                                },
                                 "body": {
                                   "body": [
                                     {
@@ -176,11 +198,11 @@
                                     "languageMapWithPartsString": [
                                       [
                                         "AllLanguages",
-                                        "arg1"
+                                        "distance"
                                       ]
                                     ]
                                   },
-                                  "variableType": "AnyType"
+                                  "variableType": "Numeric"
                                 },
                                 {
                                   "$type": "BeUseValue",
@@ -233,14 +255,25 @@
                                           "languageMapWithPartsString": [
                                             [
                                               "AllLanguages",
-                                              "arg1"
+                                              "distance"
                                             ]
                                           ]
                                         },
-                                        "variableType": "AnyType"
+                                        "variableType": "Numeric"
                                       }
                                     ],
-                                    "outputs": null,
+                                    "outputs": {
+                                      "name": {
+                                        "$type": "BeEntityNamePartsBased",
+                                        "languageMapWithPartsString": [
+                                          [
+                                            "AllLanguages",
+                                            "result"
+                                          ]
+                                        ]
+                                      },
+                                      "variableType": "Unit"
+                                    },
                                     "body": {
                                       "body": [
                                         {
@@ -291,11 +324,11 @@
                                         "languageMapWithPartsString": [
                                           [
                                             "AllLanguages",
-                                            "arg1"
+                                            "distance"
                                           ]
                                         ]
                                       },
-                                      "variableType": "AnyType"
+                                      "variableType": "Numeric"
                                     },
                                     {
                                       "$type": "BeUseValue",
@@ -320,14 +353,25 @@
                                           "languageMapWithPartsString": [
                                             [
                                               "AllLanguages",
-                                              "arg1"
+                                              "distance"
                                             ]
                                           ]
                                         },
-                                        "variableType": "AnyType"
+                                        "variableType": "Numeric"
                                       }
                                     ],
-                                    "outputs": null,
+                                    "outputs": {
+                                      "name": {
+                                        "$type": "BeEntityNamePartsBased",
+                                        "languageMapWithPartsString": [
+                                          [
+                                            "AllLanguages",
+                                            "result"
+                                          ]
+                                        ]
+                                      },
+                                      "variableType": "Unit"
+                                    },
                                     "body": {
                                       "body": [
                                         {
@@ -378,11 +422,11 @@
                                         "languageMapWithPartsString": [
                                           [
                                             "AllLanguages",
-                                            "arg1"
+                                            "distance"
                                           ]
                                         ]
                                       },
-                                      "variableType": "AnyType"
+                                      "variableType": "Numeric"
                                     },
                                     {
                                       "$type": "BeUseValue",
@@ -435,16 +479,16 @@
         },
         {
           "$type": "GradingStartedEvent",
-          "state": "StateReference(sha256:9bd40f65f76d33c1149684f830b8209d8196eabd884c102dde7b245f32fce655)",
+          "state": "StateReference(sha256:4b217ad330ec9198f5ce71595c0f5fc3f7938ffbfd6030f408b799c95b0914e5)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
-          "grader": "GraderReference(sha256:9a1916388ddc5bd5796c266ce29951394570cfbee707955c667841f76b4f38c5)",
+          "grader": "GraderReference(sha256:edef24214edfafdc3a415fe357394c23d19de9aea9df3d8bfd2e904a9fb32609)",
           "eventId": "00000000-0000-4000-8000-000000000002"
         },
         {
           "$type": "GradingCompletedEvent",
           "record": {
-            "grader": "GraderReference(sha256:9a1916388ddc5bd5796c266ce29951394570cfbee707955c667841f76b4f38c5)",
-            "state": "StateReference(sha256:9bd40f65f76d33c1149684f830b8209d8196eabd884c102dde7b245f32fce655)",
+            "grader": "GraderReference(sha256:edef24214edfafdc3a415fe357394c23d19de9aea9df3d8bfd2e904a9fb32609)",
+            "state": "StateReference(sha256:4b217ad330ec9198f5ce71595c0f5fc3f7938ffbfd6030f408b799c95b0914e5)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
               "$type": "LanguageMapBasedContent",
@@ -462,7 +506,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:9bd40f65f76d33c1149684f830b8209d8196eabd884c102dde7b245f32fce655)",
+          "state": "StateReference(sha256:4b217ad330ec9198f5ce71595c0f5fc3f7938ffbfd6030f408b799c95b0914e5)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -470,7 +514,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:9bd40f65f76d33c1149684f830b8209d8196eabd884c102dde7b245f32fce655)",
+            "state": "StateReference(sha256:4b217ad330ec9198f5ce71595c0f5fc3f7938ffbfd6030f408b799c95b0914e5)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",
@@ -499,6 +543,40 @@
             "time": "2026-11-28T12:00:00.123456794Z"
           },
           "eventId": "00000000-0000-4000-8000-000000000006"
+        },
+        {
+          "$type": "AnnotationRequestedEvent",
+          "state": "StateReference(sha256:4b217ad330ec9198f5ce71595c0f5fc3f7938ffbfd6030f408b799c95b0914e5)",
+          "timestamp": "2026-11-28T12:00:00.123456793Z",
+          "format": "ProgramTransformations",
+          "eventId": "00000000-0000-4000-8000-000000000007"
+        },
+        {
+          "$type": "AnnotationGeneratedEvent",
+          "record": {
+            "state": "StateReference(sha256:4b217ad330ec9198f5ce71595c0f5fc3f7938ffbfd6030f408b799c95b0914e5)",
+            "format": "ProgramTransformations",
+            "status": {
+              "$type": "Failed",
+              "message": "Error"
+            },
+            "value": {
+              "transformations": [
+                {
+                  "patternId": "neutral-while-to-counting-for",
+                  "description": [
+                    [
+                      "English",
+                      "A while loop becomes a counting loop."
+                    ]
+                  ],
+                  "line": 3
+                }
+              ]
+            },
+            "time": "2026-11-28T12:00:00.123456794Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000008"
         }
       ]
     }

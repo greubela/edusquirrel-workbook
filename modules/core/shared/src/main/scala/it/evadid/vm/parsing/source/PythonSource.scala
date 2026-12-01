@@ -27,7 +27,9 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   /** The language-neutral program ([[ControllerPipelines.pythonToNeutral]]); unreadable lines stay unparsable statements.
     * A program without a shared form throws its conversion error.
     */
-  lazy val neutral: NeutralProgram = ControllerPipelines.outcome(ControllerPipelines.pythonPatterns.andThen(ControllerPipelines.pythonLowering)(read)).fold(error => throw error, identity)
+  lazy val neutral: NeutralProgram = ControllerPipelines.outcome(reading).fold(error => throw error, identity)
+  /** Reading up to the neutral layer, with its steps' diagnostics (the Python patterns it applied). */
+  private lazy val reading = ControllerPipelines.pythonPatterns.andThen(ControllerPipelines.pythonLowering)(read)
 
   /** The program in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PythonProgramParsed = byEnvironment(environment)
@@ -40,8 +42,10 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   }
 
   private val byEnvironment = PerReading[ProgrammingEnvironment, PythonProgramParsed] { environment =>
-    val (program, details) = ControllerPipelines.outcome(ControllerPipelines.pythonFromNeutral(environment)(neutral)).fold(error => throw error, identity)
+    val binding = ControllerPipelines.pythonFromNeutral(environment)(neutral)
+    val (program, details) = ControllerPipelines.outcome(binding).fold(error => throw error, identity)
     PythonProgramParsed(structured, syntax, neutral, program, details, structured.functions.map(function =>
-      PythonFunctionParsed(function, functionNodes.get(function.span).flatMap(node => details.sourceFunctions.get(node.span)))))
+      PythonFunctionParsed(function, functionNodes.get(function.span).flatMap(node => details.sourceFunctions.get(node.span)))),
+      ControllerPipelines.appliedPatterns(reading.warnings ++ binding.warnings))
   }
 }

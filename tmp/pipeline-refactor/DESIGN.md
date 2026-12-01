@@ -97,8 +97,8 @@ specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `To
   The inverter rebuilds `class Main` (`Main2`, … for further entry classes).
 - While → counting for: every eligible while loop, in every language, becomes a counting loop (Python's
   `while i < n: … i += 1` then prints as `for i in range(…)`).
-- Operators of the neutral layer are a closed enumeration; operators without a shared meaning (Python `in`, `is`, `@`,
-  …) become unsupported constructs with a reason.
+- Operators of the neutral layer are a closed enumeration; operators without a shared meaning (Python `is`, `@`,
+  …) become unsupported constructs with a reason. Python's `in`/`not in` are membership (`CollectionOperation`), not operators.
 - Saved data (real user data exists now): states keep being readable. `ProgrammingState`'s reader tries the current
   format first; if that fails, it reads the earlier format as JSON, turns it into its full program text (a
   `RawProgram`) and reads that again with the current parsers, keeping its libraries. The readers of earlier formats
@@ -130,9 +130,11 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
 - The client passes the workbook's human language to `convertToLanguage` (dictionary names print in it).
 - Snap prints dictionary names in the selected human language.
 - Writers spell built-ins through the intrinsic registry and write canonical layout (W2, W3 of the write plan).
-- Sets and dicts: set/dict types in the shared tree, runtime support, reading in Python and Java (literals, `in`,
-  `HashSet`/`HashMap`, methods) as intrinsic themes, and printing. Python's `in` then returns as membership. Snap has no
-  native sets or dicts (decide: lists with helper blocks, or unsupported).
+- Sets and dicts: done (`SetType`/`DictType`, `SetFunctionality`/`DictFunctionality`, interpreter, `SetIntrinsics`/
+  `DictIntrinsics`, Python's `in` as `CollectionOperation(Contains)`, old printers; see
+  [programming conversions](../../docs/programming-conversions.md#sets-and-dictionaries)). Snap: unsupported (writing
+  fails with a reason). Remaining: the new writers (see WRITE_PIPELINES.md), iterating collections (`for x in s`, also
+  lists), `del d[k]`, and Python's `xs[-1]` pattern, which also rewrites `d[-1]` on an int-keyed dictionary.
 - Turtle and System (`print`, `print_to_err`) as intrinsic themes: today the binder resolves them by name
   (`TurtleCommand.resolveTurtleMethod`, `KnownBeEntityNames` in `SymbolTable` and `ParsedTypeInference`).
 

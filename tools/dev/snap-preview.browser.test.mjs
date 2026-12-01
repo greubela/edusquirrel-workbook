@@ -181,13 +181,16 @@ test('Java edits appear as blocks when Snap! is chosen, including changed, unfin
       await editor.getByRole('tab', {name:'Full Mode',exact:true}).focus();
       assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
         .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), code);
-      // The preview behind the editor shows the committed answer in Java once the edit is published.
-      await page.waitForFunction(({marker, raw}) => {
+      // The preview behind the editor shows the committed answer in Java: an edit that reads completely commits after a
+      // pause in typing, an unfinished draft when the editor is left.
+      const published = () => page.waitForFunction(({marker, raw}) => {
         const text = document.querySelector('.workbook-body .code-view .code-mirror-display__fallback')?.textContent ?? '';
         const balanced = text.split('{').length === text.split('}').length;
         return raw ? text.includes(marker) : text.includes(marker) && balanced;
       }, committed);
+      if (!committed.raw) await published();
       await page.locator('.fullscreen-close-button').click();
+      if (committed.raw) await published();
       await preview.getByRole('tab',{name:'Snap!',exact:true}).click();
     }
     // Every preview of the section turns into blocks; the first exercise's program is one of those loaded since `mark`.

@@ -59,7 +59,9 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("control flow and returns keep their bodies") {
-    assertEquals(parse("while x < 3:\n    x = x + 1\nif x:\n    return\nelse:\n    return x\n"), Seq(
+    val read = parse("while x < 3:\n    x = x + 1\nif x:\n    return\nelse:\n    return x\n")
+    assertEquals(read.collect { case loop: S.While => loop.origin.map(_.startLine) }, Seq(Some(1)), "the loop keeps where it was written")
+    assertEquals(read.map { case loop: S.While => loop.copy(origin = None); case other => other }, Seq(
       S.While(E.Binary(NeutralOperator.Less, E.Name("x"), E.Literal("3")), Seq(S.Assign("x", None, E.Binary(NeutralOperator.Plus, E.Name("x"), E.Literal("1"))))),
       S.If(E.Name("x"), Seq(S.Return(None)), Seq(S.Return(Some(E.Name("x")))))))
   }

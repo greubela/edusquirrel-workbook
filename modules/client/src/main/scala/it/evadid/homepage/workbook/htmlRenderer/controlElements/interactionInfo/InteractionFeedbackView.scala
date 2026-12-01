@@ -100,6 +100,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       outcome.failed.foreach(error => fullInfo.loggerSystemInfo.uiAndDomLogger.logExceptionWarn("Could not request interaction feedback", error))
     }
   }
-  def requestGrading(): Unit = request(fullInfo.interactions.feedback(interaction).getOrCalculateGrading(forceGrading = true))
+  /** Grades what the student sees: edits an editor shows but has not committed are committed first. */
+  def requestGrading(): Unit = request(fullInfo.interactions.requestGrading(interaction))
   def requestScaffolding(): Unit = request(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(retryErrors = true))
 }

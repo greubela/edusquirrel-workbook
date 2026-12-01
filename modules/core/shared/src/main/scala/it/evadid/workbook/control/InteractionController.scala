@@ -128,6 +128,32 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
         current.withUserChange(interaction, transform(current.currentValueOf(interaction)), _ => importance))),
       store.observable.deriveValue(_.currentValueOf(interaction)))
 
+  /** Commits what an editor shows of the current answer but has not committed (a program's uncommitted sources, up to
+    * unreadable statements, [[it.evadid.vm.editing.CommitSize]]), e.g. before grading on request or running; whether
+    * there was something to commit. Other answers have none.
+    */
+  def commitShownEdits[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Boolean = currentValue(interaction) match {
+    case program: it.evadid.workbook.interactions.programming.state.ProgrammingState
+        if it.evadid.workbook.interactions.programming.state.ProgrammingState.hasUncommitted(program) =>
+      val committed = it.evadid.workbook.interactions.programming.state.ProgrammingState.committed(program, it.evadid.vm.editing.CommitSize.Unreadable)
+      applyUserChange(interaction, committed.asInstanceOf[InteractionFormat.State[F]], _ =>
+        if it.evadid.workbook.interactions.programming.state.ProgrammingState.hasUncommitted(committed) then UpdateImportance.MINOR
+        else UpdateImportance.MAJOR)
+      true
+    case _ => false
+  }
+
+  /** Grades the current answer on request, after committing what an editor shows of it ([[commitShownEdits]]). A commit
+    * starts the automatic grading of the new answer; the forced grading follows it, as a forced request joining a
+    * pending grading would not run the graders that run only on request.
+    */
+  def requestGrading[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): scala.concurrent.Future[?] = {
+    val control = feedback(interaction)
+    if commitShownEdits(interaction) then
+      control.getOrCalculateGrading().transformWith(_ => control.getOrCalculateGrading(forceGrading = true))(using scala.concurrent.ExecutionContext.parasitic)
+    else control.getOrCalculateGrading(forceGrading = true)
+  }
+
   /** Commits a TEMPORARY current answer as MAJOR, so strategies that skip TEMPORARY answers send it. */
   def commitCurrentState[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Unit =
     updateHistory(interaction)(history => history.latestAnswer.filter(_.updateImportance == UpdateImportance.TEMPORARY)

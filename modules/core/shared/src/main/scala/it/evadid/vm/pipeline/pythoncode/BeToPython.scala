@@ -12,7 +12,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.pythonNameOf
-import it.evadid.vm.modules.{BeModules, ListFunctionality}
+import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -304,10 +304,13 @@ object BeToPython {
     // Values
 
     /** An operand: operator calls in parentheses. */
+    /** Membership (`x in c`) binds looser than arithmetic, so as an operand it is parenthesized like an operator. */
     private def operand(expression: BeExpression, scope: Scope): String = {
       val written = value(expression, scope)
       expression match {
         case call: BeFunctionCall if call.isOperator => s"($written)"
+        case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.ListContains, BeIntrinsic.SetContains, BeIntrinsic.DictContainsKey)) =>
+          s"($written)"
         case _ => written
       }
     }
@@ -334,6 +337,7 @@ object BeToPython {
     private def call(call: BeFunctionCall, scope: Scope): String = {
       val definition = call.funcDef
       if ListFunctionality.isListOperation(definition) then listOperation(call, scope)
+      else if SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) then setOrDictOperation(call, scope)
       else if definition.intrinsic.contains(BeIntrinsic.PrintErr) then
         s"print(${(call.arguments.map(value(_, scope)) :+ "file=sys.stderr").mkString(", ")})"
       else if call.isOperator then operator(call, scope)
@@ -371,7 +375,34 @@ object BeToPython {
         case BeIntrinsic.ListSet => s"$list[${arguments.head}] = ${arguments(1)}"
         case BeIntrinsic.ListAppend => s"$list.append(${arguments.head})"
         case BeIntrinsic.ListLength => s"len($list)"
+        case BeIntrinsic.ListContains => s"${operand(call.arguments.head, scope)} in $list"
         case other => throw IllegalArgumentException(s"$other is not a list operation")
+      }
+    }
+
+    /** Python sets and dictionaries ([[SetFunctionality]], [[DictFunctionality]]): `{a, b}`, `set()`, `s.add(x)`,
+      * `s.discard(x)`, `x in s`, `len(s)`; `{k: v}`, `d[k]`, `d.get(k, v)`, `d[k] = v`, `k in d`, `d.pop(k, None)`,
+      * `len(d)`, `list(d.keys())`, `list(d.values())`.
+      */
+    private def setOrDictOperation(call: BeFunctionCall, scope: Scope): String = {
+      val arguments = call.arguments.map(value(_, scope))
+      def receiver = operand(call.target.receiver.get, scope)
+      call.funcDef.intrinsic.get match {
+        case BeIntrinsic.SetOf if arguments.isEmpty => "set()"
+        case BeIntrinsic.SetOf => arguments.mkString("{", ", ", "}")
+        case BeIntrinsic.SetAdd => s"$receiver.add(${arguments.head})"
+        case BeIntrinsic.SetRemove => s"$receiver.discard(${arguments.head})"
+        case BeIntrinsic.SetContains | BeIntrinsic.DictContainsKey => s"${operand(call.arguments.head, scope)} in $receiver"
+        case BeIntrinsic.SetSize | BeIntrinsic.DictSize => s"len($receiver)"
+        case BeIntrinsic.DictOf =>
+          DictFunctionality.entries(call).map((key, entry) => s"${value(key, scope)}: ${value(entry, scope)}").mkString("{", ", ", "}")
+        case BeIntrinsic.DictGet => s"$receiver[${arguments.head}]"
+        case BeIntrinsic.DictGetOrDefault => s"$receiver.get(${arguments.head}, ${arguments(1)})"
+        case BeIntrinsic.DictPut => s"$receiver[${arguments.head}] = ${arguments(1)}"
+        case BeIntrinsic.DictRemove => s"$receiver.pop(${arguments.head}, None)"
+        case BeIntrinsic.DictKeys => s"list($receiver.keys())"
+        case BeIntrinsic.DictValues => s"list($receiver.values())"
+        case other => throw IllegalArgumentException(s"$other is not a set or dictionary operation")
       }
     }
 

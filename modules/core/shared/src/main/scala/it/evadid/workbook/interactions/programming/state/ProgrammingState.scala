@@ -102,6 +102,36 @@ sealed trait ProgrammingLanguageState extends ProgrammingState {
 }
 
 object ProgrammingState {
+  /** The importance of an answer change, from the states: a change only of the uncommitted sources an editor shows is
+    * TEMPORARY, a commit leaving some of them uncommitted MINOR, everything else MAJOR.
+    */
+  def importance(change: it.evadid.workbook.history.InteractionState.InteractionStateChange[ProgrammingState]): it.evadid.workbook.sync.UpdateImportance = {
+    import it.evadid.workbook.sync.UpdateImportance.{MAJOR, MINOR, TEMPORARY}
+    def committed(state: ProgrammingState): ProgrammingState = state match {
+      case java: ProgrammingStateJavaStructured => java.copy(uncommitted = None)
+      case python: ProgrammingStatePythonStructured => python.copy(uncommitted = None)
+      case other => other
+    }
+    val (before, after) = (change.lastState.value, change.newState.value)
+    if committed(before) == committed(after) && before != after then TEMPORARY
+    else if hasUncommitted(after) then MINOR
+    else MAJOR
+  }
+
+  /** Whether an editor shows changes not yet committed to `state`. */
+  def hasUncommitted(state: ProgrammingState): Boolean = state match {
+    case java: ProgrammingStateJavaStructured => java.uncommitted.nonEmpty
+    case python: ProgrammingStatePythonStructured => python.uncommitted.nonEmpty
+    case _ => false
+  }
+
+  /** `state` with its uncommitted changes up to `upTo` committed; other states have none. */
+  def committed(state: ProgrammingState, upTo: it.evadid.vm.editing.CommitSize): ProgrammingState = state match {
+    case java: ProgrammingStateJavaStructured => java.committed(upTo)
+    case python: ProgrammingStatePythonStructured => python.committed(upTo)
+    case other => other
+  }
+
   /** The explicit state of `rawString` written in `language`: Java and Python become their structured states,
     * Snap XML its project model (blank XML the empty project). Its dependencies are those the text uses, detected
     * also when it does not compile, plus `allowedDependencies`. This dispatches to the one raw-to-state converter
@@ -322,11 +352,29 @@ object ProgrammingStateSnapScalaModel {
     saved => ProgrammingStateSnapScalaModel(saved.model.withoutGeneratedImages, saved.metaInformation))
 }
 
-/** Class values are full source declarations, including bodies that the VM cannot yet parse. */
+/** Class values are full source declarations, including bodies that the VM cannot yet parse. `definedClasses` are the
+  * committed classes, which conversions, grading and analyses read; `uncommitted` are the classes as an editor shows
+  * them while they differ ([[edited]], [[committed]]).
+  */
 @upickle.implicits.key("ProgrammingStateJavaStructured")
-final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName, String], metaInformation: JavaStateMetaInformation)
-    extends ProgrammingLanguageState derives ReadWriter {
+final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName, String], metaInformation: JavaStateMetaInformation,
+    uncommitted: Option[Map[BeEntityName, String]] = None) extends ProgrammingLanguageState derives ReadWriter {
   def withMetaInformation(meta: JavaStateMetaInformation): ProgrammingStateJavaStructured = copy(metaInformation = meta)
+
+  /** The classes as edited, committed or not. */
+  def edited: ProgrammingStateJavaStructured = uncommitted.fold(this)(classes => copy(definedClasses = classes, uncommitted = None))
+
+  /** This answer with the edited classes of `view` (itself edited or not); the committed classes stay. */
+  def withEdited(view: ProgrammingStateJavaStructured): ProgrammingStateJavaStructured = {
+    val classes = view.edited.definedClasses
+    view.copy(definedClasses = definedClasses, uncommitted = Option.when(classes.toSeq != definedClasses.toSeq)(classes))
+  }
+
+  /** This answer with its uncommitted changes up to `upTo` committed ([[it.evadid.vm.editing.ProgramCommits]]). */
+  def committed(upTo: it.evadid.vm.editing.CommitSize): ProgrammingStateJavaStructured = uncommitted.fold(this) { classes =>
+    val result = it.evadid.vm.editing.ProgramCommits.committed(Java, definedClasses.toSeq, classes.toSeq, upTo)
+    copy(definedClasses = scala.collection.immutable.VectorMap.from(result), uncommitted = Option.when(result != classes.toSeq)(classes))
+  }
   /** The whole program replaced by edited `source`, read as raw Java keeping this state's libraries. */
   def withSource(source: String): ProgrammingStateJavaStructured = ProgrammingStateJavaStructured.fromRaw(source, availableDependencies)
   /** This program with `fullFunctionDefinition`, a method's whole source, as the method `functionName` of the class that
@@ -411,10 +459,33 @@ object ProgrammingStateJavaStructured {
   private def detected(source: String) = KnownDependencies.detectedIn(source, Java, ProgrammingEnvironment.all)
 }
 
-/** Classes precede module-level variables, functions and startup code when printed. */
+/** Classes precede module-level variables, functions and startup code when printed. `definedClasses` and `mainScript`
+  * are committed, which conversions, grading and analyses read; `uncommitted` are the sources as an editor shows them
+  * while they differ ([[edited]], [[committed]]).
+  */
 @upickle.implicits.key("ProgrammingStatePythonStructured")
 final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityName, String], mainScript: String,
-    metaInformation: PythonStateMetaInformation) extends ProgrammingLanguageState derives ReadWriter {
+    metaInformation: PythonStateMetaInformation, uncommitted: Option[ProgrammingStatePythonStructured.Sources] = None)
+    extends ProgrammingLanguageState derives ReadWriter {
+  import ProgrammingStatePythonStructured.Sources
+
+  /** The sources as edited, committed or not. */
+  def edited: ProgrammingStatePythonStructured =
+    uncommitted.fold(this)(sources => copy(definedClasses = sources.definedClasses, mainScript = sources.mainScript, uncommitted = None))
+
+  /** This answer with the edited sources of `view` (itself edited or not); the committed sources stay. */
+  def withEdited(view: ProgrammingStatePythonStructured): ProgrammingStatePythonStructured = {
+    val sources = Sources.of(view.edited)
+    view.copy(definedClasses = definedClasses, mainScript = mainScript,
+      uncommitted = Option.when(sources.owners != Sources.of(this).owners)(sources))
+  }
+
+  /** This answer with its uncommitted changes up to `upTo` committed ([[it.evadid.vm.editing.ProgramCommits]]). */
+  def committed(upTo: it.evadid.vm.editing.CommitSize): ProgrammingStatePythonStructured = uncommitted.fold(this) { sources =>
+    val result = Sources.from(it.evadid.vm.editing.ProgramCommits.committed(Python, Sources.of(this).owners, sources.owners, upTo))
+    copy(definedClasses = result.definedClasses, mainScript = result.mainScript, uncommitted = Option.when(result != sources)(sources))
+  }
+
   /** These dependencies with edited source: dependencies stay, and those the new source calls are added. */
   def withSource(classes: Map[BeEntityName, String], script: String): ProgrammingStatePythonStructured = {
     val edited = ProgrammingStatePythonStructured(classes, script, metaInformation)
@@ -482,6 +553,17 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
   }
 }
 object ProgrammingStatePythonStructured {
+  /** A program's Python sources: its classes and its module. */
+  final case class Sources(definedClasses: Map[BeEntityName, String], mainScript: String) derives ReadWriter {
+    /** The classes, then the module ([[it.evadid.vm.editing.PythonMethodEditing.module]]). */
+    def owners: Seq[(BeEntityName, String)] = definedClasses.toSeq :+ (it.evadid.vm.editing.PythonMethodEditing.module -> mainScript)
+  }
+  object Sources {
+    def of(state: ProgrammingStatePythonStructured): Sources = Sources(state.definedClasses, state.mainScript)
+    def from(owners: Seq[(BeEntityName, String)]): Sources = Sources(scala.collection.immutable.VectorMap.from(owners.dropRight(1)),
+      owners.lastOption.fold("")(_._2))
+  }
+
   /** The main program of an empty source: an explicit entry point, called at the end. */
   lazy val emptyMainScript: String =
     it.evadid.vm.pipeline.pythoncode.BeToPython.program(it.evadid.vm.BeProgram.empty.fullProgram, it.evadid.core.datastructures.language.AppLanguage.English)._2.trim

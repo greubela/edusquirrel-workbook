@@ -107,6 +107,15 @@ object ParsedTypeInference {
       case E.ListOf(_, Some(element)) => Some(NeutralType.ListOf(element))
       case E.ListOf(items, None) if items.nonEmpty => agreed(items.map(typeOf(_, locals, functions))).map(NeutralType.ListOf(_))
       case E.ListFilled(_, value, element) => element.orElse(typeOf(value, locals, functions)).map(NeutralType.ListOf(_))
+      case E.SetOf(_, Some(element)) => Some(NeutralType.SetOf(element))
+      case E.SetOf(items, None) if items.nonEmpty => agreed(items.map(typeOf(_, locals, functions))).map(NeutralType.SetOf(_))
+      case E.DictOf(_, Some((key, value))) => Some(NeutralType.DictOf(key, value))
+      case E.DictOf(entries, None) if entries.nonEmpty =>
+        for {
+          key <- agreed(entries.map((key, _) => typeOf(key, locals, functions)))
+          value <- agreed(entries.map((_, value) => typeOf(value, locals, functions)))
+        } yield NeutralType.DictOf(key, value)
+      case E.CollectionOperation(NeutralCollectionOperation.Contains, _, _) => Some(NeutralType.Boolean)
       case E.Call(Seq(callee), _) =>
         functions.get(callee).flatMap(_.returnType).filterNot(_ == NeutralType.AnyValue).map(asEvidence)
           .orElse(known(callee).flatMap(_.outputs).flatMap(output => parsedType(output.variableType)))
@@ -149,7 +158,7 @@ object ParsedTypeInference {
     case S.AssignMember(receiver, _, value) => subexpressions(receiver) ++ subexpressions(value)
     case S.AssignIndex(receiver, index, value) => Seq(receiver, index, value).flatMap(subexpressions)
     case S.If(condition, thenBody, elseBody) => subexpressions(condition) ++ expressionsIn(thenBody, nested) ++ expressionsIn(elseBody, nested)
-    case S.While(condition, body) => subexpressions(condition) ++ expressionsIn(body, nested)
+    case S.While(condition, body, _) => subexpressions(condition) ++ expressionsIn(body, nested)
     case S.Repeat(times, body) => subexpressions(times) ++ expressionsIn(body, nested)
     case S.For(_, start, end, body, _, _) => subexpressions(start) ++ subexpressions(end) ++ expressionsIn(body, nested)
     case S.Return(value) => value.toSeq.flatMap(subexpressions)
@@ -170,12 +179,15 @@ object ParsedTypeInference {
     case E.ListFilled(length, value, _) => subexpressions(length) ++ subexpressions(value)
     case E.Index(receiver, index, _) => subexpressions(receiver) ++ subexpressions(index)
     case E.ListOperation(_, list, arguments) => subexpressions(list) ++ arguments.flatMap(subexpressions)
+    case E.SetOf(items, _) => items.flatMap(subexpressions)
+    case E.DictOf(entries, _) => entries.flatMap((key, value) => subexpressions(key) ++ subexpressions(value))
+    case E.CollectionOperation(_, collection, arguments) => subexpressions(collection) ++ arguments.flatMap(subexpressions)
     case _ => Nil
   })
 
   private def bodies(statement: NeutralStatement): Seq[Seq[NeutralStatement]] = statement match {
     case S.If(_, thenBody, elseBody) => Seq(thenBody, elseBody)
-    case S.While(_, body) => Seq(body)
+    case S.While(_, body, _) => Seq(body)
     case S.Repeat(_, body) => Seq(body)
     case S.For(_, _, _, body, _, _) => Seq(body)
     case _ => Nil

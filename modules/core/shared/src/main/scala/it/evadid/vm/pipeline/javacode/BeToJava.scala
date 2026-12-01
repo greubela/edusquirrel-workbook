@@ -12,7 +12,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, 
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.pipeline.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
-import it.evadid.vm.modules.{BeModules, ListFunctionality}
+import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.parsing.source.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
@@ -50,6 +50,12 @@ object BeToJava {
 
   /** Lists are written as `java.util` lists. */
   val listImports: String = "import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;"
+
+  /** Sets are written as `HashSet`s made from `List.of`. */
+  val setImports: String = "import java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;"
+
+  /** Dictionaries are written as `HashMap`s. */
+  val mapImports: String = "import java.util.HashMap;\nimport java.util.Map;"
 
   /** What the writer knows where it writes: names declared so far, whether it writes `Main`'s members, the class being
     * written (whose static members its code names without the class) and the current method's parameters and locals
@@ -110,15 +116,26 @@ object BeToJava {
       case None => moduleClass(whole)
     }
 
-    private def needsListImports(whole: BeStartProgram): Boolean = whole.subtree.exists {
-      case call: BeFunctionCall => ListFunctionality.isListOperation(call.funcDef)
-      case variable: BeDefineVariable => variable.variableType.isInstanceOf[BeDataType.ListType]
-      case _ => false
+    /** The `java.util` imports of the lists, sets and dictionaries `whole` uses, sorted; a dictionary's keys and values are
+      * written as new lists.
+      */
+    private def imports(whole: BeStartProgram): Option[String] = {
+      def uses(operation: BeDefineFunction => Boolean, dataType: BeDataType => Boolean) = whole.subtree.exists {
+        case call: BeFunctionCall => operation(call.funcDef)
+        case variable: BeDefineVariable => dataType(variable.variableType)
+        case _ => false
+      }
+      val lists = uses(definition => ListFunctionality.isListOperation(definition) ||
+        definition.intrinsic.exists(Set(BeIntrinsic.DictKeys, BeIntrinsic.DictValues)), _.isInstanceOf[BeDataType.ListType])
+      val lines = Option.when(lists)(listImports).toSeq ++
+        Option.when(uses(SetFunctionality.isSetOperation, _.isInstanceOf[BeDataType.SetType]))(setImports) ++
+        Option.when(uses(DictFunctionality.isDictOperation, _.isInstanceOf[BeDataType.DictType]))(mapImports)
+      Option.when(lines.nonEmpty)(lines.flatMap(_.linesIterator).distinct.sorted.mkString("\n"))
     }
 
     /** Each class with the comments before it, keyed by its name; the imports lead the first module. */
     private def modules(whole: BeStartProgram, classes: Seq[(BeEntityName, String)]): VectorMap[BeEntityName, String] = {
-      val imports = Option.when(needsListImports(whole))(listImports)
+      val imports = this.imports(whole)
       VectorMap.from(classes.zipWithIndex.map { case ((name, text), index) =>
         name -> (if index == 0 then imports.fold(text)(_ + "\n" + text) else text)
       })
@@ -408,6 +425,7 @@ object BeToJava {
 
     private def call(call: BeFunctionCall, scope: Scope): String = call.funcDef.intrinsic match {
       case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
+      case _ if SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) => setOrDictOperation(call, scope)
       case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.size != 1 =>
         // Like Python's `print(a, b)`, several values print on one line separated by spaces.
         s"${printer(call)}(${call.arguments.map(operand(_, scope)).mkString(" + \" \" + ")})"
@@ -547,7 +565,56 @@ object BeToJava {
         case (BeIntrinsic.ListSet, Seq(position, assigned)) => s"$list.set(${index(position)}, ${item(assigned)})"
         case (BeIntrinsic.ListAppend, Seq(appended)) => s"$list.add(${item(appended)})"
         case (BeIntrinsic.ListLength, Nil) => s"$list.size()"
+        case (BeIntrinsic.ListContains, Seq(searched)) => s"$list.contains(${item(searched)})"
         case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
+      }
+    }
+
+    /** Java sets and maps ([[SetFunctionality]], [[DictFunctionality]]), mutable like Python's: `new HashSet<>()`,
+      * `new HashSet<>(List.of(a, b))` (`List.of`, as `Set.of` rejects duplicates), `s.add(x)`, `s.remove(x)`,
+      * `s.contains(x)`, `s.size()`; `new HashMap<>()`, `new HashMap<>(Map.of(k, v, …))` (more than ten entries with
+      * `Map.ofEntries(Map.entry(k, v), …)`), `d.get(k)`, `d.getOrDefault(k, v)`, `d.put(k, v)`, `d.containsKey(k)`,
+      * `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())`. Items, keys and values
+      * are cast to the boxed type like list items.
+      */
+    private def setOrDictOperation(call: BeFunctionCall, scope: Scope): String = {
+      val (element, key, entryType) = call.funcDef.intrinsic.get match {
+        case BeIntrinsic.SetOf | BeIntrinsic.DictOf => call.funcDef.outputs.get.variableType match {
+          case BeDataType.SetType(item) => (item, BeDataType.AnyType, BeDataType.AnyType)
+          case BeDataType.DictType(keyType, valueType) => (BeDataType.AnyType, keyType, valueType)
+          case _ => (BeDataType.AnyType, BeDataType.AnyType, BeDataType.AnyType)
+        }
+        case _ if SetFunctionality.isSetOperation(call.funcDef) =>
+          (SetFunctionality.elementOf(call.target.receiver.get), BeDataType.AnyType, BeDataType.AnyType)
+        case _ =>
+          val (keyType, valueType) = DictFunctionality.typesOf(call.target.receiver.get)
+          (BeDataType.AnyType, keyType, valueType)
+      }
+      def receiver = operand(call.target.receiver.get, scope)
+      def item(argument: BeExpression) = asNumber(argument, element, scope)
+      def keyed(argument: BeExpression) = asNumber(argument, key, scope)
+      def valued(argument: BeExpression) = asNumber(argument, entryType, scope)
+      (call.funcDef.intrinsic.get, call.arguments) match {
+        case (BeIntrinsic.SetOf, Nil) => "new HashSet<>()"
+        case (BeIntrinsic.SetOf, items) => s"new HashSet<>(List.of(${items.map(item).mkString(", ")}))"
+        case (BeIntrinsic.SetAdd, Seq(argument)) => s"$receiver.add(${item(argument)})"
+        case (BeIntrinsic.SetRemove, Seq(argument)) => s"$receiver.remove(${item(argument)})"
+        case (BeIntrinsic.SetContains, Seq(argument)) => s"$receiver.contains(${item(argument)})"
+        case (BeIntrinsic.SetSize, Nil) => s"$receiver.size()"
+        case (BeIntrinsic.DictOf, Nil) => "new HashMap<>()"
+        case (BeIntrinsic.DictOf, _) =>
+          val entries = DictFunctionality.entries(call).map((entryKey, entryValue) => (keyed(entryKey), valued(entryValue)))
+          if entries.size <= 10 then s"new HashMap<>(Map.of(${entries.map((k, v) => s"$k, $v").mkString(", ")}))"
+          else s"new HashMap<>(Map.ofEntries(${entries.map((k, v) => s"Map.entry($k, $v)").mkString(", ")}))"
+        case (BeIntrinsic.DictGet, Seq(argument)) => s"$receiver.get(${keyed(argument)})"
+        case (BeIntrinsic.DictGetOrDefault, Seq(argument, fallback)) => s"$receiver.getOrDefault(${keyed(argument)}, ${valued(fallback)})"
+        case (BeIntrinsic.DictPut, Seq(argument, entryValue)) => s"$receiver.put(${keyed(argument)}, ${valued(entryValue)})"
+        case (BeIntrinsic.DictContainsKey, Seq(argument)) => s"$receiver.containsKey(${keyed(argument)})"
+        case (BeIntrinsic.DictRemove, Seq(argument)) => s"$receiver.remove(${keyed(argument)})"
+        case (BeIntrinsic.DictSize, Nil) => s"$receiver.size()"
+        case (BeIntrinsic.DictKeys, Nil) => s"new ArrayList<>($receiver.keySet())"
+        case (BeIntrinsic.DictValues, Nil) => s"new ArrayList<>($receiver.values())"
+        case (other, _) => throw IllegalArgumentException(s"$other is not a set or dictionary operation")
       }
     }
 

@@ -53,7 +53,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
       "record Point(int x, int y) {}" -> "Records are not supported",
       "@interface Marker {}" -> "Annotation types are not supported",
       "class Box<T> { T value; }" -> "Generic classes are not supported",
-      "class Counts extends java.util.HashMap<String, Integer> {}" -> "generic type java.util.HashMap<String, Integer> is not supported",
+      "class Counts extends java.util.TreeMap<String, Integer> {}" -> "generic type java.util.TreeMap<String, Integer> is not supported",
       "sealed class Shape permits Circle {}" -> "Sealed classes are not supported"
     ).map((declaration, reason) => s"$declaration\n${program("")}" -> reason).pipe(assertUnsupported)
   }
@@ -66,7 +66,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
       "    static int sum(int... values) { return 0; }" -> "Variable arguments",
       "    static int first(int values[]) { return 0; }" -> "Array brackets after a name",
       "    static synchronized void step() { }" -> "The modifier synchronized is not supported",
-      "    static java.util.Map<String, Integer> counts() { return null; }" -> "generic type java.util.Map<String, Integer>",
+      "    static java.util.TreeMap<String, Integer> counts() { return null; }" -> "generic type java.util.TreeMap<String, Integer>",
       "    static { System.out.println(1); }" -> "Static initializer blocks are not supported",
       "    static transient int count = 0;" -> "The modifier transient is not supported"
     ).map((member, reason) => program("", member) -> reason).pipe(assertUnsupported)
@@ -76,7 +76,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
     Seq(
       "int a = 1, b = 2;" -> "several variables",
       "int values[] = {1, 2};" -> "Array brackets after a name",
-      "java.util.Map<String, Integer> m = null;" -> "generic type",
+      "java.util.TreeMap<String, Integer> m = null;" -> "generic type",
       "assert 1 > 0 : \"positive\";" -> "assert statements are not supported",
       "outer: for (int i = 0; i < 3; i++) { break outer; }" -> "Labeled statements are not supported",
       "for (int i = 0; i < 3; i++) { continue outer; }" -> "with a label",
@@ -94,7 +94,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
       "boolean b = args instanceof Object o && o != null;" -> "instanceof is not supported",
       "Object c = String.class;" -> "Class literals are not supported",
       "Object l = java.util.Collections.<String>emptyList();" -> "Explicit type arguments are not supported",
-      "Object m = new java.util.HashMap<String, Integer>();" -> "Constructing generic types",
+      "Object m = new java.util.TreeMap<String, Integer>();" -> "Constructing generic types",
       "Runnable r = new Runnable() { public void run() { } };" -> "Anonymous classes are not supported",
       "String t = \"\"\"\n    text\n    \"\"\";" -> "Text blocks are not supported",
       "long big = 10L;" -> "The number literal 10L is not supported",

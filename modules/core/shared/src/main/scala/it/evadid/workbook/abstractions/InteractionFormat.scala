@@ -129,7 +129,8 @@ object InteractionFormat {
   /** Programs are referenced by their source text. */
   private val programFingerprint: Option[ProgrammingState => String] = Some(_.fingerprint())
   /** Programs can be run, with their console log as annotation. */
-  private def programAnnotations: Seq[AnnotationFormat[ProgrammingState, ?]] = Seq(AnnotationFormat.ProgramTraceFormat)
+  private def programAnnotations: Seq[AnnotationFormat[ProgrammingState, ?]] =
+    Seq(AnnotationFormat.ProgramTraceFormat, AnnotationFormat.ProgramTransformationsFormat)
 
   case object TextInteractionFormat extends Typed[String, Unit, Unit]("TextInteractionFormat")
   case object LabeledCheckboxInteractionFormat extends Typed[Boolean, Unit, Unit]("LabeledCheckboxInteractionFormat")

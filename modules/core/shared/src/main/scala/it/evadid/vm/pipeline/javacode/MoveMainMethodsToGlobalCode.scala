@@ -1,5 +1,6 @@
 package it.evadid.vm.pipeline.javacode
 
+import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -33,6 +34,10 @@ final case class MoveMainMethodsToGlobalCode(sources: Vector[String]) extends Sa
     })
 
   override def matchesPattern(ast: Program[JavaCompilationUnit]): Boolean = entryClasses(ast).nonEmpty
+
+  /** The members that become global code. */
+  override def replacedSpans(ast: Program[JavaCompilationUnit]): Seq[SourceSpan] =
+    entryClasses(ast).flatMap(_.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode).map(_.span))
 
   override protected def astWithReplacement(in: Program[JavaCompilationUnit]): Program[JavaCompilationUnit] = {
     val entries = entryClasses(in)
@@ -111,6 +116,6 @@ object MoveMainMethodsToGlobalCode {
   }
 
   /** Static members, and members without a shared form, move to global code; comments and empty statements are dropped. */
-  private def movesToGlobalCode(member: JavaStatement): Boolean =
+  private[javacode] def movesToGlobalCode(member: JavaStatement): Boolean =
     !isInstanceMember(member) && !member.isInstanceOf[JavaClassDef] && !isTrivia(member)
 }

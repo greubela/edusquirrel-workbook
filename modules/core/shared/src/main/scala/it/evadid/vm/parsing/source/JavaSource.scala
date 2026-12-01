@@ -37,8 +37,9 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   lazy val entryClasses: Vector[String] = MoveMainMethodsToGlobalCode(Vector(source)).entryClasses(read.program).map(_.name)
 
   /** The language-neutral program ([[ControllerPipelines.javaToNeutral]] after reading). */
-  lazy val neutral: Either[ProgrammingConversionException, NeutralProgram] =
-    ControllerPipelines.outcome(ControllerPipelines.javaGlobalCode.andThen(ControllerPipelines.javaPatterns).andThen(ControllerPipelines.javaLowering)(read))
+  lazy val neutral: Either[ProgrammingConversionException, NeutralProgram] = ControllerPipelines.outcome(reading)
+  /** Reading up to the neutral layer, with its steps' diagnostics (the Java patterns it applied). */
+  private lazy val reading = ControllerPipelines.javaGlobalCode.andThen(ControllerPipelines.javaPatterns).andThen(ControllerPipelines.javaLowering)(read)
 
   /** The expression tree in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): Either[ProgrammingConversionException, JavaProgramParsed] =
@@ -48,14 +49,16 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
     for {
       tree <- readable
       program <- neutral
-      bound <- ControllerPipelines.outcome(ControllerPipelines.javaFromNeutral(environment)(program))
+      binding = ControllerPipelines.javaFromNeutral(environment)(program)
+      bound <- ControllerPipelines.outcome(binding)
     } yield {
       val methods = tree.subtree.collect { case method: JavaMethodDef => method }.toVector
       val functions = structured.programClasses.flatMap(_.functions).flatMap(function =>
         methods.find(method => function.span.contains(method.span.start) && method.name == function.name).map { method =>
           JavaFunctionParsed(function, method, bound._2.sourceFunctions.get(SourceLines(source).span(method.span.start, method.span.end)))
         })
-      JavaProgramParsed(structured, tree, program, bound._1, functions, bound._2.sourceOrigins)
+      JavaProgramParsed(structured, tree, program, bound._1, functions, bound._2.sourceOrigins,
+        ControllerPipelines.appliedPatterns(reading.warnings ++ binding.warnings))
     })
 }
 

@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
 import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.vm.conversion.ConversionResult
+import it.evadid.vm.editing.CommitSize
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -42,7 +43,7 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
   /** Why switching to `tab` fails for the current draft, once its prepared conversion has completed. */
   def blockedBy(tab: EvaEditorTab): Signal[Option[EvaConversionFailure]] =
     draft.signal.combineWith(prepared.signal.map(_.contains(tab.language)).distinct).flatMapSwitch {
-      case (source, true) => conversions.loadIntoVariable((source, tab)).observeLoadedValues.toOptionSignal()
+      case (source, true) => conversions.loadIntoVariable((converted(source), tab)).observeLoadedValues.toOptionSignal()
         .map(_.flatMap(EvaConversionFailure.of))
       case _ => Val(None)
     }
@@ -54,11 +55,15 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
       lastSwitch.set(None)
       Future.unit
     } else {
-      val source = draft.now()
+      // What the editor shows converts, up to unreadable statements; changes that cannot commit stay behind. The
+      // converted answer replaces the draft, so the commit is not written first (inside a transaction it would land
+      // only after this check and look like a newer draft).
+      val shown = draft.now()
+      val source = converted(shown)
       val token = Request()
       request.set(Some(token))
       check(tab, source).map { outcome =>
-        if mounted.now() && request.now().contains(token) && draft.now() == source then {
+        if mounted.now() && request.now().contains(token) && draft.now() == shown then {
           outcome.finalState.foreach { converted =>
             lastSwitch.set(None)
             request.set(None)
@@ -70,12 +75,15 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
     }
 
   /** The (shared) conversion of the current draft to `tab`'s language. */
-  def check(tab: EvaEditorTab, source: ProgrammingState = draft.now()): Future[ConversionResult] =
+  def check(tab: EvaEditorTab, source: ProgrammingState = converted(draft.now())): Future[ConversionResult] =
     if source.associatedLanguage == tab.language then Future.successful(ConversionResult(source, Some(source), Seq.empty))
     else {
-      if source == draft.now() then prepared.update(_ + tab.language)
+      if source == converted(draft.now()) then prepared.update(_ + tab.language)
       conversions.loadAsFuture((source, tab))
     }
+
+  /** What a switch converts: the draft with its uncommitted changes up to unreadable statements committed. */
+  private def converted(shown: ProgrammingState): ProgrammingState = ProgrammingState.committed(shown, CommitSize.Unreadable)
 
   private def forget(): Unit = Var.set(request -> None, lastSwitch -> None, prepared -> Set.empty)
 

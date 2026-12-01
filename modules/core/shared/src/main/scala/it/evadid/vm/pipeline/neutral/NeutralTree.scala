@@ -15,7 +15,7 @@ object NeutralTree {
     case S.AssignMember(receiver, _, value) => Seq(receiver, value)
     case S.AssignIndex(receiver, index, value) => Seq(receiver, index, value)
     case S.If(condition, thenBody, elseBody) => (condition +: thenBody) ++ elseBody
-    case S.While(condition, body) => condition +: body
+    case S.While(condition, body, _) => condition +: body
     case S.Repeat(times, body) => times +: body
     case S.For(_, start, end, body, _, _) => Seq(start, end) ++ body
     case S.Return(value) => value.toSeq
@@ -31,6 +31,9 @@ object NeutralTree {
     case E.ListFilled(length, value, _) => Seq(length, value)
     case E.Index(receiver, index, _) => Seq(receiver, index)
     case E.ListOperation(_, list, arguments) => list +: arguments
+    case E.SetOf(items, _) => items
+    case E.DictOf(entries, _) => entries.flatMap((key, value) => Seq(key, value))
+    case E.CollectionOperation(_, collection, arguments) => collection +: arguments
     case _: E.Literal | E.NoneValue | _: E.Name | E.Self | _: E.Unsupported => Nil
   }
 
@@ -85,6 +88,9 @@ object NeutralTree {
         case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element)
         case E.Index(receiver, index, origin) => E.Index(expression(receiver), expression(index), origin)
         case E.ListOperation(operation, list, arguments) => E.ListOperation(operation, expression(list), arguments.map(expression))
+        case E.SetOf(items, element) => E.SetOf(items.map(expression), element)
+        case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))), types)
+        case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
         case other @ (_: E.Literal | E.NoneValue | _: E.Name | E.Self | _: E.Unsupported) => other
       }
       rewrite.applyOrElse(rebuilt, identity)
@@ -113,6 +119,8 @@ object NeutralTree {
       case NeutralType.Named(name) => NeutralType.Named(rename(name))
       case NeutralType.Union(options) => NeutralType.Union(options.map(typed))
       case NeutralType.ListOf(element) => NeutralType.ListOf(typed(element))
+      case NeutralType.SetOf(element) => NeutralType.SetOf(typed(element))
+      case NeutralType.DictOf(key, value) => NeutralType.DictOf(typed(key), typed(value))
       case other => other
     }
     def parameter(value: NeutralParameter) = NeutralParameter(rename(value.name), value.typeHint.map(typed))
@@ -128,6 +136,10 @@ object NeutralTree {
       case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element.map(typed))
       case E.Index(receiver, index, origin) => E.Index(expression(receiver), expression(index), origin)
       case E.ListOperation(operation, list, arguments) => E.ListOperation(operation, expression(list), arguments.map(expression))
+      case E.SetOf(items, element) => E.SetOf(items.map(expression), element.map(typed))
+      case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))),
+        types.map((key, value) => (typed(key), typed(value))))
+      case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
       case other @ (_: E.Literal | E.NoneValue | E.Self | _: E.Unsupported) => other
     }
     def function(definition: S.FunctionDef): S.FunctionDef = definition.copy(name = rename(definition.name),
@@ -144,7 +156,7 @@ object NeutralTree {
       case S.AssignMember(receiver, member, value) => S.AssignMember(expression(receiver), rename(member), expression(value))
       case S.AssignIndex(receiver, index, value) => S.AssignIndex(expression(receiver), expression(index), expression(value))
       case S.If(condition, thenBody, elseBody) => S.If(expression(condition), thenBody.map(statement), elseBody.map(statement))
-      case S.While(condition, body) => S.While(expression(condition), body.map(statement))
+      case loop: S.While => loop.copy(condition = expression(loop.condition), body = loop.body.map(statement))
       case S.Repeat(times, body) => S.Repeat(expression(times), body.map(statement))
       case loop: S.For => loop.copy(variable = rename(loop.variable), start = expression(loop.start), endInclusive = expression(loop.endInclusive),
         body = loop.body.map(statement), typeHint = loop.typeHint.map(typed))

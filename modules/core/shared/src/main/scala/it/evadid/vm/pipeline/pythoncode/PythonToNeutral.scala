@@ -3,7 +3,7 @@ package it.evadid.vm.pipeline.pythoncode
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.pipeline.ast.Program
-import it.evadid.vm.pipeline.neutral.{NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
+import it.evadid.vm.pipeline.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 import it.evadid.vm.pipeline.neutral.NeutralStatement as S
 import it.evadid.vm.pipeline.pythoncode.PythonProgramFacts.*
@@ -79,7 +79,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case PythonImportFrom(_, module, _, _) => Seq(S.Unsupported(s"import $module", "Imports are not supported", unparsable = false))
     case PythonReturn(_, result) => Seq(S.Return(result.map(expression)))
     case PythonIf(_, condition, thenBlock, elseBlock) => Seq(S.If(expression(condition), block(thenBlock), elseBlock.fold(Nil)(block)))
-    case PythonWhile(_, condition, body, None) => Seq(S.While(expression(condition), block(body)))
+    case PythonWhile(span, condition, body, None) => Seq(S.While(expression(condition), block(body), Some(span)))
     case loop: PythonWhile => Seq(unsupported(loop, "while/else is not supported."))
     case loop: PythonFor => forLoop(loop)
     case definition: PythonFunctionDef =>
@@ -258,7 +258,12 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
   private def expressionValue(value: PythonExpression): NeutralExpression = value match {
     case PythonLiteral(_, PythonLiteralKind.NoneValue, _) => E.NoneValue
     case PythonLiteral(_, _, raw) => E.Literal(raw)
-    case collection @ (_: PythonTuple | _: PythonSet | _: PythonDict) => E.Unsupported(literalText(collection))
+    case tuple: PythonTuple => E.Unsupported(literalText(tuple))
+    case PythonSet(_, items) => E.SetOf(items.map(expression))
+    case PythonDict(_, entries) => E.DictOf(entries.map((key, item) => (expression(key), expression(item))))
+    // Membership: the binder finds from the collection's type whether it is a list, a set or a dictionary's keys.
+    case PythonBinary(_, item, PythonBinaryOperator.In, collection) => contains(item, collection)
+    case PythonBinary(_, item, PythonBinaryOperator.NotIn, collection) => E.Unary(NeutralOperator.Not, contains(item, collection))
     case PythonList(_, items) => E.ListOf(items.map(expression))
     // `[value] * length` repeats one item; longer lists repeated have no shared form.
     case PythonBinary(_, PythonList(_, Vector(item)), PythonBinaryOperator.Times, length) => E.ListFilled(expression(length), expression(item))
@@ -269,6 +274,9 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
       NeutralOperator.bySymbol(operator.symbol).fold(unsupportedOperator(operator))(E.Unary(_, expression(operand)))
     case PythonBinary(_, left, operator, right) => binary(operator, left, right)
     case _: PythonComparison => throw IllegalStateException("ExpandChainedComparisons expands comparison chains before lowering.")
+    // `d.pop(k, None)` removes a key if it is there, the shared removal `d.pop(k)` is read as.
+    case PythonCall(span, callee @ PythonAttribute(_, _, "pop"), Vector(key, PythonLiteral(_, PythonLiteralKind.NoneValue, _))) =>
+      expressionValue(PythonCall(span, callee, Vector(key)))
     case PythonCall(_, callee, arguments) =>
       names(callee) match {
         case Some(qualified) => call(qualified, arguments)
@@ -285,6 +293,9 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case _: PythonSubscript => E.Unsupported("[...]")
     case node: PythonKeywordArgument => E.Unsupported(text(node))
   }
+
+  private def contains(item: PythonExpression, collection: PythonExpression): NeutralExpression =
+    E.CollectionOperation(NeutralCollectionOperation.Contains, expression(collection), Seq(expression(item)))
 
   /** A tuple, set or dict as the unsupported text the shared tree keeps, e.g. `(1, 2)` of `1, 2`. */
   private def literalText(value: PythonExpression): String = value match {

@@ -224,6 +224,38 @@
     box-shadow: 0 0 0 1px rgba(var(--edusquirrel-diag-soft), 0.10);
     text-decoration-color: rgba(var(--edusquirrel-diag-soft), 0.86);
 }
+/* Uncommitted changes: a faint background on added (green) and changed (blue) characters, a thin red marker
+   where characters were removed. */
+.edusquirrel-code-mirror {
+    --edusquirrel-uncommitted-added: 64, 190, 96;
+    --edusquirrel-uncommitted-changed: 80, 150, 255;
+    --edusquirrel-uncommitted-removed: 235, 80, 80;
+    --edusquirrel-uncommitted-alpha: 0.12;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-uncommitted-added {
+    background-color: rgba(var(--edusquirrel-uncommitted-added), var(--edusquirrel-uncommitted-alpha));
+}
+.edusquirrel-code-mirror .cm-edusquirrel-uncommitted-changed {
+    background-color: rgba(var(--edusquirrel-uncommitted-changed), var(--edusquirrel-uncommitted-alpha));
+}
+.edusquirrel-code-mirror .cm-edusquirrel-uncommitted-removed {
+    display: inline-block;
+    width: 0;
+    height: 1.2em;
+    vertical-align: text-bottom;
+    border-left: 2px solid rgba(var(--edusquirrel-uncommitted-removed), 0.55);
+    pointer-events: none;
+}
+/* Notes on lines, e.g. what switching editors or languages changes in the element starting there. */
+.edusquirrel-code-mirror .cm-edusquirrel-line-notes {
+    min-width: 0;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-line-note {
+    display: inline-block;
+    padding: 0 3px;
+    color: rgb(var(--edusquirrel-diag-warning));
+    cursor: help;
+}
 .edusquirrel-code-mirror .cm-scroller {
     font-family: var(--code-font-family, var(--font-code-family));
     font-size: var(--code-font-size, 14px);
