@@ -17,6 +17,8 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.pipeline.snapcode.SnapToNeutral
+import it.evadid.vm.pipeline.uml.JavaUmlClasses
+import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
 
@@ -49,6 +51,9 @@ object ControllerPipelines {
     JavaRead(text, Program(AppLanguage.Java, classDefinitions = Vector(JavaProgramParser.parseModuleStep((ProgramPart.ClassDefinition, text))
       .toOption.getOrElse(throw IllegalStateException("Reading Java failed.")))))
   }
+
+  /** A Java text's classes as a UML diagram, read as written ([[it.evadid.vm.pipeline.uml.JavaUmlClasses]]). */
+  val javaUmlDiagram: SyncPipeline[String, UmlClassDiagram] = javaSyntax.andThen(JavaUmlClasses.step)
 
   /** Module 4: classes' starts and static members become global code. */
   val javaGlobalCode: SyncPipeline[JavaRead, JavaRead] = step("java-global-code", "Move main methods to global code",

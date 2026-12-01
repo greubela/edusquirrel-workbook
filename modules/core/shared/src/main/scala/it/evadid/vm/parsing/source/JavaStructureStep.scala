@@ -37,8 +37,7 @@ private[source] object JavaStructureStep {
                 case method: JavaFunctionStructured if keyword == "interface" => method.copy(modifiers =
                   (method.modifiers ++ Vector("public") ++ Option.when(method.bodySpan.isEmpty)("abstract")).distinct)
                 case other => other
-              }, library = KnownDependencies.isJavaDefinition(classCode), outer, isInterface = keyword == "interface",
-              extendsNames = superTypes(code.drop(index + 2), "extends"), implementsNames = superTypes(code.drop(index + 2), "implements")) -> body)
+              }, library = KnownDependencies.isJavaDefinition(classCode), outer, isInterface = keyword == "interface") -> body)
           case _ => None
         }
       }.toVector
@@ -86,16 +85,6 @@ private[source] object JavaStructureStep {
         case ((done, current, depth), token) => (done, current :+ token, depth)
       }
       done :+ last
-    }
-
-    def superTypes(tokens: Seq[Token], keyword: String): Vector[String] = {
-      val header = tokens.takeWhile { case group: Group => group.open != '{'; case _ => true }
-      val start = header.indexWhere { case Word(_, _, word) => word == keyword; case _ => false }
-      if start < 0 then Vector.empty else splitCommas(header.drop(start + 1).takeWhile {
-        case Word(_, _, "extends" | "implements") => false
-        case _ => true
-      }).flatMap { part => part.takeWhile { case Symbol(_, _, "<") => false; case _ => true }
-        .collect { case Word(_, _, word) => word }.lastOption }
     }
 
     def member(className: String, tokens: Vector[Token]): JavaMemberStructured = {
@@ -148,7 +137,7 @@ private[source] object JavaStructureStep {
                   target.init.forall { case Word(_, _, _) | Symbol(_, _, "<" | ">" | "," | ".") => true; case group: Group => group.open == '['; case _ => false } =>
                 val initializer = Option.when(equals >= 0)(text(afterModifiers(equals).end, end).trim.stripSuffix(";").trim)
                 Some(JavaFieldStructured(className, name, modifiers, annotations, text(typeStart, target(target.size - 2).end), initializer,
-                  memberSpan, code, target.init.collect { case Word(_, _, word) => word }))
+                  memberSpan, code))
               case _ => None
             }
           case _ => None

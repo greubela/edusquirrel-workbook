@@ -44,6 +44,18 @@ class JavaProgramParserSpec extends FunSuite {
     assertEquals(statements(3).asInstanceOf[JavaUnsupportedStatement].reason, "Interfaces are not supported.")
   }
 
+  test("unsupported declarations keep an outline of what they declare") {
+    def outline(text: String) = unit(text).statements.collect { case JavaUnsupportedStatement(_, _, Some(found)) => found }
+    val Vector(JavaDeclarationOutline.TypeDeclaration("interface", "Shape", _, Vector("Named<T>"), _, Vector(member))) =
+      outline("interface Shape extends Named<T> { double area(); }"): @unchecked
+    assertEquals(member.asInstanceOf[JavaUnsupportedStatement].outline,
+      Some(JavaDeclarationOutline.Method("area", Vector.empty, Some("double"), Vector.empty, hasBody = false)))
+    assertEquals(outline("private int a, b = 2;"), Vector(JavaDeclarationOutline.Fields(Vector(JavaModifier.Private), "int", Vector("a", "b"))))
+    assertEquals(outline("void f(String... rest) { }"), Vector(JavaDeclarationOutline.Method("f", Vector.empty, Some("void"),
+      Vector(JavaDeclarationOutline.Parameter("rest", "String...")), hasBody = true)))
+    val Vector(JavaDeclarationOutline.Annotated(_: JavaMethodDef)) = outline("@Override public String toString() { return \"\"; }"): @unchecked
+  }
+
   test("a program reads each module, warns about unreadable code and edits a definition's text") {
     val raw = RawProgram(AppLanguage.Java, classDefinitions = Vector("class A {\n  void run() {\n    go(;\n  }\n}", "class B {\n  int f() { return 1; }\n}"))
     val parsed = JavaProgramParser.parseProgram(raw)
