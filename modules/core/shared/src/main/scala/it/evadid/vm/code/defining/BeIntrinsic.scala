@@ -38,4 +38,27 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** Operations on the provided sudoku grid ([[it.evadid.vm.simulation.data.DataLibraries]]). */
   @upickle.implicits.key("Sudoku")
   case Sudoku
+  /** Whether a list holds an item (Python `x in xs`, Java `xs.contains(x)`). */
+  @upickle.implicits.key("ListContains") case ListContains
+  /** Set objects ([[it.evadid.vm.modules.SetFunctionality]]): constructing one from its items, adding, removing (an
+    * item that is not there is ignored), membership and size.
+    */
+  @upickle.implicits.key("SetOf") case SetOf
+  @upickle.implicits.key("SetAdd") case SetAdd
+  @upickle.implicits.key("SetRemove") case SetRemove
+  @upickle.implicits.key("SetContains") case SetContains
+  @upickle.implicits.key("SetSize") case SetSize
+  /** Dictionary objects ([[it.evadid.vm.modules.DictFunctionality]]): constructing one from its entries, reading a key's
+    * value (a missing key stops the run) or a default, putting, membership of keys, removing (a missing key is
+    * ignored), size, and the keys and values as new lists.
+    */
+  @upickle.implicits.key("DictOf") case DictOf
+  @upickle.implicits.key("DictGet") case DictGet
+  @upickle.implicits.key("DictGetOrDefault") case DictGetOrDefault
+  @upickle.implicits.key("DictPut") case DictPut
+  @upickle.implicits.key("DictContainsKey") case DictContainsKey
+  @upickle.implicits.key("DictRemove") case DictRemove
+  @upickle.implicits.key("DictSize") case DictSize
+  @upickle.implicits.key("DictKeys") case DictKeys
+  @upickle.implicits.key("DictValues") case DictValues
 }

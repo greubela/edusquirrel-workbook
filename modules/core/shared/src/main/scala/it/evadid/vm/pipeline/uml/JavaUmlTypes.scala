@@ -17,6 +17,8 @@ private[uml] object JavaUmlTypes {
     case _: JavaType.Primitive | JavaType.Void | JavaType.Text => Reference(Vector.empty, many = false)
     case JavaType.Named(name) => Reference(Vector(simpleName(name)), many = false)
     case JavaType.ListOf(_, element) => Reference(element.toVector.flatMap(of(_).classNames), many = true)
+    case JavaType.SetOf(_, element) => Reference(element.toVector.flatMap(of(_).classNames), many = true)
+    case JavaType.MapOf(_, types) => Reference(types.toVector.flatMap((key, value) => of(key).classNames ++ of(value).classNames), many = true)
     case JavaType.ArrayOf(element) => Reference(of(element).classNames, many = true)
   }
 

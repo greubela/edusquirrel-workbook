@@ -1,0 +1,25 @@
+package it.evadid.vm.pipeline.intrinsics
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
+import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.pipeline.neutral.NeutralExpression as E
+
+/** Sets ([[it.evadid.vm.modules.SetFunctionality]]): constructing them and their methods. Python's `{a, b}` literal
+  * and Java's `new HashSet<>(…)` are read by the lowerings.
+  */
+object SetIntrinsics extends IntrinsicTheme {
+  override val spellings: Seq[IntrinsicSpelling] =
+    Seq(Seq("Set", "of"), Seq("java", "util", "Set", "of")).map(path => IntrinsicSpelling(Java, path, None, None, items => Some(E.SetOf(items)))) ++ Seq(
+      IntrinsicSpelling(Python, Seq("set"), Some(0), Some("set"), _ => Some(E.SetOf(Nil))),
+      // `set([a, b])` is the set of a list literal's items; other arguments (copying a computed list) have no shared form.
+      IntrinsicSpelling(Python, Seq("set"), Some(1), Some("set"), {
+        case Seq(E.ListOf(items, element)) => Some(E.SetOf(items, element))
+        case _ => None
+      }))
+
+  override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
+    (Java, "add", 1) -> BeIntrinsic.SetAdd, (Python, "add", 1) -> BeIntrinsic.SetAdd,
+    // Java's `remove` and Python's `discard` ignore a missing item; Python's `remove` is read alike.
+    (Java, "remove", 1) -> BeIntrinsic.SetRemove, (Python, "discard", 1) -> BeIntrinsic.SetRemove, (Python, "remove", 1) -> BeIntrinsic.SetRemove,
+    (Java, "contains", 1) -> BeIntrinsic.SetContains, (Java, "size", 0) -> BeIntrinsic.SetSize)
+}

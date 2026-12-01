@@ -140,6 +140,30 @@ passed lists are shared and changes show everywhere. Python's literal negative i
 (`xs[-1]` is `xs[len(xs) - 1]`, Java `xs.get(xs.size() - 1)`); computed indices keep the shared meaning. Not yet
 supported: arrays of arrays, slices, removing items and iterating with `for x in xs`. `ListConversionSpec` and `CrossLanguageRoundTripSpec` cover lists.
 
+## Sets and dictionaries
+
+Sets and dictionaries are objects of the built-in classes `Set` and `Dict`, like lists
+([`SetFunctionality`](../modules/core/shared/src/main/scala/it/evadid/vm/modules/SetFunctionality.scala),
+[`DictFunctionality`](../modules/core/shared/src/main/scala/it/evadid/vm/modules/DictFunctionality.scala)), typed by
+`BeDataType.SetType(element)` and `DictType(key, value)` (saved as `{"setOf": …}`, `{"dictOf": {"key": …, "value": …}}`).
+Reading: Python literals and Java constructions in the lowerings (`NeutralExpression.SetOf`/`DictOf`), factories and
+methods in the intrinsic themes `SetIntrinsics`/`DictIntrinsics`, bound by the receiver's type; Python's `in` is
+`NeutralExpression.CollectionOperation(Contains, …)`, which the binder makes list, set or key membership.
+
+| | Python (printed first) | Java (printed first) |
+| --- | --- | --- |
+| type | `set[int]`, `dict[str, int]` | `Set<Integer>`, `HashSet<…>`; `Map<String, Integer>`, `HashMap<…>` |
+| new | `{1, 2}`, `set()`, `set([1, 2])`; `{"a": 1}`, `{}`, `dict()` | `new HashSet<>(List.of(1, 2))`, `new HashSet<>()`, `Set.of(…)`; `new HashMap<>(Map.of("a", 1))` (more than ten entries `Map.ofEntries(Map.entry(…), …)`), `new HashMap<>()`, `Map.of(…)` |
+| set | `s.add(x)`, `s.discard(x)` (`s.remove(x)`), `x in s`, `len(s)` | `s.add(x)`, `s.remove(x)`, `s.contains(x)`, `s.size()` |
+| dict | `d[k]`, `d.get(k, v)`, `d[k] = v`, `k in d`, `d.pop(k, None)` (`d.pop(k)`), `len(d)`, `list(d.keys())`, `list(d.values())` | `d.get(k)`, `d.getOrDefault(k, v)`, `d.put(k, v)`, `d.containsKey(k)`, `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())` |
+| list | `x in xs` | `xs.contains(x)` |
+
+Shared meaning: sets and dictionaries are mutable and keep insertion order (also when printed); items and keys are
+numbers or text; removing a missing item or key does nothing; reading a missing key stops the run (Java's `get` would
+give `null`); `d.get(k)` without a default is unsupported. Snap has no sets or dictionaries: converting such a program to
+Snap fails with that reason. Not supported: iterating, `del d[k]`, set algebra, copying a computed collection.
+`SetDictConversionSpec`, `CollectionIntrinsicsSpec` and the JVM `SetDictExecutionSpec` (javac and CPython) cover them.
+
 ## Loops
 
 `NeutralStatement.countingLoop` lowers both languages consistently: unused literal

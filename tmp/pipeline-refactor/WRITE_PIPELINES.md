@@ -146,6 +146,23 @@ Composite routes (the only ones callers use): `javaWriting`, `pythonWriting`, `s
 - **Neutral nodes for decision A** (conversions/casts, text comparison, truth values) and anything W1 finds the neutral
   layer cannot hold yet; reading must keep producing the same `BeExpression`s.
 - **Persisted data** is unaffected: state formats do not change.
+- **Sets and dictionaries** (added on `andre-dev` after this plan; the old printers have them in the separate
+  `setOrDictOperation` of `BeExpressionToJavaStr` and `BeExpressionToPythonString`, plus `ListContains` in their
+  `listOperation`, the Java `setImports`/`mapImports` and the Python `forOperand` override). W1 maps the intrinsics
+  `SetOf`, `DictOf` to `NeutralExpression.SetOf`/`DictOf` (with `SetType`/`DictType` as `NeutralType.SetOf`/`DictOf`),
+  membership (`ListContains`, `SetContains`, `DictContainsKey`) to `CollectionOperation(Contains, …)`, `DictGet`/`DictPut`
+  to `Index`/`AssignIndex`, and the other methods (`SetAdd`, `SetRemove`, `SetSize`, `DictGetOrDefault`, `DictRemove`,
+  `DictSize`, `DictKeys`, `DictValues`) to method calls spelled from `SetIntrinsics`/`DictIntrinsics` (canonical
+  spellings to mark there). W3 writes exactly the canonical forms of the table in
+  [programming conversions](../../docs/programming-conversions.md#sets-and-dictionaries): Python `{a, b}` / `set()`,
+  `s.discard(x)`, `x in s` (parenthesized as an operand, `not (x in s)`), `len(…)`, `{k: v}`, `d[k]`, `d.get(k, v)`,
+  `d[k] = v`, `d.pop(k, None)`, `list(d.keys())`, `list(d.values())`; Java `new HashSet<>()` /
+  `new HashSet<>(List.of(…))` (not `Set.of`, which rejects duplicates), `new HashMap<>()` /
+  `new HashMap<>(Map.of(k, v, …))`, more than ten entries `new HashMap<>(Map.ofEntries(Map.entry(k, v), …))`, the methods
+  `add`/`remove`/`contains`/`size`/`get`/`getOrDefault`/`put`/`containsKey`, `new ArrayList<>(d.keySet())` and
+  `new ArrayList<>(d.values())`, boxed casts of items, keys and values like list items, and the `java.util` imports
+  (`HashSet`, `List`, `Set`, `HashMap`, `Map`; `ArrayList` for keys and values). W5 (Snap) keeps refusing them
+  (`SnapExpressionSupport.validateSubset`). `SetDictConversionSpec` and `SetDictExecutionSpec` pin the printed forms.
 
 ## Decisions
 

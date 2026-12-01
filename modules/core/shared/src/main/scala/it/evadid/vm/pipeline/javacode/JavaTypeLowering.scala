@@ -11,6 +11,8 @@ private[javacode] object JavaTypeLowering {
   def unsupported(value: JavaType): Option[String] = value match {
     case JavaType.ArrayOf(element) => unsupported(element)
     case JavaType.ListOf(_, element) => element.flatMap(unsupported)
+    case JavaType.SetOf(_, element) => element.flatMap(unsupported)
+    case JavaType.MapOf(_, types) => types.flatMap((key, value) => unsupported(key).orElse(unsupported(value)))
     case JavaType.Primitive.Char | JavaType.Named("Character") => Some("The Java type char is not supported: Python has no character type.")
     case JavaType.Primitive.Byte | JavaType.Named("Byte") => Some("The Java type byte is not supported: Python has no byte type.")
     case _ => None
@@ -20,6 +22,9 @@ private[javacode] object JavaTypeLowering {
   def lowered(value: JavaType): NeutralType = value match {
     case JavaType.ArrayOf(element) => NeutralType.ListOf(lowered(element))
     case JavaType.ListOf(_, element) => NeutralType.ListOf(element.fold(NeutralType.AnyValue)(lowered))
+    case JavaType.SetOf(_, element) => NeutralType.SetOf(element.fold(NeutralType.AnyValue)(lowered))
+    case JavaType.MapOf(_, types) => types.fold(NeutralType.DictOf(NeutralType.AnyValue, NeutralType.AnyValue))((key, value) =>
+      NeutralType.DictOf(lowered(key), lowered(value)))
     case JavaType.Primitive.Short | JavaType.Primitive.Int | JavaType.Primitive.Long => NeutralType.Integer
     case JavaType.Primitive.Float | JavaType.Primitive.Double => NeutralType.Numeric
     case JavaType.Primitive.Boolean => NeutralType.Boolean
