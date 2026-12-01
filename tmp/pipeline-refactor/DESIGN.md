@@ -1,12 +1,13 @@
 # Parsing pipeline refactor — agreed design
 
-Status: step 1 in progress. Base branch: `andre-dev`.
+Status: reading routes done (steps 1–5, merged); writing planned in [WRITE_PIPELINES.md](WRITE_PIPELINES.md)
+(branch `pipeline-writers`); editor commits follow on their own branch. Base branch: `andre-dev`.
 
 Done: `AsyncDataCache` is configured (`CacheFunction`, `CacheLoggingConfig`) instead of subclassed and answers
 synchronous functions with `tryLoadingSync`; `vm/pipeline` holds `SyncPipeline`/`AsyncPipeline` with
 `syncFromFunction`, `asyncFromFunction`, composition, `cached`/`cachedBy` (a key cheaper than the input) and step
 results with diagnostics. Open: the worker constructor (client side, with codecs for results; its responses carry
-the request key) and the first real steps.
+the request key).
 
 ## Goal
 
@@ -59,7 +60,8 @@ RawProgram (ordered class texts / script texts / unused scripts, dependencies, m
   counter are visible; a counter not defined in that function is not eligible.
 - Language-specific patterns (Java `main` → startup code, Python main guard) on the language AST; shared ones
   (counting loops, compound assignment) on `NeutralAst`. One bottom-up rewrite pass, explicit order per pipeline.
-- Printers should eventually go BeExpression → NeutralAst → inverse patterns → language AST → text.
+- Writing goes BeExpression → NeutralAst → neutral write patterns → per-language writer → text (no language trees;
+  see [WRITE_PIPELINES.md](WRITE_PIPELINES.md)).
 
 ## Dependencies, intrinsics, identifiers
 
@@ -76,7 +78,7 @@ RawProgram (ordered class texts / script texts / unused scripts, dependencies, m
 4. One tolerant parser per language (merging the structure step and the grammar).
 5. Snap lowered into `NeutralAst` (done: `pipeline/snapcode`, `ControllerPipelines.snapReading`; Snap's variable typing
    stays a Snap step before binding).
-6. Printers through inverse patterns.
+6. Writers through the neutral layer ([WRITE_PIPELINES.md](WRITE_PIPELINES.md)).
 
 Keep `SourceParsing` / `ProgrammingStateDerivations` as the outer interface during the migration and the round-trip
 specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading` and
@@ -126,8 +128,7 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
 
 - The client passes the workbook's human language to `convertToLanguage` (dictionary names print in it).
 - Snap prints dictionary names in the selected human language.
-- Printers write built-ins through the intrinsic registry (today `JavaSpelling` and the Python printer).
-- Python's source normalization as a pipeline step matters for writing (printing), not for reading.
+- Writers spell built-ins through the intrinsic registry and write canonical layout (W2, W3 of the write plan).
 - Sets and dicts: set/dict types in the shared tree, runtime support, reading in Python and Java (literals, `in`,
   `HashSet`/`HashMap`, methods) as intrinsic themes, and printing. Python's `in` then returns as membership. Snap has no
   native sets or dicts (decide: lists with helper blocks, or unsupported).
