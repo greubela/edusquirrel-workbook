@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.pipeline.snapcode.SnapToNeutral
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
-import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
+import it.evadid.vm.pipeline.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -150,7 +150,7 @@ object SnapExpressionSupport {
    * into one block and silently swallow the other's body.
    */
   def duplicateFunctionNames(expression: BeExpression): List[String] =
-    SnapProjectXml
+    BeToSnap
       .collectFunctionDefs(expression)
       .map(pythonNameOf)
       .groupBy(identity)

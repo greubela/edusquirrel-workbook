@@ -380,7 +380,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     * [[it.evadid.vm.conversion.dependencies.UnknownDependencies]] collects its target.
     */
   private def unknownAssignment(target: String, value: BeExpression): BeExpressionUnsupported = {
-    val printed = value.structureInfo.toStringInLanguage(language, English).trim.stripSuffix(";")
+    val printed = (if language == it.evadid.core.datastructures.language.AppLanguage.Java then it.evadid.vm.pipeline.javacode.BeToJava.fragment(value, English)
+      else it.evadid.vm.pipeline.pythoncode.BeToPython.fragment(value, English)).trim.stripSuffix(";")
     BeExpressionUnsupported(s"$target = $printed${if language.name == "Java" then ";" else ""}", Some(language),
       s"Cannot resolve the member assignment to '$target'.")
   }

@@ -31,7 +31,7 @@ enum VariablePosition { Program; LocalOf(function); StaticOf(owner) }
 
 - Converter 2 reads a state with its meta information: `JavaSource.parsed(environment)`, `ControllerPipelines.snapReading(environment)` (model and meta).
 - Converter 3 records what the expression's structure implies: `ProgrammingStateJavaStructured.of` (global code printed as
-  `Main`), `ProgrammingStatePythonStructured.of`, `ProgrammingStateSnapScalaModel.of` (`SnapProjectXml.metaInformation`).
+  `Main`), `ProgrammingStatePythonStructured.of`, `ProgrammingStateSnapScalaModel.of` (`BeToSnap.metaInformation`).
 
 So raw Java's `Main` converts to Python module code, and Python module code converted to Java and back stays module code.
 A read of `Main.x` where a parameter or local `x` hides the global variable has no shared form.

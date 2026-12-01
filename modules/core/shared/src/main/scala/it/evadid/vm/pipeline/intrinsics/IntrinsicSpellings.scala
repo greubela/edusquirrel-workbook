@@ -2,12 +2,12 @@ package it.evadid.vm.pipeline.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.conversion.expressionjava.JavaSpelling
 import it.evadid.vm.pipeline.neutral.NeutralExpression
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 
 /** Module 5: how Java and Python write the shared built-ins and library calls, by theme ([[IntrinsicTheme]]), read by
-  * [[ReadIntrinsicCalls]] and the binder. Printers write the same spellings ([[JavaSpelling]], the Python printer).
+  * [[ReadIntrinsicCalls]] and the binder, and written by the writers ([[spelling]]). Where several spellings mean the
+  * same call, the first one in the table is the one written.
   */
 object IntrinsicSpellings {
   val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, ConversionIntrinsics, ListIntrinsics, SetIntrinsics, DictIntrinsics,
@@ -36,6 +36,15 @@ object IntrinsicSpellings {
   def meaning(language: ProgrammingLanguage, path: Seq[String], arguments: Seq[NeutralExpression], defined: Set[String]): Option[NeutralExpression] =
     of(language, path).iterator.filter(spelling => spelling.arity.forall(_ == arguments.size) && spelling.shadowedBy.forall(!defined(_)))
       .flatMap(_.meaning(arguments)).nextOption()
+
+  /** How `language` writes a call of the shared function `name` with `arity` arguments: the path of the first spelling
+    * that means exactly that call.
+    */
+  def spelling(language: ProgrammingLanguage, name: String, arity: Int): Option[Seq[String]] = {
+    val placeholders = Seq.tabulate(arity)(index => E.Name(s"argument$index"))
+    all.find(spelling => spelling.language == language && spelling.arity.forall(_ == arity) &&
+      spelling.meaning(placeholders).contains(E.Call(Seq(name), placeholders))).map(_.path)
+  }
 
   /** The shared function name a call means, for analyses that see calls before the neutral layer (e.g. which libraries
     * a text uses).

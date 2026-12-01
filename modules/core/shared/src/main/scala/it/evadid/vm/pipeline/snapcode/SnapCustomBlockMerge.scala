@@ -1,6 +1,5 @@
-package it.evadid.vm.conversion.expressionsnap
+package it.evadid.vm.pipeline.snapcode
 
-import it.evadid.vm.conversion.snapxml.SnapXmlText
 
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
@@ -17,7 +16,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{Bl
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 
-/** The `<block-definition>` of each function a Snap project is written with ([[SnapProjectXml]]): its label from the
+/** The `<block-definition>` of each function a Snap project is written with ([[BeToSnap]]): its label from the
   * function's name words, its slots, block type and palette category.
   */
 object SnapCustomBlockMerge {
@@ -33,14 +32,6 @@ object SnapCustomBlockMerge {
       slotTypes: List[String],
       blockType: BlockType,
       category: BlockCategory,
-      extraAttributes: String,
-      commentXml: String,
-      variablesXml: String,
-      headerXml: String,
-      codeXml: String,
-      translationsXml: String,
-      inputsXml: String,
-      scriptsXml: String,
       /** Python parameter name → slot name of this definition. */
       parameterSlots: Map[String, String]
   ) {
@@ -53,15 +44,12 @@ object SnapCustomBlockMerge {
         case -1 => SnapCustomBlockRules.DefaultSlotType
         case index => slotTypes.lift(index).getOrElse(SnapCustomBlockRules.DefaultSlotType)
 
-    /** Child order follows Snap's own `CustomBlockDefinition.toXML`. */
-    def toXml(bodyXml: String): String = {
-      val script = if bodyXml.nonEmpty then s"<script>$bodyXml</script>" else ""
-      val attributes =
-        s"""s="${SnapXmlText.escape(spec)}" type="${blockType.xml}" category="${SnapXmlText.escape(category.xml)}"$extraAttributes"""
-      s"<block-definition $attributes>" +
-        commentXml + variablesXml + headerXml + codeXml + translationsXml + inputsXml + script + scriptsXml +
-        "</block-definition>"
-    }
+    /** The `<block-definition>` with `body` as its script; child order follows Snap's own `CustomBlockDefinition.toXML`. */
+    def definition(body: Vector[SnapScalaModel.Node]): SnapScalaModel.SnapElement =
+      SnapNodes.element("block-definition", "s" -> spec, "type" -> blockType.xml, "category" -> category.xml)(
+        (Vector(SnapNodes.element("header")(), SnapNodes.element("code")(), SnapNodes.element("translations")(),
+          SnapNodes.element("inputs")(slotTypes.map(slotType => SnapNodes.element("input", "type" -> slotType)())*)) ++
+          Option.when(body.nonEmpty)(SnapNodes.element("script")(body*)))*)
   }
 
   /** The planned definitions of one project, in emission order. */
@@ -103,20 +91,7 @@ object SnapCustomBlockMerge {
       slotTypes = slotTypes,
       blockType = BlockType.Command,
       category = category,
-      extraAttributes = "",
-      commentXml = "",
-      variablesXml = "",
-      headerXml = "<header></header>",
-      codeXml = "<code></code>",
-      translationsXml = "<translations></translations>",
-      inputsXml = inputsXmlFor(slotTypes),
-      scriptsXml = "",
       parameterSlots = parameters.zip(slotNames).toMap
     )
   }
-
-  private def inputsXmlFor(slotTypes: List[String]): String =
-    slotTypes
-      .map(slotType => s"""<input type="${SnapXmlText.escape(slotType)}"></input>""")
-      .mkString("<inputs>", "", "</inputs>")
 }
