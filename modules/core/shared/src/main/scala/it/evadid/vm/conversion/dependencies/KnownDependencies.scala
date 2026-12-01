@@ -97,7 +97,31 @@ object KnownDependencies {
       |    }
       |}""".stripMargin))
 
+  val textSplit: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookText"), Map(Java ->
+    """class WorkbookText {
+      |    static java.util.List<String> split(String text, String separator) {
+      |        if (separator.isEmpty()) throw new IllegalArgumentException("The separator must not be empty.");
+      |        return new java.util.ArrayList<>(java.util.Arrays.asList(text.split(java.util.regex.Pattern.quote(separator), -1)));
+      |    }
+      |}""".stripMargin))
+  val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookRandom"), Map(
+    Python -> "from random import randint",
+    Java -> """class WorkbookRandom {
+      |    static int between(int start, int end) {
+      |        if (start > end) throw new IllegalArgumentException("The random interval must not be empty.");
+      |        return (int) (start + Math.floor(Math.random() * ((long) end - start + 1)));
+      |    }
+      |}""".stripMargin))
+  val listIndexOf: BeDependency = BeDependency(BeEntityName.fromLiteral("ListIndexOf"), Map(Python ->
+    """def index_of(items, value):
+      |    try:
+      |        return items.index(value)
+      |    except ValueError:
+      |        return -1""".stripMargin))
+
   private val byIntrinsic: Seq[(BeIntrinsic, BeDependency)] = Seq(BeIntrinsic.Turtle -> turtle, BeIntrinsic.FetchText -> fetchText,
+    BeIntrinsic.TextSplit -> textSplit, BeIntrinsic.RandomInteger -> randomInteger, BeIntrinsic.ListIndexOf -> listIndexOf,
+    BeIntrinsic.Pi -> signedRemainderImport, BeIntrinsic.RoundHalfUp -> signedRemainderImport,
     BeIntrinsic.Print -> system, BeIntrinsic.PrintErr -> system, BeIntrinsic.SquareRoot -> squareRoot, BeIntrinsic.Random -> random)
 
   /** Python modules that provide a dependency: importing one in any form (`import turtle`,
@@ -155,6 +179,7 @@ object KnownDependencies {
 
   /** Every dependency a state can use, by its persisted name (an explicit literal, not derived from code). */
   private val byKey: Seq[(String, BeDependency)] = Seq("Turtle" -> turtle, "FetchText" -> fetchText, "System" -> system,
+    "TextSplit" -> textSplit, "RandomInteger" -> randomInteger, "ListIndexOf" -> listIndexOf,
     "SquareRoot" -> squareRoot, "Random" -> random, "WorkbookMath" -> modulo,
     "IeeeDivide" -> ieeeDivide, "SignedRemainder" -> signedRemainderImport)
 

@@ -450,6 +450,10 @@ object BeToJava {
     }
 
     private def call(call: BeFunctionCall, scope: Scope): String = call.funcDef.intrinsic match {
+      case Some(intrinsic) if it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
+      case Some(BeIntrinsic.Pi) => "Math.PI"
+      case Some(BeIntrinsic.RoundHalfUp) => s"(int) Math.round(${value(call.arguments.head, scope)})"
+      case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
       case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
       case _ if SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) => setOrDictOperation(call, scope)
       case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.size != 1 =>
@@ -461,6 +465,21 @@ object BeToJava {
         if call.funcDef.functionTypeInfo.isNamed.isEmpty && !call.target.isInstanceOf[BeCallTarget.Constructor] then
           throw UnsupportedOperationException("Anonymous function calls have no Java form.")
         s"${callName(call, scope)}(${call.funcDef.inputs.map(input => value(call.parameterValueMap(input), scope)).mkString(", ")})"
+    }
+
+    private def textOperation(call: BeFunctionCall, scope: Scope): String = {
+      val receiver = operand(call.arguments.head, scope)
+      val arguments = call.arguments.tail.map(value(_, scope))
+      call.funcDef.intrinsic.get match {
+        case BeIntrinsic.TextLength => s"$receiver.length()"
+        case BeIntrinsic.TextLetter => s"String.valueOf($receiver.charAt(${asNumber(call.arguments(1), BeDataType.Int, scope)}))"
+        case BeIntrinsic.TextUpper => s"$receiver.toUpperCase()"
+        case BeIntrinsic.TextLower => s"$receiver.toLowerCase()"
+        case BeIntrinsic.TextTrim => s"$receiver.trim()"
+        case BeIntrinsic.TextContains => s"$receiver.contains(${arguments.head})"
+        case BeIntrinsic.TextSplit => s"WorkbookText.split(${value(call.arguments.head, scope)}, ${arguments.head})"
+        case other => throw IllegalArgumentException(s"$other is not a text operation")
+      }
     }
 
     private def isText(expression: BeExpression): Boolean = expression.staticInformationExpression.staticType == BeDataType.String
@@ -552,6 +571,11 @@ object BeToJava {
           case (expression, _) => operand(expression, scope)
         }
       (symbol, values) match {
+        case ("fmod", Seq(_, _)) if values.forall(isJavaInt(_, wholeRemainder = true)) => s"${arguments.head} % ${arguments(1)}"
+        case ("==" | "!=", Seq(_, _)) if values.exists {
+          case BeUseValue(BeDataValueUnit(), _) => true
+          case _ => false
+        } => arguments.mkString(s" $symbol ")
         case (_, Seq(_, _)) if KnownDependencies.javaArithmeticMethod(call).nonEmpty =>
           s"WorkbookMath.${KnownDependencies.javaArithmeticMethod(call).get}(${arguments.mkString(", ")})"
         case ("quotient", Seq(_, _)) => s"(double) ${arguments.head} / ${arguments(1)}"
@@ -594,6 +618,9 @@ object BeToJava {
         case (BeIntrinsic.ListGet, Seq(position)) => s"$list.get(${index(position)})"
         case (BeIntrinsic.ListSet, Seq(position, assigned)) => s"$list.set(${index(position)}, ${item(assigned)})"
         case (BeIntrinsic.ListAppend, Seq(appended)) => s"$list.add(${item(appended)})"
+        case (BeIntrinsic.ListIndexOf, Seq(searched)) => s"$list.indexOf(${item(searched)})"
+        case (BeIntrinsic.ListRemoveAt, Seq(position)) => s"$list.remove(${index(position)})"
+        case (BeIntrinsic.ListInsert, Seq(position, inserted)) => s"$list.add(${index(position)}, ${item(inserted)})"
         case (BeIntrinsic.ListLength, Nil) => s"$list.size()"
         case (BeIntrinsic.ListContains, Seq(searched)) => s"$list.contains(${item(searched)})"
         case (BeIntrinsic.ListFrom, Seq(collection)) => s"new ArrayList<>(${value(collection, scope)})"

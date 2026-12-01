@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.parsed
 
+import it.evadid.vm.pipeline.intrinsics.TextIntrinsics
+
 import it.evadid.vm.pipeline.neutral.*
 import it.evadid.vm.pipeline.intrinsics.{IntrinsicSpellings, ListIntrinsics}
 
@@ -315,7 +317,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case _ => false
     }
     (collection.staticInformationExpression.staticType, E.wholeNumber(index)) match {
-      case (_: ListType, Some(position)) if fromEnd && position < 0 && repeatable(receiver) =>
+      case (_: ListType | BeDataType.String, Some(position)) if fromEnd && position < 0 && repeatable(receiver) =>
         expression(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal((-position).toString)))
       case _ => expression(index)
     }
@@ -330,6 +332,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   /** Whether `item` is in `collection` (an item of a list or set, a key of a dictionary), or the unsupported `source`. */
   private def contains(collection: BeExpression, item: BeExpression, source: String): BeExpression =
     collection.staticInformationExpression.staticType match {
+      case BeDataType.String => TextIntrinsics.call(BeIntrinsic.TextContains, collection, List(item))
       case _: ListType => ListFunctionality.call(BeIntrinsic.ListContains, collection, List(item))
       case _: SetType => SetFunctionality.call(BeIntrinsic.SetContains, collection, List(item))
       case _: DictType => DictFunctionality.call(BeIntrinsic.DictContainsKey, collection, List(item))
@@ -379,6 +382,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       position <- indexOf(list, receiver, index, fromEnd)
       built <- (list.staticInformationExpression.staticType match {
         // Python's `d[k]` reads a key's value.
+        case BeDataType.String => TextIntrinsics.call(BeIntrinsic.TextLetter, list, List(position))
         case _: DictType => DictFunctionality.call(BeIntrinsic.DictGet, list, List(position))
         case _ => listOperation(list, BeIntrinsic.ListGet, List(position), s"${describe(receiver)}[...]")
       }) match {
@@ -439,6 +443,9 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case NeutralListOperation.Set => BeIntrinsic.ListSet
       case NeutralListOperation.Append => BeIntrinsic.ListAppend
       case NeutralListOperation.Length => BeIntrinsic.ListLength
+      case NeutralListOperation.IndexOf => BeIntrinsic.ListIndexOf
+      case NeutralListOperation.RemoveAt => BeIntrinsic.ListRemoveAt
+      case NeutralListOperation.Insert => BeIntrinsic.ListInsert
     }, list, bound)
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
@@ -506,7 +513,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
             ParseStep.pure(bind(name, BeCallTarget.StaticMethod(method), arguments))
           case None if path.head == "self" || path.head == "this" ||
               context.lookupVariable(path.head).exists(variable =>
-                context.classForType(variable.variableType).nonEmpty || isCollection(variable.variableType)) =>
+                variable.variableType == BeDataType.String || context.classForType(variable.variableType).nonEmpty || isCollection(variable.variableType)) =>
             val receiverPath = path.init
             val receiver = receiverPath.tail.foldLeft[NeutralExpression](
               if receiverPath.head == "self" || receiverPath.head == "this" then E.Self else E.Name(receiverPath.head))(E.Member(_, _))
@@ -519,6 +526,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   private def instanceCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeExpression =
     instance.staticInformationExpression.staticType match {
+      case BeDataType.String => TextIntrinsics.methods.get((language, methodName, arguments.size)).fold[BeExpression](
+        BeExpressionUnsupported(name, Some(language), s"Text has no shared method $methodName."))(TextIntrinsics.call(_, instance, arguments))
       case _: ListType => listMethod(methodName, arguments.size).fold[BeExpression](
         BeExpressionUnsupported(name, Some(language), s"Lists have no method '$methodName' with ${arguments.size} arguments."))(
         ListFunctionality.call(_, instance, arguments))
@@ -540,6 +549,12 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   }
 
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
+    case List(list, item) if name == "index_of" && language.name == "Python" =>
+      ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
+        if own then functionCall(name, arguments) else ParseStep.pure(listOperation(list, BeIntrinsic.ListIndexOf, List(item), "index_of(...)")))
+    case List(text) if name == "len" && language.name == "Python" && text.staticInformationExpression.staticType == BeDataType.String =>
+      ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
+        if own then functionCall(name, arguments) else ParseStep.pure(TextIntrinsics.call(BeIntrinsic.TextLength, text, Nil)))
     // Python counts a list's items with `len`, unless the program defines its own `len`.
     case List(collection) if ListIntrinsics.lengthFunction(language).contains(name) && isCollection(collection.staticInformationExpression.staticType) =>
       ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>

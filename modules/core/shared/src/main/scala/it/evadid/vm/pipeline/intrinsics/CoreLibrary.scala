@@ -126,7 +126,7 @@ object CoreLibrary {
     arithmeticOperators ++ comparisonOperators ++ bitwiseOperators ++ booleanOperators ++ identityOperators
   }
 
-  val builtinFunctionDefinitions: List[NamedFunction] = List(
+  private val standardFunctions: List[NamedFunction] = List(
     builtinFunctionDefinition("str", List("value" -> AnyType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToText)),
     builtinFunctionDefinition("int", List("value" -> AnyType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToInteger)),
     builtinFunctionDefinition("float", List("value" -> AnyType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToNumber)),
@@ -140,6 +140,8 @@ object CoreLibrary {
     builtinFunctionDefinition("print", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.Print)),
     builtinFunctionDefinition("fetch_text", List("url" -> StringType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.FetchText))
   )
+
+  lazy val builtinFunctionDefinitions: List[NamedFunction] = standardFunctions ++ IntrinsicSpellings.themes.flatMap(_.definitions).toList
 
   val operatorDefinitions: List[BeDefineFunction] = operatorDefinitionsWithSymbols.map(_._2)
 
@@ -155,6 +157,6 @@ object CoreLibrary {
 
   /** The core library as a dependency: always available, so states do not list it. */
   lazy val dependency: it.evadid.vm.code.defining.BeDependency = it.evadid.vm.code.defining.BeDependency(
-    BeEntityName.fromLiteral("Core"), Map.empty, definedFunctions = (operatorDefinitions ++ builtinFunctionDefinitions.map(_._2)))
+      BeEntityName.fromLiteral("Core"), Map.empty, definedFunctions = (operatorDefinitions ++ builtinFunctionsByName.values))
 }
 

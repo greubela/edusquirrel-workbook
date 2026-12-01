@@ -222,7 +222,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private def statement(value: JavaStatement, scope: Scope): Seq[NeutralStatement] = located(value) {
     statementValue(value, scope).map {
-      case unsupported: S.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(Some(value.span)))
+      case unsupported: S.Unsupported => unsupported.copy(source = text(value).trim, origin = unsupported.origin.orElse(Some(value.span)))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
       case other => other
     }
@@ -398,7 +398,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private def expression(value: JavaExpression, scope: Scope): NeutralExpression = located(value) {
     expressionValue(value, scope) match {
-      case unsupported: E.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(Some(value.span)))
+      case unsupported: E.Unsupported => unsupported.copy(source = text(value).trim, origin = unsupported.origin.orElse(Some(value.span)))
       case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
       case other => other
     }

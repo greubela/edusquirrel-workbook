@@ -34,6 +34,11 @@ object SnapToNeutral {
     lowered.copy(program = SnapStaticClasses(lowered.program, name => types.getOrElse(name.trim, it.evadid.vm.types.BeDataType.AnyType)))
   }
 
+  /** Helper definitions are implementation details; their calls bind to the shared intrinsics. */
+  private def withoutIntrinsicHelpers(project: Project): Project =
+    project.copy(scenes = project.scenes.map(scene => scene.copy(
+      customBlocks = scene.customBlocks.filterNot(block => SnapIntrinsicBlocks.owns(block.spec)))))
+
   private def once(project: Project): (Lowered, SnapValueTypes) = {
     val definitions = project.customDefinitions.toList
     val signatures = definitions.map(definition => SnapDefinitionLowering.signature(definition, project.functionTypes(definition))).toMap

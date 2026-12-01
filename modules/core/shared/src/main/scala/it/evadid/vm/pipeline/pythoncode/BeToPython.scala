@@ -343,7 +343,11 @@ object BeToPython {
 
     private def call(call: BeFunctionCall, scope: Scope): String = {
       val definition = call.funcDef
-      if ListFunctionality.isListOperation(definition) then listOperation(call, scope)
+      if it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics.exists(definition.intrinsic.contains) then textOperation(call, scope)
+      else if definition.intrinsic.contains(BeIntrinsic.Pi) then "math.pi"
+      else if definition.intrinsic.contains(BeIntrinsic.RoundHalfUp) then s"math.floor(${value(call.arguments.head, scope)} + 0.5)"
+      else if definition.intrinsic.contains(BeIntrinsic.RandomInteger) then s"randint(${call.arguments.map(value(_, scope)).mkString(", ")})"
+      else if ListFunctionality.isListOperation(definition) then listOperation(call, scope)
       else if SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) then setOrDictOperation(call, scope)
       else if definition.intrinsic.contains(BeIntrinsic.PrintErr) then
         s"print(${(call.arguments.map(value(_, scope)) :+ "file=sys.stderr").mkString(", ")})"
@@ -353,6 +357,21 @@ object BeToPython {
           throw UnsupportedOperationException("Anonymous function calls have no Python form.")
         // Positional arguments, as Java's: Snap slot literals stay in place when read again.
         s"${callName(call, scope)}(${definition.inputs.map(input => value(call.parameterValueMap(input), scope)).mkString(", ")})"
+      }
+    }
+
+    private def textOperation(call: BeFunctionCall, scope: Scope): String = {
+      val receiver = operand(call.arguments.head, scope)
+      val arguments = call.arguments.tail.map(value(_, scope))
+      call.funcDef.intrinsic.get match {
+        case BeIntrinsic.TextLength => s"len(${value(call.arguments.head, scope)})"
+        case BeIntrinsic.TextLetter => s"$receiver[${arguments.head}]"
+        case BeIntrinsic.TextUpper => s"$receiver.upper()"
+        case BeIntrinsic.TextLower => s"$receiver.lower()"
+        case BeIntrinsic.TextTrim => s"$receiver.strip()"
+        case BeIntrinsic.TextContains => s"${operand(call.arguments(1), scope)} in $receiver"
+        case BeIntrinsic.TextSplit => s"$receiver.split(${arguments.head})"
+        case other => throw IllegalArgumentException(s"$other is not a text operation")
       }
     }
 
@@ -381,6 +400,9 @@ object BeToPython {
         case BeIntrinsic.ListGet => s"$list[${arguments.head}]"
         case BeIntrinsic.ListSet => s"$list[${arguments.head}] = ${arguments(1)}"
         case BeIntrinsic.ListAppend => s"$list.append(${arguments.head})"
+        case BeIntrinsic.ListIndexOf => s"index_of($list, ${arguments.head})"
+        case BeIntrinsic.ListRemoveAt => s"$list.pop(${arguments.head})"
+        case BeIntrinsic.ListInsert => s"$list.insert(${arguments.mkString(", ")})"
         case BeIntrinsic.ListLength => s"len($list)"
         case BeIntrinsic.ListContains => s"${operand(call.arguments.head, scope)} in $list"
         case BeIntrinsic.ListFrom => s"list(${arguments.head})"

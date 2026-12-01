@@ -1,0 +1,39 @@
+package it.evadid.vm.pipeline.intrinsics
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.vm.code.errors.BeSourcePlaceholder
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import munit.FunSuite
+
+class IntrinsicFeaturesSpec extends FunSuite {
+  private def check(source: String, expected: String, snap: Boolean = true): Unit = {
+    val original = ProgrammingState.fromRaw(source, Python).toBeExpression
+    val languages = if snap then Seq(Java, Python, SnapLanguage) else Seq(Java, Python)
+    (original +: languages.map { language =>
+      val converted = original.convertToLanguage(language)
+      assert(!converted.hasLostFunctionality, s"$language: ${converted.conversionInfo}")
+      converted.finalState.getOrElse(fail(s"No $language state")).toBeExpression
+    }).foreach { state =>
+      assert(!state.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), state.toString)
+      val execution = state.programExecution
+      assert(execution.completed, execution.status.toString)
+      assertEquals(execution.stdout, expected)
+    }
+  }
+
+  test("text length, positions, case and trimming survive the language routes") {
+    check("t = '  Ab c  '\nprint(len(t.strip()))\nprint(t[2].lower())\nprint(t.upper())\n", "4\na\n  AB C  \n")
+  }
+  test("text containment and literal splitting preserve empty and trailing pieces") {
+    check("t = 'a..b.'\nif '.' in t:\n    print(len(t.split('.')))\nif '' in t:\n    print('empty')\n", "4\nempty\n")
+  }
+  test("list searching and editing use zero-based positions") {
+    check("items = [2, 4, 6]\nitems.insert(1, 3)\nitems.pop(2)\nprint(index_of(items, 6))\nprint(index_of(items, 9))\nprint(items[1])\n", "2\n-1\n3\n")
+  }
+  test("pi and rounding halves up are the same in all three languages") {
+    check("import math\nprint(math.floor(-2.5 + 0.5))\nif math.pi > 3:\n    print('pi')\n", "-2\npi\n")
+  }
+  test("None is a missing value, distinct from zero and empty text") {
+    check("value = None\nif value is None:\n    print('missing')\nif 0 is not None:\n    print('zero')\nif '' != None:\n    print('text')\n", "missing\nzero\ntext\n", snap = false)
+  }
+}

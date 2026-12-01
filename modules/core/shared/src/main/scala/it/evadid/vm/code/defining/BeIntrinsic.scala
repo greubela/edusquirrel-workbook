@@ -2,6 +2,19 @@ package it.evadid.vm.code.defining
 
 /** Library semantics, independent of source spelling and target language syntax. */
 enum BeIntrinsic derives upickle.default.ReadWriter {
+  @upickle.implicits.key("TextLength") case TextLength
+  @upickle.implicits.key("TextLetter") case TextLetter
+  @upickle.implicits.key("TextUpper") case TextUpper
+  @upickle.implicits.key("TextLower") case TextLower
+  @upickle.implicits.key("TextTrim") case TextTrim
+  @upickle.implicits.key("TextContains") case TextContains
+  @upickle.implicits.key("TextSplit") case TextSplit
+  @upickle.implicits.key("RandomInteger") case RandomInteger
+  @upickle.implicits.key("Pi") case Pi
+  @upickle.implicits.key("RoundHalfUp") case RoundHalfUp
+  @upickle.implicits.key("ListIndexOf") case ListIndexOf
+  @upickle.implicits.key("ListRemoveAt") case ListRemoveAt
+  @upickle.implicits.key("ListInsert") case ListInsert
   @upickle.implicits.key("Turtle") case Turtle
   @upickle.implicits.key("Print") case Print
   @upickle.implicits.key("PrintErr") case PrintErr

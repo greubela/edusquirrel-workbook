@@ -126,7 +126,7 @@ object BeToSnap {
     val scripts = scriptsFromExpression(expression, canvasLayout).map(renderScript)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
     val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap, spelling)
-    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables)
+    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) ++ SnapIntrinsicBlocks.definitions(expression)
     // The scene's code-mapping headers keep what Snap's variables and blocks cannot: places and types.
     val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, Set.empty, spelling)))*)
     def list(id: String) = element("list", "struct" -> "atomic", "id" -> id)()
@@ -408,6 +408,7 @@ object BeToSnap {
 
   private def renderCall(call: BeFunctionCall)(using context: RenderContext): SnapElement = {
     if call.isOperator then renderOperator(call)
+    else if it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) then renderText(call)
     else if ListFunctionality.isListOperation(call.funcDef) then renderList(call)
     else renderOrdinaryCall(call)
   }
@@ -435,6 +436,19 @@ object BeToSnap {
       element("custom-block", "s" -> spec)(renderInputs(aligned, kinds)*)
   }
 
+  private def renderText(call: BeFunctionCall)(using RenderContext): SnapElement = {
+    val receiver = renderArgument(call.arguments.head)
+    def attribute(name: String) = block("reportTextAttribute")(option(name), receiver)
+    call.funcDef.intrinsic.get match {
+      case BeIntrinsic.TextLength => attribute("length")
+      case BeIntrinsic.TextUpper => attribute("upper case")
+      case BeIntrinsic.TextLower => attribute("lower case")
+      case BeIntrinsic.TextLetter => block("reportLetter")(renderArgument(SnapControlFlow.listPosition(call.arguments(1)), SnapInputKind.Numeric), receiver)
+      case BeIntrinsic.TextSplit => block("reportTextSplit")(receiver, renderArgument(call.arguments(1)))
+      case intrinsic => SnapIntrinsicBlocks.call(intrinsic, call.arguments.map(renderArgument(_)))
+    }
+  }
+
   /** Snap's list blocks. Snap counts positions from 1, so an index `i` shows as `i + 1` (and `n - 1` as `n`). */
   private def renderList(call: BeFunctionCall)(using RenderContext): SnapElement = {
     def items = renderArgument(call.target.receiver.get)
@@ -446,6 +460,10 @@ object BeToSnap {
       case (BeIntrinsic.ListGet, Seq(index)) => block("reportListItem")(position(index), items)
       case (BeIntrinsic.ListSet, Seq(index, value)) => block("doReplaceInList")(position(index), items, renderArgument(value))
       case (BeIntrinsic.ListAppend, Seq(value)) => block("doAddToList")(renderArgument(value), items)
+      case (BeIntrinsic.ListContains, Seq(item)) => block("reportListContainsItem")(items, renderArgument(item))
+      case (BeIntrinsic.ListIndexOf, Seq(item)) => block("reportDifference")(block("reportListIndex")(renderArgument(item), items), literal("1"))
+      case (BeIntrinsic.ListRemoveAt, Seq(index)) => block("doDeleteFromList")(position(index), items)
+      case (BeIntrinsic.ListInsert, Seq(index, item)) => block("doInsertInList")(renderArgument(item), position(index), items)
       case (BeIntrinsic.ListLength, Nil) => block("reportListAttribute")(option("length"), items)
       case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
     }
@@ -490,6 +508,9 @@ object BeToSnap {
       val value = renderConditionValue(call.arguments.head)
       block("reportVariadicProduct")(list(Vector(monadic("sign", value), monadic("floor", monadic("abs", value)))))
     }
+    else if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) then SnapIntrinsicBlocks.call(BeIntrinsic.Pi, Nil)
+    else if call.funcDef.intrinsic.contains(BeIntrinsic.RoundHalfUp) then block("reportRound")(call.arguments.map(renderConditionValue)*)
+    else if call.funcDef.intrinsic.contains(BeIntrinsic.RandomInteger) then block("reportRandom")(call.arguments.map(renderConditionValue)*)
     else if call.funcDef.intrinsic.contains(BeIntrinsic.Random) then
       block("reportRandom")(literal("0"), literal(SnapControlFlow.RandomUpperBound.toString))
     else block("reportMonadic")((option("sqrt") +: call.arguments.map(renderConditionValue))*)

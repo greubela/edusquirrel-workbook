@@ -31,6 +31,9 @@ final case class ReadIntrinsicCalls(language: ProgrammingLanguage) extends SameT
       case definition: S.ClassDef => definition.name
     }.toSet
     NeutralTree.rewriteExpressions(program) {
+      case E.Member(E.Name("Math"), "PI") if language.name == "Java" && !defined("Math") => E.Call(Seq("pi"), Nil)
+      case E.Member(E.Name("math"), "pi") if language.name == "Python" && !defined("math") => E.Call(Seq("pi"), Nil)
+      case E.Name("pi") if language.name == "Python" && !defined("pi") => E.Call(Seq("pi"), Nil)
       case call @ E.Call(path, arguments) if IntrinsicSpellings.meaning(language, path, arguments, defined).nonEmpty =>
         IntrinsicSpellings.meaning(language, path, arguments, defined).get
     }

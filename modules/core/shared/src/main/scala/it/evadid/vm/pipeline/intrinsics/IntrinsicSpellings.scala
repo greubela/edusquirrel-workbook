@@ -10,7 +10,7 @@ import it.evadid.vm.pipeline.neutral.NeutralExpression as E
   * same call, the first one in the table is the one written.
   */
 object IntrinsicSpellings {
-  val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, ConversionIntrinsics, ListIntrinsics, SetIntrinsics, DictIntrinsics,
+  val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, TextIntrinsics, ConversionIntrinsics, ListIntrinsics, SetIntrinsics, DictIntrinsics,
     LibraryIntrinsics, TurtleIntrinsics, SystemIntrinsics)
 
   /** The spellings reading rewrites to their meaning; themes the binder reads by name are only written. */

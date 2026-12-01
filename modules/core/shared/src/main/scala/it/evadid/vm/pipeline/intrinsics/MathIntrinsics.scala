@@ -1,12 +1,28 @@
 package it.evadid.vm.pipeline.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.types.BeDataType
+import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 
 /** Numeric functions: `abs`, `max`, `min`, `sqrt`, `random`. Python's `abs`, `max` and `min` are the shared names. */
 object MathIntrinsics extends IntrinsicTheme {
   import IntrinsicTheme.shared
 
+  override val definitions = Seq(
+    IntrinsicTheme.function("pi", Nil, BeDataType.Numeric, BeIntrinsic.Pi),
+    IntrinsicTheme.function("round_half_up", Seq("value" -> BeDataType.Numeric), BeDataType.Int, BeIntrinsic.RoundHalfUp),
+    IntrinsicTheme.function("randint", Seq("start" -> BeDataType.Int, "end" -> BeDataType.Int), BeDataType.Int, BeIntrinsic.RandomInteger))
+
   override val spellings: Seq[IntrinsicSpelling] = Seq(
+    IntrinsicSpelling(Java, Seq("Math", "round"), Some(1), None, shared("round_half_up")),
+    IntrinsicSpelling(Java, Seq("WorkbookRandom", "between"), Some(2), Some("WorkbookRandom"), shared("randint")),
+    IntrinsicSpelling(Python, Seq("random", "randint"), Some(2), Some("random"), shared("randint")),
+    IntrinsicSpelling(Python, Seq("randint"), Some(2), Some("randint"), shared("randint")),
+    IntrinsicSpelling(Python, Seq("math", "floor"), Some(1), Some("math"), {
+      case Seq(E.Binary(it.evadid.vm.pipeline.neutral.NeutralOperator.Plus, value, E.Literal("0.5"))) => Some(E.Call(Seq("round_half_up"), Seq(value)))
+      case _ => None
+    }),
     IntrinsicSpelling(Java, Seq("Math", "abs"), None, None, shared("abs")),
     IntrinsicSpelling(Java, Seq("Math", "max"), None, None, shared("max")),
     IntrinsicSpelling(Java, Seq("Math", "min"), None, None, shared("min")),
