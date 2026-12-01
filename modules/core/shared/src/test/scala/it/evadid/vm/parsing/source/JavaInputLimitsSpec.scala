@@ -53,8 +53,8 @@ class JavaInputLimitsSpec extends FunSuite {
 
   test("an exceeded limit makes the source unreadable at that position") {
     val source = program("forward(" + "(" * MaxNesting + "1" + ")" * MaxNesting + ");")
-    val failure = SourceParsing.parse(source, SourceLanguage.Java).syntax.swap.getOrElse(fail("parsed despite the limit"))
-    assertEquals(failure.offset, limit(source).offset)
-    assert(SourceParsing.parse(program("forward(1);"), SourceLanguage.Java).syntax.isRight)
+    val failure = SourceParsing.parse(source, SourceLanguage.Java).unreadable.headOption.getOrElse(fail("parsed despite the limit"))
+    assertEquals(failure.span.start, limit(source).offset)
+    assert(SourceParsing.parse(program("forward(1);"), SourceLanguage.Java).unreadable.isEmpty)
   }
 }

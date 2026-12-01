@@ -242,9 +242,9 @@ final case class JavaFieldAccess(span: SourceSpan, receiver: JavaExpression, nam
   override def children: Seq[GenericAstElement] = Seq(receiver)
 }
 
-/** `name(…)` or `receiver.name(…)`. */
-final case class JavaMethodCall(span: SourceSpan, receiver: Option[JavaExpression], name: String, arguments: Vector[JavaExpression])
-    extends JavaExpression {
+/** `name(…)` or `receiver.name(…)`; `calleeSpan` covers `receiver.name` or `name`. */
+final case class JavaMethodCall(span: SourceSpan, receiver: Option[JavaExpression], name: String, arguments: Vector[JavaExpression],
+    calleeSpan: SourceSpan) extends JavaExpression {
   override def children: Seq[GenericAstElement] = receiver.toSeq ++ arguments
 }
 

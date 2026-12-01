@@ -6,7 +6,7 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.parsing.source.JavaFunctionStructured
 import munit.FunSuite
-import it.evadid.vm.parsing.java.clean.model.JavaAST.{JavaClassDef, JavaMethodDef}
+import it.evadid.vm.pipeline.javacode.{JavaClassDef, JavaMethodDef, JavaModifier}
 
 class JavaMethodEditingSpec extends FunSuite {
   import JavaMethodEditing.*
@@ -98,10 +98,10 @@ class JavaMethodEditingSpec extends FunSuite {
         parameters = "int distance", isStatic = isStatic)
       val modifiers = if isStatic then "public static" else "public"
       assertEquals(declaration, s"$modifiers void draw(int distance) {\n    \n  }")
-      val program = SourceParsing.parse(s"class Drawing { $declaration }", SourceLanguage.Java).syntax.map(_.program)
-        .fold(error => fail(error.message), identity)
-      assertEquals(program.statements.size, 1)
-      val clazz = program.statements.head.statement match {
+      val parsed = SourceParsing.parse(s"class Drawing { $declaration }", SourceLanguage.Java)
+      assert(parsed.unreadable.isEmpty, parsed.unreadable.toString)
+      assertEquals(parsed.syntax.statements.size, 1)
+      val clazz = parsed.syntax.statements.head match {
         case value: JavaClassDef => value
         case other => fail(s"Expected a class definition, got $other")
       }
@@ -112,7 +112,7 @@ class JavaMethodEditingSpec extends FunSuite {
       }
       assertEquals(method.name, "draw")
       assertEquals(method.parameters.map(_.name), Seq("distance"))
-      assertEquals(method.modifiers, if isStatic then Seq("public", "static") else Seq("public"))
+      assertEquals(method.modifiers, if isStatic then Vector(JavaModifier.Public, JavaModifier.Static) else Vector(JavaModifier.Public))
     }
   }
 

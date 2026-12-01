@@ -54,7 +54,7 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
     Seq("new int[2][3]", "new int[][] {{1}, {2}}").foreach { array =>
       val source = program(s"Object data = $array;\nTurtle.forward(5);")
       val parsed = SourceParsing.parse(source, SourceLanguage.Java)
-      assert(parsed.syntax.toOption.get.unreadable.isEmpty, source)
+      assert(parsed.unreadable.isEmpty, source)
       val expression = parsed.parsed().fold(error => throw error, _.expression)
       val unsupported = expression.expression.subtree.collect { case value: BeExpressionUnsupported => value }
       assert(unsupported.exists(_.originalSource.contains("new int[")), source)

@@ -2,7 +2,7 @@ package it.evadid.vm.parsing.source
 
 import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.pipeline.neutral.NeutralStatement
-import it.evadid.vm.parsing.java.clean.model.JavaAST.JavaClassDef
+import it.evadid.vm.pipeline.javacode.JavaClassDef
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import munit.FunSuite
 
@@ -16,15 +16,14 @@ class SourceParsingSpec extends FunSuite {
     assert(first.parsed() eq first.parsed())
   }
 
-  test("Java syntax is the located tree of the masked source, or the position where the grammar stopped") {
-    val syntax = SourceParsing.parse("class A {\n  void f() { g(); }\n}", SourceLanguage.Java).syntax.toOption.get
-    assert(syntax.program.statements.head.statement.isInstanceOf[JavaClassDef])
-    assertEquals(syntax.functions.map(function => (function.structured.name, syntax.sourceMap.position(function.node.range.start).map(_.line))),
-      Vector(("f", Some(2))))
-    // The grammar keeps unfinished code as unreadable statements; only text it cannot place at all stops it.
-    assert(SourceParsing.parse("class A {\n  void f( {\n", SourceLanguage.Java).syntax.isRight)
-    val failure = SourceParsing.parse("class A {\n  int x;\n} }", SourceLanguage.Java).syntax.swap.toOption.get
-    assertEquals((failure.line, failure.column, failure.offset), (3, 3, 21))
+  test("Java syntax is the located tree of any text; what the grammar cannot read stays as located statements") {
+    val source = SourceParsing.parse("class A {\n  void f() { g(); }\n}", SourceLanguage.Java)
+    assert(source.syntax.statements.head.isInstanceOf[JavaClassDef])
+    assertEquals(source.parsed().map(_.functions.map(function => (function.structured.name, function.syntax.span.startLine))),
+      Right(Vector(("f", 2))))
+    assert(SourceParsing.parse("class A {\n  void f( {\n", SourceLanguage.Java).unreadable.nonEmpty)
+    val stray = SourceParsing.parse("class A {\n  int x;\n} }", SourceLanguage.Java).unreadable.head
+    assertEquals((stray.span.startLine, stray.span.start), (3, 21))
   }
 
   test("Python syntax keeps lines it cannot read as unparsable statements") {

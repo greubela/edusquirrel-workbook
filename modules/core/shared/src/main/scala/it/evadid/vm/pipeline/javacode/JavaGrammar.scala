@@ -14,7 +14,7 @@ import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
 private[javacode] final class JavaGrammar(source: String) {
   private val lines = SourceLines(source)
   private val maxBodyDepth = 32
-  private val unreadable = "This Java code cannot be read."
+  private val unreadable = JavaProgramParser.unreadableStatement
 
   private def span(start: Int, end: Int): SourceSpan = lines.span(start, end)
 
@@ -475,8 +475,8 @@ private[javacode] final class JavaGrammar(source: String) {
       val values = args.getOrElse(Vector.empty)
       val whole = joined(receiver, range)
       receiver match {
-        case JavaName(_, name) => JavaMethodCall(whole, None, name, values)
-        case JavaFieldAccess(_, owner, name) => JavaMethodCall(whole, Some(owner), name, values)
+        case JavaName(callee, name) => JavaMethodCall(whole, None, name, values, callee)
+        case JavaFieldAccess(callee, owner, name) => JavaMethodCall(whole, Some(owner), name, values, callee)
         case callee => JavaCallOnValue(whole, callee, values)
       }
     }
@@ -571,6 +571,9 @@ private[javacode] final class JavaGrammar(source: String) {
   * unparsable statement.
   */
 object JavaProgramParser extends it.evadid.vm.pipeline.parsed.ProgramParser[JavaCompilationUnit] {
+  /** The reason of statements the grammar cannot read. */
+  val unreadableStatement = "This Java code cannot be read."
+
   override val language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage = it.evadid.core.datastructures.language.AppLanguage.Java
 
   override protected val moduleStepInfo: it.evadid.vm.pipeline.PipelineStepInfo =
@@ -581,7 +584,7 @@ object JavaProgramParser extends it.evadid.vm.pipeline.parsed.ProgramParser[Java
   override def parseModule(part: it.evadid.vm.pipeline.ast.ProgramPart, text: String): JavaCompilationUnit = {
     val whole = SourceLines(text).span(0, text.length)
     it.evadid.vm.parsing.source.JavaInputLimits.check(text) match {
-      case Left(limit) => JavaCompilationUnit(whole, Vector(JavaUnparsable(whole, limit.message)))
+      case Left(limit) => JavaCompilationUnit(whole, Vector(JavaUnparsable(SourceLines(text).span(limit.offset, (limit.offset + 1).min(text.length)), limit.message)))
       case Right(_) => fastparse.parse(text, context => new JavaGrammar(text).compilationUnit(using context)) match {
         case Parsed.Success(unit, _) => unit
         case failure: Parsed.Failure => JavaCompilationUnit(whole, Vector(JavaUnparsable(whole, s"Java Parsing Error: ${failure.msg}")))

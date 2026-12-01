@@ -21,7 +21,7 @@ class JavaProgramParserSpec extends FunSuite {
     assertEquals(update.operator, Some(JavaBinaryOperator.Plus))
     assertEquals(update.span.text(text), "count += 2;")
     call.expression match {
-      case JavaMethodCall(span, None, "forward", Vector(JavaName(_, "count"))) => assertEquals(span.text(text), "forward(count)")
+      case JavaMethodCall(span, None, "forward", Vector(JavaName(_, "count")), _) => assertEquals(span.text(text), "forward(count)")
       case other => fail(s"unexpected $other")
     }
   }
@@ -31,7 +31,7 @@ class JavaProgramParserSpec extends FunSuite {
     call match {
       case JavaMethodCall(_, Some(JavaFieldAccess(_, JavaName(_, "System"), "out")), "println",
         Vector(JavaBinary(_, JavaLiteral(_, JavaLiteralKind.Integer, "1"), JavaBinaryOperator.Plus,
-          JavaBinary(_, JavaLiteral(_, JavaLiteralKind.Decimal, "2.5"), JavaBinaryOperator.Times, JavaName(_, "x"))))) =>
+          JavaBinary(_, JavaLiteral(_, JavaLiteralKind.Decimal, "2.5"), JavaBinaryOperator.Times, JavaName(_, "x")))), _) =>
       case other => fail(s"unexpected $other")
     }
   }

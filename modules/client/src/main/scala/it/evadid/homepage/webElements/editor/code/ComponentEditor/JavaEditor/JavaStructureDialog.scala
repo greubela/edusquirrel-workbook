@@ -80,7 +80,7 @@ final class JavaStructureDialog(
 
   private def commitMember(className: BeEntityName, edited: String, function: Boolean, before: String): Unit = {
     val parsed = SourceParsing.parse(edited, SourceLanguage.Java)
-    if parsed.structured.balanced && parsed.syntax.isRight && ownerOf(edited).nonEmpty then {
+    if parsed.structured.balanced && parsed.unreadable.isEmpty && ownerOf(edited).nonEmpty then {
       state.update(current => current.withClasses(current.definedClasses.updated(className, edited)))
       close()
       val added = if function then ownerOf(edited).toSeq.flatMap(_.functions).find(method => !before.contains(method.code)).map(_.code) else None

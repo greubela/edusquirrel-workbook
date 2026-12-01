@@ -2,7 +2,6 @@ package it.evadid.core.util.io
 
 import it.evadid.workbook.support.OfflineController
 
-import it.evadid.vm.parsing.java.clean.model.JavaType.{JAVA_ANY, JAVA_UNPARSABLE_TYPE}
 import it.evadid.vm.parsing.python.clean.model.PythonType.{PYTHON_ANY, PYTHON_UNPARSABLE_TYPE}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
@@ -43,8 +42,7 @@ class TypedPayloadCodecSpec extends FunSuite {
 
   test("unknown language literals preserve opaque source text with a String codec") {
     val source = "  customCall(\"quoted\", other)  "
-    val codecs = List(JAVA_ANY.serializerScalaValue, JAVA_UNPARSABLE_TYPE("Custom").serializerScalaValue,
-      PYTHON_ANY.serializerScalaValue, PYTHON_UNPARSABLE_TYPE("Custom").serializerScalaValue)
+    val codecs = List(PYTHON_ANY.serializerScalaValue, PYTHON_UNPARSABLE_TYPE("Custom").serializerScalaValue)
     codecs.foreach { codec =>
       assertEquals(codec.serialize(source), source)
       assertEquals(codec.deserialize(source), source)
