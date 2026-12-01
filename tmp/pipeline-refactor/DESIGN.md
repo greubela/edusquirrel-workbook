@@ -128,19 +128,24 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
 - Printers write built-ins through the intrinsic registry (today `JavaSpelling` and the Python printer).
 - Python's source normalization as a pipeline step matters for writing (printing), not for reading.
 
-## Editor commits (proposal, under discussion; not scheduled)
+## Editor commits (agreed; after the reading and writing pipelines are finished)
 
-Drafts are keyed by definition and committed in steps by size: `EASY < UNREADABLE < WITH_REPLACEMENT`; `OTHER_SCOPE`
-moves the commit to the parent definition, `IMPOSSIBLE` keeps it a draft. A `Var[EditorState]` holds the drafts on
-every keystroke; after a second without typing, commits up to `EASY` are applied (all applied: MAJOR, some left: MINOR);
-switching language, running and saving commit up to `WITH_REPLACEMENT`. Open points:
-- `OTHER_SCOPE` is a redirection, not a size: keep it separate from the size order.
-- With the tolerant parser every text parses; `IMPOSSIBLE` means the new text changes the reading of text outside the
-  definition's span (an unclosed brace, string or comment swallowing what follows), checked by reading the module again.
-- `WITH_REPLACEMENT` needs the patterns' `ReplacementInfo` traced back to definitions (origins on the neutral layer).
-- Splitting below whole definitions and statements creates programs nobody wrote; proposed granularity: definitions,
-  then whole statements.
-- Keys need the definition path (`[class Main, function draw]`) and, for overloads, the parameter list.
-- The delay is Airstream's `debounce` on the draft signal; drafts are TEMPORARY states, partial commits MINOR, complete
-  ones MAJOR (runs follow MINOR today: `RUN_ON_AT_LEAST_MINOR`).
+Order of work: finish all reading and writing pipelines first, then rework the editors with this behavior.
 
+- **Drafts and sizes.** Drafts are keyed by definition path (`[class Main, function draw]`, plus the parameter list for
+  overloads) and committed by size: `EASY < UNREADABLE`. `IMPOSSIBLE` keeps a draft uncommitted: with the tolerant
+  parser every text parses, so it means the new text changes the reading of text outside the definition's span (an
+  unclosed brace, string or comment swallowing what follows), checked by reading the module again. Moving a commit to
+  the parent definition (a definition added next to the edited one) is a redirection, not a size.
+- **Replacement warnings, not a size.** Whether a change makes a pattern apply later (a `while` that becomes a counting
+  loop) does not block or delay committing: the state keeps the student's text, and the patterns only matter when
+  switching editors or languages. Each update computes these as annotations ("switching to this editor applies
+  replacements"), from the patterns' `ReplacementInfo` traced back to definitions (origins on the neutral layer); the
+  gutter shows them as warnings, and the UML diagram may as well.
+- **Granularity.** Commits split only at whole definitions and whole statements, never below, so no program nobody
+  wrote runs.
+- **Timing.** A `Var[EditorState]` holds the drafts on every keystroke and pushes them to the central state as
+  TEMPORARY. Airstream's `debounce` (about a second without typing) triggers committing what is `EASY`: all of it is a
+  MAJOR commit, a part of it MINOR. Switching language, running and saving commit everything up to `UNREADABLE`.
+  Programs run after MINOR changes today (`RUN_ON_AT_LEAST_MINOR`); whether partial commits should start runs is to be
+  decided with the editors.
