@@ -93,4 +93,8 @@ specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `To
   `while i < n: … i += 1` then prints as `for i in range(…)`).
 - Operators of the neutral layer are a closed enumeration; operators without a shared meaning (Python `in`, `is`, `@`,
   …) become unsupported constructs with a reason.
+- Saved data (real user data exists now): states keep being readable. `ProgrammingState`'s reader tries the current
+  format first; if that fails, it reads the earlier format as JSON, turns it into its full program text (a
+  `RawProgram`) and reads that again with the current parsers, keeping its libraries. The readers of earlier formats
+  stay; states are always written in the current format.
 
