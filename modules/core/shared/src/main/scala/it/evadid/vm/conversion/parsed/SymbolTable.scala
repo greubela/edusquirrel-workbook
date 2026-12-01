@@ -148,6 +148,12 @@ object SymbolTable {
         (variable, copy(scopes = scopes.init :+ scopes.last.updated(name, variable)).registerVariable(name, variable))
       }
 
+    /** The module variable `name` (see [[moduleVariable]]), which this scope then uses for `name`, its loops included. */
+    def globalVariable(name: String): (BeDefineVariable, ParseContext) = {
+      val (variable, next) = moduleVariable(name, AnyType)
+      (variable, next.copy(scopes = next.scopes.head.updated(name, variable) :: next.scopes.tail))
+    }
+
     def registerVariable(name: String, variable: BeDefineVariable): ParseContext =
       copy(definedVariables = withAdded(definedVariables, variable), structures = structures.addVariable(name, variable))
 
