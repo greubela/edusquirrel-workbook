@@ -15,9 +15,13 @@ raw Python pipeline). The aim is a smaller code base with consistent behavior, n
   refers to a Web Worker. Whether a step uses `Future { … }` or a worker is decided per step. Note: in Scala.js
   `Future { … }` runs later on the same thread; only a worker keeps the UI responsive.
 - Every step has a stable id (literal, also the worker registry name) and a description `LanguageMap[HumanLanguage]`.
-- Step output carries diagnostics instead of throwing: output or failure plus warnings grouped by step id (in order),
-  so the UI can show warnings per step. Diagnostics are translatable and located (`SourceSpan` + module id) where
-  possible. Prefer a sealed success/failure type over `Option[O]` + `Option[error]`.
+- Step output carries diagnostics instead of throwing, as a sealed result: `Succeeded(output, warnings)` or
+  `Failed(error, warnings)`. Unfinished code succeeds, with placeholders and warnings.
+- Warnings are grouped by a typed step id (a stable literal, also the worker registry name), in step order, so the UI
+  can show them per step. Warnings and errors are translatable and located (`SourceSpan` + module id) where possible,
+  so the editor can mark them.
+- A result carries a key of its input (not the input itself) to recognize results of outdated input; a worker does
+  not send large inputs such as Snap projects back.
 - Caching: atomic steps opt in to an `AsyncDataCache` (`step.cached(capacity)`). A sync step reads the cache first and
   informs it about computed results; `toAsync` shares that cache. Compositions do not cache again. Case classes do not
   cache `hashCode`: cached keys are text, or AST roots that cache their hash (`override lazy val hashCode`).
