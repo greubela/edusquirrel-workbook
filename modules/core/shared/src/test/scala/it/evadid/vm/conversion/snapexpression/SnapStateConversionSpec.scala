@@ -16,7 +16,7 @@ class SnapStateConversionSpec extends FunSuite {
 
   test("a single green-flag script of numeric turtle blocks is accepted for execution") {
     val expression = readExpression(project(sprite(drawing + """<comment>note</comment>""")))
-    val python = expression.map(ExpressionToPython.printedPython).getOrElse(fail(expression.toString))
+    val python = expression.map(ExpressionToPython.printedPython(_)).getOrElse(fail(expression.toString))
     assert(python.contains("forward(10)"), python)
   }
 

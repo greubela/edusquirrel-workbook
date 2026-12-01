@@ -62,7 +62,12 @@ sealed trait ProgrammingState {
         created
       })
     })
-  def convertToLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): it.evadid.vm.conversion.ConversionResult = derivations.convertToLanguage(language)
+  /** This program in `language`, its names spelled in `humanLanguage` where the exercise's name dictionary gives them
+    * several spellings ([[it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.names]]).
+    */
+  def convertToLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage,
+      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English)
+      : it.evadid.vm.conversion.ConversionResult = derivations.convertToLanguage(language, humanLanguage)
   def toBeExpression: ProgrammingStateBeExpression = derivations.expression
   /** Java source text of this state. */
   def toJavaCode: String = derivations.javaCode
@@ -377,8 +382,9 @@ object ProgrammingStateJavaStructured {
   lazy val empty: ProgrammingStateJavaStructured = ProgrammingStateJavaStructured(Map.empty, JavaStateMetaInformation(Set.empty))
 
   /** Converter 3 for Java: `program` printed as Java classes, module code as `Main` holding it. */
-  def of(program: ProgrammingStateBeExpression): ProgrammingStateJavaStructured = {
-    val text = it.evadid.vm.conversion.expressionjava.ExpressionToJava.convert(program.expression)
+  def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
+      it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStateJavaStructured = {
+    val text = it.evadid.vm.conversion.expressionjava.ExpressionToJava.convert(program.expression, humanLanguage)
     ProgrammingStateJavaStructured(StructuredProgramConversions.javaParts(text).definedClasses, JavaStateMetaInformation(program.availableDependencies))
   }
   /** Raw Java to its structured state, the one converter for Java text. Loose code, including none at all, becomes
@@ -478,8 +484,9 @@ object ProgrammingStatePythonStructured {
     * its classes apart from its module code, keeping the program's libraries. Python shows module variables, functions,
     * classes and the entry function itself, so its meta information is only the libraries.
     */
-  def of(program: ProgrammingStateBeExpression): ProgrammingStatePythonStructured = {
-    val parts = StructuredProgramConversions.pythonParts(it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(program.expression))
+  def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
+      it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStatePythonStructured = {
+    val parts = StructuredProgramConversions.pythonParts(it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(program.expression, humanLanguage))
     ProgrammingStatePythonStructured(parts.definedClasses, if parts.remaining.isEmpty && parts.definedClasses.isEmpty then emptyMainScript
       else parts.remaining, PythonStateMetaInformation(program.availableDependencies))
   }

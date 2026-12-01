@@ -151,7 +151,7 @@ object SymbolTable {
     def registerVariable(name: String, variable: BeDefineVariable): ParseContext =
       copy(definedVariables = withAdded(definedVariables, variable), structures = structures.addVariable(name, variable))
 
-    private def newVariable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromUniversalNameInParts(name), dataType)
+    private def newVariable(name: String, dataType: BeDataType) = BeDefineVariable(environment.entityName(name), dataType)
 
     // Functions
 
@@ -211,7 +211,7 @@ object SymbolTable {
           .filter(canonical => intrinsicOf(canonical).forall(environment.provides) &&
             libraryMethod(canonical.universalInterpretation()).forall(environment.provides))
         BeDefineFunction(positionalParameters(0, arity), None, BeSequence.optionalBody(Nil),
-          BeDefineFunction.functionInfo(canonical.getOrElse(BeEntityName.fromUniversalNameInParts(name))), canonical.flatMap(intrinsicOf))
+          BeDefineFunction.functionInfo(canonical.getOrElse(environment.entityName(name))), canonical.flatMap(intrinsicOf))
       }
     }
 
@@ -281,7 +281,7 @@ object SymbolTable {
     }
 
     def lookupClass(name: String): Option[BeDefineClass] =
-      structures.classes.get(name).orElse(structures.classes.values.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation()))
+      structures.classes.get(name).orElse(structures.classes.values.find(_.name.universalInterpretation() == environment.entityName(name).universalInterpretation()))
 
     def classForType(dataType: BeDataType): Option[BeDefineClass] = dataType match {
       case BeDataType.ClassType(name) => structures.classes.values.find(_.name.universalInterpretation() == name.universalInterpretation())

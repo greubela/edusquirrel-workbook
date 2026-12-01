@@ -14,6 +14,15 @@ sealed trait BeEntityName derives ReadWriter{
   /** The name as written in `humanLanguage`, before a naming style normalizes its case and separators. */
   def spelling(humanLanguage: HumanLanguage = English): String
 
+  /** Every spelling this name has, in any human language. */
+  def spellings: Seq[String]
+
+  /** Whether `written` spells this name in some human language, whatever its naming style (`drawSquare`, `draw_square`). */
+  def isSpelledAs(written: String): Boolean = {
+    val parts = NamingStyle.fromAnyNotationToParts(written).map(_.toLowerCase)
+    spellings.exists(spelling => NamingStyle.fromAnyNotationToParts(spelling).map(_.toLowerCase) == parts)
+  }
+
   def asLanguageMap(namingStyle: NamingStyle): LanguageMap[HumanLanguage] = LanguageMap.mapBasedLanguageMap(
     AppLanguage.humanLanguages.map(language => language -> getNameIn(language, namingStyle)).toMap
   )
@@ -42,6 +51,8 @@ object BeEntityName {
     }
 
     override def spelling(humanLanguage: HumanLanguage): String = languageMapWithPartsString.getInLanguage(humanLanguage)
+
+    override def spellings: Seq[String] = languageMapWithPartsString.entries.map(_.content.asString)
   }
 
   @upickle.implicits.key("BeEntityNameLiteral")
@@ -49,6 +60,8 @@ object BeEntityName {
     override def getNameIn(humanLanguage: HumanLanguage, namingStyle: NamingStyle): String = literalName
 
     override def spelling(humanLanguage: HumanLanguage): String = literalName
+
+    override def spellings: Seq[String] = Seq(literalName)
   }
 
 }

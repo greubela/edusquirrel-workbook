@@ -96,10 +96,13 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }
   }
 
-  def convertToLanguage(language: ProgrammingLanguage): ConversionResult = {
+  /** This state in `language`, names of the exercise's dictionary spelled in `humanLanguage`: with a dictionary, the
+    * program is printed again also in its own language.
+    */
+  def convertToLanguage(language: ProgrammingLanguage, humanLanguage: HumanLanguage = English): ConversionResult = {
     try {
       if language != source.associatedLanguage then requireSharedForm(language)
-      val target = inLanguage(language)
+      val target = if environment.names.isEmpty then inLanguage(language) else spelledIn(language, humanLanguage)
       // Integer declarations in the program itself; library classes, casts and repeat counters do not count.
       // Scala.js regular expressions support neither look-behind nor \p{L}: the optional group marks
       // repeat counters, and the letter range is explicit.
@@ -147,6 +150,13 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
       throw new ProgrammingConversionException(message, it.evadid.vm.code.errors.ProgrammingConversionError(kind,
         span.map(_.startLine), span.map(value => lines.column(value.start)), span))
     }
+  }
+
+  /** Converter 3 with names spelled in `humanLanguage`; Snap and BeExpression states keep their names' every spelling. */
+  private def spelledIn(language: ProgrammingLanguage, humanLanguage: HumanLanguage): ProgrammingState = language match {
+    case Python => ProgrammingStatePythonStructured.of(expression, humanLanguage)
+    case Java => ProgrammingStateJavaStructured.of(expression, humanLanguage)
+    case other => inLanguage(other)
   }
 
   private def inLanguage(language: ProgrammingLanguage): ProgrammingState = language match {

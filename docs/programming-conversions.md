@@ -95,6 +95,14 @@ Unresolved paths bind to `BeUnknownDependency`: for example, `System.out2.printl
 requires a root `System`, an `out2` attribute and its receiver's method. Generated
 stubs make the exported structure compile; they do not implement unknown behavior.
 
+### Name dictionaries
+
+`ProgrammingEnvironment.names` is an exercise's dictionary of the names its programs define, each a `BeEntityName`
+with spellings per human language (`zeichneQuadrat`, `drawSquare`). `UnifyNames` reads every spelling of an entry as
+that entry, so calls and definitions written in different human languages bind; `convertToLanguage(language,
+humanLanguage)` prints them in the selected one, in each language's naming style. Names without an entry keep their
+spelling; library and built-in names are unified by `IntrinsicSpellings` and the binder's known names.
+
 ### Exercise environments
 
 `ProgrammingEnvironment` selects available libraries. `state.inEnvironment(env)`

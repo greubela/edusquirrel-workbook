@@ -104,5 +104,52 @@ object NeutralTree {
     })(_.map(statement))
     NeutralProgram(program.statements.map(statement))
   }
+
+  /** `program` with every identifier (of variables, functions, classes, members and types) replaced by `rename` of it. */
+  def renamed(program: NeutralProgram)(rename: String => String): NeutralProgram = {
+    def typed(value: NeutralType): NeutralType = value match {
+      case NeutralType.Named(name) => NeutralType.Named(rename(name))
+      case NeutralType.Union(options) => NeutralType.Union(options.map(typed))
+      case NeutralType.ListOf(element) => NeutralType.ListOf(typed(element))
+      case other => other
+    }
+    def parameter(value: NeutralParameter) = NeutralParameter(rename(value.name), value.typeHint.map(typed))
+    def expression(value: NeutralExpression): NeutralExpression = value match {
+      case E.Name(name) => E.Name(rename(name))
+      case E.Unary(operator, operand) => E.Unary(operator, expression(operand))
+      case E.Binary(operator, left, right) => E.Binary(operator, expression(left), expression(right))
+      case E.Call(path, arguments) => E.Call(path.map(rename), arguments.map(expression))
+      case E.MethodCall(receiver, name, arguments) => E.MethodCall(expression(receiver), rename(name), arguments.map(expression))
+      case E.Member(receiver, name) => E.Member(expression(receiver), rename(name))
+      case E.Construct(name, arguments) => E.Construct(rename(name), arguments.map(expression))
+      case E.ListOf(items, element) => E.ListOf(items.map(expression), element.map(typed))
+      case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element.map(typed))
+      case E.Index(receiver, index, origin) => E.Index(expression(receiver), expression(index), origin)
+      case other @ (_: E.Literal | E.NoneValue | E.Self | _: E.Unsupported) => other
+    }
+    def function(definition: S.FunctionDef): S.FunctionDef = definition.copy(name = rename(definition.name),
+      parameters = definition.parameters.map(parameter), returnType = definition.returnType.map(typed), body = definition.body.map(statement))
+    def statement(value: NeutralStatement): NeutralStatement = value match {
+      case definition: S.ClassDef => definition.copy(name = rename(definition.name), fields = definition.fields.map(field => field.copy(
+        name = rename(field.name), typeHint = field.typeHint.map(typed), initial = field.initial.map(expression),
+        assigned = field.assigned.map((assigned, parameters) => (expression(assigned), parameters.map(parameter))))),
+        methods = definition.methods.map(function))
+      case definition: S.FunctionDef => function(definition)
+      case S.Global(names) => S.Global(names.map(rename))
+      case S.Declare(name, typeHint, initial) => S.Declare(rename(name), typed(typeHint), initial.map(expression))
+      case S.Assign(name, typeHint, value) => S.Assign(rename(name), typeHint.map(typed), expression(value))
+      case S.AssignMember(receiver, member, value) => S.AssignMember(expression(receiver), rename(member), expression(value))
+      case S.AssignIndex(receiver, index, value) => S.AssignIndex(expression(receiver), expression(index), expression(value))
+      case S.If(condition, thenBody, elseBody) => S.If(expression(condition), thenBody.map(statement), elseBody.map(statement))
+      case S.While(condition, body) => S.While(expression(condition), body.map(statement))
+      case S.Repeat(times, body) => S.Repeat(expression(times), body.map(statement))
+      case loop: S.For => loop.copy(variable = rename(loop.variable), start = expression(loop.start), endInclusive = expression(loop.endInclusive),
+        body = loop.body.map(statement), typeHint = loop.typeHint.map(typed))
+      case S.Return(value) => S.Return(value.map(expression))
+      case S.Evaluate(value) => S.Evaluate(expression(value))
+      case other @ (_: S.Comment | S.Pass | _: S.Unsupported) => other
+    }
+    NeutralProgram(program.statements.map(statement))
+  }
 }
 
