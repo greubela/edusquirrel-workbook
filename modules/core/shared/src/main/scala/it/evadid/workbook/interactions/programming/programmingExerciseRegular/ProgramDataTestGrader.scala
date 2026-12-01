@@ -104,8 +104,7 @@ case class ProgramDataTestGrader(
     import ProgramDataTestGrader.text
     val execution = try {
       val program = state.inEnvironment(environment).expression
-      program.unfinishedCode.fold(Right(program.execute(ProgramEntry.Call(function, arguments), limits)))(line =>
-        Left(s"unfinished code: $line"))
+      program.unfinishedCode.toLeft(program.execute(ProgramEntry.Call(function, arguments), limits))
     } catch {
       case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
     }

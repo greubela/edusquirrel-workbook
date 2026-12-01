@@ -214,11 +214,11 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
   /** The startup run. */
   lazy val programExecution: it.evadid.vm.simulation.ProgramExecution = execute()
 
-  /** The first line of the program's first unfinished (unparsable) part, in any language: such a program cannot be run
-    * as a whole, e.g. to call one of its functions.
+  /** Why the program cannot be run as a whole (e.g. to call one of its functions): its first unfinished (unparsable)
+    * part, in any language.
     */
   lazy val unfinishedCode: Option[String] = expression.subtree.collectFirst {
-    case part: it.evadid.vm.code.errors.BeExpressionUnparsable => part.originalSource.trim.linesIterator.nextOption().getOrElse("").trim
+    case part: it.evadid.vm.code.errors.BeExpressionUnparsable => s"unfinished code: ${part.originalSource.trim.linesIterator.nextOption().getOrElse("").trim}"
   }
 
   /** The commands `module`'s functions executed in the startup run, e.g. `moduleCommands(BeModules.Turtle)`. */
@@ -409,7 +409,7 @@ object ProgrammingStateJavaStructured {
       case start: it.evadid.vm.code.others.BeStartProgram =>
         import it.evadid.vm.conversion.printing.EntryFunction
         val body = start.startSequence.toSeq.flatMap(_.body)
-        EntryFunction.entryClass(start).isEmpty && !(body.forall(EntryFunction.isClassLike) && body.exists(EntryFunction.declaresType))
+        EntryFunction.entryClass(start).isEmpty && !(body.forall(EntryFunction.isClassLike) && body.exists(node => it.evadid.vm.code.errors.BeSourcePlaceholder.keptAs(node).contains(it.evadid.vm.code.errors.BeSourcePlaceholder.Role.TypeDeclaration)))
       case _ => true
     }
     ProgrammingStateJavaStructured(StructuredProgramConversions.javaParts(text).definedClasses,

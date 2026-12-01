@@ -195,7 +195,8 @@ object ParsedStatement {
   case object Pass extends ParsedStatement
 
   /** Recognised syntax the shared tree cannot represent (`unparsable = false`) or broken syntax. */
-  final case class Unsupported(source: String, reason: String, unparsable: Boolean, origin: Option[SourceSpan] = None) extends ParsedStatement
+  final case class Unsupported(source: String, reason: String, unparsable: Boolean, origin: Option[SourceSpan] = None,
+      role: it.evadid.vm.code.errors.BeSourcePlaceholder.Role = it.evadid.vm.code.errors.BeSourcePlaceholder.Role.Statement) extends ParsedStatement
 }
 
 sealed trait ParsedExpression

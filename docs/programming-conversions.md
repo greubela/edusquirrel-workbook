@@ -244,7 +244,7 @@ as unsupported, not as a special case of a printer.
   `3.0` or `float(n)` ([`DecimalPlaces`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/printing/DecimalPlaces.scala)).
   Java's `int / int` and `int % int` are `int(a / b)` and `int(math.fmod(a, b))`, printed back as `/` and `%`; `long`
   operands stay unsupported. Java's 32-bit overflow is the one known numeric difference.
-- Literals are canonical ([`SourceLiterals`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/parsed/SourceLiterals.scala)):
+- Literals are canonical ([`SourceLiterals`](../modules/core/shared/src/main/scala/it/evadid/vm/parsing/source/SourceLiterals.scala)):
   texts JSON-quoted, whole numbers decimal (`0x1F`, `1_000`, `017`, `10L`), Java text blocks are texts.
 - Shapes with one shared form, so the first print normalizes them: `bool(n)` is `n != 0`; Java's
   `println(a + " " + b)` is `print(a, b)` (so Python's `print(a + " " + b)` becomes `print(a, b)` through Java);
@@ -252,8 +252,11 @@ as unsupported, not as a special case of a printer.
   it (`for (int v2 : xs) { v = v2; … }`), as counting loops are.
 - Unsupported in Java besides the grammar's list: overloads (Python has one function per name), overriding
   `toString`/`equals`/…, abstract classes, enums, records, `var`, a bare `charAt` (a `char`), and calls into Java's
-  standard library without a shared form (`System.out.print`, `String.format`, `Collections.sort`, …). Placeholders
-  keep the source as written; a type or method kept as written stands where classes and methods stand.
+  standard library without a shared form (`System.out.print`, `String.format`, `Collections.sort`, …).
+- Placeholders keep the source as written and record where it stands (`BeSourcePlaceholder.Role`: expression,
+  statement, type or member declaration), as the reader saw it; printers place kept types with the classes and kept
+  members with the functions and end a kept expression used as a statement, without reading the text.
+  `WholeTruncation` is the one definition of `int(a / b)` and `int(math.fmod(a, b))` for every printer.
 
 ## Entry points and empty programs
 

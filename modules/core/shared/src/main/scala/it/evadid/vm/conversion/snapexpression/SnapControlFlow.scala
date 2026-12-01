@@ -453,13 +453,11 @@ object SnapControlFlow {
     call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random, BeIntrinsic.RandomInteger, BeIntrinsic.Absolute, BeIntrinsic.Maximum,
       BeIntrinsic.Minimum, BeIntrinsic.RoundHalfUp, BeIntrinsic.Pi)) || isTruncation(call) || isWholeRemainder(call)
 
-  /** `int(math.fmod(a, b))` of whole numbers, Java's `a % b`: Snap has one kind of number, so it is the remainder itself. */
-  def isWholeRemainder(call: BeFunctionCall): Boolean =
-    call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && (call.arguments match {
-      case List(remainder: BeFunctionCall) => remainder.isOperator && operatorSymbol(remainder) == "fmod" &&
-        remainder.arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int)
-      case _ => false
-    })
+  /** A whole remainder of whole numbers ([[it.evadid.vm.conversion.printing.WholeTruncation]], Java's `a % b`): Snap has
+    * one kind of number, so it is the remainder itself.
+    */
+  def isWholeRemainder(call: BeFunctionCall): Boolean = it.evadid.vm.conversion.printing.WholeTruncation.of(call)
+    .exists(_.operator == it.evadid.vm.conversion.printing.WholeTruncation.Operator.Remainder)
 
   def isTruncation(call: BeFunctionCall): Boolean =
     call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&

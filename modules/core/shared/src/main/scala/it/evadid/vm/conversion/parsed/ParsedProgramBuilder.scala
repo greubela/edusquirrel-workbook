@@ -144,8 +144,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case S.Evaluate(value) => expression(value)
     case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
     case S.Pass => ParseStep.pure(BeExpression.pass)
-    case value: S.Unsupported if value.unparsable => located(BeExpressionUnparsable(value.source, value.reason, Some(language)), value.origin)
-    case value: S.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
+    case value: S.Unsupported if value.unparsable => located(BeExpressionUnparsable(value.source, value.reason, Some(language), value.role), value.origin)
+    case value: S.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason, value.role), value.origin)
   }
 
   /** Parameters and locals live in the function's own scope; its signature is known to its body for recursion. */
@@ -379,7 +379,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   private def unknownAssignment(target: String, value: BeExpression): BeExpressionUnsupported = {
     val printed = value.structureInfo.toStringInLanguage(language, English).trim.stripSuffix(";")
     BeExpressionUnsupported(s"$target = $printed${if language.name == "Java" then ";" else ""}", Some(language),
-      s"Cannot resolve the member assignment to '$target'.")
+      s"Cannot resolve the member assignment to '$target'.", it.evadid.vm.code.errors.BeSourcePlaceholder.Role.Statement)
   }
 
   /** The assignment; a value of another type than the variable's is an unsupported part: a shared variable holds
@@ -527,13 +527,14 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     // Java prints a text's letter as `String.valueOf(t.charAt(i))`: it is that letter.
     case List(letter: BeFunctionCall) if name == "str" && language.name == "Java" && letter.funcDef.intrinsic.contains(BeIntrinsic.TextLetter) =>
       ParseStep.pure(letter)
-    case _ => functionCall(name, arguments).map(withoutIdleConversion)
+    case _ => functionCall(name, arguments).map(canonicalConversion)
   }
 
-  /** A conversion to the type a value has already says nothing: Java's `(int) Math.round(x)` is the shared rounding,
-    * `(int) Math.pow(2, 9)` the whole power `2 ** 9`, and `float(x)` of a decimal number `x`.
+  /** A conversion in the one form every language shares. A conversion to the type a value has already says nothing:
+    * Java's `(int) Math.round(x)` is the shared rounding, `(int) Math.pow(2, 9)` the whole power `2 ** 9`, and
+    * `float(x)` of a decimal number `x`. A truth value of a number or text is a comparison (`bool(n)` is `n != 0`).
     */
-  private def withoutIdleConversion(call: BeFunctionCall): BeExpression = {
+  private def canonicalConversion(call: BeFunctionCall): BeExpression = {
     def typeOf(value: BeExpression) = value.staticInformationExpression.staticType
     (call.funcDef.intrinsic, call.arguments) match {
       case (Some(BeIntrinsic.ToInteger), List(value)) if typeOf(value) == BeDataType.Int => value

@@ -11,7 +11,7 @@ import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionExcep
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
-import it.evadid.vm.conversion.printing.{EntryFunction, GenericJavaLikeStringPrinter, ModuleLayout}
+import it.evadid.vm.conversion.printing.{EntryFunction, GenericJavaLikeStringPrinter, ModuleLayout, WholeTruncation}
 import it.evadid.vm.conversion.printing.GenericJavaLikeStringPrinter.{JavaScriptSeparation, JavaSeparation}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.naming.NamingStyle.SnakeCase
@@ -127,7 +127,7 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     val layout = ModuleLayout.of(program)
     // Classes alone (and no start) need no module class: their text is the program.
     if entryBody.isEmpty && layout.main.isEmpty && layout.module.forall(EntryFunction.isClassLike) &&
-      layout.module.exists(node => node.isInstanceOf[BeDefineClass] || EntryFunction.declaresType(node)) then return classes(whole, all = true)
+      layout.module.exists(node => node.isInstanceOf[BeDefineClass] || it.evadid.vm.code.errors.BeSourcePlaceholder.keptAs(node).contains(it.evadid.vm.code.errors.BeSourcePlaceholder.Role.TypeDeclaration)) then return classes(whole, all = true)
     if layout.module.exists {
       case owner: BeDefineClass => className(owner.name) == "Main"
       case _ => false
@@ -144,7 +144,7 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     // Comments stay with the item that follows them.
     val parts = layout.module.foldLeft(Parts()) {
       case (parts, comment: BeSingleLineComment) => parts.copy(comments = parts.comments :+ forExpression(comment))
-      case (parts, declaration) if EntryFunction.declaresType(declaration) =>
+      case (parts, declaration) if it.evadid.vm.code.errors.BeSourcePlaceholder.keptAs(declaration).contains(it.evadid.vm.code.errors.BeSourcePlaceholder.Role.TypeDeclaration) =>
         parts.copy(classes = parts.classes :+ parts.withComments(forExpression(declaration)), comments = Vector.empty)
       case (parts, definition: BeDefineClass) =>
         insideMain = false
@@ -420,17 +420,8 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     }
   }
 
-  /** `int(a / b)` or `int(fmod(a, b))` of whole numbers: Java's `a / b` or `a % b`, with the operator and operands. */
-  private def wholeTruncation(call: BeFunctionCall): Option[(String, BeExpression, BeExpression)] =
-    Option.when(call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger))(call.arguments).collect {
-      case List(inner: BeFunctionCall) if inner.isOperator && inner.arguments.size == 2 &&
-          inner.arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) &&
-          Set("/", "fmod")(inner.funcDef.functionTypeInfo.displayName.universalInterpretation()) =>
-        (if inner.funcDef.functionTypeInfo.displayName.universalInterpretation() == "/" then "/" else "%", inner.arguments.head, inner.arguments(1))
-    }
-
   override protected def forOperand(expression: BeExpression): String = expression match {
-    case call: BeFunctionCall if targetLanguage == Java && wholeTruncation(call).nonEmpty => s"(${forValue(call)})"
+    case call: BeFunctionCall if targetLanguage == Java && WholeTruncation.of(call).nonEmpty => s"(${forValue(call)})"
     case _ => super.forOperand(expression)
   }
 
@@ -456,9 +447,10 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     case call: BeFunctionCall if targetLanguage == Java && call.funcDef.intrinsic.exists(value => value == BeIntrinsic.Print || value == BeIntrinsic.PrintErr) && call.arguments.size != 1 =>
       printCall(call)
     // Java's own int division and remainder truncate: `int(a / b)` and `int(math.fmod(a, b))` of whole numbers.
-    case call: BeFunctionCall if targetLanguage == Java && wholeTruncation(call).nonEmpty =>
-      val (operator, left, right) = wholeTruncation(call).get
-      s"${forOperand(left)} $operator ${forOperand(right)};"
+    case call: BeFunctionCall if targetLanguage == Java && WholeTruncation.of(call).nonEmpty =>
+      val truncation = WholeTruncation.of(call).get
+      val operator = if truncation.operator == WholeTruncation.Operator.Quotient then "/" else "%"
+      s"${forOperand(truncation.dividend)} $operator ${forOperand(truncation.divisor)};"
     case call: BeFunctionCall if targetLanguage == Java && call.funcDef.intrinsic.exists(JavaSpelling.handles) =>
       val arguments = call.arguments
         .map(value => JavaSpelling.Argument(value, forValue(value), forOperand(value)))

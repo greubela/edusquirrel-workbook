@@ -25,7 +25,7 @@ final class ProgramDataPreview(state: Var[ProgrammingState], view: ExerciseDataV
   private def run(value: ProgrammingState): Either[String, ProgramExecution] =
     try {
       val program = value.toBeExpression
-      program.unfinishedCode.fold(Right(program.execute(view.call)))(line => Left(s"unfinished code: $line"))
+      program.unfinishedCode.toLeft(program.execute(view.call))
     }
     catch { case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName)) }
 

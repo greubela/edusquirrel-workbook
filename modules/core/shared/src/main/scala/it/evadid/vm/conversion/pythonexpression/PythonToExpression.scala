@@ -9,7 +9,8 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.parsed.SymbolTable
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.parsing.source.{PythonSourceStructured, PythonSyntax, SyntaxFailure}
-import it.evadid.vm.conversion.parsed.{ParsedExpression, ParsedFunctionKind, ParsedParameter, ParsedProgram, ParsedProgramBuilder, ParsedStatement, ParsedType, SourceLiterals}
+import it.evadid.vm.conversion.parsed.{ParsedExpression, ParsedFunctionKind, ParsedParameter, ParsedProgram, ParsedProgramBuilder, ParsedStatement, ParsedType}
+import it.evadid.vm.parsing.source.SourceLiterals
 import it.evadid.vm.conversion.parsed.ParsedExpression as E
 import it.evadid.vm.conversion.parsed.ParsedStatement as S
 import it.evadid.vm.parsing.generic.abstractions.GenericAST
@@ -198,7 +199,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case _: PyFunctionDef | _: PyClassDef if !isTopLevel(value) =>
       Seq(S.Unsupported("", "Functions and classes defined inside a function or block are not supported.", unparsable = false))
     case definition: PyFunctionDef =>
-      if definition.decorators.nonEmpty || definition.isAsync then Seq(S.Unsupported(definition.source, "Decorators are not supported outside classes", unparsable = false))
+      if definition.decorators.nonEmpty || definition.isAsync then Seq(S.Unsupported(definition.source, "Decorators are not supported outside classes", unparsable = false, role = it.evadid.vm.code.errors.BeSourcePlaceholder.Role.MemberDeclaration))
       else if hasDefaultValues(definition) then Seq(defaultValuesUnsupported(definition))
       else {
         val parsedParameters = parameters(definition.parameters)
@@ -283,7 +284,8 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     definition.parameters.exists { case PySimpleAssignment(_, Some(_)) => true; case _ => false }
 
   private def defaultValuesUnsupported(definition: PyFunctionDef): ParsedStatement =
-    S.Unsupported(s"def ${definition.name}(", s"Default parameter values in ${definition.name} are not supported; pass every value in the call", unparsable = false)
+    S.Unsupported(s"def ${definition.name}(", s"Default parameter values in ${definition.name} are not supported; pass every value in the call", unparsable = false,
+      role = it.evadid.vm.code.errors.BeSourcePlaceholder.Role.MemberDeclaration)
 
   /** `turtle.Turtle()` and `turtle.Screen()` create objects the shared turtle commands cannot address. */
   private def turtleObject(value: PyExpression)(using program: ProgramNames): Option[String] = {
@@ -356,7 +358,8 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     val hidden = (assignedNames(statements) -- declaredGlobals(statements) -- parameters.map(_.name)).intersect(names.moduleAssigned)
     hidden.toSeq.sorted.headOption.map(name => S.Unsupported(s"def ${definition.name}(",
       s"In ${definition.name}, assigning $name makes it a local variable that hides the module variable $name. " +
-        s"Declare global $name to change the module variable, or rename the local variable", unparsable = false, origin = origin(definition)))
+        s"Declare global $name to change the module variable, or rename the local variable", unparsable = false, origin = origin(definition),
+      role = it.evadid.vm.code.errors.BeSourcePlaceholder.Role.MemberDeclaration))
   }
 
   /** `for counter in range(…)` with whole-number steps, see [[ParsedStatement.countingLoop]]. */
@@ -396,7 +399,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
   // Classes: inheritance, decorators other than @staticmethod and other class-body statements are unsupported.
 
   private def classDef(definition: PyClassDef)(using ProgramNames): ParsedStatement = {
-    def unsupported(reason: String) = S.Unsupported(definition.source, reason, unparsable = false)
+    def unsupported(reason: String) = S.Unsupported(definition.source, reason, unparsable = false, role = it.evadid.vm.code.errors.BeSourcePlaceholder.Role.TypeDeclaration)
     val members = definition.block.statements.filter {
       case PyEmptyStatement | PyPassStatement | _: PyCommentStatement | PythonLiteral(_, PYTHON_STRING) => false
       case _ => true

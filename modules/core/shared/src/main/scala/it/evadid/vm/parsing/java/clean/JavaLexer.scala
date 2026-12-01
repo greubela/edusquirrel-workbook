@@ -45,7 +45,7 @@ object JavaLexer {
 
   private def DIGITS[$: P]: P[Unit] = P(CharIn("0-9") ~ CharIn("0-9_").rep)
 
-  /** A number literal in canonical form ([[it.evadid.vm.conversion.parsed.SourceLiterals.number]]) and whether it is
+  /** A number literal in canonical form ([[it.evadid.vm.parsing.source.SourceLiterals.number]]) and whether it is
     * a decimal number (`double`): `0x1F` is `31`, `017` (octal) `15`, `10L` `10`, `2f` `2.0`.
     */
   def number(raw: String): Option[(String, Boolean)] = {
@@ -53,7 +53,7 @@ object JavaLexer {
     val decimal = !plain.toLowerCase.startsWith("0x") && (plain.exists(c => ".eE".contains(c)) || plain.exists(c => "fFdD".contains(c)))
     val canonical = if !decimal && plain.matches("0[0-7]+[lL]?") then Some(BigInt(plain.stripSuffix("L").stripSuffix("l"), 8).toString)
       else if !decimal && plain.matches("0[0-9]+[lL]?") then None
-      else it.evadid.vm.conversion.parsed.SourceLiterals.number(plain)
+      else it.evadid.vm.parsing.source.SourceLiterals.number(plain)
     canonical.map(value => (if decimal && !value.exists(c => ".eE".contains(c)) then value + ".0" else value) -> decimal)
   }
 }

@@ -32,6 +32,30 @@ object JavaSpelling {
     Seq("Math", "random") -> "random",
     Seq("Math", "round") -> "round_half_up")
 
+  /** Classes of Java's standard library, and the package paths into it. */
+  def isLibraryClass(name: String): Boolean = libraryClasses(name) || name == "java" || name == "javax"
+  private val libraryClasses = Set("System", "String", "Integer", "Double", "Long", "Float", "Short", "Byte", "Boolean", "Character",
+    "Math", "StrictMath", "Collections", "Arrays", "Objects", "List", "Map", "Set", "Thread", "StringBuilder", "Scanner", "Random",
+    "Optional", "Stream", "IntStream", "Runtime")
+  /** `System`'s own methods and its streams' other methods; other paths into `System` (`System.out2`) are unknown
+    * dependencies, as for any class the program does not define.
+    */
+  private val systemMethods = Set("currentTimeMillis", "nanoTime", "exit", "getProperty", "getenv", "arraycopy", "lineSeparator", "identityHashCode", "gc")
+  private val printStreamMethods = Set("print", "printf", "format", "write", "flush", "append", "close", "checkError")
+
+  /** Why a call of `path` into Java's standard library has no shared form; `None` for the calls [[calls]] and the
+    * libraries name, and for paths that are no library method. Asked after those calls were mapped.
+    */
+  def unsharedLibraryCall(path: Seq[String]): Option[String] = path match {
+    case owner +: name +: rest if isLibraryClass(owner) && (owner != "System" || systemMethods(name) || rest.headOption.exists(printStreamMethods)) &&
+        it.evadid.vm.naming.KnownBeEntityNames.resolveCanonicalNames(path.mkString(".")).isEmpty =>
+      Some(s"$owner.$name has no shared form.")
+    case _ => None
+  }
+
+  /** Methods every Java object has, which printing, `==` and collections call: overriding them changes what they mean. */
+  val objectMethods: Set[String] = Set("toString", "equals", "hashCode", "compareTo", "clone", "finalize")
+
   /** The built-in a primitive cast means: `(int)` truncates like `int`, `(double)` converts like `float`. */
   def cast(javaTypeName: String): Option[String] = javaTypeName match {
     case "int" | "long" | "short" | "byte" => Some("int")

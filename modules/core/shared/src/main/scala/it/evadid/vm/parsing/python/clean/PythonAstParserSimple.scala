@@ -705,9 +705,9 @@ private final class PythonGrammar(original: String, input: PythonSourceText) {
         PyUnsupportedExpression(prefix + raw, "String prefixes such as f, r and b are not supported.")
       // Adjacent strings are one text, as Python joins them while reading.
       case (start, first, rest, end) if (first +: rest).forall(_._1.isEmpty) =>
-        (first +: rest).map((_, raw) => it.evadid.vm.conversion.parsed.SourceLiterals.python(raw)).foldLeft(Option(""))((joined, piece) =>
+        (first +: rest).map((_, raw) => it.evadid.vm.parsing.source.SourceLiterals.python(raw)).foldLeft(Option(""))((joined, piece) =>
           joined.zip(piece).map(_ + _)).fold[PyExpression](PyUnsupportedExpression(sourceBetween(start, end), "This text literal is not supported."))(
-          text => PythonLiteral(it.evadid.vm.conversion.parsed.SourceLiterals.quoted(text), PYTHON_STRING))
+          text => PythonLiteral(it.evadid.vm.parsing.source.SourceLiterals.quoted(text), PYTHON_STRING))
       case (start, _, _, end) =>
         PyUnsupportedExpression(sourceBetween(start, end), "String prefixes such as f, r and b are not supported.")
     }

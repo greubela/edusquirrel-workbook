@@ -3,6 +3,7 @@ package it.evadid.vm.parsing.java.clean
 import fastparse.*
 import fastparse.NoWhitespace.*
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionLocation}
+import it.evadid.vm.code.errors.BeSourcePlaceholder.Role
 import it.evadid.vm.parsing.java.clean.model.JavaAST.*
 import it.evadid.vm.parsing.java.clean.JavaLexer.*
 import it.evadid.vm.parsing.generic.CodeLexer.{LPAR, RPAR, LSQB, RSQB, LBRACE, RBRACE, DOT, COMMA, SEMI, LESS, GREATER, ASSIGN}
@@ -280,9 +281,10 @@ private class JavaGrammar {
     else P(annotated(depth) | synchronizedBlock | classDeclaration | methodDeclaration | initializerBlock |
       labeledStatement(depth) | labeledJump | assertStatement | declarations)
 
-  private def unsupported[$: P](rule: => P[String]): P[Node[JavaStatement]] = {
+  /** `rule`'s text kept with the reason it gives, standing where `role` says (a statement unless a declaration). */
+  private def unsupported[$: P](rule: => P[String], role: Role = Role.Statement): P[Node[JavaStatement]] = {
     val input = summon[P[Any]].input
-    captured(rule).map((range, reason) => node(JavaUnsupportedStatement(input.slice(range.start, range.end), reason), range))
+    captured(rule).map((range, reason) => node(JavaUnsupportedStatement(input.slice(range.start, range.end), reason, role), range))
   }
 
   private def unsupportedExpression[$: P](rule: => P[String]): P[Node[JavaExpression]] = {
@@ -342,7 +344,7 @@ private class JavaGrammar {
   private def typeDeclaration[$: P]: P[Node[JavaStatement]] = unsupported(P(declarationModifiers ~
     (keyword("interface").map(_ => "Interfaces") | keyword("enum").map(_ => "Enums") | P("record" ~ !ID_CONTINUE).map(_ => "Records") |
       P("@" ~ ws ~ keyword("interface")).map(_ => "Annotation types")) ~
-    ws1 ~ NAME ~ (parens | !CharIn("{};") ~ AnyChar).rep ~ braces).map((_, kind, _) => s"$kind are not supported."))
+    ws1 ~ NAME ~ (parens | !CharIn("{};") ~ AnyChar).rep ~ braces).map((_, kind, _) => s"$kind are not supported."), Role.TypeDeclaration)
 
   /** A statement or member with annotations, e.g. `@Override public String toString() {…}`. */
   private def annotated[$: P](depth: Int): P[Node[JavaStatement]] = unsupported(P((annotation ~ ws).rep(1) ~
@@ -361,7 +363,7 @@ private class JavaGrammar {
           .orElse(permits.map(_ => "Sealed classes are not supported."))
           .orElse((extended.toSeq ++ implemented.toSeq.flatten).flatMap(typeReason).headOption)
           .orElse(modifierReason(modifiers))
-    }.filter(_.nonEmpty).map(_.get))
+    }.filter(_.nonEmpty).map(_.get), Role.TypeDeclaration)
 
   private final case class FormalParameter(modifiers: Seq[String], typeText: String, varargs: Boolean, brackets: Boolean)
 
@@ -386,7 +388,7 @@ private class JavaGrammar {
           .orElse(Option.when(!hasBody)("Methods without a body are not supported."))
           .orElse((returnType.filter(_ != "void").toSeq ++ formals.map(_.typeText)).flatMap(typeReason).headOption)
           .orElse((modifiers +: formals.map(_.modifiers)).flatMap(modifierReason).headOption)
-    }.filter(_.nonEmpty).map(_.get))
+    }.filter(_.nonEmpty).map(_.get), Role.MemberDeclaration)
 
   /** `static {…}`, an instance initializer or a nested block. */
   private def initializerBlock[$: P]: P[Node[JavaStatement]] = unsupported(P((keyword("static") ~ ws).!.? ~ braces).map {

@@ -46,11 +46,11 @@ class PythonToParsedSpec extends FunSuite {
     assertEquals(drawn("for i in range(5, 1):\n    forward(i)\n"), Nil)
     assertEquals(parse("for item in items:\n    pass\n"), Seq(S.ForEach("item", E.Name("items"), Seq(S.Pass))))
     parse("for i in range(0, 4, 0):\n    pass\n") match {
-      case Seq(S.Unsupported(_, reason, false, _)) => assert(reason.contains("nonzero whole number"), reason)
+      case Seq(S.Unsupported(_, reason, false, _, _)) => assert(reason.contains("nonzero whole number"), reason)
       case other => fail(s"Unexpected $other")
     }
     parse("for i in range(3):\n    i = 1\n    forward(i)\n") match {
-      case Seq(S.Unsupported(_, reason, false, _)) => assert(reason.contains("Assigning the loop counter"), reason)
+      case Seq(S.Unsupported(_, reason, false, _, _)) => assert(reason.contains("Assigning the loop counter"), reason)
       case other => fail(s"Unexpected $other")
     }
     // Rebinding an unread counter does not change how often range(...) iterates: nested loops may reuse `_`.
@@ -68,7 +68,7 @@ class PythonToParsedSpec extends FunSuite {
       Seq(ParsedParameter("w", Some(ParsedType.Numeric)), ParsedParameter("h", Some(ParsedType.Integer))), Some(ParsedType.Numeric),
       Seq(S.Return(Some(E.Binary("*", E.Name("w"), E.Name("h"))))), ParsedFunctionKind.Function)))
     parse("@cache\ndef area():\n    return 1\n") match {
-      case Seq(S.Unsupported(_, reason, false, _)) => assertEquals(reason, "Decorators are not supported outside classes")
+      case Seq(S.Unsupported(_, reason, false, _, _)) => assertEquals(reason, "Decorators are not supported outside classes")
       case other => fail(s"Unexpected $other")
     }
   }
@@ -102,14 +102,14 @@ class PythonToParsedSpec extends FunSuite {
       case other => fail(s"Unexpected $other")
     }
     parse("try:\n    x = 1\nexcept ValueError:\n    pass\n") match {
-      case Seq(S.Unsupported(_, reason, _, _)) => assertEquals(reason, "try/except statements are currently unsupported")
+      case Seq(S.Unsupported(_, reason, _, _, _)) => assertEquals(reason, "try/except statements are currently unsupported")
       case other => fail(s"Unexpected $other")
     }
   }
 
   test("unreadable source keeps the statement and explains common mistakes") {
     val reasons = Seq("if x\n    pass\n", "while x\n    pass\n").map(source => parse(source).collectFirst {
-      case S.Unsupported(_, reason, _, _) => reason
+      case S.Unsupported(_, reason, _, _, _) => reason
     })
     assertEquals(reasons.head, Some("If statements must end with ':'"))
     assertEquals(reasons(1), Some("While statements must end with ':'"))
@@ -138,15 +138,15 @@ class PythonToParsedSpec extends FunSuite {
       "grow" -> ParsedFunctionKind.Method, "unit" -> ParsedFunctionKind.StaticMethod))
     assertEquals(methods(1).parameters, Seq.empty)
     parse("class Child(Base):\n    pass\n") match {
-      case Seq(S.Unsupported(_, "Inheritance", false, _)) => ()
+      case Seq(S.Unsupported(_, "Inheritance", false, _, _)) => ()
       case other => fail(s"Unexpected $other")
     }
     parse("class Box:\n    print(1)\n") match {
-      case Seq(S.Unsupported(_, "Class-body statements or decorators", false, _)) => ()
+      case Seq(S.Unsupported(_, "Class-body statements or decorators", false, _, _)) => ()
       case other => fail(s"Unexpected $other")
     }
     parse("class Box:\n    def grow(size):\n        pass\n") match {
-      case Seq(S.Unsupported(_, reason, false, _)) => assert(reason.contains("explicit self parameter"), reason)
+      case Seq(S.Unsupported(_, reason, false, _, _)) => assert(reason.contains("explicit self parameter"), reason)
       case other => fail(s"Unexpected $other")
     }
   }

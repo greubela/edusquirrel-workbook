@@ -11,8 +11,8 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
     s"class Main {\n$members\n    public static void main(String[] args) {\n$body\n    }\n}\n"
   private def placeholders(java: String): Seq[String] =
     SourceParsing.parse(java, SourceLanguage.Java).parsed().fold(error => throw error, _.expression).expression.subtree.collect {
-      case BeExpressionUnsupported(source, _, reason) => s"$source | $reason"
-      case BeExpressionUnparsable(source, reason, _) => s"$source | $reason"
+      case BeExpressionUnsupported(source, _, reason, _) => s"$source | $reason"
+      case BeExpressionUnparsable(source, reason, _, _) => s"$source | $reason"
     }.toSeq
   private def drawn(java: String): List[Double] =
     SourceParsing.parse(java, SourceLanguage.Java).parsed().fold(error => throw error, _.expression).turtleCommandExecutionInfo.completedCommands.map(_.args.head)

@@ -3,7 +3,8 @@ package it.evadid.vm.conversion.printing
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
-import it.evadid.vm.code.errors.BeSingleLineComment
+import it.evadid.vm.code.errors.{BeSingleLineComment, BeSourcePlaceholder}
+import it.evadid.vm.code.errors.BeSourcePlaceholder.Role
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
@@ -36,7 +37,9 @@ object ModuleLayout {
     val state = body.foldLeft(State()) { (state, statement) => statement match {
       case comment: BeSingleLineComment => state.copy(comments = state.comments :+ comment)
       case _: BeDefineFunction | _: BeDefineClass => state.toModule(statement)
-      case declaration if EntryFunction.declaresType(declaration) || EntryFunction.declaresFunction(declaration) => state.toModule(declaration)
+      // Types and members kept as written stand with the module's classes and functions.
+      case declaration if BeSourcePlaceholder.keptAs(declaration).exists(role => role == Role.TypeDeclaration || role == Role.MemberDeclaration) =>
+        state.toModule(declaration)
       case declaration: BeDefineVariable => state.toModule(declaration, Set(name(declaration)))
       case assignment @ BeAssignVariable(target, BeUseValue(_: BeDataValueLiteral, _)) if !state.seen(name(target)) =>
         state.toModule(assignment, Set(name(target)))
@@ -49,7 +52,8 @@ object ModuleLayout {
     // Classes come first, as structured sources hoist class definitions; then the module variables with a literal or
     // no value, as Java lists its fields before its methods (defining a function runs nothing, so such an assignment
     // may precede it). A value that calls a function keeps its place after that function's definition.
-    val (classes, others) = state.module.partition(_.lastOption.exists(item => item.isInstanceOf[BeDefineClass] || EntryFunction.declaresType(item)))
+    val (classes, others) = state.module.partition(_.lastOption.exists(item => item.isInstanceOf[BeDefineClass] ||
+      BeSourcePlaceholder.keptAs(item).contains(Role.TypeDeclaration)))
     val (variables, functions) = others.partition(_.lastOption.exists {
       case BeAssignVariable(_, BeUseValue(_: BeDataValueLiteral, _)) => true
       case BeDefineVariable(_, _, None, _) => true

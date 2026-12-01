@@ -3,6 +3,8 @@ package it.evadid.vm.conversion.printing
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.errors.BeSingleLineComment
+import it.evadid.vm.code.errors.BeSourcePlaceholder
+import it.evadid.vm.code.errors.BeSourcePlaceholder.Role
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
 import it.evadid.vm.naming.BeEntityName
@@ -56,32 +58,10 @@ object EntryFunction {
     }).filter(_ => before.forall(isClassLike))
   }
 
-  /** A class, a comment or a type declaration kept as written ([[declaresType]]): what a program of classes holds. */
+  /** A class, a comment or a type kept as written: what a program of classes holds. */
   def isClassLike(node: it.evadid.vm.code.abstractions.BeExpression): Boolean = node match {
     case _: BeDefineClass | _: BeSingleLineComment => true
-    case other => declaresType(other)
-  }
-
-  private val typeDeclaration = "(?s)\\s*((@\\w+(\\([^)]*\\))?|public|protected|private|abstract|final|static|sealed|non-sealed|strictfp)\\s+)*(class|interface|enum|record)\\s+\\w+.*".r
-
-  /** Whether `node` is a type declaration without a shared form, kept as written: a class inheriting from another, an
-    * interface or an enum. It stands where classes stand.
-    */
-  def declaresType(node: it.evadid.vm.code.abstractions.BeExpression): Boolean = node match {
-    case placeholder: it.evadid.vm.code.errors.BeSourcePlaceholder => typeDeclaration.matches(placeholder.originalSource)
-    case _ => false
-  }
-
-  private val methodDeclaration =
-    "(?s)\\s*((@\\w+(\\([^)]*\\))?|public|protected|private|abstract|final|static|synchronized|native|default)\\s+)*(<[^>]*>\\s*)?[\\w.<>\\[\\], ?]+\\s+\\w+\\s*\\(.*\\}\\s*".r
-  private val statementKeywords = Set("return", "new", "throw", "else", "case", "yield", "assert")
-
-  /** Whether `node` is a Java method kept as written (varargs, overloads, generics): it stands where functions stand. */
-  def declaresFunction(node: it.evadid.vm.code.abstractions.BeExpression): Boolean = node match {
-    case placeholder: it.evadid.vm.code.errors.BeSourcePlaceholder =>
-      placeholder.parsedFromLanguage.contains(it.evadid.core.datastructures.language.AppLanguage.Java) &&
-        methodDeclaration.matches(placeholder.originalSource) && !statementKeywords(placeholder.originalSource.trim.takeWhile(_.isLetter))
-    case _ => false
+    case other => BeSourcePlaceholder.keptAs(other).contains(Role.TypeDeclaration)
   }
 
   /** `program` without its entry function and the call of it, and that function's body: printers that start a program

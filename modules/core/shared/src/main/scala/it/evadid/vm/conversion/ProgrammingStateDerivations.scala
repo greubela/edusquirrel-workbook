@@ -165,9 +165,9 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }
     def firstLine(fragment: String) = fragment.trim.linesIterator.nextOption().getOrElse("").trim
     expression.expression.subtree.collectFirst {
-      case value @ BeExpressionUnparsable(fragment, reason, Some(origin)) if origin != target =>
+      case value @ BeExpressionUnparsable(fragment, reason, Some(origin), _) if origin != target =>
         (value, ProgrammingConversionKind.Unparsable, s"$reason: ${firstLine(fragment)}")
-      case value @ BeExpressionUnsupported(fragment, Some(origin), reason) if origin != target =>
+      case value @ BeExpressionUnsupported(fragment, Some(origin), reason, _) if origin != target =>
         (value, ProgrammingConversionKind.UnsupportedConstruct,
           if reason.nonEmpty then s"$reason: ${firstLine(fragment)}" else s"${firstLine(fragment)} has no form in $target.")
     }.foreach { (value, kind, message) =>

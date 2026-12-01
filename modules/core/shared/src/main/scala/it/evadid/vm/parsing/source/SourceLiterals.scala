@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.parsed
+package it.evadid.vm.parsing.source
 
 /** Literals as the shared expression keeps them, whatever the language wrote: a text is double-quoted with JSON's
   * escapes (`"it's\n"`), which Python and Java read alike, and a whole number is decimal (`31` for `0x1F`, `1_000` and

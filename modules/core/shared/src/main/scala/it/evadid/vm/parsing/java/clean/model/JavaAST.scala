@@ -28,7 +28,8 @@ object JavaAST {
   /** Text the grammar cannot read, kept up to the next `;` or `}`. */
   case class JavaUnparsableStatement(source: String) extends JavaStatement
   /** Valid Java without a shared form, kept as source text with the reason, e.g. `assert x > 0;` or `interface Shape {}`. */
-  case class JavaUnsupportedStatement(source: String, reason: String) extends JavaStatement
+  case class JavaUnsupportedStatement(source: String, reason: String,
+      role: it.evadid.vm.code.errors.BeSourcePlaceholder.Role = it.evadid.vm.code.errors.BeSourcePlaceholder.Role.Statement) extends JavaStatement
   /** An empty statement, e.g. `;`. */
   case object JavaEmptyStatement extends JavaStatement
   /** An import statement, e.g. `import java.util.List;` or `import static java.lang.Math.*;`. */

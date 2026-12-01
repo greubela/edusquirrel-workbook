@@ -90,7 +90,7 @@ case class BeExpressionToPythonString
     case _ => super.forDefinition(definition)
   }
 
-  private def multiLine(raw: String): Option[String] = it.evadid.vm.conversion.parsed.SourceLiterals.unquoted(raw.trim).filter(text =>
+  private def multiLine(raw: String): Option[String] = it.evadid.vm.parsing.source.SourceLiterals.unquoted(raw.trim).filter(text =>
     text.contains('\n') && !text.contains("\"\"\"") && !text.endsWith("\"") && !text.contains('\\') &&
       text.forall(char => char == '\n' || char == '\t' || !char.isControl))
 

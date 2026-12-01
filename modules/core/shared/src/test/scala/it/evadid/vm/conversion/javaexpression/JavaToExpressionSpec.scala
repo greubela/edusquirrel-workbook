@@ -142,7 +142,7 @@ class JavaToExpressionSpec extends FunSuite {
     assertEquals(unsupportedParts("class Box { void grow() { } static void make() { grow(); } }").map(_._2),
       List("The instance method 'grow' needs an object."))
     assert(expression("class Box { static { Turtle.forward(1); } }").expression.subtree.exists {
-      case it.evadid.vm.code.errors.BeExpressionUnsupported(_, _, reason) => reason.contains("Static initializer blocks")
+      case it.evadid.vm.code.errors.BeExpressionUnsupported(_, _, reason, _) => reason.contains("Static initializer blocks")
       case _ => false
     })
     val nested = python("class Outer { class Inner { double size = 1; } public static void main(String[] args) { Turtle.forward(1); } }")
