@@ -128,3 +128,19 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
 - Printers write built-ins through the intrinsic registry (today `JavaSpelling` and the Python printer).
 - Python's source normalization as a pipeline step matters for writing (printing), not for reading.
 
+## Editor commits (proposal, under discussion; not scheduled)
+
+Drafts are keyed by definition and committed in steps by size: `EASY < UNREADABLE < WITH_REPLACEMENT`; `OTHER_SCOPE`
+moves the commit to the parent definition, `IMPOSSIBLE` keeps it a draft. A `Var[EditorState]` holds the drafts on
+every keystroke; after a second without typing, commits up to `EASY` are applied (all applied: MAJOR, some left: MINOR);
+switching language, running and saving commit up to `WITH_REPLACEMENT`. Open points:
+- `OTHER_SCOPE` is a redirection, not a size: keep it separate from the size order.
+- With the tolerant parser every text parses; `IMPOSSIBLE` means the new text changes the reading of text outside the
+  definition's span (an unclosed brace, string or comment swallowing what follows), checked by reading the module again.
+- `WITH_REPLACEMENT` needs the patterns' `ReplacementInfo` traced back to definitions (origins on the neutral layer).
+- Splitting below whole definitions and statements creates programs nobody wrote; proposed granularity: definitions,
+  then whole statements.
+- Keys need the definition path (`[class Main, function draw]`) and, for overloads, the parameter list.
+- The delay is Airstream's `debounce` on the draft signal; drafts are TEMPORARY states, partial commits MINOR, complete
+  ones MAJOR (runs follow MINOR today: `RUN_ON_AT_LEAST_MINOR`).
+
