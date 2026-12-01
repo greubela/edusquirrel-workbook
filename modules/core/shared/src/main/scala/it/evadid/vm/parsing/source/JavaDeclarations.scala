@@ -22,10 +22,12 @@ final case class JavaDeclarations(classes: Vector[JavaClassDeclaration], preambl
 }
 
 /** A class or interface from its first modifier to its closing `}`; `body` is the text inside its braces and `outer`
-  * names the class it is nested in.
+  * names the class it is nested in. Supertypes are spelled as written.
   */
 final case class JavaClassDeclaration(name: String, span: SourceSpan, body: SourceSpan, isInterface: Boolean, library: Boolean,
-    outer: Option[String], members: Vector[JavaMemberDeclaration]) {
+    outer: Option[String], members: Vector[JavaMemberDeclaration], modifiers: Vector[JavaModifier] = Vector.empty,
+    extendsTypes: Vector[String] = Vector.empty, implementsTypes: Vector[String] = Vector.empty) {
+  def isAbstract: Boolean = isInterface || modifiers.contains(JavaModifier.Abstract)
   def functions: Vector[JavaMethodDeclaration] = members.collect { case function: JavaMethodDeclaration => function }
   def fields: Vector[JavaFieldDeclaration] = members.collect { case field: JavaFieldDeclaration => field }
 
@@ -63,16 +65,18 @@ object JavaDeclarations {
     val lines = SourceLines(source)
 
     /** A class as the editors read it, from a supported definition or an unsupported one's outline. */
-    final case class Shape(name: String, span: SourceSpan, body: SourceSpan, isInterface: Boolean, statements: Vector[JavaStatement])
+    final case class Shape(name: String, span: SourceSpan, body: SourceSpan, isInterface: Boolean, statements: Vector[JavaStatement],
+        modifiers: Vector[JavaModifier], extendsTypes: Vector[String], implementsTypes: Vector[String])
 
     def shape(statement: JavaStatement): Option[Shape] = statement match {
       case definition: JavaClassDef =>
-        Some(Shape(definition.name, definition.span, lines.span(definition.body.span.start + 1, definition.body.span.end - 1), false, definition.members))
-      case JavaUnsupportedStatement(span, _, Some(TypeDeclaration(keyword @ ("class" | "interface"), name, _, _, _, statements))) =>
+        Some(Shape(definition.name, definition.span, lines.span(definition.body.span.start + 1, definition.body.span.end - 1), false,
+          definition.members, definition.modifiers, definition.extendsType.map(_.spelling).toVector, definition.implementsTypes.map(_.spelling)))
+      case JavaUnsupportedStatement(span, _, Some(TypeDeclaration(keyword @ ("class" | "interface"), name, modifiers, extended, implemented, statements))) =>
         // The outline keeps no body span: the body opens at the first `{` after the name and closes at the span's end.
         val named = source.indexOf(name, span.start)
         val open = source.indexOf('{', named + name.length)
-        Some(Shape(name, span, lines.span(open + 1, span.end - 1), keyword == "interface", statements))
+        Some(Shape(name, span, lines.span(open + 1, span.end - 1), keyword == "interface", statements, modifiers, extended, implemented))
       case JavaUnsupportedStatement(_, _, Some(Annotated(declaration))) => shape(declaration)
       case _ => None
     }
@@ -102,7 +106,8 @@ object JavaDeclarations {
     def classesIn(statements: Vector[JavaStatement], outer: Option[String]): Vector[JavaClassDeclaration] =
       statements.flatMap(statement => shape(statement).toVector.flatMap { owner =>
         JavaClassDeclaration(owner.name, owner.span, owner.body, owner.isInterface, KnownDependencies.isJavaDefinition(owner.span.text(source)),
-          outer, owner.statements.flatMap(member => members(owner, member, member.span))) +: classesIn(owner.statements, Some(owner.name))
+          outer, owner.statements.flatMap(member => members(owner, member, member.span)), owner.modifiers, owner.extendsTypes,
+          owner.implementsTypes) +: classesIn(owner.statements, Some(owner.name))
       })
 
     JavaDeclarations(classesIn(syntax.statements, None), syntax.statements.collect {

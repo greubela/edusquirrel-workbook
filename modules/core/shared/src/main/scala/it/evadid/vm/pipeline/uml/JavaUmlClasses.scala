@@ -1,13 +1,12 @@
 package it.evadid.vm.pipeline.uml
 
 import it.evadid.core.datastructures.uml.*
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.vm.parsing.source.{JavaClassDeclaration, JavaDeclarations, JavaFieldDeclaration, JavaMemberDeclaration, JavaMethodDeclaration,
+  JavaOtherMemberDeclaration}
 import it.evadid.vm.pipeline.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.vm.pipeline.ControllerPipelines.JavaRead
 import it.evadid.vm.pipeline.javacode.*
-import it.evadid.vm.pipeline.javacode.JavaDeclarationOutline.{Annotated, Fields, Method, TypeDeclaration}
 
 /** A Java program's classes in the language-independent UML model, read from its syntax tree as written (before
   * `main` methods move to global code, so `Main` is the class the student wrote).
@@ -25,80 +24,42 @@ object JavaUmlClasses {
     PipelineStepInfo("java-uml-classes", "Draw the Java classes", "Java-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
+  /** The boxes and relations of the program's declarations ([[JavaDeclarations]], the structure editors' reading). */
   def apply(read: JavaRead): UmlClassDiagram = {
-    val classes = read.program.classDefinitions.flatMap(unit => classesIn(unit.statements))
-      .map(shape => shape -> KnownDependencies.isJavaDefinition(shape.span.text(read.source)))
-    UmlClassDiagram(classes.map((shape, library) => box(read.source, shape, library)),
-      classes.collect { case (shape, false) => relations(shape) }.flatten.distinct)
+    val classes = read.program.classDefinitions.flatMap(unit => JavaDeclarations(read.source, unit).classes)
+    UmlClassDiagram(classes.map(box(read.source, _)), classes.filterNot(_.library).flatMap(relations).distinct)
   }
 
-  /** A class as the diagram reads it, from a supported definition or an unsupported one's outline. */
-  private final case class ClassShape(name: String, span: SourceSpan, modifiers: Vector[JavaModifier], isInterface: Boolean,
-      extendsTypes: Vector[String], implementsTypes: Vector[String], members: Vector[JavaStatement])
-
-  /** The classes among `statements` and, after each, those nested in it. */
-  private def classesIn(statements: Vector[JavaStatement]): Vector[ClassShape] =
-    statements.flatMap(statement => shape(statement).toVector.flatMap(found => found +: classesIn(found.members)))
-
-  private def shape(statement: JavaStatement): Option[ClassShape] = statement match {
-    case definition: JavaClassDef => Some(ClassShape(definition.name, definition.span, definition.modifiers, isInterface = false,
-      definition.extendsType.map(_.spelling).toVector, definition.implementsTypes.map(_.spelling), definition.members))
-    case JavaUnsupportedStatement(span, _, Some(TypeDeclaration(keyword @ ("class" | "interface"), name, modifiers, extended, implemented, members))) =>
-      Some(ClassShape(name, span, modifiers, keyword == "interface", extended, implemented, members))
-    case JavaUnsupportedStatement(_, _, Some(Annotated(declaration))) => shape(declaration)
-    case _ => None
+  private def label(member: JavaMemberDeclaration): Option[(UmlEntityKind, String, String, Vector[JavaModifier])] = member match {
+    case field: JavaFieldDeclaration => Some((UmlEntityKind.Attribute, field.name, s"${field.name}: ${field.typeText}", field.modifiers))
+    case method: JavaMethodDeclaration => Some((UmlEntityKind.Function, method.name,
+      s"${method.name}(${method.parameters.map(parameter => s"${parameter.name}: ${parameter.typeText}").mkString(", ")})" +
+        method.returnType.fold("")(": " + _), method.modifiers))
+    case _: JavaOtherMemberDeclaration => None
   }
 
-  /** A field or method before numbering; `code` covers its annotations. */
-  private final case class Declared(kind: UmlEntityKind, name: String, label: String, modifiers: Vector[JavaModifier], isAbstract: Boolean,
-      code: SourceSpan, reference: Option[JavaUmlTypes.Reference] = None)
-
-  private def declared(owner: ClassShape, statement: JavaStatement, code: SourceSpan): Vector[Declared] = {
-    def field(name: String, modifiers: Vector[JavaModifier], typeText: String, reference: JavaUmlTypes.Reference) = Declared(UmlEntityKind.Attribute,
-      name, s"$name: $typeText", if owner.isInterface then (modifiers ++ interfaceFieldModifiers).distinct else modifiers, isAbstract = false,
-      code, Some(reference))
-    def method(name: String, modifiers: Vector[JavaModifier], returnType: Option[String], parameters: Vector[(String, String)], hasBody: Boolean) = {
-      val all = if owner.isInterface then (modifiers ++ Vector(JavaModifier.Public) ++ Option.when(!hasBody)(JavaModifier.Abstract)).distinct
-        else modifiers
-      Declared(UmlEntityKind.Function, name, s"$name(${parameters.map((name, typeText) => s"$name: $typeText").mkString(", ")})" +
-        returnType.fold("")(": " + _), all, all.contains(JavaModifier.Abstract), code)
+  private def box(source: String, owner: JavaClassDeclaration): UmlClass = {
+    val members = owner.members.flatMap(member => label(member).map(member -> _))
+    def keyed(kind: UmlEntityKind): Vector[UmlMember] = members.filter(_._2._1 == kind).foldLeft(Vector.empty[UmlMember]) {
+      case (done, (member, (_, name, text, modifiers))) =>
+        val visible = visibility(modifiers)
+        done :+ UmlMember(UmlEntityKey(owner.name, Some(UmlMemberKey(kind, name, done.count(_.name == name)))), s"${visible.symbol}$text", visible,
+          modifiers.contains(JavaModifier.Static), modifiers.contains(JavaModifier.Abstract), member.code)
     }
-    statement match {
-      case variable: JavaVariableDeclaration => Vector(field(variable.name, variable.modifiers, variable.javaType.spelling, JavaUmlTypes.of(variable.javaType)))
-      case definition: JavaMethodDef => Vector(method(definition.name, definition.modifiers, definition.returnType.map(_.spelling),
-        definition.parameters.map(parameter => parameter.name -> parameter.javaType.spelling), hasBody = true))
-      case JavaUnsupportedStatement(_, _, Some(outline)) => outline match {
-        case Fields(modifiers, typeText, names) => names.map(field(_, modifiers, typeText, JavaUmlTypes.ofText(typeText)))
-        case Method(name, modifiers, returnType, parameters, hasBody) =>
-          Vector(method(name, modifiers, returnType, parameters.map(parameter => parameter.name -> parameter.typeText), hasBody))
-        case Annotated(declaration) => declared(owner, declaration, code)
-        case _: TypeDeclaration => Vector.empty
-      }
-      case _ => Vector.empty
-    }
-  }
-
-  private val interfaceFieldModifiers = Vector(JavaModifier.Public, JavaModifier.Static, JavaModifier.Final)
-
-  private def box(source: String, owner: ClassShape, library: Boolean): UmlClass = {
-    val members = owner.members.flatMap(statement => declared(owner, statement, statement.span))
-    def keyed(kind: UmlEntityKind): Vector[UmlMember] = members.filter(_.kind == kind).foldLeft(Vector.empty[UmlMember]) { (done, member) =>
-      val visible = visibility(member.modifiers)
-      done :+ UmlMember(UmlEntityKey(owner.name, Some(UmlMemberKey(kind, member.name, done.count(_.name == member.name)))),
-        s"${visible.symbol}${member.label}", visible, member.modifiers.contains(JavaModifier.Static), member.isAbstract, member.code.text(source))
-    }
-    UmlClass(BeEntityName.fromCodeString(owner.name), owner.name, owner.span.text(source).trim,
-      owner.isInterface || owner.modifiers.contains(JavaModifier.Abstract), keyed(UmlEntityKind.Attribute), keyed(UmlEntityKind.Function),
-      if library then UmlClassOrigin.Library else UmlClassOrigin.Program, owner.isInterface)
+    UmlClass(BeEntityName.fromCodeString(owner.name), owner.name, owner.span.text(source).trim, owner.isAbstract,
+      keyed(UmlEntityKind.Attribute), keyed(UmlEntityKind.Function), if owner.library then UmlClassOrigin.Library else UmlClassOrigin.Program,
+      owner.isInterface)
   }
 
   /** Supertypes, and associations to the classes the fields' types refer to (not to the class itself). */
-  private def relations(owner: ClassShape): Vector[UmlRelation] =
+  private def relations(owner: JavaClassDeclaration): Vector[UmlRelation] =
     owner.extendsTypes.map(parent => UmlRelation(owner.name, JavaUmlTypes.simpleName(parent), UmlRelation.Kind.Inheritance)) ++
       owner.implementsTypes.map(parent => UmlRelation(owner.name, JavaUmlTypes.simpleName(parent), UmlRelation.Kind.Realization)) ++
-      owner.members.flatMap(statement => declared(owner, statement, statement.span)).flatMap(field => field.reference.toVector.flatMap(reference =>
+      owner.fields.flatMap { field =>
+        val reference = JavaUmlTypes.ofText(field.typeText)
         reference.classNames.distinct.filterNot(_ == owner.name).map(target =>
-          UmlRelation(owner.name, target, UmlRelation.Kind.Association, Some(field.name), reference.many))))
+          UmlRelation(owner.name, target, UmlRelation.Kind.Association, Some(field.name), reference.many))
+      }
 
   private def visibility(modifiers: Vector[JavaModifier]): UmlVisibility =
     if modifiers.contains(JavaModifier.Public) then UmlVisibility.Public
