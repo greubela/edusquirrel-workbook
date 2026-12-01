@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
-test('2026GdP1 sorting offers Snap number-list blocks that run in Snap and read back as NumberList calls', async () => {
+test('2026GdP1 sorting offers Snap list blocks and an own sortiere block that receives the list', async () => {
   const browser = await chromium.launch({chromiumSandbox:true,
     executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
   try {
@@ -54,63 +54,22 @@ test('2026GdP1 sorting offers Snap number-list blocks that run in Snap and read 
     await page.locator('.section-block').nth(3).click();
     await page.getByRole('heading', {name:/^Aufgabe 11\b/}).waitFor();
     await page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).nth(3).click();
-    const listBlocks = ['item %\'index\' of number list', 'set item %\'index\' of number list to %\'value\'',
-      'swap items %\'first\' and %\'second\' of number list', 'length of number list'];
     await page.locator('dialog[open]').getByRole('tab', {name:'Snap!',exact:true}).click();
-    await page.waitForFunction(count => (window.gdpIde?.currentSprite?.blockTemplates('Blocks') ?? [])
-      .filter(item => item?.isCustomBlock).length >= count, listBlocks.length);
-    // The palette Snap shows: the tab's templates, then the custom blocks Snap appends for the tab.
-    assert.deepEqual(await page.evaluate(() => gdpIde.currentSprite.freshPalette('Blocks').contents.children
-      .filter(item => item?.isCustomBlock).map(item => item.definition.spec)), [...listBlocks, 'sortiere'],
-      'the sort task offers the number-list blocks next to the own sortiere block, each once');
-    // The blocks really work in Snap: swap, then store the length and a read item, on the default list 7,3,9,1,5.
-    // Marks the overview's block previews, so that a preview of the edited answer can be told apart.
-    await page.evaluate(() => document.querySelectorAll('.editor-card .be-program-snap-renderer__canvas')
-      .forEach(canvas => { canvas.dataset.before = ''; }));
-    const list = await page.evaluate(async () => {
-      const definition = start => gdpIde.stage.globalBlocks.find(block => block.spec.startsWith(start));
-      const run = async block => {
-        const threads = gdpIde.stage.threads;
-        const process = threads.startProcess(block, gdpIde.currentSprite);
-        for (let step = 0; step < 200 && threads.processes.includes(process); step++) {
-          threads.step();
-          await new Promise(resolve => setTimeout(resolve, 0));
-        }
-        if (process.errorFlag || threads.processes.includes(process)) throw new Error('Snap did not finish ' + block.blockSpec);
-      };
-      const swap = definition('swap items').blockInstance();
-      swap.inputs()[0].setContents(0); swap.inputs()[1].setContents(2);
-      await run(swap);
-      const setLength = definition('set item').blockInstance();
-      setLength.inputs()[0].setContents(4);
-      setLength.replaceInput(setLength.inputs()[1], definition('length of').blockInstance());
-      await run(setLength);
-      const setItem = definition('set item').blockInstance();
-      const item = definition('item %').blockInstance();
-      item.inputs()[0].setContents(1);
-      setItem.inputs()[0].setContents(3);
-      setItem.replaceInput(setItem.inputs()[1], item);
-      await run(setItem);
-      // Attached under the green flag, the block is part of the program the other tabs show.
-      const hat = gdpIde.currentSprite.scripts.children.find(script => script.selector === 'receiveGo');
-      hat.bottomBlock().nextBlock(swap);
-      return gdpIde.globalVariables.vars['number list'].value.itemsArray().map(Number);
-    });
-    assert.deepEqual(list, [9, 3, 7, 3, 5]);
-    // The scripted block drop ends with pointer-up, as a real edit does. Snap publishes after input pauses.
-    await page.locator('dialog[open] .be-program-snap-renderer--editor').dispatchEvent('pointerup');
-    // Snap publishes after an input pause; the overview's program card then shows the new answer's blocks.
-    await page.waitForFunction(() => [...document.querySelectorAll('.editor-card .be-program-snap-renderer__canvas')]
-      .some(canvas => !('before' in canvas.dataset)));
+    await page.waitForFunction(() => (window.gdpIde?.currentSprite?.blockTemplates('Blocks') ?? []).length > 0);
+    // The palette Snap shows: the tab's primitives, then the custom blocks Snap appends for the tab.
+    const palette = await page.evaluate(() => gdpIde.currentSprite.freshPalette('Blocks').contents.children
+      .map(item => item?.isCustomBlock ? 'custom:' + item.definition.spec : item?.selector).filter(Boolean));
+    for (const selector of ['reportNewList', 'reportListItem', 'doReplaceInList', 'reportListAttribute', 'doForEach'])
+      assert(palette.includes(selector), `${selector} in ${palette}`);
+    assert.deepEqual(palette.filter(item => item.startsWith('custom:')), ['custom:sortiere %liste'],
+      'the own sortiere block with its list input, once');
+    // The green flag calls sortiere with the example list; the block's input is a list in every language.
     await page.locator('dialog[open]').getByRole('tab', {name:'Python',exact:true}).click();
-    await page.waitForFunction(() => document.querySelector('dialog[open] .cm-content')?.innerText.includes('NumberList.swap(0, 2)'));
-    assert(!/number list|item_of/.test(await page.locator('dialog[open] .cm-content').first().innerText()),
-      'the blocks become NumberList calls, without their definitions');
-    await page.locator('.fullscreen-close-button').click();
-    // The bound answer is also shown in the overview's program card, in the language chosen there.
-    await page.locator('.editor-card .code-view').last().getByRole('tab', {name:'Python',exact:true}).click();
-    await page.waitForFunction(() => [...document.querySelectorAll('.editor-card .code-view')]
-      .some(view => view.innerText.includes('NumberList.swap(0, 2)')));
+    await page.waitForFunction(() => {
+      const text = document.querySelector('dialog[open] .cm-content')?.innerText ?? '';
+      return text.includes('def sortiere(liste') && text.includes('sortiere([5, 1, 4, 2, 8])');
+    });
+    assert(!/number list|NumberList/.test(await page.locator('dialog[open] .cm-content').first().innerText()));
     assert.deepEqual(errors, []);
   } finally {await browser.close();}
 });

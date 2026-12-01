@@ -86,8 +86,7 @@ object SnapValueTypes {
 
   /** The result type of a library or built-in function. */
   private def library(name: String): Option[BeDataType] =
-    TurtleCommand.resolveTurtleMethod(name).orElse(CoreLibrary.builtinFunctionsByName.get(name))
-      .orElse(it.evadid.vm.simulation.data.DataLibraries.resolveMethod(name)).flatMap(_.outputs).map(_.variableType)
+    TurtleCommand.resolveTurtleMethod(name).orElse(CoreLibrary.builtinFunctionsByName.get(name)).flatMap(_.outputs).map(_.variableType)
 
   /** A new list's item type, as [[it.evadid.vm.modules.ListFunctionality.commonType]] gives it: whole-number literals are `int`s. */
   private def common(items: Seq[NeutralExpression]): BeDataType = items.map {

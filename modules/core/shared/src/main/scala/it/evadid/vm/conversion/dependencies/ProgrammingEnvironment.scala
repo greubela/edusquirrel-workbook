@@ -16,12 +16,6 @@ enum ProgrammingLibrary(val intrinsics: Set[BeIntrinsic]) derives ReadWriter {
   /** Reading the text behind a URL (`fetch_text`, `Web.fetchText`). */
   @upickle.implicits.key("Web")
   case Web extends ProgrammingLibrary(Set(BeIntrinsic.FetchText))
-  /** The number list of sorting exercises. */
-  @upickle.implicits.key("NumberList")
-  case NumberList extends ProgrammingLibrary(Set(BeIntrinsic.NumberList))
-  /** The sudoku grid of data exercises. */
-  @upickle.implicits.key("Sudoku")
-  case Sudoku extends ProgrammingLibrary(Set(BeIntrinsic.Sudoku))
 }
 
 /** The libraries an exercise provides by default. A call into any other library binds like a call of undefined

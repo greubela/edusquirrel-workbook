@@ -217,17 +217,18 @@ these forms.
 ## Modules and the shared interpreter
 
 `BeModule[C]` owns typed library calls, intrinsic identities and dependency definitions
-for Turtle, NumberList and Sudoku. `BeProgramInterpreter` executes startup or a chosen
-`ProgramEntry` on a `DataWorld`, recording module calls in order. Expression calls run
-before their consumer; boolean operators short-circuit and recursive calls isolate locals.
+for the turtle and console output. `BeProgramInterpreter` executes startup or calls one
+function (`ProgramEntry.Call`) with numbers and new lists (`ProgramArgument`), recording
+module calls in order, the lists the call received as they end up and the reads and changes
+on the first one (`ListCommand`). Expression calls run before their consumer; boolean
+operators short-circuit and recursive calls isolate locals.
 
 ```scala
 state.toBeExpression.moduleCommands(BeModules.Turtle)
-run.completedModuleCommands(BeModules.NumberList) // refuses partial executions
+run.completedModuleCommands(BeModules.Turtle) // refuses partial executions
 ```
 
-Snap module blocks use ordinary runnable definitions and saved data. Import recognizes
-them as library functionality; export restores them. `turtleCommandExecutionInfo`
+`turtleCommandExecutionInfo`
 provides the shared turtle status and commands used by drawing and grading.
 
 ## Types of untyped functions
@@ -235,6 +236,8 @@ provides the shared turtle status and commands used by drawing and grading.
 `ParsedTypeInference` combines call-site and usage evidence for unannotated parameters
 and return values. Explicit annotations survive; conflicting evidence remains `Any`
 (Java `Object`). Snap numeric types do not preserve Java's integer/double distinction.
+A function only tests call (`sortiere(liste)`) has no call site to learn from, so its list parameters are annotated
+(`def sortiere(liste: list[int]):`); otherwise they are untyped and cannot be indexed.
 
 ## Functions that return a value
 

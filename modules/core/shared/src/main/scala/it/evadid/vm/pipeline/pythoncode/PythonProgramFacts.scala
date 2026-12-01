@@ -19,9 +19,9 @@ private[pythoncode] object PythonProgramFacts {
   }
 
   /** The name a target assigns, also through one subscript: `items` of `items[0]`. */
+  /** The name an assignment rebinds; assigning one of its items (`liste[i] = …`) rebinds nothing. */
   private def assignedName(target: PythonExpression): Option[String] = target match {
     case PythonName(_, name) => Some(name)
-    case PythonSubscript(_, PythonName(_, name), _) => Some(name)
     case _ => None
   }
 

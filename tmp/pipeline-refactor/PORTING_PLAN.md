@@ -89,6 +89,9 @@ and the writers.
 | π, rounding halves up | `Math.PI`, `(int) Math.round(x)` / `math.pi`, `math.floor(x + 0.5)` / Snap `round` | `045a95ff2` |
 | `None` value; `is` / `is not` (Java `== null`) | interpreter `Value.Nothing` | `e11b3a7f9` (`BeProgramInterpreter`) |
 
+With removing and inserting at an index, restore the GDP1 case "a correct swap that removes and inserts fails only
+`testSwapOwnCode`" in `Gdp1WorkbookSpec` (reference branch, same spec), which `andre-dev` cannot run yet.
+
 Then add the matching block palette templates (area 1, step 2) and Snap blocks (`dba197968` shows the Snap side of
 text predicates).
 

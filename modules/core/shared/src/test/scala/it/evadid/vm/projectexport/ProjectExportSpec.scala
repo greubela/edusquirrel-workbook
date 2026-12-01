@@ -3,7 +3,6 @@ package it.evadid.vm.projectexport
 import it.evadid.core.util.InfoUtil
 
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, Rust}
-import it.evadid.vm.simulation.data.{DataWorld, SudokuGrid}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 import munit.FunSuite
 
@@ -116,16 +115,13 @@ class ProjectExportSpec extends FunSuite {
     assert(!files(project)("README.TXT").contains("LIBRARIES"))
   }
 
-  test("library classes are added for the libraries a program calls, with the exercise's data") {
-    val sudoku = ProgrammingStateJavaStructured.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Sudoku.set(0, 2, 4);\n    }\n}")
-    val grid = SudokuGrid.parse("53.......", ".........", ".........", ".........", ".........", ".........", ".........", ".........", "........9")
-    val withSudoku = files(JavaProjectExport.blueJ(sudoku, "s", DataWorld(sudoku = grid)).toOption.get)
-    assert(withSudoku("Sudoku.java").contains("public class Sudoku {"))
-    assert(withSudoku("Sudoku.java").contains("{5, 3, 0, 0, 0, 0, 0, 0, 0}"), withSudoku("Sudoku.java"))
-    assert(withSudoku("README.TXT").contains("LIBRARIES: Sudoku"))
-    assert(!withSudoku.contains("NumberList.java") && !withSudoku.contains("Turtle.java"))
-    val list = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        NumberList.swap(0, 1);\n    }\n}", Java)
-    assert(files(JavaProjectExport.blueJ(list, "l", DataWorld(list = Vector(4, 2))).toOption.get)("NumberList.java").contains("{4, 2}"))
+  test("library classes are added for the libraries a program calls") {
+    val program = ProgrammingStateJavaStructured.fromRaw("public class Main {\n    public static void main(String[] args) {\n" +
+      "        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}")
+    val exported = files(JavaProjectExport.blueJ(program, "s").toOption.get)
+    assert(exported("Web.java").contains("class Web"), exported.keySet)
+    assert(exported("README.TXT").contains("LIBRARIES:"), exported("README.TXT"))
+    assert(!exported.contains("Turtle.java"))
   }
 
   test("the turtle class answers to the spellings the program uses, and user classes win over libraries") {
@@ -134,22 +130,23 @@ class ProjectExportSpec extends FunSuite {
     assert(library.contains("public static void right(double angle) {\n        turnRight(angle);"), library)
     assert(library.contains("public static void fd(double distance) {\n        forward(distance);"), library)
     assert(!library.contains("public static void left("), "only the spellings the program calls")
-    val own = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        NumberList.length();\n    }\n}\n\nclass NumberList {\n    static int length() { return 0; }\n}", Java)
+    val own = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Web.fetchText(\"x\");\n    }\n}\n\nclass Web {\n    static String fetchText(String url) { return url; }\n}", Java)
     val exported = files(JavaProjectExport.blueJ(own, "own").toOption.get)
-    assert(exported("NumberList.java").contains("return 0;"), "the student's own class is kept")
+    assert(exported("Web.java").contains("return url;"), "the student's own class is kept")
     assertEquals(exported.keySet.count(_.endsWith(".java")), 2)
   }
 
   private val pythonSort = ProgrammingStatePythonStructured.fromRaw(
-    "def sortiere():\n    n = NumberList.length()\n    for i in range(n):\n        for j in range(n - 1 - i):\n            if NumberList.get(j) > NumberList.get(j + 1):\n                NumberList.swap(j, j + 1)\n\nsortiere()\n")
+    "def sortiere(liste: list[int]):\n    n = len(liste)\n    for i in range(n):\n        for j in range(n - 1 - i):\n            if liste[j] > liste[j + 1]:\n" +
+      "                gemerkt = liste[j]\n                liste[j] = liste[j + 1]\n                liste[j + 1] = gemerkt\n\nsortiere([3, 1])\n")
 
-  test("Python programs export as main.py with their library classes, and convert to BlueJ projects") {
-    val python = ProjectExport.forLanguage(pythonSort, Python, "Sortieren", DataWorld(list = Vector(3, 1))).toOption.get
+  test("Python programs export as main.py, and convert to BlueJ projects") {
+    val python = ProjectExport.forLanguage(pythonSort, Python, "Sortieren").toOption.get
     assertEquals(python.files.map(_.path), Seq("main.py"))
     val main = python.files.head.content
-    assert(main.startsWith("class NumberList:") && main.contains("values = [3, 1]") && main.contains("def sortiere():"), main)
-    val java = files(ProjectExport.forLanguage(pythonSort, Java, "Sortieren", DataWorld(list = Vector(3, 1))).toOption.get)
-    assert(java.contains("Main.java") && java("NumberList.java").contains("{3, 1}"), java.keySet)
+    assert(main.contains("def sortiere(liste: list[int]):") && main.contains("sortiere([3, 1])"), main)
+    val java = files(ProjectExport.forLanguage(pythonSort, Java, "Sortieren").toOption.get)
+    assert(java.contains("Main.java") && java("Main.java").contains("sortiere(List<"), java.keySet)
   }
 
   test("Snap exports the project XML, Eva the expression state; unfinished Java still exports; unsupported languages explain the problem") {

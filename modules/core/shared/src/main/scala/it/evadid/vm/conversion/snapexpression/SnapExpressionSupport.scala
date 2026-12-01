@@ -99,8 +99,7 @@ object SnapExpressionSupport {
   /** Primitive blocks outside the supported set, and custom blocks Python cannot express. */
   def unsupportedSnapSelectors(document: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document,
       project: TurtleStitchProgramModel.Project): List[String] = {
-    // Predefined module blocks are implemented with list primitives; their calls are what the program uses.
-    val fromBlocks = SnapToNeutral.withoutModuleLibraries(project).allBlocks.toList.collect {
+    val fromBlocks = project.allBlocks.toList.collect {
       case TurtleStitchProgramModel.PrimitiveBlock(Some("doStopThis"), _, inputs, _)
           if inputs != Vector(TurtleStitchProgramModel.Literal("this block")) =>
         "stop: only 'this block' has a function-return representation"

@@ -5,8 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 /** Library functions Java calls as static methods of the class their dependency adds (`Web.fetchText`). Turtle commands
   * and console output bind by their names in the binder ([[it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand]],
-  * [[it.evadid.vm.naming.KnownBeEntityNames]]); the number list and sudoku are data libraries
-  * ([[it.evadid.vm.simulation.data.DataLibraries]]).
+  * [[it.evadid.vm.naming.KnownBeEntityNames]]).
   */
 object LibraryIntrinsics extends IntrinsicTheme {
   override val spellings: Seq[IntrinsicSpelling] =

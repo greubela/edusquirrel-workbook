@@ -8,7 +8,7 @@ import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 import it.evadid.vm.pipeline.neutral.NeutralStatement as S
 import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.interactions.programming.state.FunctionConfig
-import it.evadid.workbook.interactions.programming.state.snap.{SnapModuleBlocks, SnapTurtleCatalog, SnapVocabulary}
+import it.evadid.workbook.interactions.programming.state.snap.{SnapTurtleCatalog, SnapVocabulary}
 
 /** A custom block definition as a function: its inputs are parameters (typed by their slots or the meta information),
   * a reporter or predicate returns its result, and the script variables it declares first are its locals, which hide
@@ -55,11 +55,6 @@ object SnapDefinitionLowering {
     case SnapVocabulary.BlockType.Predicate => Some(BeDataType.Boolean)
     case _ => None
   }
-
-  /** The signatures of the predefined module blocks, whose calls call the module's functions. */
-  def moduleSignatures: Map[(String, Int), SnapBlockSignature] = SnapModuleBlocks.all.map(block =>
-    (block.pythonName, block.slotNames.size) -> SnapBlockSignature(block.id.split('.').toSeq,
-      block.definition.inputs.map(_.variableType == BeDataType.Numeric))).toMap
 
   def lowered(definition: CustomBlockDefinition, types: FunctionConfig, blocks: SnapBlockLowering, valueTypes: SnapValueTypes): S.FunctionDef = {
     val parameters = this.parameters(definition, types)
