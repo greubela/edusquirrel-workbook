@@ -64,7 +64,7 @@ object TextFunctionality {
     case ("Java", "charAt", 1) => Some(BeIntrinsic.TextLetter)
     case ("Java", "toUpperCase", 0) | ("Python", "upper", 0) => Some(BeIntrinsic.TextUpperCase)
     case ("Java", "toLowerCase", 0) | ("Python", "lower", 0) => Some(BeIntrinsic.TextLowerCase)
-    case ("Java", "trim", 0) | ("Python", "strip", 0) => Some(BeIntrinsic.TextTrim)
+    case ("Java", "trim" | "strip", 0) | ("Python", "strip", 0) => Some(BeIntrinsic.TextTrim)
     case ("Java", "contains", 1) => Some(BeIntrinsic.TextContains)
     // Java's own `split` takes a pattern and drops trailing empty pieces; the shared split is `WorkbookText.split`.
     case ("Java", "splitText", 1) | ("Python", "split", 1) => Some(BeIntrinsic.TextSplit)

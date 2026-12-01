@@ -103,13 +103,13 @@ class JavaToExpressionSpec extends FunSuite {
     val arguments = unsupportedParts(program("Turtle.forward(args.length);\nTurtle.forward(2);"))
     assertEquals(arguments.map(_._1), List("args.length"))
     assert(arguments.head._2.contains("Program arguments"), arguments.toString)
-    assert(scala.util.Try(expression(program("Turtle.forward(1"))).isFailure)
+    // Unfinished code is an unparsable part, as in Python; the rest of the program is read.
+    assert(expression(program("Turtle.forward(1")).expression.toString.contains("BeExpressionUnparsable"))
     // Python has no character type, so char is unsupported, not a string.
     val letter = expression(program("char letter = 'a';")).expression.toString
     assert(letter.contains("BeExpressionUnsupported") && letter.contains("The Java type char is not supported"), letter)
     val inheritance = expression("class Box extends Base { }").expression.toString
     assert(inheritance.contains("BeExpressionUnsupported(class Box") && inheritance.contains("Inheritance"), inheritance)
-    assertEquals(rejected(program("Turtle.forward(1")).error.kind, ProgrammingConversionKind.Unparsable)
   }
 
   test("declared types map to neutral types, including dates and named classes") {
@@ -156,7 +156,7 @@ class JavaToExpressionSpec extends FunSuite {
     assertEquals(drawn(program("Turtle.forward(Math.abs(-3) + Math.max(1, 2));")), List(5.0))
     for method <- Seq("ceil(2.1)", "sin(0)") do {
       val tree = expression(program(s"Turtle.forward(Math.$method);")).expression.toString
-      assert(tree.contains(s"BeExpressionUnsupported(Math.${method.takeWhile(_ != '(')}(...)"), tree)
+      assert(tree.contains(s"BeExpressionUnsupported(Math.$method,"), tree)
     }
   }
 

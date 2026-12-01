@@ -63,7 +63,12 @@ class UnsupportedPartsSpec extends FunSuite {
     assert(state.toBeExpression.toPythonCode.contains("print(1)"))
   }
 
-  test("unreadable Java still fails the conversion") {
-    assert(scala.util.Try(ProgrammingState.fromRaw(module("", "        System.out.println(1"), Java).toBeExpression).isFailure)
+  test("unreadable Java is an unparsable part that keeps its text, as in Python; it has no form in another language") {
+    val state = ProgrammingState.fromRaw(module("", "        System.out.println(1"), Java)
+    assert(state.toBeExpression.expression.subtree.exists {
+      case part: it.evadid.vm.code.errors.BeExpressionUnparsable => part.originalSource.contains("System.out.println(1")
+      case _ => false
+    })
+    assert(state.convertToLanguage(Python).finalState.isEmpty)
   }
 }

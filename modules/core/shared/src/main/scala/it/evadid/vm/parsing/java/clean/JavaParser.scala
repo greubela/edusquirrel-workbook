@@ -623,12 +623,13 @@ private class JavaGrammar {
   // ==========================================
 
   def literal[$: P]: P[Node[JavaExpression]] = leaf(P(
-    // Literals keep their source spelling.
-    TEXT_BLOCK.map(raw => JavaUnsupportedExpression(raw, "Text blocks are not supported.")) |
+    // Texts keep their source spelling; numbers are canonical (SourceLiterals.number): decimal, without suffixes.
+    TEXT_BLOCK.map(raw => JavaLiteral(raw, JAVA_STRING): JavaExpression) |
     STRING_LITERAL.map(raw => JavaLiteral(raw, JAVA_STRING): JavaExpression) |
-      NUMBER_LITERAL.map(raw =>
-        if !isPlainNumber(raw) then JavaUnsupportedExpression(raw, s"The number literal $raw is not supported; write it as a plain decimal.")
-        else if raw.contains('.') then JavaLiteral(raw, JAVA_FLOAT) else JavaLiteral(raw, JAVA_INTEGER)) |
+      NUMBER_LITERAL.map(raw => number(raw) match {
+        case None => JavaUnsupportedExpression(raw, s"The number literal $raw is not supported.")
+        case Some((value, decimal)) => (if decimal then JavaLiteral(value, JAVA_FLOAT) else JavaLiteral(value, JAVA_INTEGER)): JavaExpression
+      }) |
       P(keyword("true").!.map(_ => "true") | keyword("false").!.map(_ => "false")).map(raw => JavaLiteral(raw, JAVA_BOOL)) |
       P(keyword("null").!).map(raw => JAVA_UNPARSABLE_TYPE(raw).createLiteralUnsafe(raw): JavaExpression)
   ))

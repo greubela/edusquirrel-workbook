@@ -2,7 +2,7 @@ package it.evadid.vm.parsing.source
 
 /** Step 1 for Java ([[SourceParsing]]): the declarations of any text, unfinished or invalid code included.
   *
-  * `classes` lists every class declaration (nested ones too) in source order. Verbatim library definitions such
+  * `classes` lists every type declaration (classes, interfaces, enums and records; nested ones too) in source order. Verbatim library definitions such
   * as the generated `Turtle` are `library` classes; `masked` is the source with them blanked, keeping offsets and
   * lines, and is what later steps read. `codeMasked` also blanks comments and string literals. `looseMembers` are the
   * declarations and statements outside classes and the preamble, split like class members (`className` is empty).
@@ -42,8 +42,9 @@ final case class JavaSourceStructured(
 /** A `package` or `import` declaration outside classes; `text` runs to its `;`. */
 final case class JavaPreambleStructured(keyword: String, text: String, span: SourceSpan)
 
-/** A class declaration: from its first modifier to its closing `}` (or the end of an unfinished text). `bodySpan` is
-  * the text inside the braces; `outer` names the class it is nested in.
+/** A type declaration: from its first modifier to its closing `}` (or the end of an unfinished text). `bodySpan` is
+  * the text inside the braces; `outer` names the class it is nested in. Enums and records (`isEnumOrRecord`) have no
+  * shared form: they are kept as written, never edited member by member.
   */
 final case class JavaClassStructured(
     name: String,
@@ -58,7 +59,8 @@ final case class JavaClassStructured(
     outer: Option[String],
     isInterface: Boolean = false,
     extendsNames: Vector[String] = Vector.empty,
-    implementsNames: Vector[String] = Vector.empty
+    implementsNames: Vector[String] = Vector.empty,
+    isEnumOrRecord: Boolean = false
 ) {
   def isAbstract: Boolean = isInterface || modifiers.contains("abstract")
   def functions: Vector[JavaFunctionStructured] = members.collect { case function: JavaFunctionStructured => function }

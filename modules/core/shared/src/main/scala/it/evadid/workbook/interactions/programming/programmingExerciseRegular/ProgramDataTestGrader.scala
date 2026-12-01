@@ -102,8 +102,11 @@ case class ProgramDataTestGrader(
   /** Status plus an optional explanation; exposed for authoring checks. */
   def evaluate(state: ProgrammingState): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = {
     import ProgramDataTestGrader.text
-    val execution = try Right(state.inEnvironment(environment).expression.execute(ProgramEntry.Call(function, arguments), limits))
-    catch {
+    val execution = try {
+      val program = state.inEnvironment(environment).expression
+      program.unfinishedCode.fold(Right(program.execute(ProgramEntry.Call(function, arguments), limits)))(line =>
+        Left(s"unfinished code: $line"))
+    } catch {
       case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
     }
     execution match {

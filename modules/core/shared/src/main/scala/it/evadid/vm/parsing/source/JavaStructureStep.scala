@@ -16,11 +16,13 @@ private[source] object JavaStructureStep {
     def span(start: Int, end: Int) = lines.span(start, end)
     def text(start: Int, end: Int) = source.substring(start, end)
 
-    def classesIn(values: Seq[Token], outer: Option[String], depth: Int = 0): Vector[JavaClassStructured] = if depth > maxClassDepth then Vector.empty else {
+    // Types nested in a library definition (the Turtle library's record) belong to the library.
+    def classesIn(values: Seq[Token], outer: Option[String], depth: Int = 0, inLibrary: Boolean = false): Vector[JavaClassStructured] =
+      if depth > maxClassDepth then Vector.empty else {
       val code = significant(values).toVector
       val declared = code.indices.flatMap { index =>
         (code(index), code.lift(index + 1)) match {
-          case (Word(classStart, _, keyword @ ("class" | "interface")), Some(Word(_, _, name))) =>
+          case (Word(classStart, _, keyword @ ("class" | "interface" | "enum" | "record")), Some(Word(_, _, name))) =>
             val modifiers = code.take(index).reverse.takeWhile {
               case Word(_, _, modifier) => classModifiers(modifier)
               case _ => false
@@ -37,16 +39,16 @@ private[source] object JavaStructureStep {
                 case method: JavaFunctionStructured if keyword == "interface" => method.copy(modifiers =
                   (method.modifiers ++ Vector("public") ++ Option.when(method.bodySpan.isEmpty)("abstract")).distinct)
                 case other => other
-              }, library = KnownDependencies.isJavaDefinition(classCode), outer, isInterface = keyword == "interface",
+              }, library = inLibrary || KnownDependencies.isJavaDefinition(classCode), outer, isInterface = keyword == "interface", isEnumOrRecord = keyword == "enum" || keyword == "record",
               extendsNames = superTypes(code.drop(index + 2), "extends"), implementsNames = superTypes(code.drop(index + 2), "implements")) -> body)
           case _ => None
         }
       }.toVector
       val bodies = declared.flatMap(_._2)
       // A class body is searched with its class as the outer one; other groups keep the current one.
-      declared.flatMap((owner, body) => owner +: body.toVector.flatMap(group => classesIn(group.children, Some(owner.name), depth + 1))) ++
-        values.collect { case group: Group if !bodies.exists(_ eq group) => classesIn(group.children, outer, depth + 1) }.flatten
-    }
+      declared.flatMap((owner, body) => owner +: body.toVector.flatMap(group => classesIn(group.children, Some(owner.name), depth + 1, owner.library))) ++
+        values.collect { case group: Group if !bodies.exists(_ eq group) => classesIn(group.children, outer, depth + 1, inLibrary) }.flatten
+      }
 
     /** Direct members: a member ends with `;` or with a `{…}` body that is not part of an initializer. */
     def members(className: String, tokens: Seq[Token]): Vector[JavaMemberStructured] = {

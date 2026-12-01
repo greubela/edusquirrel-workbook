@@ -51,8 +51,9 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python))
       _ = assertEquals(find(root, ".deferred-rendering__status"), "contentdisplay-renderingwaiting")
       _ <- eventually(find(root, ".step-navigator__position") == "0 / 1", "debounced update")
+      // Unfinished code runs up to where it is unfinished, in Java as in Python.
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
-      _ <- eventually(find(root, ".step-panel__problem").startsWith("Unavailable:"), find(root, ".step-panel"))
+      _ <- eventually(find(root, ".step-panel__problem").startsWith("Failed:"), find(root, ".step-panel"))
     } yield ()).andThen(_ => close())
   }
 

@@ -34,10 +34,10 @@ object JavaToExpression {
   /** Step 3 for Java ([[it.evadid.vm.parsing.source.SourceParsing]]): the expression tree of the step-2 syntax tree,
     * binding library calls to the libraries `environment` provides. Constructs without a shared form stay
     * placeholders, as in Python; conversion to another language reports them with their position
-    * ([[it.evadid.vm.conversion.ProgrammingStateDerivations]]). A statement the grammar kept unreadable is refused.
+    * ([[it.evadid.vm.conversion.ProgrammingStateDerivations]]). A statement the grammar kept unreadable is an unparsable
+    * part that keeps its text.
     */
   def convert(syntax: JavaSyntax, neutral: ParsedProgram, environment: ProgrammingEnvironment): (ProgrammingStateBeExpression, ParsedProgramBuilder.Result) = {
-    syntax.readable.left.foreach(error => throw error)
     val built = ParsedProgramBuilder(Java, environment).build(neutral)
     val body = built.expression.body
     val methods = body.collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }.toSet
@@ -64,8 +64,10 @@ object JavaToExpression {
 private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   private val lines = it.evadid.vm.parsing.source.SourceLines(syntax.structured.source)
   private def origin(node: JavaAST) = syntax.sourceMap.rangeOf(node).map(range => lines.span(range.start, range.end))
-  private def text(node: JavaAST): String =
-    syntax.sourceMap.rangeOf(node).map(range => syntax.structured.source.slice(range.start, range.end)).getOrElse(node.toString)
+  /** The source of `node` as written, kept for a construct without a shared form ([[SourceText.relative]]). */
+  private def written(node: JavaAST): Option[(String, it.evadid.vm.parsing.source.SourceSpan)] =
+    origin(node).map(span => it.evadid.vm.parsing.source.SourceText.relative(syntax.structured.source, span) -> span)
+  private def text(node: JavaAST): String = written(node).fold(node.toString)(_._1)
 
   /** Why a Java type has no shared form: `char` and `byte` (also boxed, or as items), which Python cannot express.
     * A declaration of such a type is an unsupported part; [[parsedType]] is asked only for the others.
@@ -76,6 +78,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case named: JAVA_UNPARSABLE_TYPE => named.str match {
       case "char" | "Character" => Some("The Java type char is not supported: Python has no character type.")
       case "byte" | "Byte" => Some("The Java type byte is not supported: Python has no byte type.")
+      case "var" => Some("Declarations with var are not supported: write the type.")
       case _ => None
     }
     case _: (JAVA_INTEGER.type | JAVA_INTEGER_HEX.type | JAVA_INTEGER_OCT.type | JAVA_INTEGER_BIN.type) => None
@@ -159,7 +162,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
 
   /** Startup's call of the entry class's `main`, e.g. `Main.main()`. */
   private def startCall(definition: JavaClassDef): Seq[ParsedStatement] =
-    if overloadsMain(definition) || isEmptyEntry(definition) then Nil else Seq(S.Evaluate(E.Call(Seq(definition.name, "main"), Nil)))
+    if overloadsMain(definition) || isEmptyEntry(definition) || !classDefinition(definition).isInstanceOf[S.ClassDef] then Nil else Seq(S.Evaluate(E.Call(Seq(definition.name, "main"), Nil)))
 
   /** The entry class's `main`, the program's start, whose program arguments are dropped. */
   private def isStart(method: JavaMethodDef): Boolean = entry.exists(definition => entryMain(definition) eq method)
@@ -197,6 +200,11 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       case member if !member.isInstanceOf[JavaUnsupportedStatement] && !isStaticMember(member) =>
         Seq(S.Unsupported(text(member), "Instance members beside static ones are not supported in the program's class.",
           unparsable = false, origin(member)))
+      case method: JavaMethodDef if method.name != "main" && members.takeWhile(_ ne method).exists {
+          case earlier: JavaMethodDef => earlier.name == method.name
+          case _ => false
+        } => Seq(S.Unsupported(text(method), s"Overloading ${method.name} is not supported: Python has one function per name.",
+          unparsable = false, origin(method)))
       case method: JavaMethodDef if method.name == "main" && !helperMain.exists(_ eq method) =>
         Seq(S.Unsupported(text(method), s"The class ${definition.name} may define only one method main besides main(String[] args).",
           unparsable = false, origin(method)))
@@ -205,8 +213,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       case field: JavaVariableDeclaration =>
         Seq(S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope))))
       case method: JavaMethodDef => function(method, ParsedFunctionKind.Function, scope)
-      case member: JavaUnsupportedStatement => statement(member, scope)
-      case other => Seq(S.Unsupported(other.toString, "Unsupported class member", unparsable = false))
+      case member: (JavaUnsupportedStatement | JavaUnparsableStatement) => statement(member, scope)
+      case other => Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false))
     }
     if mains.size > 1 || main.body.statements.forall(statement => statement.isInstanceOf[JavaCommentStatement] || statement == JavaEmptyStatement) then
       declarations ++ block(main.body, startScope(main, scope))
@@ -232,12 +240,14 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       E.Unsupported("Java remainder with an unverified numeric range")
     else if operands.contains(DivisionOperand.Floating) && !numericLiteral(divisor).exists(value => value.isFinite && value != 0) then
       E.Unsupported("Java floating-point remainder whose divisor may be zero")
+    else if operands.forall(_ == DivisionOperand.Int32) then E.Call(Seq("int"), Seq(E.Binary("fmod", expression(left, scope), divisor)))
     else E.Binary("fmod", expression(left, scope), divisor)
   }
 
   private def classDef(definition: JavaClassDef): ParsedStatement = {
     classDefinition(definition) match {
-      case value: S.Unsupported => value.copy(origin = origin(definition))
+      case value: S.Unsupported => written(definition).fold(value.copy(origin = origin(definition)))((source, span) =>
+        value.copy(source = source, origin = Some(span)))
       case other => other
     }
   }
@@ -245,15 +255,23 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   private def classDefinition(definition: JavaClassDef): ParsedStatement = {
     val source = s"class ${definition.name}"
     if definition.extendsType.nonEmpty || definition.implementsTypes.nonEmpty then S.Unsupported(source, "Inheritance", unparsable = false)
+    else if definition.modifiers.contains("abstract") then S.Unsupported(source, "Abstract classes are not supported.", unparsable = false)
     else {
       val members = definition.body.statements.filterNot(member => member.isInstanceOf[JavaCommentStatement] || member.isInstanceOf[JavaClassDef] || member == JavaEmptyStatement)
       val fields = members.collect { case field: JavaVariableDeclaration => field }
       val methods = members.collect { case method: JavaMethodDef => method }
-      if members.size != fields.size + methods.size then S.Unsupported(source,
+      // Unfinished code in a class makes the class unparsable as a whole.
+      if members.exists(_.isInstanceOf[JavaUnparsableStatement]) then
+        S.Unsupported(source, "This Java source contains unsupported or unfinished syntax.", unparsable = true)
+      else if members.size != fields.size + methods.size then S.Unsupported(source,
         members.collectFirst { case JavaUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements"), unparsable = false)
       else if fields.exists(field => unsupportedType(field.javaType).nonEmpty) then
         S.Unsupported(source, fields.flatMap(field => unsupportedType(field.javaType)).head, unparsable = false)
-      else if methods.exists(method => unsupportedSignature(method).nonEmpty && !isStart(method)) then
+      else if overloaded(methods).nonEmpty then
+        S.Unsupported(source, s"Overloading ${overloaded(methods).head} is not supported: Python has one function per name.", unparsable = false)
+      else methods.find(method => objectMethods(method.name)).map(method =>
+        S.Unsupported(source, s"Overriding ${method.name} is not supported.", unparsable = false)).getOrElse(
+      if methods.exists(method => unsupportedSignature(method).nonEmpty && !isStart(method)) then
         S.Unsupported(source, methods.filterNot(isStart).flatMap(unsupportedSignature).head, unparsable = false)
       else {
         val owner = Owner(definition.name, fields.map(field => field.name -> field).toMap,
@@ -269,9 +287,17 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
           field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.modifiers.contains("static"))), Map.empty, None))),
           isStatic = field.modifiers.contains("static"), visibility = visibility(field.modifiers)))
         S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers))
-      }
+      })
     }
   }
+
+  /** Names of several methods of a class (constructors included); the start's overloads count only once. */
+  private def overloaded(methods: Seq[JavaMethodDef]): Seq[String] =
+    methods.filterNot(method => method.name == "main" && entry.exists(definition => definition.body.statements.exists(_ eq method)))
+      .groupBy(_.name).collect { case (name, group) if group.size > 1 => name }.toSeq.sorted
+
+  /** Methods every Java object has, which `print`, `==` and collections call: overriding them changes what they mean. */
+  private val objectMethods = Set("toString", "equals", "hashCode", "compareTo", "clone", "finalize")
 
   /** A class member's access modifier; without one it is package-private. */
   private def visibility(modifiers: Seq[String]): BeVisibility =
@@ -329,7 +355,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
 
   private def statement(value: JavaStatement, scope: Scope): Seq[ParsedStatement] = {
     statementValue(value, scope).map {
-      case unsupported: S.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
+      // A placeholder of this statement keeps the statement as written; nested ones keep their own source.
+      case unsupported: S.Unsupported if unsupported.origin.isEmpty => written(value).fold(unsupported)((source, span) =>
+        unsupported.copy(source = source, origin = Some(span)))
       case other => other
     }
   }
@@ -346,13 +374,11 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case JavaVariableDeclaration(name, javaType, Some(initial), _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
     case JavaVariableDeclaration(name, javaType, None, _) => Seq(S.Declare(name, parsedType(javaType)))
     case JavaAssignment(target, value) => Seq(assign(target, expression(value, scope), scope))
-    case JavaAugAssignment(target, operator, value) =>
-      Seq(assign(target, compoundValue(target, operator, value, scope), scope))
+    case JavaAugAssignment(target, operator, value) => Seq(compound(target, operator, value, scope))
     case JavaUpdateExpression(target: JavaTarget, operator, _) =>
       Seq(assign(target, E.Binary(operator.take(1), expression(target, scope), E.Literal("1")), scope))
     case JavaAssignmentExpression(target, "=", value) => Seq(assign(target, expression(value, scope), scope))
-    case JavaAssignmentExpression(target, operator, value) =>
-      Seq(assign(target, compoundValue(target, operator, value, scope), scope))
+    case JavaAssignmentExpression(target, operator, value) => Seq(compound(target, operator, value, scope))
     case JavaIfStatement(condition, thenBlock, elseBlock) =>
       Seq(S.If(expression(condition, scope), block(thenBlock, scope), elseBlock.toSeq.flatMap(block(_, scope))))
     case JavaWhileStatement(condition, body) => Seq(S.While(expression(condition, scope), block(body, scope)))
@@ -382,15 +408,23 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       case other => S.Unsupported(s"${target.name} = ...", "Unsupported assignment target", unparsable = false)
     }
 
+  /** `x op= v`, unsupported as a whole when its value has no shared form. */
+  private def compound(target: JavaTarget, operator: String, value: JavaExpression, scope: Scope): ParsedStatement =
+    compoundValue(target, operator, value, scope) match {
+      case unusable: E.Unsupported =>
+        S.Unsupported("", if unusable.reason.nonEmpty then unusable.reason else unusable.source, unparsable = false)
+      case combined => assign(target, combined, scope)
+    }
+
   private def compoundValue(target: JavaTarget, operator: String, value: JavaExpression, scope: Scope): ParsedExpression =
     if operator == "%=" && divisionOperand(target, scope) != DivisionOperand.Floating && divisionOperand(value, scope) == DivisionOperand.Floating then
-      E.Unsupported("Java integer compound remainder with a floating-point divisor", origin(value))
+      E.Unsupported("", reason = "Java integer compound remainder with a floating-point divisor")
     else if operator == "%=" then remainder(target, value, scope)
     else if operator == "/=" then
       if divisionOperand(target, scope) != DivisionOperand.Floating && divisionOperand(value, scope) == DivisionOperand.Floating then
-        E.Unsupported("Java integer compound division with a floating-point or unknown divisor", origin(value))
+        E.Unsupported("", reason = "Java integer compound division with a floating-point or unknown divisor")
       else division(target, value, scope) match {
-        case unsupported: E.Unsupported => unsupported.copy(origin = origin(value))
+        case unsupported: E.Unsupported => E.Unsupported("", reason = if unsupported.reason.nonEmpty then unsupported.reason else unsupported.source)
         case quotient => quotient
       }
     else expressionValue(JavaOperationBinary(target, operator.stripSuffix("="), value), scope)
@@ -480,7 +514,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
 
   private def expression(value: JavaExpression, scope: Scope): ParsedExpression = {
     expressionValue(value, scope) match {
-      case unsupported: E.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
+      case unsupported: E.Unsupported if unsupported.origin.isEmpty => written(value).fold(unsupported)((source, span) =>
+        unsupported.copy(source = source, origin = Some(span), reason = if unsupported.reason.isEmpty then unsupported.source else unsupported.reason))
       case index: E.Index => index.copy(origin = index.origin.orElse(origin(value)))
       case other => other
     }
@@ -505,9 +540,13 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case _ => Unknown
   }
 
+  /** The kind of an arithmetic result. `int` arithmetic stays `int`: its overflow is a known difference to Python's
+    * unbounded integers (ConversionInfo), as everywhere else.
+    */
   private def promoted(kinds: Seq[DivisionOperand]): DivisionOperand =
     if kinds.contains(Floating) then Floating
     else if kinds.isEmpty || kinds.contains(Unknown) then Unknown
+    else if kinds.forall(_ == Int32) then Int32
     else PossiblyWidened
 
   private lazy val programMethods = syntax.structured.programClasses.flatMap(_.functions) ++
@@ -539,9 +578,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case JavaLiteral(_, JAVA_FLOAT) | JavaCastExpression(JAVA_FLOAT, _) => Floating
     case JavaCastExpression(JAVA_INTEGER, _) => PossiblyWidened
     case JavaParenthesizedExpression(inner) => divisionOperand(inner, scope)
-    case JavaOperationUnary(op @ ("+" | "-"), inner) =>
-      val kind = divisionOperand(inner, scope)
-      if kind == Int32 && op == "-" && !inner.isInstanceOf[JavaLiteral[?]] then PossiblyWidened else kind
+    case JavaOperationUnary("+" | "-", inner) => divisionOperand(inner, scope)
     case field: JavaAttributeAccess => names(field).map(path => divisionOperand(JavaTarget(path.last, path.dropRight(1)), scope)).getOrElse(Unknown)
     case JavaTarget(name, path, None) =>
       val owner = scope.owner.map(_.name).orElse(scope.module)
@@ -571,9 +608,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       case (Floating, _) | (_, Floating) =>
         if numericLiteral(divisor).exists(value => value.isFinite && value != 0) then quotient
         else E.Binary("quotient", dividend, divisor)
-      case (Int32, Int32) if E.wholeNumber(divisor).exists { denominator =>
-        denominator != 0 && (denominator != -1 || E.wholeNumber(dividend).exists(_ != Int.MinValue))
-      } => E.Call(Seq("int"), Seq(quotient))
+      // Java truncates like `int(a / b)`; both fail for a zero divisor. Overflow (MIN_VALUE / -1) is int overflow.
+      case (Int32, Int32) => E.Call(Seq("int"), Seq(quotient))
       case _ => E.Unsupported("Java division with an unverified divisor or numeric range")
     }
   }
@@ -581,7 +617,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   private def expressionValue(value: JavaExpression, scope: Scope): ParsedExpression = value match {
     case JavaLiteral("null", _) => E.NoneValue
     case JavaLiteral(raw, JAVA_BOOL) => E.Literal(raw.capitalize)
-    case JavaLiteral(raw, _) => E.Literal(raw)
+    case JavaLiteral(raw, JAVA_STRING) => it.evadid.vm.conversion.parsed.SourceLiterals.java(raw).fold[ParsedExpression](
+      E.Unsupported("", reason = "This text literal is not supported."))(text => E.Literal(it.evadid.vm.conversion.parsed.SourceLiterals.quoted(text)))
+    case JavaLiteral(raw, _) => E.Literal(it.evadid.vm.conversion.parsed.SourceLiterals.number(raw).getOrElse(raw))
     case target: JavaTarget if target.sliceExpr.nonEmpty => E.Index(qualified(target.copy(sliceExpr = None), scope), expression(target.sliceExpr.get, scope))
     case JavaSubscript(receiver, Seq(index)) => E.Index(expression(receiver, scope), expression(index, scope))
     // Arrays are lists: `new int[n]` holds n items of the type's default, as Java initializes them.
@@ -614,6 +652,15 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case JavaCastExpression(javaType, operand) =>
       JavaSpelling.cast(javaType.typenameInCode).fold[ParsedExpression](E.Unsupported(s"(${javaType.typenameInCode}) ..."))(
         builtin => E.Call(Seq(builtin), Seq(expression(operand, scope))))
+    // `String.valueOf(s.charAt(i))` is the letter at i; a bare `char` has no shared form (it adds like a number).
+    case JavaCallExpression(callee, Seq(JavaCallExpression(JavaAttributeAccess(receiver, "charAt"), Seq(index))))
+        if names(callee).contains(Seq("String", "valueOf")) && !scope.locals.contains("String") =>
+      E.MethodCall(expression(receiver, scope), "charAt", Seq(expression(index, scope)))
+    case JavaFunctionCall(target, Seq(JavaCallExpression(JavaAttributeAccess(receiver, "charAt"), Seq(index))))
+        if (target.locationString :+ target.name) == Seq("String", "valueOf") && !scope.locals.contains("String") =>
+      E.MethodCall(expression(receiver, scope), "charAt", Seq(expression(index, scope)))
+    case JavaCallExpression(JavaAttributeAccess(_, "charAt"), Seq(_)) =>
+      E.Unsupported("", reason = "Java's char values are not supported; String.valueOf(text.charAt(i)) is the letter at i.")
     case JavaOperationUnary("!", JavaCallExpression(JavaAttributeAccess(receiver, "equals"), Seq(other))) =>
       E.Binary("!=", expression(receiver, scope), expression(other, scope))
     case JavaOperationUnary("!", JavaCallExpression(JavaAttributeAccess(receiver, "isEmpty"), Seq())) =>
@@ -710,7 +757,10 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
         E.Call(Seq(KnownDependencies.functionForJavaCall(qualified).get), arguments)
       case (qualified, _) if JavaSpelling.calls.contains(qualified) => E.Call(Seq(JavaSpelling.calls(qualified)), arguments)
       // Other java.lang.Math methods have no shared built-in; a plain call would print as an unimported `math.…`.
-      case (Seq("Math", name), _) => E.Unsupported(s"Math.$name(...)")
+      case (Seq("Math", name), _) => E.Unsupported("", reason = s"Math.$name has no shared form.")
+      // Other methods of Java's own classes have no shared form either.
+      case (owner +: name +: rest, _) if isStandardClass(owner, scope) && (owner != "System" || systemMembers(name) || rest.headOption.exists(printStreamMethods)) &&
+          it.evadid.vm.naming.KnownBeEntityNames.resolveCanonicalNames(path.mkString(".")).isEmpty => E.Unsupported("", reason = s"${(owner +: name +: Nil).mkString(".")} has no shared form.")
       case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.methods.contains(name)) =>
         val owner = scope.owner.get
         if owner.methods(name) then E.Call(Seq(owner.name, name), arguments)
@@ -719,6 +769,18 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       case _ => E.Call(path, arguments)
     }
   }
+
+  /** Classes of Java's standard library (or a package path into it), unless the program names its own so. */
+  private def isStandardClass(name: String, scope: Scope): Boolean =
+    !scope.locals.contains(name) && !syntax.structured.classes.exists(cls => !cls.library && cls.name == name) &&
+      !scope.owner.exists(_.fields.contains(name)) && !scope.module.exists(module => fieldTypes.contains(module -> name)) &&
+      (standardClasses(name) || name == "java" || name == "javax")
+  /** `System`'s own methods and its streams' other methods; other paths into `System` are unknown dependencies. */
+  private val systemMembers = Set("currentTimeMillis", "nanoTime", "exit", "getProperty", "getenv", "arraycopy", "lineSeparator", "identityHashCode", "gc")
+  private val printStreamMethods = Set("print", "printf", "format", "write", "flush", "append", "close", "checkError")
+  private val standardClasses = Set("System", "String", "Integer", "Double", "Long", "Float", "Short", "Byte", "Boolean", "Character",
+    "Math", "StrictMath", "Collections", "Arrays", "Objects", "List", "Map", "Set", "Thread", "StringBuilder", "Scanner", "Random",
+    "Optional", "Stream", "IntStream", "Runtime")
 
   /** The value Java gives a new array item of `element` type, or why it has no shared form. */
   private def defaultItem(element: ParsedType): Either[String, String] = element match {

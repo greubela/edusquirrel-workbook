@@ -4,12 +4,14 @@ import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import munit.FunSuite
 
 class SourceBindingSpec extends FunSuite {
-  test("same-arity Java overloads retain their own definitions") {
+  test("Java overloads have no shared form: Python has one function per name, so the class stays as written") {
     val source = SourceParsing.parse("class Box { int f(int n) { return n; } String f(String text) { return text; } }", SourceLanguage.Java)
-    val functions = source.parsed().toOption.get.functions
-    assertEquals(functions.map(_.definition.get.inputs.head.name.spelling()), Vector("n", "text"))
-    assertEquals(functions.map(_.definition.get.inputs.head.variableType),
-      Vector(it.evadid.vm.types.BeDataType.Int, it.evadid.vm.types.BeDataType.String))
+    val parsed = source.parsed().toOption.get
+    assertEquals(parsed.functions.map(_.definition), Vector(None, None))
+    assert(parsed.expression.expression.subtree.exists {
+      case part: it.evadid.vm.code.errors.BeExpressionUnsupported => part.originalSource.startsWith("class Box") && part.reason.contains("Overloading f")
+      case _ => false
+    }, parsed.expression.expression)
   }
 
   test("redefined Python functions bind by source occurrence, not name and arity") {

@@ -29,7 +29,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       |    protected String position;
       |    int jerseyNumber;
       |    public Player(String position, int jerseyNumber) { this.position = position; }
-      |    public void train(int hours) { }
+      |    public void practice(int hours) { }
       |    public void train() { }
       |}""".stripMargin
   private val state = ProgrammingStateJavaStructured.fromRaw(coach + "\n\n" + player)
@@ -128,7 +128,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       click("+train()")
       assertEquals(selected.now(), Some(UmlSelectedEntity(UmlEntityKind.Function, "train", "")))
 
-      source.set(ProgrammingStateJavaStructured.fromRaw(coach + "\n\n" + player.replace("public void train() { }", "public void train() { train(2); }")))
+      source.set(ProgrammingStateJavaStructured.fromRaw(coach + "\n\n" + player.replace("public void train() { }", "public void train() { practice(2); }")))
       assertEquals(selected.now(), Some(UmlSelectedEntity(UmlEntityKind.Function, "train", "")))
       assertEquals(pressed, Seq("+train()"))
 

@@ -96,13 +96,6 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
       "Object l = java.util.Collections.<String>emptyList();" -> "Explicit type arguments are not supported",
       "Object m = new java.util.HashMap<String, Integer>();" -> "Constructing generic types",
       "Runnable r = new Runnable() { public void run() { } };" -> "Anonymous classes are not supported",
-      "String t = \"\"\"\n    text\n    \"\"\";" -> "Text blocks are not supported",
-      "long big = 10L;" -> "The number literal 10L is not supported",
-      "int hex = 0x1F;" -> "The number literal 0x1F is not supported",
-      "int million = 1_000_000;" -> "The number literal 1_000_000",
-      "double small = 1e-3;" -> "The number literal 1e-3",
-      "float f = 1.5f;" -> "The number literal 1.5f",
-      "int octal = 017;" -> "The number literal 017",
       "int shifted = -8 >>> 1;" -> "unsigned right shift",
       "int day = 1;\nint size = switch (day) { case Integer i when i > 0 -> 1; default -> 0; };" -> "switch (...) { ... }"
     ).map((statement, reason) => program(statement) -> reason).pipe(assertUnsupported)

@@ -33,7 +33,9 @@ class ExternalExecutionSpec extends FunSuite {
   private def runPython(source: String, name: String): Output = {
     val file = directory.resolve(s"$name.py")
     Files.writeString(file, source, UTF_8)
-    val process = new ProcessBuilder("python3", file.toString).start()
+    val builder = new ProcessBuilder("python3", file.toString)
+    builder.environment().put("PYTHONIOENCODING", "utf-8")
+    val process = builder.start()
     val stdout = Future(new String(process.getInputStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
     val stderr = Future(new String(process.getErrorStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
     process.waitFor()
@@ -56,7 +58,7 @@ class ExternalExecutionSpec extends FunSuite {
       s"""import java.io.*;
          |public class Runner {
          |  public static void main(String[] args) throws Exception {
-         |    PrintStream out = System.out, err = System.err;
+         |    PrintStream out = new PrintStream(new FileOutputStream(FileDescriptor.out), true, "UTF-8");
          |    for (String name : args) {
          |      ByteArrayOutputStream o = new ByteArrayOutputStream(), e = new ByteArrayOutputStream();
          |      System.setOut(new PrintStream(o, true, "UTF-8")); System.setErr(new PrintStream(e, true, "UTF-8"));
@@ -105,26 +107,34 @@ class ExternalExecutionSpec extends FunSuite {
 
   private final case class Run(example: RoundTripCase, origin: ProgrammingLanguage, problems: Seq[String])
 
+  private def externalCases(corpus: Seq[RoundTripCase]) = corpus.filter(example => example.expected == Expected.Supported && example.external)
+
+  /** Each supported program of both corpora by its test name: the original runs in its own language, its printed forms
+    * in both languages print the same.
+    */
   private lazy val runs: Map[String, Run] = if !canRun then Map.empty else {
     given ExecutionContext = ExecutionContext.global
-    val examples = PythonCorpus.cases.filter(example => example.expected == Expected.Supported && example.external)
-      .zipWithIndex.map((example, index) => (s"py$index", example, Python))
+    val examples = externalCases(PythonCorpus.cases).zipWithIndex.map((example, index) => (s"py$index", example, Python)) ++
+      externalCases(JavaCorpus.cases).zipWithIndex.map((example, index) => (s"jv$index", example, Java))
     val prepared = examples.map { (id, example, origin) =>
       val expression = ProgrammingState.fromRaw(example.source, origin).toBeExpression
       (id, example, origin, printed(expression, Python), printed(expression, Java))
     }
-    val python = Await.result(Future.traverse(prepared) { (id, example, _, ownPython, _) =>
+    val python = Await.result(Future.traverse(prepared) { (id, example, origin, ownPython, _) =>
       Future {
-        val original = runPython(example.source, s"${id}_original")
+        val original = Option.when(origin == Python)(runPython(example.source, s"${id}_original"))
         id -> (original, ownPython.map(runPython(_, s"${id}_printed")))
       }
     }, 10.minutes).toMap
-    val java = runJava(prepared.collect { case (id, _, _, _, Right(source)) => id -> source })
+    val java = runJava(prepared.collect { case (id, _, _, _, Right(source)) => id -> source } ++
+      prepared.collect { case (id, example, Java, _, _) => s"${id}o" -> example.source })
     prepared.map { (id, example, origin, _, javaSource) =>
-      val (original, printedPython) = python(id)
+      val (pythonOriginal, printedPython) = python(id)
+      val original = pythonOriginal.getOrElse(java.getOrElse(s"${id}o", Output("", "did not run")))
       val expected = original.normalized
       val problems = Vector.newBuilder[String]
-      if original.stderr.contains("Traceback") then problems += s"the original fails in Python:\n$original"
+      if original.stderr.contains("Traceback") || original.stderr.contains("EXCEPTION") || original.stderr.contains("COMPILE ERROR") then
+        problems += s"the original fails in $origin:\n$original"
       printedPython match {
         case Left(problem) => problems += s"Python $problem"
         case Right(output) if output.normalized != expected => problems += s"printed Python prints\n$output\ninstead of\n$original"
@@ -138,14 +148,15 @@ class ExternalExecutionSpec extends FunSuite {
           case _ => ()
         }
       }
-      example.name -> Run(example, origin, problems.result())
+      s"${origin.toString.toLowerCase}: ${example.name}" -> Run(example, origin, problems.result())
     }.toMap
   }
 
-  PythonCorpus.cases.filter(example => example.expected == Expected.Supported && example.external).foreach { example =>
-    test(s"python runs alike: ${example.name}") {
+  for (corpus, language) <- Seq(PythonCorpus.cases -> Python, JavaCorpus.cases -> Java); example <- externalCases(corpus) do {
+    val name = s"${language.toString.toLowerCase}: ${example.name}"
+    test(s"runs alike: $name") {
       assume(canRun, "python3 and javac are needed")
-      val run = runs(example.name)
+      val run = runs(name)
       if run.problems.nonEmpty then fail(s"${run.problems.mkString("\n")}\n--- source:\n${example.source}")
     }
   }

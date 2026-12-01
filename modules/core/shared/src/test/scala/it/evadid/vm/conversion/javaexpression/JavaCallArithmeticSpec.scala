@@ -51,7 +51,8 @@ class JavaCallArithmeticSpec extends FunSuite {
     cases.foreach { source =>
       val state = ProgrammingStateJavaStructured.fromRaw(source).toBeExpression
       val unsupported = state.expression.subtree.collect { case node: BeExpressionUnsupported => node }
-      assert(unsupported.exists(_.originalSource.contains("unverified")), source)
+      // Overloads have no shared form at all: their class stays as written.
+      assert(unsupported.exists(part => part.reason.contains("unverified") || part.reason.contains("Overloading")), source)
       assert(!state.programExecution.completed, source)
     }
   }
@@ -97,7 +98,7 @@ class JavaCallArithmeticSpec extends FunSuite {
     val source = program("long amount = 7; amount /= 2;")
     val parsed = ProgrammingStateJavaStructured.fromRaw(source).toBeExpression
     val unsupported = parsed.expression.subtree.collect { case node: BeExpressionUnsupported => node }
-    assert(unsupported.exists(_.originalSource.contains("unverified")), source)
+    assert(unsupported.exists(_.reason.contains("unverified")), source)
     assert(!parsed.programExecution.completed)
   }
 

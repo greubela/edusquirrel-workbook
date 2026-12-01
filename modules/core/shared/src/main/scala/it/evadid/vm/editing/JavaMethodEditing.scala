@@ -42,7 +42,7 @@ object JavaMethodEditing {
 
   /** The program's classes with closed bodies, each with its methods whose bodies are closed. */
   def discover(source: String): Vector[JavaClassStructured] =
-    SourceParsing.parse(source, SourceLanguage.Java).structured.programClasses.filter(_.closed)
+    SourceParsing.parse(source, SourceLanguage.Java).structured.programClasses.filter(owner => owner.closed && !owner.isEnumOrRecord)
       .map(owner => owner.copy(members = owner.members.filter {
         case function: JavaFunctionStructured => function.closed
         case _ => true

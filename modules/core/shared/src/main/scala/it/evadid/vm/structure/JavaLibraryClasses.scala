@@ -44,7 +44,8 @@ object JavaLibraryClasses {
       |}""".stripMargin)
 
   private def classesOf(source: String, origin: UmlClassOrigin): Seq[UmlClass] =
-    SourceParsing.parse(source, SourceLanguage.Java).structured.classes.map(owner => umlClass(BeEntityName.fromCodeString(owner.name), owner, Some(origin)))
+    // A library's private types (the turtle library's record of drawn marks) are not part of what programs use.
+    SourceParsing.parse(source, SourceLanguage.Java).structured.classes.filterNot(_.modifiers.contains("private")).map(owner => umlClass(BeEntityName.fromCodeString(owner.name), owner, Some(origin)))
 
   /** The box of a step-1 class ([[SourceParsing]]): its members in source order, overloads numbered by occurrence. */
   private def umlClass(sourceKey: BeEntityName, owner: JavaClassStructured, origin: Option[UmlClassOrigin]): UmlClass = {

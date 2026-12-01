@@ -510,7 +510,8 @@ object SnapProjectXml {
     * which truncates towards zero like `int`.
     */
   private def renderMath(call: BeFunctionCall)(using RenderContext): String =
-    if SnapControlFlow.isTruncation(call) then {
+    if SnapControlFlow.isWholeRemainder(call) then renderConditionValue(call.arguments.head)
+    else if SnapControlFlow.isTruncation(call) then {
       def monadic(name: String, inner: String) = s"""<block s="reportMonadic"><l><option>$name</option></l>$inner</block>"""
       val value = renderConditionValue(call.arguments.head)
       s"""<block s="reportVariadicProduct"><list>${monadic("sign", value)}${monadic("floor", monadic("abs", value))}</list></block>"""

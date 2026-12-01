@@ -125,10 +125,8 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       .foreach(name => throw ProgrammingConversionException.unsupported(s"Java cannot define the function $name twice with the same parameters."))
     val layout = ModuleLayout.of(program)
     // Classes alone (and no start) need no module class: their text is the program.
-    if entryBody.isEmpty && layout.main.isEmpty && layout.module.forall {
-      case _: BeDefineClass | _: BeSingleLineComment => true
-      case _ => false
-    } && layout.module.exists(_.isInstanceOf[BeDefineClass]) then return classes(whole, all = true)
+    if entryBody.isEmpty && layout.main.isEmpty && layout.module.forall(EntryFunction.isClassLike) &&
+      layout.module.exists(node => node.isInstanceOf[BeDefineClass] || EntryFunction.declaresType(node)) then return classes(whole, all = true)
     if layout.module.exists {
       case owner: BeDefineClass => className(owner.name) == "Main"
       case _ => false
@@ -145,6 +143,8 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     // Comments stay with the item that follows them.
     val parts = layout.module.foldLeft(Parts()) {
       case (parts, comment: BeSingleLineComment) => parts.copy(comments = parts.comments :+ forExpression(comment))
+      case (parts, declaration) if EntryFunction.declaresType(declaration) =>
+        parts.copy(classes = parts.classes :+ parts.withComments(forExpression(declaration)), comments = Vector.empty)
       case (parts, definition: BeDefineClass) =>
         insideMain = false
         try parts.copy(classes = parts.classes :+ parts.withComments(forExpression(definition)), comments = Vector.empty)
@@ -395,6 +395,20 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     }
   }
 
+  /** `int(a / b)` or `int(fmod(a, b))` of whole numbers: Java's `a / b` or `a % b`, with the operator and operands. */
+  private def wholeTruncation(call: BeFunctionCall): Option[(String, BeExpression, BeExpression)] =
+    Option.when(call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger))(call.arguments).collect {
+      case List(inner: BeFunctionCall) if inner.isOperator && inner.arguments.size == 2 &&
+          inner.arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) &&
+          Set("/", "fmod")(inner.funcDef.functionTypeInfo.displayName.universalInterpretation()) =>
+        (if inner.funcDef.functionTypeInfo.displayName.universalInterpretation() == "/" then "/" else "%", inner.arguments.head, inner.arguments(1))
+    }
+
+  override protected def forOperand(expression: BeExpression): String = expression match {
+    case call: BeFunctionCall if targetLanguage == Java && wholeTruncation(call).nonEmpty => s"(${forValue(call)})"
+    case _ => super.forOperand(expression)
+  }
+
   /** Like Python's `print(a, b)`, several values print on one line separated by spaces. */
   private def printCall(call: BeFunctionCall): String =
     s"${if call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr) then "System.err.println" else "System.out.println"}(${call.arguments.map(forOperand).mkString(" + \" \" + ")});"
@@ -416,6 +430,10 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     case BeUseValue(BeDataValueUnit(), _) if targetLanguage == Java => "null"
     case call: BeFunctionCall if targetLanguage == Java && call.funcDef.intrinsic.exists(value => value == BeIntrinsic.Print || value == BeIntrinsic.PrintErr) && call.arguments.size != 1 =>
       printCall(call)
+    // Java's own int division and remainder truncate: `int(a / b)` and `int(math.fmod(a, b))` of whole numbers.
+    case call: BeFunctionCall if targetLanguage == Java && wholeTruncation(call).nonEmpty =>
+      val (operator, left, right) = wholeTruncation(call).get
+      s"${forOperand(left)} $operator ${forOperand(right)};"
     case call: BeFunctionCall if targetLanguage == Java && call.funcDef.intrinsic.exists(JavaSpelling.handles) =>
       val arguments = call.arguments
         .map(value => JavaSpelling.Argument(value, forValue(value), forOperand(value)))
@@ -466,6 +484,11 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
           else if values.forall(_.staticInformationExpression.staticType == it.evadid.vm.types.BeDataType.Int) then s"(double) ${arguments.head} / $divisor"
           else s"${arguments.head} / $divisor"
         case ("**", Seq(_, _)) => s"Math.pow(${arguments.head}, ${arguments(1)})"
+        // `null` compares by identity: `s == null`.
+        case ("==" | "!=", Seq(left, right)) if Seq(left, right).exists {
+            case BeUseValue(BeDataValueUnit(), _) => true
+            case _ => false
+          } => s"${arguments.head} $symbol ${arguments(1)}"
         case ("==" | "!=", Seq(left, right)) if JavaSpelling.isText(left) || JavaSpelling.isText(right) =>
           val (receiver, other) = if JavaSpelling.isText(left) then (arguments.head, arguments(1)) else (arguments(1), arguments.head)
           (if symbol == "!=" then "!" else "") + s"$receiver.equals($other)"

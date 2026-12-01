@@ -167,12 +167,16 @@ class SemanticConsistencySpec extends FunSuite {
     }
   }
 
+  test("int division of ints truncates like int(a / b), whatever the divisor; int overflow is the known difference") {
+    val source = java("static void draw(int n, int d) { Turtle.forward(n / d); Turtle.forward(n / -1); Turtle.forward((n * n) / 2); }",
+      "draw(-7, 2);")
+    Seq(source, converted(source, Python), converted(source, Python).toBeExpression).foreach { form =>
+      assertEquals(drawing(form), List(-3.0, 7.0, 24.0))
+    }
+  }
+
   test("integer division that cannot be preserved leaves the Java draft editable and identifies the affected line") {
-    for member <- Seq(
-        "static void draw(int n, int d) { Turtle.forward(n / d); }",
-        "static void draw(int n) { Turtle.forward(n / -1); }",
-        "static void draw(long n) { Turtle.forward(n / 2); }",
-        "static void draw(int n) { Turtle.forward((n * n) / 2); }") do {
+    for member <- Seq("static void draw(long n) { Turtle.forward(n / 2); }") do {
       val original = java(member, "")
       val result = original.convertToLanguage(Python)
       assertEquals(result.finalState, None, member)

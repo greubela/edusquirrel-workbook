@@ -130,6 +130,10 @@ abstract class GenericJavaLikeStringPrinter(
 
   protected def forStatement(expr: BeExpression): String = {
     forExpression(expr) + (expr match {
+      // A kept expression used as a statement (`items.clear()`) ends like one; a kept statement already does.
+      case source: BeExpressionUnsupported if sepLogic.endLineWith.nonEmpty && source.parsedFromLanguage.forall(_ == progLang) =>
+        val text = source.originalSource.trim
+        if text.endsWith(sepLogic.endLineWith) || text.endsWith("}") then "" else sepLogic.endLineWith
       case _: BeControlStructure | _: BeReturn | _: BeFunctionCall | _: BeDefineClass | _: BeDefineFunction |
            _: BeSingleLineComment | _: BeExpressionUnsupported | _: BeExpressionUnparsable => ""
       case _ => sepLogic.endLineWith

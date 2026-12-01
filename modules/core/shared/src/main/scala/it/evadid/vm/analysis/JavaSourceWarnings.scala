@@ -29,7 +29,9 @@ object JavaSourceWarnings {
     }
     val adapterWarnings = source.neutral(mainIsModule).fold(error => error.error.span.toSeq.map(span =>
       ParsedSourceWarnings.at(source.source, SourceWarning.Kind.Unsupported,
-        span.text(source.source).trim.linesIterator.nextOption().getOrElse(""), span)), ParsedSourceWarnings.of(source.source, _))
+        span.text(source.source).trim.linesIterator.nextOption().getOrElse(""), span)), program =>
+      // The syntax tree already locates unreadable statements.
+      ParsedSourceWarnings.of(source.source, program).filterNot(_.kind == SourceWarning.Kind.Unreadable))
     val failures = source.syntax.swap.toOption.toSeq.map { failure =>
       ParsedSourceWarnings.at(source.source, SourceWarning.Kind.Unreadable, failure.message,
         it.evadid.vm.parsing.source.SourceLines(source.source).span(failure.offset, (failure.offset + 1).min(source.source.length)))

@@ -112,13 +112,11 @@ class IncompleteSourceConversionSpec extends FunSuite {
   test("running a program stops at unfinished code instead of skipping it, in Python and Java") {
     val python = ProgrammingState.fromRaw("forward(10)\nright(90\nforward(5)\n", Python)
     val javaState = ProgrammingState.fromRaw(java("        Turtle.forward(10);\n        Turtle.forward(5)"), Java)
-    Seq(python, ProgrammingState.fromRaw("forward(10)\nimport os\nforward(5)\n", Python)).foreach { state =>
+    Seq(python, javaState, ProgrammingState.fromRaw("forward(10)\nimport os\nforward(5)\n", Python)).foreach { state =>
       val info = state.toBeExpression.turtleCommandExecutionInfo
       assertEquals(info.executedTurtleCommandsInOrder.flatMap(_.args), List(10.0), "commands before the problem are kept")
       assert(info.executionStatus.toString.contains("cannot run"), info.executionStatus.toString)
     }
-    // Java reads the whole program first, so unfinished Java does not start at all.
-    intercept[IllegalArgumentException](javaState.toBeExpression)
   }
 
   test("every turtle import spelling is the library; an aliased import is reported, not skipped") {

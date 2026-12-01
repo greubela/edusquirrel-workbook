@@ -214,6 +214,13 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
   /** The startup run. */
   lazy val programExecution: it.evadid.vm.simulation.ProgramExecution = execute()
 
+  /** The first line of the program's first unfinished (unparsable) part, in any language: such a program cannot be run
+    * as a whole, e.g. to call one of its functions.
+    */
+  lazy val unfinishedCode: Option[String] = expression.subtree.collectFirst {
+    case part: it.evadid.vm.code.errors.BeExpressionUnparsable => part.originalSource.trim.linesIterator.nextOption().getOrElse("").trim
+  }
+
   /** The commands `module`'s functions executed in the startup run, e.g. `moduleCommands(BeModules.Turtle)`. */
   def moduleCommands[C](module: it.evadid.vm.modules.BeModule[C]): List[C] = programExecution.moduleCommands(module)
 
@@ -393,12 +400,16 @@ object ProgrammingStateJavaStructured {
 
   /** Converter 3 for Java: `program` printed as Java classes, with the meta information its structure implies. Module
     * code is printed as `Main` holding it (`mainIsModule`); classes started by one class's static `main`
-    * ([[it.evadid.vm.conversion.printing.EntryFunction.entryClass]]) stay classes.
+    * ([[it.evadid.vm.conversion.printing.EntryFunction.entryClass]]) and classes kept as written stay classes.
     */
   def of(program: ProgrammingStateBeExpression): ProgrammingStateJavaStructured = {
     val text = it.evadid.vm.conversion.expressionjava.ExpressionToJava.convert(program.expression)
     val mainIsModule = program.expression match {
-      case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.entryClass(start).isEmpty
+      // Classes alone, some kept as written, read back as written: a verbatim class declaring main stays a class.
+      case start: it.evadid.vm.code.others.BeStartProgram =>
+        import it.evadid.vm.conversion.printing.EntryFunction
+        val body = start.startSequence.toSeq.flatMap(_.body)
+        EntryFunction.entryClass(start).isEmpty && !(body.forall(EntryFunction.isClassLike) && body.exists(EntryFunction.declaresType))
       case _ => true
     }
     ProgrammingStateJavaStructured(StructuredProgramConversions.javaParts(text).definedClasses,

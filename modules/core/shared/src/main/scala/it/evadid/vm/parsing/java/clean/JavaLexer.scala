@@ -34,8 +34,8 @@ object JavaLexer {
   /** A text block, `"""` up to the next unescaped `"""`. */
   def TEXT_BLOCK[$: P]: P[String] = P("\"\"\"" ~ (("\\" ~ AnyChar) | (!"\"\"\"" ~ AnyChar)).rep ~ "\"\"\"").!
 
-  /** Any Java number spelling: hexadecimal, binary, underscores, exponents and the suffixes `L`, `f` and `d`
-    * included. Only plain decimals ([[isPlainNumber]]) have a shared form.
+  /** Any Java number spelling: hexadecimal, binary, octal, underscores, exponents and the suffixes `L`, `f` and `d`
+    * included ([[number]]).
     */
   def NUMBER_LITERAL[$: P]: P[String] = P((
     "0" ~ CharIn("xX") ~ CharIn("0-9a-fA-F_").rep(1) |
@@ -45,6 +45,15 @@ object JavaLexer {
 
   private def DIGITS[$: P]: P[Unit] = P(CharIn("0-9") ~ CharIn("0-9_").rep)
 
-  /** `12` or `1.5`; `017` is octal in Java, so a leading zero is no plain number. */
-  def isPlainNumber(raw: String): Boolean = raw.matches("(0|[1-9][0-9]*)(\\.[0-9]+)?")
+  /** A number literal in canonical form ([[it.evadid.vm.conversion.parsed.SourceLiterals.number]]) and whether it is
+    * a decimal number (`double`): `0x1F` is `31`, `017` (octal) `15`, `10L` `10`, `2f` `2.0`.
+    */
+  def number(raw: String): Option[(String, Boolean)] = {
+    val plain = raw.replace("_", "")
+    val decimal = !plain.toLowerCase.startsWith("0x") && (plain.exists(c => ".eE".contains(c)) || plain.exists(c => "fFdD".contains(c)))
+    val canonical = if !decimal && plain.matches("0[0-7]+[lL]?") then Some(BigInt(plain.stripSuffix("L").stripSuffix("l"), 8).toString)
+      else if !decimal && plain.matches("0[0-9]+[lL]?") then None
+      else it.evadid.vm.conversion.parsed.SourceLiterals.number(plain)
+    canonical.map(value => (if decimal && !value.exists(c => ".eE".contains(c)) then value + ".0" else value) -> decimal)
+  }
 }

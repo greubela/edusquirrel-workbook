@@ -36,6 +36,7 @@ object ModuleLayout {
     val state = body.foldLeft(State()) { (state, statement) => statement match {
       case comment: BeSingleLineComment => state.copy(comments = state.comments :+ comment)
       case _: BeDefineFunction | _: BeDefineClass => state.toModule(statement)
+      case declaration if EntryFunction.declaresType(declaration) || EntryFunction.declaresFunction(declaration) => state.toModule(declaration)
       case declaration: BeDefineVariable => state.toModule(declaration, Set(name(declaration)))
       case assignment @ BeAssignVariable(target, BeUseValue(_: BeDataValueLiteral, _)) if !state.seen(name(target)) =>
         state.toModule(assignment, Set(name(target)))
@@ -48,7 +49,7 @@ object ModuleLayout {
     // Classes come first, as structured sources hoist class definitions; then the module variables with a literal or
     // no value, as Java lists its fields before its methods (defining a function runs nothing, so such an assignment
     // may precede it). A value that calls a function keeps its place after that function's definition.
-    val (classes, others) = state.module.partition(_.lastOption.exists(_.isInstanceOf[BeDefineClass]))
+    val (classes, others) = state.module.partition(_.lastOption.exists(item => item.isInstanceOf[BeDefineClass] || EntryFunction.declaresType(item)))
     val (variables, functions) = others.partition(_.lastOption.exists {
       case BeAssignVariable(_, BeUseValue(_: BeDataValueLiteral, _)) => true
       case BeDefineVariable(_, _, None, _) => true

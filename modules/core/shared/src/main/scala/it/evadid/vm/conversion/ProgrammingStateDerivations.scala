@@ -113,11 +113,15 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
       val read = ProgrammingStateJavaStructured.fromRaw(value.toString, value.availableDependencies)
       read.withMetaInformation(value.metaInformation.copy(availableDependencies = read.availableDependencies))
     case value: ProgrammingStateJavaStructured => value
-    case _ => ProgrammingStateJavaStructured.of(expression)
+    case _ =>
+      requireSharedForm(Java)
+      ProgrammingStateJavaStructured.of(expression)
   }
   lazy val pythonStructured: ProgrammingStatePythonStructured = source match {
     case value: ProgrammingStatePythonStructured => value
-    case _ => ProgrammingStatePythonStructured.of(expression)
+    case _ =>
+      requireSharedForm(Python)
+      ProgrammingStatePythonStructured.of(expression)
   }
   lazy val snapModel: Either[ProgrammingConversionException, ProgrammingStateSnapScalaModel] = source match {
     case value: ProgrammingStateSnapScalaModel => Right(value)
