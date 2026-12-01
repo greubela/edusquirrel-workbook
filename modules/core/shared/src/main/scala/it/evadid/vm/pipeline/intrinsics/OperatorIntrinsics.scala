@@ -5,7 +5,9 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.pipeline.neutral.NeutralOperator
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 
-/** Operators a language writes as calls: powers, floor division, the signed remainder, and Java's arithmetic helper. */
+/** Operators a language writes as calls: powers, floor division, the signed remainder, the floating-point quotient
+  * and Java's arithmetic helper.
+  */
 object OperatorIntrinsics extends IntrinsicTheme {
   import IntrinsicTheme.binary
 
@@ -19,7 +21,9 @@ object OperatorIntrinsics extends IntrinsicTheme {
     IntrinsicSpelling(Java, Seq("Math", "pow"), Some(2), None, binary(NeutralOperator.Power)),
     IntrinsicSpelling(Python, Seq("pow"), Some(2), Some("pow"), binary(NeutralOperator.Power)),
     IntrinsicSpelling(Python, Seq("math", "pow"), Some(2), None, binary(NeutralOperator.Power)),
-    IntrinsicSpelling(Python, Seq("math", "fmod"), Some(2), None, binary(NeutralOperator.Fmod))
+    IntrinsicSpelling(Python, Seq("math", "fmod"), Some(2), None, binary(NeutralOperator.Fmod)),
+    // The Python printer's helper for the floating-point quotient, a library definition.
+    IntrinsicSpelling(Python, Seq("ieee_divide"), Some(2), Some("ieee_divide"), binary(NeutralOperator.Quotient))
   ) ++ KnownDependencies.arithmeticMethods.toSeq.map((method, symbol) =>
     // The arithmetic helper is a dependency: its calls are the shared operators unless the program defines its own class.
     IntrinsicSpelling(Java, Seq("WorkbookMath", method), Some(2), Some("WorkbookMath"), binary(NeutralOperator.bySymbol(symbol).get)))

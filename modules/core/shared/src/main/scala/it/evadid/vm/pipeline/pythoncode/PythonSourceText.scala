@@ -1,14 +1,39 @@
-package it.evadid.vm.parsing.python.clean
+package it.evadid.vm.pipeline.pythoncode
+
+import it.evadid.vm.parsing.source.SourceSpan
 
 import scala.annotation.tailrec
 
-/** Parser normalization with an explicit map back to the original UTF-16 offsets. */
-private[clean] final case class PythonSourceText(text: String, offsets: Vector[Int], end: Int) {
+/** The text [[PythonGrammar]] reads: line endings and tabs normalized, the common indentation removed and logical lines
+  * joined, with an explicit map back to the original UTF-16 offsets, so that spans refer to the text as written.
+  */
+private[pythoncode] final case class PythonSourceText(text: String, offsets: Vector[Int], end: Int) {
   def originalOffset(index: Int): Int = offsets.lift(index).getOrElse(end)
+
+  /** The normalized text of the original characters `span` covers, without trailing whitespace: the text of unsupported
+    * constructs and classes as the lowering reports them.
+    */
+  def between(span: SourceSpan): String =
+    text.substring(firstAtOrAfter(span.start), firstAtOrAfter(span.end)).replaceAll("\\s+$", "")
+
+  /** The first normalized index whose original offset is at least `offset` (offsets never decrease). */
+  private def firstAtOrAfter(offset: Int): Int = {
+    @tailrec def search(low: Int, high: Int): Int =
+      if low >= high then low
+      else {
+        val middle = (low + high) / 2
+        if offsets(middle) < offset then search(middle + 1, high) else search(low, middle)
+      }
+    search(0, text.length)
+  }
 }
 
-private[clean] object PythonSourceText {
-  def apply(source: String): PythonSourceText = {
+object PythonSourceText {
+  /** Line endings as `\n` and tabs as four spaces, e.g. for rows that must match the parsed text's. */
+  def withNormalizedLineEndingsAndTabs(source: String): String =
+    source.replace("\r\n", "\n").replace('\r', '\n').replace("\t", "    ")
+
+  private[pythoncode] def apply(source: String): PythonSourceText = {
     val normalized = joinLines(source.indices.flatMap { index => source(index) match {
       case '\n' if index > 0 && source(index - 1) == '\r' => Vector.empty
       case '\r' => Vector('\n' -> index)

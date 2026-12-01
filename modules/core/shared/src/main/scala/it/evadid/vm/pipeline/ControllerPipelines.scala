@@ -19,6 +19,7 @@ import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, 
 import it.evadid.vm.pipeline.snapcode.SnapToNeutral
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
+import it.evadid.vm.pipeline.pythoncode.{PythonLibraryCode, PythonModule, PythonProgramParser, PythonSourcePatterns, PythonToNeutral}
 
 /** Module 7: the reading routes as compositions of the modules' steps. Each atomic step has one implementation; a
   * route is only their composition, e.g. raw Java to the shared tree:
@@ -70,6 +71,29 @@ object ControllerPipelines {
     "Java in die gemeinsame Form übersetzen")(read => JavaToNeutral(read.source, read.program))
 
   val javaToNeutral: SyncPipeline[String, NeutralProgram] = javaSyntax.andThen(javaGlobalCode).andThen(javaPatterns).andThen(javaLowering)
+
+  /** A Python program's text as read (verbatim library definitions blanked, [[PythonLibraryCode]]) and its tree (one
+    * module of global code).
+    */
+  final case class PythonRead(source: String, program: Program[PythonModule])
+
+  /** Modules 1–2: a Python text read into its syntax tree; unreadable lines stay as nodes. */
+  val pythonSyntax: SyncPipeline[String, PythonRead] = step("python-syntax", "Read Python", "Python lesen") { text =>
+    val masked = PythonLibraryCode.masked(text)
+    PythonRead(masked, Program(AppLanguage.Python, globalCode = Vector(PythonProgramParser.parseModuleStep((ProgramPart.GlobalCode, masked))
+      .toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))))
+  }
+
+  /** Module 4: Python's own forms that have a shared meaning become it ([[PythonSourcePatterns]]). */
+  val pythonPatterns: SyncPipeline[PythonRead, PythonRead] = PythonSourcePatterns.all.map(replacement =>
+    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(replacement.id), replacement.patternDescription))((read: PythonRead) =>
+      StepResult.Succeeded(read.copy(program = replacement.applyTo(read.program)._1)))).reduce(_.andThen(_))
+
+  /** Python's lowering to the neutral layer. */
+  val pythonLowering: SyncPipeline[PythonRead, NeutralProgram] = step("python-lowering", "Translate Python to the shared form",
+    "Python in die gemeinsame Form übersetzen")(read => PythonToNeutral(read.source, read.program))
+
+  val pythonToNeutral: SyncPipeline[String, NeutralProgram] = pythonSyntax.andThen(pythonPatterns).andThen(pythonLowering)
 
   /** Modules 4–6 on the neutral layer: the language's built-in spellings, the exercise's names, the shared patterns. */
   def neutralReading(language: ProgrammingLanguage, environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, NeutralProgram] =

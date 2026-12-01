@@ -15,7 +15,7 @@ import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.conversion.pythonexpression.PythonToExpression
 import it.evadid.vm.conversion.expressionpython.ExpressionToPython
-import it.evadid.vm.parsing.python.clean.PythonAstParserSimple
+import it.evadid.vm.pipeline.pythoncode.PythonSourceText
 import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import munit.FunSuite
@@ -26,7 +26,7 @@ class PythonParserSpec extends FunSuite {
   private object normalizer {
     def normalizePython(source: String): String =
       ExpressionToPython.printedPython(SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram)
-    def normalizeLineEndings(source: String): String = PythonAstParserSimple.normalizeLineEndingsAndDetab(source)
+    def normalizeLineEndings(source: String): String = PythonSourceText.withNormalizedLineEndingsAndTabs(source)
   }
 
   private def parsedPython(source: String): PythonToExpression.Details =

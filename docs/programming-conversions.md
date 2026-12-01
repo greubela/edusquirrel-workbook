@@ -37,9 +37,9 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Responsibility | Location under `vm` |
 | --- | --- |
 | Source stages for Java, Python and Snap | `parsing.source` |
+| Reading routes, syntax trees, grammars and lowerings to `NeutralProgram` | `pipeline` (`ControllerPipelines`), `pipeline.javacode`, `pipeline.pythoncode`, `pipeline.snapcode` |
 | Shared binder of the neutral layer (Java, Python, Snap) | `conversion.parsed` |
-| Language lowerings to the neutral layer, reading routes | `pipeline.javacode`, `pipeline.snapcode`, `conversion.pythonexpression`; `pipeline.ControllerPipelines` |
-| Snap block validation and support | `conversion.snapexpression` |
+| Language adapters, Snap block validation | `conversion.javaexpression`, `pythonexpression`, `snapexpression` |
 | Printers and module layout | `conversion.printing`, `expressionjava`, `expressionpython`, `expressionsnap` |
 | Class hoisting / structured states | `conversion.structured` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
@@ -197,8 +197,8 @@ undeclared return types without a supported Snap form are rejected. See
 recognized constructs without a shared form, with a reason. Native editing preserves both.
 The distinction belongs to the grammars: valid Java and Python the shared tree cannot represent
 (interfaces, annotations, generic types, `with`, comprehensions, slices, `*args`, …) is read by
-recognizer rules (`JavaParser.unsupportedStatement`, `PythonGrammar.unsupportedStatement` and
-`JavaUnsupportedExpression`/`PyUnsupportedExpression` nodes), tried after the supported forms and
+recognizer rules (`JavaGrammar.unsupportedStatement`, `PythonGrammar.unsupportedStatement` and
+`JavaUnsupportedExpression`/`PythonUnsupportedExpression` nodes), tried after the supported forms and
 before the unparsable fallback, so broken text stays unparsable. `JavaUnsupportedSyntaxSpec` and
 `PythonUnsupportedSyntaxSpec` list the recognized constructs. Compound assignments have no node of
 their own: `x op= y` is read as its canonical form `x = x op y` (bitwise and shift operators
