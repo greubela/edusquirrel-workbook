@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.vm.conversion.snapxml.SnapXmlText
+import it.evadid.workbook.interactions.programming.state.snap.{SnapNodes, SnapScalaModel}
 
 import it.evadid.core.datastructures.color.{RGBColor, WebColor}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -68,21 +68,18 @@ object SnapInputCodec {
     s"${color.red},${color.green},${color.blue},$alpha"
   }
 
-  def snapColorXml(color: RGBColor): String =
-    s"<color>${snapRgbaString(color)}</color>"
+  /** A color slot's value: `<color>r,g,b,a</color>`. */
+  def colorNode(color: RGBColor): SnapScalaModel.SnapElement = SnapNodes.element("color")(SnapNodes.text(snapRgbaString(color))*)
 
-  def renderLiteral(kind: SnapInputKind, value: String): String =
+  /** A literal in a slot of `kind`: a color in color slots, Snap's `true`/`false` in truth value slots, else text. */
+  def literal(kind: SnapInputKind, value: String): SnapScalaModel.SnapElement = {
+    def plain(text: String) = SnapNodes.element("l")(SnapNodes.text(text)*)
     kind match
-      case SnapInputKind.Color =>
-        parseColor(value).map(snapColorXml).getOrElse(s"<l>${SnapXmlText.escape(stripQuotes(value))}</l>")
+      case SnapInputKind.Color => parseColor(value).map(colorNode).getOrElse(plain(stripQuotes(value)))
       case SnapInputKind.Bool =>
-        val normalized =
-          if value.equalsIgnoreCase("true") || value == "True" then "true"
-          else if value.equalsIgnoreCase("false") || value == "False" then "false"
-          else value
-        s"<l>${SnapXmlText.escape(normalized)}</l>"
-      case _ =>
-        s"<l>${SnapXmlText.escape(it.evadid.vm.types.StringLiteral.content(value))}</l>"
+        plain(if value.equalsIgnoreCase("true") then "true" else if value.equalsIgnoreCase("false") then "false" else value)
+      case _ => plain(it.evadid.vm.types.StringLiteral.content(value))
+  }
 
   def isValidForKind(kind: SnapInputKind, expression: BeExpression, userFunctions: Map[String, Int] = Map.empty): Boolean =
     kind match

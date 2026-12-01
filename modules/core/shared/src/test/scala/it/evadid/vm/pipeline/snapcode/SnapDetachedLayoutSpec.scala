@@ -6,6 +6,7 @@ import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapCanvasScript}
 import it.evadid.vm.pipeline.snapcode.SnapTestReading
+import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import munit.FunSuite
 
 class SnapDetachedLayoutSpec extends FunSuite {
@@ -16,7 +17,7 @@ class SnapDetachedLayoutSpec extends FunSuite {
   test("matching saved layouts preserve separate startup and detached script positions") {
     val layout = SnapCanvasLayout(Seq(SnapCanvasScript(20, 30, 1),
       SnapCanvasScript(200, 40, 1, false), SnapCanvasScript(400, 50, 1, false)))
-    val xml = BeToSnap.toXml(program.expression, canvasLayout = layout)
+    val xml = BeToSnap.project(program.expression, canvasLayout = layout).toXml
     val parsed = read(xml)
     assertEquals(parsed.canvasLayout, layout)
     assertEquals(ProgrammingState.fromRaw(xml, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage)
@@ -25,7 +26,7 @@ class SnapDetachedLayoutSpec extends FunSuite {
 
   test("inconsistent saved layouts are replaced with non-overlapping detached stacks") {
     val bad = SnapCanvasLayout(Seq(SnapCanvasScript(20, 30, 99), SnapCanvasScript(200, 40, 1, false)))
-    val parsed = read(BeToSnap.toXml(program.expression, canvasLayout = bad))
+    val parsed = read(BeToSnap.project(program.expression, canvasLayout = bad).toXml)
     val scripts = parsed.canvasLayout.scripts
     assertEquals(scripts.map(_.hasReceiveGo), Seq(true, false, false))
     assertEquals(scripts.map(_.callCount), Seq(1, 1, 1))

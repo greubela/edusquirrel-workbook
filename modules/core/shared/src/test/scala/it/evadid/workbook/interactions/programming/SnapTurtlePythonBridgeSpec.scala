@@ -153,7 +153,7 @@ class SnapExpressionSupportSpec extends FunSuite {
 
 
   test("empty python clears scripts") {
-    assertEquals(snapXml(""), BeToSnap.empty)
+    assertEquals(snapXml(""), BeToSnap.empty.toXml)
   }
 
   test("python to state fingerprint is stable for positional calls") {
