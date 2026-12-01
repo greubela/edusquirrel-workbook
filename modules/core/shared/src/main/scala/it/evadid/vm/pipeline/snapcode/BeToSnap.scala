@@ -43,10 +43,13 @@ object BeToSnap {
   /** `program` as a Snap document, with the meta information its structure implies ([[metaInformation]]).
     * @throws ProgrammingConversionException for programs without a Snap form
     */
-  def document(program: it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression)
+  def document(program: it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression,
+      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English)
       : (SnapScalaModel.Document, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation) = {
     it.evadid.vm.conversion.ConversionResult.converted(SnapExpressionSupport.validateSubset(program.expression))
-    (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram))), metaInformation(program.expression, program.availableDependencies))
+    val spelling = SnapSpelling.of(program.expression, humanLanguage)
+    (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram, spelling = spelling))),
+      metaInformation(program.expression, program.availableDependencies, spelling))
   }
 
 
@@ -75,7 +78,7 @@ object BeToSnap {
     * has no types: each project variable's place (the program's, a local of `main`, a static member `Main.count`) and
     * type, and each custom block's parameter, result and own variable types, by Snap name.
     */
-  def metaInformation(program: BeExpression, dependencies: Set[it.evadid.vm.code.defining.BeDependency])
+  def metaInformation(program: BeExpression, dependencies: Set[it.evadid.vm.code.defining.BeDependency], spelling: SnapSpelling = SnapSpelling.universal)
       : it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation = {
     import it.evadid.workbook.interactions.programming.state.{FunctionConfig, SnapStateMetaInformation, VariableConfig, VariablePosition}
     def kept(dataType: BeDataType) = if SnapMetaHeader.keeps(dataType) then dataType else BeDataType.AnyType
@@ -87,14 +90,15 @@ object BeToSnap {
       val owner = Option(name.lastIndexOf('.')).filter(_ > 0).map(at => BeEntityName.fromCodeString(name.take(at)))
       val position = owner.map(VariablePosition.StaticOf(_)).getOrElse(
         if own(name) then VariablePosition.Program else VariablePosition.LocalOf(BeEntityName.fromCodeString("main")))
-      name -> VariableConfig(BeEntityName.fromCodeString(name), types.get(name).fold(BeDataType.AnyType)(kept), position)
+      spelling.variable(name) -> VariableConfig(BeEntityName.fromCodeString(spelling.variable(name)), types.get(name).fold(BeDataType.AnyType)(kept), position)
     }.toMap
     val functions = collectFunctionDefs(expression).map { definition =>
-      val parameters = definition.inputs.map(input => SnapControlFlow.variableName(input) -> input.variableType).filter((_, t) => SnapMetaHeader.keeps(t))
+      val parameters = definition.inputs.map(input => spelling.variable(SnapControlFlow.variableName(input)) -> input.variableType).filter((_, t) => SnapMetaHeader.keeps(t))
       val locals = blockLocals(definition, sceneVariables).toSet
-      SnapExpressionSupport.pythonNameOf(definition) -> FunctionConfig(parameters.toMap,
+      spelling.function(SnapExpressionSupport.pythonNameOf(definition)) -> FunctionConfig(parameters.toMap,
         definition.outputs.map(_.variableType).filter(SnapMetaHeader.keeps),
-        SnapMetaHeader.variableTypes(definition.body.body).filter((name, t) => locals(name) && SnapMetaHeader.keeps(t)).toMap)
+        SnapMetaHeader.variableTypes(definition.body.body).filter((name, t) => locals(name) && SnapMetaHeader.keeps(t))
+          .map((name, t) => spelling.variable(name) -> t).toMap)
     }.toMap
     SnapStateMetaInformation(dependencies, variables, functions)
   }
@@ -109,7 +113,8 @@ object BeToSnap {
       original: BeExpression,
       projectName: String = "fromBeExpression",
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
-      newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory
+      newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory,
+      spelling: SnapSpelling = SnapSpelling.universal
   ): SnapElement = {
     val program = SnapStaticMembers.flattened(original)
     val expression = lowered(program)
@@ -117,15 +122,16 @@ object BeToSnap {
     // function's of that name.
     val programVariables = ownVariables(program)
     val functionDefs = collectFunctionDefs(expression)
-    val plans = SnapCustomBlockMerge.planFor(functionDefs, newBlockCategory)
-    given RenderContext = RenderContext(plans)
+    val plans = SnapCustomBlockMerge.planFor(functionDefs, newBlockCategory, spelling)
+    given RenderContext = RenderContext(plans, spelling = spelling)
     val scripts = scriptsFromExpression(expression, canvasLayout).map(renderScript)
     val moduleBlocks = SnapModuleBlocks.requiredBy(expression)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
-    val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap) ++ SnapModuleBlocks.variableNodes(moduleBlocks)
+    val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap, spelling) ++
+      SnapModuleBlocks.variableNodes(moduleBlocks)
     val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) ++ moduleBlocks.map(_.definitionNode)
     // The scene's code-mapping headers keep what Snap's variables and blocks cannot: places and types.
-    val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, Set.empty)))*)
+    val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, Set.empty, spelling)))*)
     def list(id: String) = element("list", "struct" -> "atomic", "id" -> id)()
     val sprite = element("sprite", "name" -> "Sprite", "idx" -> "1", "x" -> "0", "y" -> "0", "heading" -> "90", "scale" -> "0.1",
       "volume" -> "100", "pan" -> "0", "rotation" -> "1", "draggable" -> "true", "hidden" -> "true", "costume" -> "0",
@@ -150,12 +156,13 @@ object BeToSnap {
    */
   private final case class RenderContext(
       plans: CustomBlockPlans,
-      parameterSlots: Map[String, String] = Map.empty
+      parameterSlots: Map[String, String] = Map.empty,
+      spelling: SnapSpelling = SnapSpelling.universal
   ) {
     def forDefinition(plan: CustomBlockPlan): RenderContext = copy(parameterSlots = plan.parameterSlots)
 
-    /** Python parameter names must be written as the slot names of their definition. */
-    def slotName(variableName: String): String = parameterSlots.getOrElse(variableName, variableName)
+    /** A variable as the project shows it: a parameter as its definition's slot, any other one as `spelling` spells it. */
+    def slotName(variableName: String): String = parameterSlots.getOrElse(variableName, spelling.variable(variableName))
   }
 
   private type Nodes = Vector[Node]
@@ -293,7 +300,7 @@ object BeToSnap {
       .map { (defn, plan) =>
         val bound = sceneVariables ++ defn.inputs.map(SnapControlFlow.variableName)
         val locals = SnapControlFlow.declaredVariables(defn.body, includeFunctions = false).map(_._1).filterNot(bound)
-        val declarations = Option.when(locals.nonEmpty)(block("doDeclareVariables")(list(locals.map { name =>
+        val declarations = Option.when(locals.nonEmpty)(block("doDeclareVariables")(list(locals.map(context.spelling.variable).map { name =>
           if plan.slotNames.contains(name) then
             throw ProgrammingConversionException.unsupported(
               s"Snap cannot preserve the local variable '$name' in '${plan.pythonName}'.")
@@ -336,7 +343,7 @@ object BeToSnap {
   }
 
   /** Project variables with their first literal value, else the default value of their type. */
-  private def renderGlobalVariables(variables: List[(String, Option[String])], types: Map[String, BeDataType]): Nodes =
+  private def renderGlobalVariables(variables: List[(String, Option[String])], types: Map[String, BeDataType], spelling: SnapSpelling): Nodes =
     variables
       // Snap lists project variables by name; a fixed order keeps exports stable.
       .sortBy(_._1)
@@ -349,7 +356,7 @@ object BeToSnap {
             case Some(BeDataType.Boolean) => element("bool")(text("false")*)
             case Some(BeDataType.String) => literal("")
             case _ => literal("0")
-        element("variable", "name" -> name)(value)
+        element("variable", "name" -> spelling.variable(name))(value)
       }
       .toVector
 

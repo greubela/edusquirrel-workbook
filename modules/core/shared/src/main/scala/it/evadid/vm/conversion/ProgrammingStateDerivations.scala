@@ -161,10 +161,11 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }
   }
 
-  /** Converter 3 with names spelled in `humanLanguage`; Snap and BeExpression states keep their names' every spelling. */
+  /** Converter 3 with names spelled in `humanLanguage`; BeExpression states keep their names' every spelling. */
   private def spelledIn(language: ProgrammingLanguage, humanLanguage: HumanLanguage): ProgrammingState = language match {
     case Python => ProgrammingStatePythonStructured.of(expression, humanLanguage)
     case Java => ProgrammingStateJavaStructured.of(expression, humanLanguage)
+    case SnapLanguage => ProgrammingStateSnapScalaModel.of(expression, humanLanguage)
     case other => inLanguage(other)
   }
 

@@ -127,8 +127,8 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
 
 ## TODO after the pipeline
 
-- The client passes the workbook's human language to `convertToLanguage` (dictionary names print in it).
-- Snap prints dictionary names in the selected human language.
+- Done: Eva converts in the page's language (`EvaConversionController`), and Snap shows dictionary names in it
+  (`SnapSpelling`; lookups stay keyed by the universal spelling).
 - Writers spell built-ins through the intrinsic registry and write canonical layout (W2, W3 of the write plan).
 - Sets and dicts: done (`SetType`/`DictType`, `SetFunctionality`/`DictFunctionality`, interpreter, `SetIntrinsics`/
   `DictIntrinsics`, Python's `in` as `CollectionOperation(Contains)`, old printers; see

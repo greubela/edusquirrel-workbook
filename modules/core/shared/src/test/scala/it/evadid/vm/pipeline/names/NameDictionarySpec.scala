@@ -1,6 +1,6 @@
 package it.evadid.vm.pipeline.names
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -20,6 +20,18 @@ class NameDictionarySpec extends FunSuite {
     assert(converted(german, Java, German).contains("static void zeichneQuadrat(int seite)"), converted(german, Java, German))
     assert(converted(german, Python, English).contains("def draw_square(seite: int):"), converted(german, Python, English))
     assert(converted(german, Python, English).contains("draw_square(10)"), converted(german, Python, English))
+  }
+
+  test("Snap shows dictionary names in the selected human language and reads them back as the same program") {
+    def snap(human: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage) =
+      german.inEnvironment(environment).convertToLanguage(SnapLanguage, human).finalState.getOrElse(fail("not converted"))
+    val (inGerman, inEnglish) = (snap(German), snap(English))
+    def xml(state: ProgrammingState) = state.asInstanceOf[it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel].projectXml
+    assert(xml(inGerman).contains("zeichne quadrat"), xml(inGerman))
+    assert(xml(inEnglish).contains("draw square"), xml(inEnglish))
+    def drawn(state: ProgrammingState) = state.inEnvironment(environment).expression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
+    assertEquals(drawn(inGerman), List(10.0))
+    assertEquals(drawn(inEnglish), List(10.0))
   }
 
   test("any spelling of a dictionary name means it; names without an entry keep their spelling") {
