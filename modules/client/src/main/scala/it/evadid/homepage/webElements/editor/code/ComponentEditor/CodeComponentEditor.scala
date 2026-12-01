@@ -17,16 +17,26 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.editing.CommitSize
+import org.scalajs.dom
+
+import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** Edits a structured answer of `language` (Java or Python) by its components: its classes as a UML diagram in Eva's
   * class diagram tab, and the selection in the language's function editor or class editor, or the full source. The
   * editors and the diagram observe the same answer Var. Its modes are Eva toolbar controls, the diagram's contents
   * Eva settings; both and the CodeMirror settings are `config`.
+  *
+  * The editors edit the answer's sources as shown ([[state]]); the answer commits them by size
+  * ([[it.evadid.vm.editing.CommitSize]]): what reads completely about a second after the last change, everything up to
+  * unreadable statements when the editor is left or the page hidden (Eva also commits before switching language or
+  * running). Until then the changes are a TEMPORARY answer, which grading and syncing skip.
   */
 final class CodeComponentEditor[S](
     language: CodeComponentLanguage[S],
     logger: Logger,
-    val state: Var[S],
+    answer: Var[S],
     loadingLabel: Signal[String],
     reference: Option[() => Element] = None,
     appearance: Option[EditorAppearance] = None,
@@ -39,6 +49,18 @@ final class CodeComponentEditor[S](
   import CodeComponentNavigation.isFunction
   private val labels = language.labels
   private val sources = language.sources
+
+  /** The answer's sources as the editors show and change them, committed or not. Committing does not change them, so
+    * the editors do not reload their text (which could drop keystrokes not yet written).
+    */
+  val state: Var[S] = answer.zoomLazy(sources.edited)((current, view) => sources.withEdited(current, view)).distinct
+
+  /** Commits what is uncommitted up to `upTo`; an answer without such changes is left as it is. */
+  private def commit(upTo: CommitSize): Unit = {
+    val current = answer.now()
+    val next = sources.committed(current, upTo)
+    if next != current then answer.set(next)
+  }
 
   private val diagramModel = state.signal.map(language.diagram)
   private val analysis = analyzer.statusOf(state.signal.map(programming), environment)
@@ -66,7 +88,10 @@ final class CodeComponentEditor[S](
 
   private def editableDiagram(): UmlClassDiagram = language.diagram(state.now()).editable
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), () => editableDiagram())
-  private val structure = language.structure(state, navigation.choose, structureButtonsShown)
+  /** The dialogs' edits (adding classes and members, deleting) are single actions: what reads completely commits at once. */
+  private val structured: Var[S] = answer.zoomLazy(sources.edited)((current, view) =>
+    sources.committed(sources.withEdited(current, view), CommitSize.Easy))
+  private val structure = language.structure(structured, navigation.choose, structureButtonsShown)
 
   private def actionButton(action: CodeComponentLanguage.Action, modifiers: Modifier[HtmlElement]*): Element =
     button(typ := "button", cls := "java-function-editor__button", child.text <-- action.label, onClick --> (_ => action.run()), modifiers)
@@ -190,6 +215,10 @@ final class CodeComponentEditor[S](
     */
   private val binders: Seq[Modifier[HtmlElement]] = Seq(
     onMountCallback(ctx => presentation.watch(ctx.owner)),
+    answer.signal.changes.debounce(commitDelayMillis) --> (_ => commit(CommitSize.Easy)),
+    documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => commit(CommitSize.Unreadable)),
+    // After the fragment editors have written what they still buffer (they write in a Future of their own unmount).
+    onUnmountCallback(_ => Future.unit.flatMap(_ => Future(commit(CommitSize.Unreadable)))),
     navigation.selection --> (_.foreach(open)),
     functionEditor.targetInAnswer --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),
     functionEditor.widened.changes.collect { case Some(scope) => scope } --> (widen(functionEditor, Mode.Function, _)),
@@ -210,6 +239,9 @@ final class CodeComponentEditor[S](
 }
 
 object CodeComponentEditor {
+  /** The pause in typing after which changes that read completely commit. */
+  val commitDelayMillis: Int = 1000
+
   private enum Panel(val status: Key) {
     case Function extends Panel(Key.ViewFunction)
     case Class extends Panel(Key.ViewClass)

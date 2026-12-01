@@ -68,7 +68,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         typeInto(field, "def f(self):\n    return 1\n\nsize = 3")
         eventually(selected("Class Mode"), "Class Mode shows the method and the attribute")
       }.flatMap { _ =>
-        assert(state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("    size = 3"))
+        assert(state.now().edited.definedClasses(BeEntityName.fromCodeString("Box")).contains("    size = 3"))
         assert(valueOf(field).startsWith("class Box:"), valueOf(field))
         typeInto(field, valueOf(field) + "\nclass Crate:\n    pass\n")
         eventually(selected("Full Mode"), "Full Mode shows both classes")

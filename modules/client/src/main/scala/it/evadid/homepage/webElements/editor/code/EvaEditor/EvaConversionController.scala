@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
 import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.vm.conversion.ConversionResult
+import it.evadid.vm.editing.CommitSize
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -54,6 +55,9 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
       lastSwitch.set(None)
       Future.unit
     } else {
+      // What the editor shows converts, up to unreadable statements; changes that cannot commit stay behind.
+      val committed = ProgrammingState.committed(draft.now(), CommitSize.Unreadable)
+      if committed != draft.now() then draft.set(committed)
       val source = draft.now()
       val token = Request()
       request.set(Some(token))

@@ -33,7 +33,13 @@ enum ProgrammingLibrary(val intrinsics: Set[BeIntrinsic]) derives ReadWriter {
   *              one human language reads and prints in another; names without an entry keep their spelling.
   */
 final case class ProgrammingEnvironment(libraries: Set[ProgrammingLibrary], names: Seq[it.evadid.vm.naming.BeEntityName] = Seq.empty)
-    derives ReadWriter {
+    extends it.evadid.core.util.crypto.ContentIdentity.Identified derives ReadWriter {
+  /** Graders hold their exercise's environment: an environment without a name dictionary keeps the identity it had
+    * before dictionaries existed, so saved feedback still refers to its graders.
+    */
+  override def identityContent: ujson.Value =
+    it.evadid.core.util.crypto.ContentIdentity.product(this, without = if names.isEmpty then Set("names") else Set.empty)
+
   /** The dictionary entry `written` spells, if any. */
   def nameEntry(written: String): Option[it.evadid.vm.naming.BeEntityName] = names.find(_.isSpelledAs(written))
 
