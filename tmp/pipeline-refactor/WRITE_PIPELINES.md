@@ -1,0 +1,79 @@
+# Write pipelines: implementation steps
+
+Status: plan, not started. The reading pipeline is `text → language tree → neutral → (patterns) → binder → BeExpression`
+(`ControllerPipelines`). Writing is its mirror image, built from the same layers, with one implementation per atomic
+step and each read step's inverse next to it.
+
+```
+BeExpression → (W1 raise) → NeutralProgram → (W2 inverse patterns) → (W3 language) → language tree → (W4 print) → RawProgram
+                                                                                     ↘ (W5) Snap document + meta information
+```
+
+## Today (what the steps replace)
+
+- Java/Python text: `ExpressionToJava` / `ExpressionToPython` → `BeExpression.structureInfo.toStringInLanguage` →
+  `GenericJavaLikeStringPrinter` (mutable `var` state), `BeExpressionToJavaStr` (437 lines), `BeExpressionToPythonString`
+  (236), plus `EntryFunction`, `ModuleLayout`, `StaticClassModule`, `PythonEntryPoint`, `JavaSpelling.spell` and the
+  nodes' own `toJavaStyleLines`. Library definitions: `KnownDependencies.definitionsFor`.
+- Converter 3 prints one text and splits it again with `StructuredProgramConversions.javaParts/pythonParts` (re-lexing
+  printed text).
+- Snap: `ExpressionToSnap` → `SnapProjectXml` (572 lines) builds XML text, which `ProgrammingStateSnapScalaModel.of`
+  parses again; `SnapCustomBlockMerge`; meta information from `SnapProjectXml.metaInformation`.
+- Execution prints Python too: `ProgramAnalysis` (run button) and `ProgramForUnitTestExecution` (entry dissolved).
+
+## Steps
+
+Each step keeps the core suite green; languages switch one at a time (Java, then Python, then Snap), old printers are
+deleted as soon as their language writes through the pipeline.
+
+1. **W0 Routes.** `ControllerPipelines.javaWriting(humanLanguage)`, `pythonWriting(humanLanguage)`,
+   `snapWriting(humanLanguage)`: `BeExpression → RawProgram` (Snap: document + `SnapStateMetaInformation`), each a
+   composition of the steps below; converter 3 (`ProgrammingStateJavaStructured.of`, …) and the execution printers use
+   them.
+2. **W1 Raise (`BeToNeutral`).** The binder's inverse, one implementation for all languages: definitions → `FunctionDef`
+   / `ClassDef` / `Declare`, calls → `Call` with shared names (intrinsics, library functions), operators →
+   `NeutralOperator`, types → `NeutralType`, lists, placeholders (`Unsupported`/`Unparsable` with their origin), the
+   entry function and unused scripts kept recognizable. Names are spelled here in the requested human language
+   (dictionary names, `BeEntityName.getNameIn`), in parts form; each language applies its naming style later.
+   Type-dependent choices that printers make today from static types (Java `(int) x` vs `Integer.parseInt(x)`, text
+   `equals`, truth values `x != 0`) need the bound types: see decision A.
+3. **W2 Inverse patterns.** Each reading pattern gets its writer: `WriteIntrinsicCalls(language)` (inverse of
+   `ReadIntrinsicCalls`, from the same `IntrinsicSpellings` table, which then becomes bidirectional and absorbs
+   `JavaSpelling`), dictionary names already spelled by W1 (inverse of `UnifyNames`), counting loops left to each
+   language (they have no single while form). Round-trip tests per pair: read ∘ write is the identity on the pattern's
+   domain.
+4. **W3 Language trees.** `NeutralToJava`: neutral → `JavaCompilationUnit`s, global code through
+   `MoveMainMethodsToGlobalCode.inverter` (`class Main`, `Main2`, …), Java-only forms (copied loop counters, casts,
+   `WorkbookMath`, division forms) as Java patterns' inverses. `NeutralToPython`: neutral → Python tree (needs decision
+   B), `global` declarations, `def main()` + `main()`, `ClassVar` statics.
+5. **W4 Printing.** One pretty-printer per language tree: `JavaPrinter` (one module per class, so the output is the
+   state's `RawProgram` and `javaParts` re-lexing goes away), `PythonPrinter` (classes + main script; indentation and
+   line endings normalized here, the Python normalization noted in the design). Layout rules of `ModuleLayout`
+   (classes, then fields, then functions) move into the language step. Comments are printed as nodes.
+6. **W5 Snap writing.** `NeutralToSnap`: neutral → `SnapScalaModel.Document` directly (no XML text parsed again), with
+   the meta information computed from the neutral program (variable places and types, function types, header
+   entries), static members as `Main.member` variables/blocks, the entry function dissolved into the green flag
+   (`EntryFunction.lowered`), unused functions as detached scripts, module blocks. Dictionary names spelled in the
+   human language (TODO item).
+7. **W6 Dependencies.** `WithDependencyDefinitions(language)`: adds the definitions of the dependencies the program
+   requires to the `RawProgram` (Java classes `Turtle`, `Web`, `WorkbookMath`; Python imports and helpers): the inverse
+   of reading verbatim library classes as dependencies.
+8. **W7 Converter 3 and execution.** `ProgrammingStateXxx.of(program, humanLanguage)` take the route's `RawProgram`
+   and meta information; `ProgramAnalysis` and `ProgramForUnitTestExecution` print through `pythonWriting` (the unit
+   test variant with the entry function dissolved as a step option).
+9. **W8 Clean-up.** Delete `GenericJavaLikeStringPrinter`, `BeExpressionToJavaStr`, `BeExpressionToPythonString`,
+   `ExpressionToJava/Python/Snap`, `SnapProjectXml` (writing parts), `StructuredProgramConversions.javaParts/pythonParts`
+   in converter 3, and the printing parts of `BeExpressionStructureInfo` (`toJavaStyleLines`) where nothing else uses
+   them; update `docs/programming-conversions.md`.
+10. **W9 Client TODOs.** The client passes the workbook's human language; Snap prints dictionary names in it.
+
+## Decisions needed
+
+- **A. Types on the write side.** Several spellings depend on bound types. Either (a) W1 resolves them into explicit
+  neutral forms (e.g. a `Convert(kind, value)` node, text comparison as a distinct operator) so W3 needs no types, or
+  (b) neutral expressions carry an optional static type on the write side. Proposed: (a), it keeps the neutral layer
+  untyped and the decision in one place.
+- **B. Python syntax tree.** W3/W4 need a Python tree. Either (a) a new sealed `pipeline/pythoncode` tree with spans,
+  also used for reading (a grammar port like Java's, replacing `PyAST` and `PythonAstParserSimple`), or (b) a
+  write-only Python tree. Proposed: (a), one tree for both directions.
+- **C. Formatting.** Printing is canonical (no source layout is kept), as today; comments survive as nodes.
