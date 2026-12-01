@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.parsed.ParsedProgramBuilder
 import it.evadid.vm.conversion.pythonexpression.PythonToExpression
 import it.evadid.vm.pipeline.ast.{GenericAstElement, Program, ProgramPart}
 import it.evadid.vm.pipeline.intrinsics.ReadIntrinsicCalls
-import it.evadid.vm.pipeline.javacode.{JavaCompilationUnit, JavaProgramParser, JavaToNeutral, MoveMainMethodsToGlobalCode}
+import it.evadid.vm.pipeline.javacode.{ExpandCompoundAssignments, ExpandIncrements, JavaCompilationUnit, JavaProgramParser, JavaToNeutral, MoveMainMethodsToGlobalCode, TextComparisonsToOperators}
 import it.evadid.vm.pipeline.names.UnifyNames
 import it.evadid.vm.pipeline.neutral.{NeutralPatterns, NeutralProgram}
 import it.evadid.vm.pipeline.patterns.SameTypePattern
@@ -24,7 +24,7 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout,
   * route is only their composition, e.g. raw Java to the shared tree:
   *
   * {{{
-  * javaSyntax andThen javaGlobalCode andThen javaLowering andThen neutralReading(Java, environment) andThen javaBinding(environment)
+  * javaSyntax andThen javaGlobalCode andThen javaPatterns andThen javaLowering andThen neutralReading(Java, environment) andThen javaBinding(environment)
   * }}}
   *
   * Snap reads alike: `snapProject andThen snapLowering andThen snapFromNeutral(environment)` ([[snapReading]]).
@@ -54,11 +54,22 @@ object ControllerPipelines {
   val javaGlobalCode: SyncPipeline[JavaRead, JavaRead] = step("java-global-code", "Move main methods to global code",
     "main-Methoden in globalen Code verschieben")(read => read.copy(program = MoveMainMethodsToGlobalCode(Vector(read.source)).applyTo(read.program)._1))
 
+  /** Module 4: Java's own forms that have a shared meaning become it (compound assignments, increments, text
+    * comparisons).
+    */
+  val javaPatterns: SyncPipeline[JavaRead, JavaRead] =
+    Seq(ExpandCompoundAssignments, ExpandIncrements, TextComparisonsToOperators).map(onJavaProgram).reduce(_.andThen(_))
+
+  /** A pattern on a Java program as a step. */
+  private def onJavaProgram(replacement: SameTypePattern[Program[JavaCompilationUnit]]): SyncPipeline[JavaRead, JavaRead] =
+    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(replacement.id), replacement.patternDescription))(read =>
+      StepResult.Succeeded(read.copy(program = replacement.applyTo(read.program)._1)))
+
   /** Java's lowering to the neutral layer. */
   val javaLowering: SyncPipeline[JavaRead, NeutralProgram] = step("java-lowering", "Translate Java to the shared form",
     "Java in die gemeinsame Form übersetzen")(read => JavaToNeutral(read.source, read.program))
 
-  val javaToNeutral: SyncPipeline[String, NeutralProgram] = javaSyntax.andThen(javaGlobalCode).andThen(javaLowering)
+  val javaToNeutral: SyncPipeline[String, NeutralProgram] = javaSyntax.andThen(javaGlobalCode).andThen(javaPatterns).andThen(javaLowering)
 
   /** Modules 4–6 on the neutral layer: the language's built-in spellings, the exercise's names, the shared patterns. */
   def neutralReading(language: ProgrammingLanguage, environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, NeutralProgram] =

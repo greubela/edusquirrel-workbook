@@ -251,8 +251,6 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   /** An expression used as a statement: increments and assignments assign, other expressions are evaluated. */
   private def expressionStatement(value: JavaExpression, scope: Scope): Seq[NeutralStatement] = value match {
-    case JavaUpdate(_, target, increment, _) if isAssignable(target) =>
-      Seq(assign(target, E.Binary(if increment then NeutralOperator.Plus else NeutralOperator.Minus, expression(target, scope), E.Literal("1")), scope))
     case JavaAssignmentExpression(_, target, None, assigned) => Seq(assign(target, expression(assigned, scope), scope))
     case JavaAssignmentExpression(_, target, Some(operator), assigned) => Seq(assign(target, compoundValue(target, operator, assigned, scope), scope))
     case other => Seq(S.Evaluate(expression(other, scope)))
@@ -284,7 +282,8 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
           case unsupported: E.Unsupported => unsupported.copy(origin = Some(value.span))
           case quotient => quotient
         }
-      case other => expressionValue(JavaBinary(target.span, target, other, value), scope)
+      // Other compound assignments were expanded before lowering (ExpandCompoundAssignments).
+      case other => throw IllegalStateException(s"The compound assignment $other= reaches the lowering.")
     }
 
   /** A counting `for` declares one counter, compares it with a bound (`<`, `<=`, `>`, `>=`) and changes it by a
@@ -295,11 +294,8 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     * updates.
     */
   private def forLoop(loop: JavaFor, scope: Scope): Seq[NeutralStatement] = {
-    def isUpdate(value: JavaExpression): Boolean = value match {
-      case JavaUpdate(_, target, _, _) => isAssignable(target)
-      case _: JavaAssignmentExpression => true
-      case _ => false
-    }
+    // Increments are assignments here (ExpandIncrements).
+    def isUpdate(value: JavaExpression): Boolean = value.isInstanceOf[JavaAssignmentExpression]
     countingLoop(loop, scope).getOrElse {
       if loop.update.forall(isUpdate) then {
         val inner = loop.init.foldLeft(scope) {
@@ -320,9 +316,6 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
         if compared == counter && comparisons(comparison) =>
       def literal(value: JavaExpression): Option[Int] = E.wholeNumber(expression(value, scope))
       val step = update match {
-        case JavaUpdate(_, JavaName(_, `counter`), increment, _) => Some(if increment then 1 else -1)
-        case JavaAssignmentExpression(_, JavaName(_, `counter`), Some(JavaBinaryOperator.Plus), amount) => literal(amount)
-        case JavaAssignmentExpression(_, JavaName(_, `counter`), Some(JavaBinaryOperator.Minus), amount) => literal(amount).map(-_)
         case JavaAssignmentExpression(_, JavaName(_, `counter`), None,
             JavaBinary(_, JavaName(_, `counter`), operator @ (JavaBinaryOperator.Plus | JavaBinaryOperator.Minus), amount)) =>
           literal(amount).map(value => if operator == JavaBinaryOperator.Plus then value else -value)
@@ -453,10 +446,6 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case JavaCast(_, javaType, operand) =>
       JavaSpelling.cast(castName(javaType)).fold[NeutralExpression](E.Unsupported(s"(${javaType.spelling}) ..."))(
         builtin => E.Call(Seq(builtin), Seq(expression(operand, scope))))
-    case JavaUnary(_, JavaUnaryOperator.Not, JavaMethodCall(_, Some(receiver), "equals", Vector(other), _)) =>
-      E.Binary(NeutralOperator.NotEqual, expression(receiver, scope), expression(other, scope))
-    case JavaUnary(_, JavaUnaryOperator.Not, JavaMethodCall(_, Some(receiver), "isEmpty", Vector(), _)) =>
-      E.Binary(NeutralOperator.NotEqual, expression(receiver, scope), E.Literal("\"\""))
     case JavaUnary(_, operator, operand) => shared(operator.symbol).fold(
       E.Unsupported(text(value), reason = s"The operator ${operator.symbol} is not supported."))(E.Unary(_, expression(operand, scope)))
     case JavaBinary(_, left, JavaBinaryOperator.Divide, right) => division(left, right, scope)
@@ -466,9 +455,6 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case JavaBinary(_, left, operator, right) => shared(operator.symbol).fold(
       E.Unsupported(text(value), reason = s"The operator ${operator.symbol} is not supported."))(E.Binary(_, expression(left, scope), expression(right, scope)))
     case JavaMethodCall(_, None, name, arguments, _) => call(Seq(name), arguments.map(expression(_, scope)), scope)
-    // The Java printer spells text equality and emptiness with String methods (JavaSpelling).
-    case JavaMethodCall(_, Some(receiver), "equals", Vector(other), _) => E.Binary(NeutralOperator.Equal, expression(receiver, scope), expression(other, scope))
-    case JavaMethodCall(_, Some(receiver), "isEmpty", Vector(), _) => E.Binary(NeutralOperator.Equal, expression(receiver, scope), E.Literal("\"\""))
     case JavaMethodCall(_, Some(receiver), name, arguments, _) =>
       names(receiver) match {
         // A method of a static field's value, e.g. `items.add(3)` on a list field of the class.
