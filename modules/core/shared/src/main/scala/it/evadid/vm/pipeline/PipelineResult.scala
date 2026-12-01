@@ -66,3 +66,19 @@ object PipelineResult {
     }
   }
 }
+
+object PipelineStepInfo {
+  /** A step with its English and German description (other languages fall back to English). */
+  def apply(id: String, english: String, german: String): PipelineStepInfo = {
+    import it.evadid.core.datastructures.language.AppLanguage.{English, German}
+    PipelineStepInfo(PipelineStepId(id), LanguageMap.mapBasedLanguageMapWithFallback(Map[HumanLanguage, String](English -> english, German -> german), english))
+  }
+}
+
+object PipelineMessage {
+  /** An English and German message (other languages fall back to English). */
+  def apply(english: String, german: String): LanguageMap[HumanLanguage] = {
+    import it.evadid.core.datastructures.language.AppLanguage.{English, German}
+    LanguageMap.mapBasedLanguageMapWithFallback(Map[HumanLanguage, String](English -> english, German -> german), english)
+  }
+}
