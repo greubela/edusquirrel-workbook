@@ -10,7 +10,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
 import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.{BeModule, BeModules, ListFunctionality, ModuleCommand, SystemCommand}
+import it.evadid.vm.modules.{BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand}
 import it.evadid.vm.simulation.data.{DataLibraries, DataWorld, ListCommand, SudokuCommand, SudokuGrid}
 import it.evadid.vm.simulation.turtle.{TurtleCommandSites, TurtleExecutionLimits, TurtleExecutionStatus}
 import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference}
@@ -97,17 +97,34 @@ object BeProgramInterpreter {
     case other => other
   }
 
-  /** The values programs compute with: numbers (booleans are 1 and 0), text and lists. A list value refers to an
-    * entry of [[State.lists]], so variables and parameters that hold the same list see its changes.
+  /** The values programs compute with: numbers (booleans are 1 and 0), text and collections (lists, sets and
+    * dictionaries). A collection value refers to an entry of [[State.collections]], so variables and parameters that
+    * hold the same collection see its changes.
     */
   private enum Value {
     case Num(value: Double)
     case Text(value: String)
-    case ListRef(index: Int)
+    case Ref(index: Int)
   }
 
-  /** The most items all lists of one run may hold together. */
+  /** A collection's content. Sets and dictionaries keep insertion order; their items and keys are numbers or text. */
+  private enum Stored {
+    case ListItems(items: Vector[Value])
+    case SetItems(items: Vector[Value])
+    case DictEntries(entries: Vector[(Value, Value)])
+
+    def size: Int = this match {
+      case ListItems(items) => items.size
+      case SetItems(items) => items.size
+      case DictEntries(entries) => entries.size
+    }
+  }
+
+  /** The most items (and entries) all collections of one run may hold together. */
   private val maxListItems = 1_000_000
+
+  private def isCollectionOperation(definition: BeDefineFunction): Boolean =
+    ListFunctionality.isListOperation(definition) || SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition)
 
   private final case class State(
       env: Map[String, Value],
@@ -124,8 +141,8 @@ object BeProgramInterpreter {
       returned: Option[Value] = None,
       /** Module variables: names assigned or declared outside every function call. */
       globals: Set[String] = Set.empty,
-      /** The items of every list created so far, by [[Value.ListRef]]. */
-      lists: Vector[Vector[Value]] = Vector.empty) {
+      /** The content of every collection created so far, by [[Value.Ref]]. */
+      collections: Vector[Stored] = Vector.empty) {
     def running: Boolean = status == TurtleExecutionStatus.Completed && returned.isEmpty
     /** Binds `name`; at module level (outside calls) it becomes a module variable. */
     def bind(name: String, value: Value): State =
@@ -256,11 +273,11 @@ object BeProgramInterpreter {
       }
 
     private def interpretCall(unresolved: BeFunctionCall, before: State): State =
-      if ListFunctionality.isListOperation(unresolved.funcDef) then listOperation(unresolved, before)._2
+      if isCollectionOperation(unresolved.funcDef) then collectionOperation(unresolved, before)._2
       else functionCall(unresolved, before)
 
-    /** Runs a list construction or method: its receiver and arguments first, then the operation on the list store. */
-    private def listOperation(call: BeFunctionCall, state: State): (Value, State) = {
+    /** Runs a collection's construction or method: its receiver and arguments first, then the operation on the store. */
+    private def collectionOperation(call: BeFunctionCall, state: State): (Value, State) = {
       val (receiver, afterReceiver) = call.target.receiver.fold((Option.empty[BeExpression], state)) { value =>
         val (resolved, evaluated) = resolveCalls(value, state)
         (Some(resolved), evaluated)
@@ -269,35 +286,77 @@ object BeProgramInterpreter {
       val arguments = resolved.arguments.map(eval(_, evaluated))
       if !evaluated.running then (Value.Num(0.0), evaluated)
       else {
-        def list: Int = receiver.map(eval(_, evaluated)) match {
-          case Some(Value.ListRef(index)) => index
-          case _ => throw IllegalArgumentException("Only a list has items.")
+        def reference: Int = receiver.map(eval(_, evaluated)) match {
+          case Some(Value.Ref(index)) => index
+          case _ => throw IllegalArgumentException("Only a list, set or dictionary has items.")
         }
-        def items = evaluated.lists(list)
+        def items = evaluated.collections(reference) match {
+          case Stored.ListItems(items) => items
+          case _ => throw IllegalArgumentException("Only a list has positions.")
+        }
+        def members = evaluated.collections(reference) match {
+          case Stored.SetItems(items) => items
+          case _ => throw IllegalArgumentException("Only a set has members.")
+        }
+        def entries = evaluated.collections(reference) match {
+          case Stored.DictEntries(entries) => entries
+          case _ => throw IllegalArgumentException("Only a dictionary has keys.")
+        }
         def position(value: Value): Int = {
           val index = number(value)
           if index != math.rint(index) || index < 0 || index >= items.size then
             throw IndexOutOfBoundsException(s"The list has no item at position ${text(value)}; it holds ${items.size} items.")
           index.toInt
         }
-        def created(values: Vector[Value]): (Value, State) =
-          if evaluated.lists.map(_.size).sum + values.size > maxListItems then (Value.Num(0.0), evaluated.copy(status = TurtleExecutionStatus.LimitExceeded))
-          else (Value.ListRef(evaluated.lists.size), evaluated.copy(lists = evaluated.lists :+ values))
-        def changed(values: Vector[Value]): (Value, State) = (Value.Num(0.0), evaluated.copy(lists = evaluated.lists.updated(list, values)))
+        // Like Python, which hashes them, sets and dictionaries compare their items and keys by value.
+        def key(value: Value): Value = value match {
+          case _: Value.Ref => throw IllegalArgumentException("Only numbers and text can be set items or dictionary keys.")
+          case other => other
+        }
+        def value(of: Value): Option[Value] = entries.find(_._1 == key(of)).map(_._2)
+        def put(entries: Vector[(Value, Value)], at: Value, value: Value) = entries.indexWhere(_._1 == key(at)) match {
+          case -1 => entries :+ (at -> value)
+          case index => entries.updated(index, at -> value)
+        }
+        def total = evaluated.collections.map(_.size).sum
+        def limited = (Value.Num(0.0), evaluated.copy(status = TurtleExecutionStatus.LimitExceeded))
+        def created(content: Stored): (Value, State) =
+          if total + content.size > maxListItems then limited
+          else (Value.Ref(evaluated.collections.size), evaluated.copy(collections = evaluated.collections :+ content))
+        def changed(content: Stored): (Value, State) = (Value.Num(0.0), evaluated.copy(collections = evaluated.collections.updated(reference, content)))
+        def grown(content: Stored): (Value, State) = if total >= maxListItems then limited else changed(content)
         call.funcDef.intrinsic.get match {
-          case BeIntrinsic.ListOf => created(arguments.toVector)
+          case BeIntrinsic.ListOf => created(Stored.ListItems(arguments.toVector))
           case BeIntrinsic.ListFilled =>
             val length = number(arguments.head)
             if length != math.rint(length) || length < 0 then throw IllegalArgumentException(s"A list cannot have ${text(arguments.head)} items.")
-            if length > maxListItems then (Value.Num(0.0), evaluated.copy(status = TurtleExecutionStatus.LimitExceeded))
-            else created(Vector.fill(length.toInt)(arguments(1)))
+            if length > maxListItems then limited
+            else created(Stored.ListItems(Vector.fill(length.toInt)(arguments(1))))
           case BeIntrinsic.ListGet => (items(position(arguments.head)), evaluated)
-          case BeIntrinsic.ListSet => changed(items.updated(position(arguments.head), arguments(1)))
-          case BeIntrinsic.ListAppend =>
-            if evaluated.lists.map(_.size).sum >= maxListItems then (Value.Num(0.0), evaluated.copy(status = TurtleExecutionStatus.LimitExceeded))
-            else changed(items :+ arguments.head)
+          case BeIntrinsic.ListSet => changed(Stored.ListItems(items.updated(position(arguments.head), arguments(1))))
+          case BeIntrinsic.ListAppend => grown(Stored.ListItems(items :+ arguments.head))
           case BeIntrinsic.ListLength => (Value.Num(items.size.toDouble), evaluated)
-          case other => throw IllegalArgumentException(s"$other is not a list operation")
+          case BeIntrinsic.ListContains => (truth(items.contains(arguments.head)), evaluated)
+          case BeIntrinsic.SetOf => created(Stored.SetItems(arguments.map(key).distinct.toVector))
+          case BeIntrinsic.SetAdd => if members.contains(key(arguments.head)) then (Value.Num(0.0), evaluated) else grown(Stored.SetItems(members :+ arguments.head))
+          case BeIntrinsic.SetRemove => changed(Stored.SetItems(members.filterNot(_ == key(arguments.head))))
+          case BeIntrinsic.SetContains => (truth(members.contains(key(arguments.head))), evaluated)
+          case BeIntrinsic.SetSize => (Value.Num(members.size.toDouble), evaluated)
+          case BeIntrinsic.DictOf => created(Stored.DictEntries(arguments.grouped(2).foldLeft(Vector.empty[(Value, Value)]) { (done, pair) =>
+            put(done, pair.head, pair(1))
+          }))
+          case BeIntrinsic.DictGet => (value(arguments.head).getOrElse(
+            throw java.util.NoSuchElementException(s"The dictionary has no key ${shown(arguments.head, evaluated)}.")), evaluated)
+          case BeIntrinsic.DictGetOrDefault => (value(arguments.head).getOrElse(arguments(1)), evaluated)
+          case BeIntrinsic.DictPut =>
+            if value(arguments.head).nonEmpty then changed(Stored.DictEntries(put(entries, arguments.head, arguments(1))))
+            else grown(Stored.DictEntries(put(entries, arguments.head, arguments(1))))
+          case BeIntrinsic.DictContainsKey => (truth(value(arguments.head).nonEmpty), evaluated)
+          case BeIntrinsic.DictRemove => changed(Stored.DictEntries(entries.filterNot(_._1 == key(arguments.head))))
+          case BeIntrinsic.DictSize => (Value.Num(entries.size.toDouble), evaluated)
+          case BeIntrinsic.DictKeys => created(Stored.ListItems(entries.map(_._1)))
+          case BeIntrinsic.DictValues => created(Stored.ListItems(entries.map(_._2)))
+          case other => throw IllegalArgumentException(s"$other is not a collection operation")
         }
       }
     }
@@ -358,8 +417,8 @@ object BeProgramInterpreter {
             val (right, afterRight) = resolveCalls(call.arguments(1), afterLeft)
             (literal(truth(evalBool(right, afterRight))), afterRight)
           }
-        case call: BeFunctionCall if ListFunctionality.isListOperation(call.funcDef) =>
-          val (value, after) = listOperation(call, state)
+        case call: BeFunctionCall if isCollectionOperation(call.funcDef) =>
+          val (value, after) = collectionOperation(call, state)
           (literal(value), after)
         case call: BeFunctionCall =>
           val (resolved, evaluated) = resolveArguments(call, state)
@@ -415,18 +474,25 @@ object BeProgramInterpreter {
   private def literal(value: Value): BeExpression = value match
     case Value.Num(number) => BeUseValue(BeDataValueLiteral(number.toString), None)
     case Value.Text(text) => BeUseValue(BeDataValueLiteral(stringLiterals.serialize(text)), None)
-    case Value.ListRef(index) => BeUseValue(BeDataValueLiteral(listMarker + index), None)
+    case Value.Ref(index) => BeUseValue(BeDataValueLiteral(collectionMarker + index), None)
 
-  /** How a computed list stands in its consumer's expression; no source literal starts with this. */
-  private val listMarker = "\u0000list:"
+  /** How a computed collection stands in its consumer's expression; no source literal starts with this. */
+  private val collectionMarker = "\u0000list:"
 
-  /** A value as `print` shows it; lists show their items like Python, text items quoted. */
+  /** A value as `print` shows it; collections show their items like Python (in insertion order), text items quoted. */
   private def display(value: Value, state: State): String = value match
-    case Value.ListRef(index) => state.lists(index).map {
-      case Value.Text(item) => "'" + item + "'"
-      case item => display(item, state)
-    }.mkString("[", ", ", "]")
+    case Value.Ref(index) => state.collections(index) match {
+      case Stored.ListItems(items) => items.map(shown(_, state)).mkString("[", ", ", "]")
+      case Stored.SetItems(items) if items.isEmpty => "set()"
+      case Stored.SetItems(items) => items.map(shown(_, state)).mkString("{", ", ", "}")
+      case Stored.DictEntries(entries) => entries.map((key, value) => s"${shown(key, state)}: ${shown(value, state)}").mkString("{", ", ", "}")
+    }
     case other => text(other)
+
+  /** An item as a collection shows it: text quoted. */
+  private def shown(item: Value, state: State): String = item match
+    case Value.Text(text) => "'" + text + "'"
+    case other => display(other, state)
 
   /** A method call on an object other than the turtle; the simulator runs only functions and turtle commands. */
   private def isObjectOperation(call: BeFunctionCall): Boolean =
@@ -465,7 +531,7 @@ object BeProgramInterpreter {
       case BeMemberAccess(BeClassReference(owner), member) => state.env.getOrElse(staticKey(owner, member), Value.Num(0.0))
       case _: BeObjectExpression => unsupportedObjectExecution()
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
-      case BeUseValue(BeDataValueLiteral(value), _) if value.startsWith(listMarker) => Value.ListRef(value.stripPrefix(listMarker).toInt)
+      case BeUseValue(BeDataValueLiteral(value), _) if value.startsWith(collectionMarker) => Value.Ref(value.stripPrefix(collectionMarker).toInt)
       case BeUseValue(BeDataValueLiteral(value), _) =>
         value.trim.toDoubleOption.map(Value.Num(_))
           .orElse(stringArg(expression).filterNot(_ => isTruthy(value) || value.trim.equalsIgnoreCase("false")).map(Value.Text(_)))
@@ -496,12 +562,12 @@ object BeProgramInterpreter {
   private def number(value: Value): Double = value match
     case Value.Num(number) => number
     case Value.Text(text) => text.trim.toDoubleOption.getOrElse(throw IllegalArgumentException(s"The text \"$text\" is not a number."))
-    case Value.ListRef(_) => throw IllegalArgumentException("A list is not a number.")
+    case Value.Ref(_) => throw IllegalArgumentException("A list, set or dictionary is not a number.")
 
   private def text(value: Value): String = value match
     case Value.Text(text) => text
     case Value.Num(number) => if number == math.rint(number) && !number.isInfinite then number.toLong.toString else number.toString
-    case Value.ListRef(_) => "list"
+    case Value.Ref(_) => "collection"
 
   private def evalNumber(expression: BeExpression, state: State): Double = number(eval(expression, state))
 
@@ -531,7 +597,7 @@ object BeProgramInterpreter {
   private def truthy(value: Value): Boolean = value match
     case Value.Num(number) => number != 0
     case Value.Text(text) => text.nonEmpty
-    case Value.ListRef(_) => true
+    case Value.Ref(_) => true
 
   private def arithmetic(op: String, args: List[Double]): Double =
     op match

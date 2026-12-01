@@ -15,7 +15,7 @@ import it.evadid.vm.conversion.printing.GenericJavaLikeStringPrinter.{JavaScript
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.naming.NamingStyle.SnakeCase
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
-import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 
 /** Java prints a program as its object classes followed by `class Main`, whose static members hold the
   * module and whose `main` runs the main sequence ([[ModuleLayout]]). A program that only defines classes and starts
@@ -99,11 +99,20 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     if entryClass.nonEmpty then classes(whole) else moduleClass(whole)
   }
 
-  private def imports(whole: BeStartProgram): Option[String] = Option.when(whole.subtree.exists {
-    case call: BeFunctionCall => ListFunctionality.isListOperation(call.funcDef)
-    case variable: BeDefineVariable => variable.variableType.isInstanceOf[BeDataType.ListType]
-    case _ => false
-  })(BeExpressionToJavaStr.listImports)
+  private def imports(whole: BeStartProgram): Option[String] = {
+    def uses(operation: BeDefineFunction => Boolean, dataType: BeDataType => Boolean) = whole.subtree.exists {
+      case call: BeFunctionCall => operation(call.funcDef)
+      case variable: BeDefineVariable => dataType(variable.variableType)
+      case _ => false
+    }
+    // A dictionary's keys and values print as new lists.
+    val lists = uses(definition => ListFunctionality.isListOperation(definition) ||
+      definition.intrinsic.exists(Set(BeIntrinsic.DictKeys, BeIntrinsic.DictValues)), _.isInstanceOf[BeDataType.ListType])
+    val lines = Option.when(lists)(BeExpressionToJavaStr.listImports).toSeq ++
+      Option.when(uses(SetFunctionality.isSetOperation, _.isInstanceOf[BeDataType.SetType]))(BeExpressionToJavaStr.setImports) ++
+      Option.when(uses(DictFunctionality.isDictOperation, _.isInstanceOf[BeDataType.DictType]))(BeExpressionToJavaStr.mapImports)
+    Option.when(lines.nonEmpty)(lines.flatMap(_.linesIterator).distinct.sorted.mkString("\n"))
+  }
 
   /** A program of classes only, started by one class's static `main`. */
   private def classes(whole: BeStartProgram, all: Boolean = false): String = {
@@ -326,7 +335,55 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
       case (BeIntrinsic.ListSet, Seq(position, value)) => s"$list.set(${index(position)}, ${item(value)})"
       case (BeIntrinsic.ListAppend, Seq(value)) => s"$list.add(${item(value)})"
       case (BeIntrinsic.ListLength, Nil) => s"$list.size()"
+      case (BeIntrinsic.ListContains, Seq(value)) => s"$list.contains(${item(value)})"
       case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
+    }
+  }
+
+  /** Java sets and maps ([[SetFunctionality]], [[DictFunctionality]]), mutable like Python's: `new HashSet<>()`,
+    * `new HashSet<>(List.of(a, b))` (`List.of`, as `Set.of` rejects duplicates), `s.add(x)`, `s.remove(x)`,
+    * `s.contains(x)`, `s.size()`; `new HashMap<>()`, `new HashMap<>(Map.of(k, v, …))` (more than ten entries with
+    * `Map.ofEntries(Map.entry(k, v), …)`), `d.get(k)`, `d.getOrDefault(k, v)`, `d.put(k, v)`, `d.containsKey(k)`,
+    * `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())`. Items, keys and values
+    * are cast to the boxed type like list items.
+    */
+  private def setOrDictOperation(call: BeFunctionCall): String = {
+    val (element, key, value) = call.funcDef.intrinsic.get match {
+      case BeIntrinsic.SetOf | BeIntrinsic.DictOf => call.funcDef.outputs.get.variableType match {
+        case BeDataType.SetType(item) => (item, BeDataType.AnyType, BeDataType.AnyType)
+        case BeDataType.DictType(keyType, valueType) => (BeDataType.AnyType, keyType, valueType)
+        case _ => (BeDataType.AnyType, BeDataType.AnyType, BeDataType.AnyType)
+      }
+      case _ if SetFunctionality.isSetOperation(call.funcDef) => (SetFunctionality.elementOf(call.target.receiver.get), BeDataType.AnyType, BeDataType.AnyType)
+      case _ =>
+        val (keyType, valueType) = DictFunctionality.typesOf(call.target.receiver.get)
+        (BeDataType.AnyType, keyType, valueType)
+    }
+    def receiver = forOperand(call.target.receiver.get)
+    def item(argument: BeExpression) = asNumber(argument, element)
+    def keyed(argument: BeExpression) = asNumber(argument, key)
+    def valued(argument: BeExpression) = asNumber(argument, value)
+    (call.funcDef.intrinsic.get, call.arguments) match {
+      case (BeIntrinsic.SetOf, Nil) => "new HashSet<>()"
+      case (BeIntrinsic.SetOf, items) => s"new HashSet<>(List.of(${items.map(item).mkString(", ")}))"
+      case (BeIntrinsic.SetAdd, Seq(argument)) => s"$receiver.add(${item(argument)})"
+      case (BeIntrinsic.SetRemove, Seq(argument)) => s"$receiver.remove(${item(argument)})"
+      case (BeIntrinsic.SetContains, Seq(argument)) => s"$receiver.contains(${item(argument)})"
+      case (BeIntrinsic.SetSize, Nil) => s"$receiver.size()"
+      case (BeIntrinsic.DictOf, Nil) => "new HashMap<>()"
+      case (BeIntrinsic.DictOf, _) =>
+        val entries = DictFunctionality.entries(call).map((entryKey, entryValue) => (keyed(entryKey), valued(entryValue)))
+        if entries.size <= 10 then s"new HashMap<>(Map.of(${entries.map((k, v) => s"$k, $v").mkString(", ")}))"
+        else s"new HashMap<>(Map.ofEntries(${entries.map((k, v) => s"Map.entry($k, $v)").mkString(", ")}))"
+      case (BeIntrinsic.DictGet, Seq(argument)) => s"$receiver.get(${keyed(argument)})"
+      case (BeIntrinsic.DictGetOrDefault, Seq(argument, fallback)) => s"$receiver.getOrDefault(${keyed(argument)}, ${valued(fallback)})"
+      case (BeIntrinsic.DictPut, Seq(argument, entryValue)) => s"$receiver.put(${keyed(argument)}, ${valued(entryValue)})"
+      case (BeIntrinsic.DictContainsKey, Seq(argument)) => s"$receiver.containsKey(${keyed(argument)})"
+      case (BeIntrinsic.DictRemove, Seq(argument)) => s"$receiver.remove(${keyed(argument)})"
+      case (BeIntrinsic.DictSize, Nil) => s"$receiver.size()"
+      case (BeIntrinsic.DictKeys, Nil) => s"new ArrayList<>($receiver.keySet())"
+      case (BeIntrinsic.DictValues, Nil) => s"new ArrayList<>($receiver.values())"
+      case (other, _) => throw IllegalArgumentException(s"$other is not a set or dictionary operation")
     }
   }
 
@@ -375,6 +432,8 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     case BeMemberAccess(BeClassReference(owner), member) if isOwnStatic(owner, member) => javaName(member)
     case BeAssignMember(BeClassReference(owner), member, value) if isOwnStatic(owner, member) => s"${javaName(member)} = ${forValue(value)}"
     case call: BeFunctionCall if targetLanguage == Java && ListFunctionality.isListOperation(call.funcDef) => listOperation(call) + ";"
+    case call: BeFunctionCall if targetLanguage == Java && (SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef)) =>
+      setOrDictOperation(call) + ";"
     case BeUseValue(BeDataValueLiteral(raw @ ("True" | "False")), _) => raw.toLowerCase
     // Java strings are double-quoted: Python's '…' literals keep their text.
     case BeUseValue(BeDataValueLiteral(raw), _) if targetLanguage == Java && raw.startsWith("'") && it.evadid.vm.types.StringLiteral.isQuoted(raw) =>
@@ -434,4 +493,10 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
 object BeExpressionToJavaStr {
   /** Lists print as `java.util` lists. */
   val listImports: String = "import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;"
+
+  /** Sets print as `HashSet`s made from `List.of`. */
+  val setImports: String = "import java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;"
+
+  /** Dictionaries print as `HashMap`s. */
+  val mapImports: String = "import java.util.HashMap;\nimport java.util.Map;"
 }

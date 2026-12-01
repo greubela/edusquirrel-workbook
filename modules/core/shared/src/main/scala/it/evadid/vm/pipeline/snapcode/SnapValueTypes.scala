@@ -111,6 +111,8 @@ object SnapValueTypes {
     case NeutralType.Named(name) => BeDataType.ClassType(BeEntityName.fromCodeString(name))
     case NeutralType.Union(options) => BeDataType.BeUnionAllowedTypes(options.map(dataType).toSet)
     case NeutralType.ListOf(element) => BeDataType.ListType(dataType(element))
+    case NeutralType.SetOf(element) => BeDataType.SetType(dataType(element))
+    case NeutralType.DictOf(key, value) => BeDataType.DictType(dataType(key), dataType(value))
   }
 
   /** A type as the neutral layer declares it. */

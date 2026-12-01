@@ -24,6 +24,8 @@ private[pythoncode] object PythonTypeLowering {
       case "any" => NeutralType.AnyValue
       case _ => NeutralType.Named(name)
     }
-    case _: ArrayOf | _: SetOf | _: DictOf => NeutralType.AnyValue
+    case SetOf(element) => NeutralType.SetOf(lowered(element))
+    case DictOf(key, value) => NeutralType.DictOf(lowered(key), lowered(value))
+    case _: ArrayOf => NeutralType.AnyValue
   }
 }

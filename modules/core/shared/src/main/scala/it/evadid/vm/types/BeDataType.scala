@@ -38,12 +38,17 @@ object BeDataType {
       case named: ClassType => writeJs(named)
       case union: BeUnionAllowedTypes => writeJs(union)
       case list: ListType => ujson.Obj("listOf" -> writeJs[BeDataType](list.element)(using rw))
+      case set: SetType => ujson.Obj("setOf" -> writeJs[BeDataType](set.element)(using rw))
+      case dict: DictType => ujson.Obj("dictOf" -> ujson.Obj("key" -> writeJs[BeDataType](dict.key)(using rw), "value" -> writeJs[BeDataType](dict.value)(using rw)))
     },
     {
       case ujson.Str("AnyType") => AnyType
       case json: ujson.Str => read[BeDataTypeAtomic](json)(using rwAtom)
       case json: ujson.Obj if json.obj.contains("className") => read[ClassType](json)
       case json: ujson.Obj if json.obj.contains("listOf") => ListType(read[BeDataType](json("listOf"))(using rw))
+      case json: ujson.Obj if json.obj.contains("setOf") => SetType(read[BeDataType](json("setOf"))(using rw))
+      case json: ujson.Obj if json.obj.contains("dictOf") =>
+        DictType(read[BeDataType](json("dictOf")("key"))(using rw), read[BeDataType](json("dictOf")("value"))(using rw))
       case json: ujson.Obj => read[BeUnionAllowedTypes](json)
       case _ => throw new IllegalArgumentException("Invalid data type representation")
     }
@@ -88,6 +93,43 @@ object BeDataType {
       // An empty or untyped list fits any list.
       case AnyType | ListType(AnyType) => AssigningPossibleWithImplicitCast(this)
       case ListType(_) if element == AnyType => AssigningPossibleWithImplicitCast(this)
+      case BeUnionAllowedTypes(types) if types.contains(this) => AssigningPossibleWithImplicitCast(this)
+      case _ => AssigningNotPossible()
+    }
+  }
+
+  /** A mutable set of distinct `element`s, kept in insertion order; Python `set[T]`, Java `Set<T>`. Values of this type
+    * are references, like lists.
+    */
+  case class SetType(element: BeDataType) extends BeUnionType {
+    def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
+      Map(Python -> s"set[${element.formatTypeForDisplay.getInLanguage(Python)}]", Java -> s"Set<${ListType.javaReference(element)}>"), "set")
+    def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
+    def isValidLiteral(value: String): Boolean = false
+    def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
+      case value if value == this => AssigningPossibleWithSameType(this)
+      // An empty or untyped set fits any set.
+      case AnyType | SetType(AnyType) => AssigningPossibleWithImplicitCast(this)
+      case SetType(_) if element == AnyType => AssigningPossibleWithImplicitCast(this)
+      case BeUnionAllowedTypes(types) if types.contains(this) => AssigningPossibleWithImplicitCast(this)
+      case _ => AssigningNotPossible()
+    }
+  }
+
+  /** A mutable map from distinct `key`s to `value`s, kept in insertion order; Python `dict[K, V]`, Java `Map<K, V>`.
+    * Values of this type are references, like lists.
+    */
+  case class DictType(key: BeDataType, value: BeDataType) extends BeUnionType {
+    def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
+      Map(Python -> s"dict[${key.formatTypeForDisplay.getInLanguage(Python)}, ${value.formatTypeForDisplay.getInLanguage(Python)}]",
+        Java -> s"Map<${ListType.javaReference(key)}, ${ListType.javaReference(value)}>"), "dict")
+    def formatValueForDisplay(valueStr: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(valueStr)
+    def isValidLiteral(valueStr: String): Boolean = false
+    def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
+      case same if same == this => AssigningPossibleWithSameType(this)
+      // An empty or untyped dictionary fits any dictionary.
+      case AnyType | DictType(AnyType, AnyType) => AssigningPossibleWithImplicitCast(this)
+      case DictType(_, _) if key == AnyType && value == AnyType => AssigningPossibleWithImplicitCast(this)
       case BeUnionAllowedTypes(types) if types.contains(this) => AssigningPossibleWithImplicitCast(this)
       case _ => AssigningNotPossible()
     }
@@ -143,7 +185,8 @@ object BeDataType {
           else AssigningPossibleWithImplicitCast(typeIntersection.get)
         }
         case named: ClassType => if dataTypes.contains(named) then AssigningPossibleWithImplicitCast(named) else AssigningNotPossible()
-        case list: ListType => if dataTypes.contains(list) then AssigningPossibleWithImplicitCast(list) else AssigningNotPossible()
+        case collection @ (_: ListType | _: SetType | _: DictType) =>
+          if dataTypes.contains(collection) then AssigningPossibleWithImplicitCast(collection) else AssigningNotPossible()
         case BeDataTypeAtomic(_, _, _, otherAllowedImplicitCasts) => {
           if (dataTypes.contains(other)) AssigningPossibleWithImplicitCast(other)
           else AssigningNotPossible()
@@ -204,7 +247,7 @@ object BeDataType {
         else AssigningNotPossible()
       }
       case AnyType => AssigningPossibleWithImplicitCast(this)
-      case _: ClassType | _: ListType => AssigningNotPossible()
+      case _: ClassType | _: ListType | _: SetType | _: DictType => AssigningNotPossible()
       case BeDataTypeAtomic(_, _, _, otherAllowedImplicitCasts) => {
         if (other == this) AssigningPossibleWithSameType(this)
         else if (otherAllowedImplicitCasts.contains(this)) AssigningPossibleWithImplicitCast(this)

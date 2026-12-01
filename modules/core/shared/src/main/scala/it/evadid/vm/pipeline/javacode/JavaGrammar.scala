@@ -279,17 +279,28 @@ private[javacode] final class JavaGrammar(source: String) {
   private def modifierReason(modifiers: Seq[String]): Option[String] = modifiers.find(JavaModifier.bySpelling(_).isEmpty).map(modifier =>
     if modifier.startsWith("@") then "Annotations are not supported." else s"The modifier $modifier is not supported.")
 
-  /** Whether the supported grammar reads this type: no type arguments other than those of `List` and `ArrayList`. */
+  /** Whether the supported grammar reads this type: no type arguments other than those of `List`, `ArrayList`, `Set`,
+    * `HashSet` (one each), `Map` and `HashMap` (two each).
+    */
   private def readableType(text: String): Boolean = {
-    val list = """(?:java\.util\.)?(?:Array)?List\s*<(.*)>\s*((?:\[\s*\]\s*)*)""".r
+    val single = """(?:java\.util\.)?(?:(?:Array)?List|(?:Hash)?Set)\s*<(.*)>\s*((?:\[\s*\]\s*)*)""".r
+    val pair = """(?:java\.util\.)?(?:Hash)?Map\s*<(.*)>\s*((?:\[\s*\]\s*)*)""".r
     text.trim match {
-      case list(inner, _) => inner.isBlank || readableType(inner)
+      case single(inner, _) => inner.isBlank || readableType(inner)
+      case pair(inner, _) => inner.isBlank || typeArguments(inner).size == 2 && typeArguments(inner).forall(readableType)
       case other => !other.contains('<')
     }
   }
 
+  /** The comma-separated type arguments of `text`, not splitting nested ones. */
+  private def typeArguments(text: String): Seq[String] = {
+    val depths = text.scanLeft(0)((depth, char) => if char == '<' then depth + 1 else if char == '>' then depth - 1 else depth)
+    val commas = text.indices.filter(index => text(index) == ',' && depths(index) == 0)
+    (-1 +: commas).zip(commas :+ text.length).map((from, to) => text.substring(from + 1, to))
+  }
+
   private def typeReason(text: String): Option[String] =
-    Option.when(!readableType(text))(s"The generic type ${text.trim} is not supported; only List and ArrayList take type arguments.")
+    Option.when(!readableType(text))(s"The generic type ${text.trim} is not supported; only List, ArrayList, Set, HashSet, Map and HashMap take type arguments.")
 
   /** `interface`, `enum`, `record` and `@interface` declarations, tried before the supported forms, which would read
     * `record Point(int x) {}` as a method. The members of interfaces are kept in the outline.
@@ -550,7 +561,7 @@ private[javacode] final class JavaGrammar(source: String) {
       arguments.? ~ ws ~ RPAR ~ (ws ~ braces).!.?)).map {
       case (range, (Some(typ), args, None)) => JavaNew(range, typ, args.getOrElse(Vector.empty))
       case (range, (_, _, body)) => JavaUnsupportedExpression(range,
-        if body.nonEmpty then "Anonymous classes are not supported." else "Constructing generic types other than lists is not supported.")
+        if body.nonEmpty then "Anonymous classes are not supported." else "Constructing generic types other than lists, sets and maps is not supported.")
     }
 
   /** `new int[3][]` or `new int[] {1, 2}`: sized dimensions, or unsized ones followed by an initializer. */
@@ -592,12 +603,22 @@ private[javacode] final class JavaGrammar(source: String) {
     suffixes.foldLeft(base)((element, _) => JavaType.ArrayOf(element))
   }
 
-  private def parameterizedOrBaseType[$: P]: P[JavaType] = P(listType | baseJavaType)
+  private def parameterizedOrBaseType[$: P]: P[JavaType] = P(listType | setType | mapType | baseJavaType)
 
   /** `List<T>` and `ArrayList<T>`; the diamond `ArrayList<>` of a construction leaves the item type to the declaration. */
   private def listType[$: P]: P[JavaType] =
     P(StringIn("java.util.ArrayList", "java.util.List", "ArrayList", "List").! ~ ws ~ LESS ~ ws ~ javaType.? ~ ws ~ GREATER)
       .map((collection, element) => JavaType.ListOf(collection, element))
+
+  /** `Set<T>` and `HashSet<T>`; the diamond `HashSet<>` leaves the item type to the declaration. */
+  private def setType[$: P]: P[JavaType] =
+    P(StringIn("java.util.HashSet", "java.util.Set", "HashSet", "Set").! ~ ws ~ LESS ~ ws ~ javaType.? ~ ws ~ GREATER)
+      .map((collection, element) => JavaType.SetOf(collection, element))
+
+  /** `Map<K, V>` and `HashMap<K, V>`; the diamond `HashMap<>` leaves the types to the declaration. */
+  private def mapType[$: P]: P[JavaType] =
+    P(StringIn("java.util.HashMap", "java.util.Map", "HashMap", "Map").! ~ ws ~ LESS ~ ws ~ (javaType ~ ws ~ COMMA ~ ws ~ javaType).? ~ ws ~ GREATER)
+      .map((collection, types) => JavaType.MapOf(collection, types))
 
   private def baseJavaType[$: P]: P[JavaType] = P(
     primitiveJavaType |

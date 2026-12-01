@@ -82,6 +82,16 @@ object JavaType {
     override def spelling: String = s"$collection<${element.fold("")(_.spelling)}>"
   }
 
+  /** `Set<T>`, `HashSet<T>`, also qualified; the diamond `HashSet<>` has no `element`. */
+  final case class SetOf(collection: String, element: Option[JavaType]) extends JavaType {
+    override def spelling: String = s"$collection<${element.fold("")(_.spelling)}>"
+  }
+
+  /** `Map<K, V>`, `HashMap<K, V>`, also qualified; the diamond `HashMap<>` has no `types`. */
+  final case class MapOf(collection: String, types: Option[(JavaType, JavaType)]) extends JavaType {
+    override def spelling: String = s"$collection<${types.fold("")((key, value) => s"${key.spelling}, ${value.spelling}")}>"
+  }
+
   final case class ArrayOf(element: JavaType) extends JavaType {
     override def spelling: String = s"${element.spelling}[]"
   }

@@ -30,6 +30,10 @@ enum NeutralType {
   case Union(options: Seq[NeutralType])
   /** Python `list[T]`, Java `List<T>`, `ArrayList<T>` and arrays `T[]`. */
   case ListOf(element: NeutralType)
+  /** Python `set[T]`, Java `Set<T>`, `HashSet<T>`. */
+  case SetOf(element: NeutralType)
+  /** Python `dict[K, V]`, Java `Map<K, V>`, `HashMap<K, V>`. */
+  case DictOf(key: NeutralType, value: NeutralType)
 }
 
 enum NeutralCountDirection {
@@ -39,6 +43,12 @@ enum NeutralCountDirection {
 /** The operations on a value the source knows to be a list, whatever type is known for it (Snap's list blocks). */
 enum NeutralListOperation {
   case Get, Set, Append, Length
+}
+
+/** Operations on a collection whose kind (list, set or dictionary) only the binder knows from the receiver's type. */
+enum NeutralCollectionOperation {
+  /** Membership: an item of a list or set, a key of a dictionary (Python `x in c`). */
+  case Contains
 }
 
 enum NeutralFunctionKind {
@@ -187,7 +197,19 @@ object NeutralExpression {
     */
   final case class ListOperation(operation: NeutralListOperation, list: NeutralExpression, arguments: Seq[NeutralExpression]) extends NeutralExpression
 
-  /** The value of a whole-number literal, possibly negated. */
+  /** A new set of `items`: Python `{a, b}` and `set()`, Java `new HashSet<>(List.of(a, b))` and `Set.of(a, b)`. */
+  final case class SetOf(items: Seq[NeutralExpression], element: Option[NeutralType] = None) extends NeutralExpression
+
+  /** A new dictionary of `entries`: Python `{k: v}` and `dict()`, Java `new HashMap<>(Map.of(k, v))` and `Map.of(k, v)`;
+    * `types` are the declared key and value types.
+    */
+  final case class DictOf(entries: Seq[(NeutralExpression, NeutralExpression)], types: Option[(NeutralType, NeutralType)] = None)
+      extends NeutralExpression
+
+  /** `operation` on `collection`, a list, set or dictionary as the binder finds from its type. */
+  final case class CollectionOperation(operation: NeutralCollectionOperation, collection: NeutralExpression,
+      arguments: Seq[NeutralExpression]) extends NeutralExpression
+
   /** `expression` with each name `rename` maps replaced by that expression, in every nested expression. */
   def renamed(expression: NeutralExpression)(rename: PartialFunction[String, NeutralExpression]): NeutralExpression = {
     def go(value: NeutralExpression): NeutralExpression = value match {
@@ -202,11 +224,15 @@ object NeutralExpression {
       case ListFilled(length, item, element) => ListFilled(go(length), go(item), element)
       case Index(receiver, index, origin) => Index(go(receiver), go(index), origin)
       case ListOperation(operation, list, arguments) => ListOperation(operation, go(list), arguments.map(go))
+      case SetOf(items, element) => SetOf(items.map(go), element)
+      case DictOf(entries, types) => DictOf(entries.map((key, value) => (go(key), go(value))), types)
+      case CollectionOperation(operation, collection, arguments) => CollectionOperation(operation, go(collection), arguments.map(go))
       case other => other
     }
     go(expression)
   }
 
+  /** The value of a whole-number literal, possibly negated. */
   def wholeNumber(expression: NeutralExpression): Option[Int] = expression match {
     case Literal(raw) => raw.toIntOption
     case Unary(NeutralOperator.Minus, operand) => wholeNumber(operand).map(-_)
@@ -232,7 +258,7 @@ object NeutralExpression {
 }
 
 /** The operators with a shared meaning, by the symbols the shared tree's operator definitions use. Source operators
-  * outside this set (Python's `in`, `@`, Java's `>>>`, …) have no shared form: their front ends read them as
+  * outside this set (Python's `@`, Java's `>>>`, …) have no shared form: their front ends read them as
   * unsupported.
   */
 enum NeutralOperator(val symbol: String) {

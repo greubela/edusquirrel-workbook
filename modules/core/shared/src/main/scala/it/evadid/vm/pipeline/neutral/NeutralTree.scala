@@ -31,6 +31,9 @@ object NeutralTree {
     case E.ListFilled(length, value, _) => Seq(length, value)
     case E.Index(receiver, index, _) => Seq(receiver, index)
     case E.ListOperation(_, list, arguments) => list +: arguments
+    case E.SetOf(items, _) => items
+    case E.DictOf(entries, _) => entries.flatMap((key, value) => Seq(key, value))
+    case E.CollectionOperation(_, collection, arguments) => collection +: arguments
     case _: E.Literal | E.NoneValue | _: E.Name | E.Self | _: E.Unsupported => Nil
   }
 
@@ -85,6 +88,9 @@ object NeutralTree {
         case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element)
         case E.Index(receiver, index, origin) => E.Index(expression(receiver), expression(index), origin)
         case E.ListOperation(operation, list, arguments) => E.ListOperation(operation, expression(list), arguments.map(expression))
+        case E.SetOf(items, element) => E.SetOf(items.map(expression), element)
+        case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))), types)
+        case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
         case other @ (_: E.Literal | E.NoneValue | _: E.Name | E.Self | _: E.Unsupported) => other
       }
       rewrite.applyOrElse(rebuilt, identity)
@@ -113,6 +119,8 @@ object NeutralTree {
       case NeutralType.Named(name) => NeutralType.Named(rename(name))
       case NeutralType.Union(options) => NeutralType.Union(options.map(typed))
       case NeutralType.ListOf(element) => NeutralType.ListOf(typed(element))
+      case NeutralType.SetOf(element) => NeutralType.SetOf(typed(element))
+      case NeutralType.DictOf(key, value) => NeutralType.DictOf(typed(key), typed(value))
       case other => other
     }
     def parameter(value: NeutralParameter) = NeutralParameter(rename(value.name), value.typeHint.map(typed))
@@ -128,6 +136,10 @@ object NeutralTree {
       case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element.map(typed))
       case E.Index(receiver, index, origin) => E.Index(expression(receiver), expression(index), origin)
       case E.ListOperation(operation, list, arguments) => E.ListOperation(operation, expression(list), arguments.map(expression))
+      case E.SetOf(items, element) => E.SetOf(items.map(expression), element.map(typed))
+      case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))),
+        types.map((key, value) => (typed(key), typed(value))))
+      case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
       case other @ (_: E.Literal | E.NoneValue | E.Self | _: E.Unsupported) => other
     }
     def function(definition: S.FunctionDef): S.FunctionDef = definition.copy(name = rename(definition.name),

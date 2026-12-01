@@ -410,6 +410,17 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   private def castName(javaType: JavaType): String =
     if JavaNumericWidths.isIntegral(javaType) then "int" else if JavaNumericWidths.isFractional(javaType) then "double" else javaType.spelling
 
+  /** The arguments of a new collection, a collection it copies read as the shared tree reads it (`List.of(1, 2)` is a
+    * list literal, `Map.of("a", 1)` a dictionary).
+    */
+  private def copiedCollection(arguments: Seq[JavaExpression], scope: Scope): Seq[NeutralExpression] =
+    arguments.map(expression(_, scope)).map {
+      case value @ E.Call(path, items) => IntrinsicSpellings.meaning(AppLanguage.Java, path, items, facts.classes.map(_.name).toSet).getOrElse(value)
+      case other => other
+    }
+
+  private val dictionaryViews = Set("keySet", "values")
+
   private def expressionValue(value: JavaExpression, scope: Scope): NeutralExpression = value match {
     case JavaLiteral(_, JavaLiteralKind.Null, _) => E.NoneValue
     case JavaLiteral(_, JavaLiteralKind.Boolean, raw) => E.Literal(raw.capitalize)
@@ -429,17 +440,35 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       expressionValue(JavaNew(span, JavaType.ListOf("ArrayList", None), arguments), scope)
     case JavaNew(_, JavaType.ListOf(_, elementType), arguments) =>
       val element = elementType.map(parsedType)
-      // The list a new list copies, as the shared tree reads it (`List.of(1, 2)` is a list literal).
-      def copied(value: NeutralExpression) = value match {
-        case E.Call(path, items) => IntrinsicSpellings.meaning(AppLanguage.Java, path, items, facts.classes.map(_.name).toSet).getOrElse(value)
-        case other => other
-      }
-      arguments.map(expression(_, scope)).map(copied) match {
+      copiedCollection(arguments, scope) match {
         // The capacity of a new list does not change its items.
         case Seq() | Seq(E.Literal(_)) => E.ListOf(Nil, element)
         case Seq(list: E.ListOf) => list.copy(element = element.orElse(list.element))
         case Seq(list: E.ListFilled) => list.copy(element = element.orElse(list.element))
+        // A dictionary's keys or values as a new list: `new ArrayList<>(d.keySet())`.
+        case Seq(view @ E.Call(path, Seq())) if path.size > 1 && dictionaryViews(path.last) => view
+        case Seq(view @ E.MethodCall(_, name, Seq())) if dictionaryViews(name) => view
         case _ => E.Unsupported("new ArrayList<>(...) copying a list")
+      }
+    case JavaNew(span, JavaType.Named("HashSet" | "java.util.HashSet"), arguments) =>
+      expressionValue(JavaNew(span, JavaType.SetOf("HashSet", None), arguments), scope)
+    case JavaNew(_, JavaType.SetOf(_, elementType), arguments) =>
+      val element = elementType.map(parsedType)
+      copiedCollection(arguments, scope) match {
+        case Seq() | Seq(E.Literal(_)) => E.SetOf(Nil, element)
+        // `new HashSet<>(List.of(a, b))` is the set of those items (duplicates allowed, unlike `Set.of`).
+        case Seq(E.ListOf(items, listElement)) => E.SetOf(items, element.orElse(listElement))
+        case Seq(set: E.SetOf) => set.copy(element = element.orElse(set.element))
+        case _ => E.Unsupported("new HashSet<>(...) copying a collection")
+      }
+    case JavaNew(span, JavaType.Named("HashMap" | "java.util.HashMap"), arguments) =>
+      expressionValue(JavaNew(span, JavaType.MapOf("HashMap", None), arguments), scope)
+    case JavaNew(_, JavaType.MapOf(_, javaTypes), arguments) =>
+      val types = javaTypes.map((key, value) => (parsedType(key), parsedType(value)))
+      copiedCollection(arguments, scope) match {
+        case Seq() | Seq(E.Literal(_)) => E.DictOf(Nil, types)
+        case Seq(dict: E.DictOf) => dict.copy(types = types.orElse(dict.types))
+        case _ => E.Unsupported("new HashMap<>(...) copying a map")
       }
     case _: JavaName | _: JavaThis => qualified(names(value).get, scope)
     case JavaParenthesized(_, inner) => expression(inner, scope)
