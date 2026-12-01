@@ -147,5 +147,4 @@ Order of work: finish all reading and writing pipelines first, then rework the e
 - **Timing.** A `Var[EditorState]` holds the drafts on every keystroke and pushes them to the central state as
   TEMPORARY. Airstream's `debounce` (about a second without typing) triggers committing what is `EASY`: all of it is a
   MAJOR commit, a part of it MINOR. Switching language, running and saving commit everything up to `UNREADABLE`.
-  Programs run after MINOR changes today (`RUN_ON_AT_LEAST_MINOR`); whether partial commits should start runs is to be
-  decided with the editors.
+  Partial (MINOR) commits start program runs, as MINOR changes do today (`RUN_ON_AT_LEAST_MINOR`).
