@@ -8,9 +8,9 @@ import it.evadid.vm.code.defining.BeDependency
   */
 final case class Program[+T <: GenericAstElement](
     associatedLanguage: ProgrammingLanguage,
-    classDefinitions: Vector[T] = Vector.empty,
-    globalCode: Vector[T] = Vector.empty,
-    unusedCode: Vector[T] = Vector.empty,
+    classDefinitions: Vector[T] = Vector.empty[T],
+    globalCode: Vector[T] = Vector.empty[T],
+    unusedCode: Vector[T] = Vector.empty[T],
     containsDependencies: Set[BeDependency] = Set.empty
 ) extends GenericAstElement {
   override def underlyingLanguage: ProgrammingLanguage = associatedLanguage
