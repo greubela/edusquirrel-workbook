@@ -5,6 +5,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.pipeline.snapcode.SnapTestReading
+import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import munit.FunSuite
 
 class SnapLayoutRoundTripSpec extends FunSuite {
@@ -16,7 +17,7 @@ class SnapLayoutRoundTripSpec extends FunSuite {
       """<script x="20" y="30"><block s="receiveGo"/><block s="forward"><l>10</l></block></script>""" +
         """<script x="300" y="40"><block s="turn"><l>90</l></block><block s="forward"><l>5</l></block></script>""")
     val parsed = SnapTestReading.read(xml)
-    val exported = BeToSnap.toXml(parsed.expression, canvasLayout = parsed.canvasLayout)
+    val exported = BeToSnap.project(parsed.expression, canvasLayout = parsed.canvasLayout).toXml
     val reparsed = SnapTestReading.read(exported)
     assertEquals(reparsed.expression, parsed.expression)
     assertEquals(reparsed.canvasLayout, parsed.canvasLayout)
@@ -28,7 +29,7 @@ class SnapLayoutRoundTripSpec extends FunSuite {
       """<script x="20" y="30"><block s="receiveGo"/><block s="forward"><l>10</l></block></script>""" +
         """<script x="300" y="40"><block s="turn"><l>90</l></block></script>""")
     // The semantic Snap reader keeps detached scripts in unusedCode; the raw TurtleStitch reader keeps them in order plus layout.
-    val exported = BeToSnap.toXml(SnapTestReading.read(xml).expression)
+    val exported = BeToSnap.project(SnapTestReading.read(xml).expression).toXml
     assertEquals("<script ".r.findAllIn(exported).size, 2, exported)
     def commands(snap: String) = it.evadid.workbook.interactions.programming.state
       .ProgrammingState.fromRaw(snap, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage).toBeExpression.turtleCommandExecutionInfo.completedCommands

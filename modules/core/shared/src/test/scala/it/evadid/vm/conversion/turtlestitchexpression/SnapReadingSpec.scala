@@ -22,7 +22,7 @@ class SnapReadingSpec extends FunSuite {
   private def printed(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): String = BeToPython.script(project.expression, English)
 
   private def written(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead, name: String): String =
-    BeToSnap.toXml(project.expression, name, project.canvasLayout)
+    BeToSnap.project(project.expression, name, project.canvasLayout).toXml
 
   private def assertSupported(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): Unit =
     assert(SnapExpressionSupport.hasSupportedStatements(project.expression), clue = project.expression)
@@ -298,7 +298,7 @@ class SnapReadingSpec extends FunSuite {
 
   test("valued test = 0 roundtrip does not append a bare test line") {
     val program = SourceParsing.parse("test = 0\n", SourceLanguage.Python).parsed().program
-    val xml = BeToSnap.toXml(program.fullProgram)
+    val xml = BeToSnap.project(program.fullProgram).toXml
     val derived = parse(xml)
     val lines = nonEmptyLines(printed(derived))
     assert(!lines.contains("test"), clue = printed(derived) + "\n" + xml)

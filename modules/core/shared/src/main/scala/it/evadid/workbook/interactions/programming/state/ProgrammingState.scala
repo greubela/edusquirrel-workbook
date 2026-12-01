@@ -284,8 +284,8 @@ final case class ProgrammingStateSnapScalaModel(
 }
 
 object ProgrammingStateSnapScalaModel {
-  lazy val empty: ProgrammingStateSnapScalaModel = fromRaw(BeToSnap.empty)
-  lazy val mini: ProgrammingStateSnapScalaModel = fromRaw(BeToSnap.mini)
+  lazy val empty: ProgrammingStateSnapScalaModel = fromModel(BeToSnap.empty)
+  lazy val mini: ProgrammingStateSnapScalaModel = fromModel(BeToSnap.mini)
 
   /** The project model of Snap XML, as Snap's editor saved it; unreadable XML fails. */
   def model(xml: String): snap.SnapScalaModel.Document =
@@ -297,11 +297,13 @@ object ProgrammingStateSnapScalaModel {
     */
   def fromRaw(xml: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel =
     if xml.trim.isEmpty then empty.withDependencies(allowedDependencies).asInstanceOf[ProgrammingStateSnapScalaModel]
-    else {
-      val parsed = model(xml)
-      val header = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(parsed).getOrElse(SnapStateMetaInformation(Set.empty))
-      ProgrammingStateSnapScalaModel(parsed, header.copy(availableDependencies = header.availableDependencies ++ allowedDependencies)).resolved
-    }
+    else fromModel(model(xml), allowedDependencies)
+
+  /** A project model to its state, its meta information read from its scene header (see [[fromRaw]]). */
+  private def fromModel(parsed: snap.SnapScalaModel.Document, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel = {
+    val header = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(parsed).getOrElse(SnapStateMetaInformation(Set.empty))
+    ProgrammingStateSnapScalaModel(parsed, header.copy(availableDependencies = header.availableDependencies ++ allowedDependencies)).resolved
+  }
 
   /** Converter 3 for Snap: `program` as a Snap project, with the meta information its structure implies
     * ([[it.evadid.vm.pipeline.ControllerPipelines.snapWriting]]).

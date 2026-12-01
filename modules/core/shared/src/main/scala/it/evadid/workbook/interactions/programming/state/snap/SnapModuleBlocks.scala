@@ -3,7 +3,8 @@ package it.evadid.workbook.interactions.programming.state.snap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
-import it.evadid.vm.conversion.snapxml.SnapXmlText
+import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
+import it.evadid.workbook.interactions.programming.state.snap.SnapNodes.{element, emptyElement, text}
 import it.evadid.vm.modules.{BeModule, BeModules}
 import it.evadid.vm.simulation.data.{DataLibraries, DataWorld}
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{BlockCategory, BlockType}
@@ -19,7 +20,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{Bl
  */
 object SnapModuleBlocks {
   final case class ModuleBlock(module: BeModule[?], method: String, spec: String, blockType: BlockType,
-      slotTypes: List[String], body: String) {
+      slotTypes: List[String], body: Vector[SnapScalaModel.Node]) {
     /** Palette id, e.g. `NumberList.get`: listed among a palette's selectors to offer the block. */
     def id: String = s"${module.name}.$method"
 
@@ -34,12 +35,12 @@ object SnapModuleBlocks {
     /** The name Snap readers give the block's function (all label words). */
     def pythonName: String = SnapTurtleCatalog.pythonNameFromCustomSpec(spec)
 
-    def definitionXml: String = {
-      val inputs = slotTypes.map(slotType => s"""<input type="$slotType"></input>""").mkString
-      s"""<block-definition s="${SnapXmlText.escape(spec)}" type="${blockType.xml}" category="${BlockCategory.Lists.xml}">""" +
-        s"""<comment w="200" collapsed="false">${SnapXmlText.escape(Comment)}</comment>""" +
-        s"""<header></header><code></code><translations></translations><inputs>$inputs</inputs><script>$body</script></block-definition>"""
-    }
+    /** The block's `<block-definition>` in a project or library. */
+    def definitionNode: SnapScalaModel.SnapElement =
+      element("block-definition", "s" -> spec, "type" -> blockType.xml, "category" -> BlockCategory.Lists.xml)(
+        element("comment", "w" -> "200", "collapsed" -> "false")(text(Comment)*), element("header")(), element("code")(),
+        element("translations")(), element("inputs")(slotTypes.map(slotType => element("input", "type" -> slotType)())*),
+        element("script")(body*))
   }
 
   /** The project variable the number-list blocks read and change. */
@@ -47,22 +48,24 @@ object SnapModuleBlocks {
 
   private val Comment = "Positions count from 0, as in Python and Java."
 
-  private def variable(name: String) = s"""<block var="${SnapXmlText.escape(name)}"/>"""
-  private def position(slot: String) = s"""<block s="reportVariadicSum"><list>${variable(slot)}<l>1</l></list></block>"""
+  private def variable(name: String) = emptyElement("block", "var" -> name)
+  private def literal(value: String) = element("l")(text(value)*)
+  private def block(selector: String)(inputs: SnapScalaModel.Node*) = element("block", "s" -> selector)(inputs*)
+  private def position(slot: String) = block("reportVariadicSum")(element("list")(variable(slot), literal("1")))
   private val list = variable(NumberListVariable)
-  private def item(slot: String) = s"""<block s="reportListItem">${position(slot)}$list</block>"""
-  private def replace(slot: String, value: String) = s"""<block s="doReplaceInList">${position(slot)}$list$value</block>"""
+  private def item(slot: String) = block("reportListItem")(position(slot), list)
+  private def replace(slot: String, value: SnapScalaModel.Node) = block("doReplaceInList")(position(slot), list, value)
 
   val numberList: List[ModuleBlock] = List(
     ModuleBlock(BeModules.NumberList, "get", "item %'index' of number list", BlockType.Reporter, List("%n"),
-      s"""<block s="doReport">${item("index")}</block>"""),
+      Vector(block("doReport")(item("index")))),
     ModuleBlock(BeModules.NumberList, "set", "set item %'index' of number list to %'value'", BlockType.Command, List("%n", "%n"),
-      replace("index", variable("value"))),
+      Vector(replace("index", variable("value")))),
     ModuleBlock(BeModules.NumberList, "swap", "swap items %'first' and %'second' of number list", BlockType.Command, List("%n", "%n"),
-      s"""<block s="doDeclareVariables"><list><l>kept</l></list></block><block s="doSetVar"><l>kept</l>${item("first")}</block>""" +
-        replace("first", item("second")) + replace("second", variable("kept"))),
+      Vector(block("doDeclareVariables")(element("list")(literal("kept"))), block("doSetVar")(literal("kept"), item("first")),
+        replace("first", item("second")), replace("second", variable("kept")))),
     ModuleBlock(BeModules.NumberList, "length", "length of number list", BlockType.Reporter, Nil,
-      s"""<block s="doReport"><block s="reportListAttribute"><l><option>length</option></l>$list</block></block>"""))
+      Vector(block("doReport")(block("reportListAttribute")(element("l")(element("option")(text("length")*)), list)))))
 
   val all: List[ModuleBlock] = numberList
 
@@ -84,13 +87,13 @@ object SnapModuleBlocks {
   def requiredBy(expression: BeExpression): List[ModuleBlock] =
     all.filter(block => expression.moduleCalls(block.module).nonEmpty)
 
-  def variableXml(blocks: Seq[ModuleBlock], world: DataWorld = DataWorld()): String =
-    if blocks.exists(_.module == BeModules.NumberList) then
-      s"""<variable name="${SnapXmlText.escape(NumberListVariable)}"><list struct="atomic">${world.list.mkString(",")}</list></variable>"""
-    else ""
+  /** The project variables `blocks` read: the number list's data. */
+  def variableNodes(blocks: Seq[ModuleBlock], world: DataWorld = DataWorld()): Vector[SnapScalaModel.SnapElement] =
+    Option.when(blocks.exists(_.module == BeModules.NumberList))(element("variable", "name" -> NumberListVariable)(
+      element("list", "struct" -> "atomic")(text(world.list.mkString(","))*))).toVector
 
   /** A Snap blocks library (as Snap's "Import…" reads it) with `blocks` and their data variable. */
   def libraryXml(blocks: Seq[ModuleBlock], world: DataWorld = DataWorld()): String =
-    s"""<blocks app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2">${blocks.map(_.definitionXml).mkString}""" +
-      s"""<variables>${variableXml(blocks, world)}</variables></blocks>"""
+    element("blocks", "app" -> "TurtleStitch 2.11, http://www.turtlestitch.org", "version" -> "2")(
+      (blocks.map(_.definitionNode) :+ element("variables")(variableNodes(blocks, world)*))*).toXml
 }

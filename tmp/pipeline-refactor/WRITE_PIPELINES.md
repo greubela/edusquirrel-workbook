@@ -4,13 +4,12 @@ Status: in progress on `pipeline-writers` (PR into `andre-dev`). Done: Java (`Be
 `javaNormalized`, `JavaWritingRoundTripSpec`) and Python (`BeToPython`, `pythonWriting`, `pythonForExecution`,
 `pythonFragment`, `pythonNormalized`, `PythonWritingRoundTripSpec`); the old Java and Python printers,
 `GenericJavaLikeStringPrinter` and `toStringInLanguage` are deleted and every fragment caller uses the writers. Snap:
-`BeToSnap` (moved from `SnapProjectXml`) behind `snapWriting`, still building XML text that is read again.
-Open: Snap's document built from elements (W5), bidirectional `IntrinsicSpellings` absorbing `JavaSpelling` (W2),
-`withDependencyDefinitions` as its own step (W6; Python's imports and helpers are written by `BeToPython` today), and
-human-language names in Snap (W9). The reading pipeline is
-`text → language tree → neutral → (patterns) → binder → BeExpression` (`ControllerPipelines`). Writing starts from
-`BeExpression`, which alone knows types, bound call targets and scopes, and writes the normalized form: the form the
-reading patterns produce. Patterns need no inverses.
+`BeToSnap` behind `snapWriting` builds the document from nodes (`SnapNodes`), no XML text is read again. W2: the writers
+spell built-ins through `IntrinsicSpellings.spelling` (the first spelling of a meaning is the written one); `JavaSpelling`
+is deleted (Java's operator symbols in `OperatorIntrinsics`, casts in `ConversionIntrinsics`, type-dependent choices in
+`BeToJava`). W6 dropped: Java writes no library code (libraries are the state's dependencies, exported as files) and
+Python's imports and helpers depend on the program's calls, so `BeToPython` writes them. Open: Turtle and System as
+intrinsic themes (`BeToPython.standardTurtleNames`, the binder's by-name resolution) and human-language names in Snap (W9).
 
 ```
 BeExpression ─ beToJava (one match; type-dependent choices) → RawProgram (normalized Java, one module per class)
