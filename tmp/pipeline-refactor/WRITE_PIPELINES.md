@@ -2,14 +2,12 @@
 
 Status: in progress on `pipeline-writers` (PR into `andre-dev`). The reading pipeline is
 `text → language tree → neutral → (patterns) → binder → BeExpression` (`ControllerPipelines`). Writing starts from
-`BeExpression`, which alone knows types, bound call targets and scopes, writes canonical text, and then applies the
-inverses of the reading patterns on the language's own syntax tree.
+`BeExpression`, which alone knows types, bound call targets and scopes, and writes the normalized form: the form the
+reading patterns produce. Patterns need no inverses.
 
 ```
-BeExpression ─ beToJava (one match; type-dependent choices) → canonical Java text
-             ─ javaSyntax (the reading step, cached)
-             ─ inverse patterns on the Java tree (MoveMainMethodsToGlobalCode.inverter, ++, +=, …)
-             ─ javaPrinting → RawProgram (one module per class) ─ withDependencyDefinitions(Java)
+BeExpression ─ beToJava (one match; type-dependent choices) → RawProgram (normalized Java, one module per class)
+             ─ withDependencyDefinitions(Java)
 Python alike; Snap: beToSnap → (SnapScalaModel.Document, SnapStateMetaInformation)
 ```
 
@@ -25,19 +23,20 @@ Python alike; Snap: beToSnap → (SnapScalaModel.Document, SnapStateMetaInformat
   `Integer.parseInt`, text `.equals`, truth values `x != 0` / `!s.isEmpty()`, `(double) a / b`, list item casts,
   `String.valueOf`/`str()` in text `+`, `Main.f(…)`, declarations on first assignment, Python `global` and `ClassVar`)
   are made by the converter, which writes one canonical form and no idioms. The neutral layer stays reading-only.
-- **Syntactic idioms are pattern inverters.** Everything a reading pattern turns into a shared form without types
-  (`i++`, `x += y`, `xs[-n]`, `class Main`, `print(…, file=sys.stderr)`) is written by that pattern's `inverter`,
-  applied to the tree read from the canonical text. Each pair is tested: `inverter ∘ pattern = id` on the pattern's
-  domain and vice versa.
-- **The converter emits strings.** It creates no `SourceSpan`s or trees; trees come from reading its text again.
-- **Tree printing keeps untouched text.** `JavaPrinter`/`PythonPrinter` print a tree after the inverse patterns: a node
-  the patterns did not replace keeps its source text (its span); replaced nodes are printed canonically.
+- **Writers write the normalized form.** Once a reading pattern applied, its result is the canonical version: writers
+  write `i = i + 1`, `x = x + y`, `len(xs) - n`, not the idioms, and patterns need no inverters. The one exception is
+  form that is no valid text: Java's global code is written as `class Main` (`Main2`, …).
+- **The converter emits strings.** It creates no `SourceSpan`s or trees.
 - **One module per class.** Java: one `RawProgram.classDefinitions` entry per class, global code as `class Main`
   (`Main2`, …). Python: one entry per class, the rest as the main script. Converter 3 maps modules to `definedClasses`
   keyed by class name (and Python's `mainScript`) without `javaParts`/`pythonParts`.
-- **Round trips are the gate.** Per language: `xWriting andThen xToNeutral andThen xFromNeutral` is the identity on
-  `ProgrammingStateBeExpression` (up to documented normalizations), and writing is a fixpoint. Existing specs that pin
-  printed text may change their expected text only where the canonical layout changed.
+- **Round trips compare normalized programs.** `normalize(text)` is the reading steps up to the language patterns
+  (`javaSyntax → javaGlobalCode → javaPatterns`; Python alike), with spans erased, which also normalizes whitespace.
+  A round trip through any languages must give the same normalized program:
+  `normalize(raw) == normalize(javaWriting(read(pythonWriting(read(raw)))))`, and writing is a fixpoint
+  (`javaWriting ∘ read` is the identity on written text). Normalizing with the reading steps alone, not with
+  write ∘ read, keeps reading losses visible. Existing specs that pin printed text may change their expected text only
+  where the canonical layout changed.
 
 ## Today (what the steps replace)
 
@@ -74,18 +73,15 @@ are deleted as soon as nothing uses them.
    → text: the converter alone, without module layout, patterns or dependencies).
 2. **W1 Converters.** `BeToJava` and `BeToPython` in `pipeline/javacode` and `pipeline/pythoncode`: one match over
    `BeExpression` each, immutable (scope information is passed down, no `var`s), names spelled in the requested human
-   language. They take over the behavior of today's printers, written in canonical form (no `++`, `+=`, `xs[-n]`; Java
-   global code loose, not yet in `class Main`). Shared helpers: `EntryFunction`, `ModuleLayout`, `StaticClassModule`,
+   language. They take over the behavior of today's printers, written in the normalized form (no `++`, `+=`,
+   `xs[-n]`), Java's global code as `class Main`. Shared helpers: `EntryFunction`, `ModuleLayout`, `StaticClassModule`,
    naming and reserved words, `IntrinsicSpellings`.
 3. **W2 Bidirectional spellings.** `IntrinsicSpellings` gets the write direction (shared intrinsic → language call);
    where several spellings read to one meaning, one is canonical for writing. It absorbs `JavaSpelling` (reading in
    `JavaToNeutral` uses it too) and `standardTurtleNames`; Turtle and System become intrinsic themes (spelling side).
-4. **W3 Inverse patterns.** Fill the `inverter`s of the language patterns that have syntactic inverses:
-   `MoveMainMethodsToGlobalCode` (exists), `ExpandIncrements`, `ExpandCompoundAssignments`, and Python's
-   `PythonSourcePatterns` (negative indices, compound assignments, `print_to_err`). `TextComparisonsToOperators` has no
-   syntactic inverse (needs types): the converter writes `.equals`.
-5. **W4 Tree printers.** `JavaPrinter` and `PythonPrinter`: a tree back to module texts, untouched nodes by their span's
-   text, replaced nodes canonically; Python's indentation and line endings canonical here.
+4. **W3 Normalization and round-trip specs.** `ControllerPipelines.javaNormalized` / `pythonNormalized` (reading steps
+   up to the patterns, spans erased); one round-trip spec per language over the existing sample programs, through every
+   other language, plus the fixpoint check. Patterns' `inverter`s are removed where nothing uses them.
 6. **W5 Snap.** `BeToSnap`: `BeExpression` → `SnapScalaModel.Document` directly (no XML text parsed again), with the
    meta information (variable places and types, function types, header entries), static members as `Main.member`,
    the entry function dissolved into the green flag, unused functions as detached scripts, module blocks; replaces
@@ -112,16 +108,13 @@ worker like reading. Unrepresentable constructs (e.g. classes in Snap) fail the 
 
 | Step (id) | Type | Content |
 | --- | --- | --- |
-| `beToJava(humanLanguage)` (`be-to-java`) | `ProgrammingStateBeExpression → String` | W1, canonical Java |
-| `javaSyntax` (`java-syntax`, existing) | `String → JavaRead` | reading step, cached |
-| `javaWritePatterns` | `JavaRead → JavaRead` | W3 inverters, in reverse reading order |
-| `javaPrinting` (`java-print`) | `JavaRead → RawProgram` | W4, one module per class |
-| `beToPython` / `pythonSyntax` / `pythonWritePatterns` / `pythonPrinting` | alike | classes + main script |
+| `beToJava(humanLanguage)` (`be-to-java`) | `ProgrammingStateBeExpression → RawProgram` | W1, one module per class |
+| `beToPython(humanLanguage)` (`be-to-python`) | `ProgrammingStateBeExpression → RawProgram` | W1, classes + main script |
 | `beToSnap(humanLanguage)` (`be-to-snap`) | `ProgrammingStateBeExpression → (Document, SnapStateMetaInformation)` | W5 |
 | `withDependencyDefinitions(language)` (`dependency-definitions`) | `RawProgram → RawProgram` | W6 |
 
 Composite routes (the only ones callers use): `javaWriting`, `pythonWriting`, `snapWriting`, `pythonForExecution`,
-`javaFragment`, `pythonFragment`.
+`javaFragment`, `pythonFragment`. Test-side: `javaNormalized`, `pythonNormalized`.
 
 ## Interfaces shared with the editor branch
 
@@ -136,7 +129,8 @@ Composite routes (the only ones callers use): `javaWriting`, `pythonWriting`, `s
 
 - **A. Types on the write side:** made by the per-language converter from `BeExpression`; the neutral layer is not
   used for writing (it would have to carry types and call kinds again).
-- **B. Idioms:** syntactic idioms are the inverters of the reading patterns, applied to the re-read language tree.
+- **B. Normalized form:** writers write the form the reading patterns produce; round trips compare normalized
+  programs (reading steps up to the patterns, spans erased), so patterns need no inverses.
 - **C. Formatting:** writing is canonical (no source layout kept); comments survive.
 - **D. Grouping:** one converter per target with one exhaustive match, no per-node printing methods.
 - **Persisted data** is unaffected: state formats do not change.
