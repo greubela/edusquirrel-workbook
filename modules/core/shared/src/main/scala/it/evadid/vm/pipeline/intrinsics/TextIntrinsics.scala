@@ -29,7 +29,7 @@ object TextIntrinsics extends IntrinsicTheme {
 
   override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
     (Java, "length", 0) -> TextLength, (Java, "toUpperCase", 0) -> TextUpper,
-    (Java, "toLowerCase", 0) -> TextLower, (Java, "trim", 0) -> TextTrim, (Java, "contains", 1) -> TextContains,
+    (Java, "toLowerCase", 0) -> TextLower, (Java, "trim", 0) -> TextTrim, (Java, "strip", 0) -> TextTrim, (Java, "contains", 1) -> TextContains,
     (Python, "upper", 0) -> TextUpper, (Python, "lower", 0) -> TextLower,
     (Python, "strip", 0) -> TextTrim, (Python, "split", 1) -> TextSplit)
 

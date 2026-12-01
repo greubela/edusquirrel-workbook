@@ -151,6 +151,7 @@ object BeToJava {
         case ((done, comments), (text, _: BeSingleLineComment)) => (done, comments :+ text)
         case ((done, comments), (text, item)) =>
           val name = item match {
+            case source: BeExpressionUnsupported if source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class) => source.definition.get.name
             case owner: BeDefineClass => BeEntityName.fromCodeString(className(owner.name))
             case _ => BeEntityName.fromCodeString("Main")
           }
@@ -173,9 +174,10 @@ object BeToJava {
       val layout = ModuleLayout.of(program)
       // Classes alone (and no start) need no module class: their text is the program.
       if entryBody.isEmpty && layout.main.isEmpty && layout.module.forall {
+        case source: BeExpressionUnsupported if source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class) => true
         case _: BeDefineClass | _: BeSingleLineComment => true
         case _ => false
-      } && layout.module.exists(_.isInstanceOf[BeDefineClass]) then classesOnly(whole, initialScope, withEntryCall = true)
+      } && layout.module.exists { case _: BeDefineClass => true; case source: BeExpressionUnsupported => source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class); case _ => false } then classesOnly(whole, initialScope, withEntryCall = true)
       else {
         if layout.module.exists {
           case owner: BeDefineClass => className(owner.name) == "Main"
@@ -192,6 +194,8 @@ object BeToJava {
         // Comments stay with the item that follows them.
         val parts = layout.module.foldLeft(Parts()) {
           case (parts, comment: BeSingleLineComment) => parts.copy(comments = parts.comments :+ node(comment, scope)._1)
+          case (parts, source: BeExpressionUnsupported) if source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class) =>
+            parts.copy(classes = parts.classes :+ (source.definition.get.name -> parts.withComments(source.sourceFor(Java))), comments = Vector.empty)
           case (parts, definition: BeDefineClass) =>
             parts.copy(classes = parts.classes :+ (BeEntityName.fromCodeString(className(definition.name)) ->
               parts.withComments(node(definition, scope.copy(insideMain = false))._1)), comments = Vector.empty)
@@ -242,6 +246,7 @@ object BeToJava {
     private def statement(expression: BeExpression, scope: Scope): (String, Scope) = {
       val (text, after) = node(expression, scope)
       val terminated = expression match {
+        case source: BeExpressionUnsupported if !text.trim.endsWith(";") && !text.contains("{") && !text.trim.endsWith("}") => text + ";"
         case _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeReturn | _: BeDefineClass |
              _: BeDefineFunction | _: BeDependency | _: BeSingleLineComment | _: BeExpressionUnsupported | _: BeExpressionUnparsable | _: BeStartProgram => text
         case _ => text + ";"
@@ -260,6 +265,11 @@ object BeToJava {
       */
     private def sequence(sequence: BeSequence, scope: Scope): (String, Scope) = {
       def usedAfter(loopVariable: BeDefineVariable, index: Int) = !scope.declared(javaName(loopVariable)) &&
+        !sequence.body.take(index).exists {
+          case BeAssignVariable(variable, _) => javaName(variable) == javaName(loopVariable)
+          case variable: BeDefineVariable => javaName(variable) == javaName(loopVariable)
+          case _ => false
+        } &&
         sequence.body.drop(index + 1).exists(_.subtree.exists {
           case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == javaName(loopVariable)
           case BeAssignVariable(variable, _) => javaName(variable) == javaName(loopVariable)
@@ -512,7 +522,7 @@ object BeToJava {
         case (BeIntrinsic.ToNumber, Seq(argument)) if !isText(argument) => s"(double) ${operand(argument, scope)}"
         case (BeIntrinsic.ToBoolean, Seq(argument)) => argument.staticInformationExpression.staticType match {
           case BeDataType.Boolean => value(argument, scope)
-          case BeDataType.Numeric => s"(${operand(argument, scope)} != 0)"
+          case BeDataType.Numeric => s"${operand(argument, scope)} != 0"
           case _ => throw ProgrammingConversionException.unsupported(
             "Java has no truth value for this bool(...) argument. Compare it explicitly, for example with != 0.")
         }
@@ -586,6 +596,10 @@ object BeToJava {
           else if divisor.matches("[0-9]+") then s"${arguments.head} / $divisor.0"
           else if values.forall(_.staticInformationExpression.staticType == BeDataType.Int) then s"(double) ${arguments.head} / $divisor"
           else s"${arguments.head} / $divisor"
+        case ("*", Seq(left, right)) if isText(left) => s"${operand(left, scope)}.repeat(Math.max(0, ${asNumber(right, BeDataType.Int, scope)}))"
+        case ("*", Seq(left, right)) if isText(right) => s"${operand(right, scope)}.repeat(Math.max(0, ${asNumber(left, BeDataType.Int, scope)}))"
+        case ("<" | "<=" | ">" | ">=", Seq(left, right)) if isText(left) && isText(right) =>
+          s"${arguments.head}.compareTo(${arguments(1)}) $symbol 0"
         case ("**", Seq(_, _)) => s"Math.pow(${arguments.head}, ${arguments(1)})"
         case ("==" | "!=", Seq(left, right)) if isText(left) || isText(right) =>
           val (receiver, other) = if isText(left) then (arguments.head, arguments(1)) else (arguments(1), arguments.head)

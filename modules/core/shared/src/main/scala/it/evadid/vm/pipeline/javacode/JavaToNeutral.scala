@@ -102,7 +102,12 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       if mentions(main.body, arguments.name) then
         throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
     }
+    val overloaded = members.collect { case method: JavaMethodDef if method.name != "main" => method.name }.groupBy(identity).collect {
+      case (name, methods) if methods.size > 1 => name
+    }.toSet
     val declarations = members.filterNot(_ eq main).flatMap {
+      case method: JavaMethodDef if overloaded(method.name) => Seq(S.Unsupported(method.span.relativeText(source),
+        "Overloaded functions have no shared dispatch.", unparsable = false, Some(method.span), method.asDefinition))
       case field: JavaVariableDeclaration if unsupportedType(field.javaType).nonEmpty =>
         Seq(S.Unsupported(text(field), unsupportedType(field.javaType).get, unparsable = false))
       case field: JavaVariableDeclaration =>
@@ -145,20 +150,23 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private def classDef(definition: JavaClassDef): NeutralStatement = located(definition) {
     classDefinition(definition) match {
-      case value: S.Unsupported => value.copy(origin = Some(definition.span))
+      case value: S.Unsupported => value.copy(source = definition.span.relativeText(source), origin = Some(definition.span), definition = definition.asDefinition)
       case other => other
     }
   }
 
   private def classDefinition(definition: JavaClassDef): NeutralStatement = {
     val source = s"class ${definition.name}"
-    if definition.extendsType.nonEmpty || definition.implementsTypes.nonEmpty then S.Unsupported(source, "Inheritance", unparsable = false)
+    if definition.modifiers.contains(JavaModifier.Abstract) then S.Unsupported(source, "Abstract classes have no shared form.", unparsable = false)
+    else if definition.extendsType.nonEmpty || definition.implementsTypes.nonEmpty then S.Unsupported(source, "Inheritance", unparsable = false)
     else {
       val members = definition.members.filterNot(member => isTrivia(member) || member.isInstanceOf[JavaClassDef])
       val fields = members.collect { case field: JavaVariableDeclaration => field }
       val methods = members.collect { case method: JavaMethodDef => method }
       if members.size != fields.size + methods.size then S.Unsupported(source,
         members.collectFirst { case JavaUnsupportedStatement(_, reason, _) => reason }.getOrElse("Class-body statements"), unparsable = false)
+      else if methods.groupBy(_.name).exists((_, overloads) => overloads.size > 1) then S.Unsupported(source, "Overloaded methods have no shared dispatch.", unparsable = false)
+      else if methods.exists(method => Set("toString", "equals", "hashCode")(method.name)) then S.Unsupported(source, "Overriding object methods has no shared semantics.", unparsable = false)
       else if fields.exists(field => unsupportedType(field.javaType).nonEmpty) then
         S.Unsupported(source, fields.flatMap(field => unsupportedType(field.javaType)).head, unparsable = false)
       else {
@@ -222,7 +230,8 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private def statement(value: JavaStatement, scope: Scope): Seq[NeutralStatement] = located(value) {
     statementValue(value, scope).map {
-      case unsupported: S.Unsupported => unsupported.copy(source = text(value).trim, origin = unsupported.origin.orElse(Some(value.span)))
+      case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)),
+        definition = unsupported.definition.orElse(value.asDefinition.filter(_.typeToDefine != it.evadid.vm.pipeline.ast.StructureType.Variable)))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
       case other => other
     }
@@ -235,6 +244,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case method: JavaMethodDef => Seq(function(method, NeutralFunctionKind.Function, scope))
     case declaration: JavaVariableDeclaration if unsupportedType(declaration.javaType).nonEmpty =>
       Seq(S.Unsupported(text(declaration), unsupportedType(declaration.javaType).get, unparsable = false))
+    case value @ JavaVariableDeclaration(_, _, JavaType.Named("var"), _, _) => Seq(S.Unsupported(text(value), "Inferred var declarations have no shared type.", unparsable = false))
     case JavaVariableDeclaration(_, name, javaType, Some(initial), _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
     case JavaVariableDeclaration(_, name, javaType, None, _) => Seq(S.Declare(name, parsedType(javaType)))
     case JavaAssignment(_, target, None, assigned) => Seq(assign(target, expression(assigned, scope), scope))
@@ -398,7 +408,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private def expression(value: JavaExpression, scope: Scope): NeutralExpression = located(value) {
     expressionValue(value, scope) match {
-      case unsupported: E.Unsupported => unsupported.copy(source = text(value).trim, origin = unsupported.origin.orElse(Some(value.span)))
+      case unsupported: E.Unsupported => unsupported.copy(source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)))
       case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
       case other => other
     }
@@ -419,9 +429,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) =>
         if numericLiteral(divisor).exists(value => value.isFinite && value != 0) then quotient
         else E.Binary(NeutralOperator.Quotient, dividend, divisor)
-      case (NumericWidth.Int32, NumericWidth.Int32) if E.wholeNumber(divisor).exists { denominator =>
-        denominator != 0 && (denominator != -1 || E.wholeNumber(dividend).exists(_ != Int.MinValue))
-      } => E.Call(Seq("int"), Seq(quotient))
+      case (NumericWidth.Int32, NumericWidth.Int32) => E.Call(Seq("int"), Seq(quotient))
       case _ => E.Unsupported("Java division with an unverified divisor or numeric range")
     }
   }
@@ -449,6 +457,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case JavaLiteral(_, JavaLiteralKind.Boolean, raw) => E.Literal(raw.capitalize)
     case JavaLiteral(_, _, raw) => E.Literal(raw)
     case JavaSubscript(_, receiver, index) => E.Index(expression(receiver, scope), expression(index, scope))
+    case JavaArrayCreation(_, JavaType.Text, _, None) => E.Unsupported("new String[]", reason = "String arrays need explicit initial items.")
     // Arrays are lists: `new int[n]` holds n items of the type's default, as Java initializes them.
     // Arrays of arrays (nested initializers, several dimensions) have no shared form yet.
     case JavaArrayCreation(_, elementType, Vector(length), None) if !elementType.isInstanceOf[JavaType.ArrayOf] =>
@@ -459,6 +468,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       E.ListOf(values.map(expression(_, scope)), Some(parsedType(element)))
     // `{a, b}` initializes a declared array; the declaration gives the item type.
     case JavaArrayInitializer(_, values) if !values.exists(_.isInstanceOf[JavaArrayInitializer]) => E.ListOf(values.map(expression(_, scope)))
+    case JavaNew(_, JavaType.Named("StringBuilder" | "StringBuffer"), _) => E.Unsupported("StringBuilder", reason = "Mutable text builders have no shared form.")
     case JavaNew(span, JavaType.Named("ArrayList" | "java.util.ArrayList"), arguments) =>
       expressionValue(JavaNew(span, JavaType.ListOf("ArrayList", None), arguments), scope)
     case JavaNew(_, JavaType.ListOf(_, elementType), arguments) =>
@@ -552,8 +562,12 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   private def call(rawPath: Seq[String], arguments: Seq[NeutralExpression], scope: Scope): NeutralExpression = {
     val path = rawPath.mkString(".").stripPrefix("java.lang.").split('.').toSeq
     (path, arguments) match {
+      case (qualifiedPath, _) if IntrinsicSpellings.unsupportedCall(AppLanguage.Java, qualifiedPath, arguments.size).nonEmpty =>
+        E.Unsupported(qualifiedPath.mkString("."), reason = IntrinsicSpellings.unsupportedCall(AppLanguage.Java, qualifiedPath, arguments.size).get)
       // Built-in and library spellings stay calls; ReadIntrinsicCalls gives them their shared meaning.
-      case (qualifiedPath, _) if IntrinsicSpellings.of(AppLanguage.Java, qualifiedPath).nonEmpty => E.Call(qualifiedPath, arguments)
+      case (qualifiedPath, _) if IntrinsicSpellings.of(AppLanguage.Java, qualifiedPath).nonEmpty =>
+        if IntrinsicSpellings.meaning(AppLanguage.Java, qualifiedPath, arguments, Set.empty).nonEmpty then E.Call(qualifiedPath, arguments)
+        else E.Unsupported(qualifiedPath.mkString("."), reason = "These arguments have no shared form.")
       // Other java.lang.Math methods have no shared built-in; a plain call would print as an unimported `math.…`.
       case (Seq("Math", name), _) => E.Unsupported(s"Math.$name(...)")
       case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.methods.contains(name)) =>

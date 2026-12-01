@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.printing
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
-import it.evadid.vm.code.errors.BeSingleLineComment
+import it.evadid.vm.code.errors.{BeSingleLineComment, BeExpressionUnsupported}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
@@ -35,6 +35,7 @@ object ModuleLayout {
     }
     val state = body.foldLeft(State()) { (state, statement) => statement match {
       case comment: BeSingleLineComment => state.copy(comments = state.comments :+ comment)
+      case source: BeExpressionUnsupported if source.definition.nonEmpty => state.toModule(source)
       case _: BeDefineFunction | _: BeDefineClass => state.toModule(statement)
       case declaration: BeDefineVariable => state.toModule(declaration, Set(name(declaration)))
       case assignment @ BeAssignVariable(target, BeUseValue(_: BeDataValueLiteral, _)) if !state.seen(name(target)) =>
@@ -48,7 +49,7 @@ object ModuleLayout {
     // Classes come first, as structured sources hoist class definitions; then the module variables with a literal or
     // no value, as Java lists its fields before its methods (defining a function runs nothing, so such an assignment
     // may precede it). A value that calls a function keeps its place after that function's definition.
-    val (classes, others) = state.module.partition(_.lastOption.exists(_.isInstanceOf[BeDefineClass]))
+    val (classes, others) = state.module.partition(_.lastOption.exists { case _: BeDefineClass => true; case source: BeExpressionUnsupported => source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class); case _ => false })
     val (variables, functions) = others.partition(_.lastOption.exists {
       case BeAssignVariable(_, BeUseValue(_: BeDataValueLiteral, _)) => true
       case BeDefineVariable(_, _, None) => true

@@ -20,6 +20,8 @@ object OperatorIntrinsics extends IntrinsicTheme {
   import IntrinsicTheme.binary
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(
+    IntrinsicSpelling(Java, Seq("Math", "floorDiv"), Some(2), None, binary(NeutralOperator.FloorDivide)),
+    IntrinsicSpelling(Java, Seq("Math", "floorMod"), Some(2), None, binary(NeutralOperator.Remainder)),
     // The Java printer spells Python's floor division and power with java.lang.Math.
     IntrinsicSpelling(Java, Seq("Math", "floor"), Some(1), None, {
       case Seq(E.Binary(NeutralOperator.Divide, left, right)) => Some(E.Binary(NeutralOperator.FloorDivide, left, right))

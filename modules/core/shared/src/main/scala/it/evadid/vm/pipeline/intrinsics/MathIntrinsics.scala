@@ -29,5 +29,6 @@ object MathIntrinsics extends IntrinsicTheme {
     IntrinsicSpelling(Java, Seq("Math", "sqrt"), None, None, shared("sqrt")),
     IntrinsicSpelling(Java, Seq("Math", "random"), None, None, shared("random")),
     IntrinsicSpelling(Python, Seq("math", "sqrt"), None, None, shared("sqrt")),
+    IntrinsicSpelling(Python, Seq("random"), Some(0), Some("random"), shared("random")),
     IntrinsicSpelling(Python, Seq("random", "random"), None, None, shared("random")))
 }

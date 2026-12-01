@@ -294,7 +294,7 @@ object JavaCorpus {
     unsupported("two dimensions", main("int[][] grid = new int[2][2];"), "new int[2][2]"),
     unsupported("sort", main("java.util.List<Integer> items = new java.util.ArrayList<>(java.util.List.of(2, 1));",
       "java.util.Collections.sort(items);"), "sort"),
-    unsupported("map", main("java.util.Map<String, Integer> m = new java.util.HashMap<>();"), "Map")
+    supported("map", main("java.util.Map<String, Integer> m = new java.util.HashMap<>();"))
   )
 
   val classes: Seq[RoundTripCase] = Seq(

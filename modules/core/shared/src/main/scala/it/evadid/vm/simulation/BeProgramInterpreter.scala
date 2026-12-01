@@ -689,6 +689,15 @@ object BeProgramInterpreter {
     val values = call.arguments.map(eval(_, state))
     def isText = values.exists(_.isInstanceOf[Value.Text])
     op match
+      case "*" if isText =>
+        val (content, count) = if values.head.isInstanceOf[Value.Text] then (text(values.head), number(values(1))) else (text(values(1)), number(values.head))
+        require(count == math.rint(count), "Text repetition needs a whole count.")
+        require(content.length.toDouble * count.max(0) <= maxListItems, "The repeated text is too large.")
+        Value.Text(content * count.toInt.max(0))
+      case "<" if isText => truth(chained(values.map(text))(_ < _))
+      case "<=" if isText => truth(chained(values.map(text))(_ <= _))
+      case ">" if isText => truth(chained(values.map(text))(_ > _))
+      case ">=" if isText => truth(chained(values.map(text))(_ >= _))
       case "+" if isText => Value.Text(values.map(display(_, state)).mkString)
       case "is" => truth(values.head == values(1))
       case "is not" => truth(values.head != values(1))

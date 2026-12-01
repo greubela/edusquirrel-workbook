@@ -103,7 +103,11 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case S.Assign(name, None, value) => for {
       built <- expression(value)
       variable <- ParseStep(_.assignVariable(name, inferredType(built)))
-    } yield BeAssignVariable(variable, built)
+    } yield if variable.variableType != BeDataType.AnyType && inferredType(built) != BeDataType.AnyType &&
+        !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
+        !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
+      BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form."))
+    else BeAssignVariable(variable, built)
     case S.AssignMember(receiver, member, value) =>
       expression(E.Member(receiver, member)).flatMap {
         case BeMemberAccess(instance, field) => expression(value).map(BeAssignMember(instance, field, _))
@@ -173,7 +177,9 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
     case S.Pass => ParseStep.pure(BeExpression.pass)
     case value: S.Unsupported if value.unparsable => located(BeExpressionUnparsable(value.source, value.reason, Some(language)), value.origin)
-    case value: S.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
+    case value: S.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason, value.definition.map(definition => it.evadid.vm.code.errors.BeSourceDefinition(environment.entityName(definition.identifierGiven),
+      if definition.typeToDefine == it.evadid.vm.pipeline.ast.StructureType.Class then it.evadid.vm.code.errors.BeSourceDefinitionKind.Class
+      else it.evadid.vm.code.errors.BeSourceDefinitionKind.Function))), value.origin)
   }
 
   /** Parameters and locals live in the function's own scope; its signature is known to its body for recursion. */
@@ -343,7 +349,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     * a dictionary of a dictionary's entries.
     */
   private def copied(operation: NeutralCollectionOperation, source: BeExpression, receiver: NeutralExpression): BeExpression = {
-    def unsupported(kind: String) = BeExpressionUnsupported(s"${operation.toString.stripPrefix("To").toLowerCase}(${describe(receiver)})", Some(language),
+    def unsupported(kind: String) = BeExpressionUnsupported(s"${operation.toString.stripPrefix("To").toLowerCase}(${written(source)})", Some(language),
       s"Only $kind can be copied into a new ${operation.toString.stripPrefix("To").toLowerCase}.")
     (operation, source.staticInformationExpression.staticType) match {
       case (NeutralCollectionOperation.ToList, _: DictType) => DictFunctionality.call(BeIntrinsic.DictKeys, source, Nil)
@@ -413,7 +419,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       // Joining a collection's text to text (Java's `"items: " + xs`) stays the text `+`.
       joinsText = operator == NeutralOperator.Plus && Seq(first, second).exists(_.staticInformationExpression.staticType == BeDataType.String)
       built <- if !joinsText && Seq(first, second).exists(value => isCollection(value.staticInformationExpression.staticType)) then
-          ParseStep.pure(BeExpressionUnsupported(s"... ${operator.symbol} ...", Some(language),
+          ParseStep.pure(BeExpressionUnsupported(s"${written(first)} ${operator.symbol} ${written(second)}", Some(language),
             s"The operator ${operator.symbol} does not compute with lists, sets or dictionaries."))
         else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second)))
           .map(function => BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> first, function.inputs(1) -> second)))
@@ -431,10 +437,11 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     } yield call
     case E.Member(receiver, name) => memberAccess(receiver, name)
     case E.Construct(className, values) => for {
-      owner <- ParseStep.inspect(_.lookupClass(className)
-        .getOrElse(throw IllegalArgumentException(s"Cannot convert construction of unknown class '$className'.")))
+      owner <- ParseStep.inspect(_.lookupClass(className))
       bound <- arguments(values)
-    } yield bind(className, BeCallTarget.Constructor(constructor(owner)), bound)
+    } yield owner.fold[BeExpression](BeExpressionUnsupported(
+      s"${if language.name == "Java" then "new " else ""}$className(${bound.map(written).mkString(", ")})", Some(language),
+      s"The class '$className' has no shared definition."))(known => bind(className, BeCallTarget.Constructor(constructor(known)), bound))
     case E.ListOperation(operation, receiver, values) => for {
       list <- expression(receiver)
       bound <- arguments(values)
@@ -479,6 +486,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   private def describe(parsed: NeutralExpression): String = parsed match {
     case E.Name(name) => name
+    case E.Literal(raw) => raw
     case E.Self => if language.name == "Java" then "this" else "self"
     case E.Member(receiver, name) => s"${describe(receiver)}.$name"
     case other => other.toString
@@ -524,12 +532,28 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     }
   }
 
+  private def written(value: BeExpression): String =
+    if language.name == "Java" then it.evadid.vm.pipeline.javacode.BeToJava.fragment(value, English).trim.stripSuffix(";")
+    else it.evadid.vm.pipeline.pythoncode.BeToPython.fragment(value, English)
+
+  private def unsupportedMethod(instance: BeExpression, method: String, arguments: Seq[BeExpression]): BeExpressionUnsupported = {
+    def written(value: BeExpression) = if language.name == "Java" then it.evadid.vm.pipeline.javacode.BeToJava.fragment(value, English)
+      else it.evadid.vm.pipeline.pythoncode.BeToPython.fragment(value, English)
+    BeExpressionUnsupported(s"${written(instance)}.$method(${arguments.map(written).mkString(", ")})", Some(language),
+      s"This method has no shared form for the receiver's type.")
+  }
+
   private def instanceCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeExpression =
     instance.staticInformationExpression.staticType match {
+      case BeDataType.String if language.name == "Java" && methodName == "repeat" && arguments.size == 1 =>
+        val definition = it.evadid.vm.pipeline.intrinsics.CoreLibrary.operatorDefinitionsWithSymbols.collectFirst {
+          case ("*", function) if function.inputs.head.variableType == BeDataType.String => function
+        }.get
+        BeFunctionCall.fromDefinition(definition, definition.inputs.zip(instance :: arguments).toMap)
       case BeDataType.String => TextIntrinsics.methods.get((language, methodName, arguments.size)).fold[BeExpression](
-        BeExpressionUnsupported(name, Some(language), s"Text has no shared method $methodName."))(TextIntrinsics.call(_, instance, arguments))
+        unsupportedMethod(instance, methodName, arguments))(TextIntrinsics.call(_, instance, arguments))
       case _: ListType => listMethod(methodName, arguments.size).fold[BeExpression](
-        BeExpressionUnsupported(name, Some(language), s"Lists have no method '$methodName' with ${arguments.size} arguments."))(
+        unsupportedMethod(instance, methodName, arguments))(
         ListFunctionality.call(_, instance, arguments))
       case _: SetType => IntrinsicSpellings.setMethod(language, methodName, arguments.size).fold[BeExpression](
         BeExpressionUnsupported(name, Some(language), s"Sets have no method '$methodName' with ${arguments.size} arguments."))(
@@ -540,15 +564,19 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case _ => objectCall(instance, name, methodName, arguments, context)
     }
 
-  private def objectCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeFunctionCall = {
-    val owner = context.classForType(instance.staticInformationExpression.staticType)
-      .getOrElse(throw IllegalArgumentException(s"Cannot resolve the receiver of '$name'."))
-    val method = findMethod(owner, methodName)
-    require(method.functionTypeInfo.funcType == Method, s"Static method '$name' must be called on its class.")
-    bind(name, BeCallTarget.InstanceMethod(instance, method), arguments)
-  }
+  private def objectCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeExpression =
+    context.classForType(instance.staticInformationExpression.staticType) match {
+      case None => unsupportedMethod(instance, methodName, arguments)
+      case Some(owner) =>
+        val method = findMethod(owner, methodName)
+        require(method.functionTypeInfo.funcType == Method, s"Static method '$name' must be called on its class.")
+        bind(name, BeCallTarget.InstanceMethod(instance, method), arguments)
+    }
 
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
+    case List(value) if name == "int" && value.staticInformationExpression.staticType == BeDataType.Int =>
+      ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
+        if own then functionCall(name, arguments) else ParseStep.pure(value))
     case List(list, item) if name == "index_of" && language.name == "Python" =>
       ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
         if own then functionCall(name, arguments) else ParseStep.pure(listOperation(list, BeIntrinsic.ListIndexOf, List(item), "index_of(...)")))

@@ -18,6 +18,16 @@ object IntrinsicSpellings {
 
   private val written: Seq[IntrinsicSpelling] = themes.flatMap(_.spellings)
 
+  /** Standard calls known to have no shared semantics. User declarations take precedence in the front ends. */
+  def unsupportedCall(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[String] = {
+    val python = Set("round", "chr", "ord", "isinstance", "type", "input", "sum", "sorted", "enumerate")
+    val java = Set("System.out.print", "System.out.printf", "System.err.print", "System.err.printf", "String.format", "String.join",
+      "Integer.toString", "Long.toString", "Double.toString", "Collections.sort", "java.util.Collections.sort")
+    Option.when(language == AppLanguage.Python && (path.size == 1 && python(path.head) ||
+      path.headOption.exists(Set("math", "random")) && of(language, path).isEmpty) ||
+      language == AppLanguage.Java && java(path.mkString(".")))(s"${path.mkString(".")} has no shared form.")
+  }
+
   /** The operation a language writes as the method `name` of a list, if any. */
   def listMethod(language: ProgrammingLanguage, name: String, arity: Int): Option[it.evadid.vm.code.defining.BeIntrinsic] =
     ListIntrinsics.methods.get((language, name, arity))

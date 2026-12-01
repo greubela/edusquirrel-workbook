@@ -36,9 +36,11 @@ object BeToPython {
       case start: BeStartProgram => entryPoint(start)
     }
     val writer = Writer(module, humanLanguage, withoutUnparsable = false)
-    val (classes, rest) = module.startSequence.toSeq.flatMap(_.body).partition(_.isInstanceOf[BeDefineClass])
+    val (classes, rest) = module.startSequence.toSeq.flatMap(_.body).partition { case _: BeDefineClass => true; case source: BeExpressionUnsupported => source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class); case _ => false }
     val scope = writer.initialScope
-    val written = VectorMap.from(classes.collect { case owner: BeDefineClass =>
+    val written = VectorMap.from(classes.collect {
+      case source: BeExpressionUnsupported if source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class) => source.definition.get.name -> source.sourceFor(Python)
+      case owner: BeDefineClass =>
       BeEntityName.fromCodeString(writer.className(owner.name)) -> writer.node(owner, scope)._1
     })
     val (lines, _) = writer.statements(rest, scope)
@@ -315,6 +317,7 @@ object BeToPython {
     private def operand(expression: BeExpression, scope: Scope): String = {
       val written = value(expression, scope)
       expression match {
+        case _: BeExpressionUnsupported | _: BeExpressionUnparsable => s"($written)"
         case call: BeFunctionCall if call.isOperator => s"($written)"
         case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.ListContains, BeIntrinsic.SetContains, BeIntrinsic.DictContainsKey)) =>
           s"($written)"
@@ -333,7 +336,7 @@ object BeToPython {
       case BeUseValue(BeDataValueUnit(), _) => "None"
       case BeUseValue(BeUseValueReference(variable), _) => entityName(variable.name)
       // Strings are written double-quoted whatever their source spelling, so '…' and "…" convert alike.
-      case BeUseValue(BeDataValueLiteral(raw), _) if raw.startsWith("'") && StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
+      case BeUseValue(BeDataValueLiteral(raw), _) if StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
       case BeUseValue(BeDataValueLiteral(raw), _) => raw
       case call: BeFunctionCall => this.call(call, scope)
       case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeDefineFunction |
@@ -346,6 +349,7 @@ object BeToPython {
       if it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics.exists(definition.intrinsic.contains) then textOperation(call, scope)
       else if definition.intrinsic.contains(BeIntrinsic.Pi) then "math.pi"
       else if definition.intrinsic.contains(BeIntrinsic.RoundHalfUp) then s"math.floor(${value(call.arguments.head, scope)} + 0.5)"
+      else if definition.intrinsic.contains(BeIntrinsic.ToBoolean) && Set(BeDataType.Int, BeDataType.Numeric)(call.arguments.head.staticInformationExpression.staticType) then s"${operand(call.arguments.head, scope)} != 0"
       else if definition.intrinsic.contains(BeIntrinsic.RandomInteger) then s"randint(${call.arguments.map(value(_, scope)).mkString(", ")})"
       else if ListFunctionality.isListOperation(definition) then listOperation(call, scope)
       else if SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) then setOrDictOperation(call, scope)

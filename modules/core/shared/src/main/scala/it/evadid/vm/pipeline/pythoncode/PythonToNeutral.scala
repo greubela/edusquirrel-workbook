@@ -17,6 +17,10 @@ object PythonToNeutral {
 }
 
 private final class PythonToNeutral(source: String, pythonProgram: Program[PythonModule]) {
+  private val ownCallables = pythonProgram.subtree.collect {
+    case function: PythonFunctionDef => function.name
+    case owner: PythonClassDef => owner.name
+  }.toSet
   private val normalized = PythonSourceText(source)
   private def text(node: PythonAstElement): String = normalized.between(node.span)
   private def parsedType(hint: PythonTypeHint): NeutralType = PythonTypeLowering.lowered(hint)
@@ -60,7 +64,8 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
   private def statement(value: PythonStatement)(using ProgramNames): Seq[NeutralStatement] =
     statementValue(value).map {
       case function: S.FunctionDef => function.copy(origin = Some(value.span))
-      case unsupported: S.Unsupported => unsupported.copy(source = text(value).trim, origin = unsupported.origin.orElse(Some(value.span)))
+      case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)),
+        definition = unsupported.definition.orElse(Option.unless(summon[ProgramNames].insideFunction)(value.asDefinition).flatten))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
       case deletion: S.DeleteIndex => deletion.copy(origin = Some(value.span))
       case other => other
@@ -68,7 +73,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
 
   private def unsupported(node: PythonAstElement, reason: String): NeutralStatement = S.Unsupported(text(node), reason, unparsable = false)
 
-  private def statementValue(value: PythonStatement)(using ProgramNames): Seq[NeutralStatement] = value match {
+  private def statementValue(value: PythonStatement)(using names: ProgramNames): Seq[NeutralStatement] = value match {
     case PythonPass(_) => Seq(S.Pass)
     case PythonComment(_, comment) => Seq(S.Comment(comment))
     case PythonGlobal(_, names) => Seq(S.Global(names))
@@ -85,12 +90,13 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case loop: PythonWhile => Seq(unsupported(loop, "while/else is not supported."))
     case loop: PythonFor => forLoop(loop)
     case definition: PythonFunctionDef =>
-      if definition.decorators.nonEmpty || definition.isAsync then Seq(unsupported(definition, "Decorators are not supported outside classes"))
+      if names.insideFunction then Seq(unsupported(definition, "Nested functions have no shared scope."))
+      else if definition.decorators.nonEmpty || definition.isAsync then Seq(unsupported(definition, "Decorators are not supported outside classes"))
       else if hasDefaultValues(definition) then Seq(defaultValuesUnsupported(definition))
       else {
         val parsedParameters = parameters(definition.parameters)
         Seq(S.FunctionDef(definition.name, parsedParameters, definition.returnType.map(parsedType),
-          hiddenModuleVariable(definition, parsedParameters).toSeq ++ block(definition.body), NeutralFunctionKind.Function))
+          hiddenModuleVariable(definition, parsedParameters).toSeq ++ block(definition.body)(using names.copy(insideFunction = true)), NeutralFunctionKind.Function))
       }
     case definition: PythonClassDef => Seq(classDef(definition))
     case statement: PythonTry => Seq(unsupported(statement, "try/except statements are currently unsupported"))
@@ -100,6 +106,8 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case PythonAssignment(_, PythonName(_, name), hint, None) => Seq(S.Declare(name, hint.map(parsedType).getOrElse(NeutralType.AnyValue)))
     case declaration: PythonAssignment => Seq(unsupported(declaration, "This type annotation is not supported."))
     case _: PythonAugmentedAssignment => throw IllegalStateException("ExpandAugmentedAssignments expands augmented assignments before lowering.")
+    case PythonExpressionStatement(_, literal: PythonLiteral) if literal.kind == PythonLiteralKind.Text =>
+      Seq(S.Comment(it.evadid.vm.types.StringLiteral.content(literal.raw)))
     case PythonExpressionStatement(_, evaluated) => Seq(S.Evaluate(expression(evaluated)))
     case node: PythonBreak => Seq(unsupported(node, "break is not supported."))
     case node: PythonContinue => Seq(unsupported(node, "continue is not supported."))
@@ -166,6 +174,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     * value iterates a collection ([[NeutralStatement.ForEach]]), `for k in d.keys()` the dictionary's keys.
     */
   private def forLoop(loop: PythonFor)(using used: ProgramNames): Seq[NeutralStatement] = (loop.target, loop.iterable) match {
+    case _ if loop.iterable match { case PythonLiteral(_, PythonLiteralKind.Text, _) => true; case _ => false } => Seq(unsupported(loop, "Only collections can be iterated."))
     case _ if loop.elseBlock.nonEmpty || loop.isAsync => Seq(S.Unsupported("for ... else", "for/else and async for are not supported", unparsable = false))
     case (PythonName(_, name), PythonCall(_, PythonName(_, "range"), arguments)) if arguments.size >= 1 && arguments.size <= 3 =>
       val (start, stop) = if arguments.size == 1 then (E.Literal("0"), expression(arguments.head)) else (expression(arguments.head), expression(arguments(1)))
@@ -199,14 +208,23 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case _ => None
   }
 
-  private def classDef(definition: PythonClassDef)(using ProgramNames): NeutralStatement = {
+  private def classDef(definition: PythonClassDef)(using ProgramNames): NeutralStatement = classDefinition(definition) match {
+    case unsupported: S.Unsupported => unsupported.copy(source = definition.span.relativeText(source), definition = definition.asDefinition)
+    case other => other
+  }
+
+  private def classDefinition(definition: PythonClassDef)(using ProgramNames): NeutralStatement = {
     val members = definition.members.filter {
       case _: PythonPass | _: PythonComment => false
+      case PythonExpressionStatement(_, _: PythonLiteral) => false
       case _ => true
     }
     val methods = members.collect { case method: PythonFunctionDef => method }
     val classFields = members.collect { case assignment: PythonAssignment if fieldName(assignment.target).nonEmpty => assignment }
     if definition.bases.nonEmpty then unsupported(definition, "Inheritance")
+    else if methods.exists(method => method.name != "__init__" && method.name.startsWith("__") && method.name.endsWith("__")) then unsupported(definition, "Special object methods have no shared semantics.")
+    else if methods.exists(method => !method.decorators.contains("staticmethod") && !method.parameters.headOption.exists(_.name == "self")) then
+      unsupported(definition, "An instance method requires an explicit self parameter.")
     else if members.size != methods.size + classFields.size || methods.exists(method => method.decorators.exists(_ != "staticmethod") || method.isAsync) then
       unsupported(definition, members.collectFirst { case PythonUnsupportedStatement(_, reason, _) => reason }.getOrElse("Class-body statements or decorators"))
     else if methods.exists(hasDefaultValues) then defaultValuesUnsupported(methods.find(hasDefaultValues).get)
@@ -219,7 +237,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
           if !all.headOption.exists(_.name == "self") then
             throw ProgrammingConversionException.unsupported(s"Method '${definition.name}.${method.name}' requires an explicit self parameter.")
         val explicit = if kind == NeutralFunctionKind.StaticMethod then all else all.tail
-        S.FunctionDef(method.name, explicit, method.returnType.map(parsedType), block(method.body), kind, Some(method.span))
+        S.FunctionDef(method.name, explicit, method.returnType.map(parsedType), block(method.body)(using summon[ProgramNames].copy(insideFunction = true)), kind, Some(method.span))
       }
       val instanceFields = methods.zip(parsedMethods).flatMap { (method, parsed) => selfAssignments(method.body.statements).collect {
         case PythonAssignment(_, PythonAttribute(_, _, name), hint, value) =>
@@ -247,7 +265,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
   // Expressions
 
   private def expression(value: PythonExpression): NeutralExpression = expressionValue(value) match {
-    case unsupported: E.Unsupported => unsupported.copy(source = text(value).trim, origin = unsupported.origin.orElse(Some(value.span)))
+    case unsupported: E.Unsupported => unsupported.copy(source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)))
     case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
     case other => other
   }
@@ -280,6 +298,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case PythonName(_, name) => E.Name(name)
     case PythonUnary(_, operator, operand) =>
       NeutralOperator.bySymbol(operator.symbol).fold(unsupportedOperator(operator))(E.Unary(_, expression(operand)))
+    case PythonBinary(_, PythonLiteral(_, PythonLiteralKind.Text, _), PythonBinaryOperator.Remainder, _) => E.Unsupported("text formatting", reason = "Text formatting has no shared form.")
     case PythonBinary(_, left, operator, right) => binary(operator, left, right)
     case _: PythonComparison => throw IllegalStateException("ExpandChainedComparisons expands comparison chains before lowering.")
     // `d.pop(k, None)` removes a key if it is there, the shared removal `d.pop(k)` is read as.
@@ -324,7 +343,15 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
       case PythonKeywordArgument(_, name, value) => Left(name -> value)
       case value => Right(value)
     }
-    keywords match {
+    val unsupported = Option.unless(ownCallables(path.head))(it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings.unsupportedCall(
+      it.evadid.core.datastructures.language.AppLanguage.Python, path, arguments.size)).flatten
+    if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)
+    else if path == Seq("max") && arguments.size != 2 || path == Seq("min") && arguments.size != 2 then E.Unsupported(path.head, reason = "Only two numeric arguments have a shared form.")
+    else if !ownCallables(path.head) && it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings.of(
+        it.evadid.core.datastructures.language.AppLanguage.Python, path).nonEmpty &&
+        it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings.meaning(it.evadid.core.datastructures.language.AppLanguage.Python,
+          path, positional.map(expression), ownCallables).isEmpty then E.Unsupported(path.mkString("."), reason = "These arguments have no shared form.")
+    else keywords match {
       // Built-in spellings such as `pow(a, b)` and `math.sqrt` stay calls; ReadIntrinsicCalls gives them their meaning.
       case Seq() => E.Call(path, positional.map(expression))
       case _ => E.Unsupported(s"${path.mkString(".")}(${keywords.map((name, _) => s"$name=...").mkString(", ")})")
