@@ -37,8 +37,9 @@ private[evadid] final class CodeMirrorLineNotes {
   ))).asInstanceOf[Extension]
 
   private class Note(val message: String) extends GutterMarker {
-    override def eq(other: GutterMarker): Boolean = other match {
-      case note: Note => note.message == message
+    // Compared by property: a type test on this class can fail before CodeMirror's base class is available.
+    override def eq(other: GutterMarker): Boolean = (other.asInstanceOf[js.Dynamic].selectDynamic("message"): Any) match {
+      case text: String => text == message
       case _ => false
     }
     override def toDOM(view: View): dom.Element = {

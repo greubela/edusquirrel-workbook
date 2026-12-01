@@ -43,7 +43,12 @@ private[evadid] final class CodeMirrorChangeMarks {
 
   /** Where removed characters were. */
   private class Removed extends WidgetType {
-    override def eq(other: WidgetType): Boolean = other.isInstanceOf[Removed]
+    val removedMarker: Boolean = true
+    // Compared by property: a type test on this class can fail before CodeMirror's base class is available.
+    override def eq(other: WidgetType): Boolean = (other.asInstanceOf[js.Dynamic].selectDynamic("removedMarker"): Any) match {
+      case flag: Boolean => flag
+      case _ => false
+    }
     override def toDOM(view: View): dom.Element = {
       val marker = dom.document.createElement("span")
       marker.setAttribute("class", "cm-edusquirrel-uncommitted-removed")
