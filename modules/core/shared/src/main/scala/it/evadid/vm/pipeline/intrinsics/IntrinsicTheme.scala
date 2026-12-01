@@ -18,6 +18,11 @@ final case class IntrinsicSpelling(language: ProgrammingLanguage, path: Seq[Stri
 trait IntrinsicTheme {
   def spellings: Seq[IntrinsicSpelling]
 
+  /** Whether the binder reads this theme's calls by name (with aliases, and keeping the written name where the
+    * environment lacks the library), so only the writers use its spellings.
+    */
+  def readByName: Boolean = false
+
   /** Operations a language writes as methods of a value of this theme's type, by name and number of arguments. Which
     * values have the type is known only when binding, so the binder reads these.
     */
@@ -31,5 +36,8 @@ private[intrinsics] object IntrinsicTheme {
   }
 
   /** The shared function `name` with the same arguments. */
-  def shared(name: String): Seq[NeutralExpression] => Option[NeutralExpression] = arguments => Some(E.Call(Seq(name), arguments))
+  def shared(name: String): Seq[NeutralExpression] => Option[NeutralExpression] = shared(Seq(name))
+
+  /** The shared function of the (qualified) `path` with the same arguments. */
+  def shared(path: Seq[String]): Seq[NeutralExpression] => Option[NeutralExpression] = arguments => Some(E.Call(path, arguments))
 }

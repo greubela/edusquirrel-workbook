@@ -13,6 +13,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.pythonNameOf
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
+import it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -58,8 +59,10 @@ object BeToPython {
     writer.node(expression, writer.initialScope)._1
   }
 
-  /** The names of turtle commands that Python's standard `turtle` module spells differently. */
-  val standardTurtleNames: Map[String, String] = Map("pen_up" -> "penup", "pen_down" -> "pendown")
+  /** A turtle command as Python's standard `turtle` module spells it (`turtle.penup`), from the intrinsic table. */
+  def turtleCall(definition: BeDefineFunction): String =
+    IntrinsicSpellings.spelling(Python, Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation()), definition.inputs.size)
+      .getOrElse(Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation())).mkString(".")
 
   private def asProgram(expression: BeExpression): BeExpression = expression match {
     case start: BeStartProgram => start
@@ -354,7 +357,7 @@ object BeToPython {
       val name = entityName(definition.functionTypeInfo.displayName)
       def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
       if definition.intrinsic.contains(BeIntrinsic.Print) then "print"
-      else if TurtleCommand.isTurtleMethod(definition) then "turtle." + standardTurtleNames.getOrElse(name, name)
+      else if TurtleCommand.isTurtleMethod(definition) then turtleCall(definition)
       else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
       else call.target match {
         case BeCallTarget.Function(_) => name

@@ -9,7 +9,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.pipeline.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
@@ -458,7 +458,7 @@ object BeToJava {
       val arguments = call.arguments
       def spelled = {
         val name = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
-        val path = IntrinsicSpellings.spelling(Java, name, arguments.size)
+        val path = IntrinsicSpellings.spelling(Java, Seq(name), arguments.size)
           .getOrElse(throw ProgrammingConversionException.unsupported(s"$name takes a different number of values in Java."))
         s"${path.mkString(".")}(${arguments.map(value(_, scope)).mkString(", ")})"
       }
@@ -475,8 +475,13 @@ object BeToJava {
       }
     }
 
+    /** `System.out.println` or `System.err.println`, as the intrinsic table spells console output. */
     private def printer(call: BeFunctionCall): String =
-      if call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr) then "System.err.println" else "System.out.println"
+      spelled(Seq(if call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr) then "print_to_err" else "print"), 1)
+
+    /** The Java path of the shared function `path`, from the intrinsic table. */
+    private def spelled(path: Seq[String], arity: Int): String = IntrinsicSpellings.spelling(Java, path, arity).map(_.mkString("."))
+      .getOrElse(throw ProgrammingConversionException.unsupported(s"${path.mkString(".")} has no Java form."))
 
     private def callName(call: BeFunctionCall, scope: Scope): String = {
       val definition = call.funcDef
@@ -486,7 +491,7 @@ object BeToJava {
         case None if call.target.isInstanceOf[BeCallTarget.StaticMethod] && scope.ownClass.exists(own =>
             definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == own.universalInterpretation())) => name
         case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) => printer(call)
-        case Some(BeIntrinsic.Turtle) => "Turtle." + JavaTurtleLibrary.methodName(definition)
+        case Some(BeIntrinsic.Turtle) => spelled(Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation()), call.arguments.size)
         case Some(BeIntrinsic.NumberList | BeIntrinsic.Sudoku) => BeModules.qualifiedName(definition).get + "." + name
         case Some(intrinsic) if KnownDependencies.javaCall(intrinsic).nonEmpty => KnownDependencies.javaCall(intrinsic).get
         case _ if call.target.isInstanceOf[BeCallTarget.Function] && !scope.insideMain &&

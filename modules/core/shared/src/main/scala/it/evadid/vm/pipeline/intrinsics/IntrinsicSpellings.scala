@@ -11,9 +11,12 @@ import it.evadid.vm.pipeline.neutral.NeutralExpression as E
   */
 object IntrinsicSpellings {
   val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, ConversionIntrinsics, ListIntrinsics, SetIntrinsics, DictIntrinsics,
-    LibraryIntrinsics)
+    LibraryIntrinsics, TurtleIntrinsics, SystemIntrinsics)
 
-  val all: Seq[IntrinsicSpelling] = themes.flatMap(_.spellings)
+  /** The spellings reading rewrites to their meaning; themes the binder reads by name are only written. */
+  val all: Seq[IntrinsicSpelling] = themes.filterNot(_.readByName).flatMap(_.spellings)
+
+  private val written: Seq[IntrinsicSpelling] = themes.flatMap(_.spellings)
 
   /** The operation a language writes as the method `name` of a list, if any. */
   def listMethod(language: ProgrammingLanguage, name: String, arity: Int): Option[it.evadid.vm.code.defining.BeIntrinsic] =
@@ -37,13 +40,13 @@ object IntrinsicSpellings {
     of(language, path).iterator.filter(spelling => spelling.arity.forall(_ == arguments.size) && spelling.shadowedBy.forall(!defined(_)))
       .flatMap(_.meaning(arguments)).nextOption()
 
-  /** How `language` writes a call of the shared function `name` with `arity` arguments: the path of the first spelling
-    * that means exactly that call.
+  /** How `language` writes a call of the shared function of `path` (`Seq("abs")`, `Seq("turtle", "pen_up")`) with
+    * `arity` arguments: the path of the first spelling that means exactly that call.
     */
-  def spelling(language: ProgrammingLanguage, name: String, arity: Int): Option[Seq[String]] = {
+  def spelling(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[Seq[String]] = {
     val placeholders = Seq.tabulate(arity)(index => E.Name(s"argument$index"))
-    all.find(spelling => spelling.language == language && spelling.arity.forall(_ == arity) &&
-      spelling.meaning(placeholders).contains(E.Call(Seq(name), placeholders))).map(_.path)
+    written.find(spelling => spelling.language == language && spelling.arity.forall(_ == arity) &&
+      spelling.meaning(placeholders).contains(E.Call(path, placeholders))).map(_.path)
   }
 
   /** The shared function name a call means, for analyses that see calls before the neutral layer (e.g. which libraries
