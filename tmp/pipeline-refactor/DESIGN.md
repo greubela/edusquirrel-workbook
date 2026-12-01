@@ -98,3 +98,11 @@ specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `To
   `RawProgram`) and reads that again with the current parsers, keeping its libraries. The readers of earlier formats
   stay; states are always written in the current format.
 
+## Long-term state shape (proposed, not scheduled)
+
+`ProgrammingStateJava(program: Program[JavaAstElement], uncommittedChanges: Map[PositionInJavaProgram, String],
+metaInformation: JavaStateMetaInformation)` with a pure `commitChanges` returning the state with the changes applied and
+read again. Open points from the discussion: persist the program's text (`RawProgram`) and derive the tree through the
+cached parse step, so saved data does not depend on the tree's shape; key uncommitted changes by definition path rather
+than by offset, which shifts when other changes commit.
+
