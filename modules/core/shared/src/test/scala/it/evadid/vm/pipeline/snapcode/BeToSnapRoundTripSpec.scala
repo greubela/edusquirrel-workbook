@@ -1,10 +1,10 @@
-package it.evadid.vm.conversion.expressionsnap
+package it.evadid.vm.pipeline.snapcode
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
-class SnapProjectXmlRoundTripSpec extends FunSuite {
+class BeToSnapRoundTripSpec extends FunSuite {
   private def commands(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
 
   /** Snap variables are untyped, so the round trip is compared by the drawing and the kept control structure. */

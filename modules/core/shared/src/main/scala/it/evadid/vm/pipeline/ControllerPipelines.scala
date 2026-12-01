@@ -16,7 +16,7 @@ import it.evadid.vm.pipeline.patterns.SameTypePattern
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
-import it.evadid.vm.pipeline.snapcode.SnapToNeutral
+import it.evadid.vm.pipeline.snapcode.{BeToSnap, SnapToNeutral}
 import it.evadid.vm.pipeline.uml.JavaUmlClasses
 import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
@@ -197,6 +197,10 @@ object ControllerPipelines {
   /** One statement or value as Python ([[BeToPython.fragment]]). */
   def pythonFragment(humanLanguage: HumanLanguage): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
     step("be-to-python-fragment", "Write Python", "Python schreiben")(BeToPython.fragment(_, humanLanguage))
+
+  /** The program as a Snap document with its meta information ([[BeToSnap.document]]). */
+  val snapWriting: SyncPipeline[ProgrammingStateBeExpression, (SnapScalaModel.Document, SnapStateMetaInformation)] =
+    step("be-to-snap", "Write Snap", "Snap schreiben")(BeToSnap.document)
 
   /** A result as converters report it: the output, or the failure as a conversion error. */
   def outcome[O](result: PipelineResult[O]): Either[it.evadid.vm.code.errors.ProgrammingConversionException, O] = result match {

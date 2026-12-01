@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
+import it.evadid.vm.pipeline.snapcode.BeToSnap
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.pipeline.snapcode.SnapTestReading
 import munit.FunSuite
@@ -22,7 +22,7 @@ class SnapReadingSpec extends FunSuite {
   private def printed(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): String = BeToPython.script(project.expression, English)
 
   private def written(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead, name: String): String =
-    SnapProjectXml.toXml(project.expression, name, project.canvasLayout)
+    BeToSnap.toXml(project.expression, name, project.canvasLayout)
 
   private def assertSupported(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): Unit =
     assert(SnapExpressionSupport.hasSupportedStatements(project.expression), clue = project.expression)
@@ -298,7 +298,7 @@ class SnapReadingSpec extends FunSuite {
 
   test("valued test = 0 roundtrip does not append a bare test line") {
     val program = SourceParsing.parse("test = 0\n", SourceLanguage.Python).parsed().program
-    val xml = SnapProjectXml.toXml(program.fullProgram)
+    val xml = BeToSnap.toXml(program.fullProgram)
     val derived = parse(xml)
     val lines = nonEmptyLines(printed(derived))
     assert(!lines.contains("test"), clue = printed(derived) + "\n" + xml)

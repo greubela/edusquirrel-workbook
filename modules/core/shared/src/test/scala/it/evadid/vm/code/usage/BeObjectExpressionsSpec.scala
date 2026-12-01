@@ -10,7 +10,7 @@ import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.pipeline.javacode.BeToJava
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.pipeline.pythoncode.BeToPython
-import it.evadid.vm.conversion.expressionsnap.ExpressionToSnap
+import it.evadid.vm.pipeline.snapcode.BeToSnap
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.*
 import munit.FunSuite
@@ -90,8 +90,8 @@ class BeObjectExpressionsSpec extends FunSuite {
   }
 
   test("Snap rejects object functionality instead of dropping it") {
-    intercept[Exception](ExpressionToSnap.convert(program))
-    intercept[Exception](ExpressionToSnap.convert(invoke))
+    intercept[Exception](BeToSnap.document(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(program)))
+    intercept[Exception](BeToSnap.document(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(invoke)))
   }
   test("preserved source has explicit provenance and cannot leak into another language") {
     val unsupported: BeExpression = it.evadid.vm.code.errors.BeExpressionUnsupported("with resource:\n    pass", Some(Python))

@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.expressionsnap
+package it.evadid.vm.pipeline.snapcode
 
 import it.evadid.vm.conversion.snapxml.SnapXmlText
 
@@ -17,7 +17,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{Bl
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 
-/** The `<block-definition>` of each function a Snap project is written with ([[SnapProjectXml]]): its label from the
+/** The `<block-definition>` of each function a Snap project is written with ([[BeToSnap]]): its label from the
   * function's name words, its slots, block type and palette category.
   */
 object SnapCustomBlockMerge {

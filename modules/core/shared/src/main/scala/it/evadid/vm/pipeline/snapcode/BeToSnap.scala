@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.expressionsnap
+package it.evadid.vm.pipeline.snapcode
 
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.vm.conversion.snapxml.SnapXmlText
@@ -27,16 +27,29 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
-import it.evadid.vm.conversion.expressionsnap.SnapCustomBlockMerge.{CustomBlockPlan, CustomBlockPlans}
+import it.evadid.vm.pipeline.snapcode.SnapCustomBlockMerge.{CustomBlockPlan, CustomBlockPlans}
 
 /**
- * BeExpression → Snap/TurtleStitch project XML: the Snap printer of the one BeExpression → Snap converter
- * ([[ExpressionToSnap]]). Live Snap edits persist `getProjectXML()` instead of going through this path.
+ * The one writer of Snap: a `BeExpression` as a Snap/TurtleStitch project ([[document]], used by
+ * [[it.evadid.vm.pipeline.ControllerPipelines.snapWriting]]). Live Snap edits persist `getProjectXML()` instead of going
+ * through this path.
  *
  * Each function becomes a custom block ([[SnapCustomBlockMerge]]); calls take their `s` from the definition that is
  * emitted, which is the only way Snap resolves them (see [[SnapCustomBlockRules]]).
  */
-object SnapProjectXml {
+object BeToSnap {
+  /** `program` as a Snap document, with the meta information its structure implies ([[metaInformation]]).
+    * @throws ProgrammingConversionException for programs without a Snap form
+    */
+  def document(program: it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression)
+      : (it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation) = {
+    it.evadid.vm.conversion.ConversionResult.converted(SnapExpressionSupport.validateSubset(program.expression))
+    val xml = toXml(BeProgram(program.expression).fullProgram)
+    val model = it.evadid.vm.parsing.source.SourceParsing.parse(xml, it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Snap).syntax
+      .fold(failure => throw failure.unparsable(), identity)
+    (model, metaInformation(program.expression, program.availableDependencies))
+  }
+
 
   lazy val mini: String = toXml(BeProgram.miniProgram().fullProgram)
 

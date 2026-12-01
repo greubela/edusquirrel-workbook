@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming.state
 import it.evadid.vm.parsing.source.{SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
+import it.evadid.vm.pipeline.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
 import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic, TurtleGraphic}
@@ -284,8 +284,8 @@ final case class ProgrammingStateSnapScalaModel(
 }
 
 object ProgrammingStateSnapScalaModel {
-  lazy val empty: ProgrammingStateSnapScalaModel = fromRaw(SnapProjectXml.empty)
-  lazy val mini: ProgrammingStateSnapScalaModel = fromRaw(SnapProjectXml.mini)
+  lazy val empty: ProgrammingStateSnapScalaModel = fromRaw(BeToSnap.empty)
+  lazy val mini: ProgrammingStateSnapScalaModel = fromRaw(BeToSnap.mini)
 
   /** The project model of Snap XML, as Snap's editor saved it; unreadable XML fails. */
   def model(xml: String): snap.SnapScalaModel.Document =
@@ -304,14 +304,13 @@ object ProgrammingStateSnapScalaModel {
     }
 
   /** Converter 3 for Snap: `program` as a Snap project, with the meta information its structure implies
-    * ([[it.evadid.vm.conversion.expressionsnap.SnapProjectXml.metaInformation]]).
+    * ([[it.evadid.vm.pipeline.ControllerPipelines.snapWriting]]).
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a Snap form
     */
   def of(program: ProgrammingStateBeExpression): ProgrammingStateSnapScalaModel = {
-    val xml = it.evadid.vm.conversion.expressionsnap.ExpressionToSnap.convert(program.expression)
-    val model = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => throw failure.unparsable(), identity)
-    ProgrammingStateSnapScalaModel(model, it.evadid.vm.conversion.expressionsnap.SnapProjectXml.metaInformation(program.expression,
-      program.availableDependencies))
+    val (model, meta) = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.snapWriting(program))
+      .fold(error => throw error, identity)
+    ProgrammingStateSnapScalaModel(model, meta)
   }
 
   @upickle.implicits.key("Saved")
