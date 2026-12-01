@@ -71,32 +71,6 @@ object ExpandChainedComparisons extends PythonTreePattern("python-expand-chained
   }
 }
 
-/** Python counts a negative index from the end: `xs[-1]` is `xs[len(xs) - 1]`, the form Java and Snap share. A
-  * computed negative index keeps the shared meaning, as does one on a receiver that would have to be computed twice.
-  */
-object NegativeIndicesFromEnd extends PythonTreePattern("python-negative-indices-from-end",
-    "A negative index xs[-1] becomes xs[len(xs) - 1].", "Ein negativer Index xs[-1] wird xs[len(xs) - 1].") {
-  private def repeatable(value: PythonExpression): Boolean = value match {
-    case _: PythonName => true
-    case PythonAttribute(_, receiver, _) => repeatable(receiver)
-    case _ => false
-  }
-
-  private def wholeNumber(value: PythonExpression): Option[Int] = value match {
-    case PythonLiteral(_, PythonLiteralKind.Integer, raw) => raw.toIntOption
-    case PythonUnary(_, PythonUnaryOperator.Negate, operand) => wholeNumber(operand).map(-_)
-    case PythonUnary(_, PythonUnaryOperator.Plus, operand) => wholeNumber(operand)
-    case _ => None
-  }
-
-  override protected val rewrite: PartialFunction[PythonAstElement, PythonAstElement] = {
-    case PythonSubscript(span, receiver, Vector(index)) if repeatable(receiver) && wholeNumber(index).exists(_ < 0) =>
-      val length = PythonCall(span, PythonName(span, "len"), Vector(receiver))
-      PythonSubscript(span, receiver, Vector(PythonBinary(index.span, length, PythonBinaryOperator.Minus,
-        PythonLiteral(index.span, PythonLiteralKind.Integer, (-wholeNumber(index).get).toString))))
-  }
-}
-
 /** `print(..., file=sys.stderr)` prints to the error stream: the shared `print_to_err(...)`. */
 object PrintToErrorStream extends PythonTreePattern("python-print-to-error-stream",
     "print(..., file=sys.stderr) becomes print_to_err(...).", "print(..., file=sys.stderr) wird print_to_err(...).") {
@@ -112,7 +86,9 @@ object PrintToErrorStream extends PythonTreePattern("python-print-to-error-strea
 }
 
 object PythonSourcePatterns {
-  /** In order: the main guard first, augmented assignments before the indices they may repeat. */
+  /** In order: the main guard first. Negative indices count from the end of lists only, which the binder decides from
+    * the receiver's type ([[NeutralExpression.Index]]).
+    */
   val all: Seq[PythonTreePattern] =
-    Seq(RemoveMainGuard, ExpandAugmentedAssignments, ExpandChainedComparisons, NegativeIndicesFromEnd, PrintToErrorStream)
+    Seq(RemoveMainGuard, ExpandAugmentedAssignments, ExpandChainedComparisons, PrintToErrorStream)
 }

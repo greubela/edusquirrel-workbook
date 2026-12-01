@@ -45,7 +45,10 @@ class PythonToParsedSpec extends FunSuite {
     assertEquals(drawn("for i in range(0, 7, 3):\n    forward(i)\n"), List(0.0, 3.0, 6.0))
     assertEquals(drawn("for i in range(5, 0, -2):\n    forward(i)\n"), List(5.0, 3.0, 1.0))
     assertEquals(drawn("for i in range(5, 1):\n    forward(i)\n"), Nil)
-    assertEquals(parse("for item in items:\n    pass\n"), Seq(S.Unsupported("for ...", "For statements must use range(...)", unparsable = false)))
+    parse("for item in items:\n    pass\n") match {
+      case Seq(S.ForEach("item", E.Name("items"), Seq(S.Pass), Some(_))) => ()
+      case other => fail(s"a loop over a collection, not $other")
+    }
     parse("for i in range(0, 4, 0):\n    pass\n") match {
       case Seq(S.Unsupported(_, reason, false, _)) => assert(reason.contains("nonzero whole number"), reason)
       case other => fail(s"Unexpected $other")
@@ -98,7 +101,7 @@ class PythonToParsedSpec extends FunSuite {
 
   test("subscript assignments replace list items and try statements are unsupported") {
     parse("items[0] = 1\n") match {
-      case Seq(S.AssignIndex(E.Name("items"), E.Literal("0"), E.Literal("1"))) => ()
+      case Seq(S.AssignIndex(E.Name("items"), E.Literal("0"), E.Literal("1"), true)) => ()
       case other => fail(s"Unexpected $other")
     }
     parse("try:\n    x = 1\nexcept ValueError:\n    pass\n") match {
@@ -151,7 +154,7 @@ class PythonToParsedSpec extends FunSuite {
   test("subscripts read items; chained calls and walrus expressions stay explicit") {
     val evaluated = parse("forward(items[0])\nmake().draw(1)\nprint((n := 3))\nwalker.legs[0].move()\n").collect { case S.Evaluate(e) => e }
     evaluated.head match {
-      case E.Call(Seq("forward"), Seq(E.Index(E.Name("items"), E.Literal("0"), _))) => ()
+      case E.Call(Seq("forward"), Seq(E.Index(E.Name("items"), E.Literal("0"), _, true))) => ()
       case other => fail(s"Unexpected $other")
     }
     assert(evaluated.exists {

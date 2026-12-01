@@ -14,7 +14,7 @@ import it.evadid.vm.types.BeDataType.{DictType, ListType}
   *
   * | Operation | Python | Java |
   * | --- | --- | --- |
-  * | [[of]] | `{k: v}`, `{}`, `dict()` | `new HashMap<>(Map.of(k, v))`, `new HashMap<>()`, `Map.of(k, v)`, `Map.ofEntries(Map.entry(k, v))` |
+  * | [[of]] | `{k: v}`, `{}`, `dict()` | `new LinkedHashMap<>(Map.of(k, v))`, `new LinkedHashMap<>()`, `Map.of(k, v)`, `Map.ofEntries(Map.entry(k, v))` |
   * | `get` (a missing key stops the run) | `d[k]` | `d.get(k)` |
   * | `getOrDefault` | `d.get(k, v)` | `d.getOrDefault(k, v)` |
   * | `put` | `d[k] = v` | `d.put(k, v)` |
@@ -22,6 +22,7 @@ import it.evadid.vm.types.BeDataType.{DictType, ListType}
   * | `remove` (a missing key is ignored) | `d.pop(k, None)`, `d.pop(k)` | `d.remove(k)` |
   * | `size` | `len(d)` | `d.size()` |
   * | `keys`, `values` (new lists) | `list(d.keys())`, `list(d.values())` | `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())` |
+  * | [[from]] (a copy) | `dict(d)` | `new LinkedHashMap<>(d)` |
   *
   * The first spelling is the one printed; Java prints more than ten entries with `Map.ofEntries`.
   */
@@ -37,7 +38,7 @@ object DictFunctionality {
     BeIntrinsic.DictContainsKey -> "containsKey", BeIntrinsic.DictRemove -> "remove", BeIntrinsic.DictSize -> "size",
     BeIntrinsic.DictKeys -> "keys", BeIntrinsic.DictValues -> "values")
 
-  val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.DictOf
+  val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.DictOf + BeIntrinsic.DictFrom
 
   def isDictOperation(function: BeDefineFunction): Boolean = function.intrinsic.exists(intrinsics)
 
@@ -72,6 +73,14 @@ object DictFunctionality {
     val definition = BeDefineFunction(inputs, Some(variable("result", DictType(key, value))), BeExpression.pass,
       BeFunctionTypeInfo(Some(owner), None, Constructor), Some(BeIntrinsic.DictOf))
     BeFunctionCall(BeCallTarget.Constructor(definition), inputs.zip(entries.flatMap((k, v) => List(k, v))).toMap)
+  }
+
+  /** A new dictionary of the entries of `dict`. */
+  def from(dict: BeExpression): BeFunctionCall = {
+    val (key, value) = typesOf(dict)
+    val definition = BeDefineFunction(List(variable("entries", DictType(key, value))), Some(variable("result", DictType(key, value))),
+      BeExpression.pass, BeFunctionTypeInfo(Some(owner), None, Constructor), Some(BeIntrinsic.DictFrom))
+    BeFunctionCall(BeCallTarget.Constructor(definition), Map(definition.inputs.head -> dict))
   }
 
   /** The entries of an [[of]] call, in order. */

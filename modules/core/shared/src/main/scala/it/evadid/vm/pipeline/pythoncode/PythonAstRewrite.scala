@@ -24,6 +24,7 @@ object PythonAstRewrite {
            _: PythonGlobal | _: PythonImport | _: PythonImportFrom => node
       case value: PythonRaise => value.copy(value = value.value.map(e), cause = value.cause.map(e))
       case value: PythonReturn => value.copy(value = value.value.map(e))
+      case value: PythonDelete => value.copy(target = e(value.target))
       case value: PythonIf => value.copy(condition = e(value.condition), thenBlock = b(value.thenBlock), elseBlock = value.elseBlock.map(b))
       case value: PythonWhile => value.copy(condition = e(value.condition), body = b(value.body), elseBlock = value.elseBlock.map(b))
       case value: PythonFor => value.copy(target = e(value.target), iterable = e(value.iterable), body = b(value.body), elseBlock = value.elseBlock.map(b))

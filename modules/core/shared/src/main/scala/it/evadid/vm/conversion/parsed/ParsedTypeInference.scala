@@ -116,6 +116,15 @@ object ParsedTypeInference {
           value <- agreed(entries.map((_, value) => typeOf(value, locals, functions)))
         } yield NeutralType.DictOf(key, value)
       case E.CollectionOperation(NeutralCollectionOperation.Contains, _, _) => Some(NeutralType.Boolean)
+      case E.CollectionOperation(operation, source, _) => typeOf(source, locals, functions).collect {
+        case NeutralType.ListOf(item) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(item)
+        case NeutralType.SetOf(item) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(item)
+        case NeutralType.DictOf(key, _) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(key)
+        case NeutralType.ListOf(item) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(item)
+        case NeutralType.SetOf(item) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(item)
+        case NeutralType.DictOf(key, _) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(key)
+        case dict: NeutralType.DictOf if operation == NeutralCollectionOperation.ToDict => dict
+      }
       case E.Call(Seq(callee), _) =>
         functions.get(callee).flatMap(_.returnType).filterNot(_ == NeutralType.AnyValue).map(asEvidence)
           .orElse(known(callee).flatMap(_.outputs).flatMap(output => parsedType(output.variableType)))
@@ -156,11 +165,13 @@ object ParsedTypeInference {
     case S.Declare(_, _, initial) => initial.toSeq.flatMap(subexpressions)
     case S.Assign(_, _, value) => subexpressions(value)
     case S.AssignMember(receiver, _, value) => subexpressions(receiver) ++ subexpressions(value)
-    case S.AssignIndex(receiver, index, value) => Seq(receiver, index, value).flatMap(subexpressions)
+    case S.AssignIndex(receiver, index, value, _) => Seq(receiver, index, value).flatMap(subexpressions)
+    case S.DeleteIndex(receiver, index, _) => Seq(receiver, index).flatMap(subexpressions)
     case S.If(condition, thenBody, elseBody) => subexpressions(condition) ++ expressionsIn(thenBody, nested) ++ expressionsIn(elseBody, nested)
     case S.While(condition, body, _) => subexpressions(condition) ++ expressionsIn(body, nested)
     case S.Repeat(times, body) => subexpressions(times) ++ expressionsIn(body, nested)
     case S.For(_, start, end, body, _, _) => subexpressions(start) ++ subexpressions(end) ++ expressionsIn(body, nested)
+    case S.ForEach(_, collection, body, _) => subexpressions(collection) ++ expressionsIn(body, nested)
     case S.Return(value) => value.toSeq.flatMap(subexpressions)
     case S.Evaluate(value) => subexpressions(value)
     case definition: S.FunctionDef if nested => expressionsIn(definition.body, nested)
@@ -177,7 +188,7 @@ object ParsedTypeInference {
     case E.Construct(_, arguments) => arguments.flatMap(subexpressions)
     case E.ListOf(items, _) => items.flatMap(subexpressions)
     case E.ListFilled(length, value, _) => subexpressions(length) ++ subexpressions(value)
-    case E.Index(receiver, index, _) => subexpressions(receiver) ++ subexpressions(index)
+    case E.Index(receiver, index, _, _) => subexpressions(receiver) ++ subexpressions(index)
     case E.ListOperation(_, list, arguments) => subexpressions(list) ++ arguments.flatMap(subexpressions)
     case E.SetOf(items, _) => items.flatMap(subexpressions)
     case E.DictOf(entries, _) => entries.flatMap((key, value) => subexpressions(key) ++ subexpressions(value))
@@ -190,6 +201,7 @@ object ParsedTypeInference {
     case S.While(_, body, _) => Seq(body)
     case S.Repeat(_, body) => Seq(body)
     case S.For(_, _, _, body, _, _) => Seq(body)
+    case S.ForEach(_, _, body, _) => Seq(body)
     case _ => Nil
   }
 
@@ -198,6 +210,7 @@ object ParsedTypeInference {
     case loop: S.While => loop.copy(body = loop.body.map(update))
     case loop: S.Repeat => loop.copy(body = loop.body.map(update))
     case loop: S.For => loop.copy(body = loop.body.map(update))
+    case loop: S.ForEach => loop.copy(body = loop.body.map(update))
     case other => other
   }
 }

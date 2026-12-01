@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
@@ -155,6 +155,10 @@ object BeToPython {
       case BeWhile(condition, body) => block(s"while ${conditionText(condition, scope)}:", body, scope)
       case BeRepeatNr(amount, body) => block(s"for _ in range(${value(amount, scope)}):", body, scope)
       case loop: BeFor => countingLoop(loop, scope)
+      // A dictionary iterates its keys: `for k in d:`.
+      case BeForEach(variable, collection, body) =>
+        val name = entityName(variable.name)
+        block(s"for $name in ${value(collection, scope).replaceAll("\n", "").trim}:", body, scope.declaring(name))
       case dependency: BeDependency => dependency.definition(Python).getOrElse("") -> scope
       case function: BeDefineFunction => this.function(function, scope) -> scope
       case owner: BeDefineClass => defineClass(owner, scope) -> scope
@@ -329,8 +333,8 @@ object BeToPython {
       case BeUseValue(BeDataValueLiteral(raw), _) if raw.startsWith("'") && StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
       case BeUseValue(BeDataValueLiteral(raw), _) => raw
       case call: BeFunctionCall => this.call(call, scope)
-      case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeDefineFunction | _: BeDefineClass |
-           _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeDependency => node(expression, scope)._1
+      case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeDefineFunction |
+           _: BeDefineClass | _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeDependency => node(expression, scope)._1
       case other => throw UnsupportedOperationException(s"${other.getClass.getSimpleName} has no Python form.")
     }
 
@@ -364,7 +368,7 @@ object BeToPython {
       }
     }
 
-    /** Python lists: `[a, b]`, `[v] * n`, `xs[i]`, `xs[i] = v`, `xs.append(v)` and `len(xs)`. */
+    /** Python lists: `[a, b]`, `[v] * n`, `xs[i]`, `xs[i] = v`, `xs.append(v)`, `len(xs)`, `x in xs` and `list(c)`. */
     private def listOperation(call: BeFunctionCall, scope: Scope): String = {
       val arguments = call.arguments.map(value(_, scope))
       def list = operand(call.target.receiver.get, scope)
@@ -376,13 +380,14 @@ object BeToPython {
         case BeIntrinsic.ListAppend => s"$list.append(${arguments.head})"
         case BeIntrinsic.ListLength => s"len($list)"
         case BeIntrinsic.ListContains => s"${operand(call.arguments.head, scope)} in $list"
+        case BeIntrinsic.ListFrom => s"list(${arguments.head})"
         case other => throw IllegalArgumentException(s"$other is not a list operation")
       }
     }
 
     /** Python sets and dictionaries ([[SetFunctionality]], [[DictFunctionality]]): `{a, b}`, `set()`, `s.add(x)`,
       * `s.discard(x)`, `x in s`, `len(s)`; `{k: v}`, `d[k]`, `d.get(k, v)`, `d[k] = v`, `k in d`, `d.pop(k, None)`,
-      * `len(d)`, `list(d.keys())`, `list(d.values())`.
+      * `len(d)`, `list(d.keys())`, `list(d.values())`; copies `set(c)`, `dict(d)`.
       */
     private def setOrDictOperation(call: BeFunctionCall, scope: Scope): String = {
       val arguments = call.arguments.map(value(_, scope))
@@ -390,6 +395,8 @@ object BeToPython {
       call.funcDef.intrinsic.get match {
         case BeIntrinsic.SetOf if arguments.isEmpty => "set()"
         case BeIntrinsic.SetOf => arguments.mkString("{", ", ", "}")
+        case BeIntrinsic.SetFrom => s"set(${arguments.head})"
+        case BeIntrinsic.DictFrom => s"dict(${arguments.head})"
         case BeIntrinsic.SetAdd => s"$receiver.add(${arguments.head})"
         case BeIntrinsic.SetRemove => s"$receiver.discard(${arguments.head})"
         case BeIntrinsic.SetContains | BeIntrinsic.DictContainsKey => s"${operand(call.arguments.head, scope)} in $receiver"

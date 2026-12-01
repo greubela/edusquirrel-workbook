@@ -40,6 +40,8 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   case Sudoku
   /** Whether a list holds an item (Python `x in xs`, Java `xs.contains(x)`). */
   @upickle.implicits.key("ListContains") case ListContains
+  /** A new list of the items of a list or set, in their order (Python `list(xs)`, Java `new ArrayList<>(xs)`). */
+  @upickle.implicits.key("ListFrom") case ListFrom
   /** Set objects ([[it.evadid.vm.modules.SetFunctionality]]): constructing one from its items, adding, removing (an
     * item that is not there is ignored), membership and size.
     */
@@ -48,6 +50,8 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("SetRemove") case SetRemove
   @upickle.implicits.key("SetContains") case SetContains
   @upickle.implicits.key("SetSize") case SetSize
+  /** A new set of the items of a list or set (Python `set(xs)`, Java `new LinkedHashSet<>(xs)`). */
+  @upickle.implicits.key("SetFrom") case SetFrom
   /** Dictionary objects ([[it.evadid.vm.modules.DictFunctionality]]): constructing one from its entries, reading a key's
     * value (a missing key stops the run) or a default, putting, membership of keys, removing (a missing key is
     * ignored), size, and the keys and values as new lists.
@@ -61,4 +65,6 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("DictSize") case DictSize
   @upickle.implicits.key("DictKeys") case DictKeys
   @upickle.implicits.key("DictValues") case DictValues
+  /** A new dictionary of another's entries (Python `dict(d)`, Java `new LinkedHashMap<>(d)`). */
+  @upickle.implicits.key("DictFrom") case DictFrom
 }

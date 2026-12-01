@@ -133,8 +133,10 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
 - Sets and dicts: done (`SetType`/`DictType`, `SetFunctionality`/`DictFunctionality`, interpreter, `SetIntrinsics`/
   `DictIntrinsics`, Python's `in` as `CollectionOperation(Contains)`, old printers; see
   [programming conversions](../../docs/programming-conversions.md#sets-and-dictionaries)). Snap: unsupported (writing
-  fails with a reason). Remaining: the new writers (see WRITE_PIPELINES.md), iterating collections (`for x in s`, also
-  lists), `del d[k]`, and Python's `xs[-1]` pattern, which also rewrites `d[-1]` on an int-keyed dictionary.
+  fails with a reason). Also done: the writers, loops over collections (`BeForEach`, also Snap's `for each` over
+  lists), `del d[k]`, copies of computed collections (`ListFrom`/`SetFrom`/`DictFrom`), and negative indices decided by
+  the binder (`NeutralExpression.Index.fromEnd`), so `d[-1]` keeps its key. Remaining: set algebra and `d.get(k)` without
+  a default (no shared missing value).
 - Turtle and System (`print`, `print_to_err`) as intrinsic themes: today the binder resolves them by name
   (`TurtleCommand.resolveTurtleMethod`, `KnownBeEntityNames` in `SymbolTable` and `ParsedTypeInference`).
 

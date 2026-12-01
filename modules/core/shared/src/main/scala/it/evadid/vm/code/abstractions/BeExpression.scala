@@ -47,6 +47,7 @@ object BeExpression {
 
   given rw: ReadWriter[BeExpression] = ReadWriter.merge(
     taggedExpressionRW[BeFor]("BeFor"),
+    taggedExpressionRW[BeForEach]("BeForEach"),
     taggedExpressionRW[BeIfElse]("BeIfElse"),
     taggedExpressionRW[BeRepeatNr]("BeRepeatNr"),
 

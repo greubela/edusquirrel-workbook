@@ -114,6 +114,7 @@ object SnapDefinitionLowering {
       first.find(SnapScopes.mentions(_, key(name))) match {
         case Some(loop: S.For) if key(loop.variable) == key(name) && !SnapScopes.reads(loop.start, key(name)) && !SnapScopes.reads(loop.endInclusive, key(name)) =>
           (name, dataType, false)
+        case Some(loop: S.ForEach) if key(loop.variable) == key(name) && !SnapScopes.reads(loop.collection, key(name)) => (name, dataType, false)
         case Some(S.Assign(target, _, value)) if key(target) == key(name) && !SnapScopes.reads(value, key(name)) =>
           (name, if headerTypes.contains(name) then dataType else scope.withVariables(declaredTypes).reported(value), false)
         case _ => (name, dataType, true)

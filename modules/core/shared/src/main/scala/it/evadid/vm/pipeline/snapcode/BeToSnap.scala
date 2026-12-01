@@ -225,6 +225,7 @@ object BeToSnap {
     case whileExpr: BeWhile => 40 + estimatedHeight(whileExpr.body.body.toList)
     case repeat: BeRepeatNr => 40 + estimatedHeight(repeat.body.body.toList)
     case forExpr: BeFor => 40 + estimatedHeight(forExpr.body.body.toList)
+    case loop: BeForEach => 40 + estimatedHeight(loop.body.body.toList)
     case _ => 25
   }.sum
 
@@ -269,6 +270,7 @@ object BeToSnap {
     case whileExpr: BeWhile => whileExpr.body.body.toList.flatMap(collectFunctionDefs)
     case repeat: BeRepeatNr => collectFunctionDefs(repeat.amount) ++ repeat.body.body.toList.flatMap(collectFunctionDefs)
     case forExpr: BeFor => forExpr.body.body.toList.flatMap(collectFunctionDefs)
+    case loop: BeForEach => loop.body.body.toList.flatMap(collectFunctionDefs)
     case _ => Nil
 
   /** `<palette>` must list every category the definitions use, or `loadCustomBlocks` downgrades them to `other` and
@@ -314,6 +316,8 @@ object BeToSnap {
     case whileExpr: BeWhile => Vector(renderDoUntil(whileExpr))
     case repeat: BeRepeatNr => Vector(renderRepeat(repeat))
     case forExpr: BeFor => renderDoFor(forExpr)
+    case loop: BeForEach => Vector(block("doForEach")(literal(variableName(loop.variable)), renderArgument(loop.collection),
+      script(renderScriptBody(loop.body))))
     case BeReturn(None) => Vector(block("doStopThis")(option("this block")))
     case BeReturn(Some(value)) => Vector(block("doReport")(renderReported(value)))
     case _ => Vector.empty

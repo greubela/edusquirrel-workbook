@@ -49,6 +49,10 @@ enum NeutralListOperation {
 enum NeutralCollectionOperation {
   /** Membership: an item of a list or set, a key of a dictionary (Python `x in c`). */
   case Contains
+  /** A new list, set or dictionary of a computed collection's items (a dictionary's keys) or entries: Python `list(c)`,
+    * `set(c)`, `dict(d)`; Java `new ArrayList<>(c)`, `new HashSet<>(c)`, `new HashMap<>(d)`.
+    */
+  case ToList, ToSet, ToDict
 }
 
 enum NeutralFunctionKind {
@@ -81,8 +85,14 @@ object NeutralStatement {
 
   final case class AssignMember(receiver: NeutralExpression, member: String, value: NeutralExpression) extends NeutralStatement
 
-  /** Python `xs[i] = v` and Java `xs[i] = v`: replaces an item of a list. */
-  final case class AssignIndex(receiver: NeutralExpression, index: NeutralExpression, value: NeutralExpression) extends NeutralStatement
+  /** Python `xs[i] = v` and Java `xs[i] = v`: replaces an item of a list (or puts a dictionary's entry); `fromEnd` as for
+    * [[NeutralExpression.Index]].
+    */
+  final case class AssignIndex(receiver: NeutralExpression, index: NeutralExpression, value: NeutralExpression, fromEnd: Boolean = false)
+      extends NeutralStatement
+
+  /** Python `del d[k]`: removes a dictionary's entry; `origin` is where it stands in its source. */
+  final case class DeleteIndex(receiver: NeutralExpression, index: NeutralExpression, origin: Option[SourceSpan] = None) extends NeutralStatement
 
   final case class If(condition: NeutralExpression, thenBody: Seq[NeutralStatement], elseBody: Seq[NeutralStatement]) extends NeutralStatement
 
@@ -139,6 +149,13 @@ object NeutralStatement {
     }
   }
 
+  /** A loop over the items of `collection` (a list or set, or a dictionary's keys, as the binder finds from its type):
+    * Python `for x in xs:`, Java `for (T x : xs)`, Snap `for each item in list`. The variable is the one of that name of
+    * the loop's scope, else a new one of the items' type. `origin` is where the loop stands in its source.
+    */
+  final case class ForEach(variable: String, collection: NeutralExpression, body: Seq[NeutralStatement], origin: Option[SourceSpan] = None)
+      extends NeutralStatement
+
   final case class Return(value: Option[NeutralExpression]) extends NeutralStatement
 
   final case class Evaluate(expression: NeutralExpression) extends NeutralStatement
@@ -190,8 +207,12 @@ object NeutralExpression {
     */
   final case class ListFilled(length: NeutralExpression, value: NeutralExpression, element: Option[NeutralType] = None) extends NeutralExpression
 
-  /** An item of a list, Python and Java arrays `xs[i]`. */
-  final case class Index(receiver: NeutralExpression, index: NeutralExpression, origin: Option[SourceSpan] = None) extends NeutralExpression
+  /** An item of a list, Python and Java arrays `xs[i]`, or a dictionary's value (Python `d[k]`). With `fromEnd` (Python),
+    * a negative whole-number index of a list counts from its end: the binder, which knows the receiver's type, makes
+    * `xs[-1]` the item at `len(xs) - 1`, while a dictionary's key stays the key.
+    */
+  final case class Index(receiver: NeutralExpression, index: NeutralExpression, origin: Option[SourceSpan] = None, fromEnd: Boolean = false)
+      extends NeutralExpression
 
   /** `operation` on `list`, which the source's construct makes a list (Snap's `item … of`); `Get` and `Set` take an
     * index (counted from 0) first.
@@ -223,7 +244,7 @@ object NeutralExpression {
       case Construct(className, arguments) => Construct(className, arguments.map(go))
       case ListOf(items, element) => ListOf(items.map(go), element)
       case ListFilled(length, item, element) => ListFilled(go(length), go(item), element)
-      case Index(receiver, index, origin) => Index(go(receiver), go(index), origin)
+      case value: Index => value.copy(receiver = go(value.receiver), index = go(value.index))
       case ListOperation(operation, list, arguments) => ListOperation(operation, go(list), arguments.map(go))
       case SetOf(items, element) => SetOf(items.map(go), element)
       case DictOf(entries, types) => DictOf(entries.map((key, value) => (go(key), go(value))), types)

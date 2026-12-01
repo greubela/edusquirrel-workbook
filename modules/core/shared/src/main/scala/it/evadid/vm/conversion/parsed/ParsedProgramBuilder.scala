@@ -6,7 +6,7 @@ import it.evadid.vm.pipeline.intrinsics.{IntrinsicSpellings, ListIntrinsics}
 import it.evadid.core.datastructures.language.AppLanguage.{English, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method, StaticMethod}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
@@ -64,11 +64,14 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   } yield built.filter(keep)
 
   /** A declaration without a value right before a loop over that name is the loop counter's type (Python's
-    * `d: float` before `for d in range(3)`), as Python cannot annotate the counter itself.
+    * `d: float` before `for d in range(3)`), as Python cannot annotate the counter itself. Before a loop over a
+    * collection it only declares the variable the loop sets (Java's `int x;` that keeps the last item): the items give
+    * its type.
     */
   private def typedCounters(statements: Seq[NeutralStatement]): Seq[NeutralStatement] = statements match {
     case S.Declare(name, typeHint, None) +: (loop: S.For) +: rest if loop.variable == name && loop.typeHint.isEmpty =>
       loop.copy(typeHint = Some(typeHint)) +: typedCounters(rest)
+    case S.Declare(name, _, None) +: (loop: S.ForEach) +: rest if loop.variable == name => loop +: typedCounters(rest)
     case first +: rest => first +: typedCounters(rest)
     case _ => Seq.empty
   }
@@ -103,15 +106,24 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         case BeMemberAccess(instance, field) => expression(value).map(BeAssignMember(instance, field, _))
         case _ => expression(value).map(unknownAssignment(s"${describe(receiver)}.$member", _))
       }
-    case S.AssignIndex(receiver, index, value) => for {
+    case S.AssignIndex(receiver, index, value, fromEnd) => for {
       list <- expression(receiver)
-      position <- expression(index)
+      position <- indexOf(list, receiver, index, fromEnd)
       built <- expression(value)
     } yield list.staticInformationExpression.staticType match {
       // Python's `d[k] = v` puts an entry.
       case _: DictType => DictFunctionality.call(BeIntrinsic.DictPut, list, List(position, built))
       case _ => listOperation(list, BeIntrinsic.ListSet, List(position, built), s"${describe(receiver)}[...] = ...")
     }
+    // Python's `del d[k]` removes the entry, read like `d.pop(k)` (a missing key is ignored).
+    case S.DeleteIndex(receiver, index, origin) => for {
+      dict <- expression(receiver)
+      key <- expression(index)
+      built <- dict.staticInformationExpression.staticType match {
+        case _: DictType => ParseStep.pure(DictFunctionality.call(BeIntrinsic.DictRemove, dict, List(key)))
+        case _ => located(BeExpressionUnsupported(s"del ${describe(receiver)}[...]", Some(language), "Only dictionary entries can be deleted."), origin)
+      }
+    } yield built
     case S.If(condition, thenBody, elseBody) => for {
       test <- expression(condition)
       thenBranch <- body(thenBody)
@@ -136,6 +148,23 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case NeutralCountDirection.Down => BeFor.Direction.Down
       case NeutralCountDirection.Either => BeFor.Direction.Either
     })
+    case S.ForEach(variable, collection, loopBody, origin) => expression(collection).flatMap { items =>
+      BeForEach.itemType(items.staticInformationExpression.staticType) match {
+        // The variable of the loop's own scope, else a new one of the items' type.
+        case Some(itemType) => for {
+          item <- ParseStep(_.localVariable(variable, itemType))
+          repeated <- body(loopBody)
+        } yield BeForEach(item, items, repeated)
+        // Snap's `for each` iterates lists only, as its list blocks make lists whatever type is known for the value.
+        case None if language == it.evadid.core.datastructures.language.AppLanguage.SnapLanguage => for {
+          item <- ParseStep(_.localVariable(variable, BeDataType.AnyType))
+          repeated <- body(loopBody)
+        } yield BeForEach(item, items, repeated)
+        case None => located(BeExpressionUnsupported(
+          if language == it.evadid.core.datastructures.language.AppLanguage.Java then s"for (... $variable : ${describe(collection)})"
+          else s"for $variable in ${describe(collection)}:", Some(language), "Only lists, sets and dictionaries can be iterated."), origin)
+      }
+    }
     case S.Return(value) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))
     case S.Evaluate(value) => expression(value)
     case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
@@ -274,6 +303,29 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case _ => false
   }
 
+  /** The position or key `index` of `receiver` (built as `collection`): with `fromEnd` (Python), a negative whole-number
+    * literal index of a list counts from its end, `xs[-1]` is `xs[len(xs) - 1]`, unless the receiver would have to be
+    * computed twice; a dictionary's key stays as it is.
+    */
+  private def indexOf(collection: BeExpression, receiver: NeutralExpression, index: NeutralExpression, fromEnd: Boolean): ParseStep[BeExpression] = {
+    def repeatable(value: NeutralExpression): Boolean = value match {
+      case _: E.Name | E.Self => true
+      case E.Member(inner, _) => repeatable(inner)
+      case _ => false
+    }
+    (collection.staticInformationExpression.staticType, E.wholeNumber(index)) match {
+      case (_: ListType, Some(position)) if fromEnd && position < 0 && repeatable(receiver) =>
+        expression(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal((-position).toString)))
+      case _ => expression(index)
+    }
+  }
+
+  /** Operators that also take lists, sets and dictionaries as they did before collections were typed: comparing them and
+    * logic.
+    */
+  private val collectionOperators: Set[NeutralOperator] = Set(NeutralOperator.Equal, NeutralOperator.NotEqual, NeutralOperator.Is,
+    NeutralOperator.IsNot, NeutralOperator.And, NeutralOperator.Or)
+
   /** Whether `item` is in `collection` (an item of a list or set, a key of a dictionary), or the unsupported `source`. */
   private def contains(collection: BeExpression, item: BeExpression, source: String): BeExpression =
     collection.staticInformationExpression.staticType match {
@@ -282,6 +334,23 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case _: DictType => DictFunctionality.call(BeIntrinsic.DictContainsKey, collection, List(item))
       case _ => BeExpressionUnsupported(source, Some(language), "Only values known to be lists, sets or dictionaries can contain items.")
     }
+
+  /** A new collection of `source`'s items or entries: a list or set of a list's or set's items (a dictionary's keys),
+    * a dictionary of a dictionary's entries.
+    */
+  private def copied(operation: NeutralCollectionOperation, source: BeExpression, receiver: NeutralExpression): BeExpression = {
+    def unsupported(kind: String) = BeExpressionUnsupported(s"${operation.toString.stripPrefix("To").toLowerCase}(${describe(receiver)})", Some(language),
+      s"Only $kind can be copied into a new ${operation.toString.stripPrefix("To").toLowerCase}.")
+    (operation, source.staticInformationExpression.staticType) match {
+      case (NeutralCollectionOperation.ToList, _: DictType) => DictFunctionality.call(BeIntrinsic.DictKeys, source, Nil)
+      case (NeutralCollectionOperation.ToList, _: ListType | _: SetType) => ListFunctionality.from(source)
+      case (NeutralCollectionOperation.ToSet, _: DictType) => SetFunctionality.from(DictFunctionality.call(BeIntrinsic.DictKeys, source, Nil))
+      case (NeutralCollectionOperation.ToSet, _: ListType | _: SetType) => SetFunctionality.from(source)
+      case (NeutralCollectionOperation.ToDict, _: DictType) => DictFunctionality.from(source)
+      case (NeutralCollectionOperation.ToDict, _) => unsupported("dictionaries")
+      case _ => unsupported("lists, sets and dictionaries")
+    }
+  }
 
   private def expression(parsed: NeutralExpression): ParseStep[BeExpression] = parsed match {
     case E.SetOf(items, element) => arguments(items).map(built =>
@@ -294,17 +363,19 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       collection <- expression(receiver)
       item <- expression(value)
     } yield contains(collection, item, s"... in ${describe(receiver)}")
+    case E.CollectionOperation(operation @ (NeutralCollectionOperation.ToList | NeutralCollectionOperation.ToSet |
+        NeutralCollectionOperation.ToDict), receiver, Seq()) => expression(receiver).map(copied(operation, _, receiver))
     case E.CollectionOperation(operation, _, values) =>
-      ParseStep.pure(BeExpressionUnsupported(s"$operation", Some(language), s"$operation takes one value, not ${values.size}."))
+      ParseStep.pure(BeExpressionUnsupported(s"$operation", Some(language), s"$operation takes other values, not ${values.size}."))
     case E.ListOf(items, element) => arguments(items).map(built =>
       ListFunctionality.of(built, element.map(dataType).getOrElse(ListFunctionality.commonType(built))))
     case E.ListFilled(length, value, element) => for {
       size <- expression(length)
       item <- expression(value)
     } yield ListFunctionality.filled(size, item, element.map(dataType).getOrElse(ListFunctionality.commonType(List(item))))
-    case E.Index(receiver, index, origin) => for {
+    case E.Index(receiver, index, origin, fromEnd) => for {
       list <- expression(receiver)
-      position <- expression(index)
+      position <- indexOf(list, receiver, index, fromEnd)
       built <- (list.staticInformationExpression.staticType match {
         // Python's `d[k]` reads a key's value.
         case _: DictType => DictFunctionality.call(BeIntrinsic.DictGet, list, List(position))
@@ -330,6 +401,18 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       value <- expression(operand)
       function <- ParseStep(_.resolveOperator(operator.symbol, 1, List(value)))
     } yield BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> value))
+    // Computing with collections (Python's set algebra `a | b`, list concatenation `xs + ys`) has no shared form.
+    case E.Binary(operator, left, right) if !collectionOperators(operator) => for {
+      first <- expression(left)
+      second <- expression(right)
+      // Joining a collection's text to text (Java's `"items: " + xs`) stays the text `+`.
+      joinsText = operator == NeutralOperator.Plus && Seq(first, second).exists(_.staticInformationExpression.staticType == BeDataType.String)
+      built <- if !joinsText && Seq(first, second).exists(value => isCollection(value.staticInformationExpression.staticType)) then
+          ParseStep.pure(BeExpressionUnsupported(s"... ${operator.symbol} ...", Some(language),
+            s"The operator ${operator.symbol} does not compute with lists, sets or dictionaries."))
+        else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second)))
+          .map(function => BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> first, function.inputs(1) -> second)))
+    } yield built
     case E.Binary(operator, left, right) => for {
       first <- expression(left)
       second <- expression(right)
