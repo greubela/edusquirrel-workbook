@@ -121,3 +121,10 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
   programming exercise shares and the one parsing reads); names without an entry keep their spelling. Library, intrinsic and
   built-in names are always unified.
 
+## TODO after the pipeline
+
+- The client passes the workbook's human language to `convertToLanguage` (dictionary names print in it).
+- Snap prints dictionary names in the selected human language.
+- Printers write built-ins through the intrinsic registry (today `JavaSpelling` and the Python printer).
+- Python's source normalization as a pipeline step matters for writing (printing), not for reading.
+
