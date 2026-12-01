@@ -20,7 +20,7 @@ abstract class GenericJavaLikeStringPrinter(
                                              skipUnparsable: Boolean
                                            ) {
   private case class NameInfo(entityName: BeEntityName) {
-    val inCurLanguage: String = GenericJavaLikeStringPrinter.identifier(entityName.getNameIn(humLang, sepLogic.preferedDisplayStyle), progLang)
+    val inCurLanguage: String = SourceNames.identifier(entityName.getNameIn(humLang, sepLogic.preferedDisplayStyle), progLang)
   }
 
   private def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(progLang)
@@ -237,22 +237,6 @@ abstract class GenericJavaLikeStringPrinter(
 }
 
 object GenericJavaLikeStringPrinter {
-  /** Words a program cannot use as names, per target language. */
-  private val reservedWords: Map[ProgrammingLanguage, Set[String]] = Map(
-    Python -> Set("False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue", "def",
-      "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda",
-      "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield"),
-    Java -> Set("abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue",
-      "default", "do", "double", "else", "enum", "extends", "final", "finally", "float", "for", "goto", "if", "implements",
-      "import", "instanceof", "int", "interface", "long", "native", "new", "package", "private", "protected", "public",
-      "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws", "transient",
-      "try", "void", "volatile", "while", "true", "false", "null", "_"))
-
-  /** A name as the target language can spell it: a reserved word gets a trailing underscore (`new` → `new_`). */
-  def identifier(name: String, language: ProgrammingLanguage): String =
-    if reservedWords.get(language).exists(_.contains(name)) then name + "_" else name
-
-
   sealed trait SeparateStructures {
     def startBlockWith: String
 
@@ -267,33 +251,6 @@ object GenericJavaLikeStringPrinter {
     def preferedDisplayStyle: NamingStyle
 
     def endLineWith: String
-  }
-
-  case class JavaSeparation() extends SeparateStructures {
-
-    override def startBlockWith: String = "{"
-
-    override def endBlockWith: String = "}"
-
-    override def startSingleLineComment: String = "//"
-
-    override def startBlockComment: String = "/*"
-
-    override def endBlockComment: String = "*/"
-
-    override def preferedDisplayStyle: NamingStyle = CamelCase
-
-    override def endLineWith: String = ";"
-  }
-
-  case class JavaScriptSeparation() extends SeparateStructures {
-    override def startBlockWith: String = "{"
-    override def endBlockWith: String = "}"
-    override def startSingleLineComment: String = "//"
-    override def startBlockComment: String = "/*"
-    override def endBlockComment: String = "*/"
-    override def preferedDisplayStyle: NamingStyle = SnakeCase
-    override def endLineWith: String = ";"
   }
 
   case class PythonSeparation() extends SeparateStructures {

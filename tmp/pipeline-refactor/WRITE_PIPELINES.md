@@ -1,6 +1,7 @@
 # Write pipelines: implementation steps
 
-Status: in progress on `pipeline-writers` (PR into `andre-dev`). The reading pipeline is
+Status: in progress on `pipeline-writers` (PR into `andre-dev`). Done: Java (`BeToJava`, `javaWriting`, `javaFragment`,
+`javaNormalized`, `JavaWritingRoundTripSpec`; the old Java printer is deleted). Next: Python, then Snap. The reading pipeline is
 `text → language tree → neutral → (patterns) → binder → BeExpression` (`ControllerPipelines`). Writing starts from
 `BeExpression`, which alone knows types, bound call targets and scopes, and writes the normalized form: the form the
 reading patterns produce. Patterns need no inverses.
@@ -108,8 +109,8 @@ worker like reading. Unrepresentable constructs (e.g. classes in Snap) fail the 
 
 | Step (id) | Type | Content |
 | --- | --- | --- |
-| `beToJava(humanLanguage)` (`be-to-java`) | `ProgrammingStateBeExpression → RawProgram` | W1, one module per class |
-| `beToPython(humanLanguage)` (`be-to-python`) | `ProgrammingStateBeExpression → RawProgram` | W1, classes + main script |
+| `javaWriting(humanLanguage)` (`be-to-java`) | `ProgrammingStateBeExpression → WrittenProgram` | W1, classes by name (`rawProgram` for the modules) |
+| `pythonWriting(humanLanguage)` (`be-to-python`) | `ProgrammingStateBeExpression → WrittenProgram` | W1, classes + main script |
 | `beToSnap(humanLanguage)` (`be-to-snap`) | `ProgrammingStateBeExpression → (Document, SnapStateMetaInformation)` | W5 |
 | `withDependencyDefinitions(language)` (`dependency-definitions`) | `RawProgram → RawProgram` | W6 |
 

@@ -7,7 +7,8 @@ import it.evadid.vm.code.defining.*
 import it.evadid.vm.code.defining.BeDefineFunction.*
 import it.evadid.vm.code.others.BeReturn
 import it.evadid.vm.code.tree.BeExpressionReference
-import it.evadid.vm.conversion.expressionjava.ExpressionToJava
+import it.evadid.vm.pipeline.javacode.BeToJava
+import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.conversion.expressionpython.ExpressionToPython
 import it.evadid.vm.conversion.expressionsnap.ExpressionToSnap
 import it.evadid.vm.naming.BeEntityName
@@ -39,7 +40,7 @@ class BeObjectExpressionsSpec extends FunSuite {
     BeAssignVariable(instance, construct), invoke, BeFunctionCall.fromDefinition(factory, Map.empty)))
 
   test("object syntax is emitted from the same language-neutral model") {
-    val java = ExpressionToJava.convert(program)
+    val java = BeToJava.fragment(program, English)
     val python = ExpressionToPython.convert(program)
     assert(java.contains("Counter(int initial)"), java)
     assert(java.contains("this.value = initial;"), java)
@@ -53,7 +54,7 @@ class BeObjectExpressionsSpec extends FunSuite {
     assert(python.contains("@staticmethod"), python)
     assert(python.contains("Counter.reset_all()"), python)
     assert(!python.contains("new Counter"), python)
-    val returnedCall = ExpressionToJava.convert(BeReturn(Some(invoke)))
+    val returnedCall = BeToJava.fragment(BeReturn(Some(invoke)), English)
     assertEquals(returnedCall, "return counterInstance.getValue();")
   }
 
@@ -96,7 +97,7 @@ class BeObjectExpressionsSpec extends FunSuite {
     val unsupported: BeExpression = it.evadid.vm.code.errors.BeExpressionUnsupported("with resource:\n    pass", Some(Python))
     assertEquals(read[BeExpression](write(unsupported)), unsupported)
     assert(ExpressionToPython.convert(unsupported).contains("with resource:"))
-    intercept[IllegalArgumentException](ExpressionToJava.convert(unsupported))
+    intercept[IllegalArgumentException](BeToJava.fragment(unsupported, English))
   }
 
   test("call targets reject inconsistent method kinds") {

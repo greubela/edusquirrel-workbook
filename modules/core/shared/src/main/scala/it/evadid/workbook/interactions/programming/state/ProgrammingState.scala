@@ -382,11 +382,14 @@ object ProgrammingStateJavaStructured {
   /** No classes yet: the empty program. */
   lazy val empty: ProgrammingStateJavaStructured = ProgrammingStateJavaStructured(Map.empty, JavaStateMetaInformation(Set.empty))
 
-  /** Converter 3 for Java: `program` printed as Java classes, module code as `Main` holding it. */
+  /** Converter 3 for Java: `program` written as Java classes ([[it.evadid.vm.pipeline.ControllerPipelines.javaWriting]]),
+    * module code as `Main` holding it.
+    */
   def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
       it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStateJavaStructured = {
-    val text = it.evadid.vm.conversion.expressionjava.ExpressionToJava.convert(program.expression, humanLanguage)
-    ProgrammingStateJavaStructured(StructuredProgramConversions.javaParts(text).definedClasses, JavaStateMetaInformation(program.availableDependencies))
+    val written = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.javaWriting(humanLanguage)(program))
+      .fold(error => throw error, identity)
+    ProgrammingStateJavaStructured(written.classes, JavaStateMetaInformation(program.availableDependencies))
   }
   /** Raw Java to its structured state, the one converter for Java text. Loose code, including none at all, becomes
     * `Main.main`, so an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
