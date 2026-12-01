@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.parsed
 
 import it.evadid.vm.pipeline.neutral.*
-import it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings
+import it.evadid.vm.pipeline.intrinsics.{IntrinsicSpellings, ListIntrinsics}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -272,7 +272,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       }
     } yield built
     // Java arrays count their items with `length`.
-    case E.Member(receiver, name) if IntrinsicSpellings.lengthAttribute(language).contains(name) => expression(receiver).flatMap {
+    case E.Member(receiver, name) if ListIntrinsics.lengthAttribute(language).contains(name) => expression(receiver).flatMap {
       case list if list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
         ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListLength, list, Nil))
       case _ => memberAccess(receiver, name)
@@ -407,7 +407,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
     // Python counts a list's items with `len`, unless the program defines its own `len`.
-    case List(list) if IntrinsicSpellings.lengthFunction(language).contains(name) && list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
+    case List(list) if ListIntrinsics.lengthFunction(language).contains(name) && list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
       ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
         if own then functionCall(name, arguments) else ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListLength, list, Nil)))
     case _ => functionCall(name, arguments)
