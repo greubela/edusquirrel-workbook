@@ -104,24 +104,6 @@ object Serializer {
       }
   }
 
-  def noneParser(noneLiteral: Option[String] = Some("None")): Serializer[Option[Unit]] = Serializer.singletonSerializer[Option[Unit]](None, noneLiteral)
-
-  def singletonSerializer[T](singletonObject: T, singletonString: Option[String] = None): Serializer[T] = new Serializer[T] {
-    val outputString: String = singletonString.getOrElse(singletonObject.toString)
-
-    private val validRepresentations: Set[String] = Set(singletonObject.toString) ++ singletonString
-
-    override def serialize(obj: T): String =
-      if (validRepresentations.contains(obj.toString)) outputString
-      else throw SerializedException(s"Cannot serialize ${obj.toString} (${obj.getClass.getSimpleName}) with SingletonSerializer(${outputString})")
-
-    override def deserialize(serialized: String): T =
-      if (validRepresentations.contains(serialized)) {
-        singletonObject
-      } else throw SerializedException(s"Cannot deserialize $serialized with SingletonSerializer(${outputString})")
-  }
-
-
   /** `T` as JSON text through its uPickle codec. */
   def fromUpickleJson[T](using upickle: ReadWriter[T]): Serializer[T] = new Serializer[T] {
     def serialize(in: T): String =
@@ -132,12 +114,6 @@ object Serializer {
 
     def deserialize(in: String): T = ParsingContext("JSON value", in) { read(in)(using upickle) }
   }
-
-
-  val intDecimalIO: Serializer[BigInt] = integerBaseIO(10, "")
-  val intBinaryIO: Serializer[BigInt] = integerBaseIO(2, "0b")
-  val intHexIO: Serializer[BigInt] = integerBaseIO(16, "0x")
-  val intOctalIO: Serializer[BigInt] = integerBaseIO(8, "0o")
 
   /** Source-code string literals accept both quote styles; this is not a JSON codec. */
   def stringLiteralIO(parseEverything: Boolean = false): Serializer[String] = new Serializer[String] {
@@ -159,83 +135,4 @@ object Serializer {
       else throw new IllegalArgumentException("Expected a quoted string literal")
     }
   }
-
-  def integerBaseIO(base: Int, prefix: String = ""): Serializer[BigInt] = new Serializer[BigInt] {
-    override def serialize(obj: BigInt): String =
-      (if (obj < 0) "-" else "") + prefix + obj.abs.toString(base)
-
-    override def deserialize(str: String): BigInt = {
-      val trimmed = str.trim
-      val negative = trimmed.startsWith("-")
-      val magnitude = if (negative || trimmed.startsWith("+")) trimmed.drop(1) else trimmed
-      val hasPrefix = prefix.nonEmpty && magnitude.toLowerCase.startsWith(prefix.toLowerCase)
-      val number =
-        if (hasPrefix) {
-          val digits = magnitude.drop(prefix.length)
-          BigInt(if (digits.isEmpty && prefix == "0") "0" else digits, base)
-        } else BigInt(magnitude, base)
-      if (negative) -number else number
-    }
-  }
-
-  /* PYTHON SPECIFIC SERIALIZER */
-
-  val pythonBooleanIO: Serializer[Boolean] = new Serializer[Boolean] {
-    override def serialize(obj: Boolean): String = if (obj) "True" else "False"
-
-    override def deserialize(serialized: String): Boolean = serialized.toLowerCase().trim == "true"
-  }
-
-
-  def eitherPlainValueIO[A, B](serializerA: Serializer[A], serializerB: Serializer[B]): Serializer[Either[A, B]] = new Serializer[Either[A, B]] {
-    override def serialize(obj: Either[A, B]): String = obj.match {
-      case Left(sa: A) => serializerA.serialize(sa)
-      case Right(sb: B) => serializerB.serialize(sb)
-    }
-
-    override def deserialize(str: String): Either[A, B] = try {
-      Left[A, B](serializerA.deserialize(str))
-    } catch case NonFatal(_) => {
-      Right[A, B](serializerB.deserialize(str))
-    }
-  }
-
-  def optionPlainValueIO[T](serializer: Serializer[T], noneLiteralStr: String = "None"): Serializer[Option[T]] = new Serializer[Option[T]] {
-    override def serialize(obj: Option[T]): String = obj.match {
-      case Some(value) => serializer.serialize(value)
-      case None => noneLiteralStr
-    }
-
-    override def deserialize(str: String): Option[T] = {
-      if (str.trim == noneLiteralStr) None
-      else Some(serializer.deserialize(str))
-    }
-  }
-
-  def optionProjectionIO[T](serializer: Serializer[T], noneLiteralStr: String = "None"): Serializer[Option[T]] = new Serializer[Option[T]] {
-    override def serialize(obj: Option[T]): String = obj.match {
-      case Some(value) => s"Some(${serializer.serialize(value)})"
-      case None => noneLiteralStr
-    }
-
-    override def deserialize(str: String): Option[T] =
-      if (str.startsWith("Some(") && str.endsWith(")")) Some[T](serializer.deserialize(str.drop(5).dropRight(1)))
-      else if (str.trim == noneLiteralStr) None
-      else throw new IllegalArgumentException(s"Invalid optional projection: $str")
-  }
-
-  def eitherProjectionIO[A, B](serializerA: Serializer[A], serializerB: Serializer[B]): Serializer[Either[A, B]] = new Serializer[Either[A, B]] {
-
-    override def serialize(obj: Either[A, B]): String = obj.match {
-      case Left(sa: A) => s"Left(${serializerA.serialize(sa)})"
-      case Right(sb: B) => s"Right(${serializerB.serialize(sb)})"
-    }
-
-    override def deserialize(str: String): Either[A, B] =
-      if (str.startsWith("Left(") && str.endsWith(")")) Left[A, B](serializerA.deserialize(str.drop(5).dropRight(1)))
-      else if (str.startsWith("Right(") && str.endsWith(")")) Right[A, B](serializerB.deserialize(str.drop(6).dropRight(1)))
-      else throw new IllegalArgumentException(s"Invalid either projection: $str")
-  }
-
-
 }
