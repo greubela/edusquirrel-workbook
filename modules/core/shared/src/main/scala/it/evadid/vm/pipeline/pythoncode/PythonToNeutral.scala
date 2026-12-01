@@ -79,7 +79,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case PythonImportFrom(_, module, _, _) => Seq(S.Unsupported(s"import $module", "Imports are not supported", unparsable = false))
     case PythonReturn(_, result) => Seq(S.Return(result.map(expression)))
     case PythonIf(_, condition, thenBlock, elseBlock) => Seq(S.If(expression(condition), block(thenBlock), elseBlock.fold(Nil)(block)))
-    case PythonWhile(_, condition, body, None) => Seq(S.While(expression(condition), block(body)))
+    case PythonWhile(span, condition, body, None) => Seq(S.While(expression(condition), block(body), Some(span)))
     case loop: PythonWhile => Seq(unsupported(loop, "while/else is not supported."))
     case loop: PythonFor => forLoop(loop)
     case definition: PythonFunctionDef =>

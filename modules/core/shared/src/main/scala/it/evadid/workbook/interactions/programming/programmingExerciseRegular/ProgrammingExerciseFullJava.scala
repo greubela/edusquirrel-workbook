@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
-import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
+import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, ProgramTransformationsAnnotator}
 import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
 import it.evadid.workbook.interactions.programming.{ProgrammingExerciseEnvironment, ProgrammingTestGrader}
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
@@ -38,7 +38,7 @@ case class ProgrammingExerciseFullJava(
 
   override val defaultValue: ProgrammingState = startingProgram
   override val gradingElements = ProgrammingTestGrader.inEnvironment(testSuite.toList.flatMap(_.graders), environment)
-  override val annotationElements = List(ProgramTraceAnnotator(environment))
+  override val annotationElements = List(ProgramTraceAnnotator(environment), ProgramTransformationsAnnotator(environment))
   override val scaffoldingElement = hintTask.map(task =>
     new ProgrammingHintScaffolder(ProgrammingHintScaffolder.Exercise(defaultValue, gradingElements), task))
 

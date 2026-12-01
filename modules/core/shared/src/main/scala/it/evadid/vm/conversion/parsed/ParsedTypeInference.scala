@@ -158,7 +158,7 @@ object ParsedTypeInference {
     case S.AssignMember(receiver, _, value) => subexpressions(receiver) ++ subexpressions(value)
     case S.AssignIndex(receiver, index, value) => Seq(receiver, index, value).flatMap(subexpressions)
     case S.If(condition, thenBody, elseBody) => subexpressions(condition) ++ expressionsIn(thenBody, nested) ++ expressionsIn(elseBody, nested)
-    case S.While(condition, body) => subexpressions(condition) ++ expressionsIn(body, nested)
+    case S.While(condition, body, _) => subexpressions(condition) ++ expressionsIn(body, nested)
     case S.Repeat(times, body) => subexpressions(times) ++ expressionsIn(body, nested)
     case S.For(_, start, end, body, _, _) => subexpressions(start) ++ subexpressions(end) ++ expressionsIn(body, nested)
     case S.Return(value) => value.toSeq.flatMap(subexpressions)
@@ -187,7 +187,7 @@ object ParsedTypeInference {
 
   private def bodies(statement: NeutralStatement): Seq[Seq[NeutralStatement]] = statement match {
     case S.If(_, thenBody, elseBody) => Seq(thenBody, elseBody)
-    case S.While(_, body) => Seq(body)
+    case S.While(_, body, _) => Seq(body)
     case S.Repeat(_, body) => Seq(body)
     case S.For(_, _, _, body, _, _) => Seq(body)
     case _ => Nil

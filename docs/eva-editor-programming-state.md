@@ -40,6 +40,13 @@ uncommitted. Conversion, grading and analyses read only committed sources, and t
 follows the states (`ProgrammingState.importance`): only shown sources changed is TEMPORARY, a partial commit MINOR, a
 complete one MAJOR.
 
+While parts are uncommitted, the editors mark them, computed locally at most once per second while the answer changes
+(`SourceDiff`, `UncommittedChanges`): added characters with a faint green background, changed ones blue, a thin red
+marker where characters were removed, and a red wavy underline on unreadable code among them. Each MAJOR answer is
+annotated with what reading it into the shared tree changes (`ProgramTransformations`, from the patterns the reading
+applied, `ProgrammingStateDerivations.appliedPatterns`); the editors' gutter shows a warning on the first line of each
+affected element, mapped from the committed to the shown text.
+
 Conversions run asynchronously. Success commits the target representation; failure
 keeps the draft/editor. Source changes, newer requests and unmount invalidate stale
 conversion completions. `setActiveTab(language)` exposes this awaitable operation.

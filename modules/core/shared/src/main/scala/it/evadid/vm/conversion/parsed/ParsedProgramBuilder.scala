@@ -117,7 +117,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       thenBranch <- body(thenBody)
       elseBranch <- body(elseBody)
     } yield BeIfElse(BeSequence.conditionalBody(List(test)), thenBranch, elseBranch)
-    case S.While(condition, loopBody) => for {
+    case S.While(condition, loopBody, _) => for {
       test <- expression(condition)
       repeated <- body(loopBody)
     } yield BeWhile(BeSequence.conditionalBody(List(test)), repeated)

@@ -10,6 +10,9 @@ import it.evadid.vm.conversion.pythonexpression.PythonToExpression
 import it.evadid.vm.pipeline.ast.{GenericAstElement, Program, ProgramPart}
 import it.evadid.vm.pipeline.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.pipeline.javacode.{ExpandCompoundAssignments, ExpandIncrements, JavaCompilationUnit, JavaProgramParser, JavaToNeutral, MoveMainMethodsToGlobalCode, TextComparisonsToOperators}
+import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.pipeline.names.UnifyNames
 import it.evadid.vm.pipeline.neutral.{NeutralPatterns, NeutralProgram}
 import it.evadid.vm.pipeline.patterns.SameTypePattern
@@ -42,10 +45,38 @@ object ControllerPipelines {
   private def step[I, O](id: String, english: String, german: String)(function: I => O): SyncPipeline[I, O] =
     Pipeline.syncFromFunction(PipelineStepInfo(id, english, german))(input => StepResult.Succeeded(function(input)))
 
+  /** One application of a pattern while reading: the pattern, its description, and where the element it replaced stands
+    * in the read text. The reading routes report them as their pattern steps' diagnostics ([[appliedPatterns]]).
+    */
+  final case class AppliedPattern(patternId: String, description: LanguageMap[HumanLanguage], span: SourceSpan)
+
+  /** The module of a pattern step's diagnostics: the text the route read. */
+  private val readText = "read-text"
+
+  /** `tree` with `replacement` applied, reporting the elements it replaced. */
+  private def applied[T <: GenericAstElement](replacement: SameTypePattern[T], tree: T): StepResult[T] = {
+    val (after, info) = replacement.applyTo(tree)
+    StepResult.Succeeded(after, info.toVector.flatMap(_ => replacement.replacedSpans(tree)).map(span =>
+      PipelineDiagnostic(replacement.patternDescription, Some(PipelineLocation(readText, span)))))
+  }
+
+  /** A pattern as a step on the part `tree` of its input `R`. */
+  private def patternOn[R, T <: GenericAstElement](replacement: SameTypePattern[T])(tree: R => T, updated: (R, T) => R): SyncPipeline[R, R] =
+    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(replacement.id), replacement.patternDescription))((input: R) =>
+      applied(replacement, tree(input)) match {
+        case StepResult.Succeeded(after, replaced) => StepResult.Succeeded(updated(input, after), replaced)
+        case failed: StepResult.Failed => failed
+      })
+
   /** A pattern as a step: the tree with the pattern applied. */
   def pattern[T <: GenericAstElement](replacement: SameTypePattern[T]): SyncPipeline[T, T] =
-    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(replacement.id), replacement.patternDescription))(tree =>
-      StepResult.Succeeded(replacement.applyTo(tree)._1))
+    patternOn[T, T](replacement)(identity, (_, after) => after)
+
+  /** The patterns a reading applied, in order, from its steps' diagnostics. */
+  def appliedPatterns(warnings: Seq[StepDiagnostics]): Vector[AppliedPattern] =
+    warnings.toVector.flatMap(step => step.diagnostics.collect {
+      case PipelineDiagnostic(description, Some(PipelineLocation(`readText`, span)), _, _) => AppliedPattern(step.step.value, description, span)
+    })
 
   /** Modules 1–2: a Java text read into its syntax tree; unreadable statements stay as nodes. */
   val javaSyntax: SyncPipeline[String, JavaRead] = step("java-syntax", "Read Java", "Java lesen") { text =>
@@ -57,8 +88,12 @@ object ControllerPipelines {
   val javaUmlDiagram: SyncPipeline[String, UmlClassDiagram] = javaSyntax.andThen(JavaUmlClasses.step)
 
   /** Module 4: classes' starts and static members become global code. */
-  val javaGlobalCode: SyncPipeline[JavaRead, JavaRead] = step("java-global-code", "Move main methods to global code",
-    "main-Methoden in globalen Code verschieben")(read => read.copy(program = MoveMainMethodsToGlobalCode(Vector(read.source)).applyTo(read.program)._1))
+  val javaGlobalCode: SyncPipeline[JavaRead, JavaRead] = Pipeline.syncFromFunction(PipelineStepInfo("java-move-main-methods-to-global-code",
+    "Move main methods to global code", "main-Methoden in globalen Code verschieben"))((read: JavaRead) =>
+    applied(MoveMainMethodsToGlobalCode(Vector(read.source)), read.program) match {
+      case StepResult.Succeeded(program, replaced) => StepResult.Succeeded(read.copy(program = program), replaced)
+      case failed: StepResult.Failed => failed
+    })
 
   /** Module 4: Java's own forms that have a shared meaning become it (compound assignments, increments, text
     * comparisons).
@@ -68,8 +103,7 @@ object ControllerPipelines {
 
   /** A pattern on a Java program as a step. */
   private def onJavaProgram(replacement: SameTypePattern[Program[JavaCompilationUnit]]): SyncPipeline[JavaRead, JavaRead] =
-    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(replacement.id), replacement.patternDescription))(read =>
-      StepResult.Succeeded(read.copy(program = replacement.applyTo(read.program)._1)))
+    patternOn[JavaRead, Program[JavaCompilationUnit]](replacement)(_.program, (read, program) => read.copy(program = program))
 
   /** Java's lowering to the neutral layer. */
   val javaLowering: SyncPipeline[JavaRead, NeutralProgram] = step("java-lowering", "Translate Java to the shared form",
@@ -91,8 +125,7 @@ object ControllerPipelines {
 
   /** Module 4: Python's own forms that have a shared meaning become it ([[PythonSourcePatterns]]). */
   val pythonPatterns: SyncPipeline[PythonRead, PythonRead] = PythonSourcePatterns.all.map(replacement =>
-    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(replacement.id), replacement.patternDescription))((read: PythonRead) =>
-      StepResult.Succeeded(read.copy(program = replacement.applyTo(read.program)._1)))).reduce(_.andThen(_))
+    patternOn[PythonRead, Program[PythonModule]](replacement)(_.program, (read, program) => read.copy(program = program))).reduce(_.andThen(_))
 
   /** Python's lowering to the neutral layer. */
   val pythonLowering: SyncPipeline[PythonRead, NeutralProgram] = step("python-lowering", "Translate Python to the shared form",

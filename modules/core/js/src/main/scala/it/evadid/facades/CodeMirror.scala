@@ -333,6 +333,9 @@ object CodeMirror {
     /** Marks of uncommitted changes, each `{from, to, kind}` with `kind` `added`, `removed` or `changed`. */
     def setChangeMarks(marks: js.Array[js.Object]): Unit = js.native
 
+    /** Notes in the line gutter, each `{line, message}`. */
+    def setLineNotes(notes: js.Array[js.Object]): Unit = js.native
+
     def setFirstLineNumber(value: Int): Unit = js.native
 
     def focus(): Unit = js.native

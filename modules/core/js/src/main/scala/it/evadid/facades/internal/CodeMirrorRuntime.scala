@@ -15,6 +15,7 @@ private[evadid] object CodeMirrorRuntime {
   private val indent = "    "
   private lazy val diagnostics = new CodeMirrorDiagnostics
   private lazy val changeMarks = new CodeMirrorChangeMarks
+  private lazy val lineNotes = new CodeMirrorLineNotes
 
   val facade: js.Object = js.Dynamic.literal(createEditor =
     ((config: JavaScriptEditorConfig) => createEditor(EditorConfig(
@@ -88,7 +89,8 @@ private[evadid] object CodeMirrorRuntime {
       key = "Enter", run = ((target: js.Object) => newlineAndIndent(target, python)): js.Function1[js.Object, Boolean]
     )).concat(Libraries.closeBracketsKeymap, Libraries.defaultKeymap, Libraries.historyKeymap, Libraries.foldKeymap, Libraries.searchKeymap)),
     diagnostics.field,
-    changeMarks.field
+    changeMarks.field,
+    lineNotes.extension
   )
 
   private def languageExtension(language: String): Extension = language match {
@@ -203,6 +205,10 @@ private[evadid] object CodeMirrorRuntime {
         if value == null || js.isUndefined(value) then js.Array[js.Object]() else value)))
     def setChangeMarks(value: js.Array[js.Object]): Unit = if !destroyed then
       view.dispatch(js.Dynamic.literal(effects = changeMarks.effect.of(
+        if value == null || js.isUndefined(value) then js.Array[js.Object]() else value),
+        annotations = Libraries.Transaction.addToHistory.of(false)))
+    def setLineNotes(value: js.Array[js.Object]): Unit = if !destroyed then
+      view.dispatch(js.Dynamic.literal(effects = lineNotes.effect.of(
         if value == null || js.isUndefined(value) then js.Array[js.Object]() else value),
         annotations = Libraries.Transaction.addToHistory.of(false)))
     def setFirstLineNumber(value: Int): Unit = if !destroyed then

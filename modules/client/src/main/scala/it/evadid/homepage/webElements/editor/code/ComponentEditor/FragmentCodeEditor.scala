@@ -40,6 +40,11 @@ abstract class FragmentCodeEditor[S, I](
     */
   val uncommitted: Var[UncommittedChanges] = Var(UncommittedChanges.none)
 
+  /** Notes on lines of the program text, e.g. what switching editors changes; the editor shows those within its
+    * fragment in its gutter.
+    */
+  val lineNotes: Var[Seq[CodeMirrorEditor.Diagnostic]] = Var(Nil)
+
   /** What the editor edits, e.g. a class name or a method; `None` until something is selected. */
   val target: Signal[Option[I]] = fragment.signal.map(_.map(_.identity)).distinct
 
@@ -165,7 +170,9 @@ abstract class FragmentCodeEditor[S, I](
     firstLineNumber = state.signal.combineWith(fragment.signal)
       .map((source, current) => current.flatMap(_.range).fold(1)(_.firstLineNumber(source))).distinct,
     changeMarks = state.signal.combineWith(fragment.signal, uncommitted.signal).map((source, current, changes) =>
-      current.flatMap(_.range).toSeq.flatMap(range => changeMarks(source, range, changes))))
+      current.flatMap(_.range).toSeq.flatMap(range => changeMarks(source, range, changes))),
+    lineNotes = state.signal.combineWith(fragment.signal, lineNotes.signal).map((source, current, all) =>
+      current.flatMap(_.range).toSeq.flatMap(range => all.flatMap(range.localize(source, _)))))
 
   /** The marks of `changes` within the fragment at `range`, in the editor's (presented) text. */
   private def changeMarks(source: S, range: FragmentRange, changes: UncommittedChanges): Seq[CodeMirrorEditor.ChangeMark] =

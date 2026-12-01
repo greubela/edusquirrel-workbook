@@ -86,7 +86,8 @@ object NeutralStatement {
 
   final case class If(condition: NeutralExpression, thenBody: Seq[NeutralStatement], elseBody: Seq[NeutralStatement]) extends NeutralStatement
 
-  final case class While(condition: NeutralExpression, body: Seq[NeutralStatement]) extends NeutralStatement
+  /** A while loop; `origin` is where a loop written as `while` stands in its source (a lowered `for` loop has none). */
+  final case class While(condition: NeutralExpression, body: Seq[NeutralStatement], origin: Option[SourceSpan] = None) extends NeutralStatement
 
   /** A counting loop whose counter is not observable; `times` is any numeric expression. */
   final case class Repeat(times: NeutralExpression, body: Seq[NeutralStatement]) extends NeutralStatement

@@ -279,3 +279,10 @@ built-in, and Java uses `Math.*` where Python imports from `math`/`random`.
 state (`ProgrammingState.serializer` JSON) with required libraries and exercise data; file endings
 are `ProgrammingLanguage.fileEnding` (`java`, `py`, `xml`, `evacode`). Single-file projects download
 as that file, others as a ZIP (`ZipArchive`). `InfoUtil.downloadName` names every download (time, then subject).
+
+## Applied patterns
+
+Reading reports what its patterns replaced: each pattern names the source spans it replaces (`replacedSpans`), and
+its step in `ControllerPipelines` returns them as step diagnostics. `ControllerPipelines.appliedPatterns` reads them
+back from a reading's diagnostics, and `ProgrammingStateDerivations.appliedPatterns` gives them for a state, located in
+its text; the `ProgramTransformations` annotation records them for editors. There is no second pass over the patterns.

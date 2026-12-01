@@ -37,7 +37,9 @@ case class CodeMirrorEditor(
     /** A document offset to move the cursor to (focusing the editor) once the editor exists; cleared when placed. */
     caret: Var[Option[Int]] = Var(None),
     /** Marks of the document's uncommitted changes. */
-    changeMarks: Signal[Seq[CodeMirrorEditor.ChangeMark]] = Val(Nil)
+    changeMarks: Signal[Seq[CodeMirrorEditor.ChangeMark]] = Val(Nil),
+    /** Notes in the line gutter (their lines and messages; columns are ignored). */
+    lineNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
 ) extends SimpleWebEditor[String, CodeMirrorEditorConfig] {
   import CodeMirrorEditor.*
 
@@ -104,6 +106,8 @@ case class CodeMirrorEditor(
                   })(using ctx.owner)
                   diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
+                  lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(note =>
+                    js.Dynamic.literal(line = note.line, message = note.message).asInstanceOf[js.Object])*)))(using ctx.owner)
                   lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)
                   caret.signal.foreach(_.foreach { offset =>
                     caret.set(None)

@@ -17,7 +17,9 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.vm.editing.{CommitSize, UncommittedChanges}
+import it.evadid.vm.editing.{CommitSize, SourceDiff, UncommittedChanges}
+import it.evadid.workbook.interactions.programming.ProgramTransformations
+import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import org.scalajs.dom
 
 import scala.concurrent.Future
@@ -43,7 +45,10 @@ final class CodeComponentEditor[S](
     config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     environment: ProgrammingEnvironment = ProgrammingEnvironment.all,
-    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
+    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
+    /** What reading the committed answer into the shared tree changes, recorded for its last MAJOR answer. */
+    transformations: Signal[Option[ProgramTransformations]] = Val(None),
+    humanLanguage: Signal[HumanLanguage] = Val(English)
 )(using programming: S <:< ProgrammingState) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls {
   import CodeComponentEditor.*
   import CodeComponentNavigation.isFunction
@@ -80,11 +85,20 @@ final class CodeComponentEditor[S](
   /** The uncommitted changes and the unreadable code among them, computed in a Future at most once per second while the
     * answer changes ([[uncommittedIntervalMillis]]), the last one after the changes stop.
     */
-  private val uncommitted: Signal[UncommittedChanges] = answer.signal.changes.throttle(uncommittedIntervalMillis, leading = false)
-    .flatMapSwitch(current => EventStream.fromFuture(Future(uncommittedOf(current))))
-    .startWith(uncommittedOf(answer.now()))
-  private def uncommittedOf(current: S): UncommittedChanges =
-    UncommittedChanges.of(sources.language, sources.sources(current), sources.sources(sources.edited(current)))
+  private val settled: Signal[Settled] = answer.signal.changes.throttle(uncommittedIntervalMillis, leading = false)
+    .flatMapSwitch(current => EventStream.fromFuture(Future(settledOf(current))))
+    .startWith(settledOf(answer.now()))
+  private val uncommitted: Signal[UncommittedChanges] = settled.map(_.changes)
+  private def settledOf(current: S): Settled = {
+    val (committed, shown) = (sources.sources(current), sources.sources(sources.edited(current)))
+    Settled(UncommittedChanges.of(sources.language, committed, shown),
+      if committed == shown then identity else SourceDiff.shownLine(UncommittedChanges.text(committed), UncommittedChanges.text(shown)))
+  }
+  /** What switching editors or languages changes, in the gutter at the first shown line of each replaced element. */
+  private val transformationNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
+    transformations.combineWith(settled, humanLanguage, labels(Key.Transformation)).map((found, current, human, text) =>
+      found.toSeq.flatMap(_.transformations).map(transformation => CodeMirrorEditor.Diagnostic(current.shownLine(transformation.line),
+        message = text.replace("{description}", transformation.description.getInLanguage(human)))))
   /** Unreadable code among the uncommitted changes, underlined. */
   private val unreadable = uncommitted.combineWith(labels(Key.Unreadable)).map((changes, text) => changes.unreadable.map(region =>
     CodeMirrorEditor.Diagnostic(region.start.line, Some(region.end.line), Some(region.start.column - 1), Some(region.end.column - 1), text, "error")))
@@ -124,6 +138,7 @@ final class CodeComponentEditor[S](
   private lazy val sourceEditor = CodeMirrorEditor(logger, source, language = sources.language, config = editorConfig,
     diagnostics = marks, loadingLabel = loadingLabel, caret = sourceCaret,
     // The program text in the order editors locate fragments; Python's printed program may put imports first.
+    lineNotes = transformationNotes,
     changeMarks = uncommitted.combineWith(state.signal).map((changes, current) =>
       if sources.printed(current) != UncommittedChanges.text(sources.sources(current)) then Nil
       else changes.spans.map(span => CodeMirrorEditor.ChangeMark(span.shown.start.offset, span.shown.end.offset, span.kind))),
@@ -232,6 +247,8 @@ final class CodeComponentEditor[S](
     onMountCallback(ctx => presentation.watch(ctx.owner)),
     uncommitted --> functionEditor.uncommitted.writer,
     uncommitted --> classEditor.uncommitted.writer,
+    transformationNotes --> functionEditor.lineNotes.writer,
+    transformationNotes --> classEditor.lineNotes.writer,
     answer.signal.changes.debounce(commitDelayMillis) --> (_ => commit(CommitSize.Easy)),
     documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => commit(CommitSize.Unreadable)),
     // After the fragment editors have written what they still buffer (they write in a Future of their own unmount).
@@ -256,6 +273,9 @@ final class CodeComponentEditor[S](
 }
 
 object CodeComponentEditor {
+  /** The uncommitted changes of an answer, and where each committed line is shown. */
+  private final case class Settled(changes: UncommittedChanges, shownLine: Int => Int)
+
   /** The pause in typing after which changes that read completely commit. */
   val commitDelayMillis: Int = 1000
   /** How often, at most, the marks of uncommitted changes follow a changing answer. */
@@ -289,7 +309,8 @@ object CodeComponentEditor {
       val context = binding.context
       CodeComponentEditor(componentLanguage(context), context.logger, view(binding.answer), context.loading,
         appearance = Some(context.appearance), config = binding.fractionalConfig, diagnostics = context.conversionDiagnostics,
-        environment = context.environment.programming)
+        environment = context.environment.programming, transformations = context.environment.transformations,
+        humanLanguage = context.environment.humanLanguage)
     }
   }
 }

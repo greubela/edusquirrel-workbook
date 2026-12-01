@@ -2,6 +2,7 @@ package it.evadid.vm.pipeline.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.pipeline.PipelineMessage
 import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
@@ -21,6 +22,9 @@ sealed abstract class JavaTreePattern(override val id: String, english: String, 
 
   override protected def astWithReplacement(in: Program[JavaCompilationUnit]): Program[JavaCompilationUnit] =
     in.map(unit => JavaAstRewrite(unit)(rewrite))
+
+  override def replacedSpans(ast: Program[JavaCompilationUnit]): Seq[SourceSpan] =
+    ast.subtree.collect { case node: JavaAstElement if rewrite.isDefinedAt(node) => node.span }.toSeq
 
   /** Printers write Java's own spelling ([[it.evadid.vm.conversion.expressionjava]]); the write pipeline will. */
   override val inverter: Option[ReplacementPattern[Program[JavaCompilationUnit], Program[JavaCompilationUnit]]] = None

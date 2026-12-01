@@ -15,7 +15,7 @@ object NeutralTree {
     case S.AssignMember(receiver, _, value) => Seq(receiver, value)
     case S.AssignIndex(receiver, index, value) => Seq(receiver, index, value)
     case S.If(condition, thenBody, elseBody) => (condition +: thenBody) ++ elseBody
-    case S.While(condition, body) => condition +: body
+    case S.While(condition, body, _) => condition +: body
     case S.Repeat(times, body) => times +: body
     case S.For(_, start, end, body, _, _) => Seq(start, end) ++ body
     case S.Return(value) => value.toSeq
@@ -156,7 +156,7 @@ object NeutralTree {
       case S.AssignMember(receiver, member, value) => S.AssignMember(expression(receiver), rename(member), expression(value))
       case S.AssignIndex(receiver, index, value) => S.AssignIndex(expression(receiver), expression(index), expression(value))
       case S.If(condition, thenBody, elseBody) => S.If(expression(condition), thenBody.map(statement), elseBody.map(statement))
-      case S.While(condition, body) => S.While(expression(condition), body.map(statement))
+      case loop: S.While => loop.copy(condition = expression(loop.condition), body = loop.body.map(statement))
       case S.Repeat(times, body) => S.Repeat(expression(times), body.map(statement))
       case loop: S.For => loop.copy(variable = rename(loop.variable), start = expression(loop.start), endInclusive = expression(loop.endInclusive),
         body = loop.body.map(statement), typeHint = loop.typeHint.map(typed))

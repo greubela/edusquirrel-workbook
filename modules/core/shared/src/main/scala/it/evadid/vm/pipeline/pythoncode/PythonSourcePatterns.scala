@@ -2,6 +2,7 @@ package it.evadid.vm.pipeline.pythoncode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.pipeline.PipelineMessage
 import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
@@ -22,6 +23,9 @@ sealed abstract class PythonTreePattern(override val id: String, english: String
   override protected def astWithReplacement(in: Program[PythonModule]): Program[PythonModule] =
     in.map(module => PythonAstRewrite(module)(rewrite))
 
+  override def replacedSpans(ast: Program[PythonModule]): Seq[SourceSpan] =
+    ast.subtree.collect { case node: PythonAstElement if rewrite.isDefinedAt(node) => node.span }.toSeq
+
   /** Printers write Python's own spelling ([[it.evadid.vm.conversion.expressionpython]]); the write pipeline will. */
   override val inverter: Option[ReplacementPattern[Program[PythonModule], Program[PythonModule]]] = None
 }
@@ -36,6 +40,10 @@ object RemoveMainGuard extends PythonTreePattern("python-remove-main-guard",
         thenBlock, elseBlock) if Set("\"__main__\"", "'__main__'")(raw) && elseBlock.forall(_.statements.isEmpty) => Some(thenBlock.statements)
     case _ => None
   }
+
+  /** The guard itself, not the whole module it is rewritten in. */
+  override def replacedSpans(ast: Program[PythonModule]): Seq[SourceSpan] =
+    ast.globalCode.flatMap(_.statements.filter(guarded(_).nonEmpty).map(_.span))
 
   override protected val rewrite: PartialFunction[PythonAstElement, PythonAstElement] = {
     case module: PythonModule if module.statements.exists(guarded(_).nonEmpty) =>

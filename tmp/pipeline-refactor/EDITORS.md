@@ -34,8 +34,18 @@ structure editors (`CodeComponentEditor`); Snap and Eva's block editor keep publ
   grading runs while typing.
 - The draft warning tells when parts are not yet committed (`Impossible` or `Unreadable` ones).
 
+## Marks and transformations (done)
+
+- Uncommitted changes: `SourceDiff` (added, removed, changed regions with lines and columns on both sides) and
+  `UncommittedChanges` (plus unreadable code among them), computed in a Future at most once per second while the
+  answer changes; CodeMirror marks them (`CodeMirrorChangeMarks`) and underlines unreadable code (error diagnostics).
+- Transformations: patterns report `replacedSpans`; pattern steps return them as diagnostics; the
+  `ProgramTransformations` annotation (MAJOR answers, `RUN_ON_MAJOR`) records them; the editors' gutter
+  (`CodeMirrorLineNotes`) shows them on the first shown line of each affected element. Neutral `While` keeps its
+  `origin`, so only loops written as `while` are reported as becoming counting loops.
+
 ## Later steps
 
-- Replacement warnings (patterns that switching editors would apply) as gutter annotations and in the UML diagram.
+- Replacement warnings in the UML diagram.
 - The structure dialogs (`JavaStructureDialog`, `PythonStructureDialog`) and fragment editors on the pipeline's trees
   instead of the old structure step (`SourceParsing.structured`, `JavaMethodEditing`, `PythonMethodEditing`).

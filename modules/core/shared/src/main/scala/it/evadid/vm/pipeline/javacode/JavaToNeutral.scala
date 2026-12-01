@@ -236,7 +236,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case JavaExpressionStatement(_, expressionValue) => expressionStatement(expressionValue, scope)
     case JavaIf(_, condition, thenBlock, elseBlock) =>
       Seq(S.If(expression(condition, scope), block(thenBlock, scope), elseBlock.toSeq.flatMap(block(_, scope))))
-    case JavaWhile(_, condition, body) => Seq(S.While(expression(condition, scope), block(body, scope)))
+    case JavaWhile(span, condition, body) => Seq(S.While(expression(condition, scope), block(body, scope), Some(span)))
     case loop: JavaFor => forLoop(loop, scope)
     case JavaReturn(_, returned) => Seq(S.Return(returned.map(expression(_, scope))))
     case unreadable: JavaUnparsable => Seq(S.Unsupported(text(unreadable), "This Java source contains unsupported or unfinished syntax.", unparsable = true))

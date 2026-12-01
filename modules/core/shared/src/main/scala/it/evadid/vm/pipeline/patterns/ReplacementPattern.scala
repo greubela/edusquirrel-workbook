@@ -2,6 +2,7 @@ package it.evadid.vm.pipeline.patterns
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.pipeline.ast.{GenericAstElement, Program}
 
 /** Module 3: a named transformation of a tree of type `I` into one of type `O`. A tree the pattern matches is
@@ -25,6 +26,11 @@ trait ReplacementPattern[I <: GenericAstElement, O <: GenericAstElement] {
   protected def astWithoutReplacement(in: I): O
 
   def inverter: Option[ReplacementPattern[O, I]]
+
+  /** Where the elements this pattern replaces in `ast` stand in their source, to show what reading changes (the reading
+    * routes report them as their pattern steps' diagnostics); empty when the pattern does not know.
+    */
+  def replacedSpans(ast: I): Seq[SourceSpan] = Nil
 
   /** The replacement of `ast`, if the pattern matches it. */
   final def calcReplacementInfo(ast: I): Option[ReplacementInfo[I, O]] =

@@ -246,6 +246,16 @@
     border-left: 2px solid rgba(var(--edusquirrel-uncommitted-removed), 0.55);
     pointer-events: none;
 }
+/* Notes on lines, e.g. what switching editors or languages changes in the element starting there. */
+.edusquirrel-code-mirror .cm-edusquirrel-line-notes {
+    min-width: 0;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-line-note {
+    display: inline-block;
+    padding: 0 3px;
+    color: rgb(var(--edusquirrel-diag-warning));
+    cursor: help;
+}
 .edusquirrel-code-mirror .cm-scroller {
     font-family: var(--code-font-family, var(--font-code-family));
     font-size: var(--code-font-size, 14px);
