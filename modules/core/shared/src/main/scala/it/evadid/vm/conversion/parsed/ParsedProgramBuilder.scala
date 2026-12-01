@@ -38,7 +38,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     // The neutral program has passed the reading patterns (ControllerPipelines.neutralReading).
     val program = ParsedTypeInference.infer(source)
     val classes = program.statements.collect { case definition: S.ClassDef => definition }
-    val named = classes.foldLeft(ParseContext.initial(CurrentlyKnownStructures.fromKnown(environment.knownStructures), environment)) { (context, definition) =>
+    val named = classes.foldLeft(ParseContext.initial(CurrentlyKnownStructures.fromKnown(environment.knownStructures), environment,
+      readsSnap = language == it.evadid.core.datastructures.language.AppLanguage.SnapLanguage)) { (context, definition) =>
       context.registerClass(definition.name, BeDefineClass(environment.entityName(definition.name), Nil, Nil))
     }
     val declared = classes.foldLeft(named)((context, definition) => context.registerClass(definition.name, classSignatures(definition, context)._1))

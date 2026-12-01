@@ -1,6 +1,7 @@
 package it.evadid.vm.pipeline.snapcode
 
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
+import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{Node, SnapElement}
 import it.evadid.workbook.interactions.programming.state.snap.SnapNodes.{element, emptyElement, text}
@@ -40,13 +41,15 @@ import it.evadid.vm.pipeline.snapcode.SnapCustomBlockMerge.{CustomBlockPlan, Cus
  * emitted, which is the only way Snap resolves them (see [[SnapCustomBlockRules]]).
  */
 object BeToSnap {
-  /** `program` as a Snap document, with the meta information its structure implies ([[metaInformation]]).
+  /** `program` as a Snap document, with the meta information its structure implies ([[metaInformation]]). Names are
+    * written as their Snap spelling, else in `humanLanguage` ([[it.evadid.vm.naming.BeEntityName.snapNameIn]]).
     * @throws ProgrammingConversionException for programs without a Snap form
     */
-  def document(program: it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression)
+  def document(program: it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression, humanLanguage: HumanLanguage)
       : (SnapScalaModel.Document, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation) = {
     it.evadid.vm.conversion.ConversionResult.converted(SnapExpressionSupport.validateSubset(program.expression))
-    (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram))), metaInformation(program.expression, program.availableDependencies))
+    (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram, humanLanguage = humanLanguage))),
+      metaInformation(program.expression, program.availableDependencies, humanLanguage))
   }
 
 
@@ -60,29 +63,29 @@ object BeToSnap {
     case other => other
   }
   /** The program's own variables, before the entry function's become project variables too. */
-  private def ownVariables(program: BeExpression): Set[String] = (program match {
+  private def ownVariables(program: BeExpression, humanLanguage: HumanLanguage): Set[String] = (program match {
     case start: BeStartProgram => SnapControlFlow.declaredVariables(it.evadid.vm.conversion.printing.EntryFunction.split(start)._1,
-      includeFunctions = false)
-    case other => SnapControlFlow.declaredVariables(other, includeFunctions = false)
+      includeFunctions = false, humanLanguage)
+    case other => SnapControlFlow.declaredVariables(other, includeFunctions = false, humanLanguage)
   }).map(_._1).toSet
   /** A custom block's own variables: script variables and counters, not its inputs or the project's variables. */
-  private def blockLocals(definition: BeDefineFunction, sceneVariables: Seq[String]): Seq[String] = {
-    val bound = sceneVariables ++ definition.inputs.map(SnapControlFlow.variableName)
-    SnapControlFlow.declaredVariables(definition.body, includeFunctions = false).map(_._1).filterNot(bound.contains)
+  private def blockLocals(definition: BeDefineFunction, sceneVariables: Seq[String], humanLanguage: HumanLanguage): Seq[String] = {
+    val bound = sceneVariables ++ definition.inputs.map(SnapControlFlow.variableName(_, humanLanguage))
+    SnapControlFlow.declaredVariables(definition.body, includeFunctions = false, humanLanguage).map(_._1).filterNot(bound.contains)
   }
 
   /** The meta information `program`'s structure implies in Snap, which keeps every variable as a project variable and
     * has no types: each project variable's place (the program's, a local of `main`, a static member `Main.count`) and
     * type, and each custom block's parameter, result and own variable types, by Snap name.
     */
-  def metaInformation(program: BeExpression, dependencies: Set[it.evadid.vm.code.defining.BeDependency])
+  def metaInformation(program: BeExpression, dependencies: Set[it.evadid.vm.code.defining.BeDependency], humanLanguage: HumanLanguage)
       : it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation = {
     import it.evadid.workbook.interactions.programming.state.{FunctionConfig, SnapStateMetaInformation, VariableConfig, VariablePosition}
     def kept(dataType: BeDataType) = if SnapMetaHeader.keeps(dataType) then dataType else BeDataType.AnyType
     val expression = lowered(SnapStaticMembers.flattened(program))
-    val own = ownVariables(SnapStaticMembers.flattened(program))
-    val types = SnapMetaHeader.programVariables(expression).toMap
-    val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false).map(_._1)
+    val own = ownVariables(SnapStaticMembers.flattened(program), humanLanguage)
+    val types = SnapMetaHeader.programVariables(expression, humanLanguage).toMap
+    val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false, humanLanguage).map(_._1)
     val variables = sceneVariables.map { name =>
       val owner = Option(name.lastIndexOf('.')).filter(_ > 0).map(at => BeEntityName.fromCodeString(name.take(at)))
       val position = owner.map(VariablePosition.StaticOf(_)).getOrElse(
@@ -90,11 +93,12 @@ object BeToSnap {
       name -> VariableConfig(BeEntityName.fromCodeString(name), types.get(name).fold(BeDataType.AnyType)(kept), position)
     }.toMap
     val functions = collectFunctionDefs(expression).map { definition =>
-      val parameters = definition.inputs.map(input => SnapControlFlow.variableName(input) -> input.variableType).filter((_, t) => SnapMetaHeader.keeps(t))
-      val locals = blockLocals(definition, sceneVariables).toSet
-      SnapExpressionSupport.pythonNameOf(definition) -> FunctionConfig(parameters.toMap,
+      val parameters = definition.inputs.map(input => SnapControlFlow.variableName(input, humanLanguage) -> input.variableType)
+        .filter((_, t) => SnapMetaHeader.keeps(t))
+      val locals = blockLocals(definition, sceneVariables, humanLanguage).toSet
+      SnapExpressionSupport.snapNameOf(definition, humanLanguage) -> FunctionConfig(parameters.toMap,
         definition.outputs.map(_.variableType).filter(SnapMetaHeader.keeps),
-        SnapMetaHeader.variableTypes(definition.body.body).filter((name, t) => locals(name) && SnapMetaHeader.keeps(t)).toMap)
+        SnapMetaHeader.variableTypes(definition.body.body, humanLanguage).filter((name, t) => locals(name) && SnapMetaHeader.keeps(t)).toMap)
     }.toMap
     SnapStateMetaInformation(dependencies, variables, functions)
   }
@@ -109,23 +113,24 @@ object BeToSnap {
       original: BeExpression,
       projectName: String = "fromBeExpression",
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
-      newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory
+      newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory,
+      humanLanguage: HumanLanguage = English
   ): SnapElement = {
     val program = SnapStaticMembers.flattened(original)
     val expression = lowered(program)
     // A block's variable of another name is its own script variable, which hides a project variable of the entry
     // function's of that name.
-    val programVariables = ownVariables(program)
+    val programVariables = ownVariables(program, humanLanguage)
     val functionDefs = collectFunctionDefs(expression)
-    val plans = SnapCustomBlockMerge.planFor(functionDefs, newBlockCategory)
-    given RenderContext = RenderContext(plans)
+    val plans = SnapCustomBlockMerge.planFor(functionDefs, newBlockCategory, humanLanguage)
+    given RenderContext = RenderContext(plans, humanLanguage)
     val scripts = scriptsFromExpression(expression, canvasLayout).map(renderScript)
     val moduleBlocks = SnapModuleBlocks.requiredBy(expression)
-    val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
-    val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap) ++ SnapModuleBlocks.variableNodes(moduleBlocks)
+    val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false, humanLanguage)
+    val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression, humanLanguage).toMap) ++ SnapModuleBlocks.variableNodes(moduleBlocks)
     val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) ++ moduleBlocks.map(_.definitionNode)
     // The scene's code-mapping headers keep what Snap's variables and blocks cannot: places and types.
-    val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, Set.empty)))*)
+    val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, Set.empty, humanLanguage)))*)
     def list(id: String) = element("list", "struct" -> "atomic", "id" -> id)()
     val sprite = element("sprite", "name" -> "Sprite", "idx" -> "1", "x" -> "0", "y" -> "0", "heading" -> "90", "scale" -> "0.1",
       "volume" -> "100", "pan" -> "0", "rotation" -> "1", "draggable" -> "true", "hidden" -> "true", "costume" -> "0",
@@ -150,6 +155,7 @@ object BeToSnap {
    */
   private final case class RenderContext(
       plans: CustomBlockPlans,
+      humanLanguage: HumanLanguage,
       parameterSlots: Map[String, String] = Map.empty
   ) {
     def forDefinition(plan: CustomBlockPlan): RenderContext = copy(parameterSlots = plan.parameterSlots)
@@ -291,8 +297,8 @@ object BeToSnap {
     functionDefs
       .flatMap(defn => plans.get(SnapExpressionSupport.pythonNameOf(defn)).map(defn -> _))
       .map { (defn, plan) =>
-        val bound = sceneVariables ++ defn.inputs.map(SnapControlFlow.variableName)
-        val locals = SnapControlFlow.declaredVariables(defn.body, includeFunctions = false).map(_._1).filterNot(bound)
+        val bound = sceneVariables ++ defn.inputs.map(SnapControlFlow.variableName(_, context.humanLanguage))
+        val locals = SnapControlFlow.declaredVariables(defn.body, includeFunctions = false, context.humanLanguage).map(_._1).filterNot(bound)
         val declarations = Option.when(locals.nonEmpty)(block("doDeclareVariables")(list(locals.map { name =>
           if plan.slotNames.contains(name) then
             throw ProgrammingConversionException.unsupported(
@@ -425,7 +431,8 @@ object BeToSnap {
       val spec = plan
         .map(_.callSpec)
         .getOrElse(SnapCustomBlockRules.blockSpecOfNewDefinition(
-          SnapTurtleCatalog.customBlockSemanticSpec(pythonName, arguments.indices.toList.map(index => s"arg$index"))
+          SnapTurtleCatalog.customBlockSemanticSpec(SnapExpressionSupport.snapNameOf(call.funcDef, context.humanLanguage),
+            arguments.indices.toList.map(index => s"arg$index"))
         ))
       element("custom-block", "s" -> spec)(renderInputs(aligned, kinds)*)
   }
@@ -556,5 +563,5 @@ object BeToSnap {
     emptyElement("block", "var" -> variableName(variable))
 
   private def variableName(variable: BeDefineVariable)(using context: RenderContext): String =
-    context.slotName(SnapControlFlow.variableName(variable))
+    context.slotName(SnapControlFlow.variableName(variable, context.humanLanguage))
 }

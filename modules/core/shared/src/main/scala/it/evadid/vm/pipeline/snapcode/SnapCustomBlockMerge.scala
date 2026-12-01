@@ -67,9 +67,12 @@ object SnapCustomBlockMerge {
   }
 
   /** One fresh definition per function; Python decides whether the block reports a value. */
-  def planFor(defs: List[BeDefineFunction], newBlockCategory: BlockCategory = DefaultNewBlockCategory): CustomBlockPlans =
+  def planFor(defs: List[BeDefineFunction], newBlockCategory: BlockCategory = DefaultNewBlockCategory,
+      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English)
+      : CustomBlockPlans =
     new CustomBlockPlans(defs.map { defn =>
-      freshPlan(SnapExpressionSupport.pythonNameOf(defn), defn.inputs.map(SnapControlFlow.variableName), newBlockCategory)
+      freshPlan(SnapExpressionSupport.pythonNameOf(defn), SnapExpressionSupport.snapNameOf(defn, humanLanguage),
+        defn.inputs.map(SnapControlFlow.variableName(_, humanLanguage)), newBlockCategory)
         .copy(blockType = blockTypeOf(defn))
     })
 
@@ -80,13 +83,13 @@ object SnapCustomBlockMerge {
     case Some(_) => BlockType.Reporter
   }
 
-  /** A function's definition: its name words as the label, numeric slots. */
-  private def freshPlan(pythonName: String, parameters: List[String], category: BlockCategory): CustomBlockPlan = {
+  /** A function's definition, found by its `pythonName`: the words of its `label` name as the label, numeric slots. */
+  private def freshPlan(pythonName: String, label: String, parameters: List[String], category: BlockCategory): CustomBlockPlan = {
     val slotNames = SnapTurtleCatalog.uniqueSlotNames(parameters)
     val slotTypes = List.fill(slotNames.size)("%n")
     CustomBlockPlan(
       pythonName = pythonName,
-      spec = SnapTurtleCatalog.customBlockSemanticSpec(pythonName, parameters),
+      spec = SnapTurtleCatalog.customBlockSemanticSpec(label, parameters),
       slotNames = slotNames.toList,
       slotTypes = slotTypes,
       blockType = BlockType.Command,

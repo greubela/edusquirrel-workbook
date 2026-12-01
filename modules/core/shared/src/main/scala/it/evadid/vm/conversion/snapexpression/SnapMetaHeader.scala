@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapexpression
 
+import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeSequence}
@@ -75,18 +76,18 @@ object SnapMetaHeader {
   }
 
   /** The program's variables (those of startup and detached scripts), in order, with their types. */
-  def programVariables(program: BeExpression): Seq[(String, BeDataType)] = variableTypes(program match {
+  def programVariables(program: BeExpression, humanLanguage: HumanLanguage = English): Seq[(String, BeDataType)] = variableTypes(program match {
     case BeStartProgram(Some(sequence)) => sequence.body
     case BeStartProgram(None) => Nil
     case sequence: BeSequence => sequence.body
     case other => Seq(other)
-  })
+  }, humanLanguage)
 
   /** The variables `statements` declare, assign or count with, in order, with their type; nested function and class
     * definitions own theirs, but detached scripts (Snap's loose scripts) belong to the program, as in Snap. A name
     * whose variables have different types (`int step` in one branch, `double step` in another) has no single type.
     */
-  def variableTypes(statements: Seq[BeExpression]): Seq[(String, BeDataType)] = {
+  def variableTypes(statements: Seq[BeExpression], humanLanguage: HumanLanguage = English): Seq[(String, BeDataType)] = {
     def children(node: BeExpression): Seq[BeExpression] = node.structureInfo.getChildren(false, BeScope.GlobalScope())
       .collect { case BeExpressionReference(_, child) => child }
     def variables(node: BeExpression): Seq[BeDefineVariable] = node match {
@@ -97,7 +98,7 @@ object SnapMetaHeader {
       case loop: BeFor => loop.variable +: children(loop).flatMap(variables)
       case other => children(other).flatMap(variables)
     }
-    val typed = statements.flatMap(variables).map(variable => SnapControlFlow.variableName(variable) -> variable.variableType)
+    val typed = statements.flatMap(variables).map(variable => SnapControlFlow.variableName(variable, humanLanguage) -> variable.variableType)
     val types = typed.groupMap(_._1)(_._2).view.mapValues(_.distinct).toMap
     typed.distinctBy(_._1).filter((name, _) => types(name).size == 1)
   }

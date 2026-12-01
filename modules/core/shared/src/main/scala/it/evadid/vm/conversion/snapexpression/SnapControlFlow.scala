@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapexpression
 
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.workbook.interactions.programming.state.snap.{SnapModuleBlocks, SnapTurtleCatalog, SnapVocabulary}
 
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -250,8 +251,9 @@ object SnapControlFlow {
     variableName(assign.target).nonEmpty &&
       (isSupportedValue(assign.value, userFunctions) || changeVarAmount(assign).isDefined)
 
-  def variableName(variable: BeDefineVariable): String =
-    variable.name.universalInterpretation()
+  /** A variable's Snap name: its Snap spelling, else its snake_case spelling in `humanLanguage`. */
+  def variableName(variable: BeDefineVariable, humanLanguage: HumanLanguage = English): String =
+    variable.name.snapNameIn(humanLanguage)
 
   def useVariable(variable: BeDefineVariable): BeUseValue =
     BeUseValue(BeUseValueReference(variable), Some(variable))
@@ -273,7 +275,8 @@ object SnapControlFlow {
    * Scene variables in walk order, with the first literal assignment when one exists.
    * A later read does not replace that literal; a name that is only read has none.
    */
-  def declaredVariables(expression: BeExpression, includeFunctions: Boolean = true): List[(String, Option[String])] = {
+  def declaredVariables(expression: BeExpression, includeFunctions: Boolean = true, humanLanguage: HumanLanguage = English)
+      : List[(String, Option[String])] = {
     val order = scala.collection.mutable.LinkedHashSet.empty[String]
     val literals = scala.collection.mutable.LinkedHashMap.empty[String, String]
     def note(name: String): Unit =
@@ -285,15 +288,15 @@ object SnapControlFlow {
       case variable: BeDefineVariable =>
         variable.initValue match
           case Some(value) => walk(BeAssignVariable(variable, value))
-          case None => note(variableName(variable))
+          case None => note(variableName(variable, humanLanguage))
       case BeAssignVariable(target, value) =>
-        val name = variableName(target)
+        val name = variableName(target, humanLanguage)
         value match
           case BeUseValue(BeDataValueLiteral(literal), _) => noteLiteral(name, literal)
           case _ => note(name)
         walk(value)
       case BeUseValue(BeUseValueReference(variable), _) =>
-        note(variableName(variable))
+        note(variableName(variable, humanLanguage))
       case call: BeFunctionCall =>
         call.arguments.foreach(walk)
       case BeReturn(value) =>
@@ -309,7 +312,7 @@ object SnapControlFlow {
         walk(repeat.amount)
         repeat.body.body.foreach(walk)
       case forExpr: BeFor =>
-        note(variableName(forExpr.variable))
+        note(variableName(forExpr.variable, humanLanguage))
         walk(forExpr.start)
         walk(forExpr.end)
         forExpr.body.body.foreach(walk)

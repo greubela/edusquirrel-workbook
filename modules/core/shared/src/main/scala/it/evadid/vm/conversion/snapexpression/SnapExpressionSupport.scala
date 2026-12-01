@@ -132,6 +132,10 @@ object SnapExpressionSupport {
   def pythonNameOf(defn: BeDefineFunction): String =
     defn.functionTypeInfo.displayName.getNameIn(AppLanguage.English, NamingStyle.SnakeCase).trim
 
+  /** The name a custom block for `defn` shows in `humanLanguage`: its label words, which Snap readers read back. */
+  def snapNameOf(defn: BeDefineFunction, humanLanguage: AppLanguage.HumanLanguage): String =
+    defn.functionTypeInfo.displayName.getNameIn(humanLanguage, NamingStyle.SnakeCase).trim
+
   /** Snap `<block s>` selector for this call (maps Python snake_case → Snap id). */
   def snapSelectorOf(call: BeFunctionCall): String =
     SnapTurtleCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call))
@@ -140,7 +144,7 @@ object SnapExpressionSupport {
   def customBlockSemanticSpecOf(defn: BeDefineFunction): String =
     SnapTurtleCatalog.customBlockSemanticSpec(
       pythonNameOf(defn),
-      defn.inputs.map(SnapControlFlow.variableName)
+      defn.inputs.map(SnapControlFlow.variableName(_))
     )
 
   /**

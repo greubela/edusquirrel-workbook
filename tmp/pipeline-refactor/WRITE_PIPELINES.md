@@ -1,6 +1,6 @@
 # Write pipelines: implementation steps
 
-Status: in progress on `pipeline-writers` (PR into `andre-dev`). Done: Java (`BeToJava`, `javaWriting`, `javaFragment`,
+Status: done on `pipeline-writers` (PRs into `andre-dev`). Done: Java (`BeToJava`, `javaWriting`, `javaFragment`,
 `javaNormalized`, `JavaWritingRoundTripSpec`) and Python (`BeToPython`, `pythonWriting`, `pythonForExecution`,
 `pythonFragment`, `pythonNormalized`, `PythonWritingRoundTripSpec`); the old Java and Python printers,
 `GenericJavaLikeStringPrinter` and `toStringInLanguage` are deleted and every fragment caller uses the writers. Snap:
@@ -8,8 +8,12 @@ Status: in progress on `pipeline-writers` (PR into `andre-dev`). Done: Java (`Be
 spell built-ins through `IntrinsicSpellings.spelling` (the first spelling of a meaning is the written one); `JavaSpelling`
 is deleted (Java's operator symbols in `OperatorIntrinsics`, casts in `ConversionIntrinsics`, type-dependent choices in
 `BeToJava`). W6 dropped: Java writes no library code (libraries are the state's dependencies, exported as files) and
-Python's imports and helpers depend on the program's calls, so `BeToPython` writes them. Open: Turtle and System as
-intrinsic themes (`BeToPython.standardTurtleNames`, the binder's by-name resolution) and human-language names in Snap (W9).
+Python's imports and helpers depend on the program's calls, so `BeToPython` writes them. Turtle and System are intrinsic
+themes the binder reads by name (`readByName`): the writers spell `turtle.penup`, `Turtle.turnRight` and
+`System.out.println` from the table. W9: Snap writes names in the human language (`snapWriting(humanLanguage)`,
+`ProgrammingStateSnapScalaModel.of(program, humanLanguage)`); a variable read from Snap keeps its Snap spelling
+(`BeEntityName.snapName`, `my var`), which is presentation only (names compare by their parts). The writers are complete;
+what remains is the client passing the workbook's human language to `convertToLanguage` (editor branch).
 
 ```
 BeExpression ─ beToJava (one match; type-dependent choices) → RawProgram (normalized Java, one module per class)

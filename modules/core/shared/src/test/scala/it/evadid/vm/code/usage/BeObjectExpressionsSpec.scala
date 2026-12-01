@@ -90,8 +90,8 @@ class BeObjectExpressionsSpec extends FunSuite {
   }
 
   test("Snap rejects object functionality instead of dropping it") {
-    intercept[Exception](BeToSnap.document(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(program)))
-    intercept[Exception](BeToSnap.document(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(invoke)))
+    intercept[Exception](BeToSnap.document(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(program), English))
+    intercept[Exception](BeToSnap.document(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(invoke), English))
   }
   test("preserved source has explicit provenance and cannot leak into another language") {
     val unsupported: BeExpression = it.evadid.vm.code.errors.BeExpressionUnsupported("with resource:\n    pass", Some(Python))

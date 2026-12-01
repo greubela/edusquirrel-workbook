@@ -339,8 +339,9 @@ object ProgrammingStateSnapScalaModel {
     * ([[it.evadid.vm.pipeline.ControllerPipelines.snapWriting]]).
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a Snap form
     */
-  def of(program: ProgrammingStateBeExpression): ProgrammingStateSnapScalaModel = {
-    val (model, meta) = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.snapWriting(program))
+  def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
+      it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStateSnapScalaModel = {
+    val (model, meta) = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.snapWriting(humanLanguage)(program))
       .fold(error => throw error, identity)
     ProgrammingStateSnapScalaModel(model, meta)
   }

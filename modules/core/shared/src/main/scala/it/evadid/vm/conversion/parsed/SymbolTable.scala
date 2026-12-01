@@ -107,13 +107,14 @@ object SymbolTable {
       definedClasses: List[BeDefineClass],
       currentClass: Option[BeDefineClass],
       environment: ProgrammingEnvironment,
-      sources: ParsedSources) {
+      sources: ParsedSources,
+      readsSnap: Boolean = false) {
 
     /** A fresh context on what this one knows so far, with the same declared names, environment and recorded
       * sources, e.g. for a class or method body.
       */
     def child(currentClass: Option[BeDefineClass] = None): ParseContext =
-      ParseContext.initial(structures, environment, declaredCallableNames, currentClass, sources)
+      ParseContext.initial(structures, environment, declaredCallableNames, currentClass, sources, readsSnap)
 
     def withSources(update: ParsedSources => ParsedSources): ParseContext = copy(sources = update(sources))
 
@@ -157,7 +158,11 @@ object SymbolTable {
     def registerVariable(name: String, variable: BeDefineVariable): ParseContext =
       copy(definedVariables = withAdded(definedVariables, variable), structures = structures.addVariable(name, variable))
 
-    private def newVariable(name: String, dataType: BeDataType) = BeDefineVariable(environment.entityName(name), dataType)
+    /** A variable named as written; read from Snap, a name outside the dictionary keeps its Snap spelling (`my var`). */
+    private def newVariable(name: String, dataType: BeDataType) = {
+      val entity = environment.entityName(name)
+      BeDefineVariable(if readsSnap && environment.nameEntry(name).isEmpty then entity.readFromSnap(name) else entity, dataType)
+    }
 
     // Functions
 
@@ -301,7 +306,7 @@ object SymbolTable {
   object ParseContext {
     /** A context that knows `known`; known operators also answer calls by their symbol. */
     def initial(known: CurrentlyKnownStructures, environment: ProgrammingEnvironment, declaredNames: Set[String] = Set.empty,
-        currentClass: Option[BeDefineClass] = None, sources: ParsedSources = ParsedSources.empty): ParseContext = {
+        currentClass: Option[BeDefineClass] = None, sources: ParsedSources = ParsedSources.empty, readsSnap: Boolean = false): ParseContext = {
       val operators = known.operators.toList.flatMap { case ((symbol, _), functions) => functions.map(symbol -> _) }
       val functions = operators.map(_._2) ++ known.functions.values
       ParseContext(
@@ -316,7 +321,8 @@ object SymbolTable {
         definedClasses = known.classes.values.toList,
         currentClass = currentClass,
         environment = environment,
-        sources = sources)
+        sources = sources,
+        readsSnap = readsSnap)
     }
   }
 

@@ -51,6 +51,9 @@ Writing is converter 3 and has one writer per language, reached only through `Co
 the types, bound calls and scopes are known: it writes the normalized form the reading patterns produce (`i = i + 1`,
 not `i++`), one module per class. Round trips compare normalized programs (`javaNormalized`, `pythonNormalized`: the
 reading steps up to the patterns, positions erased); see `JavaWritingRoundTripSpec` and `PythonWritingRoundTripSpec`.
+Names are written in the requested human language (dictionary names, `ProgrammingEnvironment.names`); Snap writes a
+variable read from Snap with its own spelling (`BeEntityName.snapName`, e.g. `my var`), other names in snake_case. Built-in,
+turtle and console calls are spelled from `IntrinsicSpellings` (the first spelling of a meaning is the one written).
 
 Snap reads like Java and Python: `SnapToNeutral` lowers the project (custom blocks to functions, the green flag to
 the entry function, detached scripts to `unused_code…`, `Owner.member` names to static classes) to a `NeutralProgram`,
