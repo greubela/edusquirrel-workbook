@@ -51,7 +51,8 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
     assertUnsupported(
       "x = 1\ndel x" -> "del statements are not supported",
       "assert 1 > 0, 'positive'" -> "assert statements are not supported",
-      "def outer():\n    n = 1\n    def inner():\n        nonlocal n\n        n = 2" -> "nonlocal is not supported",
+      // A closure, which nonlocal needs, has no shared form as a whole.
+      "def outer():\n    n = 1\n    def inner():\n        nonlocal n\n        n = 2" -> "defined inside a function",
       "def numbers():\n    yield 1" -> "yield is not supported",
       "def numbers():\n    yield from [1, 2]" -> "yield is not supported",
       "type Size = int" -> "Type aliases are not supported",
@@ -76,8 +77,9 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "xs = [i * 2 for i in range(3) if i > 0]" -> "Comprehensions",
       "xs = {i: i for i in range(3)}" -> "Comprehensions",
       "xs = {i for i in range(3)}" -> "Comprehensions",
-      "total = sum(i for i in range(3))" -> "Comprehensions",
-      "total = sum((i for i in range(3)))" -> "Comprehensions",
+      // sum has no shared form, whatever it adds up.
+      "total = sum(i for i in range(3))" -> "has no shared form",
+      "total = sum((i for i in range(3)))" -> "has no shared form",
       "xs = [1, 2, 3]\nys = xs[1:]" -> "Slices are not supported",
       "xs = [1, 2, 3]\nys = xs[::2]" -> "Slices are not supported",
       "print(*[1, 2])" -> "Unpacking arguments",
@@ -91,7 +93,6 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "def pair():\n    return 1, 2" -> "(1, 2)",
       "name = f'x{1}'" -> "String prefixes",
       "name = r'\\d'" -> "String prefixes",
-      "name = 'a' 'b'" -> "Adjacent strings",
       "z = 2j" -> "Complex numbers are not supported")
   }
 

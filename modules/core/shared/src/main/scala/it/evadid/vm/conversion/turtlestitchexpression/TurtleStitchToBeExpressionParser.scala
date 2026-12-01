@@ -160,6 +160,10 @@ object TurtleStitchToBeExpressionParser {
   }
 
   /** Snap operator calls are read untyped; their result is a number (arithmetic) or a truth value. */
+  /** Whole and decimal numbers in one variable make it a decimal one; any other type stays as it is. */
+  private def widened(dataType: BeDataType, others: Seq[BeDataType]): BeDataType =
+    if dataType == BeDataType.Int && others.contains(BeDataType.Numeric) then BeDataType.Numeric else dataType
+
   private def snapValueType(value: BeExpression): BeDataType = value match {
     case call: BeFunctionCall if call.isOperator =>
       val symbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
@@ -252,6 +256,7 @@ object TurtleStitchToBeExpressionParser {
     val body = read(locals)
     if locals.isEmpty then return body
     def declared(local: BeDefineVariable) = headerTypes.contains(SnapControlFlow.variableName(local))
+    def assignedTypes(local: BeDefineVariable): Seq[BeDataType] = body.subtree.collect { case BeAssignVariable(`local`, value) => snapValueType(value) }.toSeq
     val bindings = locals.map { local =>
       def readsLocal(node: BeExpression) = node.subtree.exists {
         case BeUseValue(BeUseValueReference(`local`), _) => true
@@ -268,7 +273,7 @@ object TurtleStitchToBeExpressionParser {
         case Some(loop: BeFor) if loop.variable == local && !readsLocal(loop.start) && !readsLocal(loop.end) => local
         case Some(loop: BeForEach) if loop.variable == local && !readsLocal(loop.list) => local
         case Some(BeAssignVariable(`local`, value)) if !readsLocal(value) =>
-          if declared(local) then local else local.copy(variableType = snapValueType(value))
+          if declared(local) then local else local.copy(variableType = widened(snapValueType(value), assignedTypes(local)))
         case _ => local.copy(initValue = Some(literalValue(SnapMetaHeader.defaultLiteral(local.variableType))))
       }
     }
@@ -291,7 +296,7 @@ object TurtleStitchToBeExpressionParser {
         throw ProgrammingConversionException.unsupported(s"The script variable '${SnapControlFlow.variableName(target)}' needs a whole-number value.")
       // A type the header declares holds as an annotation does in Python; an inferred one must fit every assignment.
       case BeAssignVariable(target, value) if scoped(target) && !declared(target) &&
-          (target.variableType == BeDataType.AnyType || target.variableType != snapValueType(value)) =>
+          (target.variableType == BeDataType.AnyType || target.variableType != widened(snapValueType(value), Seq(target.variableType))) =>
         throw ProgrammingConversionException.unsupported(s"The script variable '${SnapControlFlow.variableName(target)}' has no single supported type.")
       case _ => ()
     }

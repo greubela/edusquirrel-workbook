@@ -1,0 +1,159 @@
+package it.evadid.vm.conversion.roundtrip
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.vm.conversion.roundtrip.RoundTripCase.Expected
+import it.evadid.workbook.interactions.programming.state.*
+import munit.FunSuite
+
+import java.nio.charset.StandardCharsets.UTF_8
+import java.nio.file.{Files, Path}
+import scala.concurrent.duration.DurationInt
+import scala.concurrent.{Await, ExecutionContext, Future}
+import scala.jdk.CollectionConverters.*
+import scala.util.Try
+
+/** The corpora run by the real languages: a supported program, its printed form in its own language and its Java and
+  * Python forms print the same output. Runs where `python3` and `javac` exist (developer machines, CI); skipped
+  * elsewhere. Truth values and `None` print in each language's spelling, so outputs compare in Java's.
+  */
+class ExternalExecutionSpec extends FunSuite {
+  override val munitTimeout = 10.minutes
+
+  private def available(command: String*): Boolean =
+    Try(new ProcessBuilder(command*).redirectErrorStream(true).start().waitFor() == 0).getOrElse(false)
+  private lazy val canRun = available("python3", "--version") && available("javac", "-version")
+
+  private final case class Output(stdout: String, stderr: String) {
+    def normalized: Output = Output(ExternalExecutionSpec.normalize(stdout), ExternalExecutionSpec.normalize(stderr))
+    override def toString: String = s"stdout:\n$stdout${if stderr.nonEmpty then s"\nstderr:\n$stderr" else ""}"
+  }
+
+  private lazy val directory: Path = Files.createTempDirectory("roundtrip-execution")
+
+  private def runPython(source: String, name: String): Output = {
+    val file = directory.resolve(s"$name.py")
+    Files.writeString(file, source, UTF_8)
+    val process = new ProcessBuilder("python3", file.toString).start()
+    val stdout = Future(new String(process.getInputStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
+    val stderr = Future(new String(process.getErrorStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
+    process.waitFor()
+    Output(Await.result(stdout, 1.minute), Await.result(stderr, 1.minute))
+  }
+
+  /** Every Java program in a package of its own, compiled at once and run in one JVM by a runner that captures each
+    * program's output. Programs `javac` rejects are reported with its messages and left out of the run.
+    */
+  private def runJava(programs: Seq[(String, String)]): Map[String, Output] = if programs.isEmpty then Map.empty else {
+    val root = Files.createTempDirectory(directory, "java")
+    val files = programs.map { (name, source) =>
+      val file = Files.createDirectories(root.resolve(name)).resolve("Main.java")
+      // Each program is one file: its other classes cannot be public there.
+      Files.writeString(file, s"package $name;\n" + source.replaceAll("(?m)^public (final )?(class|interface) ", "$1$2 "), UTF_8)
+      name -> file.toString
+    }.toMap
+    val runner = root.resolve("Runner.java")
+    Files.writeString(runner,
+      s"""import java.io.*;
+         |public class Runner {
+         |  public static void main(String[] args) throws Exception {
+         |    PrintStream out = System.out, err = System.err;
+         |    for (String name : args) {
+         |      ByteArrayOutputStream o = new ByteArrayOutputStream(), e = new ByteArrayOutputStream();
+         |      System.setOut(new PrintStream(o, true, "UTF-8")); System.setErr(new PrintStream(e, true, "UTF-8"));
+         |      try { java.lang.reflect.Method m = Class.forName(name + ".Main").getDeclaredMethod("main", String[].class); m.setAccessible(true); m.invoke(null, (Object) new String[0]); }
+         |      catch (Throwable t) { Throwable c = t.getCause() == null ? t : t.getCause(); System.err.println("EXCEPTION " + c); }
+         |      System.out.flush(); System.err.flush();
+         |      out.println("=====" + name); out.print(o.toString("UTF-8")); out.println("-----"); out.print(e.toString("UTF-8")); out.println("#####");
+         |    }
+         |  }
+         |}""".stripMargin, UTF_8)
+    @annotation.tailrec
+    def compile(names: Set[String], rejected: Map[String, String]): (Set[String], Map[String, String]) = {
+      val process = new ProcessBuilder((Seq("javac", "-encoding", "UTF-8", "-nowarn", "-Xmaxerrs", "10000", "-d", root.resolve("classes").toString) ++
+        names.toSeq.map(files) :+ runner.toString)*).redirectErrorStream(true).start()
+      val log = new String(process.getInputStream.readAllBytes(), UTF_8)
+      if process.waitFor() == 0 then (names, rejected)
+      else {
+        val failing = names.filter(name => log.contains(files(name) + ":"))
+        if failing.isEmpty then (Set.empty, rejected ++ names.map(_ -> log))
+        else compile(names -- failing, rejected ++ failing.map(name => name -> log.linesIterator.filter(_.contains(files(name) + ":")).mkString("\n")))
+      }
+    }
+    val (compiled, rejected) = compile(programs.map(_._1).toSet, Map.empty)
+    val outputs = if compiled.isEmpty then Map.empty[String, Output] else {
+      val run = new ProcessBuilder((Seq("java", "-cp", root.resolve("classes").toString, "Runner") ++ compiled.toSeq)*).start()
+      val text = new String(run.getInputStream.readAllBytes(), UTF_8)
+      run.waitFor()
+      "(?s)=====([^\n]*)\n(.*?)-----\n(.*?)#####\n".r.findAllMatchIn(text).map(found => found.group(1) -> Output(found.group(2), found.group(3))).toMap
+    }
+    outputs ++ rejected.map((name, log) => name -> Output("", s"COMPILE ERROR\n$log"))
+  }
+
+  private def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): Either[String, String] =
+    Try(program.convertToLanguage(language)).toEither.left.map(error => s"conversion fails: ${error.getMessage}").flatMap { result =>
+      if result.hasLostFunctionality then Left(s"loses functionality: ${result.conversionInfo}")
+      else result.finalState.map(state => withLibraries(state.toString, state.availableDependencies, language))
+        .toRight(s"no $language state: ${result.conversionInfo}")
+    }
+
+  /** The program with the Java classes of the libraries it uses, as a project export adds them; Python's printer
+    * writes its helpers and imports itself.
+    */
+  private def withLibraries(source: String, libraries: Set[it.evadid.vm.code.defining.BeDependency], language: ProgrammingLanguage): String =
+    if language != Java then source
+    else (source +: libraries.toSeq.flatMap(_.definition(Java)).filterNot(source.contains)).mkString("\n\n")
+
+  private final case class Run(example: RoundTripCase, origin: ProgrammingLanguage, problems: Seq[String])
+
+  private lazy val runs: Map[String, Run] = if !canRun then Map.empty else {
+    given ExecutionContext = ExecutionContext.global
+    val examples = PythonCorpus.cases.filter(example => example.expected == Expected.Supported && example.external)
+      .zipWithIndex.map((example, index) => (s"py$index", example, Python))
+    val prepared = examples.map { (id, example, origin) =>
+      val expression = ProgrammingState.fromRaw(example.source, origin).toBeExpression
+      (id, example, origin, printed(expression, Python), printed(expression, Java))
+    }
+    val python = Await.result(Future.traverse(prepared) { (id, example, _, ownPython, _) =>
+      Future {
+        val original = runPython(example.source, s"${id}_original")
+        id -> (original, ownPython.map(runPython(_, s"${id}_printed")))
+      }
+    }, 10.minutes).toMap
+    val java = runJava(prepared.collect { case (id, _, _, _, Right(source)) => id -> source })
+    prepared.map { (id, example, origin, _, javaSource) =>
+      val (original, printedPython) = python(id)
+      val expected = original.normalized
+      val problems = Vector.newBuilder[String]
+      if original.stderr.contains("Traceback") then problems += s"the original fails in Python:\n$original"
+      printedPython match {
+        case Left(problem) => problems += s"Python $problem"
+        case Right(output) if output.normalized != expected => problems += s"printed Python prints\n$output\ninstead of\n$original"
+        case _ => ()
+      }
+      javaSource match {
+        case Left(problem) => problems += s"Java $problem"
+        case Right(source) => java.get(id) match {
+          case Some(output) if output.normalized != expected => problems += s"Java prints\n$output\ninstead of\n$original\n--- Java:\n$source"
+          case None => problems += "Java did not run"
+          case _ => ()
+        }
+      }
+      example.name -> Run(example, origin, problems.result())
+    }.toMap
+  }
+
+  PythonCorpus.cases.filter(example => example.expected == Expected.Supported && example.external).foreach { example =>
+    test(s"python runs alike: ${example.name}") {
+      assume(canRun, "python3 and javac are needed")
+      val run = runs(example.name)
+      if run.problems.nonEmpty then fail(s"${run.problems.mkString("\n")}\n--- source:\n${example.source}")
+    }
+  }
+}
+
+object ExternalExecutionSpec {
+  /** Output in Java's spelling of truth values and `None`, without trailing line spaces. */
+  def normalize(text: String): String =
+    text.linesIterator.map(_.replaceAll("\\bTrue\\b", "true").replaceAll("\\bFalse\\b", "false").replaceAll("\\bNone\\b", "null").stripTrailing)
+      .mkString("\n").trim
+}

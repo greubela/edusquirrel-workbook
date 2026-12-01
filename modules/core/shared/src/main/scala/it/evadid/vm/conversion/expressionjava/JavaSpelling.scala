@@ -45,7 +45,7 @@ object JavaSpelling {
     * the empty string, as Python and Snap treat them as truth values. `printed` is the operand form.
     */
   def truthValue(value: BeExpression, printed: String): String = value.staticInformationExpression.staticType match {
-    case BeDataType.Numeric => s"$printed != 0"
+    case BeDataType.Numeric | BeDataType.Int => s"$printed != 0"
     case BeDataType.String => s"!$printed.isEmpty()"
     case _ => printed
   }
@@ -75,9 +75,10 @@ object JavaSpelling {
         case BeIntrinsic.ToText => s"String.valueOf($argument)"
         case BeIntrinsic.Absolute => s"Math.abs($argument)"
         case BeIntrinsic.SquareRoot => s"Math.sqrt($argument)"
-        case BeIntrinsic.RoundHalfUp => s"Math.round($argument)"
+        // Java rounds to a long; the shared rounding gives an int.
+        case BeIntrinsic.RoundHalfUp => s"(int) Math.round($argument)"
         case BeIntrinsic.ToBoolean if valueType == BeDataType.Boolean => argument
-        case BeIntrinsic.ToBoolean if valueType == BeDataType.Numeric => s"($operand != 0)"
+        case BeIntrinsic.ToBoolean if valueType == BeDataType.Numeric || valueType == BeDataType.Int => s"($operand != 0)"
         case BeIntrinsic.ToBoolean => throw ProgrammingConversionException.unsupported(
           "Java has no truth value for this bool(...) argument. Compare it explicitly, for example with != 0.")
         case other => throw IllegalArgumentException(s"$other is not a Java built-in.")

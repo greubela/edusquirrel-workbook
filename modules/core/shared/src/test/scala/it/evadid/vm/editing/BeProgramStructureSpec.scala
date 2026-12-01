@@ -21,7 +21,7 @@ class BeProgramStructureSpec extends FunSuite {
     val diagram = BeUmlDiagram(program)
     assertEquals(diagram.classes.map(_.name), Seq(BeUmlDiagram.programBox, "A"))
     assertEquals(diagram.classes.head.functions.map(_.label), Seq("+main()", "+f(a: int): int"))
-    assertEquals(diagram.classes.head.attributes.map(_.label), Seq("+x: decimal"))
+    assertEquals(diagram.classes.head.attributes.map(_.label), Seq("+x: int"))
     assertEquals(diagram.classes(1).functions.map(_.label), Seq("+m(b: int)"))
     val entries = BeUmlDiagram.entries(program)
     assertEquals(entries.head._2, BeFocus.Main)

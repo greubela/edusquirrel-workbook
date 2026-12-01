@@ -72,7 +72,9 @@ object BeValueInput {
       case BeDataType.Numeric | BeDataType.Int | BeDataType.Boolean | BeDataType.Date => literalValue(expected, text)
       case _ => None
     }
-    lazy val parsed = scala.util.Try(BeBlockLibrary.statementFromPython(text)).toOption
+    // The text is a value, read as the argument of a call: alone on a line, a value that is not used has no shared form.
+    lazy val parsed = scala.util.Try(BeBlockLibrary.statementFromPython(s"print(${text.linesIterator.mkString(" ")})")).toOption
+      .collect { case call: BeFunctionCall if call.arguments.size == 1 => call.arguments.head }
       .filterNot(_.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]))
       .filter(_.subtree.forall(knownVariable(program)))
       .map(statement => BeProgramInterpreter.foldConstants(bound(statement, definitions(program))))

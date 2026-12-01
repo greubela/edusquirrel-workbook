@@ -137,8 +137,9 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
       val integerDeclaration = "(for\\s*\\(\\s*)?\\b(?:byte|short|int|long)\\s+[A-Za-z_$\\u00C0-\\uFFFF]".r
       val numericWarnings = Option.when(source.associatedLanguage == Java && language != Java &&
           integerDeclaration.findAllMatchIn(javaSource.structured.codeMasked).exists(_.group(1) == null)) {
+        // A note, not a loss: whole numbers stay whole in every language; only Java's overflow past 2^31 differs.
         ConversionInfo("Java integer types stay whole numbers, but their fixed-width overflow is not preserved.",
-          it.evadid.util.logging.LoggingLevel.WARN, true)
+          it.evadid.util.logging.LoggingLevel.WARN, false)
       }.toSeq
       val droppedComments = Option.when(language == SnapLanguage && source.associatedLanguage != SnapLanguage &&
           expression.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSingleLineComment])) {

@@ -106,7 +106,9 @@ object SymbolTable {
       definedClasses: List[BeDefineClass],
       currentClass: Option[BeDefineClass],
       environment: ProgrammingEnvironment,
-      sources: ParsedSources) {
+      sources: ParsedSources,
+      /** The result type of the function whose body is read, for its `return` values. */
+      result: Option[BeDataType] = None) {
 
     /** A fresh context on what this one knows so far, with the same declared names, environment and recorded
       * sources, e.g. for a class or method body.

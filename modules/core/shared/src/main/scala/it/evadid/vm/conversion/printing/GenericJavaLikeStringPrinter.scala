@@ -43,9 +43,15 @@ abstract class GenericJavaLikeStringPrinter(
     val rendered = forValue(expression)
     expression match {
       case call: BeFunctionCall if call.isOperator => s"($rendered)"
+      // Kept source is an operand as a whole: `(n := 3) > 2` keeps its parentheses.
+      case _: it.evadid.vm.code.errors.BeSourcePlaceholder if rendered.exists(_.isWhitespace) && !enclosed(rendered) => s"($rendered)"
       case _ => rendered
     }
   }
+
+  /** Whether `text` is one parenthesized group, `(a) + (b)` not being one. */
+  private def enclosed(text: String): Boolean =
+    text.startsWith("(") && text.endsWith(")") && text.indices.init.forall(end => text.take(end + 1).count(_ == '(') > text.take(end + 1).count(_ == ')'))
 
   protected def entityName(name: BeEntityName): String = NameInfo(name).inCurLanguage
   protected def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))

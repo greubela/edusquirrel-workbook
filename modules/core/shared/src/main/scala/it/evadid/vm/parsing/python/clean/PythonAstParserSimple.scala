@@ -89,7 +89,7 @@ private final class PythonGrammar(original: String, input: PythonSourceText) {
   // ==========================================
 
   def py_program[ctx: P]: P[PyProgram] = P(
-    (NEWLINE.rep ~~ statement(IndentState(0)).rep ~~ End).map(programFrom)
+    (NEWLINE.rep ~~ (indentedStatement(IndentState(0)) | unexpectedIndent).rep ~~ End).map(programFrom)
   )
 
   // ==========================================
@@ -97,7 +97,8 @@ private final class PythonGrammar(original: String, input: PythonSourceText) {
   // ==========================================
 
   def executionBlock[ctx: P](indentNeeded: Int): P[PyExecutionBlock] = {
-    P(indentedStatement(IndentState(indentNeeded)).rep(1).map((res: Seq[Seq[PyStatement]]) => PyExecutionBlock(res.flatten)))
+    P(indentedStatement(IndentState(indentNeeded)) ~~ (indentedStatement(IndentState(indentNeeded)) | deeperLine(indentNeeded)).rep)
+      .map((first, rest) => PyExecutionBlock((first +: rest).flatten))
   }
 
   def parameters[ctx: P]: P[Seq[PyAssignment]] = {
@@ -132,6 +133,15 @@ private final class PythonGrammar(original: String, input: PythonSourceText) {
   // ==========================================
 
   def emptyLine[ctx: P]: P[PyStatement] = P(INLINE_WS ~~ NEWLINE).map(_ => PyEmptyStatement)
+
+  /** A line indented where no block starts, which Python refuses (IndentationError). It keeps its indentation beyond
+    * the block's, so it stays misplaced wherever a printer puts the block.
+    */
+  private def unexpectedIndent[ctx: P]: P[Seq[PyStatement]] = deeperLine(0)
+
+  private def deeperLine[ctx: P](level: Int): P[Seq[PyStatement]] =
+    P(" ".rep(exactly = level) ~~ Index ~~ CharsWhileIn(" \t", 1) ~~ !NEWLINE ~~ !"#" ~~ CharsWhile(_ != '\n', 0) ~~ Index ~~ NEWLINE).map((start, end) =>
+      Seq(record(PyUnparsableStatement(sourceBetween(start, end)), start, end)))
 
   def indentedStatement[ctx: P](innerState: IndentState): P[Seq[PyStatement]] = {
     P(" ".rep(innerState.currentLevel) ~~ commentLine).map(Seq(_))
@@ -501,6 +511,8 @@ private final class PythonGrammar(original: String, input: PythonSourceText) {
 
   /** `(a)`, a tuple `(a, b)` or `()`, or a generator expression `(x for x in xs)`, which has no shared form. */
   private def parenthesizedOrTuple[ctx: P]: P[PyExpression] =
+    P(Index ~~ LPAR ~~ SPACES.? ~~ yieldExpression ~~ SPACES.? ~~ RPAR ~~ Index).map((start, end) =>
+      PyUnsupportedExpression(sourceBetween(start, end), "yield is not supported.")) |
     P(Index ~~ LPAR ~~ SPACES.? ~~ (listItem ~~ SPACES.? ~~ (comprehensionClauses.map(_ => None) |
       (COMMA ~~ SPACES.? ~~ listItems).?.map(Some(_)))).? ~~ SPACES.? ~~ RPAR ~~ Index).map {
         case (_, None, _) => tuple(Nil)
@@ -691,8 +703,13 @@ private final class PythonGrammar(original: String, input: PythonSourceText) {
       case (_, (None, raw), Seq(), _) => PythonLiteral(raw, PYTHON_STRING)
       case (_, (Some(prefix), raw), Seq(), _) =>
         PyUnsupportedExpression(prefix + raw, "String prefixes such as f, r and b are not supported.")
+      // Adjacent strings are one text, as Python joins them while reading.
+      case (start, first, rest, end) if (first +: rest).forall(_._1.isEmpty) =>
+        (first +: rest).map((_, raw) => it.evadid.vm.conversion.parsed.SourceLiterals.python(raw)).foldLeft(Option(""))((joined, piece) =>
+          joined.zip(piece).map(_ + _)).fold[PyExpression](PyUnsupportedExpression(sourceBetween(start, end), "This text literal is not supported."))(
+          text => PythonLiteral(it.evadid.vm.conversion.parsed.SourceLiterals.quoted(text), PYTHON_STRING))
       case (start, _, _, end) =>
-        PyUnsupportedExpression(sourceBetween(start, end), "Adjacent strings without + between them are not supported.")
+        PyUnsupportedExpression(sourceBetween(start, end), "String prefixes such as f, r and b are not supported.")
     }
 
   private def stringPiece[ctx: P]: P[(Option[String], String)] = P(CharIn("rRbBuUfF").rep(min = 1, max = 2).!.? ~~ STRING)

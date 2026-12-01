@@ -619,6 +619,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case JavaOperationUnary("!", JavaCallExpression(JavaAttributeAccess(receiver, "isEmpty"), Seq())) =>
       E.Binary("!=", expression(receiver, scope), E.Literal("\"\""))
     case JavaOperationUnary(operator, operand) => E.Unary(JavaSpelling.operators.getOrElse(operator, operator), expression(operand, scope))
+    // `a.compareTo(b) < 0` orders texts, as Python's `a < b`.
+    case JavaOperationBinary(JavaCallExpression(JavaAttributeAccess(receiver, "compareTo"), Seq(other)), operator @ ("<" | "<=" | ">" | ">="),
+        JavaLiteral("0", _)) => E.Binary(operator, expression(receiver, scope), expression(other, scope))
     case JavaOperationBinary(left, "/", right) => division(left, right, scope)
     case JavaOperationBinary(left, "%", right) => remainder(left, right, scope)
     case JavaOperationBinary(_, ">>>", _) => E.Unsupported("... >>> ...", reason = "The unsigned right shift >>> is not supported.")
@@ -697,7 +700,11 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       // The Java printer spells Python's floor division and power with java.lang.Math.
       case (Seq("Math", "floor"), Seq(E.Binary("/", left, right))) => E.Binary("//", left, right)
       case (Seq("Math", "floor"), Seq(truncated @ E.Call(Seq("int"), Seq(_)))) => truncated
-      case (Seq("Math", "pow"), Seq(base, exponent)) => E.Binary("**", base, exponent)
+      // Java's power is a decimal number, also of whole numbers: `float(a ** b)`.
+      case (Seq("Math", "pow"), Seq(base, exponent)) => E.Call(Seq("float"), Seq(E.Binary("**", base, exponent)))
+      // Java's floor division and modulo of whole numbers are Python's // and %.
+      case (Seq("Math", "floorDiv"), Seq(value, divisor)) => E.Binary("//", value, divisor)
+      case (Seq("Math", "floorMod"), Seq(value, divisor)) => E.Binary("%", value, divisor)
       // Library helpers are printed as static methods of their dependency class.
       case (qualified, _) if KnownDependencies.functionForJavaCall(qualified).nonEmpty =>
         E.Call(Seq(KnownDependencies.functionForJavaCall(qualified).get), arguments)

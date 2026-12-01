@@ -9,7 +9,7 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.parsed.SymbolTable
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.parsing.source.{PythonSourceStructured, PythonSyntax, SyntaxFailure}
-import it.evadid.vm.conversion.parsed.{ParsedExpression, ParsedFunctionKind, ParsedParameter, ParsedProgram, ParsedProgramBuilder, ParsedStatement, ParsedType}
+import it.evadid.vm.conversion.parsed.{ParsedExpression, ParsedFunctionKind, ParsedParameter, ParsedProgram, ParsedProgramBuilder, ParsedStatement, ParsedType, SourceLiterals}
 import it.evadid.vm.conversion.parsed.ParsedExpression as E
 import it.evadid.vm.conversion.parsed.ParsedStatement as S
 import it.evadid.vm.parsing.generic.abstractions.GenericAST
@@ -70,6 +70,44 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case _ => None
   }.flatten
   private def origin(node: it.evadid.vm.parsing.python.clean.model.PyAST) = syntax.sourceMap.rangeOf(node)
+  /** The source of `span`, kept for a construct without a shared form ([[SourceText.relative]]). */
+  private def text(span: it.evadid.vm.parsing.source.SourceSpan): String =
+    it.evadid.vm.parsing.source.SourceText.relative(syntax.structured.source, span)
+
+  /** Definitions inside a function or method: Python's closures, which have no shared form. A definition in a block
+    * at module level (`if`, `for`) is a module function, as Python has no block scope.
+    */
+  private lazy val nestedInFunction: Set[it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.parsing.python.clean.model.PyAST]] = {
+    def inside(node: it.evadid.vm.parsing.python.clean.model.PyAST, inFunction: Boolean): Seq[it.evadid.vm.parsing.python.clean.model.PyAST] = node match {
+      case definition @ (_: PyFunctionDef | _: PyClassDef) =>
+        (if inFunction then Seq(definition) else Nil) ++
+          definition.getChildren().collect { case child: it.evadid.vm.parsing.python.clean.model.PyAST => child }.flatMap(inside(_, inFunction = definition.isInstanceOf[PyFunctionDef] || inFunction))
+      case other => other.getChildren().collect { case child: it.evadid.vm.parsing.python.clean.model.PyAST => child }.flatMap(inside(_, inFunction))
+    }
+    inside(syntax.program, inFunction = false).map(it.evadid.vm.parsing.source.SourceIdentity(_)).toSet
+  }
+  private def isTopLevel(statement: PyStatement): Boolean = !nestedInFunction(it.evadid.vm.parsing.source.SourceIdentity(statement))
+
+  /** Python's built-in functions, which only the shared ones of their arity translate. */
+  private val builtins: Set[String] = Set("abs", "aiter", "all", "anext", "any", "ascii", "bin", "bool", "breakpoint", "bytearray", "bytes",
+    "callable", "chr", "classmethod", "compile", "complex", "delattr", "dict", "dir", "divmod", "enumerate", "eval", "exec", "filter",
+    "float", "format", "frozenset", "getattr", "globals", "hasattr", "hash", "help", "hex", "id", "input", "int", "isinstance",
+    "issubclass", "iter", "len", "list", "locals", "map", "max", "memoryview", "min", "next", "object", "oct", "open", "ord", "pow",
+    "print", "property", "range", "repr", "reversed", "round", "set", "setattr", "slice", "sorted", "staticmethod", "str", "sum",
+    "super", "tuple", "type", "vars", "zip")
+  private val sharedBuiltins: Map[String, Int] = Map("str" -> 1, "int" -> 1, "float" -> 1, "bool" -> 1, "abs" -> 1, "max" -> 2, "min" -> 2, "len" -> 1)
+  /** Standard modules; only the functions read before have a shared form. */
+  private val standardModules: Set[String] = Set("math", "random", "sys", "os", "time", "string", "itertools", "functools", "collections",
+    "statistics", "datetime", "json", "re", "copy", "operator", "typing")
+
+  /** Why a call of `path` with `arity` arguments has no shared form, if it is one of Python's own functions. */
+  private def unsharedCall(path: Seq[String], arity: Int): Option[String] = path match {
+    case Seq("print") => None
+    case Seq(name) if builtins(name) && !definedFunctions(name) && !sharedBuiltins.get(name).contains(arity) =>
+      Some(s"The built-in function $name with $arity argument${if arity == 1 then "" else "s"} has no shared form.")
+    case Seq(module, name) if standardModules(module) => Some(s"$module.$name has no shared form.")
+    case _ => None
+  }
 
   def apply(): ParsedProgram = {
     val statements = syntax.program.statements.map(_.statement).flatMap(withoutMainGuard)
@@ -116,19 +154,37 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
 
   private def statements(values: Seq[PyStatement])(using ProgramNames): Seq[ParsedStatement] = values.flatMap(statement)
 
+  /** A statement without a shared form keeps its source, as written, in its place. */
   private def statement(value: PyStatement)(using ProgramNames): Seq[ParsedStatement] =
     statementValue(value).map {
       case function: S.FunctionDef => function.copy(origin = origin(value))
-      case unsupported: S.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
+      // An unreadable line keeps its text as read, indentation beyond its block's included.
+      case unsupported: S.Unsupported if value.isInstanceOf[PyUnparsableStatement] => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
+      case unsupported: S.Unsupported => origin(value).fold(unsupported)(span =>
+        unsupported.copy(source = text(span), origin = unsupported.origin.orElse(Some(span))))
       case other => other
     }
+
+  /** Why a statement has no shared form, in the words of Python's syntax. */
+  private def unsupportedStatement(value: PyStatement): String = value match {
+    case _: PyWhileStatement => "while ... else is not supported."
+    case other => other.getClass.getSimpleName.stripPrefix("Py").stripSuffix("$").stripSuffix("Statement") match {
+      case "Break" => "break is not supported."
+      case "Continue" => "continue is not supported."
+      case "Raise" => "raise is not supported."
+      case "Global" | "Nonlocal" => "nonlocal is not supported."
+      case "Del" => "del statements are not supported."
+      case "Assert" => "assert statements are not supported."
+      case _ => "This Python statement is not supported."
+    }
+  }
 
   private def statementValue(value: PyStatement)(using ProgramNames): Seq[ParsedStatement] = value match {
     case PyEmptyStatement => Nil
     case PyPassStatement => Seq(S.Pass)
     case PyCommentStatement(text) => Seq(S.Comment(text))
     case PyUnparsableStatement(source) if source.trim.startsWith("global ") => Seq(S.Global(globalNames(source)))
-    case PyUnparsableStatement(source) => Seq(S.Unsupported(source.trim, unreadable(source.trim), unparsable = true))
+    case PyUnparsableStatement(source) => Seq(S.Unsupported(source.stripTrailing, unreadable(source.trim), unparsable = true))
     case PyUnsupportedStatement(source, reason) => Seq(S.Unsupported(source, reason, unparsable = false))
     case statement: PythonImportStatement if isBridgeImport(statement) => Nil
     case PyPlainImportStatement(module) if KnownDependencies.providedByPythonModule(module).nonEmpty => Nil
@@ -139,6 +195,8 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
       Seq(S.If(expression(condition), block(thenBlock), block(elseBlock)))
     case PyWhileStatement(condition, body, None) => Seq(S.While(expression(condition), block(body)))
     case loop: PyForStatement => forLoop(loop)
+    case _: PyFunctionDef | _: PyClassDef if !isTopLevel(value) =>
+      Seq(S.Unsupported("", "Functions and classes defined inside a function or block are not supported.", unparsable = false))
     case definition: PyFunctionDef =>
       if definition.decorators.nonEmpty || definition.isAsync then Seq(S.Unsupported(definition.source, "Decorators are not supported outside classes", unparsable = false))
       else if hasDefaultValues(definition) then Seq(defaultValuesUnsupported(definition))
@@ -147,7 +205,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
         Seq(S.FunctionDef(definition.name, parsedParameters, definition.returnType.map(parsedType),
           hiddenModuleVariable(definition, parsedParameters).toSeq ++ block(definition.block), ParsedFunctionKind.Function))
       }
-    case definition: PyClassDef => Seq(classDef(definition))
+    case definition: PyClassDef => docstring(definition.block.statements) ++ Seq(classDef(definition))
     case statement: PyTryStatement => Seq(S.Unsupported(statement.source, "try/except statements are currently unsupported", unparsable = false))
     case PySimpleAssignment(_, Some(value)) if turtleObject(value).nonEmpty => Seq(turtleObjectUnsupported(value))
     case value: PyExpression if turtleObject(value).nonEmpty => Seq(turtleObjectUnsupported(value))
@@ -156,9 +214,25 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
       Seq(S.Declare(target.identifier, target.typeHint.map(parsedType).getOrElse(ParsedType.AnyValue)))
     case PyAugAssignment(target, operator, value) =>
       Seq(assign(target.copy(typeHint = None), E.Binary(operator.stripSuffix("="), targetExpression(target), expression(value))))
-    case expression: PyExpression => Seq(S.Evaluate(this.expression(expression)))
-    case other => Seq(S.Unsupported(other.toString, s"${other.getClass.getSimpleName.stripPrefix("Py")} is not supported", unparsable = false))
+    // A text alone, such as a docstring, documents the code; Java has no such statement, so it is a comment.
+    case PythonLiteral(raw, PYTHON_STRING) => comments(raw)
+    case expression @ (_: PyFunctionCall | _: PyCallExpression) => Seq(S.Evaluate(this.expression(expression)))
+    case PyUnsupportedExpression(_, reason) => Seq(S.Unsupported("", reason, unparsable = false))
+    case _: PyExpression => Seq(S.Unsupported("", "A value that is not used has no shared form; only calls stand alone.", unparsable = false))
+    case other => Seq(S.Unsupported("", unsupportedStatement(other), unparsable = false))
   }
+
+  /** The lines of a text alone in its own statement, as comments. */
+  private def comments(raw: String): Seq[ParsedStatement] =
+    SourceLiterals.python(raw).fold(Seq.empty[ParsedStatement])(value =>
+      value.linesIterator.map(_.trim).toSeq.dropWhile(_.isEmpty).reverse.dropWhile(_.isEmpty).reverse.map(S.Comment(_)))
+
+  /** A class's docstring, its first statement, as comments before it. */
+  private def docstring(members: Seq[PyStatement]): Seq[ParsedStatement] =
+    members.filterNot(member => member == PyEmptyStatement || member.isInstanceOf[PyCommentStatement]).headOption match {
+      case Some(PythonLiteral(raw, PYTHON_STRING)) => comments(raw)
+      case _ => Nil
+    }
 
   private def unreadable(source: String): String =
     Seq("if" -> "If statements must end with ':'", "while" -> "While statements must end with ':'", "for" -> "For statements must use range(...)",
@@ -324,14 +398,16 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
   private def classDef(definition: PyClassDef)(using ProgramNames): ParsedStatement = {
     def unsupported(reason: String) = S.Unsupported(definition.source, reason, unparsable = false)
     val members = definition.block.statements.filter {
-      case PyEmptyStatement | PyPassStatement | _: PyCommentStatement => false
+      case PyEmptyStatement | PyPassStatement | _: PyCommentStatement | PythonLiteral(_, PYTHON_STRING) => false
       case _ => true
     }
+    def special(method: PyFunctionDef) = method.name.startsWith("__") && method.name.endsWith("__") && method.name != "__init__"
     val methods = members.collect { case method: PyFunctionDef => method }
     val classFields = members.collect { case assignment: PySimpleAssignment if assignment.target.locationString.isEmpty => assignment }
     if definition.parameters.nonEmpty then unsupported("Inheritance")
     else if members.size != methods.size + classFields.size || methods.exists(method => method.decorators.exists(_ != "staticmethod") || method.isAsync) then
       unsupported(members.collectFirst { case PyUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements or decorators"))
+    else if methods.exists(special) then unsupported(s"The special method ${methods.find(special).get.name} is not supported.")
     else if methods.exists(hasDefaultValues) then defaultValuesUnsupported(methods.find(hasDefaultValues).get)
     else if methods.exists(lacksSelf) then
       unsupported(s"Method '${definition.name}.${methods.find(lacksSelf).get.name}' requires an explicit self parameter.")
@@ -379,16 +455,23 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
 
   // Expressions
 
+  /** An expression without a shared form keeps its source, as written; one of a part keeps that part's. */
   private def expression(value: PyExpression): ParsedExpression = expressionValue(value) match {
-    case unsupported: E.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
+    case unsupported: E.Unsupported if unsupported.origin.isEmpty =>
+      origin(value).fold(unsupported)(span => unsupported.copy(source = text(span), origin = Some(span)))
     case index: E.Index => fromEnd(index.copy(origin = index.origin.orElse(origin(value))))
     case other => other
   }
 
   private def expressionValue(value: PyExpression): ParsedExpression = value match {
     case PythonLiteral(_, PYTHON_NONE) => E.NoneValue
-    case PythonLiteral(raw, _: (PYTHON_LIST[?] | PYTHON_SET[?] | PYTHON_DICT[?, ?] | PYTHON_ARRAY[?])) => E.Unsupported(raw)
-    case PythonLiteral(raw, _) => E.Literal(raw)
+    case PythonLiteral(raw, _: PYTHON_SET[?]) => E.Unsupported(raw, reason = "Sets are not supported.")
+    case PythonLiteral(raw, _: PYTHON_DICT[?, ?]) => E.Unsupported(raw, reason = "Dictionaries are not supported.")
+    case PythonLiteral(raw, _: (PYTHON_LIST[?] | PYTHON_ARRAY[?])) => E.Unsupported(raw, reason = "Tuples are not supported.")
+    case PythonLiteral(raw, PYTHON_STRING) => SourceLiterals.python(raw).fold[ParsedExpression](
+      E.Unsupported("", reason = "This text literal is not supported."))(text => E.Literal(SourceLiterals.quoted(text)))
+    case PythonLiteral(raw, PYTHON_BOOL) => E.Literal(raw)
+    case PythonLiteral(raw, _) => E.Literal(SourceLiterals.number(raw).getOrElse(raw))
     case PyListDisplay(items) => E.ListOf(items.map(expression))
     // `[value] * length` repeats one item; longer lists repeated have no shared form.
     case PyOperationBinary(PyListDisplay(List(item)), "*", length) => E.ListFilled(expression(length), expression(item))
@@ -401,22 +484,22 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case PyOperationBinary(left, operator, right) => E.Binary(operator, expression(left), expression(right))
     case PyFunctionCall(target, arguments) => call(target.locationString :+ target.identifier, arguments)
     case PyCallExpression(callee, arguments) if arguments.exists(_.isInstanceOf[PyKeywordArgument]) =>
-      names(callee).fold(E.Unsupported("(...)(...)"))(call(_, arguments))
+      names(callee).fold(E.Unsupported("", reason = "Calls of computed functions are not supported."))(call(_, arguments))
     case PyCallExpression(callee, arguments) =>
       names(callee) match {
         case Some(qualified) => call(qualified, arguments)
         case None => callee match {
           case PyAttributeAccess(receiver, name) => E.MethodCall(expression(receiver), name, arguments.map(expression))
-          case _ => E.Unsupported("(...)(...)")
+          case _ => E.Unsupported("", reason = "Calls of computed functions are not supported.")
         }
       }
     case PyAttributeAccess(receiver, name) => E.Member(expression(receiver), name)
-    case PyRawExpression(source) => E.Unsupported(source)
+    case PyRawExpression(source) => E.Unsupported(source, reason = "This Python expression is not supported.")
     case PyUnsupportedExpression(source, reason) => E.Unsupported(source, reason = reason)
-    case NamedExpression(name, _) => E.Unsupported(s"$name := ...")
+    case NamedExpression(_, _) => E.Unsupported("", reason = "Assignment expressions (:=) are not supported.")
     case PySubscript(receiver, List(index)) => E.Index(expression(receiver), expression(index))
-    case PySubscript(_, _) => E.Unsupported("[...]")
-    case other => E.Unsupported(other.getClass.getSimpleName)
+    case PySubscript(_, _) => E.Unsupported("", reason = "Indexing with several values is not supported.")
+    case _ => E.Unsupported("", reason = "This Python expression is not supported.")
   }
 
   /** A call of a dotted name. `print(..., file=sys.stderr)` prints to the error stream; other keyword
@@ -446,10 +529,11 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
           }) =>
         val Seq(PyOperationBinary(value, _, _)) = positional: @unchecked
         E.Call(Seq("round_half_up"), Seq(expression(value)))
+      case Seq() if unsharedCall(path, positional.size).nonEmpty => E.Unsupported("", reason = unsharedCall(path, positional.size).get)
       case Seq() => E.Call(path, positional.map(expression))
       case Seq(("file", stream)) if path == Seq("print") && names(stream).contains(Seq("sys", "stderr")) =>
         E.Call(Seq("print_to_err"), positional.map(expression))
-      case _ => E.Unsupported(s"${path.mkString(".")}(${keywords.map((name, _) => s"$name=...").mkString(", ")})")
+      case _ => E.Unsupported("", reason = "Keyword arguments are not supported, except print(..., file=sys.stderr).")
     }
   }
 

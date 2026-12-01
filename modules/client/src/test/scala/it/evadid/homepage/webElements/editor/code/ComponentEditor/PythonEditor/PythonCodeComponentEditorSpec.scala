@@ -80,8 +80,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       assert(withText(root, "button", "Add").isEmpty)
       config.update(_.copy(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
       // The Python prefixes are the members' visibility.
-      assert(entries.contains("-secret()"), entries)
-      assert(entries.contains("-hidden_count: float"), entries)
+      assert(entries.contains("-secret(): int"), entries)
+      assert(entries.contains("-hidden_count: int"), entries)
       assert(withText(root, "button", "Add class").nonEmpty)
       click(buttonNamed(root, "Full Mode"))
       assertEquals(config.now().mode, FractionalEditorMode.Program)

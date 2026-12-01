@@ -82,7 +82,10 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("expressions map calls, method calls, members and unsupported forms") {
-    val evaluated = parse("turtle.forward(10)\nwalker.legs.move(1)\nmake()(2)\nnot ready\npoint.x\nitems[0]\n[1, 2]\nlambda v: v\n").collect {
+    // Values that are not calls stand in calls: alone, a value that is not used has no shared form.
+    val evaluated = parse("turtle.forward(10)\nwalker.legs.move(1)\nmake()(2)\nprint(not ready)\nprint(point.x)\nprint(items[0])\nprint([1, 2])\n" +
+        "print(lambda v: v)\n").collect {
+      case S.Evaluate(E.Call(Seq("print"), Seq(argument))) => argument
       case S.Evaluate(expression) => expression
     }
     assertEquals(evaluated.take(2), Seq(E.Call(Seq("turtle", "forward"), Seq(E.Literal("10"))),
@@ -159,7 +162,7 @@ class PythonToParsedSpec extends FunSuite {
       case E.MethodCall(_, "draw", _) => true
       case _ => false
     }, evaluated)
-    assert(evaluated.exists(_.toString.contains("n := ...")), evaluated)
+    assert(evaluated.exists { case E.Call(Seq("print"), Seq(E.Unsupported("n := 3", _, reason))) => reason.contains(":="); case _ => false }, evaluated)
   }
 
   test("type hints accept common spellings from other languages") {

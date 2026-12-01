@@ -54,11 +54,11 @@ class ConversionResultSpec extends FunSuite {
       source.toBeExpression.turtleCommandExecutionInfo.completedCommands)
   }
 
-  test("integer widening is reported as a conversion loss rather than silently hidden") {
+  test("Java's fixed-width integers are reported as a warning rather than silently hidden") {
     val source = ProgrammingState.fromRaw("class Main { static int value = 5 / 2; public static void main(String[] args) {} }", Java)
     val result = source.convertToLanguage(Python)
     assert(result.finalState.nonEmpty)
-    assert(result.hasLostFunctionality)
+    assert(!result.hasLostFunctionality, "whole numbers stay whole: only their overflow differs")
     assert(result.conversionInfo.exists(_.warningMsg.contains("integer")))
     assert(!source.convertToLanguage(Java).conversionInfo.exists(_.warningMsg.contains("integer")))
   }

@@ -15,8 +15,11 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
   *  - A function that returns a value without declaring a result takes the one type its returned values
   *    share, otherwise `AnyValue`; it never stays a function returning nothing.
   *
-  * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped. Whole numbers
-  * count as numbers here: inferred types are `Numeric`, so only declared types are `Integer`.
+  *  - A variable assigned whole and fractional numbers holds `Numeric` values from its first assignment on, as Java's
+  *    `double` would; one assigned only whole numbers stays an `int`.
+  *
+  * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped. Whole numbers are
+  * `Integer` and fractional ones `Numeric`; evidence of both is `Numeric`, and an arithmetic use only says "a number".
   */
 object ParsedTypeInference {
   private val arithmetic = Set("+", "-", "*", "/", "//", "%", "fmod", "quotient", "**")
@@ -32,7 +35,55 @@ object ParsedTypeInference {
   private def round(program: ParsedProgram, fallback: Boolean): ParsedProgram = {
     val functions = definitions(program.statements).map(definition => definition.name -> definition).toMap
     val calls = callsIn(program.statements)
-    ParsedProgram(program.statements.map(rewrite(_, functions, calls, fallback)))
+    val typed = program.statements.map(rewrite(_, functions, calls, fallback))
+    val module = variableTypes(typed, Map.empty, functions)
+    ParsedProgram(widened(typed, module).map {
+      case definition: S.FunctionDef => withWidenedLocals(definition, module, functions)
+      case owner: S.ClassDef => owner.copy(methods = owner.methods.map(withWidenedLocals(_, module, functions)))
+      case other => other
+    })
+  }
+
+  /** A number for which an arithmetic use is the only evidence: it agrees with whole and fractional numbers. */
+  private val someNumber = ParsedType.Union(Seq(ParsedType.Integer, ParsedType.Numeric))
+
+  /** The types of the variables `statements` assign (nested definitions aside), knowing `outer` ones: what all their
+    * assigned values agree on, a variable's values settling over rounds as they use each other.
+    */
+  private def variableTypes(statements: Seq[ParsedStatement], outer: Map[String, ParsedType],
+      functions: Map[String, S.FunctionDef]): Map[String, ParsedType] = {
+    val assignments = assignmentsIn(statements)
+    val declared = assignments.collect { case S.Assign(name, Some(hint), _) => name -> hint }.toMap
+    Iterator.iterate(declared)(known => {
+      val locals = outer ++ known
+      declared ++ assignments.collect { case S.Assign(name, None, value) if !declared.contains(name) => name -> typeOf(value, locals, functions) }
+        .groupMap(_._1)(_._2).flatMap((name, evidence) => agreed(evidence).filterNot(_ == someNumber).map(name -> _))
+    }).sliding(2).collectFirst { case Seq(a, b) if a == b => a }.getOrElse(declared)
+  }
+
+  /** A variable that also holds fractional numbers is declared `Numeric` where it is first assigned a whole one. */
+  private def widened(statements: Seq[ParsedStatement], types: Map[String, ParsedType]): Seq[ParsedStatement] = {
+    val first = assignmentsIn(statements).collect { case assignment @ S.Assign(name, None, _) if types.get(name).contains(ParsedType.Numeric) => name -> assignment }
+      .groupMapReduce(_._1)(_._2)((earlier, _) => earlier).values.toSet
+    def update(statement: ParsedStatement): ParsedStatement = statement match {
+      case assignment: S.Assign if first.exists(_ eq assignment) => assignment.copy(typeHint = Some(ParsedType.Numeric))
+      case _: S.FunctionDef | _: S.ClassDef => statement
+      case other => mapBodies(other, update)
+    }
+    statements.map(update)
+  }
+
+  private def withWidenedLocals(definition: S.FunctionDef, module: Map[String, ParsedType], functions: Map[String, S.FunctionDef]): S.FunctionDef = {
+    val parameters = definition.parameters.flatMap(parameter => parameter.typeHint.map(parameter.name -> _)).toMap
+    val locals = variableTypes(definition.body, module ++ parameters, functions)
+    definition.copy(body = widened(definition.body, locals -- parameters.keys))
+  }
+
+  /** Assignments of these statements, nested definitions aside, in source order. */
+  private def assignmentsIn(statements: Seq[ParsedStatement]): Seq[S.Assign] = statements.flatMap {
+    case assignment: S.Assign => Seq(assignment)
+    case _: S.FunctionDef | _: S.ClassDef => Nil
+    case other => bodies(other).flatMap(assignmentsIn)
   }
 
   private def rewrite(statement: ParsedStatement, functions: Map[String, S.FunctionDef], calls: Seq[E.Call],
@@ -46,6 +97,12 @@ object ParsedTypeInference {
         if typed.returnType.nonEmpty || !returnsValue(typed.body) then typed
         else returnedType(typed, functions).orElse(Option.when(fallback)(ParsedType.AnyValue))
           .fold(typed)(result => typed.copy(returnType = Some(result)))
+      // A method that returns a value takes the type of what it returns too; a constructor returns nothing.
+      case owner: S.ClassDef => owner.copy(methods = owner.methods.map { method =>
+        if method.kind == ParsedFunctionKind.Constructor || method.returnType.nonEmpty || !returnsValue(method.body) then method
+        else returnedType(method, functions).orElse(Option.when(fallback)(ParsedType.AnyValue))
+          .fold(method)(result => method.copy(returnType = Some(result)))
+      })
       case other => mapBodies(other, rewrite(_, functions, calls, fallback))
     }
 
@@ -63,20 +120,21 @@ object ParsedTypeInference {
       case E.Call(Seq(callee), arguments) =>
         arguments.zipWithIndex.collect { case (E.Name(`name`), index) => argumentType(callee, index, functions) }
       case E.Binary(operator, left, right) if arithmetic(operator) && operator != "+" =>
-        Seq(left, right).collect { case E.Name(`name`) => Some(ParsedType.Numeric) }
-      case E.Binary("+", E.Name(`name`), other) => Seq(typeOf(other, Map.empty, functions).filter(isNumber).map(_ => ParsedType.Numeric))
-      case E.Binary("+", other, E.Name(`name`)) => Seq(typeOf(other, Map.empty, functions).filter(isNumber).map(_ => ParsedType.Numeric))
+        Seq(left, right).collect { case E.Name(`name`) => Some(someNumber) }
+      case E.Binary("+", E.Name(`name`), other) => Seq(typeOf(other, Map.empty, functions).filter(isNumber).map(_ => someNumber))
+      case E.Binary("+", other, E.Name(`name`)) => Seq(typeOf(other, Map.empty, functions).filter(isNumber).map(_ => someNumber))
       case _ => Nil
     }
 
-  private def isNumber(parsed: ParsedType): Boolean = parsed == ParsedType.Numeric || parsed == ParsedType.Integer
+  private def isNumber(parsed: ParsedType): Boolean = parsed == ParsedType.Numeric || parsed == ParsedType.Integer || parsed == someNumber
 
-  /** Evidence for an untyped declaration: a whole number counts as a number. */
-  private def asEvidence(parsed: ParsedType): ParsedType = if parsed == ParsedType.Integer then ParsedType.Numeric else parsed
+  private def asEvidence(parsed: ParsedType): ParsedType = parsed
 
+  /** A parameter of a built-in or library command that takes decimal numbers takes whole ones too: only "a number". */
   private def argumentType(callee: String, index: Int, functions: Map[String, S.FunctionDef]): Option[ParsedType] =
     functions.get(callee).flatMap(_.parameters.lift(index).flatMap(_.typeHint)).map(asEvidence)
-      .orElse(known(callee).flatMap(_.inputs.lift(index)).flatMap(input => parsedType(input.variableType)))
+      .orElse(known(callee).flatMap(_.inputs.lift(index)).flatMap(input => parsedType(input.variableType))
+        .map(found => if found == ParsedType.Numeric then someNumber else found))
 
   private def known(name: String): Option[BeDefineFunction] =
     TurtleCommand.resolveTurtleMethod(name)
@@ -97,7 +155,9 @@ object ParsedTypeInference {
       case E.Binary(operator, _, _) if logic(operator) => Some(ParsedType.Boolean)
       case E.Binary(operator, left, right) if arithmetic(operator) =>
         (typeOf(left, locals, functions), typeOf(right, locals, functions)) match {
-          case (Some(ParsedType.Numeric), Some(ParsedType.Numeric)) => Some(ParsedType.Numeric)
+          case (Some(ParsedType.Integer), Some(ParsedType.Integer)) if operator != "/" && operator != "quotient" && operator != "fmod" =>
+            Some(ParsedType.Integer)
+          case (Some(first), Some(second)) if isNumber(first) && isNumber(second) => Some(ParsedType.Numeric)
           case (Some(ParsedType.Text), _) | (_, Some(ParsedType.Text)) if operator == "+" => Some(ParsedType.Text)
           case _ => None
         }
@@ -111,14 +171,20 @@ object ParsedTypeInference {
     }
 
   private def parsedType(dataType: BeDataType): Option[ParsedType] =
-    if dataType == BeDataType.Numeric || dataType == BeDataType.Int then Some(ParsedType.Numeric)
+    if dataType == BeDataType.Int then Some(ParsedType.Integer)
+    else if dataType == BeDataType.Numeric then Some(ParsedType.Numeric)
     else if dataType == BeDataType.Boolean then Some(ParsedType.Boolean)
     else if dataType == BeDataType.String then Some(ParsedType.Text)
     else None
 
-  /** The single type all known evidence agrees on; unknown evidence is ignored, conflicting evidence is none. */
+  /** The single type all known evidence agrees on; unknown evidence is ignored, conflicting evidence is none. Numbers
+    * agree as `Numeric` once one is fractional, as `Integer` if all are whole, and as `Numeric` if none says.
+    */
   private def agreed(evidence: Seq[Option[ParsedType]]): Option[ParsedType] = evidence.flatten.distinct match {
-    case Seq(single) => Some(single)
+    case Seq(single) => Some(if single == someNumber then ParsedType.Numeric else single)
+    case numbers if numbers.nonEmpty && numbers.forall(isNumber) =>
+      Some(if numbers.contains(ParsedType.Numeric) then ParsedType.Numeric
+        else if numbers.contains(ParsedType.Integer) then ParsedType.Integer else ParsedType.Numeric)
     case _ => None
   }
 

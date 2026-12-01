@@ -34,6 +34,17 @@ object SourceText {
   def indent(source: String, spaces: Int = 4): String =
     source.linesIterator.map(line => if line.isEmpty then line else " " * spaces + line).mkString("\n")
 
+  /** The text of `span` with its lines indented relative to its first one, which starts on a line of its own: the form in
+    * which a construct's source is kept, so a printer can place it at any indentation and read it back unchanged.
+    */
+  def relative(source: String, span: SourceSpan): String = {
+    val text = span.text(source)
+    val start = span.start + text.indexWhere(!_.isWhitespace).max(0)
+    val column = start - (source.lastIndexOf('\n', start - 1) + 1)
+    val lines = text.trim.replace("\r\n", "\n").split("\n", -1).toVector
+    (lines.head +: lines.tail.map(line => line.drop(line.takeWhile(c => c == ' ' || c == '\t').length.min(column)))).mkString("\n")
+  }
+
   /** The text without whitespace, to compare sources regardless of layout. */
   def compact(text: String): String = text.filterNot(_.isWhitespace)
 }

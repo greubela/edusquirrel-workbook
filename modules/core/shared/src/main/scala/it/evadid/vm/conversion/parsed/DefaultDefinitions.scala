@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.parsed
 
-import it.evadid.vm.types.BeDataType.{AnyType, Boolean => BooleanType, Numeric => NumericType, String => StringType}
+import it.evadid.vm.types.BeDataType.{AnyType, Boolean => BooleanType, Int => IntType, Numeric => NumericType, String => StringType}
 
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -63,7 +63,10 @@ object DefaultDefinitions {
   }
 
   val operatorDefinitionsWithSymbols: List[NamedFunction] = {
-    val arithmeticOperators = List(
+    // Whole numbers stay whole under + - * // % ** (an `int` in Python and Java); `/` always divides exactly.
+    val wholeOperators = List("+", "-", "*", "//", "%", "**").map(symbol => binaryOperatorDefinition(symbol, IntType, IntType, IntType)) ++
+      List(unaryOperatorDefinition("-", IntType, IntType), unaryOperatorDefinition("+", IntType, IntType))
+    val arithmeticOperators = wholeOperators ++ List(
       binaryOperatorDefinition("+", NumericType, NumericType, NumericType),
       binaryOperatorDefinition("+", StringType, StringType, StringType),
       binaryOperatorDefinition("+", StringType, AnyType, StringType),
@@ -98,12 +101,12 @@ object DefaultDefinitions {
     )
 
     val bitwiseOperators = List(
-      binaryOperatorDefinition("&", NumericType, NumericType, NumericType),
-      binaryOperatorDefinition("|", NumericType, NumericType, NumericType),
-      binaryOperatorDefinition("^", NumericType, NumericType, NumericType),
-      binaryOperatorDefinition("<<", NumericType, NumericType, NumericType),
-      binaryOperatorDefinition(">>", NumericType, NumericType, NumericType),
-      unaryOperatorDefinition("~", NumericType, NumericType)
+      binaryOperatorDefinition("&", IntType, IntType, IntType),
+      binaryOperatorDefinition("|", IntType, IntType, IntType),
+      binaryOperatorDefinition("^", IntType, IntType, IntType),
+      binaryOperatorDefinition("<<", IntType, IntType, IntType),
+      binaryOperatorDefinition(">>", IntType, IntType, IntType),
+      unaryOperatorDefinition("~", IntType, IntType)
     )
 
     val booleanOperators = List(
@@ -124,7 +127,7 @@ object DefaultDefinitions {
 
   val builtinFunctionDefinitions: List[NamedFunction] = List(
     builtinFunctionDefinition("str", List("value" -> AnyType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToText)),
-    builtinFunctionDefinition("int", List("value" -> AnyType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToInteger)),
+    builtinFunctionDefinition("int", List("value" -> AnyType), Some(IntType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToInteger)),
     builtinFunctionDefinition("float", List("value" -> AnyType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToNumber)),
     builtinFunctionDefinition("bool", List("value" -> AnyType), Some(BooleanType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToBoolean)),
     builtinFunctionDefinition("abs", List("value" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Absolute)),
@@ -133,7 +136,7 @@ object DefaultDefinitions {
     builtinFunctionDefinition("sqrt", List("value" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.SquareRoot)),
     builtinFunctionDefinition("random", Nil, Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Random)),
     // Python's own `round` rounds halves to even, so the shared rounding has a name of its own.
-    builtinFunctionDefinition("round_half_up", List("value" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.RoundHalfUp)),
+    builtinFunctionDefinition("round_half_up", List("value" -> NumericType), Some(IntType), Some(it.evadid.vm.code.defining.BeIntrinsic.RoundHalfUp)),
     builtinFunctionDefinition("pi", Nil, Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Pi)),
     builtinFunctionDefinition("randint", List("low" -> it.evadid.vm.types.BeDataType.Int, "high" -> it.evadid.vm.types.BeDataType.Int),
       Some(it.evadid.vm.types.BeDataType.Int),
@@ -142,6 +145,14 @@ object DefaultDefinitions {
     builtinFunctionDefinition("print", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.Print)),
     builtinFunctionDefinition("fetch_text", List("url" -> StringType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.FetchText))
   )
+
+  /** `abs`, `max` and `min` of whole numbers give a whole number, as in Python and Java. */
+  lazy val wholeVariants: Map[it.evadid.vm.code.defining.BeIntrinsic, BeDefineFunction] = {
+    import it.evadid.vm.code.defining.BeIntrinsic
+    def whole(name: String, intrinsic: BeIntrinsic) = builtinFunctionsByName.get(name).map(definition => intrinsic -> definition.copy(
+      inputs = definition.inputs.map(_.copy(variableType = IntType)), outputs = definition.outputs.map(_.copy(variableType = IntType))))
+    Seq(whole("abs", BeIntrinsic.Absolute), whole("max", BeIntrinsic.Maximum), whole("min", BeIntrinsic.Minimum)).flatten.toMap
+  }
 
   val operatorDefinitions: List[BeDefineFunction] = operatorDefinitionsWithSymbols.map(_._2)
 

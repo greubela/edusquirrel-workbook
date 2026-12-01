@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 object ExpressionToPython {
   /** Source for editing: the main sequence becomes a called `def main()`, see [[PythonEntryPoint]]. */
-  def convert(expression: BeExpression): String = expression match {
+  def convert(expression: BeExpression): String = it.evadid.vm.conversion.printing.DecimalPlaces.explicit(expression) match {
     case program: it.evadid.vm.code.others.BeStartProgram => printedPython(PythonEntryPoint.wrap(program))
     case other => printedPython(other)
   }

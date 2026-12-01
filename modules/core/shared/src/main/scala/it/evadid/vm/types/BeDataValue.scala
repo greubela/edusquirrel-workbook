@@ -39,7 +39,9 @@ case class BeDataValueLiteral(literalString: String) extends BeDataValue derives
     def isNumericLiteral(str: String): Boolean =
       BeDataType.Numeric.isValidLiteral(str) || Try(BigDecimal(str)).isSuccess
 
-    if (isNumericLiteral(trimmed)) BeDataType.Numeric
+    // A whole number is an `int`, as both Python and Java read `3`; `3.0` and `1e3` are decimal numbers.
+    if (trimmed.matches("[+-]?[0-9]+")) BeDataType.Int
+    else if (isNumericLiteral(trimmed)) BeDataType.Numeric
     else if (BeDataType.Boolean.isValidLiteral(trimmed)) BeDataType.Boolean
     else if (BeDataType.Date.isValidLiteral(trimmed)) BeDataType.Date
     else if (BeDataType.String.isValidLiteral(literalString)) BeDataType.String

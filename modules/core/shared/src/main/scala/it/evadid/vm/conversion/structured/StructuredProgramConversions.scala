@@ -75,7 +75,24 @@ object StructuredProgramConversions {
   /** Python classes as entries and the module code that remains. */
   def pythonParts(source: String, warn: String => Unit = logger.logWarn): Parts = {
     val structured = SourceParsing.parse(source, SourceLanguage.Python).structured
-    hoist(source, structured.classes.map(owner => owner.name -> owner.span), python = true, warn)
+    hoist(source, structured.classes.map(owner => owner.name -> withLeadingComments(source, owner.span)), python = true, warn)
+  }
+
+  /** `span` extended to the comment lines right above it, which describe the class and move with it. */
+  private def withLeadingComments(source: String, span: SourceSpan): SourceSpan = {
+    val lineStart = source.lastIndexOf('\n', span.start - 1) + 1
+    if lineStart != SourceText.indentationStart(source, span.start) && lineStart != span.start then span
+    else {
+      def commentAbove(start: Int): Int =
+        if start == 0 then start
+        else {
+          val previous = source.lastIndexOf('\n', start - 2) + 1
+          if source.substring(previous, start - 1).trim.startsWith("#") then commentAbove(previous) else start
+        }
+      val start = commentAbove(lineStart)
+      if start == lineStart then span
+      else SourceSpan(start, span.end, span.startLine - source.substring(start, lineStart).count(_ == '\n'), span.endLine)
+    }
   }
 
   /** Loose Java code becomes `Main`: it is a snippet of `main`, so its statements, declarations included, become

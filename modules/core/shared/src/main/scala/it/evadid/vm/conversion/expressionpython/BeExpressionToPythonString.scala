@@ -90,6 +90,10 @@ case class BeExpressionToPythonString
     case _ => super.forDefinition(definition)
   }
 
+  private def multiLine(raw: String): Option[String] = it.evadid.vm.conversion.parsed.SourceLiterals.unquoted(raw.trim).filter(text =>
+    text.contains('\n') && !text.contains("\"\"\"") && !text.endsWith("\"") && !text.contains('\\') &&
+      text.forall(char => char == '\n' || char == '\t' || !char.isControl))
+
   override def forOther(other: BeExpression): String = other match {
     case call: BeFunctionCall if ListFunctionality.isListOperation(call.funcDef) => listOperation(call)
     case call: BeFunctionCall if TextFunctionality.isTextOperation(call.funcDef) => textOperation(call)
@@ -99,6 +103,8 @@ case class BeExpressionToPythonString
       s"math.floor(${forValue(call.arguments.head)} + 0.5)"
     case BeUseValue(BeDataValueUnit(), _) => "None"
     // Strings print double-quoted whatever their source spelling, so '…' and "…" convert alike.
+    // A text of several lines reads best as one, in triple quotes, when it needs no escapes there.
+    case BeUseValue(it.evadid.vm.types.BeDataValueLiteral(raw), _) if multiLine(raw).nonEmpty => s"\"\"\"${multiLine(raw).get}\"\"\""
     case BeUseValue(it.evadid.vm.types.BeDataValueLiteral(raw), _) if raw.startsWith("'") && it.evadid.vm.types.StringLiteral.isQuoted(raw) =>
       it.evadid.vm.types.StringLiteral.quote(it.evadid.vm.types.StringLiteral.content(raw))
     case call: BeFunctionCall if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.PrintErr) =>

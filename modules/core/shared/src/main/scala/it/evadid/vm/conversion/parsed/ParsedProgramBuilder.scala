@@ -92,17 +92,18 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case S.Assign(name, None, value) => for {
       built <- expression(value)
       variable <- ParseStep(_.assignVariable(name, inferredType(built)))
-    } yield BeAssignVariable(variable, built)
+    } yield assignment(variable, built)
     case S.AssignMember(receiver, member, value) =>
       expression(E.Member(receiver, member)).flatMap {
-        case BeMemberAccess(instance, field) => expression(value).map(BeAssignMember(instance, field, _))
+        case BeMemberAccess(instance, field) => expression(value).map(built => BeAssignMember(instance, field, decimalIfExpected(field.variableType, built)))
         case _ => expression(value).map(unknownAssignment(s"${describe(receiver)}.$member", _))
       }
     case S.AssignIndex(receiver, index, value) => for {
       list <- expression(receiver)
       position <- expression(index)
       built <- expression(value)
-    } yield listOperation(list, BeIntrinsic.ListSet, List(position, built), s"${describe(receiver)}[...] = ...")
+    } yield listOperation(list, BeIntrinsic.ListSet, List(position, built),
+      s"${printed(list)}[${printed(position)}] = ${printed(built)}${if language.name == "Java" then ";" else ""}")
     case S.If(condition, thenBody, elseBody) => for {
       test <- expression(condition)
       thenBranch <- body(thenBody)
@@ -130,9 +131,16 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         item <- defineVariable(variable, typeHint.fold(ListFunctionality.elementOf(items))(dataType))
         repeated <- body(loopBody)
       } yield BeForEach(item, items, repeated)
-      case _ => ParseStep.pure(BeExpressionUnsupported(s"for $variable in ${describe(list)}", Some(language), "Only lists can be looped over item by item."))
+      // Only the value is unsupported: the loop stays, over a value it cannot go through.
+      case other => for {
+        item <- defineVariable(variable, typeHint.fold(BeDataType.AnyType)(dataType))
+        repeated <- body(loopBody)
+      } yield BeForEach(item, BeExpressionUnsupported(printed(other), Some(language), "Only lists can be looped over item by item."), repeated)
     }
-    case S.Return(value) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))
+    case S.Return(value) => for {
+      values <- ParseStep.traverse(value.toList)(expression)
+      result <- ParseStep.inspect(_.result)
+    } yield BeReturn(values.headOption.map(found => result.fold(found)(decimalIfExpected(_, found))))
     case S.Evaluate(value) => expression(value)
     case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
     case S.Pass => ParseStep.pure(BeExpression.pass)
@@ -147,8 +155,10 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     signature = BeDefineFunction(parameters, result(definition.returnType), BeExpression.pass,
       BeDefineFunction.functionInfo(BeEntityName.fromUniversalNameInParts(definition.name)))
     _ <- ParseStep.update(_.declareFunction(definition.name, signature))
+    outer <- ParseStep.inspect(_.result)
+    _ <- ParseStep.update(_.copy(result = signature.outputs.map(_.variableType)))
     built <- body(definition.body).map(code => signature.copy(body = code))
-    _ <- ParseStep.update(_.popScope.registerFunction(definition.name, built)
+    _ <- ParseStep.update(_.copy(result = outer).popScope.registerFunction(definition.name, built)
       .withSources(sources => definition.origin.fold(sources)(sources.function(_, built))))
   } yield built
 
@@ -188,7 +198,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       }.flatMap(context.lookupClass).map(owner => BeDataType.ClassType(owner.name))
       val fieldType = field.typeHint.map(dataType).orElse(constructed).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
       val initial = Option.when(field.initial.nonEmpty)(value).flatten
-      (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, initial.map(_._1), field.visibility),
+      (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, initial.map(run => decimalIfExpected(fieldType, run._1)), field.visibility),
         initial.fold(sources)(_._2.sources))
     }
     (read.groupBy(_.name).values.map(_.head).toList.sortBy(_.name.universalInterpretation()), sources)
@@ -205,7 +215,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         known.copy(methods = definition.methods.map(methodSignature(known, _)).toList)).withSources(_ => sources)
       val value = field.initial.map(expression(_).run(fieldContext))
       val fieldType = field.typeHint.map(dataType).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
-      (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, value.map(_._1), field.visibility),
+      (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, value.map(run => decimalIfExpected(fieldType, run._1)), field.visibility),
         value.fold(sources)(_._2.sources))
     }
     (read.toList, after)
@@ -225,7 +235,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     val classContext = context.child().registerClass(definition.name, signatures)
     val (methods, sources) = definition.methods.foldLeft((Vector.empty[BeDefineFunction], fieldSources)) { case ((done, sources), method) =>
       val methodContext = withParameters(classContext.child(Option.when(kind(method) != StaticMethod)(owner)).withSources(_ => sources), method.parameters)
-      val (code, after) = body(method.body).run(methodContext)
+      val (code, after) = body(method.body).run(methodContext.copy(result = result(method.returnType).map(_.variableType)))
       val built = methodSignature(owner, method).copy(body = code)
       (done :+ built, method.origin.fold(after.sources)(after.sources.function(_, built)))
     }
@@ -238,7 +248,22 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   private def arguments(parsed: Seq[ParsedExpression]): ParseStep[List[BeExpression]] = ParseStep.traverse(parsed)(expression)
 
   /** `parsed` where a value of `expected` type is wanted: a new list takes its item type from there. */
-  private def typedExpression(parsed: ParsedExpression, expected: BeDataType): ParseStep[BeExpression] = (parsed, expected) match {
+  private def typedExpression(parsed: ParsedExpression, expected: BeDataType): ParseStep[BeExpression] =
+    typedValue(parsed, expected).map(decimalIfExpected(expected, _))
+
+  /** A whole number where a decimal number is expected, written as one: `3.0` for a literal, else `float(...)`. Java
+    * widens it on its own, Python keeps a value's type, so the shared form says it, and both print `3.0`.
+    */
+  private def decimalIfExpected(expected: BeDataType, value: BeExpression): BeExpression =
+    if expected != BeDataType.Numeric || value.staticInformationExpression.staticType != BeDataType.Int then value
+    else value match {
+      case BeUseValue(BeDataValueLiteral(raw), context) => BeUseValue(BeDataValueLiteral(raw.trim + ".0"), context)
+      case other =>
+        val toNumber = DefaultDefinitions.builtinFunctionsByName("float")
+        BeFunctionCall.fromDefinition(toNumber, Map(toNumber.inputs.head -> other))
+    }
+
+  private def typedValue(parsed: ParsedExpression, expected: BeDataType): ParseStep[BeExpression] = (parsed, expected) match {
     case (list: E.ListOf, ListType(element)) if list.element.isEmpty => expression(list.copy(element = Some(ParsedType.AnyValue))).map {
       case built: BeFunctionCall => ListFunctionality.of(built.arguments, element)
       case other => other
@@ -281,7 +306,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       list <- expression(receiver)
       position <- expression(index)
       built <- (if TextFunctionality.isText(list) then TextFunctionality.call(BeIntrinsic.TextLetter, list, List(position))
-          else listOperation(list, BeIntrinsic.ListGet, List(position), s"${describe(receiver)}[...]")) match {
+          else listOperation(list, BeIntrinsic.ListGet, List(position), s"${printed(list)}[${printed(position)}]")) match {
         case unsupported: BeExpressionUnsupported => located(unsupported, origin)
         case call => ParseStep.pure(call)
       }
@@ -301,18 +326,18 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case E.Unary(operator, operand) => for {
       value <- expression(operand)
       function <- ParseStep(_.resolveOperator(operator, 1, List(value)))
-    } yield BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> value))
+    } yield operation(operator, function, List(value))
     case E.Binary("in", left, right) => for {
       part <- expression(left)
       text <- expression(right)
     } yield if TextFunctionality.isText(text) then TextFunctionality.call(BeIntrinsic.TextContains, text, List(part))
       else if text.staticInformationExpression.staticType.isInstanceOf[ListType] then ListFunctionality.call(BeIntrinsic.ListContains, text, List(part))
-      else BeExpressionUnsupported(s"${describe(left)} in ${describe(right)}", Some(language), "Only texts and lists can be searched with 'in'.")
+      else BeExpressionUnsupported(s"${printed(part)} in ${printed(text)}", Some(language), "Only texts and lists can be searched with 'in'.")
     case E.Binary(operator, left, right) => for {
       first <- expression(left)
       second <- expression(right)
       function <- ParseStep(_.resolveOperator(operator, 2, List(first, second)))
-    } yield BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> first, function.inputs(1) -> second))
+    } yield operation(operator, function, List(first, second))
     case E.Call(path, values) => arguments(values).flatMap(call(path, _))
     case E.MethodCall(receiver, name, values) => for {
       instance <- expression(receiver)
@@ -342,7 +367,10 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         }
         members.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
           .map(member => BeMemberAccess(instance, member))
-      }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language))))
+      }.getOrElse(BeExpressionUnsupported(s"${receiver match {
+        case E.Name(_) | E.Self | E.Member(_, _) => describe(receiver)
+        case _ => printed(instance)
+      }}.$name", Some(language), s"Cannot resolve the member '$name'.")))
     } yield access
 
   /** An assignment to an attribute nothing defines (`Config.limit = 3`) keeps its source, like a read of one;
@@ -354,6 +382,46 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       s"Cannot resolve the member assignment to '$target'.")
   }
 
+  /** The assignment; a value of another type than the variable's is an unsupported part: a shared variable holds
+    * values of one type (Python's `x = 1` then `x = "a"` has no Java form).
+    */
+  private def assignment(variable: BeDefineVariable, value: BeExpression): BeExpression =
+    BeAssignVariable(variable, if !mismatched(variable.variableType, value) then decimalIfExpected(variable.variableType, value) else BeExpressionUnsupported(printed(value), Some(language),
+      s"The variable ${variable.name.getNameIn(English, it.evadid.vm.naming.NamingStyle.SnakeCase)} holds values of type " +
+        s"${it.evadid.vm.editing.BeProgramStructure.typeName(variable.variableType)}, " +
+        s"not ${it.evadid.vm.editing.BeProgramStructure.typeName(value.staticInformationExpression.staticType)}."))
+
+  /** Whether `value` has a known type that `expected`, a known type too, cannot take. */
+  private def mismatched(expected: BeDataType, value: BeExpression): Boolean = {
+    def known(dataType: BeDataType) = dataType != BeDataType.AnyType && dataType != BeDataType.Error && !dataType.isInstanceOf[BeUnionAllowedTypes]
+    val actual = value.staticInformationExpression.staticType
+    known(expected) && known(actual) && !value.isInstanceOf[BeExpressionUnsupported] &&
+      expected.canTakeValuesFrom(actual).isInstanceOf[it.evadid.vm.types.AssigningNotPossible]
+  }
+
+  /** The operation, or its source as an unsupported part when an operand has a type no overload of the operator takes
+    * (`"%d" % 3`, `[1] + [2]`, `True + 1`): the shared operators are typed, unlike Python's.
+    */
+  private def operation(operator: String, function: BeDefineFunction, values: List[BeExpression]): BeExpression = {
+    val call = BeFunctionCall.fromDefinition(function, function.inputs.zip(values).toMap)
+    // Truth values of numbers, texts and lists are shared: printers compare them with zero and emptiness.
+    val mismatch = if Set("and", "or", "not")(operator) then None
+      else function.inputs.zip(values).find((parameter, value) => mismatched(parameter.variableType, value))
+    mismatch.fold[BeExpression](call)((_, value) => BeExpressionUnsupported(printed(call), Some(language),
+      s"The operator $operator does not take a value of type ${it.evadid.vm.editing.BeProgramStructure.typeName(value.staticInformationExpression.staticType)}."))
+  }
+
+  /** `value` as the source language spells it, in parentheses where it is an operation: the source of an unsupported
+    * part the builder finds, which reads back as the same part.
+    */
+  private def printed(value: BeExpression): String = {
+    val text = value.structureInfo.toStringInLanguage(language, English).trim.stripSuffix(";")
+    value match {
+      case call: BeFunctionCall if call.isOperator => s"($text)"
+      case _ => text
+    }
+  }
+
   private def describe(parsed: ParsedExpression): String = parsed match {
     case E.Name(name) => name
     case E.Self => if language.name == "Java" then "this" else "self"
@@ -363,7 +431,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   /** The call of `target`, or its source as an unsupported part when the arguments do not match its parameters. */
   private def bind(name: String, target: BeCallTarget, arguments: List[BeExpression]): BeExpression =
-    if arguments.size == target.definition.inputs.size then BeFunctionCall(target, target.definition.inputs.zip(arguments).toMap)
+    if arguments.size == target.definition.inputs.size then
+      BeFunctionCall(target, target.definition.inputs.zip(arguments).map((input, value) => input -> decimalIfExpected(input.variableType, value)).toMap)
     else unsupportedCall(name, arguments, s"'$name' expects ${target.definition.inputs.size} arguments, received ${arguments.size}.")
 
   private def constructor(owner: BeDefineClass): BeDefineFunction =
@@ -410,10 +479,14 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
             case BeUseValue(BeDataValueLiteral(raw), _) => !raw.trim.matches("[0-9]+")
             case _ => true
           })).fold[BeExpression](
-        BeExpressionUnsupported(name, Some(language), s"Lists have no method '$methodName' with ${arguments.size} arguments."))(
+        unsupportedCall(methodSource(instance, name, methodName), arguments, s"Lists have no method '$methodName' with ${arguments.size} arguments."))(
         ListFunctionality.call(_, instance, arguments))
+      // Java repeats a text with `repeat`, Python with `*`.
+      case BeDataType.String if language.name == "Java" && methodName == "repeat" && arguments.size == 1 =>
+        val (function, _) = context.resolveOperator("*", 2, instance :: arguments)
+        operation("*", function, instance :: arguments)
       case BeDataType.String => TextFunctionality.ofMethod(language.name, methodName, arguments.size).fold[BeExpression](
-        unsupportedCall(name, arguments, s"Texts have no method '$methodName' with ${arguments.size} arguments."))(
+        unsupportedCall(methodSource(instance, name, methodName), arguments, s"Texts have no method '$methodName' with ${arguments.size} arguments."))(
         TextFunctionality.call(_, instance, arguments))
       case _ => objectCall(instance, name, methodName, arguments, context)
     }
@@ -423,15 +496,16 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     */
   private def objectCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext): BeExpression =
     context.classForType(instance.staticInformationExpression.staticType).fold(unsupportedCall(
-      if name.contains('.') then name else {
-        val receiver = instance.structureInfo.toStringInLanguage(language, English).trim.stripSuffix(";")
-        s"${if instance.isInstanceOf[BeFunctionCall] && instance.asInstanceOf[BeFunctionCall].isOperator then s"($receiver)" else receiver}.$methodName"
-      },
-      arguments, s"Cannot resolve the receiver of '$name'.")) { owner =>
-      findMethod(owner, methodName).fold(missingMethod(owner, name, methodName, arguments))(method =>
-        if method.functionTypeInfo.funcType != Method then unsupportedCall(name, arguments, s"Static method '$name' must be called on its class.")
-        else bind(name, BeCallTarget.InstanceMethod(instance, method), arguments))
+      methodSource(instance, name, methodName), arguments, s"Cannot resolve the receiver of '$name'.")) { owner =>
+      val source = methodSource(instance, name, methodName)
+      findMethod(owner, methodName).fold(missingMethod(owner, source, methodName, arguments))(method =>
+        if method.functionTypeInfo.funcType != Method then unsupportedCall(source, arguments, s"Static method '$name' must be called on its class.")
+        else bind(source, BeCallTarget.InstanceMethod(instance, method), arguments))
     }
+
+  /** The called method as written: a dotted path, or the receiver printed before the method's name. */
+  private def methodSource(instance: BeExpression, name: String, methodName: String): String =
+    if name.contains('.') then name else s"${printed(instance)}.$methodName"
 
   /** A call this reader cannot bind, with its source as written: `name(arguments)`. */
   private def unsupportedCall(name: String, arguments: List[BeExpression], reason: String): BeExpressionUnsupported =
@@ -453,16 +527,38 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     // Java prints a text's letter as `String.valueOf(t.charAt(i))`: it is that letter.
     case List(letter: BeFunctionCall) if name == "str" && language.name == "Java" && letter.funcDef.intrinsic.contains(BeIntrinsic.TextLetter) =>
       ParseStep.pure(letter)
-    case _ => functionCall(name, arguments)
+    case _ => functionCall(name, arguments).map(withoutIdleConversion)
+  }
+
+  /** A conversion to the type a value has already says nothing: Java's `(int) Math.round(x)` is the shared rounding,
+    * `(int) Math.pow(2, 9)` the whole power `2 ** 9`, and `float(x)` of a decimal number `x`.
+    */
+  private def withoutIdleConversion(call: BeFunctionCall): BeExpression = {
+    def typeOf(value: BeExpression) = value.staticInformationExpression.staticType
+    (call.funcDef.intrinsic, call.arguments) match {
+      case (Some(BeIntrinsic.ToInteger), List(value)) if typeOf(value) == BeDataType.Int => value
+      case (Some(BeIntrinsic.ToInteger), List(decimal: BeFunctionCall)) if decimal.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) &&
+          decimal.arguments.headOption.exists(typeOf(_) == BeDataType.Int) => decimal.arguments.head
+      case (Some(BeIntrinsic.ToNumber), List(value)) if typeOf(value) == BeDataType.Numeric => value
+      case _ => call
+    }
   }
 
   private def functionCall(name: String, arguments: List[BeExpression]): ParseStep[BeFunctionCall] = for {
     resolved <- ParseStep(_.resolveFunction(name, arguments.length))
     function <- ParseStep(_.ensureFunctionArity(name, resolved, arguments.length))
-  } yield BeFunctionCall.fromDefinition(function, function.inputs.zip(arguments).toMap)
+  } yield {
+    val whole = function.intrinsic.flatMap(DefaultDefinitions.wholeVariants.get)
+      .filter(_ => arguments.nonEmpty && arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int))
+    val chosen = whole.getOrElse(function)
+    // The program's own functions take decimals where they declare them; built-ins take whole numbers as they are.
+    BeFunctionCall.fromDefinition(chosen, chosen.inputs.zip(arguments).map((input, value) =>
+      input -> (if chosen.intrinsic.isEmpty then decimalIfExpected(input.variableType, value) else value)).toMap)
+  }
 
   private def inferredType(value: BeExpression): BeDataType = value.staticInformationExpression.staticType match {
-    case BeDataType.Error => BeDataType.AnyType
+    // A variable that holds `None` (Java's `null`) can hold anything else too.
+    case BeDataType.Error | BeDataType.Unit => BeDataType.AnyType
     case other => other
   }
 

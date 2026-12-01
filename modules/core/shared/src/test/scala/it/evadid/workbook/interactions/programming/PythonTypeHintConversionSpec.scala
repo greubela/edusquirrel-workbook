@@ -43,7 +43,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
         |value = "text";
         |""".stripMargin, Java).toPythonStructured
     // Loose Java code is a snippet of `main`, so its declarations are typed locals of `main`.
-    assert(python.toPythonCode.contains("    distance: float = 12\n"), clue = python.toPythonCode)
+    assert(python.toPythonCode.contains("    distance: float = 12.0\n"), clue = python.toPythonCode)
     assert(python.toPythonCode.contains("    value: Any = 1\n"), clue = python.toPythonCode)
     assert(!python.toPythonCode.contains("global"), clue = python.toPythonCode)
     assert(python.toPythonCode.contains("    distance = distance + 5"), clue = python.toPythonCode)

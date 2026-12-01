@@ -37,7 +37,7 @@ class VisibilityRoundTripSpec extends FunSuite {
     assert(printed.contains("self.__secret = 1") && printed.contains("def __hide(self)") && printed.contains("self.__hide()") &&
       printed.contains("def _help(self)") && printed.contains("self._shared"), printed)
     val asJava = via(python, Java).toString
-    assert(asJava.contains("private double secret;") && asJava.contains("protected double shared;") &&
+    assert(asJava.contains("private int secret;") && asJava.contains("protected int shared;") &&
       "private \\w+ hide\\(\\)".r.findFirstIn(asJava).nonEmpty && "public \\w+ show\\(\\)".r.findFirstIn(asJava).nonEmpty, asJava)
   }
 

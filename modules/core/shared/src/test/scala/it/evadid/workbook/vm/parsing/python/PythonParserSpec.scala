@@ -181,28 +181,16 @@ class PythonParserSpec extends FunSuite {
         )
     ),
     RoundTripCase(
-      name = "function docstring retains hash characters",
+      name = "function docstring becomes a comment keeping its hash characters",
       python =
         """def describe():
           |    '''Explains # usage and return handling.'''
           |    return "done"
           |""".stripMargin,
       assertions = result => {
+        // A docstring documents the code; Java has no such statement, so the shared form is a comment.
         val generated = normalizer.normalizePython(renderedPython(result.codeExpression))
-        val expectedDocstring = "'''Explains # usage and return handling.'''"
-        val docstringLines = generated
-          .split("\n")
-          .toList
-          .filter(_.contains(expectedDocstring))
-        assertEquals(
-          docstringLines.length,
-          1,
-          s"expected docstring line containing '$expectedDocstring' to be preserved exactly, but was: $generated"
-        )
-        val commentLines = generated
-          .split("\n")
-          .count(line => line.trim.startsWith("#"))
-        assertEquals(commentLines, 0, s"hash characters must remain only inside docstrings: $generated")
+        assertEquals(generated.split("\n").count(_.trim == "# Explains # usage and return handling."), 1, generated)
       }
     ),
     RoundTripCase(
@@ -230,7 +218,7 @@ class PythonParserSpec extends FunSuite {
           |value = value + 1  # increment
           |""".stripMargin,
       expectedNormalized = Some(
-        """value: float = 10
+        """value: int = 10
           |# initial load
           |value = value + 1
           |# increment""".stripMargin
@@ -248,8 +236,8 @@ class PythonParserSpec extends FunSuite {
       expectedNormalized = Some(
         """flag: bool = True
           |if flag:
-          |    value: float = 1
-          |result: float = value""".stripMargin
+          |    value: int = 1
+          |result: int = value""".stripMargin
       ),
       assertions = result => {
         val conditional = result.codeExpression.body.collect { case branch: BeIfElse => branch }
@@ -273,7 +261,7 @@ class PythonParserSpec extends FunSuite {
           |    result = "low"
           |""".stripMargin,
       expectedNormalized = Some(
-        """score: float = 0
+        """score: int = 0
           |if score > 10:
           |    result: str = "high"
           |elif score == 10:
@@ -294,10 +282,10 @@ class PythonParserSpec extends FunSuite {
           |x += 1
           |""".stripMargin,
       expectedNormalized = Some(
-        """a: float = 1 + (2 * 3)
-          |b: float = 1 * (2 + 3)
-          |c: float = (1 * 2) + 3
-          |x: float = 0
+        """a: int = 1 + (2 * 3)
+          |b: int = 1 * (2 + 3)
+          |c: int = (1 * 2) + 3
+          |x: int = 0
           |x = x + 1""".stripMargin
       )
     ),
@@ -515,9 +503,9 @@ class PythonParserSpec extends FunSuite {
     val (result, assignments) = supportedAssignments(python, 5)
     val rendered = renderedPython(result.codeExpression)
     assertPythonEquivalentAllowingAdditionalTypeHints(python, rendered)
-    assertEquals(assignments(1).value.staticInformationExpression.staticType, BeDataType.Numeric)
-    assertEquals(assignments(2).value.staticInformationExpression.staticType, BeDataType.Numeric)
-    assertEquals(assignments(3).value.staticInformationExpression.staticType, BeDataType.Numeric)
+    assertEquals(assignments(1).value.staticInformationExpression.staticType, BeDataType.Int)
+    assertEquals(assignments(2).value.staticInformationExpression.staticType, BeDataType.Int)
+    assertEquals(assignments(3).value.staticInformationExpression.staticType, BeDataType.Int)
     assertEquals(assignments(4).value.staticInformationExpression.staticType, BeDataType.Boolean)
   }
 
@@ -661,7 +649,7 @@ class PythonParserSpec extends FunSuite {
     )
   }
 
-  test("nested function renders body with relative indentation") {
+  test("a nested function is an unsupported part keeping its source with relative indentation") {
     val pythonSource =
       """def outer():
         |    def inner():
@@ -672,17 +660,9 @@ class PythonParserSpec extends FunSuite {
 
     val outerFunction = functionNamed(parsedPython(pythonSource), "outer")
       .getOrElse(fail("expected to find outer function definition"))
-
-    val innerFunction = outerFunction.body.body.collectFirst { case function: BeDefineFunction => function }
-      .getOrElse(fail("expected nested inner function definition"))
-
-    val renderedInner = renderedPython(innerFunction)
-    val expectedInner =
-      """def inner():
-        |    value = 1
-        |    return value""".stripMargin
-
-    assertPythonEquivalentAllowingAdditionalTypeHints(expectedInner, renderedInner)
+    val inner = outerFunction.body.body.collectFirst { case part: it.evadid.vm.code.errors.BeExpressionUnsupported => part }
+      .getOrElse(fail("expected the nested function to be unsupported"))
+    assertEquals(inner.originalSource, "def inner():\n    value = 1\n    return value")
   }
 
   test("merge the environment's known structures with parsed definitions") {
@@ -790,7 +770,7 @@ class PythonParserSpec extends FunSuite {
     assertEquals(attributeMap.keySet, Set("value", "ready", "hidden"))
     assertEquals(attributeMap("value"), BeDataType.Numeric)
     assert(attributeMap("ready").formatTypeForDisplay.getInLanguage(Python).contains("bool"))
-    assertEquals(attributeMap("hidden"), BeDataType.Numeric)
+    assertEquals(attributeMap("hidden"), BeDataType.Int)
 
     assert(!result.definedVariables.exists(variable => snakeName(variable.name) == "temp"))
     assert(clazz.methods.forall(_.functionTypeInfo.isMethodInClass.nonEmpty))

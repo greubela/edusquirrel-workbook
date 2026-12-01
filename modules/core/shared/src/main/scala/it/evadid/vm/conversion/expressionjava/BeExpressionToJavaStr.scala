@@ -421,6 +421,13 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
         .map(value => JavaSpelling.Argument(value, forValue(value), forOperand(value)))
       // Like other calls, the spelling ends the line; values strip that ending again.
       JavaSpelling.spell(call.funcDef.intrinsic.get, arguments) + ";"
+    // A whole-number power as a decimal number is Java's own power.
+    case call: BeFunctionCall if targetLanguage == Java && call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) && (call.arguments match {
+          case List(power: BeFunctionCall) => power.isOperator && power.funcDef.functionTypeInfo.displayName.universalInterpretation() == "**"
+          case _ => false
+        }) =>
+      val power = call.arguments.head.asInstanceOf[BeFunctionCall]
+      s"Math.pow(${power.arguments.map(forValue).mkString(", ")})"
     case call: BeFunctionCall if call.isOperator && targetLanguage == Java =>
       val symbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
       val values = call.arguments
@@ -437,7 +444,17 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
           case (call: BeFunctionCall, index) if isToText(call) && joinedText(index) => forOperand(call.arguments.head)
           case (value, _) => forOperand(value)
         }
+      def whole = values.forall(_.staticInformationExpression.staticType == it.evadid.vm.types.BeDataType.Int)
       (symbol, values) match {
+        // Whole numbers: Java's own floor division and modulo round like Python's; a power of them is whole again.
+        case ("//", Seq(_, _)) if whole => s"Math.floorDiv(${arguments.head}, ${arguments(1)})"
+        case ("%", Seq(_, _)) if whole => s"Math.floorMod(${arguments.head}, ${arguments(1)})"
+        case ("**", Seq(_, _)) if whole => s"(int) Math.pow(${arguments.head}, ${arguments(1)})"
+        // Texts: repeated by `repeat`, ordered by `compareTo`.
+        case ("*", Seq(left, right)) if JavaSpelling.isText(left) => s"${arguments.head}.repeat(${forValue(right)})"
+        case ("*", Seq(left, right)) if JavaSpelling.isText(right) => s"${arguments(1)}.repeat(${forValue(left)})"
+        case ("<" | "<=" | ">" | ">=", Seq(left, right)) if JavaSpelling.isText(left) && JavaSpelling.isText(right) =>
+          s"${arguments.head}.compareTo(${forValue(right)}) $symbol 0"
         case (_, Seq(_, _)) if KnownDependencies.javaArithmeticMethod(call).nonEmpty =>
           s"WorkbookMath.${KnownDependencies.javaArithmeticMethod(call).get}(${arguments.mkString(", ")})"
         case ("quotient", Seq(_, _)) => s"(double) ${arguments.head} / ${arguments(1)}"

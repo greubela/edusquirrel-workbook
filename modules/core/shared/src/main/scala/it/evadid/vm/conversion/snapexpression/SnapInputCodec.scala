@@ -81,6 +81,8 @@ object SnapInputCodec {
           else if value.equalsIgnoreCase("false") || value == "False" then "false"
           else value
         s"<l>${SnapXmlText.escape(normalized)}</l>"
+      // Snap has one kind of number: a whole decimal (`1.0`) is the whole number.
+      case _ if value.trim.matches("-?[0-9]+\\.0") => s"<l>${value.trim.stripSuffix(".0")}</l>"
       case _ =>
         s"<l>${SnapXmlText.escape(it.evadid.vm.types.StringLiteral.content(value))}</l>"
 

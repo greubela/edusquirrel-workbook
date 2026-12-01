@@ -105,9 +105,8 @@ class PythonFlowchartGutterSpec extends FunSuite {
       List((3, "start", 4, "stop"), (5, "start", 7, "stop")))
   }
 
-  test("a function keeps its graph around a nested function, which has its own") {
+  test("a nested function, a closure without a shared form, is an unsupported part: the program has no chart") {
     val result = chart("def outer():\n    x = 1\n    def inner():\n        print(x)\n    inner()\nouter()")
-    assertEquals(result.flow.map(rows => (rows.head.line, rows.last.line)), List((1, 5), (3, 4)))
-    assert(!result.flow.head.exists(row => row.line == 4), "the outer rows skip the nested body")
+    assertEquals(result.flow, Nil)
   }
 }

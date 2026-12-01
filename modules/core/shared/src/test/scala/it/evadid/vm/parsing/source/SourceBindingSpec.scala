@@ -12,10 +12,10 @@ class SourceBindingSpec extends FunSuite {
       Vector(it.evadid.vm.types.BeDataType.Int, it.evadid.vm.types.BeDataType.String))
   }
 
-  test("shadowed Python functions bind by source occurrence, not name and arity") {
-    val source = SourceParsing.parse("def f(outer):\n    def f(inner):\n        return inner + 1\n    return f(outer)\n", SourceLanguage.Python)
+  test("redefined Python functions bind by source occurrence, not name and arity") {
+    val source = SourceParsing.parse("def f(first):\n    return first\n\ndef f(second):\n    return second + 1\n\nprint(f(1))\n", SourceLanguage.Python)
     val functions = source.parsed().functions
-    assertEquals(functions.map(_.definition.get.inputs.head.name.spelling()), Vector("outer", "inner"))
+    assertEquals(functions.map(_.definition.get.inputs.head.name.spelling()), Vector("first", "second"))
   }
 
   test("the entry function main is associated with its definition in the final tree, an empty one with none") {

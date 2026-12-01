@@ -107,12 +107,12 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     for language <- all do {
       val back = through(python, language, Python).toPythonStructured.toString
       // Snap saves every variable with a value, so `width` may gain an initial 0 there.
-      val main = if language == SnapLanguage then "\n    total: int = 3\n" else "def main():\n    total: int = 3\n    width: float = total * 2\n"
+      val main = if language == SnapLanguage then "\n    total: int = 3\n" else "def main():\n    total: int = 3\n    width: float = float(total * 2)\n"
       assert(back.contains(main) && !back.contains("\ntotal") && !back.contains("\nwidth"), s"via $language:\n$back")
-      assert(back.contains("speed: float = 2\n") && !back.contains("global") && !back.contains("Any"), s"via $language:\n$back")
+      assert(back.contains("speed: float = 2.0\n") && !back.contains("global") && !back.contains("Any"), s"via $language:\n$back")
     }
     val java = converted(python.toBeExpression, Java).toJavaStructured.toString
-    assert(java.contains("static double speed = 2;") && java.contains("        int total = 3;") && !java.contains("static int total"), java)
+    assert(java.contains("static double speed = 2.0;") && java.contains("        int total = 3;") && !java.contains("static int total"), java)
     assertRoundTripsFromEachLanguage(python, Some(Seq.fill(4)(Seq(forward(12), right(90))).flatten))
   }
 
