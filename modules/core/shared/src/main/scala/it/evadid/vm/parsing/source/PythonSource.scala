@@ -33,7 +33,10 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
 
   private val byEnvironment = PerReading[ProgrammingEnvironment, PythonProgramParsed] { environment =>
     val (program, details) = PythonToExpression.convert(neutral, environment)
-    PythonProgramParsed(structured, syntax, neutral, program, details, structured.functions.map(function =>
-      PythonFunctionParsed(function, syntax.toOption.flatMap(_.functionOrigins.get(function.span)).flatMap(details.sourceFunctions.get))))
+    PythonProgramParsed(structured, syntax, neutral, program, details, functions(details))
   }
+
+  /** Each structured function with the definition a conversion of this source (`details`) holds for it. */
+  def functions(details: PythonToExpression.Details): Vector[PythonFunctionParsed] = structured.functions.map(function =>
+    PythonFunctionParsed(function, syntax.toOption.flatMap(_.functionOrigins.get(function.span)).flatMap(details.sourceFunctions.get)))
 }

@@ -1,7 +1,6 @@
 package it.evadid.vm.editing
 
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.structure.PythonUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 import munit.FunSuite
 
@@ -34,15 +33,8 @@ class PythonMethodEditingSpec extends FunSuite {
     assert(!PythonMethodEditing.valid("def f(class):\n    pass"))
   }
 
-  test("Python classes and module functions populate the shared UML model") {
-    val state = ProgrammingStatePythonStructured.fromRaw("def main():\n    pass\nmain()\nclass Box:\n    count: int = 2\n    def __init__(self, value: float):\n        self.value = value\n    @staticmethod\n    def f(n: float) -> float:\n        return n\n")
-    val diagram = PythonUmlDiagram(state)
-    assertEquals(diagram.classes.head.functions.map(_.name), Seq("main"))
-    val box = diagram.classes.find(_.name == "Box").get
-    assertEquals(box.attributes.map(_.name).toSet, Set("count", "value"))
-    assert(box.attributes.find(_.name == "count").get.isStatic)
-    assert(!box.attributes.find(_.name == "value").get.isStatic)
-    assert(box.functions.find(_.name == "f").get.isStatic)
+  test("renaming a class in its source renames its stored entry") {
+    val state = ProgrammingStatePythonStructured.fromRaw("def main():\n    pass\nmain()\nclass Box:\n    count: int = 2\n")
     val renamed = PythonMethodEditing.updated(state, BeEntityName.fromCodeString("Box"), "class Renamed:\n    pass\n")
     assert(!renamed.definedClasses.contains(BeEntityName.fromCodeString("Box")))
     assert(renamed.definedClasses.contains(BeEntityName.fromCodeString("Renamed")))

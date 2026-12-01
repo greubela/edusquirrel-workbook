@@ -51,6 +51,16 @@ object BeUmlDiagram {
 
   def key(program: BeProgram, focus: BeFocus): Option[UmlEntityKey] = entries(program).collectFirst { case (key, `focus`) => key }
 
+  /** The function definition of the entry `key`, the program's own object, by which editors find its source. */
+  def definition(program: BeProgram, key: UmlEntityKey): Option[BeDefineFunction] = focus(program, key).flatMap {
+    case BeFocus.Function(path) => BeProgramStructure.definitions(program).find(_.path == path).map(_.function)
+    case _ => None
+  }
+
+  /** The entry of the program's function `definition` (the object itself, not an equal one). */
+  def keyOf(program: BeProgram, definition: BeDefineFunction): Option[UmlEntityKey] =
+    BeProgramStructure.definitions(program).find(_.function eq definition).flatMap(found => key(program, BeFocus.Function(found.path)))
+
   def apply(program: BeProgram, language: Option[ProgrammingLanguage] = None): UmlClassDiagram = {
     def typeText(dataType: BeDataType): String = language.filter(Set(Java, Python)).fold(BeProgramStructure.typeName(dataType))(shown =>
       dataType.formatTypeForDisplay.getInLanguage(shown))

@@ -89,9 +89,13 @@ beyond its declaration keeps its code and switches to the most local view that s
 (`FragmentCodeEditor.Scope`), never while brackets are open.
 
 Both languages and the block editor share one UML model (`core.datastructures.uml`). The shown diagram is
-`BeUmlDiagram` of the answer's expression, with members' `BeVisibility`; `JavaUmlDiagram` and `PythonUmlDiagram`
-remain only to locate fragments for navigation, matched by `UmlKeyCorrespondence` (class, kind, name, occurrence).
-`ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
+`BeUmlDiagram` of the answer's expression, with members' `BeVisibility`; it is the only program diagram, and navigation
+uses its keys. A language locates an entry through the expression (`CodeComponentLanguage.className`, `function`,
+`functionKey`): a function entry's definition (`BeUmlDiagram.definition`) is the one a declared source function was
+read into (`ProgrammingStateDerivations.javaFunctions`/`pythonFunctions`), so Python's `__secret` is the entry `secret`;
+the program box is Python's module or Java's class holding module code, and its `main` without a definition (an empty
+`main` starts nothing) is the language's entry function. `ExternalUmlClasses` adds read-only «library»
+and dashed «unknown» boxes from the worker analysis, in each language's form (`JavaLibraryClasses`, `PythonLibraryClasses`).
 
 ### Class diagram as annotation
 
@@ -115,7 +119,6 @@ Class diagram UI lives in `editor/code/uml`, one type per file, with a sub-packa
 | `UmlStructure` | What an editor contributes: `addClass`, `addMembers`, `functionActions`, `editsClass`, `renameClass`, `deleteClass`, its `dialog`. |
 | `UmlStructureDialog` | The modal frame and fields every class diagram dialog uses. |
 | `BeStructure` | The `UmlStructure` of a `Var[BeProgram]`: the block editor's program, Java's and Python's answer. |
-| `UmlKeyCorrespondence` | Matches entries of the expression's diagram with those of a language's own diagram. |
 | `ClassDiagramSource` | The class diagram annotation: the last generated diagram stays shown, marked stale, while the code cannot be read. |
 
 Design rule: UML classes are drawn with square corners; rounded corners are reserved for object cards.

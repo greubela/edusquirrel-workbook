@@ -43,18 +43,35 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case value: ProgrammingStateBeExpression => value
     case _: ProgrammingStateJavaStructured =>
       ProgrammingStateBeExpression.of(javaSource.parsed(environment, mainIsModule).fold(error => throw error, _.expression.expression), source.availableDependencies)
-    case value: ProgrammingStatePythonStructured =>
-      // Package-private members, which Python cannot show, come from the meta information.
-      val program = if value.metaInformation.visibilities.isEmpty then pythonSource.parsed(environment).program
-        else PythonToExpression.convert(pythonSource.neutral.withVisibility(Function.unlift((owner, member) => {
-          val ownerName = it.evadid.vm.naming.BeEntityName.fromCodeString(owner)
-          value.metaInformation.visibilities.get(member.fold(it.evadid.vm.editing.BeProgramStructure.classKey(ownerName))(name =>
-            it.evadid.vm.editing.BeProgramStructure.memberKey(ownerName, it.evadid.vm.naming.BeEntityName.fromCodeString(name))))
-        })), environment)._1
-      ProgrammingStateBeExpression.of(program.fullProgram, source.availableDependencies)
+    case _: ProgrammingStatePythonStructured =>
+      ProgrammingStateBeExpression.of(pythonProgram._1.fullProgram, source.availableDependencies)
     case value: ProgrammingStateSnapScalaModel =>
       ProgrammingStateBeExpression.of(SnapToExpression.convert(value.model, value.metaInformation).expression, value.availableDependencies)
   })
+
+  /** Python's program and the definitions it bound. Package-private members, which Python cannot show, come from the
+    * meta information.
+    */
+  private lazy val pythonProgram: (it.evadid.vm.BeProgram, PythonToExpression.Details) = source match {
+    case value: ProgrammingStatePythonStructured if value.metaInformation.visibilities.nonEmpty =>
+      PythonToExpression.convert(pythonSource.neutral.withVisibility(Function.unlift((owner, member) => {
+        val ownerName = it.evadid.vm.naming.BeEntityName.fromCodeString(owner)
+        value.metaInformation.visibilities.get(member.fold(it.evadid.vm.editing.BeProgramStructure.classKey(ownerName))(name =>
+          it.evadid.vm.editing.BeProgramStructure.memberKey(ownerName, it.evadid.vm.naming.BeEntityName.fromCodeString(name))))
+      })), environment)
+    case _ =>
+      val parsed = pythonSource.parsed(environment)
+      parsed.program -> parsed.details
+  }
+
+  /** Java's declared functions (step 1) with the definition [[expression]] holds for each, by which editors locate the
+    * source of a definition; none while the program cannot be read.
+    */
+  lazy val javaFunctions: Vector[it.evadid.vm.parsing.source.JavaFunctionParsed] =
+    javaSource.parsed(environment, mainIsModule).toOption.toVector.flatMap(_.functions)
+
+  /** Python's declared functions (step 1) with the definition [[expression]] holds for each. */
+  lazy val pythonFunctions: Vector[it.evadid.vm.parsing.source.PythonFunctionParsed] = pythonSource.functions(pythonProgram._2)
 
   /** A program whose state depends on a library cannot define a class of that library's name (its own `Turtle` next to
     * the turtle module): calls of the name would be ambiguous. Library classes are not part of the program's tree.

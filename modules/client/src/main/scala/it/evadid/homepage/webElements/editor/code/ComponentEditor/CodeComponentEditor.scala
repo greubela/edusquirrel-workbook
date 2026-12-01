@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.uml.*
-import it.evadid.homepage.webElements.editor.code.uml.{BeStructure, ClassDiagramSource, EvaClassDiagramControls, UmlKeyCorrespondence, UmlStructurePanel}
+import it.evadid.homepage.webElements.editor.code.uml.{BeStructure, ClassDiagramSource, EvaClassDiagramControls, UmlStructurePanel}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.structure.BeUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
@@ -68,9 +68,6 @@ final class CodeComponentEditor[S](
   private val structureButtonsShown = umlConfig.map(_.showStructureButtons).distinct
   private val editorConfig = config.codeMirrorConfigVar
 
-  private def editableDiagram(): UmlClassDiagram = language.diagram(state.now()).editable
-  private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), () => editableDiagram())
-
   /** The program's expression ([[ProgrammingState.toBeExpression]]); class diagram edits are written back with the
     * language's converter 3. A program that cannot be read takes no such edits.
     */
@@ -79,26 +76,38 @@ final class CodeComponentEditor[S](
     if expressionOf(current).isEmpty then current
     else language.fromExpression(ProgrammingStateBeExpression.of(edited.fullProgram, programming(current).availableDependencies))
   }
-  private val derivedDiagram: Signal[UmlClassDiagram] = state.signal.map(current =>
-    expressionOf(current).fold(UmlClassDiagram(Nil))(BeUmlDiagram(_, Some(programming(current).associatedLanguage))))
+  private def diagramOf(current: S): UmlClassDiagram =
+    expressionOf(current).fold(UmlClassDiagram(Nil))(BeUmlDiagram(_, Some(programming(current).associatedLanguage)))
+  private val derivedDiagram: Signal[UmlClassDiagram] = state.signal.map(diagramOf)
+  /** The entries of the program's diagram the editors can open: classes the program declares, functions with a source
+    * function. Navigation and the shown diagram share its keys.
+    */
+  private def navigable(current: S): UmlClassDiagram = {
+    val diagram = diagramOf(current)
+    diagram.copy(classes = diagram.classes.filter(box => language.className(current, box.key).nonEmpty)
+      .map(box => box.copy(functions = box.functions.filter(member => language.function(current, member.key).nonEmpty))))
+  }
+  private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), () => navigable(state.now()))
   /** The class diagram annotation's newest diagram, else, until one is annotated or without annotations, derived here. */
   private val shownDiagram: Signal[UmlClassDiagram] = diagramAnnotation.fold(derivedDiagram)(annotation =>
     annotation.shown.flatMapSwitch(_.fold(derivedDiagram)(Val(_))))
-  private def correspondence(): UmlKeyCorrespondence = UmlKeyCorrespondence(language.programClass(state.now()))
-  /** Opens a shown entry in the language's editors. */
-  private val chooseShown: Observer[UmlEntityKey] = Observer(key =>
-    correspondence().toLanguage(key, language.diagram(state.now())).foreach(navigation.choose.onNext))
+  /** Opens a shown entry in the language's editors: a function without a source function (module code shown as
+    * `main`) opens its class; entries the program does not declare open nothing.
+    */
+  private val chooseShown: Observer[UmlEntityKey] = Observer { key =>
+    val shown = navigable(state.now())
+    shown.entity(key).map(_ => key).orElse(Option.when(shown.classes.exists(_.name == key.className))(key.copy(member = None)))
+      .foreach(navigation.choose.onNext)
+  }
   /** An entry the structure dialogs just added, until the answer, which Eva may update later, holds it. */
   private val added = Var(Option.empty[UmlEntityKey])
   private val addedInAnswer: EventStream[UmlEntityKey] = added.signal.combineWith(state.signal).changes.collectOpt { (key, current) =>
-    key.flatMap(wanted => UmlKeyCorrespondence(language.programClass(current)).toLanguage(wanted, language.diagram(current))
-      .filter(found => found.member.isDefined == wanted.member.isDefined))
+    key.filter(navigable(current).entity(_).nonEmpty)
   }
   private val structure = BeStructure(program, added.someWriter, labels.structure)
 
   private val diagramPanel = UmlStructurePanel(shownDiagram.combineWith(externalClasses).map(_.including(_)),
-    navigation.highlighted.combineWith(shownDiagram, state.signal.map(current => UmlKeyCorrespondence(language.programClass(current))).distinct)
-      .map((selected, shown, matching) => selected.flatMap(matching.toDiagram(_, shown))),
+    navigation.highlighted,
     chooseShown, structure, labels.structure.diagram, labels.navigation, labels(Key.ClassDiagramHint),
     empty = Some(labels(Key.NoClasses) -> labels(Key.NoClassesHint)), ready = structureReady,
     buttonsShown = structureButtonsShown, showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers),
@@ -127,7 +136,7 @@ final class CodeComponentEditor[S](
   /** Points the editors at a diagram selection: its class, and the function if one is selected. */
   private def open(key: UmlEntityKey): Unit = {
     val current = state.now()
-    language.diagram(current).sourceKey(key).foreach { className =>
+    language.className(current, key).foreach { className =>
       classEditor.select(className)
       if key.isFunction then language.function(current, key).fold(functionEditor.clear())(functionEditor.select)
     }
@@ -144,10 +153,10 @@ final class CodeComponentEditor[S](
   /** The class diagram for Eva's class diagram tab, its classes on top of each other; choosing an entry opens it here. */
   override def classDiagram: Element = diagramPanel.element
 
-  private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String], sourceHeading: String): String = view match {
+  private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String], sourceHeading: String, current: S): String = view match {
     case Panel.Source => sourceHeading
-    case Panel.Function => key.fold("")(language.heading(_, ofFunction = true))
-    case Panel.Class => key.fold("")(language.heading(_, ofFunction = false))
+    case Panel.Function => key.fold("")(language.heading(current, _, ofFunction = true))
+    case Panel.Class => key.fold("")(language.heading(current, _, ofFunction = false))
     case Panel.Empty => texts(Key.SelectionHeading)
   }
 
@@ -155,7 +164,7 @@ final class CodeComponentEditor[S](
     div(cls := "java-function-editor__workspace",
       div(cls := "java-function-editor__workspace-heading",
         div(h3(cls := "java-function-editor__section-title",
-            child.text <-- panel.combineWith(navigation.selection, labels.all, labels.sourceHeading).map(heading)),
+            child.text <-- panel.combineWith(navigation.selection, labels.all, labels.sourceHeading, state.signal).map(heading)),
           p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.EditsKept))),
         span(cls := "java-function-editor__sync sr-only", role := "status", aria.live := "polite",
           child.text <-- labels.select(panel)(_.status))),

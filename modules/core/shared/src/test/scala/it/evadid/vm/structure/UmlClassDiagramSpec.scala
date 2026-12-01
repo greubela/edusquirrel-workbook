@@ -10,30 +10,29 @@ import munit.FunSuite
 import upickle.default.*
 
 class UmlClassDiagramSpec extends FunSuite {
+  private def programDiagram(state: ProgrammingState) = BeUmlDiagram(it.evadid.vm.BeProgram(state.toBeExpression.expression))
+
   test("converted turtle programs expose their library class, a dependency, in the reusable UML model") {
     val source = ProgrammingState.fromRaw("import turtle\nturtle.forward(20)\n", Python).toJavaStructured
-    assert(!JavaUmlDiagram(source).classes.exists(_.name == "Turtle"), "the library is not part of the program")
-    val diagram = JavaUmlDiagram.external(KnownDependencies.providedIn(source.availableDependencies, ProgrammingEnvironment.all), None)
+    assert(!programDiagram(source).classes.exists(_.name == "Turtle"), "the library is not part of the program")
+    val diagram = JavaLibraryClasses(KnownDependencies.providedIn(source.availableDependencies, ProgrammingEnvironment.all), None)
     val turtle = diagram.classes.find(_.name == "Turtle").getOrElse(fail(source.toString))
     assert(turtle.functions.exists(_.name == "forward"))
   }
 
-  test("a verbatim library definition is a read-only library box; an edited copy is the program's own class") {
+  test("a verbatim library definition is no class of the program: it is the dependency, shown as a library box") {
     // As in a downloaded project, which adds the library's class after the program.
     val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode + "\n\n" + it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get
-    def origins(code: String) = JavaUmlDiagram(ProgrammingStateJavaStructured.fromRaw(code)).classes.map(value => value.name -> value.origin)
-    // The verbatim library leaves the program: it is a dependency, shown from there as a read-only library box.
-    assertEquals(origins(source), Seq("Main" -> UmlClassOrigin.Program))
-    assertEquals(origins(source.replace("move(distance);", "move(2 * distance);")),
-      Seq("Main" -> UmlClassOrigin.Program, "Turtle" -> UmlClassOrigin.Program))
-    assertEquals(JavaUmlDiagram(ProgrammingStateJavaStructured.fromRaw(source)).editable.classes.map(_.name), Seq("Main"))
+    val state = ProgrammingStateJavaStructured.fromRaw(source)
+    assert(!programDiagram(state).classes.exists(_.name == "Turtle"), programDiagram(state).toString)
+    assert(state.availableDependencies.contains(KnownDependencies.turtle))
   }
 
   test("libraries and unknown dependencies a program uses become read-only boxes in their Java form") {
     val program = ProgrammingStateJavaStructured.fromRaw(
       "class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Object limit = Config.screen.limit; Helper.run(4, 5); } }")
     val analysis = ProgramAnalysis.of(program)
-    val external = JavaUmlDiagram.external(KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency)
+    val external = JavaLibraryClasses(KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency)
     def box(name: String) = external.classes.find(_.name == name).getOrElse(fail(external.classes.map(_.name).toString))
     assertEquals(box("PrintStream").origin, UmlClassOrigin.Library)
     assertEquals(box("PrintStream").functions.map(_.label), Seq("+print(value: Object): void", "+println(value: Object): void"))
@@ -50,7 +49,7 @@ class UmlClassDiagramSpec extends FunSuite {
     assertEquals(box("Config").attributes.map(_.label), Seq("+screen: ConfigScreen"))
     assertEquals(box("ConfigScreen").attributes.map(_.label), Seq("+limit"))
     assert(external.classes.forall(!_.origin.editable))
-    val diagram = JavaUmlDiagram(program).including(external)
+    val diagram = programDiagram(program).including(external)
     assertEquals(diagram.classes.head.name, "Main")
     assertEquals(diagram.editable.classes.map(_.name), Seq("Main"))
   }
@@ -58,7 +57,7 @@ class UmlClassDiagramSpec extends FunSuite {
   test("a program without unknown uses shows only recognized library boxes, without java.lang's System") {
     val program = ProgrammingState.fromRaw("forward(10)", Python).toJavaStructured
     val analysis = ProgramAnalysis.of(program)
-    val external = JavaUmlDiagram.external(KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency)
+    val external = JavaLibraryClasses(KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency)
     assertEquals(external.classes.map(value => value.name -> value.origin), Seq("Turtle" -> UmlClassOrigin.Library))
     assert(external.classes.flatMap(_.members).forall(!_.implied))
   }
@@ -66,7 +65,7 @@ class UmlClassDiagramSpec extends FunSuite {
   test("Python shows the modules it uses read-only, recognized members apart from implied ones") {
     val program = ProgrammingState.fromRaw("import turtle\nturtle.forward(10)\nprint('x')\nturtle.spin(2)\nfoo.bar(3)\n", Python)
     val analysis = ProgramAnalysis.of(program)
-    val external = PythonUmlDiagram.external(KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency)
+    val external = PythonLibraryClasses(KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency)
     def box(name: String) = external.classes.find(_.name == name).getOrElse(fail(external.classes.map(_.name).toString))
     assertEquals(external.classes.map(value => value.name -> value.origin),
       Seq("turtle" -> UmlClassOrigin.Library, "builtins" -> UmlClassOrigin.Library, "foo" -> UmlClassOrigin.Unknown))
@@ -78,7 +77,7 @@ class UmlClassDiagramSpec extends FunSuite {
     assertEquals(box("foo").functions.map(member => member.label -> member.implied), Seq("+bar(arg0)" -> true))
     assertEquals(turtle.map(_.key).distinct.size, turtle.size)
 
-    val diagram = PythonUmlDiagram(program.toPythonStructured).including(external)
-    assertEquals(diagram.editable.classes.map(_.name), Seq("__main__"))
+    val diagram = programDiagram(program).including(external)
+    assertEquals(diagram.editable.classes.map(_.name), Seq(BeUmlDiagram.programBox))
   }
 }
