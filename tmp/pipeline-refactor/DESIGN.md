@@ -87,7 +87,9 @@ specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `To
   (`SourceParsing` → `ParsedProgram` → `ParsedProgramBuilder`) and the old code is deleted as it goes; the core test
   suite guards behavior at every step.
 - Java entry points: a pattern always moves every `static void main(String[])` body to global code, and the static
-  attributes (fields) of its class to global (module) scope. `mainIsModule` is dropped from the Java meta information.
+  fields and static methods of its class to global (module) scope. Several mains are several global scripts; running
+  executes the first one found, and the run output starts with a yellow warning naming the mains found and the one
+  executed. Editors need not support several mains. `mainIsModule` is dropped from the Java meta information.
   The inverter rebuilds `class Main` (`Main2`, … for further entry classes).
 - While → counting for: every eligible while loop, in every language, becomes a counting loop (Python's
   `while i < n: … i += 1` then prints as `for i in range(…)`).
@@ -102,7 +104,8 @@ specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `To
 
 `ProgrammingStateJava(program: Program[JavaAstElement], uncommittedChanges: Map[PositionInJavaProgram, String],
 metaInformation: JavaStateMetaInformation)` with a pure `commitChanges` returning the state with the changes applied and
-read again. Open points from the discussion: persist the program's text (`RawProgram`) and derive the tree through the
-cached parse step, so saved data does not depend on the tree's shape; key uncommitted changes by definition path rather
-than by offset, which shifts when other changes commit.
+read again. Agreed: the state persists the program's text (`RawProgram`) and derives the tree through the cached parse
+step, so saved data does not depend on the tree's shape; uncommitted changes are keyed by definition path (e.g.
+`[class Main, function draw]`) rather than by offset, which shifts when other changes commit. Open: whether uncommitted
+changes take part in conversion and grading (proposed: no, they are drafts).
 
