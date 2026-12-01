@@ -28,8 +28,8 @@ final class JavaClassEditor(
   /** The class with its imports. */
   override protected def widening(source: ProgrammingStateJavaStructured, range: FragmentRange): Option[Scope] =
     ownerWidening(source, range, source.definedClasses.get(range.owner).toSeq.flatMap { text =>
-      val structured = SourceParsing.parse(text, SourceLanguage.Java).structured
-      structured.topLevelClasses.filterNot(_.library).take(1).map(_.span) ++ structured.preamble.map(_.span)
+      val declarations = SourceParsing.parse(text, SourceLanguage.Java).declarations
+      declarations.topLevelClasses.filterNot(_.library).take(1).map(_.span) ++ declarations.preamble
     })
   override protected def cssClass: String = "java-function-editor__class"
 }

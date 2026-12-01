@@ -20,7 +20,7 @@ class SourceParsingSpec extends FunSuite {
   test("Java syntax is the located tree of any text; what the grammar cannot read stays as located statements") {
     val source = SourceParsing.parse("class A {\n  void f() { g(); }\n}", SourceLanguage.Java)
     assert(source.syntax.statements.head.isInstanceOf[JavaClassDef])
-    assertEquals(source.parsed().map(_.functions.map(function => (function.structured.name, function.syntax.span.startLine))),
+    assertEquals(source.parsed().map(_.functions.map(function => (function.declaration.name, function.syntax.span.startLine))),
       Right(Vector(("f", 2))))
     assert(SourceParsing.parse("class A {\n  void f( {\n", SourceLanguage.Java).unreadable.nonEmpty)
     val stray = SourceParsing.parse("class A {\n  int x;\n} }", SourceLanguage.Java).unreadable.head
@@ -39,7 +39,7 @@ class SourceParsingSpec extends FunSuite {
     val parsed = SourceParsing.parse("class Box {\n  int size(int a) { return a; }\n}\nclass Main {\n  public static void main(String[] args) { }\n}",
       SourceLanguage.Java).parsed().toOption.get
     // The entry point's body is the program's main sequence, not a function definition.
-    assertEquals(parsed.functions.map(function => (function.structured.className, function.structured.name, function.definition.isDefined)),
+    assertEquals(parsed.functions.map(function => (function.declaration.className, function.declaration.name, function.definition.isDefined)),
       Vector(("Box", "size", true), ("Main", "main", false)))
     assertEquals(parsed.functions.head.definition.map(_.inputs.size), Some(1))
     assert(parsed.neutral.statements.nonEmpty)
@@ -49,7 +49,7 @@ class SourceParsingSpec extends FunSuite {
 
   test("parsed Python keeps the neutral program and pairs functions with their definitions") {
     val parsed = SourceParsing.parse("def twice(x):\n    return 2 * x\n\nprint(twice(2))\n", SourceLanguage.Python).parsed()
-    assertEquals(parsed.functions.map(function => (function.structured.name, function.definition.map(_.inputs.size))), Vector(("twice", Some(1))))
+    assertEquals(parsed.functions.map(function => (function.syntax.name, function.definition.map(_.inputs.size))), Vector(("twice", Some(1))))
     assert(SourceParsing.parse("def twice(x):\n    return 2 * x\n", SourceLanguage.Python).neutral.statements.exists(_.isInstanceOf[NeutralStatement.FunctionDef]))
     val unreadable = SourceParsing.parse("def (:\n", SourceLanguage.Python).parsed()
     assert(unreadable.neutral.statements.exists { case NeutralStatement.Unsupported(_, _, true, _) => true; case _ => false })

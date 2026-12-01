@@ -24,6 +24,15 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   /** The statements the grammar could not read, in source order. */
   lazy val unreadable: Vector[JavaUnparsable] = syntax.subtree.collect { case node: JavaUnparsable => node }.toVector
 
+  /** The classes, members and imports the structure editors work with. */
+  lazy val declarations: JavaDeclarations = JavaDeclarations(source, syntax)
+
+  /** Whether every bracket, string and comment is closed. */
+  lazy val balanced: Boolean = SyntaxTrivia.balanced(source, unreadable, python = false)
+
+  /** Whether `[start, end)` holds only whitespace and comments besides the disjoint `spans` within it. */
+  def onlyTriviaAround(start: Int, end: Int, spans: Seq[SourceSpan]): Boolean = SyntaxTrivia.onlyTriviaAround(syntax, start, end, spans)
+
   /** The syntax as a conversion reads it: refused at its first unreadable statement. */
   lazy val readable: Either[ProgrammingConversionException, JavaCompilationUnit] = unreadable.headOption.fold(Right(syntax)) { node =>
     val message = if node.reason == JavaProgramParser.unreadableStatement then "This Java source contains unsupported or unfinished syntax."
@@ -53,11 +62,11 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
       bound <- ControllerPipelines.outcome(binding)
     } yield {
       val methods = tree.subtree.collect { case method: JavaMethodDef => method }.toVector
-      val functions = structured.programClasses.flatMap(_.functions).flatMap(function =>
+      val functions = declarations.programClasses.flatMap(_.functions).flatMap(function =>
         methods.find(method => function.span.contains(method.span.start) && method.name == function.name).map { method =>
           JavaFunctionParsed(function, method, bound._2.sourceFunctions.get(SourceLines(source).span(method.span.start, method.span.end)))
         })
-      JavaProgramParsed(structured, tree, program, bound._1, functions, bound._2.sourceOrigins,
+      JavaProgramParsed(tree, program, bound._1, functions, bound._2.sourceOrigins,
         it.evadid.vm.pipeline.patterns.AppliedPattern.from(reading.warnings ++ binding.warnings))
     })
 }

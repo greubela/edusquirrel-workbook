@@ -69,4 +69,14 @@ class PythonMethodEditingSpec extends FunSuite {
     assert(inserted.startsWith("x = 1\n"))
     assert(inserted.contains("def helper():"))
   }
+
+  test("functions without a shared form are listed through their outline, with whole lines as spans") {
+    val code = "def total(*values):\n    return 0\n\nclass Box:\n    @staticmethod\n    def f(n: float) -> float:\n        return n\n"
+    val total = PythonMethodEditing.functions(code, true)
+    assertEquals(total.map(function => (function.name, function.parameters.map(_.text))), Vector(("total", Vector("*values"))))
+    assertEquals(total.head.span.text(code), "def total(*values):\n    return 0\n")
+    val methods = PythonMethodEditing.functions(code, false)
+    assertEquals(methods.map(function => (function.name, function.decorators, function.returnType)), Vector(("f", Vector("@staticmethod"), Some("float"))))
+    assertEquals(methods.head.span.text(code), "    @staticmethod\n    def f(n: float) -> float:\n        return n\n")
+  }
 }

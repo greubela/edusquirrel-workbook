@@ -229,10 +229,7 @@ object ProgrammingHintScaffolder {
     def request(language: HumanLanguage, task: String, state: ProgrammingState): LLMCommands.FeedbackLlmRequest = {
       val unreadable = state.associatedLanguage match {
         case Java => state.derivations.javaSource.readable.isLeft
-        case Python =>
-          val structure = SourceParsing.parse(source, SourceParsing.SourceLanguage.Python).structured
-          val lines = structure.codeLines
-          !structure.balanced || lines.indices.exists(i => lines(i).opensBlock && lines.lift(i + 1).forall(_.indent <= lines(i).indent))
+        case Python => SourceParsing.parse(source, SourceParsing.SourceLanguage.Python).unreadable.nonEmpty
         case _ => false
       }
       val systemPrompt = if unreadable then tutorInstructions +
