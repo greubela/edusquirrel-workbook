@@ -170,15 +170,9 @@ class StructuredProgrammingStateSpec extends FunSuite {
     assertEquals(distances(result), List(20.0, 20.0, 20.0, 100.0))
   }
 
-  test("raw Java's static Main stays a Python class; as module code it becomes Python module code") {
+  test("raw Java's static Main becomes Python module code") {
     val raw = ProgrammingStateJavaStructured.fromRaw(java)
-    assert(!raw.metaInformation.mainIsModule)
-    val asClass = raw.toPythonStructured
-    assertEquals(asClass.definedClasses.keySet, Set(name("Main")))
-    assert(asClass.mainScript.trim.endsWith("\nMain.main()") && !asClass.toString.contains("\ndef main"), asClass.toString)
-    assertEquals(distances(asClass), List(20.0, 20.0, 20.0, 100.0))
-    assertEquals(asClass.toJavaStructured.metaInformation.mainIsModule, false)
-    val result = raw.withMetaInformation(raw.metaInformation.copy(mainIsModule = true)).toPythonStructured
+    val result = raw.toPythonStructured
     assertEquals(result.definedClasses, Map.empty)
     assert(result.mainScript.contains("def do_something("), result.mainScript)
     assert(result.mainScript.trim.endsWith("def main():\n    do_something()\n    turtle.forward(x)\nmain()"), result.mainScript)

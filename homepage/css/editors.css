@@ -332,4 +332,5 @@
 }
 .program-console:focus-visible { outline: 2px solid var(--editor-focus); outline-offset: 2px; }
 .program-console__error { color: var(--editor-console-error); }
+.program-console__warning { color: var(--editor-console-warning); }
 .program-console__call { color: var(--editor-console-trace); }

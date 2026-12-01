@@ -346,6 +346,7 @@
     --editor-console-surface: #e8eee9;
     --editor-console-ink: #17502d;
     --editor-console-error: #b42337;
+    --editor-console-warning: #8a5a00;
     --editor-console-trace: #7b8780;
 }
 
@@ -389,6 +390,7 @@
     --editor-console-surface: #07090c;
     --editor-console-ink: #7ee787;
     --editor-console-error: #ff8a8a;
+    --editor-console-warning: #e3b341;
     --editor-console-trace: #7d8590;
 }
 

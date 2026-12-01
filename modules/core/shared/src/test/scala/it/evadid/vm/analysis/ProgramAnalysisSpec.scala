@@ -35,13 +35,13 @@ class ProgramAnalysisSpec extends FunSuite {
       |}""".stripMargin
     val python = ProgramAnalysis.of(ProgrammingStateJavaStructured.fromRaw(source)).python.fold(fail(_), identity)
     assert(python.contains("class Marker:\n    pass"), python)
-    // Raw Java's Main is a class: its methods are static methods of a Python class Main.
-    assert(python.contains("    def later():\n        # TODO\n        # keep both comments\n        pass"), python)
+    // Main's static methods are global functions.
+    assert(python.contains("def later():\n    # TODO\n    # keep both comments\n    pass"), python)
     Seq("then", "next", "otherwise", "loop", "waiting").foreach { comment =>
-      assert(python.contains(s"            # $comment\n            pass"), python)
+      assert(python.contains(s"        # $comment\n        pass"), python)
     }
     assertEquals(python.linesIterator.count(_.trim == "pass"), 7)
-    assert(python.contains("        Main.later()\n        print(\"#done\")"), python)
+    assert(python.contains("    later()\n    print(\"#done\")"), python)
   }
 
   test("static facts come from the shared BeExpression") {

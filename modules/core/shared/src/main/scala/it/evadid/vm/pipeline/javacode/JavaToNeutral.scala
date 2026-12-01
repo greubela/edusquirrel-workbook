@@ -4,26 +4,22 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.expressionjava.JavaSpelling
 import it.evadid.vm.parsing.source.SourceLines
-import it.evadid.vm.pipeline.ast.GenericAstElement
+import it.evadid.vm.pipeline.ast.{GenericAstElement, Program}
 import it.evadid.vm.pipeline.neutral.{NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 import it.evadid.vm.pipeline.neutral.NeutralStatement as S
 
-/** Java's lowering: its syntax tree becomes the language-neutral [[NeutralProgram]].
-  *
-  * The class declaring a static `main` (the entry class) is read by `mainIsModule`
-  * ([[it.evadid.workbook.interactions.programming.state.JavaStateMetaInformation]]): as the module, its static fields
-  * and methods are module variables and functions and `main` is the entry function; otherwise it is a class like any
-  * other, whose static `main` startup calls (`Main.main()`). Classes without an entry point are object classes. Loose
+/** Java's lowering: its program, after [[MoveMainMethodsToGlobalCode]], becomes the language-neutral
+  * [[NeutralProgram]]. Global code holds module variables and functions; the first global script's `main` is the entry
+  * function, further scripts' are the uncalled functions `main2`, `main3`, … Classes are object classes. Loose
   * statements and methods outside any class are module code. Library classes (the generated `Turtle`, …) are provided
-  * by their dependencies and skipped.
+  * by their dependencies and skipped. All modules share the text `source`.
   */
 object JavaToNeutral {
-  def apply(source: String, unit: JavaCompilationUnit, mainIsModule: Boolean): NeutralProgram =
-    new JavaToNeutral(source, unit, mainIsModule).program
+  def apply(source: String, program: Program[JavaCompilationUnit]): NeutralProgram = new JavaToNeutral(source, program).program
 }
 
-private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mainIsModule: Boolean) {
+private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompilationUnit]) {
   private val lines = SourceLines(source)
 
   private def text(node: JavaAstElement): String = node.span.text(source)
@@ -37,8 +33,12 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
       case definition: JavaClassDef => definition +: classes(definition.members)
       case _ => Vector.empty
     }
-    classes(unit.statements)
+    classes(javaProgram.classDefinitions.flatMap(_.statements))
   }
+
+  /** The variables of global code, by name. */
+  private lazy val moduleFields: Map[String, JavaType] =
+    javaProgram.globalCode.flatMap(_.statements.collect { case field: JavaVariableDeclaration => field.name -> field.javaType }).toMap
 
   private lazy val fieldTypes: Map[(String, String), JavaType] = programClasses.flatMap(owner =>
     owner.members.collect { case field: JavaVariableDeclaration => (owner.name, field.name) -> field.javaType }).toMap
@@ -46,7 +46,7 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
   /** Methods of the program's classes and loose methods (of no class), as `(class, method)`. */
   private lazy val programMethods: Vector[(String, JavaMethodDef)] =
     programClasses.flatMap(owner => owner.members.collect { case method: JavaMethodDef => owner.name -> method }) ++
-      unit.statements.collect { case method: JavaMethodDef => "" -> method }
+      (javaProgram.classDefinitions ++ javaProgram.globalCode).flatMap(_.statements.collect { case method: JavaMethodDef => "" -> method })
 
   /** Why a Java type has no shared form: `char` and `byte` (also boxed, or as items), which Python cannot express. */
   private def unsupportedType(value: JavaType): Option[String] = value match {
@@ -66,10 +66,9 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
 
   private final case class Owner(name: String, fields: Map[String, JavaVariableDeclaration], methods: Map[String, Boolean], isStatic: Boolean)
 
-  /** `module` names the entry class, whose qualifier is dropped from calls and field accesses. */
-  private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration], module: Option[String]) {
+  private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration]) {
     def withLocal(declaration: JavaVariableDeclaration): Scope = {
-      if owner.isEmpty && module.exists(name => fieldTypes.contains(name -> declaration.name)) then located(declaration) {
+      if owner.isEmpty && moduleFields.contains(declaration.name) then located(declaration) {
         throw ProgrammingConversionException.unsupported(s"The local variable ${declaration.name} hides a module field with the same name.")
       }
       copy(locals = locals.updated(declaration.name, declaration))
@@ -79,20 +78,14 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
   private def isTrivia(statement: JavaStatement): Boolean = statement.isInstanceOf[JavaComment] || statement.isInstanceOf[JavaEmptyStatement]
 
   lazy val program: NeutralProgram = {
-    val topLevel = unit.statements.filterNot {
+    val topLevel = javaProgram.classDefinitions.flatMap(_.statements).filterNot {
       case definition: JavaClassDef => isLibrary(definition)
       case _ => false
     }
     val classes = topLevel.collect { case definition: JavaClassDef => definition }
-    val entry = classes.find(_.members.exists {
-      case method: JavaMethodDef => isEntryPoint(method)
-      case _ => false
-    })
     val nested = classes.flatMap(_.members.collect { case inner: JavaClassDef => inner })
-    val otherClasses = classes.filterNot(definition => mainIsModule && entry.contains(definition)) ++ nested
-    val objectClasses = otherClasses.flatMap(definition => if entry.contains(definition) then entryClass(definition) else Seq(classDef(definition)))
-    val moduleName = entry.filter(_ => mainIsModule).map(_.name).orElse(Option.when(!classes.exists(_.name == "Main"))("Main"))
-    val moduleScope = Scope(None, Map.empty, moduleName)
+    val objectClasses = (classes ++ nested).map(classDef)
+    val moduleScope = Scope(None, Map.empty)
     val loose = statements(topLevel.filterNot(_.isInstanceOf[JavaClassDef]), moduleScope)
     // Statements outside a class are the body of `main`, as a snippet of it: they become the entry function, so their
     // variables are locals of main; methods among them stay the program's functions.
@@ -101,72 +94,36 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
       case _ => false
     }
     val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main"; case _ => false }
-    val snippet = if entry.nonEmpty || ownMain || code.forall(_.isInstanceOf[S.Comment]) then loose
+    val global = located(javaProgram.globalCode.headOption.getOrElse(unit)) { checkedGlobalNames(); javaProgram.globalCode.zipWithIndex.flatMap(module(_, _, moduleScope)) }
+    val snippet = if javaProgram.globalCode.nonEmpty || ownMain || code.forall(_.isInstanceOf[S.Comment]) then loose
       else definitions :+ S.FunctionDef("main", Nil, None, code, NeutralFunctionKind.Function) :+ S.Evaluate(E.Call(Seq("main"), Nil))
-    val start = entry.toSeq.flatMap(definition => if mainIsModule then module(definition, moduleScope) else startCall(definition))
-    NeutralProgram(objectClasses ++ snippet ++ start)
+    NeutralProgram(objectClasses ++ snippet ++ global)
   }
 
-  private def entryMethods(definition: JavaClassDef): Seq[JavaMethodDef] =
-    definition.members.collect { case method: JavaMethodDef if method.name == "main" => method }
+  private lazy val unit: JavaCompilationUnit = javaProgram.classDefinitions.headOption.getOrElse(JavaCompilationUnit(SourceLines(source).span(0, source.length), Vector.empty))
 
-  /** `main` of the entry class, which the class has exactly once: overloads of the program's start are unsupported. */
-  private def entryMain(definition: JavaClassDef): JavaMethodDef = located(definition) {
-    if entryMethods(definition).size > 1 then
-      throw ProgrammingConversionException.unsupported(s"The class ${definition.name} may define only one method main, the program's start.")
-    val main = entryMethods(definition).find(isEntryPoint).get
-    main.parameters.headOption.foreach { arguments =>
-      if mentions(main.body, arguments.name) then
-        throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
-    }
-    main
+  /** Global scripts share one namespace: a static member declared by two classes with a start has no shared form. */
+  private def checkedGlobalNames(): Unit = {
+    val names = javaProgram.globalCode.flatMap(_.statements.collect {
+      case field: JavaVariableDeclaration => field.name
+      case method: JavaMethodDef if method.name != "main" => method.name
+    }.distinct)
+    names.diff(names.distinct).headOption.foreach(name => throw ProgrammingConversionException.unsupported(
+      s"The static member $name is declared in several classes with a main method."))
   }
 
-  /** Whether the entry class holds nothing but an empty `main`: the empty program, which starts nothing. */
-  private def isEmptyEntry(definition: JavaClassDef): Boolean = {
-    val members = definition.members.filterNot(isTrivia)
-    members.size == 1 && members.head.eq(entryMain(definition)) && entryMain(definition).body.statements.forall(isTrivia)
-  }
-
-  /** The entry class as a class of the program, its `main` without the unused program arguments. */
-  private def entryClass(definition: JavaClassDef): Seq[NeutralStatement] = {
-    val main = entryMain(definition)
-    if isEmptyEntry(definition) then Nil
-    else Seq(classDef(definition.copy(body = definition.body.copy(statements = definition.members.map {
-      case method: JavaMethodDef if method eq main => method.copy(parameters = Vector.empty)
-      case other => other
-    }))))
-  }
-
-  /** Startup's call of the entry class's `main`, e.g. `Main.main()`. */
-  private def startCall(definition: JavaClassDef): Seq[NeutralStatement] =
-    if isEmptyEntry(definition) then Nil else Seq(S.Evaluate(E.Call(Seq(definition.name, "main"), Nil)))
-
-  private def isEntryPoint(method: JavaMethodDef): Boolean =
-    method.name == "main" && method.isStatic && method.parameters.size <= 1 && method.parameters.forall(_.javaType.isInstanceOf[JavaType.ArrayOf])
-
-  /** The entry class's static members, which are the program's variables and functions, then `main` as the program's
-    * entry function ([[it.evadid.vm.conversion.printing.EntryFunction]]), so its variables stay locals. The class has
-    * exactly one `main`, the program's start: overloads of it are unsupported. An empty `main` starts nothing, so an
-    * empty program stays empty.
+  /** A global script: its variables and functions, then its `main` as a function. The first script's `main` is the
+    * program's entry function ([[it.evadid.vm.conversion.printing.EntryFunction]]), so its variables stay locals; later
+    * scripts' are the uncalled functions `main2`, `main3`, … A script may overload main: `main(String[] args)` is the
+    * start, a `main` of other parameters a helper function `main`, and the start then runs as startup code. An empty
+    * `main` starts nothing, so an empty program stays empty.
     */
-  private def module(definition: JavaClassDef, scope: Scope): Seq[NeutralStatement] = located(definition) {
-    val members = definition.members.filterNot(member => isTrivia(member) || member.isInstanceOf[JavaClassDef])
-    val isStaticMember: JavaStatement => Boolean = {
-      case field: JavaVariableDeclaration => field.isStatic
-      case method: JavaMethodDef => method.isStatic
-      case _ => true
-    }
-    // Members without a shared form stay placeholders whatever they declare.
-    val checked = members.filterNot(_.isInstanceOf[JavaUnsupportedStatement])
-    if checked.exists(isStaticMember) && !checked.forall(isStaticMember) then
-      throw ProgrammingConversionException.unsupported("Mixed static and instance members are not supported by the shared expression tree.")
-    // Module code may overload main: `main(String[] args)` is the start, a `main` of other parameters a helper function
-    // `main`, as Python's uncalled `def main()`. The start then runs as startup code, as the helper has the name.
-    val mains = entryMethods(definition)
-    val main = if mains.size > 1 then mains.find(method => isEntryPoint(method) && method.parameters.size == 1)
-        .getOrElse(throw ProgrammingConversionException.unsupported(s"The class ${definition.name} may define only one method main besides main(String[] args)."))
-      else entryMain(definition)
+  private def module(script: JavaCompilationUnit, index: Int, scope: Scope): Seq[NeutralStatement] = located(script) {
+    val members = script.statements.filterNot(isTrivia)
+    val mains = members.collect { case method: JavaMethodDef if method.name == "main" => method }
+    val main = if mains.size > 1 then mains.find(method => MoveMainMethodsToGlobalCode.isEntryPoint(method) && method.parameters.size == 1)
+        .getOrElse(throw ProgrammingConversionException.unsupported("A class may define only one method main besides main(String[] args)."))
+      else mains.find(MoveMainMethodsToGlobalCode.isEntryPoint).get
     main.parameters.headOption.foreach { arguments =>
       if mentions(main.body, arguments.name) then
         throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
@@ -180,8 +137,14 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
       case member: JavaUnsupportedStatement => statement(member, scope)
       case other => Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false))
     }
-    if mains.size > 1 || main.body.statements.forall(isTrivia) then declarations ++ block(main.body, scope)
-    else declarations :+ function(main.copy(parameters = Vector.empty), NeutralFunctionKind.Function, scope) :+ S.Evaluate(E.Call(Seq(main.name), Nil))
+    val name = if index == 0 then "main" else s"main${index + 1}"
+    val empty = main.body.statements.forall(isTrivia)
+    if index == 0 && (mains.size > 1 || empty) then declarations ++ block(main.body, scope)
+    else if empty then declarations
+    else {
+      val entry = function(main.copy(name = name, parameters = Vector.empty), NeutralFunctionKind.Function, scope)
+      if index == 0 then declarations :+ entry :+ S.Evaluate(E.Call(Seq(name), Nil)) else declarations :+ entry
+    }
   }
 
   private def mentions(node: GenericAstElement, name: String): Boolean = node.subtree.exists {
@@ -230,11 +193,11 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
         val parsedMethods = methods.map { method =>
           val kind = if method.returnType.isEmpty && method.name == definition.name then NeutralFunctionKind.Constructor
             else if method.isStatic then NeutralFunctionKind.StaticMethod else NeutralFunctionKind.Method
-          function(method, kind, Scope(Some(owner.copy(isStatic = kind == NeutralFunctionKind.StaticMethod)), Map.empty, None))
+          function(method, kind, Scope(Some(owner.copy(isStatic = kind == NeutralFunctionKind.StaticMethod)), Map.empty))
         }
         // A static field is the class's own variable; inside the class its name means `Owner.name`.
         val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
-          field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty, None))), isStatic = field.isStatic))
+          field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty))), isStatic = field.isStatic))
         S.ClassDef(definition.name, parsedFields, parsedMethods, source)
       }
     }
@@ -420,7 +383,7 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
     body.statements match {
       case JavaAssignment(_, JavaName(_, variable), None, JavaName(_, `counter`)) +: rest
           if variable != counter && !rest.exists(mentions(_, counter)) && !rest.exists(assigned(_).contains(variable)) &&
-            (scope.locals.contains(variable) || scope.module.exists(module => fieldTypes.contains(module -> variable))) =>
+            (scope.locals.contains(variable) || (scope.owner.isEmpty && moduleFields.contains(variable))) =>
         Some((variable, rest))
       case _ => None
     }
@@ -467,7 +430,7 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
     else PossiblyWidened
 
   private def returnWidth(path: Seq[String], values: Seq[JavaExpression], scope: Scope): DivisionOperand = {
-    val currentClass = scope.owner.map(_.name).orElse(scope.module)
+    val currentClass = scope.owner.map(_.name)
     val receiverClass = path.dropRight(1) match {
       case Seq() | Seq("this") => currentClass
       case Seq(receiver) => Some(scope.locals.get(receiver).fold(receiver)(_.javaType.spelling))
@@ -503,14 +466,15 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
       val kind = divisionOperand(inner, scope)
       if kind == Int32 && operator == JavaUnaryOperator.Negate && !inner.isInstanceOf[JavaLiteral] then PossiblyWidened else kind
     case _: JavaName | _: JavaFieldAccess | _: JavaThis => names(value).fold(Unknown) { path =>
-      val owner = scope.owner.map(_.name).orElse(scope.module)
+      val owner = scope.owner.map(_.name)
       val receiver = path.dropRight(1) match {
         case Seq() | Seq("this") => owner
         case Seq(name) => Some(scope.locals.get(name).fold(name)(_.javaType.spelling))
         case _ => None
       }
       val local = if path.size == 1 then scope.locals.get(path.head).map(declaration => width(declaration.javaType)) else None
-      local.orElse(receiver.flatMap(cls => fieldTypes.get(cls -> path.last)).map(width)).getOrElse(Unknown)
+      val global = if path.size == 1 then moduleFields.get(path.head).map(width) else None
+      local.orElse(receiver.flatMap(cls => fieldTypes.get(cls -> path.last)).map(width)).orElse(global).getOrElse(Unknown)
     }
     case JavaMethodCall(_, None, name, values, _) => returnWidth(Seq(name), values, scope)
     case JavaMethodCall(_, Some(receiver), name, values, _) => names(receiver).map(path => returnWidth(path :+ name, values, scope)).getOrElse(Unknown)
@@ -572,9 +536,6 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
         case Seq(list: E.ListFilled) => list.copy(element = element.orElse(list.element))
         case _ => E.Unsupported("new ArrayList<>(...) copying a list")
       }
-    // `Main.count` reads a module variable of the entry class.
-    case JavaFieldAccess(_, JavaName(_, owner), name) if scope.module.contains(owner) && !scope.locals.contains(owner) =>
-      qualified(Seq(owner, name), scope)
     case _: JavaName | _: JavaThis => qualified(names(value).get, scope)
     case JavaParenthesized(_, inner) => expression(inner, scope)
     case JavaCast(_, javaType, operand) =>
@@ -604,6 +565,10 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
         case Some(path) => call(path :+ name, arguments.map(expression(_, scope)), scope)
         case None => E.MethodCall(expression(receiver, scope), name, arguments.map(expression(_, scope)))
       }
+    // A global variable read through its former class where a local of its name hides it (see MoveMainMethodsToGlobalCode).
+    case JavaFieldAccess(_, JavaName(_, owner), name) if moduleFields.contains(name) && !programClasses.exists(_.name == owner) &&
+        !scope.locals.contains(owner) && scope.locals.contains(name) =>
+      throw ProgrammingConversionException.unsupported(s"The local variable $name hides a global variable with the same name.")
     case JavaFieldAccess(_, receiver, name) => E.Member(expression(receiver, scope), name)
     case JavaNew(_, javaType, arguments) => E.Construct(javaType.spelling, arguments.map(expression(_, scope)))
     case JavaArrayCreation(_, elementType, _, _) => E.Unsupported(s"new ${elementType.spelling}[...]")
@@ -624,13 +589,8 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
     case _ => None
   }
 
-  /** Resolves implicit `this`, the module qualifier and `this.` prefixes of a dotted path. */
-  private def qualified(fullPath: Seq[String], scope: Scope): NeutralExpression = {
-    val location = fullPath.init
-    val name = fullPath.last
-    if location.headOption == scope.module && location.nonEmpty && scope.locals.contains(name) then
-      throw ProgrammingConversionException.unsupported(s"The local variable $name hides a module field with the same name.")
-    val path = fullPath.dropWhile(part => scope.module.contains(part) && location.nonEmpty)
+  /** Resolves implicit `this` and `this.` prefixes of a dotted path. */
+  private def qualified(path: Seq[String], scope: Scope): NeutralExpression =
     path match {
       case Seq("this") => E.Self
       case Seq(only) if !scope.locals.contains(only) && scope.owner.exists(_.fields.get(only).exists(_.isStatic)) =>
@@ -639,11 +599,9 @@ private final class JavaToNeutral(source: String, unit: JavaCompilationUnit, mai
       case Seq(only) => E.Name(only)
       case head +: rest => rest.foldLeft[NeutralExpression](if head == "this" then E.Self else E.Name(head))(E.Member(_, _))
     }
-  }
 
   private def call(rawPath: Seq[String], arguments: Seq[NeutralExpression], scope: Scope): NeutralExpression = {
-    val path = (if rawPath.size > 1 && scope.module.contains(rawPath.head) then rawPath.tail else rawPath)
-      .mkString(".").stripPrefix("java.lang.").split('.').toSeq
+    val path = rawPath.mkString(".").stripPrefix("java.lang.").split('.').toSeq
     (path, arguments) match {
       case (Seq("List", "of") | Seq("Arrays", "asList") | Seq("java", "util", "List", "of"), items) => E.ListOf(items)
       case (Seq("Collections", "nCopies"), Seq(length, value)) => E.ListFilled(length, value)

@@ -94,7 +94,7 @@ class ParsedStructureSpec extends FunSuite {
   /** Java whose `Main` holds module code (`mainIsModule`), as Python's top level does: their trees are the same. */
   private def moduleJava(source: String): ProgrammingState = {
     val raw = ProgrammingStateJavaStructured.fromRaw(source)
-    raw.withMetaInformation(raw.metaInformation.copy(mainIsModule = true))
+    raw
   }
   private def java(members: String, main: String) =
     moduleJava(s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n")

@@ -8,7 +8,7 @@ There are exactly three kinds of converters, and exactly **one implementation of
    dispatches to `ProgrammingStateJavaStructured.fromRaw`, `ProgrammingStatePythonStructured.fromRaw` or
    `ProgrammingStateSnapScalaModel.fromRaw`; nothing else turns text into a state.
 2. **State → `ProgrammingStateBeExpression`**: each language's one parser (`ProgrammingStateDerivations.expression`),
-   guided by the state's meta information (Java's `mainIsModule`, Snap's variable places and types).
+   guided by the state's meta information (Snap's variable places and types).
 3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateJavaStructured.of`, `ProgrammingStatePythonStructured.of`
    and `ProgrammingStateSnapScalaModel.of` (behind `toJavaStructured`, `toPythonStructured`, `toSnapScalaModel`): each
    prints the program and records the meta information its structure implies. Printed text is never read back as raw

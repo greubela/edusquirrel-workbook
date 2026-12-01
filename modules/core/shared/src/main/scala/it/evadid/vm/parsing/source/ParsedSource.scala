@@ -10,7 +10,7 @@ trait ParsedSource {
   def language: ProgrammingLanguage
 }
 
-/** Step 3 depends on how the source is read (the exercise's environment, a Java state's `mainIsModule`): one result
+/** Step 3 depends on how the source is read (the exercise's environment): one result
   * per reading, computed once.
   */
 private[source] final class PerReading[Reading, Result](create: Reading => Result) {

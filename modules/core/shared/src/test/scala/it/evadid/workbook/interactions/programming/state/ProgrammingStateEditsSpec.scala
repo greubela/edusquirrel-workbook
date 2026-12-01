@@ -9,7 +9,7 @@ import munit.FunSuite
 /** Edits keep a state's meta information and check it again (see `docs/programming-state-meta-information.md`). */
 class ProgrammingStateEditsSpec extends FunSuite {
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
-  private def module(java: ProgrammingStateJavaStructured) = java.withMetaInformation(java.metaInformation.copy(mainIsModule = true))
+  private def module(java: ProgrammingStateJavaStructured) = java
   private val java = module(ProgrammingStateJavaStructured.fromRaw(
     """class Main {
       |    static void step(double size) {
@@ -29,23 +29,18 @@ class ProgrammingStateEditsSpec extends FunSuite {
     val added = java.mergeInto("twice", "static double twice(double x) {\n    return 2 * x;\n}")
       .mergeInto("main", "public static void main(String[] args) {\n    step(twice(10));\n}")
     assertEquals(drawing(added), List(20.0))
-    assert(added.metaInformation.mainIsModule)
     assert(!added.toPythonCode.contains("class Main"), added.toPythonCode)
     intercept[IllegalArgumentException](java.mergeInto("step", "static void other() {}"))
   }
 
-  test("Java: a second main makes Main a class, which Python shows as class Main started by Main.main()") {
+  test("Java: a second main overloads the start as a helper; a main that is no start leaves Main a class") {
     val overloaded = java.mergeInto("main", "static void main(int times) {\n    step(times);\n}")
-    assert(!overloaded.metaInformation.mainIsModule)
     assertEquals(overloaded.toString.split("void main\\(").length - 1, 2)
-    // A Main whose only main is no start is a class without a start.
+    assertEquals(drawing(overloaded), drawing(java))
+    assert(!overloaded.toPythonCode.contains("class Main"), overloaded.toPythonCode)
     val noStart = ProgrammingStateJavaStructured(java.definedClasses, java.metaInformation)
       .mergeInto("main", "public void main(String[] args) {\n    step(1);\n}")
-    assert(!noStart.metaInformation.mainIsModule)
-    val started = module(ProgrammingStateJavaStructured.fromRaw("class Main {\n    static void step() {\n        Turtle.forward(1);\n    }\n\n    public static void main(String[] args) {\n        step();\n    }\n}"))
-    val classMain = started.withMetaInformation(started.metaInformation.copy(mainIsModule = false))
-    assert(classMain.toPythonCode.contains("class Main:") && classMain.toPythonCode.trim.endsWith("Main.main()"), classMain.toPythonCode)
-    assert(!started.toPythonCode.contains("class Main"), started.toPythonCode)
+    assert(noStart.toPythonCode.contains("class Main"), noStart.toPythonCode)
   }
 
   test("Python: mergeInto replaces a module function, or adds it before the call that starts the program") {

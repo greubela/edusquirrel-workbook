@@ -20,7 +20,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
     * makes the whole class one (see the last test).
     */
   private def tree(java: String): ProgrammingStateBeExpression =
-    SourceParsing.parse(java, SourceLanguage.Java).parsed(mainIsModule = true).fold(error => throw error, _.expression)
+    SourceParsing.parse(java, SourceLanguage.Java).parsed().fold(error => throw error, _.expression)
 
   private def unsupported(java: String): Seq[BeExpressionUnsupported] =
     tree(java).expression.subtree.collect { case value: BeExpressionUnsupported => value }.toSeq
@@ -139,10 +139,10 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
     assert(shifted.exists(_.reason.contains("unsigned right shift")), shifted.toString)
   }
 
-  test("read as a class, an entry class with a member without a shared form is unsupported as a whole") {
+  test("a static member without a shared form of an entry class stays a located placeholder in global code") {
     val java = program("", "    static synchronized void step() { }")
     val parsed = SourceParsing.parse(java, SourceLanguage.Java).parsed().fold(error => throw error, _.expression)
     val found = parsed.expression.subtree.collect { case value: BeExpressionUnsupported => value }.toSeq
-    assert(found.exists(value => value.originalSource.contains("class Main") && value.reason.contains("synchronized")), found.toString)
+    assert(found.exists(value => value.originalSource.contains("static synchronized void step()") && value.reason.contains("synchronized")), found.toString)
   }
 }

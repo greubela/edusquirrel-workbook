@@ -63,7 +63,7 @@ class DependencySpec extends FunSuite {
     assert(edited.toString.contains("class Turtle"), "an edited copy is the program's own class")
     // A structured state saved with the library as one of its classes shows it as a dependency.
     val saved = ProgrammingStateJavaStructured(Map(BeEntityName.fromCodeString("Main") -> program,
-      BeEntityName.fromCodeString("Turtle") -> KnownDependencies.turtle.definition(Java).get), JavaStateMetaInformation(Set.empty, mainIsModule = true))
+      BeEntityName.fromCodeString("Turtle") -> KnownDependencies.turtle.definition(Java).get), JavaStateMetaInformation(Set.empty))
     assertEquals(saved.toJavaStructured.toString, program)
     assert(saved.toJavaStructured.availableDependencies.contains(KnownDependencies.turtle))
   }
@@ -126,9 +126,9 @@ class DependencySpec extends FunSuite {
     assert(python.toJavaStructured.availableDependencies.exists(dependency => dependency.definition(Java).exists(_.contains("class Web {"))),
       "the helper class is the program's dependency")
     assert(java.contains("System.out.println(page);"), java)
-    // The converted state keeps its Main as module code; the same text read raw has a class Main.
+    // Main's start is global code, also when the text is read raw.
     assertEquals(python.toJavaStructured.toPythonCode, printedPython)
-    assert(ProgrammingState.fromRaw(java, Java).toPythonCode.contains("class Main:"))
+    assert(!ProgrammingState.fromRaw(java, Java).toPythonCode.contains("class Main:"))
     val snap = python.toSnapXml
     assert(snap.contains("""<block s="reportURL">"""), snap)
     assert(snap.contains("""<block s="bubble">"""), snap)

@@ -25,12 +25,6 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case _ => PreparedProgramSource("", Seq.empty)
   }
 
-  /** How a Java state reads its entry class ([[JavaStateMetaInformation]]); other states print module code. */
-  private def mainIsModule: Boolean = source match {
-    case value: ProgrammingStateJavaStructured => value.metaInformation.mainIsModule
-    case _ => true
-  }
-
   /** The Java text of this state, read by the parsing pipeline ([[SourceParsing]]). */
   lazy val javaSource: JavaSource = SourceParsing.parse(javaCode, SourceLanguage.Java)
 
@@ -41,7 +35,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   lazy val expression: ProgrammingStateBeExpression = withoutOwnLibraryClasses(source match {
     case value: ProgrammingStateBeExpression => value
     case _: ProgrammingStateJavaStructured =>
-      ProgrammingStateBeExpression.of(javaSource.parsed(environment, mainIsModule).fold(error => throw error, _.expression.expression), source.availableDependencies)
+      ProgrammingStateBeExpression.of(javaSource.parsed(environment).fold(error => throw error, _.expression.expression), source.availableDependencies)
     case _: ProgrammingStatePythonStructured =>
       ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.availableDependencies)
     case value: ProgrammingStateSnapScalaModel =>
@@ -143,7 +137,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }.foreach { (value, kind, message) =>
       val identity = it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression](value)
       val span = source.associatedLanguage match {
-        case Java => javaSource.parsed(environment, mainIsModule).toOption.flatMap(_.sourceOrigins.get(identity))
+        case Java => javaSource.parsed(environment).toOption.flatMap(_.sourceOrigins.get(identity))
         case Python => pythonSource.parsed(environment).details.sourceOrigins.get(identity).flatMap { prepared =>
           preparedSource.origins.flatMap(_.originalSpan(prepared, text))
         }

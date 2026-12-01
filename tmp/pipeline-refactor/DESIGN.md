@@ -106,6 +106,7 @@ specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `To
 metaInformation: JavaStateMetaInformation)` with a pure `commitChanges` returning the state with the changes applied and
 read again. Agreed: the state persists the program's text (`RawProgram`) and derives the tree through the cached parse
 step, so saved data does not depend on the tree's shape; uncommitted changes are keyed by definition path (e.g.
-`[class Main, function draw]`) rather than by offset, which shifts when other changes commit. Open: whether uncommitted
-changes take part in conversion and grading (proposed: no, they are drafts).
+`[class Main, function draw]`) rather than by offset, which shifts when other changes commit. Uncommitted changes do not take
+part in conversion and grading: such a state is pushed as TEMPORARY to the interaction state, and almost no hooks act
+on TEMPORARY states unless they ask for them; most act on the last non-temporary one.
 
