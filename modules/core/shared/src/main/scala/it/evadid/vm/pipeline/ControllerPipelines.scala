@@ -20,8 +20,7 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.pipeline.snapcode.{BeToSnap, SnapToNeutral}
-import it.evadid.vm.pipeline.uml.JavaUmlClasses
-import it.evadid.core.datastructures.uml.UmlClassDiagram
+import it.evadid.vm.pipeline.uml.UmlClasses
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
 import it.evadid.vm.pipeline.pythoncode.{BeToPython, PythonLibraryCode, PythonModule, PythonProgramParser, PythonSourcePatterns, PythonToNeutral}
@@ -84,8 +83,8 @@ object ControllerPipelines {
       .toOption.getOrElse(throw IllegalStateException("Reading Java failed.")))))
   }
 
-  /** A Java text's classes as a UML diagram, read as written ([[it.evadid.vm.pipeline.uml.JavaUmlClasses]]). */
-  val javaUmlDiagram: SyncPipeline[String, UmlClassDiagram] = javaSyntax.andThen(JavaUmlClasses.step)
+  /** A Java text's classes as a UML diagram, read as written ([[UmlClasses]]). */
+  val javaUml: SyncPipeline[String, UmlClasses.UmlRead] = javaSyntax.andThen(UmlClasses.java)
 
   /** Module 4: classes' starts and static members become global code. */
   val javaGlobalCode: SyncPipeline[JavaRead, JavaRead] = Pipeline.syncFromFunction(PipelineStepInfo("java-move-main-methods-to-global-code",
@@ -140,6 +139,9 @@ object ControllerPipelines {
   /** A Python text as its normalized program: read up to the language patterns, positions erased ([[javaNormalized]]). */
   val pythonNormalized: SyncPipeline[String, NormalizedTree] = pythonSyntax.andThen(pythonPatterns)
     .andThen(step("python-normalized", "Normalize Python", "Python normalisieren")((read: PythonRead) => NormalizedTree.of(read.program, read.source)))
+
+  /** A Python text's classes and module code as a UML diagram, read as written ([[UmlClasses]]). */
+  val pythonUml: SyncPipeline[String, UmlClasses.UmlRead] = pythonSyntax.andThen(UmlClasses.python)
 
   val pythonToNeutral: SyncPipeline[String, NeutralProgram] = pythonSyntax.andThen(pythonPatterns).andThen(pythonLowering)
 

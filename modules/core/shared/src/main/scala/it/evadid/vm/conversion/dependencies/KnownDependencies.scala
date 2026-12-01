@@ -116,6 +116,9 @@ object KnownDependencies {
   lazy val javaFunctionNames: Map[Seq[String], String] = javaFunctionCalls.map((intrinsic, path) =>
     path -> byIntrinsic.collectFirst { case (`intrinsic`, dependency) => dependency.structureName.universalInterpretation() }.get)
 
+  /** The intrinsics `dependency` provides, e.g. the turtle commands or console output. */
+  def intrinsicsOf(dependency: BeDependency): Seq[BeIntrinsic] = byIntrinsic.collect { case (intrinsic, `dependency`) => intrinsic }
+
   val all: Seq[BeDependency] = byIntrinsic.map(_._2).distinct ++ Seq(modulo, ieeeDivide)
 
   /** The Python lines printed for libraries: their definitions and the error stream's import. */

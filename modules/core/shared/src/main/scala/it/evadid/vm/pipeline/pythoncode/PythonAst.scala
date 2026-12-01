@@ -3,7 +3,7 @@ package it.evadid.vm.pipeline.pythoncode
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.pipeline.ast.{GenericAstElement, StructureDefinition, StructureType}
+import it.evadid.vm.pipeline.ast.{Declaration, GenericAstElement, StructureDefinition, StructureType}
 import it.evadid.vm.pipeline.parsed.{ParsedAstElement, UnparsableAstElement, UnsupportedAstElement}
 
 /** Module 2: Python's syntax tree, for reading and (later) writing. Every node has its span in its module (offsets of
@@ -163,6 +163,7 @@ final case class PythonTry(span: SourceSpan, body: PythonBlock, handlers: Vector
 /** A function or method; its span starts at its first decorator (`@staticmethod`), whose names `decorators` holds. */
 final case class PythonFunctionDef(span: SourceSpan, name: String, parameters: Vector[PythonParameter], returnType: Option[PythonTypeHint],
     body: PythonBlock, isAsync: Boolean, decorators: Vector[String]) extends PythonStatement {
+  override def declarations: Vector[Declaration] = PythonDeclarations.of(this)
   override def children: Seq[GenericAstElement] = parameters :+ body
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Function, name))
 }
@@ -170,6 +171,7 @@ final case class PythonFunctionDef(span: SourceSpan, name: String, parameters: V
 /** `class Box:` or `class Child(Base):` (`bases`). */
 final case class PythonClassDef(span: SourceSpan, name: String, bases: Vector[PythonExpression], body: PythonBlock, isAsync: Boolean)
     extends PythonStatement {
+  override def declarations: Vector[Declaration] = PythonDeclarations.of(this)
   override def children: Seq[GenericAstElement] = bases :+ body
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Class, name))
   def members: Vector[PythonStatement] = body.statements
@@ -180,6 +182,7 @@ final case class PythonClassDef(span: SourceSpan, name: String, bases: Vector[Py
   */
 final case class PythonAssignment(span: SourceSpan, target: PythonExpression, typeHint: Option[PythonTypeHint], value: Option[PythonExpression])
     extends PythonStatement {
+  override def declarations: Vector[Declaration] = PythonDeclarations.of(this)
   override def children: Seq[GenericAstElement] = target +: value.toSeq
   override def asDefinition: Option[StructureDefinition] = target match {
     case PythonName(_, name) => Some(StructureDefinition(StructureType.Variable, name))

@@ -7,9 +7,9 @@ import it.evadid.vm.structure.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 import munit.FunSuite
 
-class JavaUmlClassesSpec extends FunSuite {
-  private def diagram(code: String): UmlClassDiagram = ControllerPipelines.javaUmlDiagram(code) match {
-    case PipelineResult.Succeeded(output, _) => output
+class UmlClassesSpec extends FunSuite {
+  private def diagram(code: String): UmlClassDiagram = ControllerPipelines.javaUml(code) match {
+    case PipelineResult.Succeeded(output, _) => output.classes
     case failed: PipelineResult.Failed => fail(failed.toString)
   }
 
@@ -37,7 +37,7 @@ class JavaUmlClassesSpec extends FunSuite {
       |}""".stripMargin
 
   test("the route reads the text, then draws its classes") {
-    assertEquals(ControllerPipelines.javaUmlDiagram.steps.map(_.id), Vector(PipelineStepId("java-syntax"), PipelineStepId("java-uml-classes")))
+    assertEquals(ControllerPipelines.javaUml.steps.map(_.id), Vector(PipelineStepId("java-syntax"), PipelineStepId("java-uml-classes")))
   }
 
   test("classes become boxes with attributes and functions in source order, overloads told apart") {
@@ -132,5 +132,32 @@ class JavaUmlClassesSpec extends FunSuite {
     val Seq(open) = JavaUmlDiagram(state).classes: @unchecked
     assertEquals((open.name, open.code, open.members), ("open", "class Open { void f() {", Nil), "named by its entry")
     assertEquals(box(diagram("class A { int x; this is not java; void f() { } }"), "A").members.map(_.label), Seq("~x: int", "~f(): void"))
+  }
+
+  test("Python's classes come from the same builder: attributes from the class body and __init__, decorators, underscores") {
+    val read = ControllerPipelines.pythonUml(
+      """class Shape:
+        |    count: int = 0
+        |
+        |    def __init__(self, size: float):
+        |        self.size = size
+        |        self._area = 0
+        |
+        |    @staticmethod
+        |    def make() -> "Shape":
+        |        return Shape(1)
+        |
+        |class Square(Shape):
+        |    pass
+        |
+        |def helper(x: int) -> int:
+        |    return x
+        |""".stripMargin).toOption.getOrElse(fail("not read"))
+    val shape = read.classes.classes.find(_.name == "Shape").getOrElse(fail(read.toString))
+    assertEquals(shape.attributes.map(member => member.label -> member.isStatic), Seq("+count: int" -> true, "+size" -> false, "#_area" -> false))
+    assertEquals(shape.functions.map(member => member.label -> member.isStatic), Seq("+__init__(size: float)" -> false, "+make(): Shape" -> true))
+    assertEquals(read.classes.relations, Seq(UmlRelation("Square", "Shape", UmlRelation.Kind.Inheritance)))
+    assertEquals(read.module.functions.map(member => member.label -> member.isStatic), Seq("+helper(x: int): int" -> true))
+    assertEquals(ControllerPipelines.pythonUml.steps.map(_.id), Vector(PipelineStepId("python-syntax"), PipelineStepId("python-uml-classes")))
   }
 }

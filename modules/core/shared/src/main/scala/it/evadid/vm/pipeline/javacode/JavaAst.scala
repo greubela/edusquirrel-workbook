@@ -3,7 +3,7 @@ package it.evadid.vm.pipeline.javacode
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.pipeline.ast.{GenericAstElement, StructureDefinition, StructureType}
+import it.evadid.vm.pipeline.ast.{Declaration, GenericAstElement, StructureDefinition, StructureType}
 import it.evadid.vm.pipeline.parsed.{ParsedAstElement, UnparsableAstElement, UnsupportedAstElement}
 
 /** Module 2: Java's syntax tree. Every node has its span in its module; names, literals and types keep their
@@ -114,6 +114,7 @@ final case class JavaUnparsable(span: SourceSpan, reason: String) extends JavaSt
   */
 final case class JavaUnsupportedStatement(span: SourceSpan, reason: String, outline: Option[JavaDeclarationOutline] = None)
     extends JavaStatement with UnsupportedAstElement {
+  override def declarations: Vector[Declaration] = JavaDeclarations.of(this)
   override def children: Seq[GenericAstElement] = Nil
 }
 
@@ -207,6 +208,7 @@ final case class JavaClassDef(span: SourceSpan, name: String, modifiers: Vector[
     implementsTypes: Vector[JavaType], body: JavaBlock) extends JavaStatement {
   override def children: Seq[GenericAstElement] = Seq(body)
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Class, name))
+  override def declarations: Vector[Declaration] = JavaDeclarations.of(this)
   def isStatic: Boolean = modifiers.contains(JavaModifier.Static)
   def members: Vector[JavaStatement] = body.statements
 }
@@ -216,6 +218,7 @@ final case class JavaMethodDef(span: SourceSpan, name: String, modifiers: Vector
     parameters: Vector[JavaVariableDeclaration], body: JavaBlock) extends JavaStatement {
   override def children: Seq[GenericAstElement] = parameters :+ body
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Function, name))
+  override def declarations: Vector[Declaration] = JavaDeclarations.of(this)
   def isStatic: Boolean = modifiers.contains(JavaModifier.Static)
   def isConstructor: Boolean = returnType.isEmpty
 }
@@ -225,6 +228,7 @@ final case class JavaVariableDeclaration(span: SourceSpan, name: String, javaTyp
     modifiers: Vector[JavaModifier] = Vector.empty) extends JavaStatement {
   override def children: Seq[GenericAstElement] = value.toSeq
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Variable, name))
+  override def declarations: Vector[Declaration] = JavaDeclarations.of(this)
   def isStatic: Boolean = modifiers.contains(JavaModifier.Static)
 }
 

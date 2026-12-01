@@ -36,7 +36,8 @@ class UmlClassDiagramSpec extends FunSuite {
     val external = JavaUmlDiagram.external(KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency)
     def box(name: String) = external.classes.find(_.name == name).getOrElse(fail(external.classes.map(_.name).toString))
     assertEquals(box("PrintStream").origin, UmlClassOrigin.Library)
-    assertEquals(box("PrintStream").functions.map(_.label), Seq("+print(value: Object): void", "+println(value: Object): void"))
+    // The library's own definition: the method Java prints with.
+    assertEquals(box("PrintStream").functions.map(_.label), Seq("+println(value: Object): void"))
     // java.lang's `System` is recognized; the program's `out2` is implied by its use but defined nowhere.
     assertEquals(box("System").origin, UmlClassOrigin.Library)
     assertEquals(box("System").attributes.map(member => member.label -> member.implied),
@@ -71,10 +72,10 @@ class UmlClassDiagramSpec extends FunSuite {
     assertEquals(external.classes.map(value => value.name -> value.origin),
       Seq("turtle" -> UmlClassOrigin.Library, "builtins" -> UmlClassOrigin.Library, "foo" -> UmlClassOrigin.Unknown))
     val turtle = box("turtle").functions
-    assert(turtle.exists(member => member.label == "+forward(distance)" && !member.implied && member.isStatic), turtle.toString)
+    assert(turtle.exists(member => member.label == "+forward(distance: float)" && !member.implied && member.isStatic), turtle.toString)
     assert(turtle.exists(_.name == "penup"), "Python's spelling of the turtle commands")
     assertEquals(turtle.filter(_.implied).map(_.label), Seq("+spin(arg0)"))
-    assertEquals(box("builtins").functions.map(_.label), Seq("+print(*values, file=None)"))
+    assertEquals(box("builtins").functions.map(_.label), Seq("+print(value: Any)"))
     assertEquals(box("foo").functions.map(member => member.label -> member.implied), Seq("+bar(arg0)" -> true))
     assertEquals(turtle.map(_.key).distinct.size, turtle.size)
 
