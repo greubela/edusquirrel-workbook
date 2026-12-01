@@ -151,7 +151,7 @@ object BeExpressionBlocks {
       single(FlowShape.Directed(true, true),
         around(BlockContainer.Unit, content, context.mutedOnDrag(context.paints.function), role, context), context)
     case definition: BeDefineFunction =>
-      val source = definition.structureInfo.toStringInLanguage(Python, English).replaceAll("\n", "")
+      val source = it.evadid.vm.pipeline.pythoncode.BeToPython.fragment(definition, English).replaceAll("\n", "")
       single(FlowShape.Empty, around(BlockContainer.Rectangle, context.text(source, context.paints.text), context.paints.control,
         role, context), context)
     case BeSingleLineComment(comment) =>

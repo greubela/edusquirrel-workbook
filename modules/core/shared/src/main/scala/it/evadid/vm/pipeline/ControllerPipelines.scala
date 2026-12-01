@@ -1,27 +1,27 @@
 package it.evadid.vm.pipeline
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.javaexpression.JavaToExpression
 import it.evadid.vm.conversion.parsed.ParsedProgramBuilder
 import it.evadid.vm.conversion.pythonexpression.PythonToExpression
-import it.evadid.vm.pipeline.ast.{GenericAstElement, Program, ProgramPart}
+import it.evadid.vm.pipeline.ast.{GenericAstElement, NormalizedTree, Program, ProgramPart, RawProgram}
 import it.evadid.vm.pipeline.intrinsics.ReadIntrinsicCalls
-import it.evadid.vm.pipeline.javacode.{ExpandCompoundAssignments, ExpandIncrements, JavaCompilationUnit, JavaProgramParser, JavaToNeutral, MoveMainMethodsToGlobalCode, TextComparisonsToOperators}
+import it.evadid.vm.pipeline.javacode.{BeToJava, ExpandCompoundAssignments, ExpandIncrements, JavaCompilationUnit, JavaProgramParser, JavaToNeutral, MoveMainMethodsToGlobalCode, TextComparisonsToOperators}
 import it.evadid.vm.pipeline.names.UnifyNames
 import it.evadid.vm.pipeline.neutral.{NeutralPatterns, NeutralProgram}
 import it.evadid.vm.pipeline.patterns.SameTypePattern
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
-import it.evadid.vm.pipeline.snapcode.SnapToNeutral
+import it.evadid.vm.pipeline.snapcode.{BeToSnap, SnapToNeutral}
 import it.evadid.vm.pipeline.uml.JavaUmlClasses
 import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
-import it.evadid.vm.pipeline.pythoncode.{PythonLibraryCode, PythonModule, PythonProgramParser, PythonSourcePatterns, PythonToNeutral}
+import it.evadid.vm.pipeline.pythoncode.{BeToPython, PythonLibraryCode, PythonModule, PythonProgramParser, PythonSourcePatterns, PythonToNeutral}
 
 /** Module 7: the reading routes as compositions of the modules' steps. Each atomic step has one implementation; a
   * route is only their composition, e.g. raw Java to the shared tree:
@@ -75,6 +75,12 @@ object ControllerPipelines {
   val javaLowering: SyncPipeline[JavaRead, NeutralProgram] = step("java-lowering", "Translate Java to the shared form",
     "Java in die gemeinsame Form übersetzen")(read => JavaToNeutral(read.source, read.program))
 
+  /** A Java text as its normalized program: read up to the language patterns, positions erased. Two texts are the same
+    * normalized program when these are equal; round trips compare them.
+    */
+  val javaNormalized: SyncPipeline[String, NormalizedTree] = javaSyntax.andThen(javaGlobalCode).andThen(javaPatterns)
+    .andThen(step("java-normalized", "Normalize Java", "Java normalisieren")((read: JavaRead) => NormalizedTree.of(read.program, read.source)))
+
   val javaToNeutral: SyncPipeline[String, NeutralProgram] = javaSyntax.andThen(javaGlobalCode).andThen(javaPatterns).andThen(javaLowering)
 
   /** A Python program's text as read (verbatim library definitions blanked, [[PythonLibraryCode]]) and its tree (one
@@ -97,6 +103,10 @@ object ControllerPipelines {
   /** Python's lowering to the neutral layer. */
   val pythonLowering: SyncPipeline[PythonRead, NeutralProgram] = step("python-lowering", "Translate Python to the shared form",
     "Python in die gemeinsame Form übersetzen")(read => PythonToNeutral(read.source, read.program))
+
+  /** A Python text as its normalized program: read up to the language patterns, positions erased ([[javaNormalized]]). */
+  val pythonNormalized: SyncPipeline[String, NormalizedTree] = pythonSyntax.andThen(pythonPatterns)
+    .andThen(step("python-normalized", "Normalize Python", "Python normalisieren")((read: PythonRead) => NormalizedTree.of(read.program, read.source)))
 
   val pythonToNeutral: SyncPipeline[String, NeutralProgram] = pythonSyntax.andThen(pythonPatterns).andThen(pythonLowering)
 
@@ -156,6 +166,41 @@ object ControllerPipelines {
   /** A Snap document with meta information to the shared tree. */
   def snapReading(environment: ProgrammingEnvironment): SyncPipeline[(SnapScalaModel.Document, SnapStateMetaInformation), SnapRead] =
     snapProject.andThen(snapLowering).andThen(snapFromNeutral(environment))
+
+  /** A program as a writer writes it: its classes by name, then its global code (Python's main script). */
+  final case class WrittenProgram(language: ProgrammingLanguage, classes: scala.collection.immutable.VectorMap[it.evadid.vm.naming.BeEntityName, String],
+      globalCode: Vector[String] = Vector.empty) {
+    def rawProgram: RawProgram = RawProgram(language, classes.values.toVector, globalCode)
+  }
+
+  /** The program as Java in its normalized form, one module per class, names spelled in `humanLanguage` ([[BeToJava]]). */
+  def javaWriting(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
+    step("be-to-java", "Write Java", "Java schreiben")(program => WrittenProgram(AppLanguage.Java, BeToJava.classes(program.expression, humanLanguage)))
+
+  /** One statement or value as Java ([[BeToJava.fragment]]). */
+  def javaFragment(humanLanguage: HumanLanguage): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
+    step("be-to-java-fragment", "Write Java", "Java schreiben")(BeToJava.fragment(_, humanLanguage))
+
+  /** The program as Python in its normalized form: its classes, then the rest of the module with startup in `def main()`
+    * ([[BeToPython.program]]), names spelled in `humanLanguage`.
+    */
+  def pythonWriting(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
+    step("be-to-python", "Write Python", "Python schreiben") { program =>
+      val (classes, script) = BeToPython.program(program.expression, humanLanguage)
+      WrittenProgram(AppLanguage.Python, classes, Vector(script))
+    }
+
+  /** A program as one Python module as execution runs it, startup as it is ([[BeToPython.script]]). */
+  val pythonForExecution: SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
+    step("be-to-python-script", "Write Python to run", "Python zum Ausführen schreiben")(BeToPython.script(_, it.evadid.core.datastructures.language.AppLanguage.English))
+
+  /** One statement or value as Python ([[BeToPython.fragment]]). */
+  def pythonFragment(humanLanguage: HumanLanguage): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
+    step("be-to-python-fragment", "Write Python", "Python schreiben")(BeToPython.fragment(_, humanLanguage))
+
+  /** The program as a Snap document with its meta information ([[BeToSnap.document]]). */
+  val snapWriting: SyncPipeline[ProgrammingStateBeExpression, (SnapScalaModel.Document, SnapStateMetaInformation)] =
+    step("be-to-snap", "Write Snap", "Snap schreiben")(BeToSnap.document)
 
   /** A result as converters report it: the output, or the failure as a conversion error. */
   def outcome[O](result: PipelineResult[O]): Either[it.evadid.vm.code.errors.ProgrammingConversionException, O] = result match {

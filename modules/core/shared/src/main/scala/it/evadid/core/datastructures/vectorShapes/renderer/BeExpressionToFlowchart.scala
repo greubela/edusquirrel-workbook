@@ -16,7 +16,7 @@ import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.conversion.expressionpython.BeExpressionToPythonString
+import it.evadid.vm.pipeline.pythoncode.BeToPython
 import it.evadid.vm.naming.NamingStyle.SnakeCase
 
 import scala.annotation.tailrec
@@ -55,7 +55,7 @@ object BeExpressionToFlowchart {
 
   def defaultLabel(expression: BeExpression): String = {
     try {
-      val source = BeExpressionToPythonString(English, skipUnparsable = false).forExpression(expression)
+      val source = BeToPython.fragment(expression, English)
       val printed = expression match {
         case _: BeDefineFunction | _: BeDefineClass => source.linesIterator.nextOption().getOrElse(source)
         case _ => source

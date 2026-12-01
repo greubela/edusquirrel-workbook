@@ -4,8 +4,9 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.conversion.expressionpython.ExpressionToPython
-import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
+import it.evadid.vm.pipeline.pythoncode.BeToPython
+import it.evadid.core.datastructures.language.AppLanguage.English
+import it.evadid.vm.pipeline.snapcode.BeToSnap
 import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
@@ -29,7 +30,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   private def printedPython(source: String): String =
-    ExpressionToPython.printedPython(SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram)
+    BeToPython.script(SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram, English)
 
   private def snapSelectors(source: String): List[String] =
     SnapExpressionSupport
@@ -152,7 +153,7 @@ class SnapExpressionSupportSpec extends FunSuite {
 
 
   test("empty python clears scripts") {
-    assertEquals(snapXml(""), SnapProjectXml.empty)
+    assertEquals(snapXml(""), BeToSnap.empty)
   }
 
   test("python to state fingerprint is stable for positional calls") {

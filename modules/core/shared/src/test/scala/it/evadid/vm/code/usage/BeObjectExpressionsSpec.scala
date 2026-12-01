@@ -7,9 +7,10 @@ import it.evadid.vm.code.defining.*
 import it.evadid.vm.code.defining.BeDefineFunction.*
 import it.evadid.vm.code.others.BeReturn
 import it.evadid.vm.code.tree.BeExpressionReference
-import it.evadid.vm.conversion.expressionjava.ExpressionToJava
-import it.evadid.vm.conversion.expressionpython.ExpressionToPython
-import it.evadid.vm.conversion.expressionsnap.ExpressionToSnap
+import it.evadid.vm.pipeline.javacode.BeToJava
+import it.evadid.core.datastructures.language.AppLanguage.English
+import it.evadid.vm.pipeline.pythoncode.BeToPython
+import it.evadid.vm.pipeline.snapcode.BeToSnap
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.*
 import munit.FunSuite
@@ -39,8 +40,8 @@ class BeObjectExpressionsSpec extends FunSuite {
     BeAssignVariable(instance, construct), invoke, BeFunctionCall.fromDefinition(factory, Map.empty)))
 
   test("object syntax is emitted from the same language-neutral model") {
-    val java = ExpressionToJava.convert(program)
-    val python = ExpressionToPython.convert(program)
+    val java = BeToJava.fragment(program, English)
+    val python = it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured.of(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(program)).toString
     assert(java.contains("Counter(int initial)"), java)
     assert(java.contains("this.value = initial;"), java)
     assert(java.contains("new Counter(3)"), java)
@@ -53,7 +54,7 @@ class BeObjectExpressionsSpec extends FunSuite {
     assert(python.contains("@staticmethod"), python)
     assert(python.contains("Counter.reset_all()"), python)
     assert(!python.contains("new Counter"), python)
-    val returnedCall = ExpressionToJava.convert(BeReturn(Some(invoke)))
+    val returnedCall = BeToJava.fragment(BeReturn(Some(invoke)), English)
     assertEquals(returnedCall, "return counterInstance.getValue();")
   }
 
@@ -89,14 +90,14 @@ class BeObjectExpressionsSpec extends FunSuite {
   }
 
   test("Snap rejects object functionality instead of dropping it") {
-    intercept[Exception](ExpressionToSnap.convert(program))
-    intercept[Exception](ExpressionToSnap.convert(invoke))
+    intercept[Exception](BeToSnap.document(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(program)))
+    intercept[Exception](BeToSnap.document(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(invoke)))
   }
   test("preserved source has explicit provenance and cannot leak into another language") {
     val unsupported: BeExpression = it.evadid.vm.code.errors.BeExpressionUnsupported("with resource:\n    pass", Some(Python))
     assertEquals(read[BeExpression](write(unsupported)), unsupported)
-    assert(ExpressionToPython.convert(unsupported).contains("with resource:"))
-    intercept[IllegalArgumentException](ExpressionToJava.convert(unsupported))
+    assert(BeToPython.fragment(unsupported, English).contains("with resource:"))
+    intercept[IllegalArgumentException](BeToJava.fragment(unsupported, English))
   }
 
   test("call targets reject inconsistent method kinds") {

@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming.state
 import it.evadid.vm.parsing.source.{SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
+import it.evadid.vm.pipeline.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
 import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic, TurtleGraphic}
@@ -284,8 +284,8 @@ final case class ProgrammingStateSnapScalaModel(
 }
 
 object ProgrammingStateSnapScalaModel {
-  lazy val empty: ProgrammingStateSnapScalaModel = fromRaw(SnapProjectXml.empty)
-  lazy val mini: ProgrammingStateSnapScalaModel = fromRaw(SnapProjectXml.mini)
+  lazy val empty: ProgrammingStateSnapScalaModel = fromRaw(BeToSnap.empty)
+  lazy val mini: ProgrammingStateSnapScalaModel = fromRaw(BeToSnap.mini)
 
   /** The project model of Snap XML, as Snap's editor saved it; unreadable XML fails. */
   def model(xml: String): snap.SnapScalaModel.Document =
@@ -304,14 +304,13 @@ object ProgrammingStateSnapScalaModel {
     }
 
   /** Converter 3 for Snap: `program` as a Snap project, with the meta information its structure implies
-    * ([[it.evadid.vm.conversion.expressionsnap.SnapProjectXml.metaInformation]]).
+    * ([[it.evadid.vm.pipeline.ControllerPipelines.snapWriting]]).
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a Snap form
     */
   def of(program: ProgrammingStateBeExpression): ProgrammingStateSnapScalaModel = {
-    val xml = it.evadid.vm.conversion.expressionsnap.ExpressionToSnap.convert(program.expression)
-    val model = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => throw failure.unparsable(), identity)
-    ProgrammingStateSnapScalaModel(model, it.evadid.vm.conversion.expressionsnap.SnapProjectXml.metaInformation(program.expression,
-      program.availableDependencies))
+    val (model, meta) = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.snapWriting(program))
+      .fold(error => throw error, identity)
+    ProgrammingStateSnapScalaModel(model, meta)
   }
 
   @upickle.implicits.key("Saved")
@@ -382,11 +381,14 @@ object ProgrammingStateJavaStructured {
   /** No classes yet: the empty program. */
   lazy val empty: ProgrammingStateJavaStructured = ProgrammingStateJavaStructured(Map.empty, JavaStateMetaInformation(Set.empty))
 
-  /** Converter 3 for Java: `program` printed as Java classes, module code as `Main` holding it. */
+  /** Converter 3 for Java: `program` written as Java classes ([[it.evadid.vm.pipeline.ControllerPipelines.javaWriting]]),
+    * module code as `Main` holding it.
+    */
   def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
       it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStateJavaStructured = {
-    val text = it.evadid.vm.conversion.expressionjava.ExpressionToJava.convert(program.expression, humanLanguage)
-    ProgrammingStateJavaStructured(StructuredProgramConversions.javaParts(text).definedClasses, JavaStateMetaInformation(program.availableDependencies))
+    val written = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.javaWriting(humanLanguage)(program))
+      .fold(error => throw error, identity)
+    ProgrammingStateJavaStructured(written.classes, JavaStateMetaInformation(program.availableDependencies))
   }
   /** Raw Java to its structured state, the one converter for Java text. Loose code, including none at all, becomes
     * `Main.main`, so an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
@@ -480,16 +482,18 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
 object ProgrammingStatePythonStructured {
   /** The main program of an empty source: an explicit entry point, called at the end. */
   lazy val emptyMainScript: String =
-    it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(it.evadid.vm.BeProgram.empty.fullProgram).trim
-  /** Converter 3 for Python: `program` printed as Python ([[it.evadid.vm.conversion.expressionpython.ExpressionToPython]]),
+    it.evadid.vm.pipeline.pythoncode.BeToPython.program(it.evadid.vm.BeProgram.empty.fullProgram, it.evadid.core.datastructures.language.AppLanguage.English)._2.trim
+  /** Converter 3 for Python: `program` written as Python ([[it.evadid.vm.pipeline.ControllerPipelines.pythonWriting]]),
     * its classes apart from its module code, keeping the program's libraries. Python shows module variables, functions,
     * classes and the entry function itself, so its meta information is only the libraries.
     */
   def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
       it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStatePythonStructured = {
-    val parts = StructuredProgramConversions.pythonParts(it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(program.expression, humanLanguage))
-    ProgrammingStatePythonStructured(parts.definedClasses, if parts.remaining.isEmpty && parts.definedClasses.isEmpty then emptyMainScript
-      else parts.remaining, PythonStateMetaInformation(program.availableDependencies))
+    val written = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.pythonWriting(humanLanguage)(program))
+      .fold(error => throw error, identity)
+    val script = written.globalCode.mkString("\n\n").trim
+    ProgrammingStatePythonStructured(written.classes, if script.isEmpty && written.classes.isEmpty then emptyMainScript else script,
+      PythonStateMetaInformation(program.availableDependencies))
   }
 
   /** Raw Python to its structured state, the one converter for Python text: classes are hoisted before the module code. */
