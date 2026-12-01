@@ -4,20 +4,30 @@
 #   locally-test-server.sh                 Serve the pages; they use the production backend
 #   locally-test-server.sh --with-backend  Also run artifacts/newest/server.jar on port 9000 with the
 #                                          settings of secrets/server.env (its database, real mail)
+#   locally-test-server.sh --with-dev-backend
+#                                          Run the server instead against a disposable MySQL 8.4 in
+#                                          Docker, set up from setup.sql; no server.env, no mail, no LLM key
+#   --keep-database                        With --with-dev-backend: keep the data in the Docker volume
+#                                          edusquirrel-dev-mysql-data between runs
+#   --database-port N                      Host port of the dev database (default 3307)
 #   --port N                               Page port (default 8000, which the pages' CSP allows)
 #
 # The page configuration deployment/client/.env (git-ignored) is generated from secrets/client.env
-# or its template, plus EDUSQUIRREL_BACKEND_URL with --with-backend. Everything listens on 127.0.0.1
+# or its template, plus EDUSQUIRREL_BACKEND_URL with a backend. Everything listens on 127.0.0.1
 # only, because the served repository root also contains deployment/secrets/.
 # shellcheck source=SCRIPTDIR/../lib/common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 LOG_PREFIX=local
 
-with_backend=false port=8000
+backend=none port=8000 database_port=3307 keep_database=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --with-backend) with_backend=true ;;
+    --with-backend) backend=configured ;;
+    --with-dev-backend) backend=dev ;;
+    --keep-database) keep_database=true ;;
     --port) [[ $# -ge 2 && "$2" =~ ^[0-9]+$ ]] || die "--port needs a number"; port=$2; shift ;;
+    --database-port) [[ $# -ge 2 && "$2" =~ ^[0-9]+$ ]] || die "--database-port needs a number"; database_port=$2; shift ;;
+    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
   shift
@@ -39,22 +49,68 @@ source_env="$SECRETS_DIR/client.env"
 {
   printf '%s\n' "$marker"
   grep -v '^[[:space:]]*EDUSQUIRREL_BACKEND_URL=' "$source_env" || true
-  if [[ "$with_backend" == true ]]; then printf 'EDUSQUIRREL_BACKEND_URL=http://localhost:9000\n'; fi
+  if [[ "$backend" != none ]]; then printf 'EDUSQUIRREL_BACKEND_URL=http://localhost:9000\n'; fi
 } > "$client_env"
 
-if [[ "$with_backend" == true ]]; then
+dev_container=edusquirrel-dev-mysql
+# Runs SQL from stdin or -e in the dev database.
+dev_sql() { docker exec -i -e MYSQL_PWD="$SQL_PW" "$dev_container" mysql --host=127.0.0.1 --user="$SQL_USER" \
+  --batch --skip-column-names --default-character-set=utf8mb4 "$SQL_DATABASE" "$@"; }
+
+# Starts the disposable dev database and exports the server's SQL_* settings for it.
+start_dev_database() {
+  require_cmd docker
+  docker info > /dev/null 2>&1 || die "Docker is not running; start Docker Desktop or the Docker daemon first"
+  # Git Bash would rewrite the container paths below into Windows paths.
+  export MSYS_NO_PATHCONV=1
+  local container=$dev_container data=(--tmpfs /var/lib/mysql) tables
+  if docker container inspect "$container" > /dev/null 2>&1; then
+    die "the container $container exists already (another local run?); remove it with: docker rm -f $container"
+  fi
+  if [[ "$keep_database" == true ]]; then data=(--volume edusquirrel-dev-mysql-data:/var/lib/mysql); fi
+  export SQL_HOST=127.0.0.1 SQL_PORT="$database_port" SQL_DATABASE=edusquirrel SQL_USER=edusquirrel SQL_PW=local-dev
+  log "starting MySQL 8.4 in Docker on 127.0.0.1:$database_port"
+  docker run --detach --rm --name "$container" --publish "127.0.0.1:$database_port:3306" "${data[@]}" \
+    -e MYSQL_DATABASE="$SQL_DATABASE" -e MYSQL_USER="$SQL_USER" -e MYSQL_PASSWORD="$SQL_PW" \
+    -e MYSQL_RANDOM_ROOT_PASSWORD=yes mysql:8.4 > /dev/null || die "could not start the MySQL container"
+  on_exit "docker rm -f $container > /dev/null 2>&1"
+  # TCP answers only once the image's initialization is done (its temporary server has no network).
+  local attempt
+  for attempt in $(seq 1 120); do
+    dev_sql -e 'SELECT 1' > /dev/null 2>&1 && break
+    [[ "$attempt" -lt 120 ]] || die "MySQL did not become ready; see: docker logs $container"
+    sleep 1
+  done
+  tables="$(dev_sql -e 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()')"
+  if [[ "$tables" == 0 ]]; then
+    log "creating the tables of deployment/database/setup.sql"
+    tr -d '\r' < "$DEPLOY_DIR/database/setup.sql" | dev_sql || die "setup.sql failed"
+  else
+    log "reusing the kept database (an outdated schema stops the server: docker volume rm edusquirrel-dev-mysql-data)"
+  fi
+}
+
+if [[ "$backend" != none ]]; then
   require_cmd java
   jar="$REPO_ROOT/artifacts/newest/server.jar"
   [[ -f "$jar" ]] || die "missing artifacts/newest/server.jar; run 'sbt buildServerDev' first"
-  load_env server.env
+  if [[ "$backend" == configured ]]; then
+    load_env server.env
+    warn "the local backend uses $SQL_DATABASE on $SQL_HOST from server.env and sends real mail"
+  else
+    # Only the dev database: no mail, LLM key or SQL editor settings from the calling shell.
+    unset DB_FORMAT MAIL_EMAIL MAIL_PW MAIL_SMTP_HOST MAIL_SMTP_PORT SUBMISSION_ARCHIVE_MAIL OPENAI_API_KEY \
+      SQL_EDITOR_DATABASES SQL_EDITOR_USER SQL_EDITOR_PW
+    start_dev_database
+    export SERVER_SECRET=local-dev
+  fi
   SERVER_VERSION="local-$(git_version)"
   export SERVER_PORT=9000 SERVER_HOSTNAME=localhost SERVER_VERSION
   export SERVER_ALLOWED_ORIGINS="http://localhost:$port,http://127.0.0.1:$port"
-  warn "the local backend uses $SQL_DATABASE on $SQL_HOST from server.env and sends real mail"
   # Play binds to all interfaces; nothing secret is served there, only the API.
   java -jar "$jar" &
-  backend=$!
-  on_exit "kill $backend 2>/dev/null"
+  backend_pid=$!
+  on_exit "kill $backend_pid 2>/dev/null"
   log "backend: http://localhost:9000/health"
 fi
 
