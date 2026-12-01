@@ -113,4 +113,10 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
   concern (no Java and Python syntax trees in one package).
 - Python's source normalization (tabs, dedenting, line endings mapped back to original offsets; today in
   `PythonSourceText` and `PreparedProgramSource`) should become a pipeline step too.
+- Module 5: one registry of intrinsics. Language built-ins (printing, `len`/`size()`, `append`/`add`, `**`/`Math.pow`,
+  `abs`, conversions, …) become an always-available core dependency with intrinsics, like any library; the binder's
+  special cases (Java `length`/`size`, Python `len`, list methods by language) leave it.
+- Module 6: the program's own names are unified through an optional name dictionary of the exercise configuration
+  (identifier → spellings per human language); names without an entry keep their spelling. Library, intrinsic and
+  built-in names are always unified.
 
