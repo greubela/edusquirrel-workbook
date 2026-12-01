@@ -25,7 +25,8 @@ object PythonCorpus {
     supported("multi-line triple-quoted text", py("print(\"\"\"a", "b\"\"\")")),
     supported("empty text", py("print(\"\")")),
     supported("adjacent texts", py("print(\"a\" \"b\")")),
-    supported("none", py("x = None", "print(x is None)", "print(x is not None)"))
+    supported("none", py("x = None", "print(x is None)", "print(x is not None)")),
+    supported("comparing with none", py("x = None", "print(x == None)"))
   )
 
   val printing: Seq[RoundTripCase] = Seq(
@@ -189,6 +190,9 @@ object PythonCorpus {
     supported("counter after loop", py("for i in range(3):", "    pass", "print(i)")),
     supported("loop over list", py("for v in [3, 1, 2]:", "    print(v)")),
     supported("loop over list variable", py("items = [4, 5]", "for v in items:", "    print(v * 2)")),
+    supported("item after loop", py("for v in [4, 5]:", "    pass", "print(v)")),
+    supported("item variable in a function", py("def last(items: list[int]) -> int:", "    v = 0", "    for v in items:", "        pass", "    return v",
+      "print(last([1, 2]))")),
     unsupported("break", py("while True:", "    break"), "break"),
     unsupported("continue", py("for i in range(3):", "    continue"), "continue"),
     unsupported("while else", py("while False:", "    pass", "else:", "    print(1)"), "else"),

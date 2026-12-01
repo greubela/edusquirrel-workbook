@@ -100,17 +100,20 @@ object BeProgramInterpreter {
         case Value.Num(number) if number.isNaN || number.isInfinite => folded
         case Value.Num(number) => BeUseValue(BeDataValueLiteral(text(Value.Num(number))), None)
         case value: Value.Text => literal(value)
+        case _ => folded
       }.getOrElse(folded)
     case other => other
   }
 
-  /** The values programs compute with: numbers (booleans are 1 and 0), text and lists. A list value refers to an
-    * entry of [[State.lists]], so variables and parameters that hold the same list see its changes.
+  /** The values programs compute with: numbers (booleans are 1 and 0), text, lists and no value (`None`, `null`). A
+    * list value refers to an entry of [[State.lists]], so variables and parameters that hold the same list see its
+    * changes.
     */
   private enum Value {
     case Num(value: Double)
     case Text(value: String)
     case ListRef(index: Int)
+    case Nothing
   }
 
   /** The most items all lists of one run may hold together. */
@@ -474,6 +477,7 @@ object BeProgramInterpreter {
     case Value.Num(number) => BeUseValue(BeDataValueLiteral(number.toString), None)
     case Value.Text(text) => BeUseValue(BeDataValueLiteral(stringLiterals.serialize(text)), None)
     case Value.ListRef(index) => BeUseValue(BeDataValueLiteral(listMarker + index), None)
+    case Value.Nothing => BeUseValue(it.evadid.vm.types.BeDataValueUnit(), None)
 
   /** How a computed list stands in its consumer's expression; no source literal starts with this. */
   private val listMarker = "\u0000list:"
@@ -541,6 +545,7 @@ object BeProgramInterpreter {
       case BeMemberAccess(BeClassReference(owner), member) => state.env.getOrElse(staticKey(owner, member), Value.Num(0.0))
       case _: BeObjectExpression => unsupportedObjectExecution()
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
+      case BeUseValue(it.evadid.vm.types.BeDataValueUnit(), _) => Value.Nothing
       case BeUseValue(BeDataValueLiteral(value), _) if value.startsWith(listMarker) => Value.ListRef(value.stripPrefix(listMarker).toInt)
       case BeUseValue(BeDataValueLiteral(value), _) =>
         value.trim.toDoubleOption.map(Value.Num(_))
@@ -575,11 +580,13 @@ object BeProgramInterpreter {
     case Value.Num(number) => number
     case Value.Text(text) => text.trim.toDoubleOption.getOrElse(throw IllegalArgumentException(s"The text \"$text\" is not a number."))
     case Value.ListRef(_) => throw IllegalArgumentException("A list is not a number.")
+    case Value.Nothing => throw IllegalArgumentException("None is not a number.")
 
   private def text(value: Value): String = value match
     case Value.Text(text) => text
     case Value.Num(number) => if number == math.rint(number) && !number.isInfinite then number.toLong.toString else number.toString
     case Value.ListRef(_) => "list"
+    case Value.Nothing => "None"
 
   private def evalNumber(expression: BeExpression, state: State): Double = number(eval(expression, state))
 
@@ -593,6 +600,10 @@ object BeProgramInterpreter {
     val values = call.arguments.map(eval(_, state))
     def isText = values.exists(_.isInstanceOf[Value.Text])
     op match
+      // Identity: `None` is only itself, a list only the same list; numbers and texts by value.
+      case "is" => truth(values.size >= 2 && values.head == values(1))
+      case "is not" => truth(values.size >= 2 && values.head != values(1))
+      case "==" | "!=" if values.contains(Value.Nothing) => truth((values.size >= 2 && values.head == values(1)) == (op == "=="))
       case "+" if isText => Value.Text(values.map(display(_, state)).mkString)
       case "==" if isText => truth(chained(values)(_ == _))
       case "!=" if isText => truth(values.size >= 2 && values.head != values(1))
@@ -611,6 +622,7 @@ object BeProgramInterpreter {
     case Value.Num(number) => number != 0
     case Value.Text(text) => text.nonEmpty
     case Value.ListRef(_) => true
+    case Value.Nothing => false
 
   private def arithmetic(op: String, args: List[Double]): Double =
     op match

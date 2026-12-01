@@ -57,7 +57,8 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     renderingDepth += 1
     try expression match {
       case program: BeStartProgram if renderingDepth == 1 && targetLanguage == Java => module(program)
-      case sequence: BeSequence if targetLanguage == Java && sequence.body.exists(_.isInstanceOf[BeFor]) => countersDeclared(sequence)
+      case sequence: BeSequence if targetLanguage == Java && sequence.body.exists(node => node.isInstanceOf[BeFor] || node.isInstanceOf[BeForEach]) =>
+        countersDeclared(sequence)
       case _ => super.forExpression(expression)
     } finally renderingDepth -= 1
   }
@@ -251,12 +252,17 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     * declared before the loop with its type's default (Java requires a value), and the loop copies into it.
     */
   private def countersDeclared(sequence: BeSequence): String = {
+    def usedLater(index: Int, loopVariable: BeDefineVariable) = !declared(javaName(loopVariable)) && sequence.body.drop(index + 1).exists(_.subtree.exists {
+      case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == javaName(loopVariable)
+      case BeAssignVariable(variable, _) => javaName(variable) == javaName(loopVariable)
+      case _ => false
+    })
     val lines = sequence.body.zipWithIndex.flatMap {
-      case (loop: BeFor, index) if !declared(javaName(loop.variable)) && sequence.body.drop(index + 1).exists(_.subtree.exists {
-        case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == javaName(loop.variable)
-        case BeAssignVariable(variable, _) => javaName(variable) == javaName(loop.variable)
-        case _ => false
-      }) => Seq(forStatement(BeAssignVariable(loop.variable, BeUseValue(BeDataValueLiteral("0"), None))), forStatement(loop))
+      case (loop: BeFor, index) if usedLater(index, loop.variable) =>
+        Seq(forStatement(BeAssignVariable(loop.variable, BeUseValue(BeDataValueLiteral("0"), None))), forStatement(loop))
+      case (loop: BeForEach, index) if usedLater(index, loop.variable) && defaultValue(loop.variable.variableType).nonEmpty =>
+        Seq(forStatement(BeAssignVariable(loop.variable, BeUseValue(BeDataValueLiteral(defaultValue(loop.variable.variableType).get), None))),
+          forStatement(loop))
       case (statement, _) => Seq(forStatement(statement))
     }
     it.evadid.core.util.CodeStringBuilderMutable().appendAllAsLines(lines).toString
@@ -285,10 +291,29 @@ case class BeExpressionToJavaStr(language: HumanLanguage, skipUnparsable: Boolea
     }
   }
 
-  /** Java's `for (T item : list)`, with the item type spelled in Java. */
-  override protected def forEachLoop(loop: BeForEach, list: String): String =
+  /** The value a variable is declared with before a loop sets it: Java needs one. */
+  private def defaultValue(variableType: BeDataType): Option[String] = variableType match {
+    case BeDataType.Int | BeDataType.Numeric => Some("0")
+    case BeDataType.Boolean => Some("False")
+    case BeDataType.String => Some("\"\"")
+    case _ => None
+  }
+
+  /** Java's `for (T item : list)`, with the item type spelled in Java. As for counting loops, an item variable declared
+    * before the loop, which keeps the last item afterwards as in Python, takes a fresh item copied into it.
+    */
+  override protected def forEachLoop(loop: BeForEach, list: String): String = {
+    val name = javaName(loop.variable)
+    val itemType = loop.variable.variableType.formatTypeForDisplay.getInLanguage(Java)
     if targetLanguage != Java then super.forEachLoop(loop, list)
-    else indentedBlock(s"for (${loop.variable.variableType.formatTypeForDisplay.getInLanguage(Java)} ${javaName(loop.variable)} : $list) {", loop.body)
+    else if !declared(name) then indentedBlock(s"for ($itemType $name : $list) {", loop.body)
+    else {
+      val item = Iterator.from(2).map(index => s"$name$index").filterNot(candidate => usedNames(candidate) || declared(candidate)).next()
+      val copy = BeAssignVariable(loop.variable, BeUseValue(BeUseValueReference(loop.variable.copy(name = BeEntityName.fromCodeString(item),
+        initValue = None)), None))
+      indentedBlock(s"for ($itemType $item : $list) {", loop.body.copy(body = copy +: loop.body.body))
+    }
+  }
 
   private def typedRange(counterType: String, counter: String, start: String, end: String, down: Boolean, body: BeExpression): String = {
     val header = if down then s"for ($counterType $counter = $start; $counter >= $end; $counter--) {"

@@ -110,10 +110,23 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     val classes = topLevel.collect { case definition: JavaClassDef => definition }
     val nested = classes.flatMap(definition => definition.body.statements.collect { case inner: JavaClassDef => inner })
     val otherClasses = classes.filterNot(definition => mainIsModule && entry.contains(definition)) ++ nested
-    val objectClasses = otherClasses.flatMap(definition => if entry.contains(definition) then entryClass(definition) else Seq(classDef(definition)))
+    // Comments right above a class describe it and stay with it.
+    val attached: Map[Int, Seq[JavaCommentStatement]] = topLevel.indices.collect { case index if topLevel(index).isInstanceOf[JavaClassDef] =>
+      index -> topLevel.take(index).reverse.takeWhile(_.isInstanceOf[JavaCommentStatement]).reverse.collect { case comment: JavaCommentStatement => comment }
+    }.toMap
+    val attachedIndices = attached.toSeq.flatMap((index, comments) => (index - comments.size until index)).toSet
+    def commentsAbove(definition: JavaClassDef): Seq[ParsedStatement] =
+      topLevel.indexWhere(_ eq definition) match {
+        case -1 => Nil
+        case index => attached.getOrElse(index, Nil).map(comment => S.Comment(comment.text))
+      }
+    val objectClasses = otherClasses.flatMap(definition => commentsAbove(definition) ++
+      (if entry.contains(definition) then entryClass(definition) else Seq(classDef(definition))))
     val moduleName = entry.filter(_ => mainIsModule).map(_.name).orElse(Option.when(!classes.exists(_.name == "Main"))("Main"))
     val moduleScope = Scope(None, Map.empty, moduleName)
-    val loose = statements(topLevel.filterNot(_.isInstanceOf[JavaClassDef]), moduleScope)
+    val loose = statements(topLevel.zipWithIndex.collect {
+      case (statement, index) if !statement.isInstanceOf[JavaClassDef] && !attachedIndices(index) => statement
+    }, moduleScope)
     // Statements outside a class are the body of `main`, as a snippet of it: they become the entry function, so their
     // variables are locals of main; methods among them stay the program's functions.
     val (definitions, code) = loose.partition {
@@ -337,8 +350,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     * copies its counter into `j`) declares the counter's type: Java needs the value, the loop sets it first.
     */
   private def counterDeclarations(values: Seq[JavaStatement], scope: Scope): Seq[JavaStatement] = values match {
-    case (declaration @ JavaVariableDeclaration(name, _, Some(initial), _)) +: (loop: JavaForStatement) +: rest
-        if E.wholeNumber(expression(initial, scope)).contains(0) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
+    case (declaration @ JavaVariableDeclaration(name, _, Some(initial), _)) +: (loop: (JavaForStatement | JavaForEachStatement)) +: rest
+        if isDefault(expression(initial, scope)) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
       declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
     case first +: rest => first +: counterDeclarations(rest, first match {
       case declaration: JavaVariableDeclaration => scope.withLocal(declaration)
@@ -347,9 +360,14 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case _ => Seq.empty
   }
 
-  /** The variable a counting loop copies its counter into, see [[copiedCounter]]. */
-  private def copiedInto(loop: JavaForStatement, scope: Scope): Option[String] = loop.init match {
-    case Seq(JavaVariableDeclaration(counter, _, Some(_), _)) => copiedCounter(counter, loop.bodyBlock, scope).map(_._1)
+  /** The printer's value of a declaration before a loop that sets it: 0, false or "". */
+  private def isDefault(value: ParsedExpression): Boolean =
+    E.wholeNumber(value).contains(0) || value == E.Literal("False") || value == E.Literal("\"\"")
+
+  /** The variable a counting or for-each loop copies its counter or item into, see [[copiedCounter]]. */
+  private def copiedInto(loop: JavaStatement, scope: Scope): Option[String] = loop match {
+    case JavaForStatement(Seq(JavaVariableDeclaration(counter, _, Some(_), _)), _, _, body) => copiedCounter(counter, body, scope).map(_._1)
+    case JavaForEachStatement(item, _, body) => copiedCounter(item.name, body, scope).map(_._1)
     case _ => None
   }
 
@@ -389,6 +407,11 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case _: JavaDoWhileStatement => Seq(S.Unsupported("do ... while", "do-while loops are not supported", unparsable = false))
     case _: JavaYieldStatement => Seq(S.Unsupported("yield ...", "yield is not supported", unparsable = false))
     case _: JavaSwitchStatement => Seq(S.Unsupported("switch (...)", "switch statements are not supported", unparsable = false))
+    // The printer's form of a loop over a variable declared before it, which keeps the last item afterwards.
+    case JavaForEachStatement(declaration, iterable, body) if unsupportedType(declaration.javaType).isEmpty &&
+        copiedCounter(declaration.name, body, scope).nonEmpty =>
+      val (variable, rest) = copiedCounter(declaration.name, body, scope).get
+      Seq(S.ForEach(variable, expression(iterable, scope), statements(rest, scope), None))
     case JavaForEachStatement(declaration, _, _) if unsupportedType(declaration.javaType).nonEmpty =>
       Seq(S.Unsupported(text(value), unsupportedType(declaration.javaType).get, unparsable = false))
     case JavaForEachStatement(declaration, _, _) if scope.hidesModuleField(declaration.name) =>
@@ -669,6 +692,11 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     // `a.compareTo(b) < 0` orders texts, as Python's `a < b`.
     case JavaOperationBinary(JavaCallExpression(JavaAttributeAccess(receiver, "compareTo"), Seq(other)), operator @ ("<" | "<=" | ">" | ">="),
         JavaLiteral("0", _)) => E.Binary(operator, expression(receiver, scope), expression(other, scope))
+    // `null` compares by identity, as Python's `is None`.
+    case JavaOperationBinary(left, operator @ ("==" | "!="), right) if Seq(left, right).exists {
+        case JavaLiteral("null", _) => true
+        case _ => false
+      } => E.Binary(if operator == "==" then "is" else "is not", expression(left, scope), expression(right, scope))
     case JavaOperationBinary(left, "/", right) => division(left, right, scope)
     case JavaOperationBinary(left, "%", right) => remainder(left, right, scope)
     case JavaOperationBinary(_, ">>>", _) => E.Unsupported("... >>> ...", reason = "The unsigned right shift >>> is not supported.")
@@ -736,6 +764,8 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       .mkString(".").stripPrefix("java.lang.").split('.').toSeq
     (path, arguments) match {
       case (Seq("List", "of") | Seq("Arrays", "asList") | Seq("java", "util", "List", "of"), items) => E.ListOf(items)
+      // `println(a + " " + b)` prints several values separated by spaces, as Python's `print(a, b)`: the printer's form.
+      case (Seq("System", "out" | "err", "println"), Seq(single)) if printedValues(single).size > 1 => E.Call(path, printedValues(single))
       case (Seq("Collections", "nCopies"), Seq(length, value)) => E.ListFilled(length, value)
       // The shared split is a dependency: `WorkbookText.split(t, sep)` unless the program defines its own class.
       case (Seq("WorkbookText", "split"), Seq(text, separator)) if !syntax.structured.classes.exists(cls => !cls.library && cls.name == "WorkbookText") =>
@@ -768,6 +798,12 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
         else E.MethodCall(E.Self, name, arguments)
       case _ => E.Call(path, arguments)
     }
+  }
+
+  /** The values of `a + " " + b + " " + c`, Java's spelling of printing several values; one value otherwise. */
+  private def printedValues(value: ParsedExpression): Seq[ParsedExpression] = value match {
+    case E.Binary("+", E.Binary("+", left, E.Literal("\" \"")), right) => printedValues(left) :+ right
+    case other => Seq(other)
   }
 
   /** Classes of Java's standard library (or a package path into it), unless the program names its own so. */

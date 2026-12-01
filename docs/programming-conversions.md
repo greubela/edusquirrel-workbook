@@ -220,12 +220,40 @@ included; Java's unsigned `>>>` is unsupported).
 Readers never fail on readable code: what the shared tree cannot represent becomes an unsupported part at the smallest
 statement or expression (a local hiding a module field, uses of program arguments, an extra `main`, instance members
 beside static ones in `Main`, `char` signatures, `new String[n]`, a class a Python method lacks `self` in, and calls the
-builder cannot bind: unknown classes or methods, wrong argument counts, instance methods without an object). Only
-unreadable syntax and library conflicts fail. `UnsupportedPartsSpec` covers them.
+builder cannot bind: unknown classes or methods, wrong argument counts, instance methods without an object).
+Unreadable statements are unparsable parts in both languages; the program runs up to them. Only a source that cannot
+be read at all and library conflicts fail. `UnsupportedPartsSpec` covers them.
 Cross-language conversion rejects the first such construct with its category and
 available source location, rather than returning a partial program. Malformed XML
 fails syntax validation. Drawing stops at placeholders. `IncompleteSourceConversionSpec`
 checks every language pair.
+
+## Round trips and the shared subset
+
+The corpora [`PythonCorpus`](../modules/core/shared/src/test/scala/it/evadid/vm/conversion/roundtrip/PythonCorpus.scala)
+and [`JavaCorpus`](../modules/core/shared/src/test/scala/it/evadid/vm/conversion/roundtrip/JavaCorpus.scala) hold short
+programs, one construct each, marked supported, unsupported or unparsable with the fragment that must stay as written.
+`PythonRoundTripSpec` and `JavaRoundTripSpec` check source → BeExpression (E1) → source (P2) → BeExpression (E2): P2 and
+E2 are fixpoints, E1 and E2 behave alike, and placeholders keep their text ([`RoundTripChecks`](../modules/core/shared/src/test/scala/it/evadid/vm/conversion/roundtrip/RoundTripChecks.scala)).
+`CrossLanguageCorpusSpec` sends every supported program through the other language: nothing is lost, it behaves alike
+and prints the same text in its own language afterwards. `ExternalExecutionSpec` (JVM, where `python3` and `javac`
+exist) runs originals and printed forms with the real languages. A construct that does not pass belongs in the corpus
+as unsupported, not as a special case of a printer.
+
+- Numbers: whole literals and `int` values are `Int`, others `Numeric`. A whole number in a `Numeric` slot prints as
+  `3.0` or `float(n)` ([`DecimalPlaces`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/printing/DecimalPlaces.scala)).
+  Java's `int / int` and `int % int` are `int(a / b)` and `int(math.fmod(a, b))`, printed back as `/` and `%`; `long`
+  operands stay unsupported. Java's 32-bit overflow is the one known numeric difference.
+- Literals are canonical ([`SourceLiterals`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/parsed/SourceLiterals.scala)):
+  texts JSON-quoted, whole numbers decimal (`0x1F`, `1_000`, `017`, `10L`), Java text blocks are texts.
+- Shapes with one shared form, so the first print normalizes them: `bool(n)` is `n != 0`; Java's
+  `println(a + " " + b)` is `print(a, b)` (so Python's `print(a + " " + b)` becomes `print(a, b)` through Java);
+  `== null` is `is None`; Java's `strip()` is `trim()`; a for-each over a variable declared before it is copied into
+  it (`for (int v2 : xs) { v = v2; … }`), as counting loops are.
+- Unsupported in Java besides the grammar's list: overloads (Python has one function per name), overriding
+  `toString`/`equals`/…, abstract classes, enums, records, `var`, a bare `charAt` (a `char`), and calls into Java's
+  standard library without a shared form (`System.out.print`, `String.format`, `Collections.sort`, …). Placeholders
+  keep the source as written; a type or method kept as written stands where classes and methods stand.
 
 ## Entry points and empty programs
 

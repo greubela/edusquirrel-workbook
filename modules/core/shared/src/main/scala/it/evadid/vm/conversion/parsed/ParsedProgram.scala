@@ -24,7 +24,9 @@ final case class ParsedProgram(statements: Seq[ParsedStatement]) {
     ParsedProgram(statements.map {
       case definition: S.ClassDef => definition.copy(
         fields = definition.fields.map(field => visibility.lift(definition.name -> Some(field.name)).fold(field)(found => field.copy(visibility = found))),
-        methods = definition.methods.map(method => visibility.lift(definition.name -> Some(method.name)).fold(method)(found => method.copy(visibility = found))),
+        // A constructor goes by its class's name, as in Java (Python's `__init__`).
+        methods = definition.methods.map(method => visibility.lift(definition.name ->
+          Some(if method.kind == ParsedFunctionKind.Constructor then definition.name else method.name)).fold(method)(found => method.copy(visibility = found))),
         visibility = visibility.lift(definition.name -> None).getOrElse(definition.visibility))
       case other => other
     })

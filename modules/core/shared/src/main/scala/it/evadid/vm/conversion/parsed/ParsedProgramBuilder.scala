@@ -540,6 +540,12 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case (Some(BeIntrinsic.ToInteger), List(decimal: BeFunctionCall)) if decimal.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) &&
           decimal.arguments.headOption.exists(typeOf(_) == BeDataType.Int) => decimal.arguments.head
       case (Some(BeIntrinsic.ToNumber), List(value)) if typeOf(value) == BeDataType.Numeric => value
+      // A truth value is a comparison every language writes alike: `bool(n)` is `n != 0`, `bool(text)` is `text != ""`.
+      case (Some(BeIntrinsic.ToBoolean), List(value)) if typeOf(value) == BeDataType.Boolean => value
+      case (Some(BeIntrinsic.ToBoolean), List(value)) if Set(BeDataType.Int, BeDataType.Numeric, BeDataType.String)(typeOf(value)) =>
+        val different = DefaultDefinitions.operatorDefinitionsBySymbolAndArity(("!=", 2))
+        val nothing = if typeOf(value) == BeDataType.String then "\"\"" else "0"
+        BeFunctionCall.fromDefinition(different, different.inputs.zip(List(value, BeUseValue(BeDataValueLiteral(nothing), None))).toMap)
       case _ => call
     }
   }

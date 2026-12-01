@@ -32,6 +32,7 @@ object JavaCorpus {
     supported("unicode escape", main("""System.out.println("caf\u00e9");""")),
     supported("text with a line break", main("""System.out.println("a\nb");""")),
     supported("null", main("String s = null;", "System.out.println(s == null);")),
+    supported("not null", main("String s = \"a\";", "System.out.println(s != null);")),
     unsupported("char literal", main("char c = 'a';", "System.out.println(1);"), "char c = 'a';")
   )
 
@@ -217,6 +218,10 @@ object JavaCorpus {
     supported("else if chain", main("int x = 7;", "if (x < 3) {", "    System.out.println(1);", "} else if (x < 5) {", "    System.out.println(2);",
       "} else if (x < 9) {", "    System.out.println(3);", "}")),
     supported("empty statement", main(";", "System.out.println(1);")),
+    supported("for each into a variable", main("int last = 0;", "int[] items = {4, 5};", "for (int v : items) {", "    last = v;", "}",
+      "System.out.println(last);")),
+    supported("item copied into a variable", main("int v = 0;", "int[] items = {4, 5};", "for (int v2 : items) {", "    v = v2;",
+      "    System.out.println(v);", "}", "System.out.println(v);")),
     unsupported("labeled break", main("outer:", "for (int i = 0; i < 2; i++) {", "    break outer;", "}"), "outer:"),
     unsupported("switch expression", main("int x = 1;", "int y = switch (x) { case 1 -> 2; default -> 3; };"), "switch"),
     unsupported("nested block", main("{", "    System.out.println(1);", "}"), "System.out.println(1);"),
@@ -306,6 +311,7 @@ object JavaCorpus {
     supported("objects in a list", withClasses("class P {\n    int v;\n    P(int v) {\n        this.v = v;\n    }\n}")(
       "java.util.List<P> ps = new java.util.ArrayList<>();", "ps.add(new P(1));", "ps.add(new P(2));", "System.out.println(ps.get(1).v);")),
     supported("class using a class", withClasses("class A {\n    int v = 1;\n}", "class B {\n    A a = new A();\n}")("System.out.println(new B().a.v);")),
+    supported("comment above a class", withClasses("// A box.\nclass Box {\n    int size = 2;\n}")("System.out.println(new Box().size);")),
     supported("empty class", withClasses("class Empty {\n}")("Empty e = new Empty();", "System.out.println(1);")),
     supported("static field of a class", withClasses("class Club {\n    static int members = 0;\n}")("Club.members += 1;", "System.out.println(Club.members);")),
     supported("public members", withClasses("class Box {\n    public int size = 2;\n    public int twice() {\n        return size * 2;\n    }\n}")(

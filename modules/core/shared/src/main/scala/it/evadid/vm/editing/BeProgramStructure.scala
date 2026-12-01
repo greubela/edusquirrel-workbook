@@ -208,7 +208,9 @@ object BeProgramStructure {
   def memberVisibilities(expression: BeExpression): Map[String, it.evadid.vm.code.defining.BeVisibility] =
     expression.subtree.collect { case owner: BeDefineClass => owner }.toSeq.flatMap { owner =>
       (owner.attributes ++ owner.staticAttributes).map(attribute => memberKey(owner.name, attribute.name) -> attribute.visibility) ++
-        owner.methods.flatMap(method => method.functionTypeInfo.isNamed.map(found => memberKey(owner.name, found) -> method.visibility))
+        owner.methods.flatMap(method => method.functionTypeInfo.isNamed.map(found => memberKey(owner.name, found) -> method.visibility)) ++
+        // A constructor is keyed by its class's name, as Java spells it.
+        owner.methods.filter(_.functionTypeInfo.funcType == BeDefineFunction.Constructor).map(memberKey(owner.name, owner.name) -> _.visibility)
     }.toMap
 
   /** Sets an existing `variable` to its type's default value. */
