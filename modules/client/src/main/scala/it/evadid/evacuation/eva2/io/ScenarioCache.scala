@@ -4,28 +4,20 @@ import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, SpriteMap, Spr
 import it.evadid.evacuation.core.io.util.{LocalResourceReader, ResourceReader}
 import it.evadid.evacuation.eva2.model.EvaFloorMap
 
-import it.evadid.core.datastructures.storage.AsyncDataCache
+import it.evadid.core.datastructures.storage.{AsyncCacheFunction, AsyncDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.ExecutionContext.Implicits.global
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.Future
 
 /** Sprite maps and decoded floor maps of evacuation scenarios, each loaded once by an [[AsyncDataCache]]. */
 class ScenarioCache(resourceReader: ResourceReader) {
 
-  private val spriteMaps = new AsyncDataCache[SpriteMapResourceIdentifier, EvaSpriteMap](ConsoleLogger("ScenarioSpriteMaps")) {
-    override protected def executeLoading(id: SpriteMapResourceIdentifier)(ec: ExecutionContext): Future[EvaSpriteMap] =
-      SpriteMapResourceLoader.loadSpriteMap(id)(using resourceReader)
-    override protected def formatInputForLogging(id: SpriteMapResourceIdentifier): String = id.toString
-    override protected def formatOutputForLogging(map: EvaSpriteMap): String = "sprite map"
-  }
+  private val spriteMaps = AsyncDataCache[SpriteMapResourceIdentifier, EvaSpriteMap](ConsoleLogger("ScenarioSpriteMaps"),
+    AsyncCacheFunction(id => SpriteMapResourceLoader.loadSpriteMap(id)(using resourceReader)))
 
-  private val floorMaps = new AsyncDataCache[(String, EvaSpriteMap), EvaFloorMap](ConsoleLogger("ScenarioFloorMaps")) {
-    override protected def executeLoading(key: (String, EvaSpriteMap))(ec: ExecutionContext): Future[EvaFloorMap] =
-      Future(FloorMapIO(key._2).decode(key._1))(using ec)
-    override protected def formatInputForLogging(key: (String, EvaSpriteMap)): String = key._1
-    override protected def formatOutputForLogging(map: EvaFloorMap): String = "floor map"
-  }
+  private val floorMaps = AsyncDataCache[(String, EvaSpriteMap), EvaFloorMap](ConsoleLogger("ScenarioFloorMaps"),
+    SyncCacheFunction(key => FloorMapIO(key._2).decode(key._1)))
 
 
   def loadScenario(str: String): (Option[SpriteMapResourceIdentifier], Future[EvaSpriteMap], Future[EvaFloorMap]) = {

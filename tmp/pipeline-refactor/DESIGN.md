@@ -1,0 +1,82 @@
+# Parsing pipeline refactor — agreed design
+
+Status: step 1 in progress. Base branch: `andre-dev`.
+
+Done: `AsyncDataCache` is configured (`CacheFunction`, `CacheLoggingConfig`) instead of subclassed and answers
+synchronous functions with `tryLoadingSync`; `vm/pipeline` holds `SyncPipeline`/`AsyncPipeline` with
+`syncFromFunction`, `asyncFromFunction`, composition, `cached`/`cachedBy` (a key cheaper than the input) and step
+results with diagnostics. Open: the worker constructor (client side, with codecs for results; its responses carry
+the request key) and the first real steps.
+
+## Goal
+
+An explicit pipeline of reusable steps from raw text to `BeExpression` (and later back). The golden rule: exactly one
+implementation per *atomic* step, as few atomic steps as possible; every other route is a composition (no raw Java →
+raw Python pipeline). The aim is a smaller code base with consistent behavior, not processing speed.
+
+## Pipeline abstraction
+
+- Two kinds: `SyncPipeline[I, O]` and `AsyncPipeline[I, O]`. Sync then sync stays sync; any async part makes the
+  composition async. Constructors in the companion: `syncFromFunction`, `asyncFromFunction`, and a constructor that
+  refers to a Web Worker. Whether a step uses `Future { … }` or a worker is decided per step. Note: in Scala.js
+  `Future { … }` runs later on the same thread; only a worker keeps the UI responsive.
+- Every step has a stable id (literal, also the worker registry name) and a description `LanguageMap[HumanLanguage]`.
+- Step output carries diagnostics instead of throwing, as a sealed result: `Succeeded(output, warnings)` or
+  `Failed(error, warnings)`. Unfinished code succeeds, with placeholders and warnings.
+- Warnings are grouped by a typed step id (a stable literal, also the worker registry name), in step order, so the UI
+  can show them per step. Warnings and errors are translatable and located (`SourceSpan` + module id) where possible,
+  so the editor can mark them.
+- A result carries a key of its input (not the input itself) to recognize results of outdated input; a worker does
+  not send large inputs such as Snap projects back.
+- Caching: atomic steps opt in to an `AsyncDataCache` (`step.cached(capacity)`). A sync step reads the cache first and
+  informs it about computed results; `toAsync` shares that cache. Compositions do not cache again. Case classes do not
+  cache `hashCode`: cached keys are text, or AST roots that cache their hash (`override lazy val hashCode`).
+- Call frequency: editors run expensive pipelines only after a short pause in typing (Airstream `debounce` on the
+  answer signal, in the client; core stays free of Airstream). Cheap sync steps may run on every change. Saving,
+  submitting and grading use the current state at once. Callers still keep only the latest result (`flatMapSwitch`),
+  as a slow result can overlap the next debounced input.
+
+## Layers
+
+```
+RawProgram (ordered class texts / script texts / unused scripts, dependencies, meta information)
+ → per language, one tolerant parser   sealed JavaAst / PyAst / SnapAst   (spans, no copied text; recovers per member)
+ → per language, one lowering          sealed NeutralAst                  (successor of ParsedProgram, strongly typed)
+ → shared: patterns, identifier resolution, intrinsics, binding (definitions first, then bodies) → BeExpression
+```
+
+- `GenericAstElement` is a read-only view (children, definition, span) for tools such as UML or outlines; no
+  transformation matches on it. Matches are over one sealed type, so the compiler checks exhaustiveness.
+- Positions: `SourceSpan` (UTF-16 offsets) plus module id; the text is kept once at the root.
+- Edits happen on `RawProgram` text (replace the span of a definition); the pipeline re-derives, unchanged classes
+  come from the cache. One edit path.
+- Snap joins the neutral layer and the shared binder, replacing its separate parser and type inference.
+
+## Patterns
+
+- Named transformations with an inverter; each tested on its own (inverse of the replacement is the original).
+- Defined on the scope owner they need: e.g. while → counting for is a pattern on a function body, so all uses of the
+  counter are visible; a counter not defined in that function is not eligible.
+- Language-specific patterns (Java `main` → startup code, Python main guard) on the language AST; shared ones
+  (counting loops, compound assignment) on `NeutralAst`. One bottom-up rewrite pass, explicit order per pipeline.
+- Printers should eventually go BeExpression → NeutralAst → inverse patterns → language AST → text.
+
+## Dependencies, intrinsics, identifiers
+
+- `BeDependency` stays persisted data; behavior (export code, intrinsics) lives in a registry keyed by dependency.
+- Identifier resolution deliberately unifies spellings across programming and human languages (`vorwärts` /
+  `forward`, Java `trim` / Python `strip`), so students and teachers can switch languages. Precedence: the program's
+  own definitions, then its available dependencies and intrinsics; keep the maps small to avoid collisions.
+
+## Plan
+
+1. Pipeline, step ids, output/diagnostics types, cached and async/worker wrappers.
+2. Typed `NeutralAst` replacing `ParsedProgram`.
+3. Existing lowerings as named patterns with inverses and tests.
+4. One tolerant parser per language (merging the structure step and the grammar).
+5. Snap lowered into `NeutralAst`.
+6. Printers through inverse patterns.
+
+Keep `SourceParsing` / `ProgrammingStateDerivations` as the outer interface during the migration and the round-trip
+specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading` and
+`LegacyPayload` on the way.

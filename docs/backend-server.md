@@ -35,7 +35,7 @@ reads the configuration, checks the backend database and serves the routes.
   allow-list and the restricted `SQL_EDITOR_USER` protect it.
 - **Threads.** Blocking JDBC, SMTP and HTTP calls run on `BlockingExecution` (virtual threads);
   parsing and serialization use the global pool. Command logs are written in the background.
-- **Schema.** `SchemaValidation` (an `AsyncDataCache`) remembers each valid database and table set;
+- **Schema.** `SchemaValidation` (through an `AsyncDataCache`) remembers each valid database and table set;
   failures are retried. At startup an incompatible backend schema stops the server, while an
   unreachable or unconfigured database only warns.
 - **Accounts.** Mail addresses are unique and stored in lower case. Registration inserts in one

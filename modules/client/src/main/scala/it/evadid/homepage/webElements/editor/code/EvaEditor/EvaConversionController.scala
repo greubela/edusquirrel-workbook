@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
-import it.evadid.core.datastructures.storage.AsyncDataCache
+import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.vm.conversion.ConversionResult
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -22,13 +22,9 @@ import scala.util.Try
 final class EvaConversionController(draft: Var[ProgrammingState], commit: ProgrammingState => Unit, environment: ProgrammingEnvironment) {
   import EvaConversionController.*
 
-  private val conversions = new AsyncDataCache[(ProgrammingState, EvaEditorTab), ConversionResult](
-      ConsoleLogger("EvaConversions"), capacity = Some(16)) {
-    override protected def executeLoading(key: (ProgrammingState, EvaEditorTab))(ec: ExecutionContext): Future[ConversionResult] =
-      Future(Try(key._2.convert(key._1, environment)).fold(error => ConversionResult.failed(key._1, error), identity))(using ec)
-    override protected def formatInputForLogging(key: (ProgrammingState, EvaEditorTab)): String = s"to ${key._2.language.name}"
-    override protected def formatOutputForLogging(result: ConversionResult): String = s"converted: ${result.finalState.isDefined}"
-  }
+  private val conversions = AsyncDataCache[(ProgrammingState, EvaEditorTab), ConversionResult](ConsoleLogger("EvaConversions"),
+    SyncCacheFunction(key => Try(key._2.convert(key._1, environment)).fold(error => ConversionResult.failed(key._1, error), identity)),
+    capacity = Some(16))
   /** The languages whose conversion of the current draft was prepared; their tabs show why they are blocked. */
   private val prepared = Var(Set.empty[ProgrammingLanguage])
   private val request = Var(Option.empty[Request])
