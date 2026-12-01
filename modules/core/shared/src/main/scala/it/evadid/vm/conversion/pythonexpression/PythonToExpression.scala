@@ -13,7 +13,7 @@ import it.evadid.vm.parsing.source.{SourceIdentity, SourceSpan}
 import it.evadid.vm.pipeline.neutral.NeutralProgram
 
 /** Python's binding: the neutral program ([[it.evadid.vm.pipeline.pythoncode.PythonToNeutral]]) → shared expression
-  * tree. A `def main(): …` entry point called at the end is the main sequence, see [[PythonEntryPoint]].
+  * tree. A `def main(): …` entry point called at the end is the main sequence, see [[it.evadid.vm.pipeline.pythoncode.BeToPython.entryPoint]].
   */
 object PythonToExpression {
   /** The definitions the builder bound, for analyses that need them. */

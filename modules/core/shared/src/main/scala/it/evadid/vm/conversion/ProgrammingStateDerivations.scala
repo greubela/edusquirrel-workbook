@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.expressionpython.ExpressionToPython
 import it.evadid.vm.conversion.expressionsnap.ExpressionToSnap
 import it.evadid.vm.conversion.printing.ModuleLayout
 import it.evadid.vm.conversion.structured.PreparedProgramSource
@@ -61,7 +60,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   /** Python source text: a Python state's own text, otherwise printed from [[expression]]. */
   lazy val pythonCode: String = source match {
     case value: ProgrammingStatePythonStructured => value.toString
-    case _ => ExpressionToPython.convert(expression.expression)
+    case _ => pythonStructured.toString
   }
   /** Java source text: a Java state's own text, otherwise printed from [[expression]]. */
   lazy val javaCode: String = source match {

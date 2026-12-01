@@ -15,7 +15,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.conversion.pythonexpression.PythonToExpression
-import it.evadid.vm.conversion.expressionpython.ExpressionToPython
+import it.evadid.vm.pipeline.pythoncode.BeToPython
 import it.evadid.vm.pipeline.pythoncode.PythonSourceText
 import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
@@ -26,14 +26,14 @@ class PythonParserSpec extends FunSuite {
   /** Canonical Python text: the program as the converter reads and prints it. */
   private object normalizer {
     def normalizePython(source: String): String =
-      ExpressionToPython.printedPython(SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram)
+      BeToPython.script(SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram, English)
     def normalizeLineEndings(source: String): String = PythonSourceText.withNormalizedLineEndingsAndTabs(source)
   }
 
   private def parsedPython(source: String): PythonToExpression.Details =
     SourceParsing.parse(source, SourceLanguage.Python).parsed().details
 
-  private def renderedPython(expression: BeExpression): String = expression.structureInfo.toStringInLanguage(Python, English)
+  private def renderedPython(expression: BeExpression): String = BeToPython.fragment(expression, English)
 
   private def snakeName(name: BeEntityName): String = name.getNameIn(English, NamingStyle.SnakeCase)
 

@@ -9,7 +9,7 @@ import it.evadid.vm.code.others.BeReturn
 import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.pipeline.javacode.BeToJava
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.vm.conversion.expressionpython.ExpressionToPython
+import it.evadid.vm.pipeline.pythoncode.BeToPython
 import it.evadid.vm.conversion.expressionsnap.ExpressionToSnap
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.*
@@ -41,7 +41,7 @@ class BeObjectExpressionsSpec extends FunSuite {
 
   test("object syntax is emitted from the same language-neutral model") {
     val java = BeToJava.fragment(program, English)
-    val python = ExpressionToPython.convert(program)
+    val python = it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured.of(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(program)).toString
     assert(java.contains("Counter(int initial)"), java)
     assert(java.contains("this.value = initial;"), java)
     assert(java.contains("new Counter(3)"), java)
@@ -96,7 +96,7 @@ class BeObjectExpressionsSpec extends FunSuite {
   test("preserved source has explicit provenance and cannot leak into another language") {
     val unsupported: BeExpression = it.evadid.vm.code.errors.BeExpressionUnsupported("with resource:\n    pass", Some(Python))
     assertEquals(read[BeExpression](write(unsupported)), unsupported)
-    assert(ExpressionToPython.convert(unsupported).contains("with resource:"))
+    assert(BeToPython.fragment(unsupported, English).contains("with resource:"))
     intercept[IllegalArgumentException](BeToJava.fragment(unsupported, English))
   }
 

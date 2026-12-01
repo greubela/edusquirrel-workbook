@@ -3,7 +3,8 @@ package it.evadid.vm.conversion.turtlestitchexpression
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
-import it.evadid.vm.conversion.expressionpython.ExpressionToPython
+import it.evadid.vm.pipeline.pythoncode.BeToPython
+import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
@@ -18,7 +19,7 @@ class SnapReadingSpec extends FunSuite {
   private def parse(xml: String): it.evadid.vm.pipeline.ControllerPipelines.SnapRead =
     SnapTestReading.read(xml)
 
-  private def printed(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): String = ExpressionToPython.printedPython(project.expression)
+  private def printed(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): String = BeToPython.script(project.expression, English)
 
   private def written(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead, name: String): String =
     SnapProjectXml.toXml(project.expression, name, project.canvasLayout)

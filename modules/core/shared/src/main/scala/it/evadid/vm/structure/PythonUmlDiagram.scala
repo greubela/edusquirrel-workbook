@@ -9,7 +9,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.expressionpython.BeExpressionToPythonString
+import it.evadid.vm.pipeline.pythoncode.BeToPython
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
 /** Python declarations in the same UML model as Java; unfinished source still exposes its declarations. */
@@ -34,7 +34,7 @@ object PythonUmlDiagram {
   private def pythonLibraryViews(dependency: BeDependency): Seq[(String, String)] = dependency.structureName match {
     case KnownDependencies.turtle.structureName => Seq("turtle" -> TurtleCommand.turtleClass.methods.map { method =>
       val name = method.functionTypeInfo.displayName.universalInterpretation()
-      s"def ${BeExpressionToPythonString.standardTurtleNames.getOrElse(name, name)}(${method.inputs.map(_.name.universalInterpretation()).mkString(", ")}): ..."
+      s"def ${BeToPython.standardTurtleNames.getOrElse(name, name)}(${method.inputs.map(_.name.universalInterpretation()).mkString(", ")}): ..."
     }.mkString("\n"))
     case KnownDependencies.system.structureName => Seq("builtins" -> "def print(*values, file=None): ...")
     case KnownDependencies.fetchText.structureName => Seq("fetch_text" -> "def fetch_text(url: str) -> str: ...")

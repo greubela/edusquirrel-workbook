@@ -1,7 +1,9 @@
 # Write pipelines: implementation steps
 
 Status: in progress on `pipeline-writers` (PR into `andre-dev`). Done: Java (`BeToJava`, `javaWriting`, `javaFragment`,
-`javaNormalized`, `JavaWritingRoundTripSpec`; the old Java printer is deleted). Next: Python, then Snap. The reading pipeline is
+`javaNormalized`, `JavaWritingRoundTripSpec`) and Python (`BeToPython`, `pythonWriting`, `pythonForExecution`,
+`pythonFragment`, `pythonNormalized`, `PythonWritingRoundTripSpec`); the old Java and Python printers,
+`GenericJavaLikeStringPrinter` and `toStringInLanguage` are deleted and every fragment caller uses the writers. Next: Snap. The reading pipeline is
 `text → language tree → neutral → (patterns) → binder → BeExpression` (`ControllerPipelines`). Writing starts from
 `BeExpression`, which alone knows types, bound call targets and scopes, and writes the normalized form: the form the
 reading patterns produce. Patterns need no inverses.
@@ -38,6 +40,9 @@ Python alike; Snap: beToSnap → (SnapScalaModel.Document, SnapStateMetaInformat
   (`javaWriting ∘ read` is the identity on written text). Normalizing with the reading steps alone, not with
   write ∘ read, keeps reading losses visible. Existing specs that pin printed text may change their expected text only
   where the canonical layout changed.
+- **Known normalizations of round trips.** Through Java, `print(a, b)` becomes one joined text (Java's `println` takes one
+  value). Through Snap, division reads as IEEE division (`WorkbookMath.divide`) and variables get Snap's types and
+  values once; a second pass changes nothing. Snap has no block for printing several values.
 
 ## Today (what the steps replace)
 

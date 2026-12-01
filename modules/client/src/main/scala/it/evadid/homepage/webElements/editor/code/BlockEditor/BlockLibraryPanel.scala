@@ -34,7 +34,7 @@ final class BlockLibraryPanel(program: Var[BeProgram], library: BeBlockLibrary, 
     div(cls := "block-editor__templates", role := "list",
       children <-- rendering.map(config => library.templates.map { template =>
         div(cls := "block-editor__template", role := "listitem", tabIndex := 0,
-          aria.label := template.statement.structureInfo.toStringInLanguage(Python, config.language),
+          aria.label := it.evadid.vm.pipeline.pythoncode.BeToPython.fragment(template.statement, config.language),
           drag.pressTemplate(template.statement),
           onKeyDown.filter(event => event.key == "Enter" || event.key == " ") --> { event =>
             event.preventDefault()

@@ -483,16 +483,18 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
 object ProgrammingStatePythonStructured {
   /** The main program of an empty source: an explicit entry point, called at the end. */
   lazy val emptyMainScript: String =
-    it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(it.evadid.vm.BeProgram.empty.fullProgram).trim
-  /** Converter 3 for Python: `program` printed as Python ([[it.evadid.vm.conversion.expressionpython.ExpressionToPython]]),
+    it.evadid.vm.pipeline.pythoncode.BeToPython.program(it.evadid.vm.BeProgram.empty.fullProgram, it.evadid.core.datastructures.language.AppLanguage.English)._2.trim
+  /** Converter 3 for Python: `program` written as Python ([[it.evadid.vm.pipeline.ControllerPipelines.pythonWriting]]),
     * its classes apart from its module code, keeping the program's libraries. Python shows module variables, functions,
     * classes and the entry function itself, so its meta information is only the libraries.
     */
   def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
       it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStatePythonStructured = {
-    val parts = StructuredProgramConversions.pythonParts(it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(program.expression, humanLanguage))
-    ProgrammingStatePythonStructured(parts.definedClasses, if parts.remaining.isEmpty && parts.definedClasses.isEmpty then emptyMainScript
-      else parts.remaining, PythonStateMetaInformation(program.availableDependencies))
+    val written = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.pythonWriting(humanLanguage)(program))
+      .fold(error => throw error, identity)
+    val script = written.globalCode.mkString("\n\n").trim
+    ProgrammingStatePythonStructured(written.classes, if script.isEmpty && written.classes.isEmpty then emptyMainScript else script,
+      PythonStateMetaInformation(program.availableDependencies))
   }
 
   /** Raw Python to its structured state, the one converter for Python text: classes are hoisted before the module code. */
