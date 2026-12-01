@@ -18,6 +18,19 @@ final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelat
     UmlClassDiagram(classes ++ other.classes.filterNot(external => classes.exists(_.name == external.name)),
       (relations ++ other.relations).distinct)
 
+  /** The innermost program class or member whose code holds line `line` (from 1) of `program`, the text the diagram
+    * describes; a class's code is found in the program, a member's within its class.
+    */
+  def entityAt(program: String, line: Int): Option[UmlEntityKey] = {
+    val lineStart = program.linesWithSeparators.take(line - 1).map(_.length).sum
+    def holds(start: Int, code: String) = code.nonEmpty && start >= 0 && start <= lineStart && lineStart < start + code.length
+    editable.classes.iterator.flatMap { umlClass =>
+      val start = program.indexOf(umlClass.code)
+      Option.when(holds(start, umlClass.code))(umlClass.members.filterNot(_.implied)
+        .find(member => holds(start + umlClass.code.indexOf(member.code), member.code)).fold(umlClass.key)(_.key))
+    }.nextOption()
+  }
+
   /** The structured-state entry of the class of `key`. */
   def sourceKey(key: UmlEntityKey): Option[BeEntityName] = classes.find(_.name == key.className).map(_.sourceKey)
 

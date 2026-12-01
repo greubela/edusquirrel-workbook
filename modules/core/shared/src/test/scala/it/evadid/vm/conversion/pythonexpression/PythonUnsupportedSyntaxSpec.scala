@@ -44,13 +44,13 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "@functools.cache\ndef cached(n):\n    return n" -> "Decorators with arguments or dotted names",
       "@dataclass\nclass Point:\n    x: int" -> "Class decorators are not supported",
       "class Names(make_base()):\n    pass" -> "Inheritance is not supported",
-      "for i, x in enumerate([1, 2]):\n    forward(x)" -> "For statements must use range(...)",
-      "for x in [1, 2]:\n    forward(x)" -> "For statements must use range(...)")
+      "for i, x in enumerate([1, 2]):\n    forward(x)" -> "A loop over a collection needs one variable",
+      "for x in 3:\n    forward(x)" -> "Only lists, sets and dictionaries can be iterated")
   }
 
   test("simple statements without a shared form are unsupported") {
     assertUnsupported(
-      "x = 1\ndel x" -> "del statements are not supported",
+      "x = 1\ndel x" -> "Only del of one entry (del d[k]) is supported",
       "assert 1 > 0, 'positive'" -> "assert statements are not supported",
       "def outer():\n    n = 1\n    def inner():\n        nonlocal n\n        n = 2" -> "nonlocal is not supported",
       "def numbers():\n    yield 1" -> "yield is not supported",

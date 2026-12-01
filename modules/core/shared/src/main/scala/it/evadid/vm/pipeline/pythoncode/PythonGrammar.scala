@@ -162,6 +162,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       | P(captured(PASS).map((range, _) => PythonPass(range))
         | captured(BREAK).map((range, _) => PythonBreak(range))
         | captured(CONTINUE).map((range, _) => PythonContinue(range))
+        | captured(DEL ~~ SPACES ~~ primary.filter(_.isInstanceOf[PythonSubscript]) ~~ !(SPACES.? ~~ COMMA)).map(PythonDelete(_, _))
         | captured(RETURN ~~ (SPACES ~~ tupleOrExpression).?).map(PythonReturn(_, _))
         | captured(RAISE ~~ (SPACES ~~ expression).? ~~ (SPACES ~~ FROM ~~ SPACES ~~ expression).?).map { case (range, (value, cause)) =>
           PythonRaise(range, value, cause)
@@ -317,15 +318,22 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   /** A function with decorators that take arguments, `*args`, `**kwargs`, `/`, or type hints the supported grammar does
     * not read.
     */
-  private def unsupportedDefinition[$: P](level: Int): P[PythonStatement] = unsupported(P(decorators(level) ~~
-    (ASYNC ~~ SPACES).? ~~ DEF ~~ SPACES ~~ NAME ~~ SPACES.? ~~ LPAR ~~ SPACES.? ~~ fullParameter.rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~
-    (SPACES.? ~~ COMMA).? ~~ SPACES.? ~~ RPAR ~~ (SPACES.? ~~ RARROW ~~ SPACES.? ~~ expression).!.? ~~ SPACES.? ~~ COLON ~~ rawSuite(level))
-    .map { (decorators, _, _, kinds, returnHint) =>
+  private def unsupportedDefinition[$: P](level: Int): P[PythonStatement] = P(captured(decorators(level) ~~
+    (ASYNC ~~ SPACES).? ~~ DEF ~~ SPACES ~~ NAME ~~ SPACES.? ~~ LPAR ~~ SPACES.? ~~ captured(fullParameter).rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~
+    (SPACES.? ~~ COMMA).? ~~ SPACES.? ~~ RPAR ~~ (SPACES.? ~~ RARROW ~~ SPACES.? ~~ expression.!).? ~~ SPACES.? ~~ COLON ~~ rawSuite(level))
+    .map { case (range, (decorators, _, name, parameters, returnHint)) =>
+      val kinds = parameters.map(_._2)
       Option.when(decorators.exists(decorator => !decorator.forall(char => char.isLetterOrDigit || char == '_')))(
         "Decorators with arguments or dotted names are not supported.")
         .orElse(Option.when(kinds.exists(Set("/", "*", "**")))("Parameters with *, ** or / are not supported."))
         .orElse(Option.when(kinds.contains("annotated") || returnHint.nonEmpty)("These type hints are not supported."))
+        .map(reason => PythonUnsupportedStatement(range, reason, Some(PythonFunctionOutline(name, decorators.toVector,
+          parameters.toVector.map((parameter, _) => outlineParameter(parameter.text(original))), returnHint.map(_.trim)))))
     }.filter(_.nonEmpty).map(_.get))
+
+  /** A parameter as written, named without its `*` or `**`; `/` and a bare `*` have no name. */
+  private def outlineParameter(text: String): PythonFunctionOutline.Parameter =
+    PythonFunctionOutline.Parameter(text.dropWhile(char => char == '*' || char.isWhitespace).takeWhile(char => char.isLetterOrDigit || char == '_'), text)
 
   private def unsupportedClass[$: P](level: Int): P[PythonStatement] = unsupported(P(decorators(level) ~~ CLASS ~~ SPACES ~~ NAME ~~
     (SPACES.? ~~ LPAR ~~ SPACES.? ~~ argumentExpressions ~~ (SPACES.? ~~ COMMA).? ~~ SPACES.? ~~ RPAR).!.? ~~ SPACES.? ~~ COLON ~~
@@ -366,7 +374,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     .rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ SPACES.? ~~ RSQB).map(_ => ())
 
   private def unsupportedSimpleStatement[$: P]: P[String] = P(
-    P(DEL ~~ SPACES ~~ tupleOrExpression).map(_ => "del statements are not supported.") |
+    P(DEL ~~ SPACES ~~ tupleOrExpression).map(_ => "Only del of one entry (del d[k]) is supported.") |
       P(ASSERT ~~ SPACES ~~ expression ~~ (SPACES.? ~~ COMMA ~~ SPACES.? ~~ expression).?).map(_ => "assert statements are not supported.") |
       P(NONLOCAL ~~ SPACES ~~ NAME.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?))).map(_ => "nonlocal is not supported.") |
       yieldExpression.map(_ => "yield is not supported.") |

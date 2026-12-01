@@ -6,14 +6,16 @@ import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 import it.evadid.vm.conversion.ConversionResult
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 /** A language choice of Eva's [[it.evadid.homepage.webElements.basic.HtmlTabbedElement]], not a retained editor:
   * its content, the language editor, is created only while the answer is in this language.
   */
 trait EvaEditorTab extends ProgrammingLanguageTab[EvaEditorTab.Binding] {
   def css: String = ""
-  def convert(source: ProgrammingState, environment: ProgrammingEnvironment): ConversionResult =
-    source.inEnvironment(environment).convertToLanguage(language)
+  /** `source` in this tab's language, its dictionary names spelled in `humanLanguage`. */
+  def convert(source: ProgrammingState, environment: ProgrammingEnvironment, humanLanguage: HumanLanguage = English): ConversionResult =
+    source.inEnvironment(environment).convertToLanguage(language, humanLanguage)
 }
 
 object EvaEditorTab {

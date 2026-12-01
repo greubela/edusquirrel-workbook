@@ -54,8 +54,8 @@ object FragmentSource {
       (state.withClasses(VectorMap.from(state.definedClasses.map((name, value) => if name == owner then key -> code else name -> value))), key)
     }
     def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
-      SourceParsing.parse(code, SourceLanguage.Java).structured.onlyTriviaAround(start, end, spans)
-    def balanced(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Java).structured.balanced
+      SourceParsing.parse(code, SourceLanguage.Java).onlyTriviaAround(start, end, spans)
+    def balanced(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Java).balanced
     def edited(state: ProgrammingStateJavaStructured): ProgrammingStateJavaStructured = state.edited
     def withEdited(answer: ProgrammingStateJavaStructured, view: ProgrammingStateJavaStructured): ProgrammingStateJavaStructured =
       answer.withEdited(view)
@@ -70,11 +70,9 @@ object FragmentSource {
     def printed(state: ProgrammingStatePythonStructured): String = state.toString
     def updated(state: ProgrammingStatePythonStructured, owner: BeEntityName, code: String): (ProgrammingStatePythonStructured, BeEntityName) =
       (PythonMethodEditing.updated(state, owner, code), PythonMethodEditing.ownerAfter(owner, code))
-    /** Python reads code by logical lines: a code line starting in the range outside `spans` is code around them. */
     def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
-      !SourceParsing.parse(code, SourceLanguage.Python).structured.codeLines.exists(line =>
-        start <= line.span.start && line.span.start < end && !spans.exists(_.contains(line.span.start)))
-    def balanced(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Python).structured.balanced
+      SourceParsing.parse(code, SourceLanguage.Python).onlyTriviaAround(start, end, spans)
+    def balanced(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Python).balanced
     def edited(state: ProgrammingStatePythonStructured): ProgrammingStatePythonStructured = state.edited
     def withEdited(answer: ProgrammingStatePythonStructured, view: ProgrammingStatePythonStructured): ProgrammingStatePythonStructured =
       answer.withEdited(view)
@@ -83,7 +81,7 @@ object FragmentSource {
 
   /** The name of the first Java class declared in `source`. */
   def declaredJavaClass(source: String): Option[BeEntityName] =
-    SourceParsing.parse(source, SourceLanguage.Java).structured.classes.headOption.map(owner => BeEntityName.fromCodeString(owner.name))
+    SourceParsing.parse(source, SourceLanguage.Java).declarations.classes.headOption.map(owner => BeEntityName.fromCodeString(owner.name))
 
   def sameName(left: BeEntityName, right: BeEntityName): Boolean =
     left.universalInterpretation() == right.universalInterpretation()

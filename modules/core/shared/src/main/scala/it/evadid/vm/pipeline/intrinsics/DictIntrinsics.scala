@@ -2,7 +2,7 @@ package it.evadid.vm.pipeline.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
 import it.evadid.vm.code.defining.BeIntrinsic
-import it.evadid.vm.pipeline.neutral.NeutralExpression
+import it.evadid.vm.pipeline.neutral.{NeutralCollectionOperation, NeutralExpression}
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 
 /** Dictionaries ([[it.evadid.vm.modules.DictFunctionality]]): constructing them and their methods. Python's `{k: v}`
@@ -20,10 +20,13 @@ object DictIntrinsics extends IntrinsicTheme {
     Option.when(entries.size == arguments.size)(E.DictOf(entries))
   }
 
-  /** `list(d.keys())` is the list `d.keys()` reads as. */
-  private def listOfView(arguments: Seq[NeutralExpression]): Option[NeutralExpression] = arguments match {
+  /** `list(d.keys())` is the list `d.keys()` reads as; `list(c)` of another value copies a computed collection's items
+    * (a dictionary's keys).
+    */
+  private def listOf(arguments: Seq[NeutralExpression]): Option[NeutralExpression] = arguments match {
     case Seq(view @ E.Call(path, Seq())) if path.size > 1 && views(path.last) => Some(view)
     case Seq(view @ E.MethodCall(_, name, Seq())) if views(name) => Some(view)
+    case Seq(collection) => Some(E.CollectionOperation(NeutralCollectionOperation.ToList, collection, Nil))
     case _ => None
   }
 
@@ -33,7 +36,8 @@ object DictIntrinsics extends IntrinsicTheme {
     Seq(Seq("Map", "of"), Seq("java", "util", "Map", "of")).map(path => IntrinsicSpelling(Java, path, None, None, alternating)) ++
       Seq(Seq("Map", "ofEntries"), Seq("java", "util", "Map", "ofEntries")).map(path => IntrinsicSpelling(Java, path, None, None, ofEntries)) ++ Seq(
       IntrinsicSpelling(Python, Seq("dict"), Some(0), Some("dict"), _ => Some(E.DictOf(Nil))),
-      IntrinsicSpelling(Python, Seq("list"), Some(1), Some("list"), listOfView))
+      IntrinsicSpelling(Python, Seq("dict"), Some(1), Some("dict"), arguments => Some(E.CollectionOperation(NeutralCollectionOperation.ToDict, arguments.head, Nil))),
+      IntrinsicSpelling(Python, Seq("list"), Some(1), Some("list"), listOf))
 
   override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
     (Java, "get", 1) -> BeIntrinsic.DictGet,

@@ -50,6 +50,7 @@ case class TurtleRecreateShapeInteraction
     ProgrammingTestGrader.inEnvironment(List(RecreateShapeGrader(desiredResult, REQUIRED_TEST, elementId + "-grader", comparisonPolicy)) ++
       TurtleCommandUsageGrader.forLimits(elementId, exerciseConfig.maxCommandUsage) ++ structureTests ++ testSuite.toList.flatMap(_.graders), environment)
   override val annotationElements = List(ProgramTraceAnnotator(environment), ProgramTransformationsAnnotator(environment))
+  override def withShownEditsCommitted(value: InteractionStateType) = ProgrammingState.withShownEditsCommitted(value)
   /** The hint button asks about the current program against the public task text. */
   override val scaffoldingElement: Option[ProgrammingHintScaffolder] = instructionText.map(task => new ProgrammingHintScaffolder(
     ProgrammingHintScaffolder.Exercise(defaultValue, gradingElements), task))

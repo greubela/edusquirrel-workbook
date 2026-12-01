@@ -3,7 +3,7 @@ package it.evadid.vm.simulation
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
@@ -243,6 +243,12 @@ object BeProgramInterpreter {
             case BeFor.Direction.Either => if start <= end then 1L else -1L
           }
           forBody(loop, start, end, step, bounded)
+        case loop: BeForEach =>
+          val (collection, evaluated) = resolveCalls(loop.collection, state)
+          eval(collection, evaluated) match {
+            case Value.Ref(reference) => forEachBody(loop, reference, evaluated.collections(reference).size, 0, evaluated)
+            case _ => throw IllegalArgumentException("Only a list, set or dictionary can be iterated.")
+          }
         case branch: BeIfElse =>
           val (condition, evaluated) = resolveCalls(branch.condition.body.headOption.getOrElse(BeUseValue(BeDataValueLiteral("True"), None)), state)
           interpret(if evalBool(condition, evaluated) then branch.thenBody else branch.elseBody, evaluated)
@@ -261,6 +267,26 @@ object BeProgramInterpreter {
       else {
         val bound = state.bind(SnapControlFlow.variableName(loop.variable), Value.Num(index.toDouble))
         forBody(loop, index + step, end, step, interpret(loop.body, bound))
+      }
+
+    /** Each item of the collection at `reference` by position: a list's or set's items, a dictionary's keys. Java and
+      * Python (for sets and dictionaries) fail when the collection changes its size while a loop iterates it; so does this.
+      */
+    @tailrec private def forEachBody(loop: BeForEach, reference: Int, size: Int, position: Int, state: State): State =
+      if !state.running then state
+      else {
+        val stored = state.collections(reference)
+        // The run stops here, keeping what the passes before recorded.
+        if stored.size != size then state.copy(status = TurtleExecutionStatus.Failed("The collection changed its size while a loop iterated it."))
+        else if position >= size then state
+        else {
+          val item = stored match {
+            case Stored.ListItems(items) => items(position)
+            case Stored.SetItems(items) => items(position)
+            case Stored.DictEntries(entries) => entries(position)._1
+          }
+          forEachBody(loop, reference, size, position + 1, interpret(loop.body, state.bind(SnapControlFlow.variableName(loop.variable), item)))
+        }
       }
 
     @tailrec private def whileBody(loop: BeWhile, iterations: Int, state: State): State =
@@ -314,6 +340,15 @@ object BeProgramInterpreter {
           case other => other
         }
         def value(of: Value): Option[Value] = entries.find(_._1 == key(of)).map(_._2)
+        /** The items of a list or set, or the keys of a dictionary, that a new collection is made of. */
+        def itemsOf(value: Value): Vector[Value] = value match {
+          case Value.Ref(index) => evaluated.collections(index) match {
+            case Stored.ListItems(items) => items
+            case Stored.SetItems(items) => items
+            case Stored.DictEntries(entries) => entries.map(_._1)
+          }
+          case _ => throw IllegalArgumentException("Only a list, set or dictionary has items.")
+        }
         def put(entries: Vector[(Value, Value)], at: Value, value: Value) = entries.indexWhere(_._1 == key(at)) match {
           case -1 => entries :+ (at -> value)
           case index => entries.updated(index, at -> value)
@@ -337,6 +372,15 @@ object BeProgramInterpreter {
           case BeIntrinsic.ListAppend => grown(Stored.ListItems(items :+ arguments.head))
           case BeIntrinsic.ListLength => (Value.Num(items.size.toDouble), evaluated)
           case BeIntrinsic.ListContains => (truth(items.contains(arguments.head)), evaluated)
+          case BeIntrinsic.ListFrom => created(Stored.ListItems(itemsOf(arguments.head)))
+          case BeIntrinsic.SetFrom => created(Stored.SetItems(itemsOf(arguments.head).map(key).distinct))
+          case BeIntrinsic.DictFrom => arguments.head match {
+            case Value.Ref(index) => evaluated.collections(index) match {
+              case copied: Stored.DictEntries => created(copied)
+              case _ => throw IllegalArgumentException("Only a dictionary has entries.")
+            }
+            case _ => throw IllegalArgumentException("Only a dictionary has entries.")
+          }
           case BeIntrinsic.SetOf => created(Stored.SetItems(arguments.map(key).distinct.toVector))
           case BeIntrinsic.SetAdd => if members.contains(key(arguments.head)) then (Value.Num(0.0), evaluated) else grown(Stored.SetItems(members :+ arguments.head))
           case BeIntrinsic.SetRemove => changed(Stored.SetItems(members.filterNot(_ == key(arguments.head))))

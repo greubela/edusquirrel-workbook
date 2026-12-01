@@ -115,6 +115,8 @@ object SnapControlFlow {
         isSupportedValue(forExpr.start, userFunctions) &&
           isSupportedValue(forExpr.end, userFunctions) &&
           bodyHasSupported(forExpr.body, userFunctions)
+      case loop: BeForEach =>
+        iteratesList(loop) && isSupportedValue(loop.collection, userFunctions) && bodyHasSupported(loop.body, userFunctions)
       case defn: BeDefineFunction =>
         bodyHasSupported(defn.body, userFunctions)
       case seq: BeSequence =>
@@ -160,6 +162,10 @@ object SnapControlFlow {
       case forExpr: BeFor =>
         if !isSupportedValue(forExpr.start, userFunctions) || !isSupportedValue(forExpr.end, userFunctions) then Some("for range")
         else bodyProblems(forExpr.body, userFunctions)
+      case loop: BeForEach =>
+        if !iteratesList(loop) then Some("for each item of a set or dictionary")
+        else if !isSupportedValue(loop.collection, userFunctions) then Some("for each list")
+        else bodyProblems(loop.body, userFunctions)
       case defn: BeDefineFunction =>
         if BeProgram.isUnusedCode(defn) && (defn.inputs.nonEmpty || defn.outputs.exists(_.variableType != BeDataType.Unit)) then
           Some("unusedCode must have no parameters or return value")
@@ -224,7 +230,8 @@ object SnapControlFlow {
           // Library reporters such as `url` produce a value in Snap as well.
           case _ if isToText(call) || isMathReporter(call) => call.arguments.forall(isSupportedValue(_, userFunctions))
           case _ if ListFunctionality.isListOperation(call.funcDef) =>
-            !call.funcDef.intrinsic.exists(listCommands) && listInputs(call).forall(isSupportedValue(_, userFunctions))
+            !call.funcDef.intrinsic.exists(listCommands) && !call.funcDef.intrinsic.exists(listsWithoutBlocks) &&
+              listInputs(call).forall(isSupportedValue(_, userFunctions))
           case _ =>
             SnapModuleBlocks.of(call.funcDef).exists(_.blockType == SnapVocabulary.BlockType.Reporter) &&
               call.arguments.forall(isSupportedValue(_, userFunctions)) ||
@@ -313,6 +320,10 @@ object SnapControlFlow {
         walk(forExpr.start)
         walk(forExpr.end)
         forExpr.body.body.foreach(walk)
+      case loop: BeForEach =>
+        note(variableName(loop.variable))
+        walk(loop.collection)
+        loop.body.body.foreach(walk)
       case defn: BeDefineFunction if includeFunctions || BeProgram.isUnusedCode(defn) =>
         walk(defn.body)
       case seq: BeSequence =>
@@ -374,6 +385,15 @@ object SnapControlFlow {
 
   /** List operations that are Snap commands (`replace item`, `add`); the others are reporters. */
   private val listCommands: Set[BeIntrinsic] = Set(BeIntrinsic.ListSet, BeIntrinsic.ListAppend)
+
+  /** List operations Snap has no block for: copying a computed list or set into a new list. */
+  private val listsWithoutBlocks: Set[BeIntrinsic] = Set(BeIntrinsic.ListFrom)
+
+  /** Snap's `for each item in list` iterates lists only. */
+  private def iteratesList(loop: BeForEach): Boolean = loop.collection.staticInformationExpression.staticType match {
+    case _: BeDataType.SetType | _: BeDataType.DictType => false
+    case _ => true
+  }
 
   /** The list a list method is called on, then its arguments. */
   private def listInputs(call: BeFunctionCall): List[BeExpression] = call.target.receiver.toList ++ call.arguments

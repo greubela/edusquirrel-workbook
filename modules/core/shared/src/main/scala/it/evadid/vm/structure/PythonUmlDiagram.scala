@@ -2,7 +2,7 @@ package it.evadid.vm.structure
 
 import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.editing.PythonMethodEditing
-import it.evadid.vm.parsing.source.{SourceParsing, PythonFunctionStructured}
+import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.pipeline.pythoncode.{PythonAssignment, PythonAstElement, PythonAttribute, PythonClassDef, PythonExpression, PythonFunctionDef, PythonName, PythonSubscript}
 import it.evadid.vm.naming.BeEntityName

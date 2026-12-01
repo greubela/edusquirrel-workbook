@@ -25,7 +25,7 @@ object JavaFlowchartGutter {
 
   private def chart(source: String): Option[Chart] = try {
     // Members without their class are charted inside a wrapper class, one line above the source.
-    val wrapped = SourceParsing.parse(source, SourceLanguage.Java).structured.classes.isEmpty
+    val wrapped = SourceParsing.parse(source, SourceLanguage.Java).declarations.classes.isEmpty
     val text = if wrapped then wrapperHeader + source + "\n}" else source
     val positioned = positions(text, SourceParsing.parse(text, SourceLanguage.Java).syntax)
     val statements = if wrapped then positioned.flatMap(_.body).map(unwrapped) else positioned

@@ -61,6 +61,8 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     statementValue(value).map {
       case function: S.FunctionDef => function.copy(origin = Some(value.span))
       case unsupported: S.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(Some(value.span)))
+      case loop: S.ForEach => loop.copy(origin = Some(value.span))
+      case deletion: S.DeleteIndex => deletion.copy(origin = Some(value.span))
       case other => other
     }
 
@@ -102,13 +104,15 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case node: PythonBreak => Seq(unsupported(node, "break is not supported."))
     case node: PythonContinue => Seq(unsupported(node, "continue is not supported."))
     case node: PythonRaise => Seq(unsupported(node, "raise is not supported."))
+    case PythonDelete(_, PythonSubscript(_, receiver, Vector(index))) => Seq(S.DeleteIndex(expression(receiver), expression(index)))
+    case node: PythonDelete => Seq(unsupported(node, "Only del of one entry (del d[k]) is supported."))
   }
 
   private def block(value: PythonBlock)(using ProgramNames): Seq[NeutralStatement] = statements(value.statements)
 
   private def assign(target: PythonExpression, hint: Option[PythonTypeHint], value: NeutralExpression): NeutralStatement = target match {
     case PythonSubscript(_, receiver, Vector(index)) =>
-      S.AssignIndex(expression(receiver), expression(index), value)
+      S.AssignIndex(expression(receiver), expression(index), value, fromEnd = true)
     case PythonName(_, name) => S.Assign(name, hint.map(parsedType), value)
     case PythonAttribute(_, receiver, name) => S.AssignMember(expression(receiver), name, value)
     case other => S.Unsupported(text(other), "This assignment target is not supported.", unparsable = false, Some(other.span))
@@ -158,7 +162,9 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
         s"Declare global $name to change the module variable, or rename the local variable", unparsable = false, origin = Some(definition.span)))
   }
 
-  /** `for counter in range(…)` with whole-number steps, see [[NeutralStatement.countingLoop]]. */
+  /** `for counter in range(…)` with whole-number steps, see [[NeutralStatement.countingLoop]]; `for x in c` over another
+    * value iterates a collection ([[NeutralStatement.ForEach]]), `for k in d.keys()` the dictionary's keys.
+    */
   private def forLoop(loop: PythonFor)(using used: ProgramNames): Seq[NeutralStatement] = (loop.target, loop.iterable) match {
     case _ if loop.elseBlock.nonEmpty || loop.isAsync => Seq(S.Unsupported("for ... else", "for/else and async for are not supported", unparsable = false))
     case (PythonName(_, name), PythonCall(_, PythonName(_, "range"), arguments)) if arguments.size >= 1 && arguments.size <= 3 =>
@@ -179,7 +185,9 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
           S.countingLoop(name, start, stop, step, body, counterObserved = counterObserved)
         case _ => Seq(S.Unsupported("for ... in range(...)", "The step of range(...) must be a nonzero whole number", unparsable = false))
       }
-    case _ => Seq(S.Unsupported("for ...", "For statements must use range(...)", unparsable = false))
+    case (PythonName(_, name), PythonCall(_, PythonAttribute(_, dict, "keys"), Vector())) => Seq(S.ForEach(name, expression(dict), block(loop.body)))
+    case (PythonName(_, name), collection) => Seq(S.ForEach(name, expression(collection), block(loop.body)))
+    case _ => Seq(S.Unsupported("for ...", "A loop over a collection needs one variable", unparsable = false))
   }
 
   // Classes: inheritance, decorators other than @staticmethod and other class-body statements are unsupported.
@@ -200,7 +208,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     val classFields = members.collect { case assignment: PythonAssignment if fieldName(assignment.target).nonEmpty => assignment }
     if definition.bases.nonEmpty then unsupported(definition, "Inheritance")
     else if members.size != methods.size + classFields.size || methods.exists(method => method.decorators.exists(_ != "staticmethod") || method.isAsync) then
-      unsupported(definition, members.collectFirst { case PythonUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements or decorators"))
+      unsupported(definition, members.collectFirst { case PythonUnsupportedStatement(_, reason, _) => reason }.getOrElse("Class-body statements or decorators"))
     else if methods.exists(hasDefaultValues) then defaultValuesUnsupported(methods.find(hasDefaultValues).get)
     else {
       val parsedMethods = methods.map { method =>
@@ -289,7 +297,8 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case PythonAttribute(_, receiver, name) => E.Member(expression(receiver), name)
     case node: PythonUnsupportedExpression => E.Unsupported(text(node), reason = node.reason)
     case PythonNamedExpression(_, name, _) => E.Unsupported(s"$name := ...")
-    case PythonSubscript(_, receiver, Vector(index)) => E.Index(expression(receiver), expression(index))
+    // Python counts a negative index of a list from its end; the binder knows whether the receiver is one.
+    case PythonSubscript(_, receiver, Vector(index)) => E.Index(expression(receiver), expression(index), fromEnd = true)
     case _: PythonSubscript => E.Unsupported("[...]")
     case node: PythonKeywordArgument => E.Unsupported(text(node))
   }

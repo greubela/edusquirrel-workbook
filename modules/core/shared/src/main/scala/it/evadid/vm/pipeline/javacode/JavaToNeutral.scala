@@ -7,7 +7,7 @@ import it.evadid.vm.parsing.source.SourceLines
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.pipeline.ast.{GenericAstElement, Program}
 import it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings
-import it.evadid.vm.pipeline.neutral.{NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
+import it.evadid.vm.pipeline.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 import it.evadid.vm.pipeline.neutral.NeutralStatement as S
 
@@ -196,11 +196,16 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     }._1
 
   /** The printer's declaration of a counter that Python keeps after the loop (`int j = 0;` right before a loop that
-    * copies its counter into `j`) declares the counter's type: Java needs the value, the loop sets it first.
+    * copies its counter into `j`) declares the counter's type: Java needs the value, the loop sets it first. Alike the
+    * declaration with the type's default value of a variable a loop over a collection copies its items into.
     */
   private def counterDeclarations(values: Seq[JavaStatement], scope: Scope): Seq[JavaStatement] = values match {
     case (declaration @ JavaVariableDeclaration(_, name, _, Some(initial), _)) +: (loop: JavaFor) +: rest
         if E.wholeNumber(expression(initial, scope)).contains(0) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
+      declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
+    case (declaration @ JavaVariableDeclaration(_, name, _, Some(JavaLiteral(_, _, initial)), _)) +: (loop: JavaForEach) +: rest
+        if Set("0", "0.0", "false", "\"\"", "null")(initial) &&
+          copiedCounter(loop.variable.name, loop.body, scope.withLocal(declaration)).exists(_._1 == name) =>
       declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
     case first +: rest => first +: counterDeclarations(rest, first match {
       case declaration: JavaVariableDeclaration => scope.withLocal(declaration)
@@ -218,6 +223,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   private def statement(value: JavaStatement, scope: Scope): Seq[NeutralStatement] = located(value) {
     statementValue(value, scope).map {
       case unsupported: S.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(Some(value.span)))
+      case loop: S.ForEach => loop.copy(origin = Some(value.span))
       case other => other
     }
   }
@@ -244,7 +250,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case _: JavaDoWhile => Seq(S.Unsupported("do ... while", "do-while loops are not supported", unparsable = false))
     case _: JavaYield => Seq(S.Unsupported("yield ...", "yield is not supported", unparsable = false))
     case _: JavaSwitch => Seq(S.Unsupported("switch (...)", "switch statements are not supported", unparsable = false))
-    case _: JavaForEach => Seq(S.Unsupported("for (... : ...)", "Enhanced for loops are not supported", unparsable = false))
+    case loop: JavaForEach => forEach(loop, scope)
     case other @ (_: JavaThrow | _: JavaTry | _: JavaBreak | _: JavaContinue) =>
       Seq(S.Unsupported(text(other), "Unsupported Java statement", unparsable = false))
   }
@@ -305,6 +311,23 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
         S.loopWithUpdate(statements(loop.init, scope), loop.condition.map(expression(_, inner)).getOrElse(E.Literal("True")),
           block(loop.body, inner), loop.update.flatMap(update => statement(JavaExpressionStatement(update.span, update), inner)))
       } else Seq(S.Unsupported("for (...)", "For-loop updates must be assignments or increments", unparsable = false))
+    }
+  }
+
+  /** `for (T x : c)` iterates a list or set, `for (K k : d.keySet())` a dictionary's keys. A body that starts by copying
+    * the item into a declared variable is the printer's form of a loop over a variable declared before it ([[copiedCounter]]).
+    */
+  private def forEach(loop: JavaForEach, scope: Scope): Seq[NeutralStatement] = {
+    val collection = loop.iterable match {
+      case JavaMethodCall(_, Some(dict), "keySet", Vector(), _) => expression(dict, scope)
+      case other => expression(other, scope)
+    }
+    copiedCounter(loop.variable.name, loop.body, scope) match {
+      case Some((variable, rest)) => Seq(S.ForEach(variable, collection, statements(rest, scope)))
+      case None => unsupportedType(loop.variable.javaType) match {
+        case Some(reason) => Seq(S.Unsupported(text(loop.variable), reason, unparsable = false))
+        case None => Seq(S.ForEach(loop.variable.name, collection, block(loop.body, scope.withLocal(loop.variable))))
+      }
     }
   }
 
@@ -448,9 +471,11 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
         // A dictionary's keys or values as a new list: `new ArrayList<>(d.keySet())`.
         case Seq(view @ E.Call(path, Seq())) if path.size > 1 && dictionaryViews(path.last) => view
         case Seq(view @ E.MethodCall(_, name, Seq())) if dictionaryViews(name) => view
-        case _ => E.Unsupported("new ArrayList<>(...) copying a list")
+        // A computed collection's items as a new list.
+        case Seq(collection) => E.CollectionOperation(NeutralCollectionOperation.ToList, collection, Nil)
+        case _ => E.Unsupported("new ArrayList<>(...)")
       }
-    case JavaNew(span, JavaType.Named("HashSet" | "java.util.HashSet"), arguments) =>
+    case JavaNew(span, JavaType.Named("HashSet" | "java.util.HashSet" | "LinkedHashSet" | "java.util.LinkedHashSet"), arguments) =>
       expressionValue(JavaNew(span, JavaType.SetOf("HashSet", None), arguments), scope)
     case JavaNew(_, JavaType.SetOf(_, elementType), arguments) =>
       val element = elementType.map(parsedType)
@@ -459,16 +484,18 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
         // `new HashSet<>(List.of(a, b))` is the set of those items (duplicates allowed, unlike `Set.of`).
         case Seq(E.ListOf(items, listElement)) => E.SetOf(items, element.orElse(listElement))
         case Seq(set: E.SetOf) => set.copy(element = element.orElse(set.element))
-        case _ => E.Unsupported("new HashSet<>(...) copying a collection")
+        case Seq(collection) => E.CollectionOperation(NeutralCollectionOperation.ToSet, collection, Nil)
+        case _ => E.Unsupported("new HashSet<>(...)")
       }
-    case JavaNew(span, JavaType.Named("HashMap" | "java.util.HashMap"), arguments) =>
+    case JavaNew(span, JavaType.Named("HashMap" | "java.util.HashMap" | "LinkedHashMap" | "java.util.LinkedHashMap"), arguments) =>
       expressionValue(JavaNew(span, JavaType.MapOf("HashMap", None), arguments), scope)
     case JavaNew(_, JavaType.MapOf(_, javaTypes), arguments) =>
       val types = javaTypes.map((key, value) => (parsedType(key), parsedType(value)))
       copiedCollection(arguments, scope) match {
         case Seq() | Seq(E.Literal(_)) => E.DictOf(Nil, types)
         case Seq(dict: E.DictOf) => dict.copy(types = types.orElse(dict.types))
-        case _ => E.Unsupported("new HashMap<>(...) copying a map")
+        case Seq(map) => E.CollectionOperation(NeutralCollectionOperation.ToDict, map, Nil)
+        case _ => E.Unsupported("new HashMap<>(...)")
       }
     case _: JavaName | _: JavaThis => qualified(names(value).get, scope)
     case JavaParenthesized(_, inner) => expression(inner, scope)

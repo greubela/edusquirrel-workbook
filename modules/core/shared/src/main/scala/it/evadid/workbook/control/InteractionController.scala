@@ -128,20 +128,17 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
         current.withUserChange(interaction, transform(current.currentValueOf(interaction)), _ => importance))),
       store.observable.deriveValue(_.currentValueOf(interaction)))
 
-  /** Commits what an editor shows of the current answer but has not committed (a program's uncommitted sources, up to
-    * unreadable statements, [[it.evadid.vm.editing.CommitSize]]), e.g. before grading on request or running; whether
-    * there was something to commit. Other answers have none.
+  /** Commits what an editor shows of the current answer but has not committed
+    * ([[WorkbookInteractionElement.withShownEditsCommitted]]), e.g. before grading on request or running; whether there
+    * was something to commit.
     */
-  def commitShownEdits[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Boolean = currentValue(interaction) match {
-    case program: it.evadid.workbook.interactions.programming.state.ProgrammingState
-        if it.evadid.workbook.interactions.programming.state.ProgrammingState.hasUncommitted(program) =>
-      val committed = it.evadid.workbook.interactions.programming.state.ProgrammingState.committed(program, it.evadid.vm.editing.CommitSize.Unreadable)
-      applyUserChange(interaction, committed.asInstanceOf[InteractionFormat.State[F]], _ =>
-        if it.evadid.workbook.interactions.programming.state.ProgrammingState.hasUncommitted(committed) then UpdateImportance.MINOR
-        else UpdateImportance.MAJOR)
-      true
-    case _ => false
-  }
+  def commitShownEdits[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Boolean =
+    interaction.withShownEditsCommitted(currentValue(interaction)) match {
+      case Some((committed, importance)) =>
+        applyUserChange(interaction, committed, _ => importance)
+        true
+      case None => false
+    }
 
   /** Grades the current answer on request, after committing what an editor shows of it ([[commitShownEdits]]). A commit
     * starts the automatic grading of the new answer; the forced grading follows it, as a forced request joining a

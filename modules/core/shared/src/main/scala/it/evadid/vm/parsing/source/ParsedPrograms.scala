@@ -6,25 +6,25 @@ import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.pipeline.neutral.NeutralProgram
 import it.evadid.vm.conversion.pythonexpression.PythonToExpression
 import it.evadid.vm.pipeline.javacode.{JavaCompilationUnit, JavaMethodDef}
-import it.evadid.vm.pipeline.pythoncode.PythonModule
+import it.evadid.vm.pipeline.pythoncode.{PythonFunctionDef, PythonModule}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** Step 3 for Java ([[SourceParsing]]): the language-neutral program ([[NeutralProgram]]), the shared expression tree
-  * built from it, and each structured function with its syntax node and the definition the expression tree holds for it.
+  * built from it, and each declared function with its syntax node and the definition the expression tree holds for it.
   */
-final case class JavaProgramParsed(structured: JavaSourceStructured, syntax: JavaCompilationUnit, neutral: NeutralProgram,
+final case class JavaProgramParsed(syntax: JavaCompilationUnit, neutral: NeutralProgram,
     expression: ProgrammingStateBeExpression, functions: Vector[JavaFunctionParsed], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
     /** The patterns reading applied, located in the source text. */
-    appliedPatterns: Vector[it.evadid.vm.pipeline.ControllerPipelines.AppliedPattern])
+    appliedPatterns: Vector[it.evadid.vm.pipeline.patterns.AppliedPattern])
 
-final case class JavaFunctionParsed(structured: JavaFunctionStructured, syntax: JavaMethodDef, definition: Option[BeDefineFunction])
+final case class JavaFunctionParsed(declaration: JavaMethodDeclaration, syntax: JavaMethodDef, definition: Option[BeDefineFunction])
 
-/** Step 3 for Python ([[SourceParsing]]): the program, the bound definitions and each structured function with its
+/** Step 3 for Python ([[SourceParsing]]): the program, the bound definitions and each function node with its
   * definition. Lines the grammar cannot read are unparsable statements.
   */
-final case class PythonProgramParsed(structured: PythonSourceStructured, syntax: PythonModule, neutral: NeutralProgram,
+final case class PythonProgramParsed(syntax: PythonModule, neutral: NeutralProgram,
     program: BeProgram, details: PythonToExpression.Details, functions: Vector[PythonFunctionParsed],
     /** The patterns reading applied, located in the source text. */
-    appliedPatterns: Vector[it.evadid.vm.pipeline.ControllerPipelines.AppliedPattern])
+    appliedPatterns: Vector[it.evadid.vm.pipeline.patterns.AppliedPattern])
 
-final case class PythonFunctionParsed(structured: PythonFunctionStructured, definition: Option[BeDefineFunction])
+final case class PythonFunctionParsed(syntax: PythonFunctionDef, definition: Option[BeDefineFunction])

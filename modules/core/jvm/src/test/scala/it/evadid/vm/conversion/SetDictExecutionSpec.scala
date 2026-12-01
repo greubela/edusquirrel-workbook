@@ -79,15 +79,87 @@ class SetDictExecutionSpec extends FunSuite {
     }
   }
 
-  test("printed Python runs in CPython with the same results") {
-    assume(CPythonRuntime.available, "python3 is not installed")
+  /** What CPython prints running `code`. */
+  private def cpython(code: String): String = {
     val script = Files.createTempFile("set-dict-program", ".py")
     try {
-      Files.writeString(script, source.toPythonCode + names.map(name => s"print($name)").mkString("\n", "\n", "\n"))
+      Files.writeString(script, code)
       val process = new ProcessBuilder("python3", "-I", script.toString).redirectErrorStream(true).start()
       val output = new String(process.getInputStream.readAllBytes(), UTF_8)
       assertEquals(process.waitFor(), 0, output)
-      assertEquals(output, "2\nTrue\n27\nTrue\nTrue\n2\n")
+      output
     } finally Files.deleteIfExists(script)
+  }
+
+  test("printed Python runs in CPython with the same results") {
+    assume(CPythonRuntime.available, "python3 is not installed")
+    assertEquals(cpython(source.toPythonCode + names.map(name => s"print($name)").mkString("\n", "\n", "\n")), "2\nTrue\n27\nTrue\nTrue\n2\n")
+  }
+
+  // Loops over collections, copies of computed collections, `del d[k]` and negative indices.
+  private val loops = ProgrammingState.fromRaw(
+    """items = [3, 1, 2]
+      |total = 0
+      |for item in items:
+      |    total = total + item
+      |seen = {5, 6}
+      |for s in seen:
+      |    total = total + s
+      |ages = {"ada": 36, "bob": 20}
+      |age_total = 0
+      |for key in ages:
+      |    age_total = age_total + ages[key]
+      |copy = dict(ages)
+      |copy["cy"] = 1
+      |del copy["ada"]
+      |ordered = list(seen)
+      |unique = set(items)
+      |last = items[-1]
+      |count = len(copy) + len(ordered) + len(unique)
+      |""".stripMargin, Python).toBeExpression
+
+  private val loopNames = Seq("total", "item", "age_total", "last", "count")
+
+  test("loops, copies, del and negative indices: the shared runtime, printed Java and CPython agree") {
+    val printed = ProgrammingState.fromRaw(loops.toPythonCode + loopNames.map(name => s"print($name)").mkString("\n", "\n", "\n"), Python)
+    assertEquals(printed.toBeExpression.programExecution.stdout, "17\n2\n56\n2\n7\n")
+    JavaTestRuntime.compileAndRun(loops.toJavaCode) { loader =>
+      val values = loopNames.map { name =>
+        val field = loader.loadClass("Main").getDeclaredField(if name == "age_total" then "ageTotal" else name)
+        field.setAccessible(true)
+        field.get(null).toString
+      }
+      assertEquals(values, Seq("17.0", "2", "56.0", "2", "7.0"))
+    }
+    assume(CPythonRuntime.available, "python3 is not installed")
+    assertEquals(cpython(loops.toPythonCode + loopNames.map(name => s"print($name)").mkString("\n", "\n", "\n")), "17\n2\n56\n2\n7\n")
+  }
+
+  test("Java for-each loops and copies read, printed again, compile and run") {
+    val java = ProgrammingState.fromRaw(
+      """import java.util.*;
+        |
+        |class Main {
+        |    static double sum;
+        |    public static void main(String[] args) {
+        |        Map<Integer, Double> squares = new HashMap<>(Map.of(1, 1.0, 2, 4.0));
+        |        for (int key : squares.keySet()) {
+        |            sum = sum + key + squares.get(key);
+        |        }
+        |        List<Double> values = new ArrayList<>(squares.values());
+        |        Set<Double> unique = new HashSet<>(values);
+        |        for (double value : unique) {
+        |            sum = sum + value;
+        |        }
+        |        Map<Integer, Double> copy = new HashMap<>(squares);
+        |        copy.remove(1);
+        |        sum = sum + copy.size() + new ArrayList<>(unique).size();
+        |    }
+        |}""".stripMargin, Java).toBeExpression
+    JavaTestRuntime.compileAndRun(java.toJavaCode) { loader =>
+      val field = loader.loadClass("Main").getDeclaredField("sum")
+      field.setAccessible(true)
+      assertEquals(field.getDouble(null), 1 + 1.0 + 2 + 4.0 + 1.0 + 4.0 + 1 + 2)
+    }
   }
 }

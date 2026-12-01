@@ -97,9 +97,23 @@ final case class PythonComment(span: SourceSpan, text: String) extends PythonSta
 /** A line the grammar cannot read; `reason` explains common mistakes (`if x` without `:`). */
 final case class PythonUnparsable(span: SourceSpan, reason: String) extends PythonStatement with UnparsableAstElement
 
-/** Valid Python without a shared form, e.g. `with open(f) as file:` and its block. */
-final case class PythonUnsupportedStatement(span: SourceSpan, reason: String) extends PythonStatement with UnsupportedAstElement {
+/** Valid Python without a shared form, e.g. `with open(f) as file:` and its block. A function definition keeps its
+  * `outline` for tools that show a program's structure (UML diagrams, structure editors); transformations treat it as
+  * unsupported.
+  */
+final case class PythonUnsupportedStatement(span: SourceSpan, reason: String, outline: Option[PythonFunctionOutline] = None)
+    extends PythonStatement with UnsupportedAstElement {
   override def children: Seq[GenericAstElement] = Nil
+}
+
+/** What an unsupported function definition declares, as written: decorators without their `@`, parameters such as
+  * `*args` (named `args`) and the return hint's text.
+  */
+final case class PythonFunctionOutline(name: String, decorators: Vector[String], parameters: Vector[PythonFunctionOutline.Parameter],
+    returnType: Option[String])
+
+object PythonFunctionOutline {
+  final case class Parameter(name: String, text: String)
 }
 
 final case class PythonPass(span: SourceSpan) extends PythonStatement {
@@ -112,6 +126,11 @@ final case class PythonBreak(span: SourceSpan) extends PythonStatement {
 
 final case class PythonContinue(span: SourceSpan) extends PythonStatement {
   override def children: Seq[GenericAstElement] = Nil
+}
+
+/** `del d[k]`: deleting one subscript; other targets are unsupported statements. */
+final case class PythonDelete(span: SourceSpan, target: PythonExpression) extends PythonStatement {
+  override def children: Seq[GenericAstElement] = Seq(target)
 }
 
 /** `global count, size` */

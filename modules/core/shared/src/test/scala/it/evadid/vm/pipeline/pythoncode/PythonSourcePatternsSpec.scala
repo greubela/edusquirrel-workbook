@@ -39,14 +39,6 @@ class PythonSourcePatternsSpec extends FunSuite {
         "PythonBinary(PythonName(x) Less PythonLiteral(Integer 9)))))")
   }
 
-  test("negative literal indices count from the end; computed receivers stay") {
-    assertEquals(applied(NegativeIndicesFromEnd, "y = xs[-2]\n"),
-      "PythonAssignment(PythonName(y) None Some(PythonSubscript(PythonName(xs) [PythonBinary(PythonCall(PythonName(len) [PythonName(xs)]) " +
-        "Minus PythonLiteral(Integer 2))])))")
-    assert(!applied(NegativeIndicesFromEnd, "y = f()[-1]\n").contains("len"))
-    assert(!applied(NegativeIndicesFromEnd, "y = xs[1]\n").contains("len"))
-  }
-
   test("printing to the error stream becomes print_to_err") {
     assertEquals(applied(PrintToErrorStream, "print(\"x\", file=sys.stderr)\n"),
       "PythonExpressionStatement(PythonCall(PythonName(print_to_err) [PythonLiteral(Text \"x\")]))")

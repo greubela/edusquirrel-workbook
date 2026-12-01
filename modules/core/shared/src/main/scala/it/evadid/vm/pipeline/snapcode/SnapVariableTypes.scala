@@ -21,6 +21,7 @@ object SnapVariableTypes {
       case assignment: S.Assign =>
         Option.when(!SnapScopes.names(assignment.value).exists(untyped))(key(assignment.name) -> scope.assigned(assignment.value)).toSeq
       case loop: S.For => (key(loop.variable) -> BeDataType.Numeric) +: evidence(loop.body, scope)
+      case loop: S.ForEach => evidence(loop.body, scope)
       case branch: S.If => evidence(branch.thenBody, scope) ++ evidence(branch.elseBody, scope)
       case loop: S.While => evidence(loop.body, scope)
       case loop: S.Repeat => evidence(loop.body, scope)

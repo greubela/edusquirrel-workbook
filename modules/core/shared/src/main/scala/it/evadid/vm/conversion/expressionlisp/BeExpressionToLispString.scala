@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.expressionlisp
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
@@ -29,6 +29,7 @@ case class BeExpressionToLispString(language: HumanLanguage, skipUnparsable: Boo
       s"(if $conditionText\n${indent(level + 1)}${branch(thenBody)}\n${indent(level + 1)}${branch(elseBody)}\n${indent(level)})"
     case BeWhile(condition, body) => s"(loop while ${render(condition, level)} do ${render(body, level)})"
     case BeRepeatNr(amount, body) => s"(dotimes (_ ${render(amount, level)}) ${render(body, level)})"
+    case BeForEach(variable, collection, body) => s"(dolist (${name(variable.name)} ${render(collection, level)}) ${render(body, level)})"
     case BeDefineVariable(entityName, _, initValue) => s"(defparameter ${name(entityName)} ${initValue.map(render(_, level)).getOrElse("nil")})"
     case function: BeDefineFunction => s"(defun ${name(function.functionTypeInfo.displayName)} () ${render(function.body, level)})"
     case BeDefineClass(entityName, _, _, _) => s"(defclass ${name(entityName)} () ())"

@@ -13,7 +13,7 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   lazy val structured: PythonSourceStructured = PythonStructureStep(source, SourceTokens.lex(source, python = true))
 
   /** Step 2: the syntax tree ([[PythonProgramParser]]) of the source with its library definitions blanked
-    * (`structured.masked`). Every text is read; what the grammar cannot read stays as [[PythonUnparsable]] statements.
+    * ([[it.evadid.vm.pipeline.pythoncode.PythonLibraryCode]]). Every text is read; what the grammar cannot read stays as [[PythonUnparsable]] statements.
     * Spans refer to the source as written.
     */
   lazy val syntax: PythonModule = read.program.globalCode.head
@@ -23,6 +23,15 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
 
   /** The lines the grammar could not read, in source order. */
   lazy val unreadable: Vector[PythonUnparsable] = syntax.subtree.collect { case node: PythonUnparsable => node }.toVector
+
+  /** The classes, methods and functions the structure editors work with. */
+  lazy val declarations: PythonDeclarations = PythonDeclarations(source, syntax)
+
+  /** Whether every bracket, string and comment is closed. */
+  lazy val balanced: Boolean = SyntaxTrivia.balanced(source, unreadable, python = true)
+
+  /** Whether `[start, end)` holds only whitespace and comments besides the disjoint `spans` within it. */
+  def onlyTriviaAround(start: Int, end: Int, spans: Seq[SourceSpan]): Boolean = SyntaxTrivia.onlyTriviaAround(syntax, start, end, spans)
 
   /** The language-neutral program ([[ControllerPipelines.pythonToNeutral]]); unreadable lines stay unparsable statements.
     * A program without a shared form throws its conversion error.
@@ -34,18 +43,11 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   /** The program in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PythonProgramParsed = byEnvironment(environment)
 
-  /** Each structured function's syntax node: the function of that name starting within it. */
-  private lazy val functionNodes: Map[SourceSpan, PythonFunctionDef] = {
-    val nodes = syntax.subtree.collect { case function: PythonFunctionDef => function }.toVector
-    structured.functions.flatMap(function => nodes.find(node => node.name == function.name && function.span.contains(node.span.start))
-      .map(function.span -> _)).toMap
-  }
-
   private val byEnvironment = PerReading[ProgrammingEnvironment, PythonProgramParsed] { environment =>
     val binding = ControllerPipelines.pythonFromNeutral(environment)(neutral)
     val (program, details) = ControllerPipelines.outcome(binding).fold(error => throw error, identity)
-    PythonProgramParsed(structured, syntax, neutral, program, details, structured.functions.map(function =>
-      PythonFunctionParsed(function, functionNodes.get(function.span).flatMap(node => details.sourceFunctions.get(node.span)))),
-      ControllerPipelines.appliedPatterns(reading.warnings ++ binding.warnings))
+    PythonProgramParsed(syntax, neutral, program, details, syntax.subtree.collect { case function: PythonFunctionDef =>
+      PythonFunctionParsed(function, details.sourceFunctions.get(function.span)) }.toVector,
+      it.evadid.vm.pipeline.patterns.AppliedPattern.from(reading.warnings ++ binding.warnings))
   }
 }

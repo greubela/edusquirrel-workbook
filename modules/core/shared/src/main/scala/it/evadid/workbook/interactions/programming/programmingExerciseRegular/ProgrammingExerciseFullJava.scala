@@ -39,6 +39,7 @@ case class ProgrammingExerciseFullJava(
   override val defaultValue: ProgrammingState = startingProgram
   override val gradingElements = ProgrammingTestGrader.inEnvironment(testSuite.toList.flatMap(_.graders), environment)
   override val annotationElements = List(ProgramTraceAnnotator(environment), ProgramTransformationsAnnotator(environment))
+  override def withShownEditsCommitted(value: InteractionStateType) = ProgrammingState.withShownEditsCommitted(value)
   override val scaffoldingElement = hintTask.map(task =>
     new ProgrammingHintScaffolder(ProgrammingHintScaffolder.Exercise(defaultValue, gradingElements), task))
 

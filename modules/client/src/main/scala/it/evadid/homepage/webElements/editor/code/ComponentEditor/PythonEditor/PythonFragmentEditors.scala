@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.editing.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{PythonFunctionStructured, SourceParsing, SourceText}
+import it.evadid.vm.parsing.source.{PythonFunctionDeclaration, SourceParsing, SourceText}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
@@ -32,7 +32,7 @@ final class PythonFunctionEditor(
       .map(found => FragmentRange(function.owner, found.span.start, found.span.end))
 
   /** The functions starting in `range`. */
-  private def drafted(source: ProgrammingStatePythonStructured, range: FragmentRange): Vector[PythonFunctionStructured] =
+  private def drafted(source: ProgrammingStatePythonStructured, range: FragmentRange): Vector[PythonFunctionDeclaration] =
     functions(source, range.owner).filter(found => found.span.start >= range.start && found.span.start < range.end.max(range.start + 1))
 
   /** The function the draft now holds, if it holds only that one. */
@@ -69,14 +69,9 @@ final class PythonClassEditor(
   override protected def locate(source: ProgrammingStatePythonStructured, owner: BeEntityName): Option[FragmentRange] =
     PythonMethodEditing.source(source, owner).map(text => FragmentRange(owner, 0, text.length))
   override protected def identify(source: ProgrammingStatePythonStructured, range: FragmentRange, previous: BeEntityName) = Some(range.owner)
-  /** A class with its decorators; the module is the whole program's own source. */
+  /** A class; the module is the whole program's own source. */
   override protected def widening(source: ProgrammingStatePythonStructured, range: FragmentRange): Option[Scope] =
     ownerWidening(source, range, PythonMethodEditing.source(source, range.owner).filter(_ => range.owner != PythonMethodEditing.module).toSeq
-      .flatMap { code =>
-        val structured = SourceParsing.parse(code, SourceLanguage.Python).structured
-        val decorators = structured.codeLines.takeWhile(_.code.startsWith("@"))
-        structured.classes.headOption.map(owner => decorators.headOption.fold(owner.span)(first => owner.span.copy(start = first.span.start,
-          startLine = first.span.startLine)))
-      })
+      .flatMap(code => SourceParsing.parse(code, SourceLanguage.Python).declarations.classes.headOption.map(_.span)))
   override protected def cssClass: String = "java-function-editor__class"
 }

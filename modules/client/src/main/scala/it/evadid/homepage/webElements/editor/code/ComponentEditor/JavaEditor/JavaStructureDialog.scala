@@ -7,7 +7,8 @@ import it.evadid.homepage.webElements.basic.PageScrollLock
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceParsing
+import it.evadid.vm.parsing.source.{JavaFieldDeclaration, SourceParsing}
+import it.evadid.vm.pipeline.javacode.JavaModifier
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.structure.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
@@ -46,14 +47,14 @@ final class JavaStructureDialog(
   /** An attribute opens its dialog when its declaration is unique in its class. */
   override def chooseAttribute(className: BeEntityName, name: String): Unit =
     state.now().definedClasses.get(className).foreach { code =>
-      val owner = SourceParsing.parse(code, SourceLanguage.Java).structured.classes.headOption
+      val owner = SourceParsing.parse(code, SourceLanguage.Java).declarations.classes.headOption
       owner.flatMap(_.fields.find(_.name == name)).filter(field => owner.get.fields.count(_.span == field.span) == 1)
         .foreach(editField(className, _))
     }
 
   private def deleteFunction(className: BeEntityName, key: UmlEntityKey): Unit =
     for code <- state.now().definedClasses.get(className); entity <- JavaUmlDiagram(state.now()).entity(key);
-      owner <- SourceParsing.parse(code, SourceLanguage.Java).structured.programClasses.headOption;
+      owner <- SourceParsing.parse(code, SourceLanguage.Java).declarations.programClasses.headOption;
       method <- owner.functions.find(_.code.trim == entity.fullCode.trim) do {
       state.update(current => current.withClasses(current.definedClasses.updated(className,
         code.substring(0, method.span.start) + code.substring(method.span.end))))
@@ -69,9 +70,9 @@ final class JavaStructureDialog(
 
   private def addField(className: BeEntityName): Unit = open(Request.Field(className, None, Var(FieldFields())))
 
-  private def editField(className: BeEntityName, field: it.evadid.vm.parsing.source.JavaFieldStructured): Unit =
-    open(Request.Field(className, Some(field), Var(FieldFields(field.name, field.javaType,
-      field.initializer.getOrElse(""), field.modifiers.find(Set("public", "private", "protected")).getOrElse(""), field.isStatic))))
+  private def editField(className: BeEntityName, field: JavaFieldDeclaration): Unit =
+    open(Request.Field(className, Some(field), Var(FieldFields(field.name, field.typeText, field.initializer.getOrElse(""),
+      field.modifiers.find(Set(JavaModifier.Public, JavaModifier.Private, JavaModifier.Protected)).fold("")(_.spelling), field.isStatic))))
 
   private def addConstructor(className: BeEntityName): Unit = open(Request.Constructor(className, Var(""), Var(true)))
 
@@ -80,7 +81,7 @@ final class JavaStructureDialog(
 
   private def commitMember(className: BeEntityName, edited: String, function: Boolean, before: String): Unit = {
     val parsed = SourceParsing.parse(edited, SourceLanguage.Java)
-    if parsed.structured.balanced && parsed.unreadable.isEmpty && ownerOf(edited).nonEmpty then {
+    if parsed.unreadable.isEmpty && ownerOf(edited).nonEmpty then {
       state.update(current => current.withClasses(current.definedClasses.updated(className, edited)))
       close()
       val added = if function then ownerOf(edited).toSeq.flatMap(_.functions).find(method => !before.contains(method.code)).map(_.code) else None
@@ -88,7 +89,7 @@ final class JavaStructureDialog(
     } else error.set(Some(Key.FunctionNotAdded))
   }
 
-  private def saveField(className: BeEntityName, previous: Option[it.evadid.vm.parsing.source.JavaFieldStructured], fields: FieldFields): Unit =
+  private def saveField(className: BeEntityName, previous: Option[JavaFieldDeclaration], fields: FieldFields): Unit =
     for text <- sourceOf(className); owner <- ownerOf(text) do {
       val currentField = previous.flatMap(old => owner.fields.find(field => field.name == old.name && field.code == old.code))
       if previous.nonEmpty && (currentField.isEmpty || owner.fields.count(_.span == currentField.get.span) != 1) then error.set(Some(Key.FunctionNotAdded))
@@ -108,9 +109,9 @@ final class JavaStructureDialog(
     for text <- sourceOf(className); owner <- ownerOf(text) do {
       val declaration = s"public ${owner.name}($parameters) {\n  }"
       val candidate = insertMethod(text, owner, declaration)
-      val constructor = ownerOf(candidate).toSeq.flatMap(_.functions).find(method => method.isConstructor && method.span.start >= closingBrace(owner))
+      val constructor = ownerOf(candidate).toSeq.flatMap(_.functions).find(method => method.isConstructor && method.span.start >= owner.closingBrace)
       constructor match {
-        case Some(method) if !owner.functions.exists(existing => existing.isConstructor && existing.parameters.map(_.javaType) == method.parameters.map(_.javaType)) =>
+        case Some(method) if !owner.functions.exists(existing => existing.isConstructor && existing.parameters.map(_.typeText) == method.parameters.map(_.typeText)) =>
           val assignments = if assign then method.parameters.filter(parameter => owner.fields.exists(field => field.name == parameter.name && !field.isStatic))
             .map(parameter => s"    this.${parameter.name} = ${parameter.name};").mkString("\n") else ""
           val complete = s"public ${owner.name}($parameters) {\n$assignments\n  }"
@@ -158,7 +159,7 @@ final class JavaStructureDialog(
         state.set(next)
         close()
         reveal(className, discover(edited).flatMap(_.functions)
-          .find(method => method.span.start >= closingBrace(target) && method.name == name)
+          .find(method => method.span.start >= target.closingBrace && method.name == name)
           .map(_.code))
       } else error.set(Some(Key.FunctionNotAdded))
     }
@@ -235,7 +236,7 @@ object JavaStructureDialog {
   private final case class FieldFields(name: String = "value", javaType: String = "int", initializer: String = "", visibility: String = "private", isStatic: Boolean = false)
 
   private enum Request {
-    case Field(className: BeEntityName, previous: Option[it.evadid.vm.parsing.source.JavaFieldStructured], fields: Var[FieldFields])
+    case Field(className: BeEntityName, previous: Option[JavaFieldDeclaration], fields: Var[FieldFields])
     case Constructor(className: BeEntityName, parameters: Var[String], assign: Var[Boolean])
     case AddClass(name: Var[String])
     case AddFunction(className: BeEntityName, fields: Var[MethodFields])

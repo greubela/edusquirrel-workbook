@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.parsing.source.{PythonFunctionStructured, SourceParsing}
+import it.evadid.vm.parsing.source.{PythonFunctionDeclaration, SourceParsing}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
 import it.evadid.core.datastructures.language.*
@@ -185,9 +185,11 @@ object PromptTemplates {
       modName -> moduleAlternatives.getOrElse(modName, None)
     }
 
-  /** The submission's function definitions, from the parsing pipeline's first step. */
-  private def pythonFunctions(code: String): Vector[PythonFunctionStructured] =
-    SourceParsing.parse(Option(code).getOrElse(""), SourceLanguage.Python).structured.functions
+  /** The submission's functions and methods in source order, from its syntax tree. */
+  private def pythonFunctions(code: String): Vector[PythonFunctionDeclaration] = {
+    val declarations = SourceParsing.parse(Option(code).getOrElse(""), SourceLanguage.Python).declarations
+    (declarations.functions ++ declarations.classes.flatMap(_.functions)).sortBy(_.span.start)
+  }
 
   private def detectIdentityReturn(rawPython: String): Option[String] = {
     val code = Option(rawPython).getOrElse("").replace("\r\n", "\n")

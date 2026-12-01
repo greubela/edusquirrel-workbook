@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
@@ -51,11 +51,11 @@ object BeToJava {
   /** Lists are written as `java.util` lists. */
   val listImports: String = "import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;"
 
-  /** Sets are written as `HashSet`s made from `List.of`. */
-  val setImports: String = "import java.util.HashSet;\nimport java.util.List;\nimport java.util.Set;"
+  /** Sets are written as `LinkedHashSet`s made from `List.of`, which keep the insertion order of the shared runtime. */
+  val setImports: String = "import java.util.LinkedHashSet;\nimport java.util.List;\nimport java.util.Set;"
 
-  /** Dictionaries are written as `HashMap`s. */
-  val mapImports: String = "import java.util.HashMap;\nimport java.util.Map;"
+  /** Dictionaries are written as `LinkedHashMap`s, which keep the insertion order of the shared runtime and Python. */
+  val mapImports: String = "import java.util.LinkedHashMap;\nimport java.util.Map;"
 
   /** What the writer knows where it writes: names declared so far, whether it writes `Main`'s members, the class being
     * written (whose static members its code names without the class) and the current method's parameters and locals
@@ -228,6 +228,7 @@ object BeToJava {
         val (text, after) = block(s"for (int $counter = 0; $counter < ${value(amount, scope)}; $counter++) {", body, inner)
         text -> after.copy(repeatDepth = scope.repeatDepth)
       case loop: BeFor => countingLoop(loop, scope)
+      case loop: BeForEach => forEach(loop, scope)
       case dependency: BeDependency => dependency.definition(Java).getOrElse("") -> scope
       case function: BeDefineFunction => this.function(function, scope) -> scope
       case owner: BeDefineClass => defineClass(owner, scope) -> scope
@@ -241,8 +242,8 @@ object BeToJava {
     private def statement(expression: BeExpression, scope: Scope): (String, Scope) = {
       val (text, after) = node(expression, scope)
       val terminated = expression match {
-        case _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeReturn | _: BeDefineClass | _: BeDefineFunction |
-             _: BeDependency | _: BeSingleLineComment | _: BeExpressionUnsupported | _: BeExpressionUnparsable | _: BeStartProgram => text
+        case _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeReturn | _: BeDefineClass |
+             _: BeDefineFunction | _: BeDependency | _: BeSingleLineComment | _: BeExpressionUnsupported | _: BeExpressionUnparsable | _: BeStartProgram => text
         case _ => text + ";"
       }
       terminated -> after
@@ -254,16 +255,22 @@ object BeToJava {
         (lines :+ text, after)
       }
 
-    /** A sequence; a counting loop whose counter later statements read, which Python keeps after the loop, gets that
-      * counter declared before it with a default (Java requires a value), and the loop copies into it.
+    /** A sequence; a loop whose variable later statements read, which Python keeps after the loop, gets that variable
+      * declared before it with a default (Java requires a value), and the loop copies into it.
       */
     private def sequence(sequence: BeSequence, scope: Scope): (String, Scope) = {
-      val body = sequence.body.zipWithIndex.flatMap {
-        case (loop: BeFor, index) if !scope.declared(javaName(loop.variable)) && sequence.body.drop(index + 1).exists(_.subtree.exists {
-          case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == javaName(loop.variable)
-          case BeAssignVariable(variable, _) => javaName(variable) == javaName(loop.variable)
+      def usedAfter(loopVariable: BeDefineVariable, index: Int) = !scope.declared(javaName(loopVariable)) &&
+        sequence.body.drop(index + 1).exists(_.subtree.exists {
+          case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == javaName(loopVariable)
+          case BeAssignVariable(variable, _) => javaName(variable) == javaName(loopVariable)
           case _ => false
-        }) => Seq(BeAssignVariable(loop.variable, BeUseValue(BeDataValueLiteral("0"), None)), loop)
+        })
+      val body = sequence.body.zipWithIndex.flatMap {
+        case (loop: BeFor, index) if usedAfter(loop.variable, index) => Seq(BeAssignVariable(loop.variable, BeUseValue(BeDataValueLiteral("0"), None)), loop)
+        case (loop: BeForEach, index) if usedAfter(loop.variable, index) =>
+          val default = ListFunctionality.defaultItem(loop.variable.variableType).fold(BeUseValue(BeDataValueUnit(), None))(raw =>
+            BeUseValue(BeDataValueLiteral(raw), None))
+          Seq(BeAssignVariable(loop.variable, default), loop)
         case (statement, _) => Seq(statement)
       }
       val (lines, after) = statements(body, scope)
@@ -344,6 +351,25 @@ object BeToJava {
       }
     }
 
+    /** `for (T x : c)` over a list or set, `for (K k : d.keySet())` over a dictionary's keys. As for counting loops, a
+      * variable declared before the loop is set from a fresh one at the start of each pass.
+      */
+    private def forEach(loop: BeForEach, scope: Scope): (String, Scope) = {
+      val name = javaName(loop.variable)
+      val collectionType = loop.collection.staticInformationExpression.staticType
+      val collection = collectionType match {
+        case _: BeDataType.DictType => s"${operand(loop.collection, scope)}.keySet()"
+        case _ => value(loop.collection, scope)
+      }
+      if !scope.declared(name) then block(s"for (${javaType(loop.variable)} $name : $collection) {", loop.body, scope)
+      else {
+        val item = Iterator.from(2).map(index => s"$name$index").filterNot(candidate => usedNames(candidate) || scope.declared(candidate)).next()
+        val itemType = BeForEach.itemType(collectionType).getOrElse(loop.variable.variableType)
+        val copy = BeAssignVariable(loop.variable, BeUseValue(BeUseValueReference(BeDefineVariable(BeEntityName.fromCodeString(item), itemType)), None))
+        block(s"for (${typeName(itemType)} $item : $collection) {", loop.body.copy(body = copy +: loop.body.body), scope)
+      }
+    }
+
     // Definitions
 
     private def variableLine(variable: BeDefineVariable, scope: Scope): String =
@@ -418,8 +444,8 @@ object BeToJava {
       case BeUseValue(BeDataValueLiteral(raw), _) if raw.startsWith("'") && StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
       case BeUseValue(BeDataValueLiteral(raw), _) => raw
       case call: BeFunctionCall => this.call(call, scope)
-      case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeDefineFunction | _: BeDefineClass |
-           _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeDependency => node(expression, scope)._1
+      case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeDefineFunction |
+           _: BeDefineClass | _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeDependency => node(expression, scope)._1
       case other => throw UnsupportedOperationException(s"${other.getClass.getSimpleName} has no Java form.")
     }
 
@@ -548,7 +574,7 @@ object BeToJava {
       */
     private def listOperation(call: BeFunctionCall, scope: Scope): String = {
       val element = call.funcDef.intrinsic match {
-        case Some(BeIntrinsic.ListOf | BeIntrinsic.ListFilled) => call.funcDef.outputs.get.variableType match {
+        case Some(BeIntrinsic.ListOf | BeIntrinsic.ListFilled | BeIntrinsic.ListFrom) => call.funcDef.outputs.get.variableType match {
           case BeDataType.ListType(item) => item
           case _ => BeDataType.AnyType
         }
@@ -566,20 +592,22 @@ object BeToJava {
         case (BeIntrinsic.ListAppend, Seq(appended)) => s"$list.add(${item(appended)})"
         case (BeIntrinsic.ListLength, Nil) => s"$list.size()"
         case (BeIntrinsic.ListContains, Seq(searched)) => s"$list.contains(${item(searched)})"
+        case (BeIntrinsic.ListFrom, Seq(collection)) => s"new ArrayList<>(${value(collection, scope)})"
         case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
       }
     }
 
-    /** Java sets and maps ([[SetFunctionality]], [[DictFunctionality]]), mutable like Python's: `new HashSet<>()`,
-      * `new HashSet<>(List.of(a, b))` (`List.of`, as `Set.of` rejects duplicates), `s.add(x)`, `s.remove(x)`,
-      * `s.contains(x)`, `s.size()`; `new HashMap<>()`, `new HashMap<>(Map.of(k, v, …))` (more than ten entries with
+    /** Java sets and maps ([[SetFunctionality]], [[DictFunctionality]]), mutable and in insertion order like the shared
+      * runtime's: `new LinkedHashSet<>()`, `new LinkedHashSet<>(List.of(a, b))` (`List.of`, as `Set.of` rejects
+      * duplicates), `s.add(x)`, `s.remove(x)`, `s.contains(x)`, `s.size()`; `new LinkedHashMap<>()`,
+      * `new LinkedHashMap<>(Map.of(k, v, …))` (more than ten entries with
       * `Map.ofEntries(Map.entry(k, v), …)`), `d.get(k)`, `d.getOrDefault(k, v)`, `d.put(k, v)`, `d.containsKey(k)`,
-      * `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())`. Items, keys and values
-      * are cast to the boxed type like list items.
+      * `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())`; copies
+      * `new LinkedHashSet<>(c)`, `new LinkedHashMap<>(d)`. Items, keys and values are cast to the boxed type like list items.
       */
     private def setOrDictOperation(call: BeFunctionCall, scope: Scope): String = {
       val (element, key, entryType) = call.funcDef.intrinsic.get match {
-        case BeIntrinsic.SetOf | BeIntrinsic.DictOf => call.funcDef.outputs.get.variableType match {
+        case BeIntrinsic.SetOf | BeIntrinsic.DictOf | BeIntrinsic.SetFrom | BeIntrinsic.DictFrom => call.funcDef.outputs.get.variableType match {
           case BeDataType.SetType(item) => (item, BeDataType.AnyType, BeDataType.AnyType)
           case BeDataType.DictType(keyType, valueType) => (BeDataType.AnyType, keyType, valueType)
           case _ => (BeDataType.AnyType, BeDataType.AnyType, BeDataType.AnyType)
@@ -595,17 +623,19 @@ object BeToJava {
       def keyed(argument: BeExpression) = asNumber(argument, key, scope)
       def valued(argument: BeExpression) = asNumber(argument, entryType, scope)
       (call.funcDef.intrinsic.get, call.arguments) match {
-        case (BeIntrinsic.SetOf, Nil) => "new HashSet<>()"
-        case (BeIntrinsic.SetOf, items) => s"new HashSet<>(List.of(${items.map(item).mkString(", ")}))"
+        case (BeIntrinsic.SetOf, Nil) => "new LinkedHashSet<>()"
+        case (BeIntrinsic.SetOf, items) => s"new LinkedHashSet<>(List.of(${items.map(item).mkString(", ")}))"
+        case (BeIntrinsic.SetFrom, Seq(collection)) => s"new LinkedHashSet<>(${value(collection, scope)})"
+        case (BeIntrinsic.DictFrom, Seq(dict)) => s"new LinkedHashMap<>(${value(dict, scope)})"
         case (BeIntrinsic.SetAdd, Seq(argument)) => s"$receiver.add(${item(argument)})"
         case (BeIntrinsic.SetRemove, Seq(argument)) => s"$receiver.remove(${item(argument)})"
         case (BeIntrinsic.SetContains, Seq(argument)) => s"$receiver.contains(${item(argument)})"
         case (BeIntrinsic.SetSize, Nil) => s"$receiver.size()"
-        case (BeIntrinsic.DictOf, Nil) => "new HashMap<>()"
+        case (BeIntrinsic.DictOf, Nil) => "new LinkedHashMap<>()"
         case (BeIntrinsic.DictOf, _) =>
           val entries = DictFunctionality.entries(call).map((entryKey, entryValue) => (keyed(entryKey), valued(entryValue)))
-          if entries.size <= 10 then s"new HashMap<>(Map.of(${entries.map((k, v) => s"$k, $v").mkString(", ")}))"
-          else s"new HashMap<>(Map.ofEntries(${entries.map((k, v) => s"Map.entry($k, $v)").mkString(", ")}))"
+          if entries.size <= 10 then s"new LinkedHashMap<>(Map.of(${entries.map((k, v) => s"$k, $v").mkString(", ")}))"
+          else s"new LinkedHashMap<>(Map.ofEntries(${entries.map((k, v) => s"Map.entry($k, $v)").mkString(", ")}))"
         case (BeIntrinsic.DictGet, Seq(argument)) => s"$receiver.get(${keyed(argument)})"
         case (BeIntrinsic.DictGetOrDefault, Seq(argument, fallback)) => s"$receiver.getOrDefault(${keyed(argument)}, ${valued(fallback)})"
         case (BeIntrinsic.DictPut, Seq(argument, entryValue)) => s"$receiver.put(${keyed(argument)}, ${valued(entryValue)})"

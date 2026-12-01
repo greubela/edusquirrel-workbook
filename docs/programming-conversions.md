@@ -143,9 +143,12 @@ Indices count from 0; Snap's positions are shifted where Snap is read and writte
 default (`0`, `False`); `new ArrayList<>(n)` only reserves room, so it is empty, as in Java. Whole-number literals make
 `int` lists; Java prints casts only where a `double` meets an `int` item or index. Indexing a value not known to be a
 list stays unsupported (and is marked in the source). The interpreter keeps lists in a per-run store, so assigned and
-passed lists are shared and changes show everywhere. Python's literal negative indices count from the end
-(`xs[-1]` is `xs[len(xs) - 1]`, Java `xs.get(xs.size() - 1)`); computed indices keep the shared meaning. Not yet
-supported: arrays of arrays, slices, removing items and iterating with `for x in xs`. `ListConversionSpec` and `CrossLanguageRoundTripSpec` cover lists.
+passed lists are shared and changes show everywhere. Python's literal negative indices count from the end of a list
+(`xs[-1]` is `xs[len(xs) - 1]`, Java `xs.get(xs.size() - 1)`): Python's lowering marks its indices
+(`NeutralExpression.Index.fromEnd`) and the binder, which knows the receiver's type, rewrites them for lists only, so a
+dictionary's key `d[-1]` stays the key; computed indices and receivers that would be computed twice keep the shared
+meaning. Loops over lists are shared with sets and dictionaries ([below](#sets-and-dictionaries)). Not yet supported:
+arrays of arrays, slices and removing items. `ListConversionSpec` and `CrossLanguageRoundTripSpec` cover lists.
 
 ## Sets and dictionaries
 
@@ -159,16 +162,34 @@ methods in the intrinsic themes `SetIntrinsics`/`DictIntrinsics`, bound by the r
 
 | | Python (printed first) | Java (printed first) |
 | --- | --- | --- |
-| type | `set[int]`, `dict[str, int]` | `Set<Integer>`, `HashSet<…>`; `Map<String, Integer>`, `HashMap<…>` |
-| new | `{1, 2}`, `set()`, `set([1, 2])`; `{"a": 1}`, `{}`, `dict()` | `new HashSet<>(List.of(1, 2))`, `new HashSet<>()`, `Set.of(…)`; `new HashMap<>(Map.of("a", 1))` (more than ten entries `Map.ofEntries(Map.entry(…), …)`), `new HashMap<>()`, `Map.of(…)` |
+| type | `set[int]`, `dict[str, int]` | `Set<Integer>`, `LinkedHashSet<…>`, `HashSet<…>`; `Map<String, Integer>`, `LinkedHashMap<…>`, `HashMap<…>` |
+| new | `{1, 2}`, `set()`, `set([1, 2])`; `{"a": 1}`, `{}`, `dict()` | `new LinkedHashSet<>(List.of(1, 2))`, `new LinkedHashSet<>()`, `new HashSet<>(…)`, `Set.of(…)`; `new LinkedHashMap<>(Map.of("a", 1))` (more than ten entries `Map.ofEntries(Map.entry(…), …)`), `new LinkedHashMap<>()`, `new HashMap<>(…)`, `Map.of(…)` |
 | set | `s.add(x)`, `s.discard(x)` (`s.remove(x)`), `x in s`, `len(s)` | `s.add(x)`, `s.remove(x)`, `s.contains(x)`, `s.size()` |
 | dict | `d[k]`, `d.get(k, v)`, `d[k] = v`, `k in d`, `d.pop(k, None)` (`d.pop(k)`), `len(d)`, `list(d.keys())`, `list(d.values())` | `d.get(k)`, `d.getOrDefault(k, v)`, `d.put(k, v)`, `d.containsKey(k)`, `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())` |
 | list | `x in xs` | `xs.contains(x)` |
+| copy | `list(c)`, `set(c)`, `dict(d)`; `list(d)` is `list(d.keys())`, `set(d)` is `set(list(d.keys()))` | `new ArrayList<>(c)`, `new LinkedHashSet<>(c)`, `new LinkedHashMap<>(d)` |
+| loop | `for x in xs:`, `for k in d:` (`for k in d.keys():`) | `for (int x : xs)`, `for (String k : d.keySet())` |
 
-Shared meaning: sets and dictionaries are mutable and keep insertion order (also when printed); items and keys are
-numbers or text; removing a missing item or key does nothing; reading a missing key stops the run (Java's `get` would
-give `null`); `d.get(k)` without a default is unsupported. Snap has no sets or dictionaries: converting such a program to
-Snap fails with that reason. Not supported: iterating, `del d[k]`, set algebra, copying a computed collection.
+Loops over collections are one shared loop, [`BeForEach`](../modules/core/shared/src/main/scala/it/evadid/vm/code/controlStructures/BeForEach.scala)
+(saved as `BeForEach`; neutral `NeutralStatement.ForEach`): the items of a list or set, the keys of a dictionary, in
+order; the binder decides by the collection's type, and a value not known to be a collection stays unsupported. The
+loop's variable is the one of its scope, else a new one of the items' type; Python keeps it after the loop, so Java
+writes a variable that exists before the loop or is read after it as a fresh loop variable copied into it
+(`for (int x2 : xs) { x = x2; … }`, declared with the type's default), which the reader reads back. Snap writes and
+reads loops over lists as `for each item in list`. Copies of computed collections are the intrinsics `ListFrom`,
+`SetFrom` and `DictFrom` (themes `ListIntrinsics`, `SetIntrinsics`, `DictIntrinsics`; neutral
+`CollectionOperation(ToList | ToSet | ToDict, …)`), Python's `del d[k]` is the dictionary's removal.
+
+Shared meaning: sets and dictionaries are mutable and keep insertion order (also when printed and iterated; Java writes
+`LinkedHashSet`/`LinkedHashMap`, though the entries of `Map.of` and the items of CPython's sets come in their own
+order, so only order-independent uses of those agree everywhere); items and keys are
+numbers or text; removing a missing item or key does nothing (also `del d[k]` and `d.pop(k)`, which Python would stop
+for); reading a missing key stops the run (Java's `get` would give `null`); changing a collection's size while a loop
+iterates it stops the run (Java and, for sets and dictionaries, Python fail; Python would go on over a list). Not
+supported: `d.get(k)` without a default (its missing value `None` has no shared form), deleting list items, and set
+algebra (`|`, `&`, `-`, `addAll`, `retainAll`, `removeAll`: Java's methods change the set and return a truth value,
+Python's operators make a new set, so neither reads as the other without new shared operations). Snap has no sets,
+dictionaries or copies of computed lists: converting such a program to Snap fails with a reason.
 `SetDictConversionSpec`, `CollectionIntrinsicsSpec` and the JVM `SetDictExecutionSpec` (javac and CPython) cover them.
 
 ## Loops

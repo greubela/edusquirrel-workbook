@@ -44,8 +44,12 @@ structure editors (`CodeComponentEditor`); Snap and Eva's block editor keep publ
   (`CodeMirrorLineNotes`) shows them on the first shown line of each affected element. Neutral `While` keeps its
   `origin`, so only loops written as `while` are reported as becoming counting loops.
 
+- The class diagram marks the entries whose code a transformation changes (`UmlClassDiagram.entityAt`).
+- Separation: `CommittedAnswer` (views, commit timing) and `UncommittedMarks` (marks, underlines, notes in the joined and
+  the printed layout) beside `CodeComponentEditor`; elements commit shown edits through `withShownEditsCommitted`.
+
 ## Later steps
 
-- Replacement warnings in the UML diagram.
-- The structure dialogs (`JavaStructureDialog`, `PythonStructureDialog`) and fragment editors on the pipeline's trees
-  instead of the old structure step (`SourceParsing.structured`, `JavaMethodEditing`, `PythonMethodEditing`).
+- Done: the structure dialogs, fragment editors, `JavaMethodEditing`, `PythonMethodEditing` and `ProgramEntryPoint` read
+  the pipeline's trees (`JavaSource.declarations`, `PythonSource.declarations`). The old structure step remains for
+  raw-text splitting (`StructuredProgramConversions`), Python's flowchart rows and Java's integer-width warning.

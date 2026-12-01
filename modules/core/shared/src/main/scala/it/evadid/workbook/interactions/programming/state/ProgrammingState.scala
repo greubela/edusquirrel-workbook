@@ -125,6 +125,16 @@ object ProgrammingState {
     case _ => false
   }
 
+  /** `state` with its uncommitted changes up to unreadable statements committed and the importance of that change, for
+    * exercises' [[it.evadid.workbook.abstractions.WorkbookInteractionElement.withShownEditsCommitted]]; `None` when
+    * nothing is uncommitted.
+    */
+  def withShownEditsCommitted(state: ProgrammingState): Option[(ProgrammingState, it.evadid.workbook.sync.UpdateImportance)] =
+    Option.when(hasUncommitted(state)) {
+      val result = committed(state, it.evadid.vm.editing.CommitSize.Unreadable)
+      result -> (if hasUncommitted(result) then it.evadid.workbook.sync.UpdateImportance.MINOR else it.evadid.workbook.sync.UpdateImportance.MAJOR)
+    }
+
   /** `state` with its uncommitted changes up to `upTo` committed; other states have none. */
   def committed(state: ProgrammingState, upTo: it.evadid.vm.editing.CommitSize): ProgrammingState = state match {
     case java: ProgrammingStateJavaStructured => java.committed(upTo)
@@ -339,8 +349,9 @@ object ProgrammingStateSnapScalaModel {
     * ([[it.evadid.vm.pipeline.ControllerPipelines.snapWriting]]).
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a Snap form
     */
-  def of(program: ProgrammingStateBeExpression): ProgrammingStateSnapScalaModel = {
-    val (model, meta) = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.snapWriting(program))
+  def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
+      it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStateSnapScalaModel = {
+    val (model, meta) = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.snapWriting(humanLanguage)(program))
       .fold(error => throw error, identity)
     ProgrammingStateSnapScalaModel(model, meta)
   }
@@ -384,8 +395,8 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
     * @throws IllegalArgumentException when `fullFunctionDefinition` is no method named `functionName`
     */
   def mergeInto(functionName: String, fullFunctionDefinition: String): ProgrammingStateJavaStructured = {
-    import it.evadid.vm.parsing.source.{JavaFunctionStructured, SourceText}
-    val incoming = SourceParsing.parse(s"class Merged {\n${fullFunctionDefinition.trim}\n}", SourceLanguage.Java).structured.functions
+    import it.evadid.vm.parsing.source.SourceText
+    val incoming = SourceParsing.parse(s"class Merged {\n${fullFunctionDefinition.trim}\n}", SourceLanguage.Java).declarations.functions
       .filter(_.name == functionName) match {
       case Vector(function) => function
       case _ => throw IllegalArgumentException(s"The definition is not one method $functionName.")
@@ -400,7 +411,7 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
     val owner = it.evadid.vm.editing.JavaMethodEditing.discover(source).headOption
       .getOrElse(throw IllegalArgumentException(s"The class ${ownerName.spelling(it.evadid.core.datastructures.language.AppLanguage.English)} is unfinished."))
     val named = owner.functions.filter(_.name == functionName)
-    val replaced = named.find(_.parameterList.filterNot(_.isWhitespace) == incoming.parameterList.filterNot(_.isWhitespace))
+    val replaced = named.find(_.parameters == incoming.parameters)
       .orElse(named match {
         case Vector(only) if functionName != "main" => Some(only)
         case _ => None
@@ -413,7 +424,7 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
         source.substring(0, start) + draft.linesIterator.zipWithIndex.map((line, index) =>
           if line.isEmpty then "" else indent + line).mkString("\n") + source.substring(function.span.end)
       case None =>
-        val brace = it.evadid.vm.editing.JavaMethodEditing.closingBrace(owner)
+        val brace = owner.closingBrace
         val before = source.substring(0, brace).reverse.dropWhile(_.isWhitespace).reverse
         val separator = if owner.members.isEmpty then "\n" else "\n\n"
         before + separator + SourceText.indent(draft) + "\n" + source.substring(brace)
@@ -446,7 +457,7 @@ object ProgrammingStateJavaStructured {
     * not program classes: they leave the text and the state lists their library; edited copies stay the program's.
     */
   def fromRaw(source: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateJavaStructured = {
-    val libraries = SourceParsing.parse(source, SourceLanguage.Java).structured.topLevelClasses.filter(_.library)
+    val libraries = SourceParsing.parse(source, SourceLanguage.Java).declarations.topLevelClasses.filter(_.library)
     val program = if libraries.isEmpty then source
       else it.evadid.vm.parsing.source.SourceText.remove(source, libraries.map(owner => owner.span.start -> owner.span.end)).trim
     val libraryDependencies = libraries.flatMap(owner => KnownDependencies.all.find(_.structureName.universalInterpretation() ==
@@ -503,7 +514,7 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
       s"The definition is not one function $functionName.")
     val script = it.evadid.vm.editing.PythonMethodEditing.functions(mainScript, moduleScope = true).find(_.name == functionName) match {
       case Some(function) =>
-        // The function's span ends with the blank lines after it, which stay.
+        // The function's span ends with its last line's break, which stays.
         val replaced = mainScript.substring(function.span.start, function.span.end)
         mainScript.substring(0, function.span.start) + draft + replaced.drop(replaced.stripTrailing.length) + mainScript.substring(function.span.end)
       case None =>

@@ -59,7 +59,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   /** The patterns converter 2 applies while reading this state's text (`toString`), each located in that text: what
     * switching to another editor or language changes. Empty for other states and for text that does not convert.
     */
-  lazy val appliedPatterns: Vector[ControllerPipelines.AppliedPattern] = source match {
+  lazy val appliedPatterns: Vector[it.evadid.vm.pipeline.patterns.AppliedPattern] = source match {
     case _: ProgrammingStateJavaStructured => javaSource.parsed(environment).toOption.toVector.flatMap(_.appliedPatterns)
     case value: ProgrammingStatePythonStructured => scala.util.Try(pythonSource.parsed(environment)).toOption.toVector
       .flatMap(_.appliedPatterns).flatMap(applied => preparedSource.origins.flatMap(_.originalSpan(applied.span, value.toString))
@@ -161,10 +161,11 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }
   }
 
-  /** Converter 3 with names spelled in `humanLanguage`; Snap and BeExpression states keep their names' every spelling. */
+  /** Converter 3 with names spelled in `humanLanguage`; BeExpression states keep their names' every spelling. */
   private def spelledIn(language: ProgrammingLanguage, humanLanguage: HumanLanguage): ProgrammingState = language match {
     case Python => ProgrammingStatePythonStructured.of(expression, humanLanguage)
     case Java => ProgrammingStateJavaStructured.of(expression, humanLanguage)
+    case SnapLanguage => ProgrammingStateSnapScalaModel.of(expression, humanLanguage)
     case other => inLanguage(other)
   }
 
