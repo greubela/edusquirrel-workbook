@@ -29,7 +29,8 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PythonProgramParsed = byEnvironment(environment)
 
   private val byEnvironment = PerReading[ProgrammingEnvironment, PythonProgramParsed] { environment =>
-    val (program, details) = PythonToExpression.convert(neutral, environment)
+    val (program, details) = it.evadid.vm.pipeline.ControllerPipelines.outcome(
+      it.evadid.vm.pipeline.ControllerPipelines.pythonFromNeutral(environment)(neutral)).fold(error => throw error, identity)
     PythonProgramParsed(structured, syntax, neutral, program, details, structured.functions.map(function =>
       PythonFunctionParsed(function, syntax.toOption.flatMap(_.functionOrigins.get(function.span)).flatMap(details.sourceFunctions.get))))
   }
