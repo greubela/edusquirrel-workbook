@@ -21,7 +21,10 @@ raw Python pipeline). The aim is a smaller code base with consistent behavior, n
 - Caching: atomic steps opt in to an `AsyncDataCache` (`step.cached(capacity)`). A sync step reads the cache first and
   informs it about computed results; `toAsync` shares that cache. Compositions do not cache again. Case classes do not
   cache `hashCode`: cached keys are text, or AST roots that cache their hash (`override lazy val hashCode`).
-- Late results: callers keep only the result for the latest input (signals, `flatMapSwitch`).
+- Call frequency: editors run expensive pipelines only after a short pause in typing (Airstream `debounce` on the
+  answer signal, in the client; core stays free of Airstream). Cheap sync steps may run on every change. Saving,
+  submitting and grading use the current state at once. Callers still keep only the latest result (`flatMapSwitch`),
+  as a slow result can overlap the next debounced input.
 
 ## Layers
 
