@@ -192,9 +192,13 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
         publishFor(forState)(_.addAnnotationRequest(forState, format, requested))
         val running = buffer.start(forState, format.empty, requested)
         val result = Promise[AnnotationRecord[A]]()
-        /** Records the outcome once: the first of completion, failure and stop. */
-        def finish(status: AnnotationStatus, value: A => A): Unit = annotationStops.synchronized {
-          if buffer.isRunning(forState, running) then {
+        /** Claimed by the first of completion, failure and stop. */
+        val outcome = Promise[Unit]()
+        /** Records the outcome once. It holds no lock while it reads and updates the answer's states: their observers run
+          * under their own locks, which may be on their way here (an answer change starting this annotation again).
+          */
+        def finish(status: AnnotationStatus, value: A => A): Unit =
+          if buffer.isRunning(forState, running) && outcome.trySuccess(()) then {
             val record = AnnotationRecord(history.referenceOf(forState), format, status, value(buffer.running(forState).get.value), Instant.now())
             // Recorded before the buffer ends, so views never show the request without its parts.
             publishFor(forState)(_.addAnnotation(record))
@@ -202,7 +206,6 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
             annotationStops.update(_ - running.request)
             result.trySuccess(record)
           }
-        }
         scala.util.Try(annotator.annotate(forState, target.execution, part => buffer.add(forState, running, part))) match {
           case scala.util.Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
           case scala.util.Success(run) =>
