@@ -1,17 +1,25 @@
 package it.evadid.vm.pipeline.neutral
 
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.vm.pipeline.ast.GenericAstElement
 
-/** Language-neutral source structure produced by the fastparse front ends.
-  *
-  * Python ([[it.evadid.vm.parsing.python.clean.PythonAstParserSimple]]) and Java
-  * ([[it.evadid.vm.parsing.java.clean.JavaParser]]) parse into their own syntax trees; their adapters
-  * translate those into this model, keeping raw names, raw literals and declared types. A single
-  * [[ParsedProgramBuilder]] then declares every class and function before it builds bodies, so calls
-  * can be bound to user definitions and to known names such as the turtle library. Both languages
-  * therefore share one set of binding rules.
+/** The language-neutral layer: each language's lowering (Java's [[it.evadid.vm.pipeline.javacode.JavaToNeutral]],
+  * Python's adapter) translates its syntax tree into this model, keeping raw names, raw literals and declared types.
+  * Shared patterns ([[NeutralPatterns]]) rewrite it; a single binder
+  * ([[it.evadid.vm.conversion.parsed.ParsedProgramBuilder]]) then declares every class and function before it builds
+  * bodies, so all languages share one set of binding rules.
   */
-final case class NeutralProgram(statements: Seq[NeutralStatement])
+final case class NeutralProgram(statements: Seq[NeutralStatement]) extends NeutralElement {
+  override def children: Seq[GenericAstElement] = statements
+}
+
+/** A node of the neutral layer; its tree view ([[GenericAstElement]]) is [[NeutralTree.children]]. */
+sealed trait NeutralElement extends GenericAstElement {
+  override def underlyingLanguage: ProgrammingLanguage = AppLanguage.EvaLanguage
+  override def children: Seq[GenericAstElement] = NeutralTree.children(this)
+}
 
 /** Declared types; the adapters map language spellings onto these: whole numbers (`int`, `long`, Python `int`) to
   * `Integer`, other numbers (`double`, `float`) to `Numeric`, so a round trip keeps a whole-number type whole.
@@ -30,7 +38,7 @@ enum NeutralFunctionKind {
 
 final case class NeutralParameter(name: String, typeHint: Option[NeutralType])
 
-sealed trait NeutralStatement
+sealed trait NeutralStatement extends NeutralElement
 
 object NeutralStatement {
   /** `source` is retained so that unsupported classes can be reported with their text. */
@@ -122,7 +130,7 @@ object NeutralStatement {
   final case class Unsupported(source: String, reason: String, unparsable: Boolean, origin: Option[SourceSpan] = None) extends NeutralStatement
 }
 
-sealed trait NeutralExpression
+sealed trait NeutralExpression extends NeutralElement
 
 object NeutralExpression {
   /** Numbers, quoted strings and `True`/`False`, spelled as the shared tree stores them. */

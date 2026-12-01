@@ -109,8 +109,9 @@ class CountingLoopSpec extends FunSuite {
     val shrinking = java("int n = 6;\nfor (int i = 0; i < n; i++) {\n    n = n - 1;\n    Turtle.forward(1);\n}")
     assertEquals(loops(shrinking), Vector(Loop.While))
     assertEquals(distances(shrinking), Seq(1.0, 1.0, 1.0))
+    // A loop that counts with a variable of its own counts, however it is written (WhileToCountingFor).
     val noCondition = java("int i = 0;\nfor (; i < 2; ) {\n    Turtle.forward(5);\n    i++;\n}")
-    assertEquals(loops(noCondition), Vector(Loop.While))
+    assertEquals(loops(noCondition), Vector(Loop.Repeat(2)))
     assertEquals(distances(noCondition), Seq(5.0, 5.0))
   }
 
@@ -134,4 +135,26 @@ class CountingLoopSpec extends FunSuite {
     assert("""for \(int (\w+) = n; \1 >= 1; \1--\) \{""".r.findFirstIn(down.toJavaCode).nonEmpty, down.toJavaCode)
     assert(up.toSnapXml.contains("""<block s="doIf"><block s="reportVariadicLessThanOrEquals">"""), "Snap guards a one-way loop")
   }
+
+  test("a while loop counting with its own variable becomes a counting loop in every language") {
+    val python = this.python("def draw():\n    i = 0\n    while i < 3:\n        forward(i)\n        i = i + 1\n\ndraw()\n")
+    assertEquals(loops(python), Vector(Loop.For("i", "0", "2")))
+    assertEquals(distances(python), Seq(0.0, 1.0, 2.0))
+    assert(python.toBeExpression.toPythonCode.contains("for i in range(3):"), python.toBeExpression.toPythonCode)
+    val down = this.python("k = 5\nwhile k >= 1:\n    forward(1)\n    k = k - 2\n")
+    assertEquals(loops(down), Vector(Loop.Repeat(3)), "literal bounds and an unread counter are a fixed repetition")
+    val java = this.java("int j = 3;\nwhile (j > 0) {\n    Turtle.forward(j);\n    j--;\n}")
+    assertEquals(loops(java), Vector(Loop.For("j", "3", "1")))
+    assertEquals(distances(java), Seq(3.0, 2.0, 1.0))
+  }
+
+  test("a counter used outside its while loop, global, or assigned in the body keeps the while loop") {
+    Seq(
+      "i = 0\nwhile i < 3:\n    forward(1)\n    i = i + 1\nforward(i)\n",
+      "i = 0\ndef f():\n    global i\n    i = 0\n    while i < 3:\n        forward(1)\n        i = i + 1\n\nf()\n",
+      "i = 0\nwhile i < 3:\n    i = i + 0\n    forward(1)\n    i = i + 1\n",
+      "n = 3\ni = 0\nwhile i < n:\n    n = n - 1\n    i = i + 1\n"
+    ).foreach(source => assert(loops(python(source)).contains(Loop.While), source))
+  }
 }
+

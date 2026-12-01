@@ -109,4 +109,8 @@ step, so saved data does not depend on the tree's shape; uncommitted changes are
 `[class Main, function draw]`) rather than by offset, which shifts when other changes commit. Uncommitted changes do not take
 part in conversion and grading: such a state is pushed as TEMPORARY to the interaction state, and almost no hooks act
 on TEMPORARY states unless they ask for them; most act on the last non-temporary one.
+- Packages: the pipeline's language code may live under `vm/pipeline` or `vm/conversion`, as long as each package has one
+  concern (no Java and Python syntax trees in one package).
+- Python's source normalization (tabs, dedenting, line endings mapped back to original offsets; today in
+  `PythonSourceText` and `PreparedProgramSource`) should become a pipeline step too.
 

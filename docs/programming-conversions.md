@@ -128,9 +128,11 @@ supported: arrays of arrays, slices, removing items and iterating with `for x in
 
 ## Loops
 
-`ParsedStatement.countingLoop` lowers both languages consistently: unused literal
+`NeutralStatement.countingLoop` lowers both languages consistently: unused literal
 counters become `BeRepeatNr`, unit steps become inclusive `BeFor`, and other steps
-become initialization plus `BeWhile`. Empty literal ranges remain empty; mutable
+become initialization plus `BeWhile`. The shared pattern `WhileToCountingFor` turns a while loop that counts with a
+variable of its own scope (set right before the loop, changed only by its last statement, used nowhere else) into such
+a counting loop in every language. Empty literal ranges remain empty; mutable
 bounds/counters must preserve their original behavior. `CountingLoopSpec` and
 `ParsedStructureSpec` cover these decisions.
 

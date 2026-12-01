@@ -34,7 +34,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   import ParsedProgramBuilder.Result
 
   def build(source: NeutralProgram): Result = {
-    val program = ParsedTypeInference.infer(source)
+    // The shared patterns run first, so every language binds the same forms.
+    val program = ParsedTypeInference.infer(NeutralPatterns.applied(source))
     val classes = program.statements.collect { case definition: S.ClassDef => definition }
     val named = classes.foldLeft(ParseContext.initial(CurrentlyKnownStructures.fromKnown(environment.knownStructures), environment)) { (context, definition) =>
       context.registerClass(definition.name, BeDefineClass(BeEntityName.fromCodeString(definition.name), Nil, Nil))
