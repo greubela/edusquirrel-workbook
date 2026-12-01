@@ -3,9 +3,12 @@ package it.evadid.vm.editing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.*
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.pipeline.pythoncode.{PythonClassDef, PythonComment, PythonFunctionDef, PythonPass}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
-/** Source ranges for Python's module, classes and functions, using the shared tolerant parsing stages. */
+/** Source ranges for Python's module, classes and functions, on the declarations of its syntax tree
+  * ([[PythonDeclarations]]).
+  */
 object PythonMethodEditing {
   val module: BeEntityName = BeEntityName.fromCodeString("__main__")
 
@@ -24,16 +27,13 @@ object PythonMethodEditing {
   /** The key of `owner`'s source once it is `code`: a class is stored under the name it declares. */
   def ownerAfter(owner: BeEntityName, code: String): BeEntityName =
     if owner == module then owner
-    else SourceParsing.parse(code, SourceLanguage.Python).structured.classes.headOption
+    else SourceParsing.parse(code, SourceLanguage.Python).declarations.classes.headOption
       .map(clazz => BeEntityName.fromCodeString(clazz.name)).getOrElse(owner)
 
-  def functions(code: String, moduleScope: Boolean): Vector[PythonFunctionStructured] = {
-    val all = SourceParsing.parse(code, SourceLanguage.Python).structured.functions
-    if moduleScope then all.filter(function => function.owner.isEmpty && function.indent == 0)
-    else {
-      val methods = all.filter(_.owner.nonEmpty)
-      methods.filter(_.indent == methods.map(_.indent).minOption.getOrElse(0))
-    }
+  /** The module's functions, or the methods of the classes in a class's source. */
+  def functions(code: String, moduleScope: Boolean): Vector[PythonFunctionDeclaration] = {
+    val declarations = SourceParsing.parse(code, SourceLanguage.Python).declarations
+    if moduleScope then declarations.functions else declarations.classes.flatMap(_.functions)
   }
 
   private val keywords = Set("False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue",
@@ -43,18 +43,23 @@ object PythonMethodEditing {
   def validName(name: String): Boolean = name.headOption.exists(c => c.isLetter || c == '_') &&
     name.forall(c => c.isLetterOrDigit || c == '_') && !keywords(name)
 
+  /** Whether the grammar reads all of `code` and its classes, functions and parameters have valid names. */
   def valid(code: String): Boolean = {
     val parsed = SourceParsing.parse(code, SourceLanguage.Python)
-    parsed.structured.balanced && parsed.unreadable.isEmpty &&
-      parsed.structured.classes.forall(owner => validName(owner.name)) &&
-      parsed.structured.functions.forall(function => validName(function.name) && function.parameters.forall(parameter => validName(parameter.name)))
+    parsed.unreadable.isEmpty && parsed.syntax.subtree.forall {
+      case owner: PythonClassDef => validName(owner.name)
+      case function: PythonFunctionDef => validName(function.name) && function.parameters.forall(parameter => validName(parameter.name))
+      case _ => true
+    }
   }
 
   def insert(code: String, declaration: String, moduleScope: Boolean): String = {
     val body = if moduleScope then declaration else SourceText.indent(declaration)
-    val parsed = SourceParsing.parse(code, SourceLanguage.Python).structured
-    val empty = Option.when(!moduleScope)(parsed.codeLines.drop(1)).filter(_.map(_.code) == Vector("pass"))
-    val base = empty.fold(code)(lines => code.take(lines.head.span.start))
+    // A class holding only `pass` loses it.
+    val placeholder = Option.when(!moduleScope)(SourceParsing.parse(code, SourceLanguage.Python).syntax.statements).collect {
+      case Vector(owner: PythonClassDef) => owner.members.filterNot(_.isInstanceOf[PythonComment])
+    }.collect { case Vector(placeholder: PythonPass) => placeholder }
+    val base = placeholder.fold(code)(statement => code.take(SourceText.indentationStart(code, statement.span.start)))
     val main = Option.when(moduleScope)(functions(code, true).find(_.name == "main")).flatten
     main.fold(base.stripTrailing() + "\n\n" + body + "\n")(function =>
       code.take(function.span.start) + body + "\n\n" + code.drop(function.span.start))

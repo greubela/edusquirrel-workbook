@@ -200,7 +200,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     val classFields = members.collect { case assignment: PythonAssignment if fieldName(assignment.target).nonEmpty => assignment }
     if definition.bases.nonEmpty then unsupported(definition, "Inheritance")
     else if members.size != methods.size + classFields.size || methods.exists(method => method.decorators.exists(_ != "staticmethod") || method.isAsync) then
-      unsupported(definition, members.collectFirst { case PythonUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements or decorators"))
+      unsupported(definition, members.collectFirst { case PythonUnsupportedStatement(_, reason, _) => reason }.getOrElse("Class-body statements or decorators"))
     else if methods.exists(hasDefaultValues) then defaultValuesUnsupported(methods.find(hasDefaultValues).get)
     else {
       val parsedMethods = methods.map { method =>

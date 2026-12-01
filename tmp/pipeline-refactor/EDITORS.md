@@ -47,5 +47,6 @@ structure editors (`CodeComponentEditor`); Snap and Eva's block editor keep publ
 ## Later steps
 
 - Replacement warnings in the UML diagram.
-- The structure dialogs (`JavaStructureDialog`, `PythonStructureDialog`) and fragment editors on the pipeline's trees
-  instead of the old structure step (`SourceParsing.structured`, `JavaMethodEditing`, `PythonMethodEditing`).
+- Done: the structure dialogs, fragment editors, `JavaMethodEditing`, `PythonMethodEditing` and `ProgramEntryPoint` read
+  the pipeline's trees (`JavaSource.declarations`, `PythonSource.declarations`). The old structure step remains for
+  raw-text splitting (`StructuredProgramConversions`), Python's flowchart rows and Java's integer-width warning.

@@ -45,7 +45,7 @@ object JavaProjectExport {
   def classFiles(structured: ProgrammingStateJavaStructured): Seq[JavaClassFile] = {
     val sources = structured.definedClasses.values.toSeq
     val split = sources.flatMap { source =>
-      SourceParsing.parse(source, SourceLanguage.Java).structured.classes.headOption.map { owner =>
+      SourceParsing.parse(source, SourceLanguage.Java).declarations.classes.headOption.map { owner =>
         val preamble = source.substring(0, owner.span.start)
         (owner.name, preamble, source.substring(owner.span.start).trim)
       }
@@ -79,7 +79,7 @@ object JavaProjectExport {
       Option.when(program.moduleCalls(BeModules.NumberList).nonEmpty)(DataLibrarySources.javaNumberList(world.list)),
       Option.when(program.moduleCalls(BeModules.Sudoku).nonEmpty)(DataLibrarySources.javaSudoku(world.sudoku))).flatten
     (dependencies ++ data).flatMap { source =>
-      SourceParsing.parse(source, SourceLanguage.Java).structured.classes.headOption.map(owner => JavaClassFile(owner.name, source.trim + "\n", library = true))
+      SourceParsing.parse(source, SourceLanguage.Java).declarations.classes.headOption.map(owner => JavaClassFile(owner.name, source.trim + "\n", library = true))
     }
   }
 

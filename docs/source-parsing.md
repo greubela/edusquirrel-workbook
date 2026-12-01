@@ -9,8 +9,9 @@ Editors and analyses read these stages instead of invoking grammars themselves.
 
 | Stage | Java / Python | Snap |
 | --- | --- | --- |
-| `structured` | Tolerant FastParse tokens and declarations with source spans (classes, members, loose code, comments) | Tolerant FastParse XML tokens with spans and completion flags |
+| `structured` | Tolerant FastParse tokens and declarations with source spans; read only by raw-text splitting (`StructuredProgramConversions`), Python's flowchart rows and Java's integer-width warning | Tolerant FastParse XML tokens with spans and completion flags |
 | `syntax` | The language's sealed syntax tree of any text (`pipeline.javacode`, `pipeline.pythoncode`); unreadable parts stay as unparsable nodes | FastParse XML grammar: a lossless `SnapScalaModel.Document`, or a located `SyntaxFailure` |
+| `declarations`, `balanced`, `onlyTriviaAround` | Read from `syntax`: classes, members and functions with spans (`JavaDeclarations`, `PythonDeclarations`), whether the unreadable parts close their brackets, strings and comments, and whether a range holds only comments and whitespace (`SyntaxTrivia`) | — |
 | Conversion | `neutral` lowers the tree to `NeutralProgram`; `parsed(environment)` binds it to `BeExpression` (routes in `ControllerPipelines`) | `project`, `unsupportedSelectors` and `parsed` (lowered to the neutral layer and bound like Java and Python, with the canvas layout), each an `Either` with a located conversion error |
 
 Unfinished or invalid text remains inspectable in `structured`. Later stages may fail
@@ -20,7 +21,7 @@ syntax parsing, preserving source offsets.
 
 ```scala
 val source = SourceParsing.parse(code, SourceLanguage.Java)
-val declarations = source.structured.functions // available while typing
+val declarations = source.declarations.functions // read from the tree, also while typing
 val program = source.parsed(environment)        // may report a conversion failure
 ```
 
@@ -34,11 +35,10 @@ class/function signatures before binding bodies. User declarations and local nam
 shadow built-in aliases. `TurtleCommand` and `KnownBeEntityNames` own canonical
 library names; printers choose language-specific spellings independently of identity.
 
-Step-1 values answer editor questions without parsing derived text again: for example
-`onlyTrivia(start, end)` checks a range against the source's comments, and
-`looseMembers` splits code outside classes like class members.
-[`JavaMethodEditing`](../modules/core/shared/src/main/scala/it/evadid/vm/editing/JavaMethodEditing.scala)
-edits one Java method at a time on these declarations for the Java editors.
+The structure editors read the syntax tree only: declarations the grammar reads, or unsupported declarations through
+their outline (`JavaDeclarationOutline`, `PythonFunctionOutline`); text the grammar cannot read declares nothing.
+[`JavaMethodEditing`](../modules/core/shared/src/main/scala/it/evadid/vm/editing/JavaMethodEditing.scala) and
+`PythonMethodEditing` locate and replace members on these declarations; Python's spans cover whole lines.
 
 Function definitions carry source spans into binding; the binder returns their exact
 source-to-definition associations. Diagnostics retain those same occurrences. Python's

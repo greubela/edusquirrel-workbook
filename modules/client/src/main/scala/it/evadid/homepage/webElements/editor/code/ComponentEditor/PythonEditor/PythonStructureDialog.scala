@@ -6,8 +6,6 @@ import it.evadid.homepage.webElements.basic.PageScrollLock
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.editing.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.structure.PythonUmlDiagram
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
@@ -67,7 +65,7 @@ final class PythonStructureDialog(
           " = " + Option(initializer.now().trim).filter(_.nonEmpty).getOrElse("None")
       else {
         val skeleton = s"${decorator}def $functionName($receiver$ownParameters)$returns:\n    pass"
-        val parsed = SourceParsing.parse(skeleton, SourceLanguage.Python).structured.functions.headOption
+        val parsed = PythonMethodEditing.functions(skeleton, moduleScope = true).headOption
         val assignments = if kind == "AddConstructor" then parsed.toSeq.flatMap(_.parameters).filterNot(_.name == "self")
           .map(p => s"    self.${p.name} = ${p.name}").mkString("\n") else ""
         if assignments.nonEmpty then skeleton.stripSuffix("    pass") + assignments else skeleton
