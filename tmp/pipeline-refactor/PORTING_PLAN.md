@@ -25,7 +25,7 @@ Instructions for agents. Base every branch on `origin/andre-dev` and open a PR i
 
 Reference branch commits are cited by hash, e.g. `git show 6ae12ae19`.
 
-## 1. Block editor (in progress, branch `claude/block-editor-port`)
+## 1. Block editor (done in branch `claude/block-editor-port`, PR into `andre-dev`)
 
 Porting the reference branch's final block editor onto `andre-dev`:
 - drop gaps and C-blocks;
@@ -50,17 +50,14 @@ Changes to the reference version:
 - `andre-dev`'s `BeForEach` (`collection`) is drawn with a `for each _ in _` header.
 
 Open:
-1. Finish compiling and fix the specs: `BlockProgramEditorSpec`, `BeExpressionBlocksSpec`, `BeBlockLibrarySpec`,
-   `BeFreeScriptsSpec`, `BeProgramStructureSpec`.
+1. Done: specs, `docs/block-editor.md`, `tools/dev/block-editor.browser.test.mjs`.
 2. Done: `BeBlockLibrary.values` keeps templates every language reads and writes (list, for-each, append, length). The
    membership (`x in xs`: Snap cannot write `ListContains` yet), text, π, rounding, random and `index_of` templates wait
    for area 3.
-3. Run `tools/dev/block-editor.browser.test.mjs` (see `AGENTS.md` for Chromium), update `docs/block-editor.md`, then open
-   the PR.
 4. Later, after a decision: give the block editor a class diagram. The candidate is a composition through
    `javaWriting` → the Java UML route, mapping diagram keys to `BeFocus`. It must not come back as a second diagram builder.
 
-## 2. Small independent commits
+## 2. Small independent commits (done in branch `claude/block-editor-port`, except where noted)
 
 Each one is its own small PR.
 
@@ -72,7 +69,9 @@ Each one is its own small PR.
   Tests pass lists as arguments instead (`ProgramArguments`, `ProgramDataTestGrader`, `SortListExercise`,
   `CreateGdp1WorkbookDraft`, Snap palette). Re-implement it on `andre-dev`. The reference touches deleted printers and
   `TurtleStitchToBeExpressionParser`, so use `BeToJava`/`BeToPython`/`BeToSnap` and `SnapToNeutral` instead.
-- **Unfinished code in data tests and the preview** (`ProgrammingStateBeExpression.unfinishedCode` in the reference
+- Done: `60eb3575b` (one suite at a time), the `FeedbackControl` part of `95bea70d6`, and `2380fd2e8` (lists as
+  arguments; the "correct swap by removing and inserting" GDP1 case waits for area 3).
+- Open: **Unfinished code in data tests and the preview** (`ProgrammingStateBeExpression.unfinishedCode` in the reference
   branch's `ProgrammingState.scala`): `ProgramDataTestGrader` and `ProgramDataPreview` report "cannot be run yet"
   instead of a run failure. Port this only if `andre-dev`'s tolerant parsers leave unparsable parts in programs.
 
