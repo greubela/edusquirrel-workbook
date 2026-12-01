@@ -162,6 +162,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       | P(captured(PASS).map((range, _) => PythonPass(range))
         | captured(BREAK).map((range, _) => PythonBreak(range))
         | captured(CONTINUE).map((range, _) => PythonContinue(range))
+        | captured(DEL ~~ SPACES ~~ primary.filter(_.isInstanceOf[PythonSubscript]) ~~ !(SPACES.? ~~ COMMA)).map(PythonDelete(_, _))
         | captured(RETURN ~~ (SPACES ~~ tupleOrExpression).?).map(PythonReturn(_, _))
         | captured(RAISE ~~ (SPACES ~~ expression).? ~~ (SPACES ~~ FROM ~~ SPACES ~~ expression).?).map { case (range, (value, cause)) =>
           PythonRaise(range, value, cause)
@@ -366,7 +367,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     .rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ SPACES.? ~~ RSQB).map(_ => ())
 
   private def unsupportedSimpleStatement[$: P]: P[String] = P(
-    P(DEL ~~ SPACES ~~ tupleOrExpression).map(_ => "del statements are not supported.") |
+    P(DEL ~~ SPACES ~~ tupleOrExpression).map(_ => "Only del of one entry (del d[k]) is supported.") |
       P(ASSERT ~~ SPACES ~~ expression ~~ (SPACES.? ~~ COMMA ~~ SPACES.? ~~ expression).?).map(_ => "assert statements are not supported.") |
       P(NONLOCAL ~~ SPACES ~~ NAME.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?))).map(_ => "nonlocal is not supported.") |
       yieldExpression.map(_ => "yield is not supported.") |

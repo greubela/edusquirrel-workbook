@@ -18,6 +18,7 @@ object SnapScopes {
     case S.Assign(name, _, _) => key(name)
     case E.Name(name) => key(name)
     case loop: S.For => key(loop.variable)
+    case loop: S.ForEach => key(loop.variable)
   }.toSet
 
   /** Whether `node` assigns, reads or counts with the variable `name` (a key). */
@@ -29,8 +30,11 @@ object SnapScopes {
     case _ => false
   }
 
-  /** The variables of the counting loops in `statements`. */
-  def counters(statements: Seq[NeutralStatement]): Set[String] = statements.flatMap(nodes).collect { case loop: S.For => key(loop.variable) }.toSet
+  /** The variables of the loops in `statements`. */
+  def counters(statements: Seq[NeutralStatement]): Set[String] = statements.flatMap(nodes).collect {
+    case loop: S.For => key(loop.variable)
+    case loop: S.ForEach => key(loop.variable)
+  }.toSet
 
   /** The functions `node` calls, by name. */
   def calls(node: NeutralElement): Set[String] = nodes(node).collect { case E.Call(path, _) => path.mkString(".") }.toSet
@@ -53,6 +57,10 @@ object SnapScopes {
       case loop: S.For =>
         val (body, after) = scope(loop.body, bound + key(loop.variable))
         (loop.copy(body = body, typeHint = loop.typeHint.orElse(Some(SnapValueTypes.neutral(typeOf(loop.variable))))), after)
+      // The items give a loop's variable its type.
+      case loop: S.ForEach =>
+        val (body, after) = scope(loop.body, bound + key(loop.variable))
+        (loop.copy(body = body), after)
       case branch: S.If =>
         val (thenBody, afterThen) = scope(branch.thenBody, bound)
         val (elseBody, afterElse) = scope(branch.elseBody, afterThen)

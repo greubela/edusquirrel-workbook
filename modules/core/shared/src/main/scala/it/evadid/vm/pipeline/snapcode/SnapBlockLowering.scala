@@ -62,6 +62,10 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
         val rest = withoutName(inputs)
         Left(S.For(literalName(inputs).getOrElse("i"), firstValue(rest).getOrElse(E.Literal("1")),
           firstValue(rest.drop(1)).getOrElse(E.Literal("1")), firstBody(inputs), NeutralCountDirection.Either))
+      // `for each item in list`: its variable, then the list.
+      case "doForEach" =>
+        val inputs = block.inputs.toList
+        Left(S.ForEach(literalName(inputs).getOrElse("item"), firstValue(withoutName(inputs)).getOrElse(E.ListOf(Nil)), firstBody(inputs)))
       case "doIfElse" =>
         val inputs = block.inputs.toList
         val scripts = inputs.collect { case NestedScript(script) => script }

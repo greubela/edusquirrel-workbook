@@ -610,14 +610,14 @@ private[javacode] final class JavaGrammar(source: String) {
     P(StringIn("java.util.ArrayList", "java.util.List", "ArrayList", "List").! ~ ws ~ LESS ~ ws ~ javaType.? ~ ws ~ GREATER)
       .map((collection, element) => JavaType.ListOf(collection, element))
 
-  /** `Set<T>` and `HashSet<T>`; the diamond `HashSet<>` leaves the item type to the declaration. */
+  /** `Set<T>`, `HashSet<T>` and `LinkedHashSet<T>`; the diamond `HashSet<>` leaves the item type to the declaration. */
   private def setType[$: P]: P[JavaType] =
-    P(StringIn("java.util.HashSet", "java.util.Set", "HashSet", "Set").! ~ ws ~ LESS ~ ws ~ javaType.? ~ ws ~ GREATER)
+    P(StringIn("java.util.LinkedHashSet", "java.util.HashSet", "java.util.Set", "LinkedHashSet", "HashSet", "Set").! ~ ws ~ LESS ~ ws ~ javaType.? ~ ws ~ GREATER)
       .map((collection, element) => JavaType.SetOf(collection, element))
 
-  /** `Map<K, V>` and `HashMap<K, V>`; the diamond `HashMap<>` leaves the types to the declaration. */
+  /** `Map<K, V>`, `HashMap<K, V>` and `LinkedHashMap<K, V>`; the diamond `HashMap<>` leaves the types to the declaration. */
   private def mapType[$: P]: P[JavaType] =
-    P(StringIn("java.util.HashMap", "java.util.Map", "HashMap", "Map").! ~ ws ~ LESS ~ ws ~ (javaType ~ ws ~ COMMA ~ ws ~ javaType).? ~ ws ~ GREATER)
+    P(StringIn("java.util.LinkedHashMap", "java.util.HashMap", "java.util.Map", "LinkedHashMap", "HashMap", "Map").! ~ ws ~ LESS ~ ws ~ (javaType ~ ws ~ COMMA ~ ws ~ javaType).? ~ ws ~ GREATER)
       .map((collection, types) => JavaType.MapOf(collection, types))
 
   private def baseJavaType[$: P]: P[JavaType] = P(

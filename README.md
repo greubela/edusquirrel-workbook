@@ -16,7 +16,7 @@ EduSquirrel builds interactive, multilingual student workbooks with Scala.js and
 | `tools/` | Site assembly, browser checks, fixture generators and optional LLM proxies |
 | `artifacts/` | Generated bundles and server assemblies; ignored by Git |
 | `project/` | sbt build definitions, plugins and artifact tasks |
-| `deployment/` | Deployment scripts per target (`database/` with the authoritative `setup.sql`, `server/`, `client/`), shared `lib/` and ignored `secrets/` with tracked `*.example` templates; `deploy.sh` runs them all |
+| `deployment/` | Deployment scripts per target (`database/` with the authoritative `setup.sql`, `server/`, `client/`), shared `lib/` and ignored `secrets/` with tracked `*.example` templates; `deploy.sh` runs them all, `dev.sh` builds and runs a local stack with a disposable database |
 | `docs/` | Maintained architecture, migration status, authoring and development guides |
 | `.github/` | CI workflows and repository tooling instructions |
 | `target/` | Generated Scala build output and reports; ignored by Git |

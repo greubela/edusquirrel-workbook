@@ -101,6 +101,7 @@ object WhileToCountingFor extends SameTypePattern[NeutralProgram] {
     case S.Assign(name, _, _) => Seq(name)
     case S.Declare(name, _, _) => Seq(name)
     case S.For(variable, _, _, _, _, _) => Seq(variable)
+    case S.ForEach(variable, _, _, _) => Seq(variable)
     case _ => Nil
   }) ++ statement.children.collect { case nested: NeutralStatement => nested }.flatMap(assigned)
 }

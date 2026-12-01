@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.simulation.turtle.TurtleProgramAnalysis
-import it.evadid.vm.code.controlStructures.{BeFor, BeRepeatNr, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeRepeatNr, BeWhile}
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.code.tree.BeExpressionReference
@@ -62,7 +62,7 @@ case class ProgramStructureGrader(
   }
 
   private def containsLoop(nodes: Seq[BeExpression]): Boolean = nodes.exists {
-      case _: BeRepeatNr | _: BeFor | _: BeWhile => true
+      case _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeWhile => true
       case _ => false
     }
 

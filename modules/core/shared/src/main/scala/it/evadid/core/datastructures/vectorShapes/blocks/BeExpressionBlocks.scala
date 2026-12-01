@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.vectorShapes.blocks.BlockArrangement.*
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilder
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.BeStartProgram
@@ -140,6 +140,10 @@ object BeExpressionBlocks {
       val amount = child(expression, path, ExpressionInSequence(0), context, value).flatMap(_.expression)
         .getOrElse(throw IllegalArgumentException("A repetition needs an amount."))
       loop(expression, path, amount, role, context)
+    case BeForEach(_, _, _) =>
+      val collection = child(expression, path, ExpressionInSequence(0), context, value).flatMap(_.expression)
+        .getOrElse(throw IllegalArgumentException("A loop over a collection needs the collection."))
+      loop(expression, path, collection, role, context)
     case call: BeFunctionCall => single(FlowShape.FunctionCall, functionCall(call, path, context, role), context)
     case used: BeUseValue => single(FlowShape.Empty, useValue(used, context, role), context)
     case variable: BeDefineVariable => single(FlowShape.Empty, defineVariable(variable, context), context)

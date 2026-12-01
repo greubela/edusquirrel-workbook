@@ -114,6 +114,11 @@ final case class PythonContinue(span: SourceSpan) extends PythonStatement {
   override def children: Seq[GenericAstElement] = Nil
 }
 
+/** `del d[k]`: deleting one subscript; other targets are unsupported statements. */
+final case class PythonDelete(span: SourceSpan, target: PythonExpression) extends PythonStatement {
+  override def children: Seq[GenericAstElement] = Seq(target)
+}
+
 /** `global count, size` */
 final case class PythonGlobal(span: SourceSpan, names: Vector[String]) extends PythonStatement {
   override def children: Seq[GenericAstElement] = Nil

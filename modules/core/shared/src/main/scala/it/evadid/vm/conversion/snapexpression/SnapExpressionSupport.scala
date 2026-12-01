@@ -36,7 +36,9 @@ object SnapExpressionSupport {
       // `sqrt of` and `pick random 0 to 0.99…` (see SnapControlFlow.RandomUpperBound); other options stop the conversion.
       "reportMonadic" + "reportRandom" +
       // Lists: new list, reshape (a list of n copies), item of, replace item, add and length of.
-      "reportNewList" + "reportReshape" + "reportListItem" + "doReplaceInList" + "doAddToList" + "reportListAttribute"
+      "reportNewList" + "reportReshape" + "reportListItem" + "doReplaceInList" + "doAddToList" + "reportListAttribute" +
+      // `for each item in list`.
+      "doForEach"
 
 
   def isScriptStatement(expression: BeExpression): Boolean =
@@ -76,6 +78,9 @@ object SnapExpressionSupport {
         repeat.body.body.foreach(walk)
       case forExpr: it.evadid.vm.code.controlStructures.BeFor =>
         forExpr.body.body.foreach(walk)
+      case loop: it.evadid.vm.code.controlStructures.BeForEach =>
+        walk(loop.collection)
+        loop.body.body.foreach(walk)
       case _ => ()
     walk(expression)
     arities.toMap
@@ -182,6 +187,7 @@ object SnapExpressionSupport {
         it.evadid.vm.modules.DictFunctionality.isDictOperation(call.funcDef)
       case variable: BeDefineVariable => isSetOrDictionary(variable.variableType)
       case function: BeDefineFunction => (function.inputs ++ function.outputs).exists(variable => isSetOrDictionary(variable.variableType))
+      case loop: it.evadid.vm.code.controlStructures.BeForEach => isSetOrDictionary(loop.collection.staticInformationExpression.staticType)
       case _ => false
     }
   }

@@ -95,6 +95,7 @@ object SnapMetaHeader {
       case variable: BeDefineVariable => variable +: variable.initValue.toSeq.flatMap(variables)
       case BeAssignVariable(target, value) => target +: variables(value)
       case loop: BeFor => loop.variable +: children(loop).flatMap(variables)
+      case loop: it.evadid.vm.code.controlStructures.BeForEach => loop.variable +: children(loop).flatMap(variables)
       case other => children(other).flatMap(variables)
     }
     val typed = statements.flatMap(variables).map(variable => SnapControlFlow.variableName(variable) -> variable.variableType)

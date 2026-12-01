@@ -55,6 +55,7 @@ object SnapProgramLayout {
     // it, or a loop's counter) needs no saved value: the saved value would be assigned twice.
     def setFirst(name: String) = !shared(name) && startup.find(SnapScopes.mentions(_, name)).exists {
       case loop: S.For => key(loop.variable) == name && !SnapScopes.reads(loop.start, name) && !SnapScopes.reads(loop.endInclusive, name)
+      case loop: S.ForEach => key(loop.variable) == name && !SnapScopes.reads(loop.collection, name)
       case S.Assign(target, _, value) => key(target) == name && !SnapScopes.mentions(value, name)
       case _ => false
     }
@@ -131,6 +132,7 @@ object SnapProgramLayout {
       case S.Assign(name, _, _) => name
       case E.Name(name) => name
       case loop: S.For => loop.variable
+      case loop: S.ForEach => loop.variable
     }.distinctBy(key).map(name => key(name) -> name).toMap
     keys.flatMap(written.get)
   }

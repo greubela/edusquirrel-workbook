@@ -14,11 +14,12 @@ import it.evadid.vm.types.BeDataType.SetType
   *
   * | Operation | Python | Java |
   * | --- | --- | --- |
-  * | [[of]] | `{a, b}`, `set()`, `set([a, b])` | `new HashSet<>(List.of(a, b))`, `new HashSet<>()`, `Set.of(a, b)` |
+  * | [[of]] | `{a, b}`, `set()`, `set([a, b])` | `new LinkedHashSet<>(List.of(a, b))`, `new LinkedHashSet<>()`, `Set.of(a, b)` |
   * | `add` | `s.add(x)` | `s.add(x)` |
   * | `remove` (a missing item is ignored) | `s.discard(x)`, `s.remove(x)` | `s.remove(x)` |
   * | `contains` | `x in s` | `s.contains(x)` |
   * | `size` | `len(s)` | `s.size()` |
+  * | [[from]] (a list or set's items) | `set(xs)` | `new LinkedHashSet<>(xs)` |
   *
   * The first spelling is the one printed.
   */
@@ -32,7 +33,7 @@ object SetFunctionality {
   private val methodNames: Map[BeIntrinsic, String] = Map(
     BeIntrinsic.SetAdd -> "add", BeIntrinsic.SetRemove -> "remove", BeIntrinsic.SetContains -> "contains", BeIntrinsic.SetSize -> "size")
 
-  val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.SetOf
+  val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.SetOf + BeIntrinsic.SetFrom
 
   def isSetOperation(function: BeDefineFunction): Boolean = function.intrinsic.exists(intrinsics)
 
@@ -59,6 +60,19 @@ object SetFunctionality {
     val definition = BeDefineFunction(items.indices.map(index => variable(s"item$index", element)).toList,
       Some(variable("result", SetType(element))), BeExpression.pass, BeFunctionTypeInfo(Some(owner), None, Constructor), Some(BeIntrinsic.SetOf))
     BeFunctionCall(BeCallTarget.Constructor(definition), definition.inputs.zip(items).toMap)
+  }
+
+  /** A new set of the items of `collection`, a list or a set. */
+  def from(collection: BeExpression): BeFunctionCall = {
+    val source = collection.staticInformationExpression.staticType
+    val element = source match {
+      case SetType(item) => item
+      case BeDataType.ListType(item) => item
+      case _ => BeDataType.AnyType
+    }
+    val definition = BeDefineFunction(List(variable("items", source)), Some(variable("result", SetType(element))), BeExpression.pass,
+      BeFunctionTypeInfo(Some(owner), None, Constructor), Some(BeIntrinsic.SetFrom))
+    BeFunctionCall(BeCallTarget.Constructor(definition), Map(definition.inputs.head -> collection))
   }
 
   /** `intrinsic` called on `set` with `arguments`. */
