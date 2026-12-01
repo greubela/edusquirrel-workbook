@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.parsed
 
 import it.evadid.vm.pipeline.neutral.*
+import it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -248,14 +249,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       case _ => BeExpressionUnsupported(source, Some(language), "Only values known to be lists can be indexed.")
     }
 
-  /** The list method `name` of the source language with `arity` arguments: Java `get`, `set`, `add`, `size`, Python `append`. */
-  private def listMethod(name: String, arity: Int): Option[BeIntrinsic] = (language.name, name, arity) match {
-    case ("Java", "get", 1) => Some(BeIntrinsic.ListGet)
-    case ("Java", "set", 2) => Some(BeIntrinsic.ListSet)
-    case ("Java", "add", 1) | ("Python", "append", 1) => Some(BeIntrinsic.ListAppend)
-    case ("Java", "size", 0) => Some(BeIntrinsic.ListLength)
-    case _ => None
-  }
+  private def listMethod(name: String, arity: Int): Option[BeIntrinsic] = IntrinsicSpellings.listMethod(language, name, arity)
 
   private def expression(parsed: NeutralExpression): ParseStep[BeExpression] = parsed match {
     case E.ListOf(items, element) => arguments(items).map(built =>
@@ -273,10 +267,10 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
       }
     } yield built
     // Java arrays count their items with `length`.
-    case E.Member(receiver, "length") if language.name == "Java" => expression(receiver).flatMap {
+    case E.Member(receiver, name) if IntrinsicSpellings.lengthAttribute(language).contains(name) => expression(receiver).flatMap {
       case list if list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
         ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListLength, list, Nil))
-      case _ => memberAccess(receiver, "length")
+      case _ => memberAccess(receiver, name)
     }
     case E.Literal(raw) => ParseStep.pure(BeUseValue(BeDataValueLiteral(raw), None))
     case E.NoneValue => ParseStep.pure(BeUseValue(BeDataValueUnit(), None))
@@ -399,8 +393,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
 
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
     // Python counts a list's items with `len`, unless the program defines its own `len`.
-    case List(list) if name == "len" && language.name == "Python" && list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
-      ParseStep.inspect(_.declaredCallableNames("len")).flatMap(own =>
+    case List(list) if IntrinsicSpellings.lengthFunction(language).contains(name) && list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
+      ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
         if own then functionCall(name, arguments) else ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListLength, list, Nil)))
     case _ => functionCall(name, arguments)
   }

@@ -61,6 +61,22 @@ object IntrinsicSpellings {
 
   val all: Seq[IntrinsicSpelling] = java ++ python
 
+  /** The list operations each language writes as a method of a list, by name and number of arguments; which values are
+    * lists is known only when binding, so the binder reads this table.
+    */
+  private val listMethods: Map[(ProgrammingLanguage, String, Int), it.evadid.vm.code.defining.BeIntrinsic] = {
+    import it.evadid.vm.code.defining.BeIntrinsic.*
+    Map((AppLanguage.Java, "get", 1) -> ListGet, (AppLanguage.Java, "set", 2) -> ListSet, (AppLanguage.Java, "add", 1) -> ListAppend,
+      (AppLanguage.Java, "size", 0) -> ListLength, (AppLanguage.Python, "append", 1) -> ListAppend)
+  }
+
+  def listMethod(language: ProgrammingLanguage, name: String, arity: Int): Option[it.evadid.vm.code.defining.BeIntrinsic] =
+    listMethods.get((language, name, arity))
+
+  /** How a language counts a list's items when that is no method: Java's array attribute `xs.length`, Python's `len(xs)`. */
+  def lengthAttribute(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Java)("length")
+  def lengthFunction(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Python)("len")
+
   /** The spellings of `language` for a call of `path`. */
   def of(language: ProgrammingLanguage, path: Seq[String]): Seq[IntrinsicSpelling] = all.filter(spelling => spelling.language == language && spelling.path == path)
 
