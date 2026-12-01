@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.parsed
 
 import it.evadid.vm.pipeline.neutral.*
+import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.BeDefineFunction
@@ -82,7 +83,7 @@ object ParsedTypeInference {
 
   private def known(name: String): Option[BeDefineFunction] =
     TurtleCommand.resolveTurtleMethod(name)
-      .orElse(DefaultDefinitions.builtinFunctionDefinitions.collectFirst { case (`name`, definition) => definition })
+      .orElse(CoreLibrary.builtinFunctionDefinitions.collectFirst { case (`name`, definition) => definition })
 
   private def returnedType(definition: S.FunctionDef, functions: Map[String, S.FunctionDef]): Option[NeutralType] = {
     val locals = definition.parameters.flatMap(parameter => parameter.typeHint.map(parameter.name -> _)).toMap

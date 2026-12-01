@@ -1,4 +1,4 @@
-package it.evadid.vm.conversion.parsed
+package it.evadid.vm.pipeline.intrinsics
 
 import it.evadid.vm.types.BeDataType.{AnyType, Boolean => BooleanType, Numeric => NumericType, String => StringType}
 
@@ -9,7 +9,11 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.naming.{BeEntityName, KnownBeEntityNames}
 import it.evadid.vm.types.BeDataType
 
-object DefaultDefinitions {
+/** Module 5: the core library, which every program has: the shared operators and built-in functions (`str`, `int`,
+  * `abs`, `max`, `print`, …), always available, like any library a dependency ([[dependency]]). How each language writes
+  * them is [[IntrinsicSpellings]].
+  */
+object CoreLibrary {
 
   type NamedFunction = (String, BeDefineFunction)
 
@@ -148,4 +152,9 @@ object DefaultDefinitions {
     builtinFunctionDefinitions.foldLeft(Map.empty[String, BeDefineFunction]) { case (acc, (name, function)) =>
       acc.updated(name, function)
     }
+
+  /** The core library as a dependency: always available, so states do not list it. */
+  lazy val dependency: it.evadid.vm.code.defining.BeDependency = it.evadid.vm.code.defining.BeDependency(
+    BeEntityName.fromLiteral("Core"), Map.empty, definedFunctions = (operatorDefinitions ++ builtinFunctionDefinitions.map(_._2)))
 }
+

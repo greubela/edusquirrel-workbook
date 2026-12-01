@@ -12,7 +12,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
 import it.evadid.vm.modules.ListFunctionality
-import it.evadid.vm.conversion.parsed.DefaultDefinitions
+import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
@@ -448,7 +448,7 @@ object SnapControlFlow {
 
   /** `sqrt(value)` or `random()` as the program's built-in call. */
   def mathCall(name: String, arguments: List[BeExpression]): BeFunctionCall = {
-    val definition = DefaultDefinitions.builtinFunctionsByName(name)
+    val definition = CoreLibrary.builtinFunctionsByName(name)
     BeFunctionCall.fromDefinition(definition, definition.inputs.zip(arguments).toMap)
   }
 
@@ -456,7 +456,7 @@ object SnapControlFlow {
   def isToText(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.contains(BeIntrinsic.ToText)
 
   private def toText(value: BeExpression): BeFunctionCall = {
-    val definition = DefaultDefinitions.builtinFunctionsByName("str")
+    val definition = CoreLibrary.builtinFunctionsByName("str")
     BeFunctionCall.fromDefinition(definition, definition.inputs.map(_ -> value).toMap)
   }
 

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.parsed
 
+import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.types.BeDataType.AnyType
 
 import it.evadid.core.datastructures.language.*
@@ -29,9 +30,9 @@ object SymbolTable {
   }
 
   val defaultKnownStructures: Seq[KnownStructure] =
-    DefaultDefinitions.operatorDefinitionsWithSymbols.map { case (symbol, function) =>
+    CoreLibrary.operatorDefinitionsWithSymbols.map { case (symbol, function) =>
       KnownStructure.Operator(symbol, function)
-    } ++ DefaultDefinitions.builtinFunctionDefinitions.map { case (name, function) =>
+    } ++ CoreLibrary.builtinFunctionDefinitions.map { case (name, function) =>
       KnownStructure.Function(name, function)
     }
 

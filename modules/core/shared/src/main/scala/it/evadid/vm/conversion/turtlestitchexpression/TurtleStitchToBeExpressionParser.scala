@@ -13,7 +13,7 @@ import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
-import it.evadid.vm.conversion.parsed.DefaultDefinitions
+import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.*
@@ -661,7 +661,7 @@ object TurtleStitchToBeExpressionParser {
       TurtleCommand.resolveTurtleMethod(displayName)
         .map(_.copy(inputs = params))
         // Library blocks bind to the same built-in definitions as Python and Java calls.
-        .orElse(DefaultDefinitions.builtinFunctionDefinitions.collectFirst {
+        .orElse(CoreLibrary.builtinFunctionDefinitions.collectFirst {
           case (`displayName`, builtin) if builtin.inputs.size == params.size => builtin
         })
         .getOrElse(BeDefineFunction(params, None, BeExpression.pass, BeDefineFunction.functionInfo(entityName)))
