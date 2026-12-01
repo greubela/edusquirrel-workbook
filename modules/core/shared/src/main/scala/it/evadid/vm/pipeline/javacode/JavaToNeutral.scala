@@ -4,7 +4,9 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.expressionjava.JavaSpelling
 import it.evadid.vm.parsing.source.SourceLines
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.pipeline.ast.{GenericAstElement, Program}
+import it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings
 import it.evadid.vm.pipeline.neutral.{NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 import it.evadid.vm.pipeline.neutral.NeutralStatement as S
@@ -434,7 +436,12 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       expressionValue(JavaNew(span, JavaType.ListOf("ArrayList", None), arguments), scope)
     case JavaNew(_, JavaType.ListOf(_, elementType), arguments) =>
       val element = elementType.map(parsedType)
-      arguments.map(expression(_, scope)) match {
+      // The list a new list copies, as the shared tree reads it (`List.of(1, 2)` is a list literal).
+      def copied(value: NeutralExpression) = value match {
+        case E.Call(path, items) => IntrinsicSpellings.meaning(AppLanguage.Java, path, items, facts.classes.map(_.name).toSet).getOrElse(value)
+        case other => other
+      }
+      arguments.map(expression(_, scope)).map(copied) match {
         // The capacity of a new list does not change its items.
         case Seq() | Seq(E.Literal(_)) => E.ListOf(Nil, element)
         case Seq(list: E.ListOf) => list.copy(element = element.orElse(list.element))
@@ -503,20 +510,8 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   private def call(rawPath: Seq[String], arguments: Seq[NeutralExpression], scope: Scope): NeutralExpression = {
     val path = rawPath.mkString(".").stripPrefix("java.lang.").split('.').toSeq
     (path, arguments) match {
-      case (Seq("List", "of") | Seq("Arrays", "asList") | Seq("java", "util", "List", "of"), items) => E.ListOf(items)
-      case (Seq("Collections", "nCopies"), Seq(length, value)) => E.ListFilled(length, value)
-      // The arithmetic helper is a dependency: its calls are the shared operators unless the program defines its own class.
-      case (Seq("WorkbookMath", method), Seq(left, right)) if KnownDependencies.arithmeticMethods.contains(method) &&
-          !facts.isClass("WorkbookMath") =>
-        E.Binary(NeutralOperator.bySymbol(KnownDependencies.arithmeticMethods(method)).get, left, right)
-      // The Java printer spells Python's floor division and power with java.lang.Math.
-      case (Seq("Math", "floor"), Seq(E.Binary(NeutralOperator.Divide, left, right))) => E.Binary(NeutralOperator.FloorDivide, left, right)
-      case (Seq("Math", "floor"), Seq(truncated @ E.Call(Seq("int"), Seq(_)))) => truncated
-      case (Seq("Math", "pow"), Seq(base, exponent)) => E.Binary(NeutralOperator.Power, base, exponent)
-      // Library helpers are printed as static methods of their dependency class.
-      case (qualifiedPath, _) if KnownDependencies.functionForJavaCall(qualifiedPath).nonEmpty =>
-        E.Call(Seq(KnownDependencies.functionForJavaCall(qualifiedPath).get), arguments)
-      case (qualifiedPath, _) if JavaSpelling.calls.contains(qualifiedPath) => E.Call(Seq(JavaSpelling.calls(qualifiedPath)), arguments)
+      // Built-in and library spellings stay calls; ReadIntrinsicCalls gives them their shared meaning.
+      case (qualifiedPath, _) if IntrinsicSpellings.of(AppLanguage.Java, qualifiedPath).nonEmpty => E.Call(qualifiedPath, arguments)
       // Other java.lang.Math methods have no shared built-in; a plain call would print as an unimported `math.…`.
       case (Seq("Math", name), _) => E.Unsupported(s"Math.$name(...)")
       case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.methods.contains(name)) =>

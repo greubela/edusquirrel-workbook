@@ -413,16 +413,11 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
       case value => Right(value)
     }
     keywords match {
-      // `pow(a, b)` is `a ** b`; `math.sqrt` and `random.random` are the shared `sqrt` and `random`.
+      // Built-in spellings such as `pow(a, b)` and `math.sqrt` stay calls; ReadIntrinsicCalls gives them their meaning.
       case Seq() if path == Seq("ieee_divide") && positional.size == 2 && !definedFunctions("ieee_divide") &&
           syntax.structured.functions.exists(function => function.name == "ieee_divide" && function.owner.isEmpty &&
             syntax.structured.masked.substring(function.span.start, function.span.start + function.header.length).isBlank) =>
         E.Binary(NeutralOperator.Quotient, expression(positional.head), expression(positional(1)))
-      case Seq() if path == Seq("math", "fmod") && positional.size == 2 =>
-        E.Binary(NeutralOperator.Fmod, expression(positional.head), expression(positional(1)))
-      case Seq() if (path == Seq("pow") && !definedFunctions("pow") || path == Seq("math", "pow")) && positional.size == 2 =>
-        E.Binary(NeutralOperator.Power, expression(positional.head), expression(positional(1)))
-      case Seq() if path == Seq("math", "sqrt") || path == Seq("random", "random") => E.Call(path.tail, positional.map(expression))
       case Seq() => E.Call(path, positional.map(expression))
       case Seq(("file", stream)) if path == Seq("print") && names(stream).contains(Seq("sys", "stderr")) =>
         E.Call(Seq("print_to_err"), positional.map(expression))

@@ -112,10 +112,9 @@ object KnownDependencies {
 
   def javaCall(intrinsic: BeIntrinsic): Option[String] = javaFunctionCalls.get(intrinsic).map(_.mkString("."))
 
-  /** The shared function name a qualified Java call to a library function stands for. */
-  def functionForJavaCall(path: Seq[String]): Option[String] = javaFunctionCalls.collectFirst {
-    case (intrinsic, `path`) => byIntrinsic.collectFirst { case (`intrinsic`, dependency) => dependency.structureName.universalInterpretation() }.get
-  }
+  /** The shared function names of the qualified Java calls of library functions, e.g. `Web.fetchText` → `fetch_text`. */
+  lazy val javaFunctionNames: Map[Seq[String], String] = javaFunctionCalls.map((intrinsic, path) =>
+    path -> byIntrinsic.collectFirst { case (`intrinsic`, dependency) => dependency.structureName.universalInterpretation() }.get)
 
   val all: Seq[BeDependency] = byIntrinsic.map(_._2).distinct ++ Seq(modulo, ieeeDivide)
 
@@ -168,10 +167,7 @@ object KnownDependencies {
     import it.evadid.vm.parsing.source.SourceCalls
     val context = ParseContext.initial(CurrentlyKnownStructures.fromKnown(environment.knownStructures), environment)
     val calls = SourceCalls.of(source, python = language == Python).map { call =>
-      val written = if language == Java then
-        it.evadid.vm.conversion.expressionjava.JavaSpelling.calls.get(call.path).orElse(functionForJavaCall(call.path))
-          .getOrElse(call.path.mkString("."))
-      else call.path.mkString(".")
+      val written = it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings.sharedName(language, call.path, call.arity).getOrElse(call.path.mkString("."))
       context.resolveFunction(written, call.arity)._1
     }
     val called = calls.flatMap(_.intrinsic).flatMap(intrinsic => byIntrinsic.collectFirst { case (`intrinsic`, dependency) => dependency })
