@@ -13,14 +13,13 @@ import it.evadid.vm.editing.BeValueInput.Kind
   * program in `program`. Any change of the program closes the popup, whatever its origin.
   */
 final class BlockValueEditor(program: Var[BeProgram], labels: BlockEditorLabels, workspace: BlockWorkspace) {
-  import BlockValueEditor.ValueEdit
 
-  private val editing = Var(Option.empty[ValueEdit])
+  private val editing = Var(Option.empty[BlockValueEdit])
 
   /** Opens the popup below a value of the drawing. */
   val open: Observer[(BeNodePath, Bounds[Double])] = Observer { (path, bounds) =>
     BeValueInput.textAt(program.now(), path).foreach(text =>
-      editing.set(Some(ValueEdit(path, text, workspace.workspacePosition(Point(bounds.startX, bounds.endY))))))
+      editing.set(Some(BlockValueEdit(path, text, workspace.workspacePosition(Point(bounds.startX, bounds.endY))))))
   }
 
   /** The popup while a value is edited, and closing it when the program changes. */
@@ -68,9 +67,4 @@ final class BlockValueEditor(program: Var[BeProgram], labels: BlockEditorLabels,
           onClick --> (_ => editing.set(None))))
     )
   }
-}
-
-object BlockValueEditor {
-  /** The edited value, its draft text and where the popup is placed in the workspace. */
-  private final case class ValueEdit(path: BeNodePath, draft: String, anchor: Point[Double])
 }

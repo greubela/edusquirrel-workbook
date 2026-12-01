@@ -39,25 +39,26 @@ workbook tests cover JSON and factory serialization.
 
 ## Java algorithms section
 
-Three `ProgrammingExerciseFullJava` tasks work on data instead of a turtle. The data is
-provided implicitly through the `NumberList` and `Sudoku` libraries; each starting program
-wraps them in static methods (`getWert`, `setWert`, `laenge`, later `tausche`;
-`getFeld`, `setzeFeld`, `entferneFeld`), which are the students' interface:
+Three `ProgrammingExerciseFullJava` tasks work on data instead of a turtle. Each method
+receives its list as a parameter (`List<Integer> liste`); a sudoku is the list of its 81
+cells, row by row, which the starting program reads through `getFeld`, `setzeFeld` and
+`entferneFeld`:
 
-1. `tausche(i, j)` with get/set only (no `NumberList.swap`).
-2. `bubbleSort()` with the provided `tausche`, which records swaps.
-3. `passt(zeile, spalte, zahl)` and a recursive backtracking `loese()` (boolean).
+1. `tausche(liste, i, j)` with `get`, `set` and a helper variable.
+2. `bubbleSort(liste)` with the provided `tausche`.
+3. `passt(feld, zeile, spalte, zahl)` and a recursive backtracking `loese(feld)` (boolean).
 
-Each test is a `ProgramDataTestGrader`: it calls one method on a prepared list or grid
-in the shared interpreter and checks the data, the return value or the recorded
-`ListCommand`s (e.g. only adjacent swaps, swap count equal to the inversions). Failures
-explain the difference in German or English. The editor shows the data after `main`
-(`ExerciseDataView`) and the task beside it. Java `int` division is not preserved in the
+Each test is a `ProgramDataTestGrader`: it calls one method with numbers and new lists
+(`ProgramArgument`) in the shared interpreter and checks the first list afterwards, the
+return value or the reads and changes recorded on that list (`ListCommand`; two changes
+in a row that exchange two values are a swap, e.g. only adjacent swaps, swap count equal
+to the inversions). Failures explain the difference in German or English. The editor shows
+the list after an example call (`ExerciseDataView`) and the task beside it. Java `int` division is not preserved in the
 shared model, so the sudoku task computes block starts as `zeile - zeile % 3`.
 `Gdp1WorkbookSpec` checks reference solutions, starting programs and typical mistakes
-(ready-made swap, selection sort, missing block check, missing undo).
+(selection sort, missing block check, missing undo).
 
-Task 11 is a `SortListExercise` (Snap, Python or Java, `SortingMethod.SwapsOnly`; Snap offers the number-list blocks): any algorithm
-that sorts `NumberList` by swapping. Its generated tests sort the default test lists
+Task 11 is a `SortListExercise` (Snap, Python or Java, `SortingMethod.SwapsOnly`; Snap offers its list blocks): any algorithm
+that sorts the list `sortiere(liste)` receives by swapping. Its generated tests sort the default test lists
 (including empty, single and sorted lists). The recreate-shape editors show the turtle
 drawing step by step beside the comparison panel.

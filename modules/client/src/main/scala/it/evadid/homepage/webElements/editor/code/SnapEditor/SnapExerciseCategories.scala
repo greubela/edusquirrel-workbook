@@ -26,8 +26,7 @@ private[SnapEditor] final class SnapExerciseCategories(mountedCanvas: () => Opti
       val retagged = customBlockDefinitions(ide).count { definition =>
         val category = definition.selectDynamic("category")
         val current = if SnapJs.isAbsent(category) then "" else category.toString
-        // Predefined module blocks are shown where the palette lists them.
-        if tabNames.contains(current) || SnapCustomBlocks.moduleBlockOf(definition).nonEmpty then false
+        if tabNames.contains(current) then false
         else
           definition.updateDynamic("category")(target.name)
           true

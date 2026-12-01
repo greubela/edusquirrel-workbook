@@ -17,12 +17,11 @@ class ProgrammingEnvironmentSpec extends FunSuite {
     state.inEnvironment(environment).expression.unknownDependency
 
   test("calls into libraries the environment provides bind to them; other library calls become unknown") {
-    val python = ProgrammingState.fromRaw("forward(10)\nprint(1)\nNumberList.length()\n", Python)
-    assertEquals(intrinsics(python, ProgrammingEnvironment.all), Set(BeIntrinsic.Turtle, BeIntrinsic.Print, BeIntrinsic.NumberList))
+    val python = ProgrammingState.fromRaw("forward(10)\nprint(1)\nprint(fetch_text(\"x\"))\n", Python)
+    assertEquals(intrinsics(python, ProgrammingEnvironment.all), Set(BeIntrinsic.Turtle, BeIntrinsic.Print, BeIntrinsic.FetchText))
     assertEquals(intrinsics(python, turtleOnly), Set(BeIntrinsic.Turtle))
     val missing = unknown(python, turtleOnly).get
-    assertEquals(missing.definedFunctions.map(_.functionTypeInfo.displayName.spelling()), List("print"))
-    assertEquals(missing.rootClasses.map(_.name.spelling()), List("NumberList"))
+    assertEquals(missing.definedFunctions.map(_.functionTypeInfo.displayName.spelling()).toSet, Set("print", "fetch_text"))
     assertEquals(unknown(python, ProgrammingEnvironment.all), None)
   }
 

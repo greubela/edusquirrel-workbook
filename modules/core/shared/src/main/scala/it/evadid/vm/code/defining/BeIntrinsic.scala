@@ -32,12 +32,6 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("ListSet") case ListSet
   @upickle.implicits.key("ListAppend") case ListAppend
   @upickle.implicits.key("ListLength") case ListLength
-  /** Operations on the provided number list ([[it.evadid.vm.simulation.data.DataLibraries]]). */
-  @upickle.implicits.key("NumberList")
-  case NumberList
-  /** Operations on the provided sudoku grid ([[it.evadid.vm.simulation.data.DataLibraries]]). */
-  @upickle.implicits.key("Sudoku")
-  case Sudoku
   /** Whether a list holds an item (Python `x in xs`, Java `xs.contains(x)`). */
   @upickle.implicits.key("ListContains") case ListContains
   /** A new list of the items of a list or set, in their order (Python `list(xs)`, Java `new ArrayList<>(xs)`). */

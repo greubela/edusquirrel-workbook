@@ -122,7 +122,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     Right(E.Call(Seq(SnapTurtleCatalog.canonicalPythonName(selector)), arguments))
   }
 
-  /** A custom block's call; a predefined module block calls the module's function, as `NumberList.get` does in Python. */
+  /** A custom block's call: the program's own block of that spec. */
   private def customCall(block: CustomBlockCall): Either[NeutralStatement, NeutralExpression] = {
     val name = SnapTurtleCatalog.pythonNameFromCustomSpec(block.semanticSpec)
     val signature = signatures.getOrElse((name, block.inputs.size), SnapBlockSignature(Seq(name), block.inputs.map(_ => false)))

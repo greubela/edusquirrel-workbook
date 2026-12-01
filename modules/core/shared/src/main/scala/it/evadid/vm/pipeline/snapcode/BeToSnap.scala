@@ -7,7 +7,6 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapNodes.{element
 
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasScript
-import it.evadid.workbook.interactions.programming.state.snap.SnapModuleBlocks
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary
 
@@ -125,11 +124,9 @@ object BeToSnap {
     val plans = SnapCustomBlockMerge.planFor(functionDefs, newBlockCategory, spelling)
     given RenderContext = RenderContext(plans, spelling = spelling)
     val scripts = scriptsFromExpression(expression, canvasLayout).map(renderScript)
-    val moduleBlocks = SnapModuleBlocks.requiredBy(expression)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
-    val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap, spelling) ++
-      SnapModuleBlocks.variableNodes(moduleBlocks)
-    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) ++ moduleBlocks.map(_.definitionNode)
+    val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap, spelling)
+    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables)
     // The scene's code-mapping headers keep what Snap's variables and blocks cannot: places and types.
     val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, Set.empty, spelling)))*)
     def list(id: String) = element("list", "struct" -> "atomic", "id" -> id)()
@@ -412,10 +409,7 @@ object BeToSnap {
   private def renderCall(call: BeFunctionCall)(using context: RenderContext): SnapElement = {
     if call.isOperator then renderOperator(call)
     else if ListFunctionality.isListOperation(call.funcDef) then renderList(call)
-    else SnapModuleBlocks.of(call.funcDef) match
-      case Some(moduleBlock) =>
-        element("custom-block", "s" -> moduleBlock.blockSpec)(call.arguments.map(renderArgument(_, SnapInputKind.Numeric))*)
-      case None => renderOrdinaryCall(call)
+    else renderOrdinaryCall(call)
   }
 
   private def renderOrdinaryCall(call: BeFunctionCall)(using context: RenderContext): SnapElement = {

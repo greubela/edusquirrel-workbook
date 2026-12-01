@@ -57,12 +57,17 @@ class StepPanelsDomSpec extends EditorDomSuite {
   }
 
   private val bubble = ProgrammingState.fromRaw(
-    """def sortiere():
-      |    n = NumberList.length()
+    """def tausche(liste: list[int], i, j):
+      |    merke = liste[i]
+      |    liste[i] = liste[j]
+      |    liste[j] = merke
+      |
+      |def sortiere(liste: list[int]):
+      |    n = len(liste)
       |    for d in range(n):
       |        for i in range(n - 1 - d):
-      |            if NumberList.get(i) > NumberList.get(i + 1):
-      |                NumberList.swap(i, i + 1)
+      |            if liste[i] > liste[i + 1]:
+      |                tausche(liste, i, i + 1)
       |""".stripMargin, Python)
 
   test("the sort panel replays changes as bars, can include reads and marks the sorted result") {
@@ -79,13 +84,14 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assert(root.querySelector(".sort-steps--sorted") != null)
       _ = assertEquals(find(root, ".step-panel__caption"), "Swap 1 and 2")
       _ = assertEquals(root.querySelectorAll(".sort-bar--changed").length, 2)
-      _ = assertEquals(find(root, ".step-panel__stats"), "2 swaps, 0 sets, 6 reads")
+      _ = assertEquals(find(root, ".step-panel__stats"), "2 swaps, 0 sets, 10 reads")
       _ = click(root, "stepnavigator-first")
       _ = assertEquals((values, find(root, ".step-panel__caption")), (Seq("3", "1", "2"), "sortsteps-start"))
       _ = assert(root.querySelector(".sort-steps--sorted") == null)
       toggle = root.querySelector("input[type='checkbox']").asInstanceOf[dom.HTMLInputElement]
       _ = toggle.click()
-      _ <- eventually(find(root, ".step-navigator__position") == "0 / 9", "length, six reads and two swaps")
+      // Two changes that exchange two values replay as one swap, after the reads of the helper.
+      _ <- eventually(find(root, ".step-navigator__position") == "0 / 13", "length, ten reads and two swaps")
       _ = click(root, "stepnavigator-next")
       _ = click(root, "stepnavigator-next")
       _ = assertEquals(find(root, ".step-panel__caption"), "Read 0: 3")

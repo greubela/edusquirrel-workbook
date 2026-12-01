@@ -19,7 +19,16 @@ final case class BlockEditorLabels(
     editValue: Signal[String],
     apply: Signal[String],
     cancel: Signal[String],
-    invalid: Kind => Signal[String]
+    invalid: Kind => Signal[String],
+    newVariable: Signal[String],
+    setVariable: Signal[String],
+    variable: Signal[String],
+    noVariables: Signal[String],
+    name: Signal[String],
+    dataType: Signal[String],
+    create: Signal[String],
+    nameInvalid: Signal[String],
+    nameTaken: Signal[String]
 )
 
 object BlockEditorLabels {
@@ -46,7 +55,16 @@ object BlockEditorLabels {
         case Kind.Text => text(InteractionEditorLabel.BlockEditor("InvalidText"))
         case Kind.Date => text(InteractionEditorLabel.BlockEditor("InvalidDate"))
         case Kind.AnyValue => text(InteractionEditorLabel.BlockEditor("InvalidAnyValue"))
-      }
+      },
+      newVariable = text(InteractionEditorLabel.BlockEditor("NewVariable")),
+      setVariable = text(InteractionEditorLabel.BlockEditor("SetVariable")),
+      variable = text(InteractionEditorLabel.BlockEditor("Variable")),
+      noVariables = text(InteractionEditorLabel.BlockEditor("NoVariables")),
+      name = text(InteractionEditorLabel.BlockEditor("Name")),
+      dataType = text(InteractionEditorLabel.BlockEditor("Type")),
+      create = text(InteractionEditorLabel.BlockEditor("Create")),
+      nameInvalid = text(InteractionEditorLabel.BlockEditor("NameInvalid")),
+      nameTaken = text(InteractionEditorLabel.BlockEditor("NameTaken"))
     )
   }
 }

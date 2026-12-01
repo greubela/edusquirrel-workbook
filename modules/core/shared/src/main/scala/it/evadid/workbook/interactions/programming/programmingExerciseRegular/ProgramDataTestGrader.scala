@@ -5,8 +5,7 @@ import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
-import it.evadid.vm.modules.BeModules
-import it.evadid.vm.simulation.data.{DataWorld, ListCommand}
+import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument, SudokuGrid}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
 import it.evadid.vm.simulation.{ProgramEntry, ProgramExecution}
 import it.evadid.workbook.abstractions.FeedbackEntity
@@ -20,24 +19,26 @@ import java.time.Instant
 import scala.concurrent.Future
 import scala.util.control.NonFatal
 
-/** Operations of the number list, for expectations about which ones a method uses. */
+/** Operations on the list a test passes, for expectations about which ones a method uses. */
 enum ListOperation derives ReadWriter {
   @upickle.implicits.key("Get") case Get
   @upickle.implicits.key("Set") case Set
-  @upickle.implicits.key("Swap") case Swap
   @upickle.implicits.key("Length") case Length
 }
 
 object ListOperation {
-  def of(command: ListCommand): ListOperation = command match {
-    case _: ListCommand.Get => Get
-    case _: ListCommand.Set => Set
-    case _: ListCommand.Swap => Swap
-    case _: ListCommand.Length => Length
+  def of(command: ListCommand): Option[ListOperation] = command match {
+    case _: ListCommand.Get => Some(Get)
+    case _: ListCommand.Set => Some(Set)
+    case _: ListCommand.Length => Some(Length)
+    case _: ListCommand.Swap => None
   }
 }
 
-/** One checked property of a finished call: the data afterwards, the return value or the recorded commands. */
+/** One checked property of a finished call: the first list it received, as it is afterwards (also as a sudoku of 81
+  * cells), the return value or the operations on that list. Swaps are two changes that exchange two values
+  * ([[ListCommand.withSwaps]]).
+  */
 enum DataExpectation derives ReadWriter {
   @upickle.implicits.key("ListEquals")
   case ListEquals(values: Seq[Int])
@@ -56,18 +57,20 @@ enum DataExpectation derives ReadWriter {
   case OnlyAdjacentSwaps
   @upickle.implicits.key("SwapCount")
   case SwapCount(count: Int)
+  /** Values only move by swapping two positions. */
+  @upickle.implicits.key("OnlySwapChanges")
+  case OnlySwapChanges
 }
 
 /**
- * A unit test evaluated in the browser on the shared interpreter: calls `function` with `arguments`
- * on `world` and checks `expectations`. Failures explain what differed; hidden tests stay silent.
+ * A unit test evaluated in the browser on the shared interpreter: calls `function` with `arguments` (numbers and new
+ * lists) and checks `expectations`. Failures explain what differed; hidden tests stay silent.
  */
 case class ProgramDataTestGrader(
                                   testId: String,
                                   publicDescription: LanguageMapContentId,
                                   function: String,
-                                  arguments: Seq[Double],
-                                  world: DataWorld,
+                                  arguments: Seq[ProgramArgument],
                                   expectations: Seq[DataExpectation],
                                   importance: GradingImportance = GradingImportance.REQUIRED_TEST,
                                   limits: TurtleExecutionLimits = ProgramDataTestGrader.defaultLimits,
@@ -99,7 +102,7 @@ case class ProgramDataTestGrader(
   /** Status plus an optional explanation; exposed for authoring checks. */
   def evaluate(state: ProgrammingState): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = {
     import ProgramDataTestGrader.text
-    val execution = try Right(state.inEnvironment(environment).expression.execute(world, ProgramEntry.Call(function, arguments), limits))
+    val execution = try Right(state.inEnvironment(environment).expression.execute(ProgramEntry.Call(function, arguments), limits))
     catch {
       case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
     }
@@ -129,19 +132,22 @@ case class ProgramDataTestGrader(
     import ProgramDataTestGrader.text
     def list(values: Seq[Int]) = values.mkString("[", ", ", "]")
 
-    val listCommands = run.moduleCommands(BeModules.NumberList)
-    val swaps = listCommands.collect { case swap: ListCommand.Swap => swap }
-    val used = listCommands.map(ListOperation.of).toSet
+    val initial = arguments.collectFirst { case ProgramArgument.NumberList(values) => values }.getOrElse(Nil)
+    val after = run.argumentLists.headOption.getOrElse(Vector.empty).map(value => if value.isWhole then value.toInt else Int.MinValue)
+    val commands = ListCommand.withSwaps(initial, run.listCommands)
+    val swaps = commands.collect { case swap: ListCommand.Swap => swap }
+    val used = run.listCommands.flatMap(ListOperation.of).toSet
+    def sudoku(cells: Seq[Int]) = SudokuGrid.of(cells.padTo(81, 0).take(81))
     expectation match {
-      case ListEquals(values) => Option.when(run.world.list != values.toVector)(text(
-        s"Erwartet war die Liste ${list(values)}, am Ende war sie ${list(run.world.list)}.",
-        s"The list should be ${list(values)}, but ended as ${list(run.world.list)}."))
-      case SudokuSolved => Option.when(!run.world.sudoku.solves(world.sudoku))(text(
-        if run.world.sudoku.isComplete then "Alle Felder sind gefüllt, aber eine Zeile, Spalte oder ein 3×3-Block enthält eine Zahl doppelt."
-        else s"Am Ende sind noch ${run.world.sudoku.cells.count(_ == 0)} Felder leer.",
-        if run.world.sudoku.isComplete then "Every cell is filled, but a row, column or 3×3 block repeats a number."
-        else s"${run.world.sudoku.cells.count(_ == 0)} cells are still empty at the end."))
-      case SudokuUnchanged => Option.when(run.world.sudoku.cells != world.sudoku.cells)(text(
+      case ListEquals(values) => Option.when(after != values.toVector)(text(
+        s"Erwartet war die Liste ${list(values)}, am Ende war sie ${list(after)}.",
+        s"The list should be ${list(values)}, but ended as ${list(after)}."))
+      case SudokuSolved => Option.when(after.size != 81 || !sudoku(after).solves(sudoku(initial)))(text(
+        if sudoku(after).isComplete then "Alle Felder sind gefüllt, aber eine Zeile, Spalte oder ein 3×3-Block enthält eine Zahl doppelt, oder eine vorgegebene Zahl wurde geändert."
+        else s"Am Ende sind noch ${after.count(_ == 0)} Felder leer.",
+        if sudoku(after).isComplete then "Every cell is filled, but a row, column or 3×3 block repeats a number, or a given number changed."
+        else s"${after.count(_ == 0)} cells are still empty at the end."))
+      case SudokuUnchanged => Option.when(after != initial.toVector)(text(
         "Für dieses unlösbare Sudoku müssen am Ende alle eingetragenen Zahlen wieder entfernt sein.",
         "For this unsolvable sudoku, every number you placed must be removed again at the end."))
       case Returns(value) => Option.when(run.returnValue.map(_ != 0.0) != Some(value))(text(
@@ -158,6 +164,9 @@ case class ProgramDataTestGrader(
       case SwapCount(count) => Option.when(swaps.size != count)(text(
         s"Bubble Sort braucht für diese Liste genau $count Vertauschungen, dein Programm hat ${swaps.size} durchgeführt.",
         s"Bubble sort needs exactly $count swaps for this list, your program made ${swaps.size}."))
+      case OnlySwapChanges => commands.collectFirst { case ListCommand.Set(index, value) => (index, value) }.map((index, value) => text(
+        s"Werte dürfen hier nur durch Vertauschen wandern; an Position $index wurde $value gesetzt, ohne zu tauschen.",
+        s"Values may only move by swapping here, but $value was set at position $index without a swap."))
     }
   }
 }
@@ -171,10 +180,9 @@ object ProgramDataTestGrader {
     LanguageMap.mapBasedLanguageMapWithFallback[HumanLanguage](Map(German -> german, English -> english), english)
 
   private def name(operation: ListOperation): String = operation match {
-    case ListOperation.Get => "NumberList.get"
-    case ListOperation.Set => "NumberList.set"
-    case ListOperation.Swap => "NumberList.swap"
-    case ListOperation.Length => "NumberList.length"
+    case ListOperation.Get => "get"
+    case ListOperation.Set => "set"
+    case ListOperation.Length => "size"
   }
 
   /** Number of swaps bubble sort performs: the inversions of the list. */

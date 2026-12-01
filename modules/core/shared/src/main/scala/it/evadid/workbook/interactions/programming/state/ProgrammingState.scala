@@ -253,17 +253,16 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
       })
     })
   }
-  /** Startup run on the default list and sudoku. */
+  /** The startup run. */
   lazy val programExecution: it.evadid.vm.simulation.ProgramExecution = execute()
 
   /** The commands `module`'s functions executed in the startup run, e.g. `moduleCommands(BeModules.Turtle)`. */
   def moduleCommands[C](module: it.evadid.vm.modules.BeModule[C]): List[C] = programExecution.moduleCommands(module)
 
-  def execute(world: it.evadid.vm.simulation.data.DataWorld = it.evadid.vm.simulation.data.DataWorld(),
-      entry: it.evadid.vm.simulation.ProgramEntry = it.evadid.vm.simulation.ProgramEntry.Startup,
+  def execute(entry: it.evadid.vm.simulation.ProgramEntry = it.evadid.vm.simulation.ProgramEntry.Startup,
       limits: it.evadid.vm.simulation.turtle.TurtleExecutionLimits = it.evadid.vm.simulation.turtle.TurtleExecutionLimits()
   ): it.evadid.vm.simulation.ProgramExecution =
-    it.evadid.vm.simulation.BeProgramInterpreter.run(expression, world, entry, limits)
+    it.evadid.vm.simulation.BeProgramInterpreter.run(expression, entry, limits)
 
   override val toString: String = s"ProgrammingStateBeExpression(${expression.toString.take(300)})"
 

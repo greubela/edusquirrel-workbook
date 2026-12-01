@@ -33,18 +33,17 @@ class ProgrammingEditorPaletteSpec extends FunSuite {
   }
 
   test("mixed palettes may offer predefined module blocks by id, but no unknown ids") {
-    val layout = PaletteLayout.Mixed(List("receiveGo", "NumberList.swap", "NumberList.length"))
+    val layout = PaletteLayout.Mixed(List("receiveGo", "reportListItem", "doForEach"))
     assert(ProgrammingEditorPalette.Custom(layout).pythonCompatible)
     intercept[IllegalArgumentException](ProgrammingEditorPalette.Custom(PaletteLayout.Mixed(List("NumberList.sort"))))
-    val listPalette = ProgrammingEditorPalette.NumberList.layout
-    assert(ProgrammingEditorPalette.NumberList.pythonCompatible)
+    val listPalette = ProgrammingEditorPalette.Lists.layout
+    assert(ProgrammingEditorPalette.Lists.pythonCompatible)
     listPalette match
       case PaletteLayout.Mixed(selectors, customBlocks, variables) =>
         assert(customBlocks && variables)
-        assertEquals(selectors.filter(_.startsWith("NumberList.")),
-          List("NumberList.get", "NumberList.set", "NumberList.swap", "NumberList.length"))
+        assert(Seq("reportListItem", "doReplaceInList", "reportListAttribute", "doForEach").forall(selectors.contains), selectors)
       case other => fail(other.toString)
-    assertEquals(read[ProgrammingEditorPalette](write[ProgrammingEditorPalette](ProgrammingEditorPalette.NumberList)), ProgrammingEditorPalette.NumberList)
+    assertEquals(read[ProgrammingEditorPalette](write[ProgrammingEditorPalette](ProgrammingEditorPalette.Lists)), ProgrammingEditorPalette.Lists)
   }
 
   test("custom catalog palettes retain the selected categories") {

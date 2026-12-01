@@ -10,7 +10,7 @@
             "value": {
               "$type": "ProgrammingStatePythonStructured",
               "definedClasses": [],
-              "mainScript": "def sortiere():\n    # NumberList.length(), NumberList.get(i) und NumberList.swap(i, j) stehen zur Verfügung.\n    pass\n\nsortiere()",
+              "mainScript": "def sortiere(liste: list[int]):\n    # liste[i], liste[i] = wert und len(liste) stehen zur Verfügung;\n    # vertausche zwei Werte mit einer Hilfsvariable.\n    pass\n\nsortiere([5, 1, 4, 2, 8])",
               "metaInformation": {
                 "$type": "PythonStateMetaInformation",
                 "availableDependencies": []
@@ -23,16 +23,16 @@
         },
         {
           "$type": "GradingStartedEvent",
-          "state": "StateReference(sha256:f8d966015abb63f1dabdd07024117dec6fa0075f767ae1eae6441718ba9508b5)",
+          "state": "StateReference(sha256:8621771125d36f8414afb2d56db3201452ca0c7e71d2958f079883eab59c5f5d)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
-          "grader": "GraderReference(sha256:5abf6e09cd56e1709603f22bb5389eced66b3f59c1c30f859eed481c8032a383)",
+          "grader": "GraderReference(sha256:169aa75bfab514e60aa854a2b7703cff569631a3fecbfe86e786d0eaf05f08d5)",
           "eventId": "00000000-0000-4000-8000-000000000002"
         },
         {
           "$type": "GradingCompletedEvent",
           "record": {
-            "grader": "GraderReference(sha256:5abf6e09cd56e1709603f22bb5389eced66b3f59c1c30f859eed481c8032a383)",
-            "state": "StateReference(sha256:f8d966015abb63f1dabdd07024117dec6fa0075f767ae1eae6441718ba9508b5)",
+            "grader": "GraderReference(sha256:169aa75bfab514e60aa854a2b7703cff569631a3fecbfe86e786d0eaf05f08d5)",
+            "state": "StateReference(sha256:8621771125d36f8414afb2d56db3201452ca0c7e71d2958f079883eab59c5f5d)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
               "$type": "LanguageMapBasedContent",
@@ -50,7 +50,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:f8d966015abb63f1dabdd07024117dec6fa0075f767ae1eae6441718ba9508b5)",
+          "state": "StateReference(sha256:8621771125d36f8414afb2d56db3201452ca0c7e71d2958f079883eab59c5f5d)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -58,7 +58,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:f8d966015abb63f1dabdd07024117dec6fa0075f767ae1eae6441718ba9508b5)",
+            "state": "StateReference(sha256:8621771125d36f8414afb2d56db3201452ca0c7e71d2958f079883eab59c5f5d)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",
@@ -90,7 +90,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:f8d966015abb63f1dabdd07024117dec6fa0075f767ae1eae6441718ba9508b5)",
+          "state": "StateReference(sha256:8621771125d36f8414afb2d56db3201452ca0c7e71d2958f079883eab59c5f5d)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTransformations",
           "eventId": "00000000-0000-4000-8000-000000000007"
@@ -98,7 +98,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:f8d966015abb63f1dabdd07024117dec6fa0075f767ae1eae6441718ba9508b5)",
+            "state": "StateReference(sha256:8621771125d36f8414afb2d56db3201452ca0c7e71d2958f079883eab59c5f5d)",
             "format": "ProgramTransformations",
             "status": {
               "$type": "Failed",

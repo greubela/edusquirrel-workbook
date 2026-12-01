@@ -513,7 +513,6 @@ object BeToJava {
             definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == own.universalInterpretation())) => name
         case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) => printer(call)
         case Some(BeIntrinsic.Turtle) => "Turtle." + JavaTurtleLibrary.methodName(definition)
-        case Some(BeIntrinsic.NumberList | BeIntrinsic.Sudoku) => BeModules.qualifiedName(definition).get + "." + name
         case Some(intrinsic) if KnownDependencies.javaCall(intrinsic).nonEmpty => KnownDependencies.javaCall(intrinsic).get
         case _ if call.target.isInstanceOf[BeCallTarget.Function] && !scope.insideMain &&
             moduleFunctions(definition.functionTypeInfo.displayName.universalInterpretation()) => "Main." + name

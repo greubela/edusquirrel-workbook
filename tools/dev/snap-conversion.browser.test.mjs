@@ -81,7 +81,7 @@ test('native Snap exports retain execution behavior through shared parsing and P
           pending.set(requestId,{resolve,reject}); worker.postMessage(JSON.stringify({requestId,command:{name,json}}));
         });
         window.corpusRequest = (requestId, state) => request(requestId, 'worker.programAnalysis',
-          {state,environment:{libraries:['Turtle','System','Web','NumberList','Sudoku']}});
+          {state,environment:{libraries:['Turtle','System','Web']}});
         // Typed answer states: a Snap project from its parsed root element, Python as its main script.
         window.snapState = async (requestId, xml) => {
           const reply = await request(requestId, 'worker.parseSnapXml', {xml, tag:'project'});

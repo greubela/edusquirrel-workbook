@@ -10,7 +10,7 @@ works on a `Var[BeProgram]`; its Eva tab binds it to the central answer through
 val program = ProgrammingStateView(answer, inactive = BeProgram.empty) {
   case ProgrammingStateBeExpression(expression) => BeProgram(expression)
 }(edited => ProgrammingStateBeExpression(edited.fullProgram))
-BlockProgramEditor(program, BeBlockLibrary.turtle, labels.blocks, humanLanguage)
+BlockProgramEditor(program, BeBlockLibrary.standard, labels.blocks, humanLanguage)
 ```
 
 Every edit replaces the program in that Var. Other tabs convert from the same
@@ -25,7 +25,8 @@ Every edit replaces the program in that Var. Other tabs convert from the same
 | `BlockDragging` | Pure hit testing, accepted slots, drop/discard/append decisions. |
 | `BlockDragController` | The transient `Press`: drags, drop target, slot highlight, value clicks. |
 | `BlockValueEditor` | The value popup and its draft. |
-| `BlockLibraryPanel` | Templates, keyboard append and drag previews. |
+| `BlockLibraryPanel` | Templates, the variable blocks, keyboard append and drag previews. |
+| `BlockVariableDialog` | Completes dropped variable blocks and changes an assignment's variable. |
 | `BlockViewToolbar` | View options (`BlockView`). |
 | `BlockWorkspace` | The mounted drawing and client/drawing/workspace coordinates. |
 | `BlockDrawing` | Laid-out drawings and their decorated SVG images. |
@@ -36,7 +37,9 @@ Every edit replaces the program in that Var. Other tabs convert from the same
 | --- | --- |
 | `BeProgramEditing` | Pure edits addressed by `BeNodePath` (child roles from the root): slots, `insert`, `move`, `remove`, `replace`. Slots enforce sequence capacity and required types; a statement cannot move into itself. |
 | `BeValueInput` | Parameter, repeat-count and assigned values. Typed positions accept literals (`true`, `2024-05-01`); otherwise the text is parsed with `SourceParsing`, calls are bound to the program's own functions, and `BeProgramInterpreter.foldConstants` computes operators on literals (`3+5` → `8`, `add(3+5, 3)` → `add(8, 3)`). The result must fit the expected type; unknown variables are rejected. |
-| `BeBlockLibrary` | Templates parsed from Python, so inserted blocks convert and execute like typed code. |
+| `BeBlockLibrary` | Templates parsed from Python, so inserted blocks convert and execute like typed code: `turtle` (motion, pen, loops, branches) and `values` (a list `items` with for-each, `append` and its length, shown printed). The Eva tab offers `standard`, both. Further templates join once every writer, Snap's included, has their built-ins. |
+| `BeFreeScripts` | Free scripts as `unused_code` functions: `detach`, `add`, `tidy` (drop empty ones, renumber). |
+| `BeProgramStructure` | Functions and methods of the main sequence; `BeFocus` (main or a function body); known variables; new variables; type defaults (`0`, `0.0`, `False`, `""`). |
 
 ## Drawing (core, `vectorShapes.blocks`)
 
@@ -45,7 +48,16 @@ Every edit replaces the program in that Var. Other tabs convert from the same
 `BlockPaths` outlines and centered text; `FlowLayout` draws the control-flow
 overlay (`FlowShape` per row, nested via a stack). Elements carry a typed
 `BlockRole` (`Statement`, `Slot`, `Value`) that the client uses for hit testing.
-`BlockHighlight` recolours slots while dragging; layout does not depend on it.
+`BlockHighlight` recolours blocks while dragging; layout does not depend on it, so
+no block moves during a drag.
+
+`BlockView` selects the drawing: `SlotDisplay.OnDrop` (default, as in Snap!) lays
+slots out as invisible zero-height gaps and draws a thin bar over the destination
+gap while dragging; `Always` draws every slot as a placeholder row ("Show
+placeholders"); `Hidden` has no slots (library). `ControlFlowDisplay.Hidden` stacks
+statements and draws `if`/`else`, `repeat … times` and `repeat while` as Snap!-like
+C-blocks around their bodies; library templates and drag previews use this view,
+so they look like the block that is inserted.
 The CodeMirror flowchart gutter (`CodeMirrorFlowchartGutter`) uses the same `FlowLayout`
 with its connector backgrounds (`FlowLayout.backgrounds`). Its row heights come from
 CodeMirror's measured line heights instead of expressions: rows sharing a line split
@@ -61,9 +73,28 @@ drawn one control-flow segment below the overlay origin so that both align.
 
 ## Interaction
 
+The editor edits one body at a time (`BeFocus`): `main` by default, or the function or
+method chosen in the select above the workspace, with the free scripts beside it.
+Definitions in the main sequence are not drawn as blocks. Classes and functions are
+added through the class diagrams of the parsed languages; the block editor has none. The library's **new
+variable** block asks for a name and type when dropped and assigns the type's default;
+**set variable** and clicking an assignment's variable (`BlockRole.Target`) choose among
+the variables the body knows (globals, parameters, locals).
+
 Templates are dragged from the library into the nearest accepting slot (pointer
 events, so touch works too); program statements move between slots or are removed
 by dropping them on the library. Enter or Space on a focused template appends it.
+
+While dragging, everything but the dragged statement is muted. `BlockDragging.decide`
+inserts at the nearest accepted slot within `detachReach` pixels (default 100,
+`BlockProgramEditor` parameter); farther from every slot and from where the
+statement was pressed, the drop detaches it, shown by muting only the dragged
+statement. Detached statements become **free scripts** (`BeFreeScripts`, core
+`vm.editing`): uncalled `unused_code`, `unused_code_2`, … functions in the main
+sequence, as Snap! scripts without a startup hat are converted, so every language
+keeps them. They are drawn stacked to the right of the main program without control
+flow and are arranged automatically (no positions are stored); empty ones disappear
+and the rest are renumbered after each drop.
 Clicking a value opens a popup whose Apply is disabled while the text is rejected.
 
 Tests: `BeProgramEditingSpec`, `BeExpressionBlocksSpec` (shared core),
