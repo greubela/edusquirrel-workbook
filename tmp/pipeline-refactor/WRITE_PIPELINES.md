@@ -67,13 +67,11 @@ deleted as soon as their language writes through the pipeline.
    them; update `docs/programming-conversions.md`.
 10. **W9 Client TODOs.** The client passes the workbook's human language; Snap prints dictionary names in it.
 
-## Decisions needed
+## Decisions
 
-- **A. Types on the write side.** Several spellings depend on bound types. Either (a) W1 resolves them into explicit
-  neutral forms (e.g. a `Convert(kind, value)` node, text comparison as a distinct operator) so W3 needs no types, or
-  (b) neutral expressions carry an optional static type on the write side. Proposed: (a), it keeps the neutral layer
-  untyped and the decision in one place.
-- **B. Python syntax tree.** W3/W4 need a Python tree. Either (a) a new sealed `pipeline/pythoncode` tree with spans,
-  also used for reading (a grammar port like Java's, replacing `PyAST` and `PythonAstParserSimple`), or (b) a
-  write-only Python tree. Proposed: (a), one tree for both directions.
-- **C. Formatting.** Printing is canonical (no source layout is kept), as today; comments survive as nodes.
+- **A. Types on the write side:** W1 resolves type-dependent choices into explicit neutral forms (conversions/casts,
+  text comparison, truth values), so the neutral layer stays untyped and later steps need no types.
+- **B. Python syntax tree:** a new sealed `pipeline/pythoncode` tree with spans, used for reading and writing; Python's
+  reading is ported to it (grammar and lowering, like Java's), replacing `PyAST` and `PythonAstParserSimple`.
+- **C. Formatting:** printing is canonical; layout details are left to a normalizer (no source layout is kept);
+  comments survive as nodes.
