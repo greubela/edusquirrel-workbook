@@ -35,7 +35,9 @@ case class CodeMirrorEditor(
     /** The flowchart gutter of each language, shown when the configuration enables it. */
     flowchartSource: ProgrammingLanguage => Option[CodeMirrorFlowchartSource] = CodeMirrorFlowchartSource.forLanguage,
     /** A document offset to move the cursor to (focusing the editor) once the editor exists; cleared when placed. */
-    caret: Var[Option[Int]] = Var(None)
+    caret: Var[Option[Int]] = Var(None),
+    /** Marks of the document's uncommitted changes. */
+    changeMarks: Signal[Seq[CodeMirrorEditor.ChangeMark]] = Val(Nil)
 ) extends SimpleWebEditor[String, CodeMirrorEditorConfig] {
   import CodeMirrorEditor.*
 
@@ -101,6 +103,7 @@ case class CodeMirrorEditor(
                     native.setDoc(value)
                   })(using ctx.owner)
                   diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs)*)))(using ctx.owner)
+                  changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)
                   caret.signal.foreach(_.foreach { offset =>
                     caret.set(None)
@@ -131,6 +134,15 @@ object CodeMirrorEditor {
   /** The error's line and column (if known), with `message` as its explanation. */
   def mark(error: ProgrammingConversionError, message: String): Seq[Diagnostic] =
     error.line.toSeq.map(line => Diagnostic(line, fromCh = error.column.map(_ - 1), toCh = error.column, message = message, severity = "error"))
+
+  /** An uncommitted change `[from, to)` of the document; a removal is empty. */
+  final case class ChangeMark(from: Int, to: Int, kind: it.evadid.vm.editing.SourceDiff.Kind) {
+    def toJs: js.Object = js.Dynamic.literal(from = from, to = to, kind = kind match {
+      case it.evadid.vm.editing.SourceDiff.Kind.Added => "added"
+      case it.evadid.vm.editing.SourceDiff.Kind.Removed => "removed"
+      case it.evadid.vm.editing.SourceDiff.Kind.Changed => "changed"
+    }).asInstanceOf[js.Object]
+  }
 
   final case class Diagnostic(
                                line: Int,

@@ -143,6 +143,8 @@
   "CodeComponentEditor-ChooseEntry": "Vælg en klasse eller funktion for at komme i gang",
   "CodeComponentEditor-ChooseEntryHint": "Vælg den i diagrammet. Dens fulde kildekode vises her.",
   "CodeComponentEditor-DraftWarning": "Dit udkast bevares. Afslut parenteser eller kommentarer her, eller åbn hele kildekoden for at fortsætte.",
+  "CodeComponentEditor-Unreadable": "Denne kode kan endnu ikke læses.",
+  "CodeComponentEditor-Transformation": "Ved skift af sprog eller editor ændres dette: {description}",
   "JavaEditor-ClassName": "Klassenavn",
   "JavaEditor-FunctionName": "Funktionsnavn",
   "JavaEditor-ReturnType": "Returtype",

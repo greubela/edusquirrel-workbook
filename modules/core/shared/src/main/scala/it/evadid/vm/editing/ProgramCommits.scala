@@ -91,7 +91,7 @@ object ProgramCommits {
     case other => throw IllegalArgumentException(s"$other has no structured sources.")
   }
 
-  private def unreadableSpans(language: ProgrammingLanguage, text: String): Seq[SourceSpan] =
+  private[editing] def unreadableSpans(language: ProgrammingLanguage, text: String): Seq[SourceSpan] =
     tree(language, text).subtree.collect { case unreadable: UnparsableAstElement => unreadable.span }.toSeq
 
   /** Whether `text`, or the part of `whole` at `within`, holds nothing the grammar cannot read. */

@@ -6,6 +6,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
+import it.evadid.vm.editing.UncommittedChanges
 import it.evadid.vm.parsing.source.SourceSpan
 
 import scala.concurrent.Future
@@ -33,6 +34,11 @@ abstract class FragmentCodeEditor[S, I](
 
   /** The fragment text shown in the editor. */
   val local: Var[String] = Var("")
+
+  /** The program's uncommitted changes, in its program text ([[it.evadid.vm.editing.UncommittedChanges]]); the editor
+    * marks those within its fragment.
+    */
+  val uncommitted: Var[UncommittedChanges] = Var(UncommittedChanges.none)
 
   /** What the editor edits, e.g. a class name or a method; `None` until something is selected. */
   val target: Signal[Option[I]] = fragment.signal.map(_.map(_.identity)).distinct
@@ -157,7 +163,22 @@ abstract class FragmentCodeEditor[S, I](
     diagnostics = state.signal.combineWith(fragment.signal, diagnostics).map((source, current, all) =>
       current.flatMap(_.range).toSeq.flatMap(range => all.flatMap(range.localize(source, _)))),
     firstLineNumber = state.signal.combineWith(fragment.signal)
-      .map((source, current) => current.flatMap(_.range).fold(1)(_.firstLineNumber(source))).distinct)
+      .map((source, current) => current.flatMap(_.range).fold(1)(_.firstLineNumber(source))).distinct,
+    changeMarks = state.signal.combineWith(fragment.signal, uncommitted.signal).map((source, current, changes) =>
+      current.flatMap(_.range).toSeq.flatMap(range => changeMarks(source, range, changes))))
+
+  /** The marks of `changes` within the fragment at `range`, in the editor's (presented) text. */
+  private def changeMarks(source: S, range: FragmentRange, changes: UncommittedChanges): Seq[CodeMirrorEditor.ChangeMark] =
+    range.text(source).toSeq.flatMap { stored =>
+      val presented = present(stored)
+      def local(printed: Int): Option[Int] = range.fragmentOffset(source, printed).map(FragmentCodeEditor.mapOffset(stored, presented, _))
+      changes.spans.flatMap { span =>
+        val first = range.printedOffset(source, 0)
+        val (from, to) = (span.shown.start.offset.max(first), span.shown.end.offset.min(first + stored.length))
+        Option.when(from <= to && (from < to || span.shown.isEmpty))(()).flatMap(_ =>
+          for { start <- local(from); end <- local(to) } yield CodeMirrorEditor.ChangeMark(start, end, span.kind))
+      }
+    }
 
   override def dismissOnOutsideClick: Boolean = false
 

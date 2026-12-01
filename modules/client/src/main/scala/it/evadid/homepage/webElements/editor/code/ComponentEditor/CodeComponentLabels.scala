@@ -38,7 +38,7 @@ object CodeComponentLabels {
     case NoClasses, NoClassesHint
     case ModeClass, ModeFunction, ModeFull
     case ViewFunction, ViewClass, ViewSource, ViewEmpty
-    case SelectionHeading, EditsKept, ChooseEntry, ChooseEntryHint, DraftWarning
+    case SelectionHeading, EditsKept, ChooseEntry, ChooseEntryHint, DraftWarning, Unreadable, Transformation
 
     def entry: LanguageMapContentId = this match {
       case PrivateMembers | StructureButtons => InteractionEditorLabel.ClassDiagram(toString)

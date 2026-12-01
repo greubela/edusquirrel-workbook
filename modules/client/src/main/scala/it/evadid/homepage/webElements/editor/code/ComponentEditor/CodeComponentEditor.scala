@@ -17,7 +17,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.vm.editing.CommitSize
+import it.evadid.vm.editing.{CommitSize, UncommittedChanges}
 import org.scalajs.dom
 
 import scala.concurrent.Future
@@ -77,8 +77,19 @@ final class CodeComponentEditor[S](
       CodeMirrorEditor.mark(warning, texts(warning.kind).replace("{name}", warning.subject)))
     case _ => Nil
   }
+  /** The uncommitted changes and the unreadable code among them, computed in a Future at most once per second while the
+    * answer changes ([[uncommittedIntervalMillis]]), the last one after the changes stop.
+    */
+  private val uncommitted: Signal[UncommittedChanges] = answer.signal.changes.throttle(uncommittedIntervalMillis, leading = false)
+    .flatMapSwitch(current => EventStream.fromFuture(Future(uncommittedOf(current))))
+    .startWith(uncommittedOf(answer.now()))
+  private def uncommittedOf(current: S): UncommittedChanges =
+    UncommittedChanges.of(sources.language, sources.sources(current), sources.sources(sources.edited(current)))
+  /** Unreadable code among the uncommitted changes, underlined. */
+  private val unreadable = uncommitted.combineWith(labels(Key.Unreadable)).map((changes, text) => changes.unreadable.map(region =>
+    CodeMirrorEditor.Diagnostic(region.start.line, Some(region.end.line), Some(region.start.column - 1), Some(region.end.column - 1), text, "error")))
   /** Marks of the printed program; the fragment editors show those within their fragment. */
-  private lazy val marks = diagnostics.combineWith(warnings).map(_ ++ _)
+  private lazy val marks = diagnostics.combineWith(warnings, unreadable).map(_ ++ _ ++ _)
   /** Whether every source closes its brackets, strings and comments, so that its declarations can be read. */
   private val structureReady = state.signal.map(current => sources.sources(current).forall((_, code) => sources.balanced(code))).distinct
 
@@ -112,6 +123,10 @@ final class CodeComponentEditor[S](
   private val sourceCaret = Var(Option.empty[Int])
   private lazy val sourceEditor = CodeMirrorEditor(logger, source, language = sources.language, config = editorConfig,
     diagnostics = marks, loadingLabel = loadingLabel, caret = sourceCaret,
+    // The program text in the order editors locate fragments; Python's printed program may put imports first.
+    changeMarks = uncommitted.combineWith(state.signal).map((changes, current) =>
+      if sources.printed(current) != UncommittedChanges.text(sources.sources(current)) then Nil
+      else changes.spans.map(span => CodeMirrorEditor.ChangeMark(span.shown.start.offset, span.shown.end.offset, span.kind))),
     sameSource = (left, right) => left == right || { val current = state.now(); language.parse(left, current) == language.parse(right, current) })
 
   private val presentation = appearance.getOrElse(new EditorAppearance)
@@ -215,6 +230,8 @@ final class CodeComponentEditor[S](
     */
   private val binders: Seq[Modifier[HtmlElement]] = Seq(
     onMountCallback(ctx => presentation.watch(ctx.owner)),
+    uncommitted --> functionEditor.uncommitted.writer,
+    uncommitted --> classEditor.uncommitted.writer,
     answer.signal.changes.debounce(commitDelayMillis) --> (_ => commit(CommitSize.Easy)),
     documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => commit(CommitSize.Unreadable)),
     // After the fragment editors have written what they still buffer (they write in a Future of their own unmount).
@@ -241,6 +258,8 @@ final class CodeComponentEditor[S](
 object CodeComponentEditor {
   /** The pause in typing after which changes that read completely commit. */
   val commitDelayMillis: Int = 1000
+  /** How often, at most, the marks of uncommitted changes follow a changing answer. */
+  val uncommittedIntervalMillis: Int = 1000
 
   private enum Panel(val status: Key) {
     case Function extends Panel(Key.ViewFunction)
