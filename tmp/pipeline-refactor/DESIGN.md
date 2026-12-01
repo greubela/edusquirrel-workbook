@@ -80,3 +80,17 @@ RawProgram (ordered class texts / script texts / unused scripts, dependencies, m
 Keep `SourceParsing` / `ProgrammingStateDerivations` as the outer interface during the migration and the round-trip
 specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading` and
 `LegacyPayload` on the way.
+
+## Decisions (after modules 0–3)
+
+- Migration: incremental replacement. Each new module replaces its part of the existing route
+  (`SourceParsing` → `ParsedProgram` → `ParsedProgramBuilder`) and the old code is deleted as it goes; the core test
+  suite guards behavior at every step.
+- Java entry points: a pattern always moves every `static void main(String[])` body to global code, and the static
+  attributes (fields) of its class to global (module) scope. `mainIsModule` is dropped from the Java meta information.
+  The inverter rebuilds `class Main` (`Main2`, … for further entry classes).
+- While → counting for: every eligible while loop, in every language, becomes a counting loop (Python's
+  `while i < n: … i += 1` then prints as `for i in range(…)`).
+- Operators of the neutral layer are a closed enumeration; operators without a shared meaning (Python `in`, `is`, `@`,
+  …) become unsupported constructs with a reason.
+
