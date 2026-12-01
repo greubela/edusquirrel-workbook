@@ -2,10 +2,10 @@ package it.evadid.vm.parsing.source
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.core.datastructures.storage.AsyncDataCache
+import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.ExecutionContext
 
 /** The single parsing entry for Java, Python and Snap text. The returned source exposes the pipeline's steps as
   * lazy values: `structured` (tolerant fastparse lexing and declarations, accepts unfinished and invalid code),
@@ -28,23 +28,11 @@ object SourceParsing {
   // Snap projects can embed large assets. Their owner keeps the stages; the shared cache must not retain them.
   private val maxCachedCharacters = 256 * 1024
 
-  /** The latest parsed sources. Parsing happens on the caller's thread; results enter the cache as known outputs. */
-  private object recent extends AsyncDataCache[(SourceLanguage[?], String), ParsedSource](ConsoleLogger("SourceParsing"),
-      capacity = Some(32)) {
-    override protected def executeLoading(key: (SourceLanguage[?], String))(ec: ExecutionContext): Future[ParsedSource] =
-      Future.successful(key._1.create(key._2))
-    override protected def formatInputForLogging(key: (SourceLanguage[?], String)): String = s"${key._1} source of ${key._2.length} characters"
-    override protected def formatOutputForLogging(source: ParsedSource): String = source.getClass.getSimpleName
-  }
+  /** The latest parsed sources. Parsing happens on the caller's thread. */
+  private val recent = AsyncDataCache[(SourceLanguage[?], String), ParsedSource](ConsoleLogger("SourceParsing"),
+    SyncCacheFunction(key => key._1.create(key._2)), capacity = Some(32))
 
   def parse[S <: ParsedSource](source: String, language: SourceLanguage[S]): S =
     if source.length > maxCachedCharacters then language.create(source)
-    else {
-      val key = (language, source)
-      recent.getSyncIfInCache(key, loadIfNotPresent = false).getOrElse {
-        val created = language.create(source)
-        recent.informAboutResult(key, created)
-        created
-      }.asInstanceOf[S]
-    }
+    else recent.tryLoadingSync((language, source))(using ExecutionContext.global).get.asInstanceOf[S]
 }

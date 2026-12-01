@@ -1,7 +1,7 @@
 package it.evadid.util
 
 import it.evadid.core.datastructures.file.{FileDescription, LoadedFile}
-import it.evadid.core.datastructures.storage.AsyncDataCache
+import it.evadid.core.datastructures.storage.{AsyncCacheFunction, AsyncDataCache}
 import it.evadid.util.FileFactory.{InternetResourceFileDescription, UploadedResourceFileDescription}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
@@ -25,19 +25,11 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext) {
 
   private[util] def fetch(fileDescription: FileDescription, forceReload: Boolean = false): Future[LoadedFile] = cache.loadAsFuture(fileDescription, forceReload)
 
-  private val cache: AsyncDataCache[FileDescription, LoadedFile] = new AsyncDataCache[FileDescription, LoadedFile](logger) {
-    def load(file: FileDescription)(using ec: ExecutionContext): Future[LoadedFile] = file.loadData()
-
-    override protected def executeLoading(file: FileDescription)(ec: ExecutionContext): Future[LoadedFile] = file.match {
-      case u: UploadedResourceFileDescription => executeFetch(u.file).map(LoadedFile(file, _))
-      case i: InternetResourceFileDescription => executeFetch(i.url.href).map(LoadedFile(file, _))
-      case _ => file.loadData()
-    }
-
-    override protected def formatInputForLogging(in: FileDescription): String = in.toString
-
-    override protected def formatOutputForLogging(out: LoadedFile): String = out.toString
-  }
+  private val cache: AsyncDataCache[FileDescription, LoadedFile] = AsyncDataCache(logger, AsyncCacheFunction(file => file.match {
+    case u: UploadedResourceFileDescription => executeFetch(u.file).map(LoadedFile(file, _))
+    case i: InternetResourceFileDescription => executeFetch(i.url.href).map(LoadedFile(file, _))
+    case _ => file.loadData()
+  }))
 
 
   private[util] def executeFetch(file: File): Future[Array[Byte]] = {

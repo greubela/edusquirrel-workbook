@@ -1,0 +1,68 @@
+package it.evadid.vm.pipeline
+
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.distribution.command.SerializedException
+import it.evadid.vm.parsing.source.SourceSpan
+
+/** A step's stable identity: a literal, never a class name, as it also names the step to workers. */
+final case class PipelineStepId(value: String)
+
+/** An atomic step's identity and its description for the UI. */
+final case class PipelineStepInfo(id: PipelineStepId, description: LanguageMap[HumanLanguage])
+
+/** Where a diagnostic applies: a span of one module (a class, a file, a project). */
+final case class PipelineLocation(module: String, span: SourceSpan)
+
+/** A translatable warning or error, located where the step knows the place. */
+final case class PipelineDiagnostic(message: LanguageMap[HumanLanguage], location: Option[PipelineLocation] = None,
+    cause: Option[SerializedException] = None)
+
+object PipelineDiagnostic {
+  def fromException(error: Throwable): PipelineDiagnostic =
+    PipelineDiagnostic(LanguageMap.universalMap(Option(error.getMessage).getOrElse(error.toString)), cause = Some(SerializedException(error)))
+}
+
+/** The warnings of one step. */
+final case class StepDiagnostics(step: PipelineStepId, diagnostics: Vector[PipelineDiagnostic])
+
+/** What an atomic step's function returns; the pipeline attributes its diagnostics to the step. Unfinished input
+  * usually succeeds, with placeholders in the output and warnings.
+  */
+sealed trait StepResult[+O]
+
+object StepResult {
+  final case class Succeeded[+O](output: O, warnings: Vector[PipelineDiagnostic] = Vector.empty) extends StepResult[O]
+  final case class Failed(error: PipelineDiagnostic, warnings: Vector[PipelineDiagnostic] = Vector.empty) extends StepResult[Nothing]
+}
+
+/** A pipeline's outcome with every step's warnings in step order; a failure names the step that failed. */
+sealed trait PipelineResult[+O] {
+  def warnings: Vector[StepDiagnostics]
+
+  def toOption: Option[O] = this match {
+    case PipelineResult.Succeeded(output, _) => Some(output)
+    case _: PipelineResult.Failed => None
+  }
+
+  /** This result after the `earlier` steps' warnings. */
+  def afterWarnings(earlier: Vector[StepDiagnostics]): PipelineResult[O] = if earlier.isEmpty then this else this match {
+    case succeeded: PipelineResult.Succeeded[O] => succeeded.copy(warnings = earlier ++ succeeded.warnings)
+    case failed: PipelineResult.Failed => failed.copy(warnings = earlier ++ failed.warnings)
+  }
+}
+
+object PipelineResult {
+  final case class Succeeded[+O](output: O, warnings: Vector[StepDiagnostics] = Vector.empty) extends PipelineResult[O]
+  final case class Failed(step: PipelineStepId, error: PipelineDiagnostic, warnings: Vector[StepDiagnostics] = Vector.empty)
+      extends PipelineResult[Nothing]
+
+  /** `result` of the step `step`. */
+  def of[O](step: PipelineStepId, result: StepResult[O]): PipelineResult[O] = {
+    def attributed(warnings: Vector[PipelineDiagnostic]) = Option.when(warnings.nonEmpty)(StepDiagnostics(step, warnings)).toVector
+    result match {
+      case StepResult.Succeeded(output, warnings) => Succeeded(output, attributed(warnings))
+      case StepResult.Failed(error, warnings) => Failed(step, error, attributed(warnings))
+    }
+  }
+}

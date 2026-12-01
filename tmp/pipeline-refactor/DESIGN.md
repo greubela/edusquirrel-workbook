@@ -1,6 +1,12 @@
 # Parsing pipeline refactor — agreed design
 
-Status: agreed in discussion; nothing implemented yet. Base branch: `andre-dev`.
+Status: step 1 in progress. Base branch: `andre-dev`.
+
+Done: `AsyncDataCache` is configured (`CacheFunction`, `CacheLoggingConfig`) instead of subclassed and answers
+synchronous functions with `tryLoadingSync`; `vm/pipeline` holds `SyncPipeline`/`AsyncPipeline` with
+`syncFromFunction`, `asyncFromFunction`, composition, `cached`/`cachedBy` (a key cheaper than the input) and step
+results with diagnostics. Open: the worker constructor (client side, with codecs for results; its responses carry
+the request key) and the first real steps.
 
 ## Goal
 

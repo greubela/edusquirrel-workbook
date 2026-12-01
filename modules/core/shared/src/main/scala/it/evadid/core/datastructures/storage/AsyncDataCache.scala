@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.state.async.AsyncDataState.*
 import it.evadid.core.datastructures.state.async.{AsyncData, AsyncDataState, AsyncState}
 import it.evadid.core.datastructures.storage.AsyncDataCache.*
 import it.evadid.core.datastructures.storage.CacheElementStatus.*
+import it.evadid.core.util.io.Serializer
 import it.evadid.distribution.command.SerializedException
 import it.evadid.util.logging.Logger
 import upickle.default.*
@@ -15,12 +16,20 @@ import scala.collection.mutable
 import scala.concurrent.*
 import scala.util.{Failure, Success, Try}
 
-/** The shared cache of asynchronously loaded outputs per input: concurrent requests share one load, failures are
+/** The shared cache of outputs per input, computed by `function`: concurrent requests share one load, failures are
   * retried on the next request (`retryFailedOnNextFetch`) and each entry is observable as an [[AsyncData]].
   * A `capacity` bounds the entries for unbounded inputs (such as program drafts): beyond it, the oldest entries that
-  * are not loading are evicted. Outputs known without loading are registered with [[informAboutResult]].
+  * are not loading are evicted. Outputs known without loading are registered with [[informAboutResult]];
+  * [[tryLoadingSync]] answers at once where the function is synchronous. `logging` decides how inputs and outputs
+  * appear in log messages.
   */
-abstract class AsyncDataCache[I, O](val baseLogger: Logger, val retryFailedOnNextFetch: Boolean = true, val capacity: Option[Int] = None) {
+final class AsyncDataCache[I, O](
+    val baseLogger: Logger,
+    function: CacheFunction[I, O],
+    logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
+    val retryFailedOnNextFetch: Boolean = true,
+    val capacity: Option[Int] = None
+) {
 
   assert(baseLogger != null, "base logger must not be null!")
   assert(capacity.forall(_ > 0), "capacity must be positive")
@@ -92,7 +101,7 @@ abstract class AsyncDataCache[I, O](val baseLogger: Logger, val retryFailedOnNex
 
   private def startExecution(input: I, outputVar: State[AsyncDataState[Nothing, O]]): CachedRequest[I, O] = syncLock.synchronized {
     cacheLogger.logInfo("requested execution for " + formatInputForLogging(input))
-    registerRequest(input, outputVar)(executeLoading(input)(ExecutionContext.global))
+    registerRequest(input, outputVar)(function.executeAsync(input)(using ExecutionContext.global))
   }
 
   private def registerRequest(input: I, outputVar: State[AsyncDataState[Nothing, O]])(loading: => Future[O]): CachedRequest[I, O] = {
@@ -121,6 +130,34 @@ abstract class AsyncDataCache[I, O](val baseLogger: Logger, val retryFailedOnNex
 
   // public api
 
+  /** The output of `input` without waiting: a cached output, or, if the function is synchronous, the output computed
+    * now on the caller's thread (outside the lock, so other threads are not blocked meanwhile; rarely, two threads
+    * compute the same input). An asynchronous function starts loading (on `asyncFallbackEc`) and this attempt fails
+    * with [[AsyncDataCache.NotAvailableSynchronously]], as it does while a load is running.
+    */
+  def tryLoadingSync(input: I)(implicit asyncFallbackEc: ExecutionContext): Try[O] = {
+    val known: Option[Try[O]] = syncLock.synchronized {
+      cachedRequests.get(input) match {
+        case Some(finished: SucceededRequest[I, O]) =>
+          cache_hits += 1
+          Some(Success(finished.output))
+        case Some(_: StartedRequest[I, O]) => Some(Failure(NotAvailableSynchronously(formatInputForLogging(input))))
+        case Some(failed: FailedRequest[I, O]) if !retryFailedOnNextFetch => Some(Failure(failed.cause))
+        case _ => None
+      }
+    }
+    known.getOrElse(function match {
+      case sync: SyncCacheFunction[I, O] =>
+        syncLock.synchronized(cache_misses += 1)
+        val computed = Try(sync.executeSync(input))
+        computed.fold(informAboutFailure(input, _), informAboutResult(input, _))
+        computed
+      case _: AsyncCacheFunction[I, O] =>
+        loadAsFuture(input)
+        Failure(NotAvailableSynchronously(formatInputForLogging(input)))
+    })
+  }
+
   /** Registers an output known without loading (computed synchronously by the caller), completing any load of it. */
   def informAboutResult(input: I, output: O): Unit = syncLock.synchronized {
     cachedRequests.get(input) match {
@@ -130,6 +167,19 @@ abstract class AsyncDataCache[I, O](val baseLogger: Logger, val retryFailedOnNex
         cachedRequests.put(input, SucceededRequest(this, state, output))
         evictBeyondCapacity(input)
         state.set(AsyncDataSuccess(output))
+    }
+  }
+
+  /** Registers a failure known without loading, completing any load of it. */
+  private def informAboutFailure(input: I, cause: Throwable): Unit = syncLock.synchronized {
+    cachedRequests.get(input) match {
+      case Some(started: StartedRequest[I, O]) => started.failed(input, cause)
+      case existing =>
+        val state = existing.fold(emptyAsyncState)(_.getVariable)
+        cachedRequests.put(input, FailedRequest(this, input, state, cause))
+        evictBeyondCapacity(input)
+        cacheLogger.logExceptionWarn(s"Computing failed for input '${formatInputForLogging(input)}'", cause)
+        state.set(AsyncDataFailed(SerializedException(cause), None))
     }
   }
 
@@ -190,18 +240,14 @@ abstract class AsyncDataCache[I, O](val baseLogger: Logger, val retryFailedOnNex
     }
   }
 
-  // abstract methods for child classes
-
-  protected def executeLoading(in: I)(ec: ExecutionContext): Future[O]
-
-  protected def formatInputForLogging(in: I): String
-
-  protected def formatOutputForLogging(out: O): String
-
   // logging
 
+  private def formatInputForLogging(in: I): String = logging.formatInput(in)
+
+  private def formatOutputForLogging(out: O): String = logging.formatOutput(out)
+
   override def toString: String = syncLock.synchronized {
-    appendCacheInfoToMsg(s"AsyncDataStorage(${this.getClass.getSimpleName})")
+    appendCacheInfoToMsg("AsyncDataCache")
   }
 
   private def appendCacheInfoToMsg(msg: String): String = syncLock.synchronized {
@@ -223,6 +269,10 @@ abstract class AsyncDataCache[I, O](val baseLogger: Logger, val retryFailedOnNex
 }
 
 object AsyncDataCache {
+
+  /** The output is not available without waiting: it is loading, or its function is asynchronous. */
+  final class NotAvailableSynchronously(input: String)
+      extends Exception(s"The output for '$input' is not available synchronously; it is loading.")
 
 
 

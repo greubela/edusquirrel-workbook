@@ -12,20 +12,23 @@ import munit.FunSuite
 import java.time.Instant
 import scala.collection.mutable.ListBuffer
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.util.{Failure, Success}
+
+private final case class LoggedOutput(content: String)
 
 class AsyncDataCacheSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
   private val logger = Logger.withNameAndPrefixes(printMap = PrintToStdLogger.printNothing)
 
-  private class Cache(retry: Boolean = true, capacity: Option[Int] = None) extends AsyncDataCache[String, String](logger, retry, capacity) {
+  /** A cache whose loads complete when the test completes their promises. */
+  private final class Cache(retry: Boolean = true, capacity: Option[Int] = None) {
     val requests = ListBuffer.empty[(String, Promise[String])]
-    override protected def executeLoading(input: String)(ec: ExecutionContext): Future[String] = {
+    val store: AsyncDataCache[String, String] = AsyncDataCache(logger, AsyncCacheFunction { input =>
       val pending = Promise[String]()
       requests += input -> pending
       pending.future
-    }
-    override protected def formatInputForLogging(input: String): String = input
-    override protected def formatOutputForLogging(output: String): String = output
+    }, retryFailedOnNextFetch = retry, capacity = capacity)
+    export store.{capacity as _, retryFailedOnNextFetch as _, *}
   }
 
   test("registered futures share cache waiters without invoking the loader") {
@@ -81,15 +84,11 @@ class AsyncDataCacheSpec extends FunSuite {
   test("request registration precedes synchronous loader reentry") {
     val pending = Promise[String]()
     val reentered = Promise[Future[String]]()
-    val cache = new AsyncDataCache[String, String](logger) {
-      def formatInputForLogging(input: String): String = input
-      def formatOutputForLogging(output: String): String = output
-      def executeLoading(input: String)(ec: ExecutionContext): Future[String] = {
-        assertEquals(getCurrentElementStatus(input), CacheElementStatus.STARTED())
-        reentered.success(loadAsFuture(input))
-        pending.future
-      }
-    }
+    lazy val cache: AsyncDataCache[String, String] = AsyncDataCache(logger, AsyncCacheFunction { input =>
+      assertEquals(cache.getCurrentElementStatus(input), CacheElementStatus.STARTED())
+      reentered.success(cache.loadAsFuture(input))
+      pending.future
+    })
     val first = cache.loadAsFuture("a")
     pending.success("loaded")
     reentered.future.flatMap(second => first.zip(second)).map(values => assertEquals(values, ("loaded", "loaded")))
@@ -97,11 +96,7 @@ class AsyncDataCacheSpec extends FunSuite {
 
   test("synchronous loader errors fail the returned future and can be replaced") {
     val error = new IllegalStateException("loader threw")
-    val cache = new AsyncDataCache[String, String](logger, retryFailedOnNextFetch = false) {
-      def formatInputForLogging(input: String): String = input
-      def formatOutputForLogging(output: String): String = output
-      def executeLoading(input: String)(ec: ExecutionContext): Future[String] = throw error
-    }
+    val cache = AsyncDataCache[String, String](logger, AsyncCacheFunction(_ => throw error), retryFailedOnNextFetch = false)
     cache.loadAsFuture("a").failed.flatMap { failure =>
       assert(failure eq error)
       cache.informAboutExistingFuture("a", Future.successful("replacement"))
@@ -227,7 +222,7 @@ class AsyncDataCacheSpec extends FunSuite {
   test("a waiter attached after completion immediately receives the cached request outcome") {
     val cache = new Cache()
     val state = State[AsyncDataState[Nothing, String]](AsyncDataLoading())
-    val request = StartedRequest(cache, "a", state)
+    val request = StartedRequest(cache.store, "a", state)
     request.succeeded("already finished")
     val late = request.createFuture
     assert(late.isCompleted, "Completion must not be lost before the first waiter is attached")
@@ -236,7 +231,7 @@ class AsyncDataCacheSpec extends FunSuite {
 
   test("a waiter attached after failure immediately receives the original cause") {
     val cache = new Cache()
-    val request = StartedRequest(cache, "a", State[AsyncDataState[Nothing, String]](AsyncDataLoading()))
+    val request = StartedRequest(cache.store, "a", State[AsyncDataState[Nothing, String]](AsyncDataLoading()))
     val failure = IllegalStateException("already failed")
     request.failed("a", failure)
     val late = request.createFuture
@@ -323,5 +318,48 @@ class AsyncDataCacheSpec extends FunSuite {
       assertEquals(value, "computed")
       assertEquals(cache.cacheCopy(), Map("b" -> "computed"))
     }
+  }
+
+  test("a synchronous function answers at once, computing each input once") {
+    val computed = ListBuffer.empty[String]
+    val cache = AsyncDataCache[String, String](logger, SyncCacheFunction { input => computed += input; input.toUpperCase })
+    assertEquals(cache.tryLoadingSync("a"), Success("A"))
+    assertEquals(cache.tryLoadingSync("a"), Success("A"))
+    assertEquals(computed.toList, List("a"))
+    cache.loadAsFuture("a").map { value =>
+      assertEquals(value, "A")
+      assertEquals(computed.toList, List("a"), "an asynchronous request reuses the synchronous result")
+    }
+  }
+
+  test("a synchronous function's failure is returned, kept observable and retried") {
+    val attempts = ListBuffer.empty[String]
+    val cache = AsyncDataCache[String, String](logger, SyncCacheFunction { input =>
+      attempts += input
+      if attempts.size == 1 then throw IllegalStateException("first attempt") else "second"
+    })
+    assert(cache.tryLoadingSync("a").isFailure)
+    assertEquals(cache.getCurrentElementStatus("a").getClass, classOf[CacheElementStatus.FAILED])
+    assertEquals(cache.tryLoadingSync("a"), Success("second"))
+  }
+
+  test("an asynchronous function starts loading and fails the synchronous attempt until it is loaded") {
+    val cache = new Cache()
+    val first = cache.tryLoadingSync("a")
+    assert(first.failed.toOption.exists(_.isInstanceOf[NotAvailableSynchronously]))
+    assertEquals(cache.requests.size, 1)
+    assert(cache.tryLoadingSync("a").isFailure)
+    assertEquals(cache.requests.size, 1, "a running load is not started again")
+    cache.requests.head._2.success("loaded")
+    cache.loadAsFuture("a").map { _ =>
+      assertEquals(cache.tryLoadingSync("a"), Success("loaded"))
+    }
+  }
+
+  test("logging shows serialized values cut to the configured length, otherwise their type") {
+    val config = CacheLoggingConfig[String, LoggedOutput](serializerIn = Some(it.evadid.core.util.io.Serializer.rawStringIO), printMaxChars = 3)
+    assertEquals(config.formatInput("abcdef"), "abc…")
+    assertEquals(config.formatInput("ab"), "ab")
+    assertEquals(config.formatOutput(LoggedOutput("secret")), "LoggedOutput")
   }
 }
