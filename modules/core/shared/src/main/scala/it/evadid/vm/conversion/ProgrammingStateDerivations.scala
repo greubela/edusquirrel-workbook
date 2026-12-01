@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.printing.ModuleLayout
 import it.evadid.vm.conversion.structured.PreparedProgramSource
 import it.evadid.vm.parsing.source.{JavaSource, PythonSource, SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.conversion.snapexpression.SnapToExpression
+import it.evadid.vm.pipeline.ControllerPipelines
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.workbook.interactions.programming.state.*
 
@@ -39,7 +39,8 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case _: ProgrammingStatePythonStructured =>
       ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.availableDependencies)
     case value: ProgrammingStateSnapScalaModel =>
-      ProgrammingStateBeExpression.of(SnapToExpression.convert(value.model, value.metaInformation).expression, value.availableDependencies)
+      ProgrammingStateBeExpression.of(ControllerPipelines.outcome(ControllerPipelines.snapReading(environment)(value.model -> value.metaInformation))
+        .fold(error => throw error, _.expression), value.availableDependencies)
   })
 
   /** A program whose state depends on a library cannot define a class of that library's name (its own `Turtle` next to

@@ -6,7 +6,7 @@ import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.pipeline.ast.GenericAstElement
 
 /** The language-neutral layer: each language's lowering (Java's [[it.evadid.vm.pipeline.javacode.JavaToNeutral]],
-  * Python's adapter) translates its syntax tree into this model, keeping raw names, raw literals and declared types.
+  * Python's adapter, Snap's [[it.evadid.vm.pipeline.snapcode.SnapToNeutral]]) translates its syntax tree into this model, keeping raw names, raw literals and declared types.
   * Shared patterns ([[NeutralPatterns]]) rewrite it; a single binder
   * ([[it.evadid.vm.conversion.parsed.ParsedProgramBuilder]]) then declares every class and function before it builds
   * bodies, so all languages share one set of binding rules.
@@ -30,6 +30,15 @@ enum NeutralType {
   case Union(options: Seq[NeutralType])
   /** Python `list[T]`, Java `List<T>`, `ArrayList<T>` and arrays `T[]`. */
   case ListOf(element: NeutralType)
+}
+
+enum NeutralCountDirection {
+  case Up, Down, Either
+}
+
+/** The operations on a value the source knows to be a list, whatever type is known for it (Snap's list blocks). */
+enum NeutralListOperation {
+  case Get, Set, Append, Length
 }
 
 enum NeutralFunctionKind {
@@ -72,14 +81,14 @@ object NeutralStatement {
   /** A counting loop whose counter is not observable; `times` is any numeric expression. */
   final case class Repeat(times: NeutralExpression, body: Seq[NeutralStatement]) extends NeutralStatement
 
-  /** A counting loop with an inclusive end that counts up (`up`) or down by one and makes no pass when
-    * the bounds point the other way, like Python's `range` and Java's counting `for`. A `typeHint` declares a new
-    * counter of that type (Java's `for (double d = 0; …)`); without one the loop counts with the visible variable of
-    * that name of its own scope (a Python counter is local to its function), or a new `int` one, as Python's `range`
-    * counts with whole numbers.
+  /** A counting loop with an inclusive end that counts by one in its `direction`: `Up` and `Down` make no pass when
+    * the bounds point the other way, like Python's `range` and Java's counting `for`; `Either` counts towards the end,
+    * like Snap's `for`. The loop counts with the variable of that name of its own scope (a Python counter is local to
+    * its function unless the function declares it `global`), else with a new one of the `typeHint` (Java's
+    * `for (double d = 0; …)`), else with a new `int` one, as Python's `range` counts with whole numbers.
     */
   final case class For(variable: String, start: NeutralExpression, endInclusive: NeutralExpression, body: Seq[NeutralStatement],
-      up: Boolean = true, typeHint: Option[NeutralType] = None) extends NeutralStatement
+      direction: NeutralCountDirection = NeutralCountDirection.Up, typeHint: Option[NeutralType] = None) extends NeutralStatement
 
   /** A loop that runs `update` after each pass, as Java's general `for` and Python's stepped `range`:
     * the initialisation, then a while loop whose body ends with the update. The shared tree has no
@@ -110,7 +119,8 @@ object NeutralStatement {
       case Some(times) if !counterObserved || times == 0 => Seq(Repeat(NeutralExpression.Literal(times.toString), body))
       // `range(n)` with an unobserved counter repeats n times, also when n is computed.
       case None if !counterObserved && step == 1 && NeutralExpression.wholeNumber(start).contains(0) => Seq(Repeat(stop, body))
-      case _ if step.abs == 1 => Seq(For(variable, start, NeutralExpression.offset(stop, -step), body, up = step > 0, typeHint))
+      case _ if step.abs == 1 => Seq(For(variable, start, NeutralExpression.offset(stop, -step), body,
+        if step > 0 then NeutralCountDirection.Up else NeutralCountDirection.Down, typeHint))
       case _ =>
         val (comparison, change) = if step > 0 then (NeutralOperator.Less, NeutralOperator.Plus) else (NeutralOperator.Greater, NeutralOperator.Minus)
         loopWithUpdate(Seq(Assign(variable, typeHint, start)), NeutralExpression.Binary(comparison, NeutralExpression.Name(variable), stop), body,
@@ -172,6 +182,11 @@ object NeutralExpression {
   /** An item of a list, Python and Java arrays `xs[i]`. */
   final case class Index(receiver: NeutralExpression, index: NeutralExpression, origin: Option[SourceSpan] = None) extends NeutralExpression
 
+  /** `operation` on `list`, which the source's construct makes a list (Snap's `item … of`); `Get` and `Set` take an
+    * index (counted from 0) first.
+    */
+  final case class ListOperation(operation: NeutralListOperation, list: NeutralExpression, arguments: Seq[NeutralExpression]) extends NeutralExpression
+
   /** The value of a whole-number literal, possibly negated. */
   /** `expression` with each name `rename` maps replaced by that expression, in every nested expression. */
   def renamed(expression: NeutralExpression)(rename: PartialFunction[String, NeutralExpression]): NeutralExpression = {
@@ -186,6 +201,7 @@ object NeutralExpression {
       case ListOf(items, element) => ListOf(items.map(go), element)
       case ListFilled(length, item, element) => ListFilled(go(length), go(item), element)
       case Index(receiver, index, origin) => Index(go(receiver), go(index), origin)
+      case ListOperation(operation, list, arguments) => ListOperation(operation, go(list), arguments.map(go))
       case other => other
     }
     go(expression)

@@ -169,6 +169,7 @@ object ParsedTypeInference {
     case E.ListOf(items, _) => items.flatMap(subexpressions)
     case E.ListFilled(length, value, _) => subexpressions(length) ++ subexpressions(value)
     case E.Index(receiver, index, _) => subexpressions(receiver) ++ subexpressions(index)
+    case E.ListOperation(_, list, arguments) => subexpressions(list) ++ arguments.flatMap(subexpressions)
     case _ => Nil
   })
 

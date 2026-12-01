@@ -74,7 +74,8 @@ RawProgram (ordered class texts / script texts / unused scripts, dependencies, m
 2. Typed `NeutralAst` replacing `ParsedProgram`.
 3. Existing lowerings as named patterns with inverses and tests.
 4. One tolerant parser per language (merging the structure step and the grammar).
-5. Snap lowered into `NeutralAst`.
+5. Snap lowered into `NeutralAst` (done: `pipeline/snapcode`, `ControllerPipelines.snapReading`; Snap's variable typing
+   stays a Snap step before binding).
 6. Printers through inverse patterns.
 
 Keep `SourceParsing` / `ProgrammingStateDerivations` as the outer interface during the migration and the round-trip

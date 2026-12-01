@@ -11,7 +11,7 @@ Editors and analyses read these stages instead of invoking grammars themselves.
 | --- | --- | --- |
 | `structured` | Tolerant FastParse tokens and declarations with source spans (classes, members, loose code, comments) | Tolerant FastParse XML tokens with spans and completion flags |
 | `syntax` | Located syntax tree, or a located `SyntaxFailure` | FastParse XML grammar: a lossless `SnapScalaModel.Document`, or a located `SyntaxFailure` |
-| Conversion | `neutral` produces `ParsedProgram`; `parsed(environment)` binds it to `BeExpression` | `project`, `unsupportedSelectors` and `parsed` (blocks and startup scripts as `BeExpression`), each an `Either` with a located conversion error |
+| Conversion | `neutral` produces `ParsedProgram`; `parsed(environment)` binds it to `BeExpression` | `project`, `unsupportedSelectors` and `parsed` (lowered to the neutral layer and bound like Java and Python, with the canvas layout), each an `Either` with a located conversion error |
 
 Unfinished or invalid text remains inspectable in `structured`. Later stages may fail
 or preserve unreadable statements as explicit source placeholders; they must not

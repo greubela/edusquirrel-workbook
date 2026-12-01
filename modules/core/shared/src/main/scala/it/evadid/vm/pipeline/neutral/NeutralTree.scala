@@ -30,6 +30,7 @@ object NeutralTree {
     case E.ListOf(items, _) => items
     case E.ListFilled(length, value, _) => Seq(length, value)
     case E.Index(receiver, index, _) => Seq(receiver, index)
+    case E.ListOperation(_, list, arguments) => list +: arguments
     case _: E.Literal | E.NoneValue | _: E.Name | E.Self | _: E.Unsupported => Nil
   }
 
@@ -83,6 +84,7 @@ object NeutralTree {
         case E.ListOf(items, element) => E.ListOf(items.map(expression), element)
         case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element)
         case E.Index(receiver, index, origin) => E.Index(expression(receiver), expression(index), origin)
+        case E.ListOperation(operation, list, arguments) => E.ListOperation(operation, expression(list), arguments.map(expression))
         case other @ (_: E.Literal | E.NoneValue | _: E.Name | E.Self | _: E.Unsupported) => other
       }
       rewrite.applyOrElse(rebuilt, identity)
@@ -125,6 +127,7 @@ object NeutralTree {
       case E.ListOf(items, element) => E.ListOf(items.map(expression), element.map(typed))
       case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element.map(typed))
       case E.Index(receiver, index, origin) => E.Index(expression(receiver), expression(index), origin)
+      case E.ListOperation(operation, list, arguments) => E.ListOperation(operation, expression(list), arguments.map(expression))
       case other @ (_: E.Literal | E.NoneValue | E.Self | _: E.Unsupported) => other
     }
     def function(definition: S.FunctionDef): S.FunctionDef = definition.copy(name = rename(definition.name),

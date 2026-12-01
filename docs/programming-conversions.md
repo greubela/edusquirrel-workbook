@@ -37,12 +37,18 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Responsibility | Location under `vm` |
 | --- | --- |
 | Source stages for Java, Python and Snap | `parsing.source` |
-| Shared Java/Python model and binding | `conversion.parsed` |
-| Language adapters | `conversion.javaexpression`, `pythonexpression`, `snapexpression` |
+| Shared binder of the neutral layer (Java, Python, Snap) | `conversion.parsed` |
+| Language lowerings to the neutral layer, reading routes | `pipeline.javacode`, `pipeline.snapcode`, `conversion.pythonexpression`; `pipeline.ControllerPipelines` |
+| Snap block validation and support | `conversion.snapexpression` |
 | Printers and module layout | `conversion.printing`, `expressionjava`, `expressionpython`, `expressionsnap` |
 | Class hoisting / structured states | `conversion.structured` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
+
+Snap reads like Java and Python: `SnapToNeutral` lowers the project (custom blocks to functions, the green flag to
+the entry function, detached scripts to `unused_code…`, `Owner.member` names to static classes) to a `NeutralProgram`,
+which passes `ControllerPipelines.neutralReading` and the shared binder. Snap's untyped variables take their types from
+the meta information, else from the values the program assigns them (`SnapVariableTypes`), before binding.
 
 The offered Turtle commands are the shared subset in `TurtleCommand.turtleClass`, with real Python `turtle` names
 and a generated Java implementation. Stitch commands, custom arc functions and queries misrepresented as commands
