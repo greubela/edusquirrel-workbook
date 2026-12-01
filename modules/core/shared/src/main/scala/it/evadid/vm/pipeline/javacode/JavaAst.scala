@@ -99,9 +99,33 @@ final case class JavaComment(span: SourceSpan, text: String) extends JavaStateme
 /** Text the grammar cannot read, up to the next `;` or `}`. */
 final case class JavaUnparsable(span: SourceSpan, reason: String) extends JavaStatement with UnparsableAstElement
 
-/** Valid Java without a shared form, e.g. `assert x > 0;` or an interface. */
-final case class JavaUnsupportedStatement(span: SourceSpan, reason: String) extends JavaStatement with UnsupportedAstElement {
+/** Valid Java without a shared form, e.g. `assert x > 0;` or an interface. A declaration keeps its `outline` for tools
+  * that show a program's structure (UML diagrams); transformations treat it as unsupported.
+  */
+final case class JavaUnsupportedStatement(span: SourceSpan, reason: String, outline: Option[JavaDeclarationOutline] = None)
+    extends JavaStatement with UnsupportedAstElement {
   override def children: Seq[GenericAstElement] = Nil
+}
+
+/** What an unsupported declaration declares, as far as it is read; types the tree has no form for keep their text. */
+sealed trait JavaDeclarationOutline
+
+object JavaDeclarationOutline {
+  /** A `class`, `interface`, `enum` or `record` (`keyword`); `members` are its body's statements when they can be read. */
+  final case class TypeDeclaration(keyword: String, name: String, modifiers: Vector[JavaModifier], extendsTypes: Vector[String],
+      implementsTypes: Vector[String], members: Vector[JavaStatement]) extends JavaDeclarationOutline
+
+  /** A method, or a constructor (no `returnType`); a varargs parameter's type ends with `...`. */
+  final case class Method(name: String, modifiers: Vector[JavaModifier], returnType: Option[String], parameters: Vector[Parameter],
+      hasBody: Boolean) extends JavaDeclarationOutline
+
+  final case class Parameter(name: String, typeText: String)
+
+  /** Fields declared in one statement, e.g. `int a, b;` or `Map<String, Integer> scores;`. */
+  final case class Fields(modifiers: Vector[JavaModifier], typeText: String, names: Vector[String]) extends JavaDeclarationOutline
+
+  /** An annotated declaration: the statement after its annotations. */
+  final case class Annotated(declaration: JavaStatement) extends JavaDeclarationOutline
 }
 
 final case class JavaEmptyStatement(span: SourceSpan) extends JavaStatement {

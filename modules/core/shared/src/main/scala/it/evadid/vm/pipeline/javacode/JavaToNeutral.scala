@@ -158,7 +158,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       val fields = members.collect { case field: JavaVariableDeclaration => field }
       val methods = members.collect { case method: JavaMethodDef => method }
       if members.size != fields.size + methods.size then S.Unsupported(source,
-        members.collectFirst { case JavaUnsupportedStatement(_, reason) => reason }.getOrElse("Class-body statements"), unparsable = false)
+        members.collectFirst { case JavaUnsupportedStatement(_, reason, _) => reason }.getOrElse("Class-body statements"), unparsable = false)
       else if fields.exists(field => unsupportedType(field.javaType).nonEmpty) then
         S.Unsupported(source, fields.flatMap(field => unsupportedType(field.javaType)).head, unparsable = false)
       else {

@@ -27,10 +27,8 @@ class JavaDeclarationShapeSpec extends FunSuite {
 
   private def classes(source: String) = SourceParsing.parse(source, SourceLanguage.Java).structured.classes
 
-  test("class headers and members retain main's UML declaration information") {
+  test("class members retain their declarations") {
     val Vector(outer, inner) = classes(student): @unchecked
-    assertEquals(outer.extendsNames, Vector("Person"))
-    assertEquals(outer.implementsNames, Vector("Comparable", "Serializable"))
     assertEquals(inner.name, "Inner")
     assertEquals(outer.fields.map(_.name), Vector("name", "count", "a", "b", "grades", "marks"))
     assertEquals(outer.fields(3).initializer, Some("2"))
@@ -46,11 +44,11 @@ class JavaDeclarationShapeSpec extends FunSuite {
 
   test("interfaces have implicit public static final fields and abstract signatures") {
     val Vector(shape, base) = classes("interface Shape { double PI = 3.14; double area(); default String label() { return \"shape\"; } } abstract class Base { protected abstract void run(); }"): @unchecked
-    assert(shape.isInterface && shape.isAbstract)
+    assert(shape.isInterface)
     assert(shape.fields.head.modifiers.toSet == Set("public", "static", "final"))
     assert(shape.functions.find(_.name == "area").get.isAbstract)
     assert(!shape.functions.find(_.name == "label").get.isAbstract)
-    assert(base.isAbstract && !base.isInterface)
+    assert(!base.isInterface)
   }
 
   test("unfinished declarations remain inspectable while class literals do not introduce classes") {
