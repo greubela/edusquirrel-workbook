@@ -10,7 +10,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
-import it.evadid.vm.conversion.expressionjava.JavaSpelling
+import it.evadid.vm.pipeline.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.modules.{BeModules, ListFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
@@ -286,7 +286,7 @@ object BeToJava {
 
     /** Java conditions must be booleans: numbers compare with zero and text with the empty string. */
     private def conditionText(condition: BeSequence, scope: Scope): String = condition.body match {
-      case Seq(single) => JavaSpelling.truthValue(single, value(single, scope))
+      case Seq(single) => truthValue(single, value(single, scope))
       case _ => node(condition, scope)._1.replaceAll("\n", "").stripSuffix(";")
     }
 
@@ -411,13 +411,50 @@ object BeToJava {
       case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.size != 1 =>
         // Like Python's `print(a, b)`, several values print on one line separated by spaces.
         s"${printer(call)}(${call.arguments.map(operand(_, scope)).mkString(" + \" \" + ")})"
-      case Some(intrinsic) if JavaSpelling.handles(intrinsic) =>
-        JavaSpelling.spell(intrinsic, call.arguments.map(argument => JavaSpelling.Argument(argument, value(argument, scope), operand(argument, scope))))
+      case Some(intrinsic) if builtins(intrinsic) => builtin(call, scope)
       case _ if call.isOperator => operator(call, scope)
       case _ =>
         if call.funcDef.functionTypeInfo.isNamed.isEmpty && !call.target.isInstanceOf[BeCallTarget.Constructor] then
           throw UnsupportedOperationException("Anonymous function calls have no Java form.")
         s"${callName(call, scope)}(${call.funcDef.inputs.map(input => value(call.parameterValueMap(input), scope)).mkString(", ")})"
+    }
+
+    private def isText(expression: BeExpression): Boolean = expression.staticInformationExpression.staticType == BeDataType.String
+
+    /** Java conditions and logical operands must be booleans: numbers compare with zero and text with the empty string,
+      * as Python and Snap treat them as truth values. `written` is the operand form.
+      */
+    private def truthValue(expression: BeExpression, written: String): String = expression.staticInformationExpression.staticType match {
+      case BeDataType.Numeric => s"$written != 0"
+      case BeDataType.String => s"!$written.isEmpty()"
+      case _ => written
+    }
+
+    private val builtins: Set[BeIntrinsic] = Set(BeIntrinsic.ToInteger, BeIntrinsic.ToNumber, BeIntrinsic.ToText, BeIntrinsic.ToBoolean,
+      BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum, BeIntrinsic.SquareRoot, BeIntrinsic.Random)
+
+    /** A built-in call: numbers are cast and text is parsed (by the argument's static type), `bool` of a number compares
+      * with zero; every other built-in is written as the intrinsic table spells its shared name ([[IntrinsicSpellings]]).
+      */
+    private def builtin(call: BeFunctionCall, scope: Scope): String = {
+      val arguments = call.arguments
+      def spelled = {
+        val name = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+        val path = IntrinsicSpellings.spelling(Java, name, arguments.size)
+          .getOrElse(throw ProgrammingConversionException.unsupported(s"$name takes a different number of values in Java."))
+        s"${path.mkString(".")}(${arguments.map(value(_, scope)).mkString(", ")})"
+      }
+      (call.funcDef.intrinsic.get, arguments) match {
+        case (BeIntrinsic.ToInteger, Seq(argument)) if !isText(argument) => s"(int) ${operand(argument, scope)}"
+        case (BeIntrinsic.ToNumber, Seq(argument)) if !isText(argument) => s"(double) ${operand(argument, scope)}"
+        case (BeIntrinsic.ToBoolean, Seq(argument)) => argument.staticInformationExpression.staticType match {
+          case BeDataType.Boolean => value(argument, scope)
+          case BeDataType.Numeric => s"(${operand(argument, scope)} != 0)"
+          case _ => throw ProgrammingConversionException.unsupported(
+            "Java has no truth value for this bool(...) argument. Compare it explicitly, for example with != 0.")
+        }
+        case _ => spelled
+      }
     }
 
     private def printer(call: BeFunctionCall): String =
@@ -456,11 +493,11 @@ object BeToJava {
       // Java compares text by content with equals, and only booleans are truth values.
       def truth(expression: BeExpression) = {
         val written = operand(expression, scope)
-        val text = JavaSpelling.truthValue(expression, written)
+        val text = truthValue(expression, written)
         if text != written && symbol == "not" then s"($text)" else text
       }
       // Java's `+` converts a value it joins to text itself, so `String.valueOf` is left out where another operand is text.
-      def joinedText(index: Int) = symbol == "+" && values.zipWithIndex.exists((other, at) => at != index && JavaSpelling.isText(other) && !isToText(other))
+      def joinedText(index: Int) = symbol == "+" && values.zipWithIndex.exists((other, at) => at != index && isText(other) && !isToText(other))
       val arguments = if Set("and", "or", "not")(symbol) then values.map(truth)
         else values.zipWithIndex.map {
           case (call: BeFunctionCall, index) if isToText(call) && joinedText(index) => operand(call.arguments.head, scope)
@@ -478,11 +515,11 @@ object BeToJava {
           else if values.forall(_.staticInformationExpression.staticType == BeDataType.Int) then s"(double) ${arguments.head} / $divisor"
           else s"${arguments.head} / $divisor"
         case ("**", Seq(_, _)) => s"Math.pow(${arguments.head}, ${arguments(1)})"
-        case ("==" | "!=", Seq(left, right)) if JavaSpelling.isText(left) || JavaSpelling.isText(right) =>
-          val (receiver, other) = if JavaSpelling.isText(left) then (arguments.head, arguments(1)) else (arguments(1), arguments.head)
+        case ("==" | "!=", Seq(left, right)) if isText(left) || isText(right) =>
+          val (receiver, other) = if isText(left) then (arguments.head, arguments(1)) else (arguments(1), arguments.head)
           (if symbol == "!=" then "!" else "") + s"$receiver.equals($other)"
         case _ =>
-          val operator = JavaSpelling.javaOperator(symbol)
+          val operator = OperatorIntrinsics.javaOperator(symbol)
           if arguments.size == 1 then s"$operator${arguments.head}" else arguments.mkString(s" $operator ")
       }
     }

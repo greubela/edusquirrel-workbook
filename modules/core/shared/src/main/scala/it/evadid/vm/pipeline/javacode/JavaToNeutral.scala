@@ -2,7 +2,7 @@ package it.evadid.vm.pipeline.javacode
 
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.expressionjava.JavaSpelling
+import it.evadid.vm.pipeline.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
 import it.evadid.vm.parsing.source.SourceLines
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.pipeline.ast.{GenericAstElement, Program}
@@ -404,7 +404,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   }
 
   /** The shared symbol of a Java operator (`&&` is `and`), if it has a shared meaning. */
-  private def shared(symbol: String): Option[NeutralOperator] = NeutralOperator.bySymbol(JavaSpelling.operators.getOrElse(symbol, symbol))
+  private def shared(symbol: String): Option[NeutralOperator] = NeutralOperator.bySymbol(OperatorIntrinsics.javaOperators.getOrElse(symbol, symbol))
 
   /** The type name of a cast, as the shared built-ins name it: every whole number is an `int`, every fraction a `double`. */
   private def castName(javaType: JavaType): String =
@@ -444,7 +444,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case _: JavaName | _: JavaThis => qualified(names(value).get, scope)
     case JavaParenthesized(_, inner) => expression(inner, scope)
     case JavaCast(_, javaType, operand) =>
-      JavaSpelling.cast(castName(javaType)).fold[NeutralExpression](E.Unsupported(s"(${javaType.spelling}) ..."))(
+      ConversionIntrinsics.javaCast(castName(javaType)).fold[NeutralExpression](E.Unsupported(s"(${javaType.spelling}) ..."))(
         builtin => E.Call(Seq(builtin), Seq(expression(operand, scope))))
     case JavaUnary(_, operator, operand) => shared(operator.symbol).fold(
       E.Unsupported(text(value), reason = s"The operator ${operator.symbol} is not supported."))(E.Unary(_, expression(operand, scope)))

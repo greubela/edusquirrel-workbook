@@ -9,6 +9,14 @@ import it.evadid.vm.pipeline.neutral.NeutralExpression as E
   * and Java's arithmetic helper.
   */
 object OperatorIntrinsics extends IntrinsicTheme {
+  /** Java's spellings of shared operators that Java writes differently; identity comparison (`is`) is `==` on
+    * references, so it is written but not read so.
+    */
+  val javaOperators: Map[String, String] = Map("&&" -> "and", "||" -> "or", "!" -> "not")
+
+  /** How Java writes the shared operator `symbol`. */
+  def javaOperator(symbol: String): String = (javaOperators.map(_.swap) ++ Map("is" -> "==", "is not" -> "!=")).getOrElse(symbol, symbol)
+
   import IntrinsicTheme.binary
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(

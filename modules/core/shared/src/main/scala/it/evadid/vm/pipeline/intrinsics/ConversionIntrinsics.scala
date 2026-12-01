@@ -6,6 +6,13 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
   * `bool` are the shared names, Java's casts are read by its lowering.
   */
 object ConversionIntrinsics extends IntrinsicTheme {
+  /** The shared conversion a Java primitive cast means: `(int)` truncates like `int`, `(double)` converts like `float`. */
+  def javaCast(javaTypeName: String): Option[String] = javaTypeName match {
+    case "int" | "long" | "short" | "byte" => Some("int")
+    case "double" | "float" => Some("float")
+    case _ => None
+  }
+
   import IntrinsicTheme.shared
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(
