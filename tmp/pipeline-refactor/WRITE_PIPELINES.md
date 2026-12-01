@@ -67,6 +67,51 @@ deleted as soon as their language writes through the pipeline.
    them; update `docs/programming-conversions.md`.
 10. **W9 Client TODOs.** The client passes the workbook's human language; Snap prints dictionary names in it.
 
+## Structure (routes and step names)
+
+Writing mirrors reading in `ControllerPipelines`. Reading names stay (`javaToNeutral`, `javaFromNeutral`, …); writing steps
+start from the shared side. Every step is a `SyncPipeline` with a literal step id; writing is synchronous and callers
+run it in a `Future` or worker like reading.
+
+```
+                                  shared (one implementation)                         per language
+ProgrammingStateBeExpression ─ beToNeutral(humanLanguage) ─ neutralWriting(language) ─┬ java:   neutralToJava ─ javaWritePatterns ─ javaMainClasses ─ javaPrinting ─┐
+                                                                                      ├ python: neutralToPython ─ pythonWritePatterns ─ pythonPrinting ─────────────┤─ withDependencyDefinitions(language) ─ RawProgram
+                                                                                      └ snap:   neutralToSnap ──────────────────────── (Document, SnapStateMetaInformation)
+```
+
+| Step (id) | Type | Content |
+| --- | --- | --- |
+| `beToNeutral(humanLanguage)` (`be-to-neutral`) | `ProgrammingStateBeExpression → NeutralProgram` | W1 `BeToNeutral`; names in the human language; explicit neutral forms for type-dependent choices (decision A) |
+| `neutralWriting(language)` | `NeutralProgram → NeutralProgram` | W2: `pattern(WriteIntrinsicCalls(language))` (`write-intrinsic-calls`), from the themed `IntrinsicSpellings` |
+| `neutralToJava` (`java-from-neutral-tree`) | `NeutralProgram → JavaWrite` | W3 `NeutralToJava`: `Program[JavaCompilationUnit]` with global code still global |
+| `javaWritePatterns` | `JavaWrite → JavaWrite` | inverses of `javaPatterns`, in reverse order (`i = i + 1` → `i++`, `x = x + y` → `x += y`) |
+| `javaMainClasses` (`java-main-classes`) | `JavaWrite → JavaWrite` | `MoveMainMethodsToGlobalCode.inverter`: `class Main`, `Main2`, … |
+| `javaPrinting` (`java-print`) | `JavaWrite → RawProgram` | W4 `JavaPrinter`, one module per class |
+| `neutralToPython` / `pythonWritePatterns` / `pythonPrinting` | `NeutralProgram → PythonWrite → … → RawProgram` | W3/W4 on the `pythoncode` tree; patterns: `len(xs) - n` → `xs[-n]`, `x = x + y` → `x += y`, `print_to_err` → `file=sys.stderr`; `PythonPrinter` normalizes layout |
+| `neutralToSnap` (`snap-from-neutral-tree`) | `NeutralProgram → (SnapScalaModel.Document, SnapStateMetaInformation)` | W5, no XML text read again |
+| `withDependencyDefinitions(language)` | `RawProgram → RawProgram` | W6 library classes, imports, helpers (`ieee_divide`) |
+
+Composite routes (the only ones callers use):
+
+- `javaWriting(humanLanguage)`, `pythonWriting(humanLanguage)`: `ProgrammingStateBeExpression → RawProgram`;
+  `snapWriting(humanLanguage)`: `→ (Document, SnapStateMetaInformation)`.
+- `pythonForExecution(entryDissolved: Boolean)`: `pythonWriting` with the entry function dissolved, for `ProgramAnalysis`
+  and `ProgramForUnitTestExecution`.
+- Callers: converter 3 (`ProgrammingStateJavaStructured.of`, `…PythonStructured.of`, `…SnapScalaModel.of`) and, through
+  it, `ProgrammingStateDerivations.convertToLanguage`.
+
+Round trip per language, tested in one spec per language: `xWriting andThen xToNeutral andThen xFromNeutral` is the
+identity on `ProgrammingStateBeExpression` (up to the documented normalizations).
+
+### Splitting the work across two branches
+
+- **Writer branch:** `vm/pipeline` (new steps), `vm/conversion` printers (deleted at W8), converter 3, execution.
+- **Editor branch:** client editors and the editor commit behavior of the design. It uses only the stable interfaces
+  `SourceParsing` / `JavaSource` / `PythonSource` (reading), `ProgrammingStateDerivations.convertToLanguage(language,
+  humanLanguage)` and `ProgrammingState…of(program, humanLanguage)` (writing), whose signatures do not change on the
+  writer branch. Neither branch changes the other's packages; `DESIGN.md` and the docs are merged by hand.
+
 ## Decisions
 
 - **A. Types on the write side:** W1 resolves type-dependent choices into explicit neutral forms (conversions/casts,

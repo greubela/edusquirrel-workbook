@@ -128,6 +128,11 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
 - Snap prints dictionary names in the selected human language.
 - Printers write built-ins through the intrinsic registry (today `JavaSpelling` and the Python printer).
 - Python's source normalization as a pipeline step matters for writing (printing), not for reading.
+- Sets and dicts: set/dict types in the shared tree, runtime support, reading in Python and Java (literals, `in`,
+  `HashSet`/`HashMap`, methods) as intrinsic themes, and printing. Python's `in` then returns as membership. Snap has no
+  native sets or dicts (decide: lists with helper blocks, or unsupported).
+- Turtle and System (`print`, `print_to_err`) as intrinsic themes: today the binder resolves them by name
+  (`TurtleCommand.resolveTurtleMethod`, `KnownBeEntityNames` in `SymbolTable` and `ParsedTypeInference`).
 
 ## Editor commits (agreed; after the reading and writing pipelines are finished)
 
