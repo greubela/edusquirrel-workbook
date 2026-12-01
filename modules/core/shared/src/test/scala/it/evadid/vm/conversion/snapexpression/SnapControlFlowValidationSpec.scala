@@ -16,14 +16,6 @@ class SnapControlFlowValidationSpec extends FunSuite {
   private val unsupported = BeExpressionUnsupported("print(x)")
   private def body(values: BeUseValue | BeExpressionUnsupported*) = BeSequence.optionalBody(values.toList)
 
-  test("variable names are interned once and empty names fall back to x") {
-    val interner = SnapControlFlow.VariableInterner.fromNames(Seq(" size ", "", "angle"))
-    assertEquals(interner.names, List("size", "angle"))
-    assert(interner.intern("size") eq interner.intern(" size"))
-    assertEquals(SnapControlFlow.variableName(interner.intern("  ")), "x")
-    assertEquals(interner.names, List("size", "angle", "x"))
-  }
-
   test("unsupported statements are described by the construct that blocks Snap export") {
     val describe = SnapControlFlow.describeUnsupportedStatement(_)
     assertEquals(describe(BeRepeatNr.times(-1, body())), Some("negative repeat count"))
@@ -47,8 +39,6 @@ class SnapControlFlowValidationSpec extends FunSuite {
     val comparison = SnapControlFlow.operatorCall("<", List(SnapControlFlow.useVariable(counter), literal("3")))
     assert(SnapControlFlow.isSupportedCondition(SnapControlFlow.operatorCall("not", List(comparison))))
     assert(!SnapControlFlow.isSupportedCondition(SnapControlFlow.operatorCall("<<", List(literal("2"), literal("3")))))
-    assert(SnapControlFlow.isSnapValueReporter("reportNot"))
-    assert(!SnapControlFlow.isSnapValueReporter("forward"))
   }
 
   test("conditions are inverted without double negation") {

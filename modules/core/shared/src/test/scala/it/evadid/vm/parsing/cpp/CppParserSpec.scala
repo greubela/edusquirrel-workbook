@@ -6,7 +6,7 @@ import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr, BeSequence, Be
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
-import it.evadid.vm.conversion.parsed.DefaultDefinitions
+import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import munit.FunSuite
@@ -32,7 +32,7 @@ final class CppParserSpec extends FunSuite {
   private def named(name: String, args: String*): (BeEntityName, Seq[String]) = (BeEntityName.fromUniversalNameInParts(name), args)
 
   private def assertComparison(condition: BeSequence, symbol: String, left: BeExpression, right: BeExpression): Unit = {
-    val operator = DefaultDefinitions.operatorDefinitionsBySymbolAndArity(symbol -> 2)
+    val operator = CoreLibrary.operatorDefinitionsBySymbolAndArity(symbol -> 2)
     assertEquals(condition, BeSequence.conditionalBody(List(BeFunctionCall.fromDefinition(operator,
       Map(operator.inputs(0) -> left, operator.inputs(1) -> right)))))
   }
@@ -115,7 +115,7 @@ final class CppParserSpec extends FunSuite {
     val result = CppParser.parseCppWithDiagnostics("if (a == 1) { b = 2; } else if (a != 1) { c++; } else { b = 4; }")
     val BeIfElse(condition, thenBody, elseBody) = result.sequence.body.head: @unchecked
     // An undeclared operand is typed by the operator parameter it fills.
-    val a = variable("a", DefaultDefinitions.operatorDefinitionsBySymbolAndArity("==" -> 2).inputs.head.variableType)
+    val a = variable("a", CoreLibrary.operatorDefinitionsBySymbolAndArity("==" -> 2).inputs.head.variableType)
     assertComparison(condition, "==", reference(a), literal("1"))
     assertEquals(thenBody.body, Seq(BeAssignVariable(variable("b", BeDataType.AnyType), literal("2"))))
     val Seq(BeIfElse(innerCondition, innerThen, innerElse)) = elseBody.body: @unchecked
@@ -134,8 +134,8 @@ final class CppParserSpec extends FunSuite {
     assertEquals(result.unsupportedStatements, List("x++", "y--", "z *= 2"))
     val Seq(BeWhile(whileCondition, _), BeIfElse(ifCondition, _, _), BeRepeatNr(BeUseValue(BeDataValueLiteral("2"), None), _)) = result.sequence.body: @unchecked
     assertComparison(whileCondition, "!=", reference(variable("name",
-      DefaultDefinitions.operatorDefinitionsBySymbolAndArity("!=" -> 2).inputs.head.variableType)), literal("\"a)\""))
-    val operator = DefaultDefinitions.operatorDefinitionsBySymbolAndArity(">" -> 2)
+      CoreLibrary.operatorDefinitionsBySymbolAndArity("!=" -> 2).inputs.head.variableType)), literal("\"a)\""))
+    val operator = CoreLibrary.operatorDefinitionsBySymbolAndArity(">" -> 2)
     ifCondition.body match {
       case Seq(compare: BeFunctionCall) =>
         assertEquals(call(compare.parameterValueMap(operator.inputs.head)), named("analogRead", "0"))

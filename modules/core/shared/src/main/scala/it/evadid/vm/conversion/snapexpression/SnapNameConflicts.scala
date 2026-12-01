@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchToBeExpressionParser}
+import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper
+import it.evadid.vm.pipeline.snapcode.SnapDefinitionLowering
 import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
 import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
 
@@ -16,8 +17,8 @@ object SnapNameConflicts {
     val project = TurtleStitchModelMapper.toProject(model).copy(meta = meta)
     val program = project.globalVariables
     val renames = project.customDefinitions.flatMap { definition =>
-      val declared = TurtleStitchToBeExpressionParser.ownNames(definition) -- SnapTurtleCatalog.inputNamesFromSpec(definition.spec)
-      val taken = project.variables.map(_.name.trim).toSet ++ TurtleStitchToBeExpressionParser.ownNames(definition)
+      val declared = SnapDefinitionLowering.ownNames(definition) -- SnapTurtleCatalog.inputNamesFromSpec(definition.spec)
+      val taken = project.variables.map(_.name.trim).toSet ++ SnapDefinitionLowering.ownNames(definition)
       val conflicts = declared.intersect(program).toSeq.sorted
       val fresh = conflicts.foldLeft(Map.empty[String, String]) { (chosen, name) =>
         val used = taken ++ chosen.values

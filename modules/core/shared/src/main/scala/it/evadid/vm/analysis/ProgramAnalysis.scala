@@ -57,7 +57,7 @@ object ProgramAnalysis {
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet
     val warnings = state match {
-      case value: ProgrammingStateJavaStructured => JavaSourceWarnings.of(derivations.javaSource, unknownPaths, value.metaInformation.mainIsModule)
+      case value: ProgrammingStateJavaStructured => JavaSourceWarnings.of(derivations.javaSource, unknownPaths)
       case _: ProgrammingStatePythonStructured => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths)
       case _ => Nil
     }

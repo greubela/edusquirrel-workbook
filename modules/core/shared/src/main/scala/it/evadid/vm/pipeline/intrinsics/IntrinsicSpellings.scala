@@ -1,0 +1,36 @@
+package it.evadid.vm.pipeline.intrinsics
+
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.conversion.expressionjava.JavaSpelling
+import it.evadid.vm.pipeline.neutral.NeutralExpression
+import it.evadid.vm.pipeline.neutral.NeutralExpression as E
+
+/** Module 5: how Java and Python write the shared built-ins and library calls, by theme ([[IntrinsicTheme]]), read by
+  * [[ReadIntrinsicCalls]] and the binder. Printers write the same spellings ([[JavaSpelling]], the Python printer).
+  */
+object IntrinsicSpellings {
+  val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, ConversionIntrinsics, ListIntrinsics, LibraryIntrinsics)
+
+  val all: Seq[IntrinsicSpelling] = themes.flatMap(_.spellings)
+
+  /** The operation a language writes as the method `name` of a list, if any. */
+  def listMethod(language: ProgrammingLanguage, name: String, arity: Int): Option[it.evadid.vm.code.defining.BeIntrinsic] =
+    ListIntrinsics.methods.get((language, name, arity))
+
+  /** The spellings of `language` for a call of `path`. */
+  def of(language: ProgrammingLanguage, path: Seq[String]): Seq[IntrinsicSpelling] = all.filter(spelling => spelling.language == language && spelling.path == path)
+
+  /** The neutral meaning of a call, if `language` spells a shared function so and `defined` (the program's own
+    * functions and classes) does not shadow it.
+    */
+  def meaning(language: ProgrammingLanguage, path: Seq[String], arguments: Seq[NeutralExpression], defined: Set[String]): Option[NeutralExpression] =
+    of(language, path).iterator.filter(spelling => spelling.arity.forall(_ == arguments.size) && spelling.shadowedBy.forall(!defined(_)))
+      .flatMap(_.meaning(arguments)).nextOption()
+
+  /** The shared function name a call means, for analyses that see calls before the neutral layer (e.g. which libraries
+    * a text uses).
+    */
+  def sharedName(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[String] =
+    meaning(language, path, Seq.fill(arity)(E.NoneValue), Set.empty).collect { case E.Call(Seq(name), _) => name }
+}

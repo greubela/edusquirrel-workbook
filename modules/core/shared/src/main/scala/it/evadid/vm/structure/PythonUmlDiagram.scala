@@ -4,8 +4,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.editing.PythonMethodEditing
 import it.evadid.vm.parsing.source.{SourceParsing, PythonFunctionStructured}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.parsing.python.clean.model.PyAST.*
-import it.evadid.vm.parsing.python.clean.model.PyAST
+import it.evadid.vm.pipeline.pythoncode.{PythonAssignment, PythonAstElement, PythonAttribute, PythonClassDef, PythonExpression, PythonFunctionDef, PythonName, PythonSubscript}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
@@ -55,22 +54,26 @@ object PythonUmlDiagram {
         isModule || function.decorators.exists(value => value == "@staticmethod" || value == "@classmethod"),
         function.decorators.contains("@abstractmethod"), function.code)
     }
-    val attributes = parsed.syntax.toOption.toSeq.flatMap { syntax =>
-      def visit(node: PyAST, classBody: Boolean): Seq[UmlMember] = node match {
-        case assignment: PySimpleAssignment if (classBody && assignment.target.locationString.isEmpty) || assignment.target.locationString == List("self") =>
-          val target = assignment.target
-          val visible = visibility(target.identifier)
-          val text = syntax.sourceMap.rangeOf(assignment).map(_.text(code).trim).getOrElse("")
-          Seq(UmlMember(UmlEntityKey(name, Some(UmlMemberKey(UmlEntityKind.Attribute, target.identifier, 0))),
-            s"${visible.symbol}${target.identifier}${target.typeHint.fold("")(hint => ": " + hint.typenameInCode)}",
-            visible, classBody, false, text))
-        case owner: PyClassDef => owner.block.statements.flatMap(visit(_, true))
-        case function: PyFunctionDef if function.name == "__init__" => function.block.statements.flatMap(visit(_, false))
-        case _: PyFunctionDef => Nil
-        case other => other.getChildren().collect { case child: PyAST => child }.flatMap(visit(_, classBody))
-      }
-      visit(syntax.program, isModule)
-    }.distinctBy(_.name)
+    /** The attribute an assignment defines: a plain name in a class body, `self.name` anywhere (also through a subscript). */
+    def attribute(target: PythonExpression, classBody: Boolean): Option[String] = target match {
+      case PythonName(_, attribute) if classBody => Some(attribute)
+      case PythonAttribute(_, PythonName(_, "self"), attribute) => Some(attribute)
+      case PythonSubscript(_, receiver, _) => attribute(receiver, classBody)
+      case _ => None
+    }
+    def visit(node: PythonAstElement, classBody: Boolean): Seq[UmlMember] = node match {
+      case assignment: PythonAssignment if attribute(assignment.target, classBody).nonEmpty =>
+        val identifier = attribute(assignment.target, classBody).get
+        val visible = visibility(identifier)
+        Seq(UmlMember(UmlEntityKey(name, Some(UmlMemberKey(UmlEntityKind.Attribute, identifier, 0))),
+          s"${visible.symbol}$identifier${assignment.typeHint.fold("")(hint => ": " + hint.spelling)}",
+          visible, classBody, false, assignment.span.text(code).trim))
+      case owner: PythonClassDef => owner.members.flatMap(visit(_, true))
+      case function: PythonFunctionDef if function.name == "__init__" => function.body.statements.flatMap(visit(_, false))
+      case _: PythonFunctionDef => Nil
+      case other => other.children.collect { case child: PythonAstElement => child }.flatMap(visit(_, classBody))
+    }
+    val attributes = visit(parsed.syntax, isModule).distinctBy(_.name)
     UmlClass(key, name, code, false, attributes, functions, origin)
   }
 }

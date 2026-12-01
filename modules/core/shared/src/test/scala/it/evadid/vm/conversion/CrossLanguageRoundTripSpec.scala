@@ -144,8 +144,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin, Java)
-    // Raw Java's Main is a class: its main is a static method, so Python shows it in `class Main`.
-    for (source, main) <- Seq(python -> "def main():\n    step: ", java -> "    def main():\n        step: "); language <- all do {
+    // Raw Java's Main holds global code: its main is the entry function, as Python's.
+    for (source, main) <- Seq(python -> "def main():\n    step: ", java -> "def main():\n    step: "); language <- all do {
       val back = through(source, language, Python).toPythonStructured.toString
       assert(back.contains(main) && !back.contains("global") && !back.contains("\nstep"), s"via $language:\n$back")
     }
@@ -255,7 +255,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(expected.contains("        int x = 3;\n        int y = x + 2;") && !expected.contains("static int"), expected)
     for language <- all do assertEquals(through(java, language, Java).toJavaStructured.toString, expected, s"via $language")
     val python = converted(java.toBeExpression, Python).toPythonStructured.toString
-    assert(python.contains("    def main():\n        x: int = 3\n        y: int = x + 2\n") && python.trim.endsWith("Main.main()") &&
+    assert(python.contains("def main():\n    x: int = 3\n    y: int = x + 2\n") && python.trim.endsWith("main()") && !python.contains("class Main") &&
       !python.contains("global"), python)
     assertRoundTripsFromEachLanguage(java, Some(Seq(forward(5))))
   }
@@ -277,13 +277,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertEquals(through(python, Java, Python).toPythonStructured.toString, normalized)
     val java = converted(python.toBeExpression, Java).toJavaStructured.toString
     assert(java.contains("static int x = 3;") && java.contains("        int y = x + 2;"), java)
-    // The printed Java read as raw text has a class Main, whose static field stays static through Python.
+    // The printed Java read as raw text holds the same global code, whose static field stays static through Python.
     val staticField = ProgrammingStateJavaStructured.fromRaw(java)
     assertEquals(through(staticField, Python, Java).toJavaStructured.toString, java, "a static field used only by main stays static")
-    assert(converted(staticField.toBeExpression, Python).toPythonStructured.toString.contains("x: ClassVar[int] = 3"))
+    assert(converted(staticField.toBeExpression, Python).toPythonStructured.toString.contains("x: int = 3"))
   }
 
-  test("a class Main has one main, its start; module code may overload it with a helper; Python may not define it twice") {
+  test("global code may overload main with a helper; Python may not define it twice") {
     val overloaded = ProgrammingState.fromRaw(
       """class Main {
         |    static void main() {
@@ -295,12 +295,9 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin, Java)
-    // A class cannot keep two methods main: Python classes have no overloads.
-    val rejected = intercept[it.evadid.vm.code.errors.ProgrammingConversionException](overloaded.toBeExpression)
-    assert(rejected.getMessage.contains("only one method main"), rejected.getMessage)
-    // In module code, main() is a helper function main and main(String[] args) the start, run as startup code.
+    // In global code, main() is a helper function main and main(String[] args) the start, run as startup code.
     val module = overloaded.asInstanceOf[ProgrammingStateJavaStructured]
-    val asModule = module.withMetaInformation(module.metaInformation.copy(mainIsModule = true))
+    val asModule = module
     assertEquals(commands(asModule), Seq(forward(1)))
     val python = converted(asModule.toBeExpression, Python).toPythonStructured.toString
     assert(python.contains("def main():\n    turtle.forward(1)") && python.trim.endsWith("main()"), python)
@@ -667,7 +664,6 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       |}
       |""".stripMargin
     val state = ProgrammingStateJavaStructured.fromRaw(java)
-    assert(!state.metaInformation.mainIsModule)
     val normalizedJava = converted(state.toBeExpression, Java).toJavaStructured.toString
     val viaSnap = converted(converted(state.toBeExpression, SnapLanguage).toBeExpression, Java).toJavaStructured.toString
     Seq("int count = 3;", "double size = 2.5;", "static int twice(int n)", "static boolean big(double x)",
@@ -678,15 +674,16 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val python = converted(state.toBeExpression, Python).toPythonStructured.toString
     val pythonViaSnap = converted(converted(converted(state.toBeExpression, Python).toBeExpression, SnapLanguage).toBeExpression, Python)
       .toPythonStructured.toString
-    Seq("count: ClassVar[int]", "size: ClassVar[float]", "def twice(n: int) -> int:", "def big(x: float) -> bool:", "def koch(laenge: float, tiefe: int):")
+    Seq("count: int", "size: float", "def twice(n: int) -> int:", "def big(x: float) -> bool:", "def koch(laenge: float, tiefe: int):")
       .foreach(signature => assert(pythonViaSnap.contains(signature), s"$signature lost through Snap:\n$pythonViaSnap\nfrom\n$python"))
     assertRoundTripsFromEachLanguage(state, Some(Seq(forward(15))))
     val snap = state.toSnapXml
-    // Snap keeps the class Main's static members as `Main.member` variables and blocks.
+    // Snap keeps Main's global code as program variables and blocks with their types.
     val meta = snapMeta(state)
-    assertEquals(meta.functions("main.twice"), FunctionConfig(Map("n" -> int), Some(int)))
-    assertEquals(meta.variables("main.count"), VariableConfig(name("main.count"), int, VariablePosition.StaticOf(name("main"))))
-    assertEquals(meta.variables("main.size").associatedType, float)
+    assertEquals(meta.functions("twice"), FunctionConfig(Map("n" -> int), Some(int)))
+    assertEquals(meta.variables("count").associatedType, int)
+    assertEquals(meta.variables("count").position, VariablePosition.Program)
+    assertEquals(meta.variables("size").associatedType, float)
   }
 
   test("a Snap project without type headers reads numbers as float, as from Snap's own editor") {

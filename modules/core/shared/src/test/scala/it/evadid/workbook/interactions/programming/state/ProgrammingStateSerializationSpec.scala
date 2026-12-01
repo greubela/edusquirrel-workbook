@@ -11,7 +11,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
   private val serializer = ProgrammingState.serializer
   private val python = ProgrammingState.fromRaw("forward(1)\nprint(2)", Python)
   private val rawJava = ProgrammingStateJavaStructured.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(1); } }")
-  private val moduleJava = rawJava.withMetaInformation(rawJava.metaInformation.copy(mainIsModule = true))
+  private val moduleJava = rawJava
   private val states: Seq[ProgrammingState] = Seq(rawJava, moduleJava, python, python.toBeExpression, python.toSnapScalaModel)
 
   /** `state` as the schema before meta information saved it. */
@@ -25,16 +25,16 @@ class ProgrammingStateSerializationSpec extends FunSuite {
 
   test("the current schema keeps each state with its meta information") {
     states.foreach(state => assertEquals(serializer.deserialize(serializer.serialize(state)), state))
-    assertEquals(rawJava.metaInformation, JavaStateMetaInformation(Set(KnownDependencies.turtle), mainIsModule = false))
+    assertEquals(rawJava.metaInformation, JavaStateMetaInformation(Set(KnownDependencies.turtle)))
     val saved = ujson.read(serializer.serialize(moduleJava))
-    assertEquals(saved("value")("metaInformation")("mainIsModule").bool, true)
+    assert(!saved("value")("metaInformation").obj.contains("mainIsModule"))
     assertEquals(saved("value")("metaInformation")("$type").str, "JavaStateMetaInformation")
     assertEquals(ujson.read(serializer.serialize(python))("value")("metaInformation")("$type").str, "PythonStateMetaInformation")
     assert(!serializer.serialize(python.toBeExpression).contains("metaInformation"), "BeExpression carries no meta information")
   }
 
   test("meta information has its own codec, by persisted names") {
-    val all: Seq[ProgrammingStateMetaInformation] = Seq(JavaStateMetaInformation(Set(KnownDependencies.turtle), mainIsModule = true),
+    val all: Seq[ProgrammingStateMetaInformation] = Seq(JavaStateMetaInformation(Set(KnownDependencies.turtle)),
       PythonStateMetaInformation(Set(KnownDependencies.system)),
       SnapStateMetaInformation(Set.empty, Map("main.count" -> VariableConfig(it.evadid.vm.naming.BeEntityName.fromCodeString("count"),
         it.evadid.vm.types.BeDataType.Int, VariablePosition.StaticOf(it.evadid.vm.naming.BeEntityName.fromCodeString("Main")))),
@@ -61,12 +61,12 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     val java = serializer.deserialize("""{"$type": "JavaStructured", "value": {"$type": "ProgrammingStateJavaStructured", "definedClasses": [[{"$type": "BeEntityNamePartsBased", "languageMapWithPartsString": [["AllLanguages", "Drawing"]]}, "public class Drawing {\n  static void square(int side) {\n    Turtle.forward(side);\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}"]], "usesDependencies": ["Turtle"]}}""")
     java match {
       case state: ProgrammingStateJavaStructured =>
-        // That schema read every entry class as module code: the program keeps Python's module form.
-        assertEquals(state.metaInformation, JavaStateMetaInformation(Set(KnownDependencies.turtle), mainIsModule = true))
+        // Read again from its text: the class with the start is global code.
+        assertEquals(state.metaInformation, JavaStateMetaInformation(Set(KnownDependencies.turtle)))
         assert(state.toPythonCode.linesIterator.contains("def square(side: int):"), state.toPythonCode)
         assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(25.0))
         // Written again, it has the current schema.
-        assert(serializer.serialize(state).contains("\"mainIsModule\":true"), serializer.serialize(state))
+        assert(!serializer.serialize(state).contains("mainIsModule"), serializer.serialize(state))
       case other => fail(s"expected a Java state, read $other")
     }
     val read = serializer.deserialize("""{"$type":"PythonStructured","value":{"$type":"ProgrammingStatePythonStructured","definedClasses":[],"mainScript":"forward(1)","usesDependencies":["Turtle"]}}""")
@@ -76,5 +76,17 @@ class ProgrammingStateSerializationSpec extends FunSuite {
   test("unreadable data still fails, in neither schema") {
     intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"definedClasses":[]}}"""))
     intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"$type":"ProgrammingStateJavaStructured","definedClasses":[],"usesDependencies":["NoSuchLibrary"],"metaInformation":1}}"""))
+  }
+
+  test("Java states saved with mainIsModule are read, and their text read again with the current rules") {
+    Seq(true, false).foreach { mainIsModule =>
+      val saved = s"""{"$$type":"JavaStructured","value":{"$$type":"ProgrammingStateJavaStructured","definedClasses":[[{"$$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","Main"]]},"class Main {\\n    public static void main(String[] args) {\\n        Turtle.forward(4);\\n    }\\n}"]],"metaInformation":{"$$type":"JavaStateMetaInformation","availableDependencies":["Turtle"],"mainIsModule":$mainIsModule}}}"""
+      serializer.deserialize(saved) match {
+        case state: ProgrammingStateJavaStructured =>
+          assertEquals(state.metaInformation, JavaStateMetaInformation(Set(KnownDependencies.turtle)))
+          assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(4.0))
+        case other => fail(s"expected a Java state, read $other")
+      }
+    }
   }
 }

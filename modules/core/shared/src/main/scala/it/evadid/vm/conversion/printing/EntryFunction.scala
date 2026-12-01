@@ -42,7 +42,7 @@ object EntryFunction {
   }
 
   /** The class whose static, parameterless `main` startup calls last, when startup defines only classes before it: a
-    * Java entry class read as a class (`Main` with `mainIsModule = false`), as Python's `class Main` + `Main.main()`.
+    * class started by its static `main`, as Python's `class Main` + `Main.main()`.
     */
   def entryClass(program: BeStartProgram): Option[BeDefineClass] = program.startSequence.flatMap { sequence =>
     val before = sequence.body.dropRight(1)

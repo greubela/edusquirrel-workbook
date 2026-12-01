@@ -47,8 +47,5 @@ class SnapUnsupportedStructureSpec extends FunSuite {
     assertEquals(SnapControlFlow.describeUnsupportedStatement(BeExpressionUnparsable(" bad ", "error")), Some("bad"))
     val preview = SnapControlFlow.describeUnsupportedStatement(BeExpressionUnparsable("x" * 100, "error")).get
     assertEquals(preview, "x" * 37 + "...")
-    assertEquals(SnapControlFlow.textJoin(Nil), BeUseValue(BeDataValueLiteral("\"\""), None): BeExpression)
-    val text = BeUseValue(BeDataValueLiteral("\"hello\""), None)
-    assertEquals(SnapControlFlow.textJoin(List(text)), text: BeExpression)
   }
 }

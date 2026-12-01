@@ -23,7 +23,7 @@ object NativeSnapFixtures {
   /** Java whose Main holds module code (`mainIsModule`), as the fixtures were recorded: Snap shows it as a green flag. */
   private def moduleJava(source: String): ProgrammingState = {
     val raw = it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured.fromRaw(source)
-    raw.withMetaInformation(raw.metaInformation.copy(mainIsModule = true))
+    raw
   }
 
   val programs: List[(String, ProgrammingState)] = List(

@@ -62,7 +62,12 @@ sealed trait ProgrammingState {
         created
       })
     })
-  def convertToLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): it.evadid.vm.conversion.ConversionResult = derivations.convertToLanguage(language)
+  /** This program in `language`, its names spelled in `humanLanguage` where the exercise's name dictionary gives them
+    * several spellings ([[it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.names]]).
+    */
+  def convertToLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage,
+      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English)
+      : it.evadid.vm.conversion.ConversionResult = derivations.convertToLanguage(language, humanLanguage)
   def toBeExpression: ProgrammingStateBeExpression = derivations.expression
   /** Java source text of this state. */
   def toJavaCode: String = derivations.javaCode
@@ -139,8 +144,8 @@ object ProgrammingState {
     }))
 
   /** The schema before meta information (states saved with `usesDependencies`), read only, as an exception to the
-    * persisted-data policy: such answers are kept with the meaning they had. Java states keep reading their entry
-    * class as module code (`mainIsModule`).
+    * persisted-data policy. Java and Python states are read again from their program text with their libraries; a Snap
+    * project's type headers become its meta information.
     */
   private enum LegacyPayload derives ReadWriter {
     @upickle.implicits.key("SnapModel")
@@ -156,11 +161,9 @@ object ProgrammingState {
       // Its type headers held what the meta information holds now.
       case SnapModel(value) => ProgrammingStateSnapScalaModel(value.model.withoutGeneratedImages,
         it.evadid.vm.conversion.snapexpression.SnapLegacyHeaders.metaInformation(value.model, value.usesDependencies))
-      // That schema read every entry class as module code.
-      case JavaStructured(value) => ProgrammingStateJavaStructured(value.definedClasses,
-        JavaStateMetaInformation(value.usesDependencies, mainIsModule = true))
-      case PythonStructured(value) => ProgrammingStatePythonStructured(value.definedClasses, value.mainScript,
-        PythonStateMetaInformation(value.usesDependencies))
+      case JavaStructured(value) => ProgrammingStateJavaStructured.fromRaw(value.definedClasses.values.mkString("\n\n"), value.usesDependencies)
+      case PythonStructured(value) => ProgrammingStatePythonStructured.fromRaw(
+        (value.definedClasses.values.toSeq :+ value.mainScript).filter(_.trim.nonEmpty).mkString("\n\n"), value.usesDependencies)
       case Expression(value) => ProgrammingStateBeExpression(value.expression, value.usesDependencies)
     }
   }
@@ -264,7 +267,8 @@ final case class ProgrammingStateSnapScalaModel(
     // A project the reader cannot map (unfinished, or with unknown content) keeps its names, as its conversion fails anyway.
     val (model, meta) = scala.util.Try(it.evadid.vm.conversion.snapexpression.SnapNameConflicts.resolved(this.model, metaInformation))
       .getOrElse(this.model -> metaInformation)
-    val used = scala.util.Try(KnownDependencies.requiredBy(it.evadid.vm.conversion.snapexpression.SnapToExpression.convert(model, meta).expression))
+    val used = it.evadid.vm.pipeline.ControllerPipelines.snapReading(it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all)(model -> meta)
+      .toOption.map(read => KnownDependencies.requiredBy(read.expression))
       .getOrElse(Nil)
     ProgrammingStateSnapScalaModel(model, meta.copy(availableDependencies = meta.availableDependencies ++ used))
   }
@@ -322,20 +326,12 @@ object ProgrammingStateSnapScalaModel {
 final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName, String], metaInformation: JavaStateMetaInformation)
     extends ProgrammingLanguageState derives ReadWriter {
   def withMetaInformation(meta: JavaStateMetaInformation): ProgrammingStateJavaStructured = copy(metaInformation = meta)
-  /** The whole program replaced by edited `source`, read as raw Java but keeping this state's meta information: its
-    * libraries stay, and its `Main` stays module code (loose code makes it module code, as in raw Java).
-    */
-  def withSource(source: String): ProgrammingStateJavaStructured = {
-    val read = ProgrammingStateJavaStructured.fromRaw(source, availableDependencies)
-    read.withMetaInformation(JavaStateMetaInformation(read.availableDependencies,
-      metaInformation.mainIsModule || read.metaInformation.mainIsModule))
-  }
+  /** The whole program replaced by edited `source`, read as raw Java keeping this state's libraries. */
+  def withSource(source: String): ProgrammingStateJavaStructured = ProgrammingStateJavaStructured.fromRaw(source, availableDependencies)
   /** This program with `fullFunctionDefinition`, a method's whole source, as the method `functionName` of the class that
     * holds the program's start ([[it.evadid.vm.editing.ProgramEntryPoint]], `Main` without one): it replaces the method
     * of that name and parameter list, or the only one of that name (other than `main`), else it is added at the class's
-    * end. The meta information is checked again: `Main` holds module code only while its one `main` is the program's
-    * start, so a second `main`, or a `main` that is no start, makes it a class (Python then shows `class Main` and calls
-    * `Main.main()`).
+    * end.
     * @throws IllegalArgumentException when `fullFunctionDefinition` is no method named `functionName`
     */
   def mergeInto(functionName: String, fullFunctionDefinition: String): ProgrammingStateJavaStructured = {
@@ -373,11 +369,7 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
         val separator = if owner.members.isEmpty then "\n" else "\n\n"
         before + separator + SourceText.indent(draft) + "\n" + source.substring(brace)
     }
-    val edited = withClasses(definedClasses.updated(ownerName, merged))
-    def isStart(function: JavaFunctionStructured) = function.isStatic &&
-      (function.parameters.isEmpty || function.parameters.map(_.javaType.filterNot(_.isWhitespace)) == Vector("String[]"))
-    val mains = it.evadid.vm.editing.JavaMethodEditing.discover(merged).headOption.toVector.flatMap(_.functions).filter(_.name == "main")
-    edited.withMetaInformation(edited.metaInformation.copy(mainIsModule = metaInformation.mainIsModule && mains.size == 1 && mains.forall(isStart)))
+    withClasses(definedClasses.updated(ownerName, merged))
   }
 
   /** This meta information with edited classes: dependencies stay, and those the new classes call are added. */
@@ -387,26 +379,17 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
   override def toString: String = definedClasses.values.mkString("\n\n")
 }
 object ProgrammingStateJavaStructured {
-  /** No classes yet: module code, as the empty program. */
-  lazy val empty: ProgrammingStateJavaStructured =
-    ProgrammingStateJavaStructured(Map.empty, JavaStateMetaInformation(Set.empty, mainIsModule = true))
+  /** No classes yet: the empty program. */
+  lazy val empty: ProgrammingStateJavaStructured = ProgrammingStateJavaStructured(Map.empty, JavaStateMetaInformation(Set.empty))
 
-  /** Converter 3 for Java: `program` printed as Java classes, with the meta information its structure implies. Module
-    * code is printed as `Main` holding it (`mainIsModule`); classes started by one class's static `main`
-    * ([[it.evadid.vm.conversion.printing.EntryFunction.entryClass]]) stay classes.
-    */
-  def of(program: ProgrammingStateBeExpression): ProgrammingStateJavaStructured = {
-    val text = it.evadid.vm.conversion.expressionjava.ExpressionToJava.convert(program.expression)
-    val mainIsModule = program.expression match {
-      case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.entryClass(start).isEmpty
-      case _ => true
-    }
-    ProgrammingStateJavaStructured(StructuredProgramConversions.javaParts(text).definedClasses,
-      JavaStateMetaInformation(program.availableDependencies, mainIsModule))
+  /** Converter 3 for Java: `program` printed as Java classes, module code as `Main` holding it. */
+  def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
+      it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStateJavaStructured = {
+    val text = it.evadid.vm.conversion.expressionjava.ExpressionToJava.convert(program.expression, humanLanguage)
+    ProgrammingStateJavaStructured(StructuredProgramConversions.javaParts(text).definedClasses, JavaStateMetaInformation(program.availableDependencies))
   }
-  /** Raw Java to its structured state, the one converter for Java text. The class declaring `main` is a class of the
-    * program (`mainIsModule = false`), except where loose code, including none at all, becomes `Main.main`: that `Main`
-    * holds module code, and an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
+  /** Raw Java to its structured state, the one converter for Java text. Loose code, including none at all, becomes
+    * `Main.main`, so an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
     * `Turtle` of a downloaded project or of answers saved before libraries became dependencies) are dependencies,
     * not program classes: they leave the text and the state lists their library; edited copies stay the program's.
     */
@@ -419,19 +402,8 @@ object ProgrammingStateJavaStructured {
     val parts = StructuredProgramConversions.javaParts(program)
     val classes = if parts.remaining.isEmpty && parts.definedClasses.nonEmpty then parts.definedClasses
       else StructuredProgramConversions.javaWithLooseCode(parts.definedClasses, parts.remaining)
-    ProgrammingStateJavaStructured(classes, JavaStateMetaInformation(allowedDependencies ++ libraryDependencies ++ detected(program),
-      mainIsModule = (classes ne parts.definedClasses) || isEmptyProgram(program)))
+    ProgrammingStateJavaStructured(classes, JavaStateMetaInformation(allowedDependencies ++ libraryDependencies ++ detected(program)))
   }
-  /** Whether `source` is one class holding only an empty `main`: the empty program, as loose code without statements. */
-  private def isEmptyProgram(source: String): Boolean =
-    SourceParsing.parse(source, SourceLanguage.Java).structured.programClasses match {
-      case Vector(only) => only.members match {
-        case Vector(main: it.evadid.vm.parsing.source.JavaFunctionStructured) => main.name == "main" && main.isStatic &&
-          main.body.exists(_.linesIterator.forall(line => line.trim.isEmpty || line.trim.startsWith("//")))
-        case _ => false
-      }
-      case _ => false
-    }
   private def detected(source: String) = KnownDependencies.detectedIn(source, Java, ProgrammingEnvironment.all)
 }
 
@@ -513,8 +485,9 @@ object ProgrammingStatePythonStructured {
     * its classes apart from its module code, keeping the program's libraries. Python shows module variables, functions,
     * classes and the entry function itself, so its meta information is only the libraries.
     */
-  def of(program: ProgrammingStateBeExpression): ProgrammingStatePythonStructured = {
-    val parts = StructuredProgramConversions.pythonParts(it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(program.expression))
+  def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
+      it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStatePythonStructured = {
+    val parts = StructuredProgramConversions.pythonParts(it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(program.expression, humanLanguage))
     ProgrammingStatePythonStructured(parts.definedClasses, if parts.remaining.isEmpty && parts.definedClasses.isEmpty then emptyMainScript
       else parts.remaining, PythonStateMetaInformation(program.availableDependencies))
   }

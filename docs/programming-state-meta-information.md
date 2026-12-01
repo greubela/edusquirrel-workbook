@@ -13,7 +13,7 @@ the text back as raw source is no conversion, as it would lose the meta informat
 
 ```scala
 sealed trait ProgrammingStateMetaInformation { def forLanguage: ProgrammingLanguage; def availableDependencies: Set[BeDependency] }
-JavaStateMetaInformation(availableDependencies, mainIsModule: Boolean)   // Main holds module code, main is the entry function
+JavaStateMetaInformation(availableDependencies)                          // a class's start and static members are global code
 PythonStateMetaInformation(availableDependencies)                        // Python shows everything else itself
 SnapStateMetaInformation(availableDependencies,
   variables: Map[String, VariableConfig],    // by Snap name: VariableConfig(name, associatedType, position)
@@ -25,18 +25,16 @@ enum VariablePosition { Program; LocalOf(function); StaticOf(owner) }
 
 | Raw text (`fromRaw`) | Meta information |
 | --- | --- |
-| Java | `mainIsModule = false`: `Main` is a class, its `main(String[] args)` a static method startup calls (`Main.main()`). Loose code and an empty `Main` (the empty program) give `true`. |
+| Java | the libraries only: a class with `static void main(String[] args)` holds global code (`MoveMainMethodsToGlobalCode`): its static fields and methods are the program's variables and functions, its `main` the entry function; instance members stay a class. With several such classes, the first one's `main` runs (the run output warns), later ones are the uncalled functions `main2`, … |
 | Python | the libraries only: module variables, `def main()` + `main()` and classes show themselves. |
 | Snap | the scene header entry `metaInformation` (`SnapMetaHeader`), else none: every project variable is the program's, typed by the values the program assigns it (only numbers: `float`, only truth values: `bool`, mixed: untyped). |
 
-- Converter 2 reads a state with its meta information: `JavaSource.parsed(environment, mainIsModule)`,
-  `SnapToExpression.convert(model, meta)`.
-- Converter 3 records what the expression's structure implies: `ProgrammingStateJavaStructured.of` (`mainIsModule` from
-  `EntryFunction.entryClass`), `ProgrammingStatePythonStructured.of`, `ProgrammingStateSnapScalaModel.of`
-  (`SnapProjectXml.metaInformation`).
+- Converter 2 reads a state with its meta information: `JavaSource.parsed(environment)`, `ControllerPipelines.snapReading(environment)` (model and meta).
+- Converter 3 records what the expression's structure implies: `ProgrammingStateJavaStructured.of` (global code printed as
+  `Main`), `ProgrammingStatePythonStructured.of`, `ProgrammingStateSnapScalaModel.of` (`SnapProjectXml.metaInformation`).
 
-So raw Java converts to Python as `class Main` with static members and a final `Main.main()`; Python module code
-converted to Java and back stays module code.
+So raw Java's `Main` converts to Python module code, and Python module code converted to Java and back stays module code.
+A read of `Main.x` where a parameter or local `x` hides the global variable has no shared form.
 
 ## Static class members
 
@@ -55,22 +53,22 @@ Libraries are not written: the blocks call them or the exercise gives them, so e
 ## Legacy states
 
 The one exception to the persisted-data policy, requested explicitly and limited to this codec: `ProgrammingState`'s
-reader (`ProgrammingState.LegacyPayload`) first reads the current schema and, only if that fails, the schema before meta
-information (`usesDependencies`). Such states keep the meaning they were saved with: a Java `Main` stays module code
-(`mainIsModule = true`), a Snap project's type headers become its meta information (`SnapLegacyHeaders`). States are
-always written in the current schema. Tests: `ProgrammingStateSerializationSpec` (legacy JSON of every state kind,
+reader first reads the current schema and, only if that fails, the schema before meta information (`usesDependencies`,
+`ProgrammingState.LegacyPayload`). Java and Python states of that schema are read again from their program text with
+their libraries; a Snap project's type headers become its meta information (`SnapLegacyHeaders`). Java states saved with
+the former `mainIsModule` read in the current schema (the field is ignored) and their text follows the current rules.
+States are always written in the current schema. Tests: `ProgrammingStateSerializationSpec` (legacy JSON of every state kind,
 hand-written for Java and Python), `LegacyProgrammingStateHistorySpec` (saved histories of that schema, with Java, Snap
 and BeExpression answers, in `core/jvm` test resources), `SnapMetaHeaderSpec` (a legacy Snap state's type headers).
 
 ## Edits
 
 - `ProgrammingStateJavaStructured.mergeInto(functionName, fullFunctionDefinition)` replaces or adds one method of the
-  class holding the start and re-checks `mainIsModule`: a second `main`, or a `main` that is no start, makes `Main` a
-  class. `ProgrammingStatePythonStructured.mergeInto` replaces or adds a module function. Whole-program edits keep the
+  class holding the start. `ProgrammingStatePythonStructured.mergeInto` replaces or adds a module function. Whole-program edits keep the
   meta information (`withSource`, `withClasses`).
 - `ProgrammingStateSnapScalaModel.withModel` reads a Snap editor edit with the answer's meta information (entries of
   removed variables and blocks dropped; new project variables are the program's). `SnapNameConflicts` renames a block's
   script variable named like a program variable (`k` → `k2`), which Snap keeps apart but Python and Java cannot.
 
-Tests: `JavaMainIsModuleSpec`, `SnapMetaHeaderSpec`, `ProgrammingStateEditsSpec`, `MetaInformationRoundTripSpec`,
+Tests: `JavaGlobalCodeSpec`, `SnapMetaHeaderSpec`, `ProgrammingStateEditsSpec`, `MetaInformationRoundTripSpec`,
 `ProgrammingStateSerializationSpec`, `LegacyProgrammingStateHistorySpec`.

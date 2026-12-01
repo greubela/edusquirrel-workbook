@@ -2,15 +2,16 @@ package it.evadid.vm.conversion.pythonexpression
 
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
-import it.evadid.vm.conversion.parsed.{ParsedFunctionKind, ParsedParameter, ParsedStatement, ParsedType}
-import it.evadid.vm.conversion.parsed.ParsedExpression as E
-import it.evadid.vm.conversion.parsed.ParsedStatement as S
+import it.evadid.vm.pipeline.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement, NeutralType}
+import it.evadid.vm.pipeline.neutral.NeutralOperator
+import it.evadid.vm.pipeline.neutral.NeutralExpression as E
+import it.evadid.vm.pipeline.neutral.NeutralStatement as S
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import munit.FunSuite
 
 class PythonToParsedSpec extends FunSuite {
-  private def parse(source: String): Seq[ParsedStatement] =
+  private def parse(source: String): Seq[NeutralStatement] =
     SourceParsing.parse(source, SourceLanguage.Python).neutral.statements.map {
       case function: S.FunctionDef => function.copy(origin = None)
       case unsupported: S.Unsupported => unsupported.copy(origin = None)
@@ -21,10 +22,10 @@ class PythonToParsedSpec extends FunSuite {
     assertEquals(parse("pass\n# note\nx: float\ny: bool = True\nz = None\nx += 2\nself_less.value = 3\n"), Seq(
       S.Pass,
       S.Comment("note"),
-      S.Declare("x", ParsedType.Numeric),
-      S.Assign("y", Some(ParsedType.Boolean), E.Literal("True")),
+      S.Declare("x", NeutralType.Numeric),
+      S.Assign("y", Some(NeutralType.Boolean), E.Literal("True")),
       S.Assign("z", None, E.NoneValue),
-      S.Assign("x", None, E.Binary("+", E.Name("x"), E.Literal("2"))),
+      S.Assign("x", None, E.Binary(NeutralOperator.Plus, E.Name("x"), E.Literal("2"))),
       S.AssignMember(E.Name("self_less"), "value", E.Literal("3"))))
   }
 
@@ -59,14 +60,14 @@ class PythonToParsedSpec extends FunSuite {
 
   test("control flow and returns keep their bodies") {
     assertEquals(parse("while x < 3:\n    x = x + 1\nif x:\n    return\nelse:\n    return x\n"), Seq(
-      S.While(E.Binary("<", E.Name("x"), E.Literal("3")), Seq(S.Assign("x", None, E.Binary("+", E.Name("x"), E.Literal("1"))))),
+      S.While(E.Binary(NeutralOperator.Less, E.Name("x"), E.Literal("3")), Seq(S.Assign("x", None, E.Binary(NeutralOperator.Plus, E.Name("x"), E.Literal("1"))))),
       S.If(E.Name("x"), Seq(S.Return(None)), Seq(S.Return(Some(E.Name("x")))))))
   }
 
   test("functions keep typed parameters while decorated or async functions are unsupported") {
     assertEquals(parse("def area(w: float, h: int) -> float:\n    return w * h\n"), Seq(S.FunctionDef("area",
-      Seq(ParsedParameter("w", Some(ParsedType.Numeric)), ParsedParameter("h", Some(ParsedType.Integer))), Some(ParsedType.Numeric),
-      Seq(S.Return(Some(E.Binary("*", E.Name("w"), E.Name("h"))))), ParsedFunctionKind.Function)))
+      Seq(NeutralParameter("w", Some(NeutralType.Numeric)), NeutralParameter("h", Some(NeutralType.Integer))), Some(NeutralType.Numeric),
+      Seq(S.Return(Some(E.Binary(NeutralOperator.Times, E.Name("w"), E.Name("h"))))), NeutralFunctionKind.Function)))
     parse("@cache\ndef area():\n    return 1\n") match {
       case Seq(S.Unsupported(_, reason, false, _)) => assertEquals(reason, "Decorators are not supported outside classes")
       case other => fail(s"Unexpected $other")
@@ -77,8 +78,8 @@ class PythonToParsedSpec extends FunSuite {
     val hints = parse("a: str\nb: None\nc: int | str\nd: date\ne: Turtle\nf: Any\ng: Number\nh: void\n").collect {
       case S.Declare(_, hint, _) => hint
     }
-    assertEquals(hints, Seq(ParsedType.Text, ParsedType.Unit, ParsedType.Union(Seq(ParsedType.Integer, ParsedType.Text)),
-      ParsedType.Date, ParsedType.Named("Turtle"), ParsedType.AnyValue, ParsedType.Numeric, ParsedType.Unit))
+    assertEquals(hints, Seq(NeutralType.Text, NeutralType.Unit, NeutralType.Union(Seq(NeutralType.Integer, NeutralType.Text)),
+      NeutralType.Date, NeutralType.Named("Turtle"), NeutralType.AnyValue, NeutralType.Numeric, NeutralType.Unit))
   }
 
   test("expressions map calls, method calls, members and unsupported forms") {
@@ -87,7 +88,7 @@ class PythonToParsedSpec extends FunSuite {
     }
     assertEquals(evaluated.take(2), Seq(E.Call(Seq("turtle", "forward"), Seq(E.Literal("10"))),
       E.Call(Seq("walker", "legs", "move"), Seq(E.Literal("1")))))
-    assert(evaluated.contains(E.Unary("not", E.Name("ready"))), evaluated)
+    assert(evaluated.contains(E.Unary(NeutralOperator.Not, E.Name("ready"))), evaluated)
     assert(evaluated.contains(E.Member(E.Name("point"), "x")) || evaluated.contains(E.Name("point.x")) ||
       evaluated.exists { case E.Member(_, "x") => true; case _ => false }, evaluated)
     assert(evaluated.exists { case E.Unsupported(_, _, _) => true; case _ => false }, evaluated)
@@ -130,9 +131,9 @@ class PythonToParsedSpec extends FunSuite {
         |""".stripMargin): @unchecked
     assertEquals(fields.map(_.name), Seq("count", "size", "big", "size"))
     assertEquals(fields.head.initial, Some(E.Literal("0")))
-    assertEquals(fields(1).assigned, Some(E.Name("size") -> Seq(ParsedParameter("size", Some(ParsedType.Numeric)))))
-    assertEquals(methods.map(m => m.name -> m.kind), Seq("__init__" -> ParsedFunctionKind.Constructor,
-      "grow" -> ParsedFunctionKind.Method, "unit" -> ParsedFunctionKind.StaticMethod))
+    assertEquals(fields(1).assigned, Some(E.Name("size") -> Seq(NeutralParameter("size", Some(NeutralType.Numeric)))))
+    assertEquals(methods.map(m => m.name -> m.kind), Seq("__init__" -> NeutralFunctionKind.Constructor,
+      "grow" -> NeutralFunctionKind.Method, "unit" -> NeutralFunctionKind.StaticMethod))
     assertEquals(methods(1).parameters, Seq.empty)
     parse("class Child(Base):\n    pass\n") match {
       case Seq(S.Unsupported(_, "Inheritance", false, _)) => ()
@@ -142,7 +143,7 @@ class PythonToParsedSpec extends FunSuite {
       case Seq(S.Unsupported(_, "Class-body statements or decorators", false, _)) => ()
       case other => fail(s"Unexpected $other")
     }
-    intercept[IllegalArgumentException](parse("class Box:\n    def grow(size):\n        pass\n"))
+    intercept[it.evadid.vm.code.errors.ProgrammingConversionException](parse("class Box:\n    def grow(size):\n        pass\n"))
   }
 
   test("subscripts read items; chained calls and walrus expressions stay explicit") {
@@ -161,7 +162,7 @@ class PythonToParsedSpec extends FunSuite {
 
   test("type hints accept common spellings from other languages") {
     val hints = parse("a: boolean\nb: string\nc: any\nd: double\ne: unit\nf: datetime\n").collect { case S.Declare(_, hint, _) => hint }
-    assertEquals(hints, Seq(ParsedType.Boolean, ParsedType.Text, ParsedType.AnyValue, ParsedType.Numeric, ParsedType.Unit, ParsedType.Date))
+    assertEquals(hints, Seq(NeutralType.Boolean, NeutralType.Text, NeutralType.AnyValue, NeutralType.Numeric, NeutralType.Unit, NeutralType.Date))
   }
 
   test("instance fields assigned inside loops of a constructor are collected") {

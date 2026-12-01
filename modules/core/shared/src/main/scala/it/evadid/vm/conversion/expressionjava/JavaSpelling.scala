@@ -7,10 +7,9 @@ import it.evadid.vm.types.BeDataType
 
 /** How Java spells the shared operators and built-ins (Python's `int`, `float`, `str`, `bool`, `abs`, `max`, `min`).
   *
-  * The printer chooses a spelling from the argument's static type: numbers are cast, text is
-  * parsed. The Java adapter reads each spelling back as the built-in, so one table serves both
-  * directions. `bool` has no Java conversion of its own; numbers compare with zero, which reads
-  * back as that comparison.
+  * The printer chooses a spelling from the argument's static type: numbers are cast, text is parsed. Reading these
+  * spellings back is the intrinsic themes' ([[it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings]]). `bool` has no Java
+  * conversion of its own; numbers compare with zero, which reads back as that comparison.
   */
 object JavaSpelling {
   /** Java operators that differ from the shared symbols, read by the Java adapter. */
@@ -19,17 +18,6 @@ object JavaSpelling {
   /** The Java operator for a shared symbol; identity comparison (`is`) is `==` on Java references. */
   def javaOperator(symbol: String): String = toJava.getOrElse(symbol, symbol)
   private val toJava = operators.map(_.swap) ++ Map("is" -> "==", "is not" -> "!=")
-
-  /** Static calls the printer emits, by qualified Java name, with the built-in they mean. */
-  val calls: Map[Seq[String], String] = Map(
-    Seq("Integer", "parseInt") -> "int",
-    Seq("Double", "parseDouble") -> "float",
-    Seq("String", "valueOf") -> "str",
-    Seq("Math", "abs") -> "abs",
-    Seq("Math", "max") -> "max",
-    Seq("Math", "min") -> "min",
-    Seq("Math", "sqrt") -> "sqrt",
-    Seq("Math", "random") -> "random")
 
   /** The built-in a primitive cast means: `(int)` truncates like `int`, `(double)` converts like `float`. */
   def cast(javaTypeName: String): Option[String] = javaTypeName match {

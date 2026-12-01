@@ -56,11 +56,8 @@ final case class JavaClassStructured(
     members: Vector[JavaMemberStructured],
     library: Boolean,
     outer: Option[String],
-    isInterface: Boolean = false,
-    extendsNames: Vector[String] = Vector.empty,
-    implementsNames: Vector[String] = Vector.empty
+    isInterface: Boolean = false
 ) {
-  def isAbstract: Boolean = isInterface || modifiers.contains("abstract")
   def functions: Vector[JavaFunctionStructured] = members.collect { case function: JavaFunctionStructured => function }
   def fields: Vector[JavaFieldStructured] = members.collect { case field: JavaFieldStructured => field }
 }
@@ -103,8 +100,7 @@ final case class JavaFieldStructured(
     javaType: String,
     initializer: Option[String],
     span: SourceSpan,
-    code: String,
-    typeNames: Vector[String] = Vector.empty
+    code: String
 ) extends JavaMemberStructured {
   def isStatic: Boolean = modifiers.contains("static")
 }

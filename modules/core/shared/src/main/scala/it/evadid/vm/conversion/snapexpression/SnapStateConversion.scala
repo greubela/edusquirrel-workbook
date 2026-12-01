@@ -44,7 +44,10 @@ object SnapStateConversion {
     }), (), "Unsupported content in a Snap script.")
     _ <- Either.cond(started.forall(_.blocks.forall(supportedExecutionBlock)), (),
       "These Snap blocks do not yet have a verified unit-test translation.")
-  } yield SnapToExpression.convert(mapped, unsupported).expression
+    read <- it.evadid.vm.pipeline.ControllerPipelines.snapLowering
+      .andThen(it.evadid.vm.pipeline.ControllerPipelines.snapFromNeutral(it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all))(mapped)
+      .toOption.toRight("The Snap project cannot be read.")
+  } yield read.expression
 
   private def supportedExecutionBlock(block: SnapScalaModel.BlockLike): Boolean = block match {
     case value: SnapScalaModel.Block => value.variable.isEmpty &&

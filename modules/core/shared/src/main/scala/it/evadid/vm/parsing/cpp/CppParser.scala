@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.parsed.DefaultDefinitions
+import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 
 import scala.collection.mutable.ListBuffer
@@ -411,7 +411,7 @@ object CppParser {
 
   private def parseBinaryComparison(text: String, context: ParseContext): Option[BeSequence] = {
     findTopLevelBinaryOperator(text, ComparisonOperators).flatMap { case (left, op, right) =>
-      val funcOpt = DefaultDefinitions.operatorDefinitionsBySymbolAndArity.get(op -> 2)
+      val funcOpt = CoreLibrary.operatorDefinitionsBySymbolAndArity.get(op -> 2)
       funcOpt.map { funcDef =>
         val leftVar = funcDef.inputs.headOption
         val rightVar = funcDef.inputs.drop(1).headOption

@@ -45,11 +45,7 @@ object PythonMethodEditing {
 
   def valid(code: String): Boolean = {
     val parsed = SourceParsing.parse(code, SourceLanguage.Python)
-    def readable(node: it.evadid.vm.parsing.python.clean.model.PyAST): Boolean = node match {
-      case _: it.evadid.vm.parsing.python.clean.model.PyAST.PyUnparsableStatement => false
-      case other => other.getChildren().collect { case child: it.evadid.vm.parsing.python.clean.model.PyAST => child }.forall(readable)
-    }
-    parsed.structured.balanced && parsed.syntax.toOption.exists(syntax => readable(syntax.program)) &&
+    parsed.structured.balanced && parsed.unreadable.isEmpty &&
       parsed.structured.classes.forall(owner => validName(owner.name)) &&
       parsed.structured.functions.forall(function => validName(function.name) && function.parameters.forall(parameter => validName(parameter.name)))
   }

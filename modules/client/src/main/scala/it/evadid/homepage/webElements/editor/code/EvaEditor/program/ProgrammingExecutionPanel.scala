@@ -74,6 +74,7 @@ object ProgrammingExecutionPanel {
     case ProgramLogKind.Output => "program-console__output"
     case ProgramLogKind.Error => "program-console__error"
     case ProgramLogKind.Call => "program-console__call"
+    case ProgramLogKind.Warning => "program-console__warning"
   }
 
   /** The console of an annotation: a mark for omitted earlier entries, then the trace's entries, then the reason a

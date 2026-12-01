@@ -2,7 +2,8 @@ package it.evadid.vm.conversion.snapexpression
 
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchProgramModel, TurtleStitchToBeExpressionParser}
+import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
+import it.evadid.vm.pipeline.snapcode.SnapToNeutral
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
@@ -94,7 +95,7 @@ object SnapExpressionSupport {
   def unsupportedSnapSelectors(document: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document,
       project: TurtleStitchProgramModel.Project): List[String] = {
     // Predefined module blocks are implemented with list primitives; their calls are what the program uses.
-    val fromBlocks = TurtleStitchToBeExpressionParser.withoutModuleLibraries(project).allBlocks.toList.collect {
+    val fromBlocks = SnapToNeutral.withoutModuleLibraries(project).allBlocks.toList.collect {
       case TurtleStitchProgramModel.PrimitiveBlock(Some("doStopThis"), _, inputs, _)
           if inputs != Vector(TurtleStitchProgramModel.Literal("this block")) =>
         "stop: only 'this block' has a function-return representation"

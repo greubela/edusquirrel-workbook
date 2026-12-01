@@ -27,7 +27,7 @@ trait CodeComponentLanguage[S] {
   /** Where the program starts, in the mode that shows it. */
   def entryPoint(state: S): CodeComponentNavigation.Position
   /** The whole program's edited `source` as the `current` answer's next state: read like raw text, keeping the answer's
-    * meta information (its libraries; Java's `mainIsModule`).
+    * meta information (its libraries).
     */
   def parse(source: String, current: S): S
   /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor. */

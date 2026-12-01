@@ -24,11 +24,11 @@ object ProgrammingStateMetaInformation {
     summon[ReadWriter[SnapStateMetaInformation]])
 }
 
-/** @param mainIsModule `Main` holds module code (program variables and functions, `main` as the entry function) rather
-  *                     than being a class of the program.
+/** Java shows classes and their members itself; a class's start (`main`) and static members are global code
+  * ([[it.evadid.vm.pipeline.javacode.MoveMainMethodsToGlobalCode]]). Only the libraries are kept.
   */
 @upickle.implicits.key("JavaStateMetaInformation")
-final case class JavaStateMetaInformation(availableDependencies: Set[BeDependency], mainIsModule: Boolean)
+final case class JavaStateMetaInformation(availableDependencies: Set[BeDependency])
     extends ProgrammingStateMetaInformation derives ReadWriter {
   def forLanguage: ProgrammingLanguage = Java
 }

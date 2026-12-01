@@ -26,7 +26,7 @@ class LegacyProgrammingStateHistorySpec extends FunSuite {
     val java = answers("ProgrammingExerciseWithLlmScaffoldingAndGrading").collect { case state: ProgrammingStateJavaStructured => state }
     assertEquals(java.size, 1)
     assert(java.head.toString.contains("public class Drawing {"), java.head.toString)
-    assertEquals(java.head.metaInformation, JavaStateMetaInformation(Set.empty, mainIsModule = true))
+    assertEquals(java.head.metaInformation, JavaStateMetaInformation(Set.empty))
     assert(java.head.toPythonCode.linesIterator.contains("def square(side: int):"), java.head.toPythonCode)
   }
 

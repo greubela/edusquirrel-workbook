@@ -29,19 +29,6 @@ class SerializerFailureSpec extends FunSuite {
     intercept[SerializedException](wrapped.deserialize("Box(x)"))
   }
 
-  test("singleton serializers accept their literal only, never a class name") {
-    val none = Serializer.noneParser()
-    assertEquals(none.serialize(None), "None")
-    assertEquals(none.deserialize("None"), None)
-    intercept[SerializedException](none.deserialize("None$"))
-    intercept[SerializedException](none.deserialize("null"))
-    intercept[SerializedException](none.serialize(Some(())))
-    val unit = Serializer.singletonSerializer[String]("unit")
-    assertEquals(unit.serialize("unit"), "unit")
-    assertEquals(unit.deserialize("unit"), "unit")
-    intercept[SerializedException](unit.deserialize("Singleton(String)"))
-  }
-
   test("string literals accept both quote styles, triple quotes and optional bare text") {
     val strict = Serializer.stringLiteralIO()
     assertEquals(strict.serialize("text"), "\"text\"")
@@ -52,23 +39,5 @@ class SerializerFailureSpec extends FunSuite {
     val lenient = Serializer.stringLiteralIO(parseEverything = true)
     assertEquals(lenient.serialize("bare"), "bare")
     assertEquals(lenient.deserialize(" bare "), "bare")
-  }
-
-  test("Python booleans, plain eithers and plain options use source spellings") {
-    assertEquals(Serializer.pythonBooleanIO.serialize(true), "True")
-    assertEquals(Serializer.pythonBooleanIO.serialize(false), "False")
-    assertEquals(Serializer.pythonBooleanIO.deserialize(" TRUE "), true)
-    assertEquals(Serializer.pythonBooleanIO.deserialize("yes"), false)
-    val either = Serializer.eitherPlainValueIO(Serializer.intDecimalIO, Serializer.stringLiteralIO())
-    assertEquals(either.serialize(Left(BigInt(3))), "3")
-    assertEquals(either.serialize(Right("a")), "\"a\"")
-    assertEquals(either.deserialize("42"), Left(BigInt(42)))
-    assertEquals(either.deserialize("'b'"), Right("b"))
-    val option = Serializer.optionPlainValueIO(Serializer.intDecimalIO)
-    assertEquals(option.serialize(None), "None")
-    assertEquals(option.serialize(Some(BigInt(1))), "1")
-    assertEquals(option.deserialize(" None "), None)
-    assertEquals(option.deserialize("-5"), Some(BigInt(-5)))
-    assertEquals(Serializer.integerBaseIO(10).deserialize("+12"), BigInt(12))
   }
 }

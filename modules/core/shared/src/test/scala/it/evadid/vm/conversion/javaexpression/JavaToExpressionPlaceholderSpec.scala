@@ -34,12 +34,9 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
     assert(placeholders(program("double[][] v = {{1}, {2}};")).exists(_.contains("{...}")))
   }
 
-  test("class bodies with initializer blocks are placeholders and mixed static and instance entry classes are rejected") {
+  test("class bodies with initializer blocks are placeholders; an entry class may mix static and instance members") {
     assert(placeholders("class Box { { Turtle.forward(1); } double size = 1; }").exists(_.contains("instance initializers are not supported")))
-    // Only a Main holding module code must be all static; read as a class (raw Java), it may mix them.
-    val mixed = intercept[ProgrammingConversionException](SourceParsing.parse(program("Turtle.forward(1);", "    double size = 1;"), SourceLanguage.Java).parsed(mainIsModule = true).fold(error => throw error, _.expression))
     assert(SourceParsing.parse(program("Turtle.forward(1);", "    double size = 1;"), SourceLanguage.Java).parsed().isRight)
-    assert(mixed.getMessage.contains("Mixed static and instance members"), mixed.getMessage)
   }
 
   test("general for loops, compound updates and text emptiness translate to equivalent loops") {
@@ -54,7 +51,7 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
     Seq("new int[2][3]", "new int[][] {{1}, {2}}").foreach { array =>
       val source = program(s"Object data = $array;\nTurtle.forward(5);")
       val parsed = SourceParsing.parse(source, SourceLanguage.Java)
-      assert(parsed.syntax.toOption.get.unreadable.isEmpty, source)
+      assert(parsed.unreadable.isEmpty, source)
       val expression = parsed.parsed().fold(error => throw error, _.expression)
       val unsupported = expression.expression.subtree.collect { case value: BeExpressionUnsupported => value }
       assert(unsupported.exists(_.originalSource.contains("new int[")), source)

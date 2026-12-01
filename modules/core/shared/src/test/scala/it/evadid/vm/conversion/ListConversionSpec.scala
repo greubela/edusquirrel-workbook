@@ -62,11 +62,11 @@ class ListConversionSpec extends FunSuite {
     assert(printed.contains("items = new ArrayList<>(List.of(1, 2));"), printed)
     assert(printed.contains("items.add(3);"), printed)
     assert(printed.contains("items.set(0, 7);"), printed)
-    // The converted Java keeps Main as module code; read raw, Main is a class whose static list runs alike.
+    // The converted Java's Main is global code again, read raw as well.
     val back = python(source.toJavaStructured.toPythonCode)
     assertEquals(back.toBeExpression.toPythonCode, source.toBeExpression.toPythonCode)
     val raw = ProgrammingState.fromRaw(printed, Java).toBeExpression
-    assert(raw.toPythonCode.contains("Main.items.append(3)"), raw.toPythonCode)
+    assert(raw.toPythonCode.contains("items.append(3)") && !raw.toPythonCode.contains("Main.items"), raw.toPythonCode)
     assertEquals(raw.programExecution.stdout, "3\n7\n[7, 2, 3]\n")
     assertEquals(source.toBeExpression.programExecution.stdout, "3\n7\n[7, 2, 3]\n")
   }

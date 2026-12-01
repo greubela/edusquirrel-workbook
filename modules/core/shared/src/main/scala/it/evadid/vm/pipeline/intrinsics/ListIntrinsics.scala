@@ -1,0 +1,25 @@
+package it.evadid.vm.pipeline.intrinsics
+
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
+import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.pipeline.neutral.NeutralExpression as E
+
+/** Lists ([[it.evadid.vm.modules.ListFunctionality]]): constructing them and their methods. */
+object ListIntrinsics extends IntrinsicTheme {
+  override val spellings: Seq[IntrinsicSpelling] =
+    Seq(Seq("List", "of"), Seq("Arrays", "asList"), Seq("java", "util", "List", "of"))
+      .map(path => IntrinsicSpelling(Java, path, None, None, items => Some(E.ListOf(items)))) :+
+      IntrinsicSpelling(Java, Seq("Collections", "nCopies"), Some(2), None, {
+        case Seq(length, value) => Some(E.ListFilled(length, value))
+        case _ => None
+      })
+
+  override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
+    (Java, "get", 1) -> BeIntrinsic.ListGet, (Java, "set", 2) -> BeIntrinsic.ListSet, (Java, "add", 1) -> BeIntrinsic.ListAppend,
+    (Java, "size", 0) -> BeIntrinsic.ListLength, (Python, "append", 1) -> BeIntrinsic.ListAppend)
+
+  /** How a language counts a list's items when that is no method: Java's array attribute `xs.length`, Python's `len(xs)`. */
+  def lengthAttribute(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Java)("length")
+  def lengthFunction(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Python)("len")
+}

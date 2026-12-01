@@ -8,7 +8,7 @@ There are exactly three kinds of converters, and exactly **one implementation of
    dispatches to `ProgrammingStateJavaStructured.fromRaw`, `ProgrammingStatePythonStructured.fromRaw` or
    `ProgrammingStateSnapScalaModel.fromRaw`; nothing else turns text into a state.
 2. **State → `ProgrammingStateBeExpression`**: each language's one parser (`ProgrammingStateDerivations.expression`),
-   guided by the state's meta information (Java's `mainIsModule`, Snap's variable places and types).
+   guided by the state's meta information (Snap's variable places and types).
 3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateJavaStructured.of`, `ProgrammingStatePythonStructured.of`
    and `ProgrammingStateSnapScalaModel.of` (behind `toJavaStructured`, `toPythonStructured`, `toSnapScalaModel`): each
    prints the program and records the meta information its structure implies. Printed text is never read back as raw
@@ -37,12 +37,18 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Responsibility | Location under `vm` |
 | --- | --- |
 | Source stages for Java, Python and Snap | `parsing.source` |
-| Shared Java/Python model and binding | `conversion.parsed` |
-| Language adapters | `conversion.javaexpression`, `pythonexpression`, `snapexpression` |
+| Reading routes, syntax trees, grammars and lowerings to `NeutralProgram` | `pipeline` (`ControllerPipelines`), `pipeline.javacode`, `pipeline.pythoncode`, `pipeline.snapcode` |
+| Shared binder of the neutral layer (Java, Python, Snap) | `conversion.parsed` |
+| Language adapters, Snap block validation | `conversion.javaexpression`, `pythonexpression`, `snapexpression` |
 | Printers and module layout | `conversion.printing`, `expressionjava`, `expressionpython`, `expressionsnap` |
 | Class hoisting / structured states | `conversion.structured` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
+
+Snap reads like Java and Python: `SnapToNeutral` lowers the project (custom blocks to functions, the green flag to
+the entry function, detached scripts to `unused_code…`, `Owner.member` names to static classes) to a `NeutralProgram`,
+which passes `ControllerPipelines.neutralReading` and the shared binder. Snap's untyped variables take their types from
+the meta information, else from the values the program assigns them (`SnapVariableTypes`), before binding.
 
 The offered Turtle commands are the shared subset in `TurtleCommand.turtleClass`, with real Python `turtle` names
 and a generated Java implementation. Stitch commands, custom arc functions and queries misrepresented as commands
@@ -95,6 +101,14 @@ Unresolved paths bind to `BeUnknownDependency`: for example, `System.out2.printl
 requires a root `System`, an `out2` attribute and its receiver's method. Generated
 stubs make the exported structure compile; they do not implement unknown behavior.
 
+### Name dictionaries
+
+`ProgrammingEnvironment.names` is an exercise's dictionary of the names its programs define, each a `BeEntityName`
+with spellings per human language (`zeichneQuadrat`, `drawSquare`). `UnifyNames` reads every spelling of an entry as
+that entry, so calls and definitions written in different human languages bind; `convertToLanguage(language,
+humanLanguage)` prints them in the selected one, in each language's naming style. Names without an entry keep their
+spelling; library and built-in names are unified by `IntrinsicSpellings` and the binder's known names.
+
 ### Exercise environments
 
 `ProgrammingEnvironment` selects available libraries. `state.inEnvironment(env)`
@@ -128,9 +142,11 @@ supported: arrays of arrays, slices, removing items and iterating with `for x in
 
 ## Loops
 
-`ParsedStatement.countingLoop` lowers both languages consistently: unused literal
+`NeutralStatement.countingLoop` lowers both languages consistently: unused literal
 counters become `BeRepeatNr`, unit steps become inclusive `BeFor`, and other steps
-become initialization plus `BeWhile`. Empty literal ranges remain empty; mutable
+become initialization plus `BeWhile`. The shared pattern `WhileToCountingFor` turns a while loop that counts with a
+variable of its own scope (set right before the loop, changed only by its last statement, used nowhere else) into such
+a counting loop in every language. Empty literal ranges remain empty; mutable
 bounds/counters must preserve their original behavior. `CountingLoopSpec` and
 `ParsedStructureSpec` cover these decisions.
 
@@ -181,8 +197,8 @@ undeclared return types without a supported Snap form are rejected. See
 recognized constructs without a shared form, with a reason. Native editing preserves both.
 The distinction belongs to the grammars: valid Java and Python the shared tree cannot represent
 (interfaces, annotations, generic types, `with`, comprehensions, slices, `*args`, …) is read by
-recognizer rules (`JavaParser.unsupportedStatement`, `PythonGrammar.unsupportedStatement` and
-`JavaUnsupportedExpression`/`PyUnsupportedExpression` nodes), tried after the supported forms and
+recognizer rules (`JavaGrammar.unsupportedStatement`, `PythonGrammar.unsupportedStatement` and
+`JavaUnsupportedExpression`/`PythonUnsupportedExpression` nodes), tried after the supported forms and
 before the unparsable fallback, so broken text stays unparsable. `JavaUnsupportedSyntaxSpec` and
 `PythonUnsupportedSyntaxSpec` list the recognized constructs. Compound assignments have no node of
 their own: `x op= y` is read as its canonical form `x = x op y` (bitwise and shift operators

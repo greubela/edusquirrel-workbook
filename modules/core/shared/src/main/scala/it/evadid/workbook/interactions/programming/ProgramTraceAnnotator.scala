@@ -4,7 +4,7 @@ import it.evadid.distribution.command.{ExecutionProgress, ExecutionTimedOut, Ser
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{ProgramAnalysisRequest, RunPythonRequest}
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramTrace, PythonTurtleCalls}
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRun, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
@@ -34,12 +34,13 @@ final case class ProgramTraceAnnotator(environment: ProgrammingEnvironment, time
       case None => AnnotationRun(Future.failed(SerializedException("Programs run only where a worker of their own is available")), () => ())
       case Some(isolated) =>
         given ExecutionContext = execution.futureExecutionContext
+        val notes = ProgramTraceAnnotator.startNotes(state)
         val result = WorkerCommands.programAnalysis.sendCommandTo(isolated.client, ProgramAnalysisRequest(state, environment))
           .map(_.result.python).flatMap {
             case Left(reason) => Future.failed(SerializedException(reason))
             case Right(python) => WorkerCommands.runPython.sendCommandTo(isolated.client, RunPythonRequest(python, turtleCalls = PythonTurtleCalls.Traced),
-              progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(ProgramTrace.of(entries))))
-              .map(reply => ProgramTrace.of(reply.result.log))
+              progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(ProgramTrace.of(notes ++ entries))))
+              .map(reply => ProgramTrace.of(notes ++ reply.result.log))
           }.transform { outcome =>
             // The worker is released before the result is known.
             isolated.close()
@@ -51,6 +52,17 @@ final case class ProgramTraceAnnotator(environment: ProgrammingEnvironment, time
 
 object ProgramTraceAnnotator {
   val defaultTimeout: FiniteDuration = 2.minutes
+
+  /** A warning before the output of a Java program with several classes holding a `main`: only the first one runs. */
+  def startNotes(state: ProgrammingState): Seq[ProgramLogEvent] = state match {
+    case javaState: it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured =>
+      javaState.derivations.javaSource.entryClasses match {
+        case first +: others if others.nonEmpty => Seq(ProgramLogEvent(java.time.Instant.now(), ProgramLogKind.Warning,
+          s"Several main methods were found (in ${(first +: others).mkString(", ")}); only $first.main was run.\n"))
+        case _ => Nil
+      }
+    case _ => Nil
+  }
 
   /** The reason recorded for a run stopped at its time limit. */
   def timedOut(limit: FiniteDuration): String = s"The program did not finish within ${limit.toCoarsest} and was stopped."

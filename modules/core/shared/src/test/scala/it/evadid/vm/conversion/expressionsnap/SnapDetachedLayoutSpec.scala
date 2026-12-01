@@ -1,18 +1,17 @@
 package it.evadid.vm.conversion.expressionsnap
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchToBeExpressionParser
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapCanvasScript}
+import it.evadid.vm.pipeline.snapcode.SnapTestReading
 import munit.FunSuite
 
 class SnapDetachedLayoutSpec extends FunSuite {
   private val program = ProgrammingState.fromRaw(
     "forward(1)\ndef unused_code():\n    forward(2)\ndef unused_code_2():\n    forward(3)\n", Python).toBeExpression
-  private def read(xml: String) = TurtleStitchToBeExpressionParser.parseProjectWithLayout(
-    SourceParsing.parse(xml, SourceLanguage.Snap).project.toTry.get)
+  private def read(xml: String) = SnapTestReading.read(xml)
 
   test("matching saved layouts preserve separate startup and detached script positions") {
     val layout = SnapCanvasLayout(Seq(SnapCanvasScript(20, 30, 1),

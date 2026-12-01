@@ -15,8 +15,8 @@ import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.conversion.pythonexpression.PythonToExpression
 import it.evadid.vm.conversion.expressionpython.ExpressionToPython
-import it.evadid.vm.parsing.python.clean.PythonAstParserSimple
-import it.evadid.vm.conversion.parsed.DefaultDefinitions
+import it.evadid.vm.pipeline.pythoncode.PythonSourceText
+import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import munit.FunSuite
 
@@ -26,7 +26,7 @@ class PythonParserSpec extends FunSuite {
   private object normalizer {
     def normalizePython(source: String): String =
       ExpressionToPython.printedPython(SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram)
-    def normalizeLineEndings(source: String): String = PythonAstParserSimple.normalizeLineEndingsAndDetab(source)
+    def normalizeLineEndings(source: String): String = PythonSourceText.withNormalizedLineEndingsAndTabs(source)
   }
 
   private def parsedPython(source: String): PythonToExpression.Details =
@@ -697,7 +697,7 @@ class PythonParserSpec extends FunSuite {
   test("parser initializes with default builtin function definitions") {
     val result = parsedPython("")
     val maybeStr = result.currentlyKnownStructures.functions.get("str")
-    val defaultStr = DefaultDefinitions.builtinFunctionsByName("str")
+    val defaultStr = CoreLibrary.builtinFunctionsByName("str")
     assert(maybeStr.isDefined, "expected str builtin to be available")
     assert(maybeStr.get eq defaultStr, "expected str builtin to reuse default definition")
   }
@@ -709,7 +709,7 @@ class PythonParserSpec extends FunSuite {
         |""".stripMargin
     val result = parsedPython(source)
     val defaultGreaterOverloads =
-      DefaultDefinitions.operatorDefinitionsWithSymbols.collect {
+      CoreLibrary.operatorDefinitionsWithSymbols.collect {
         case (symbol, function) if symbol == ">" && function.inputs.length == 2 => function
       }.toSet
 

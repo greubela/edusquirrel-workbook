@@ -1,0 +1,165 @@
+package it.evadid.vm.pipeline
+
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.BeProgram
+import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.conversion.javaexpression.JavaToExpression
+import it.evadid.vm.conversion.parsed.ParsedProgramBuilder
+import it.evadid.vm.conversion.pythonexpression.PythonToExpression
+import it.evadid.vm.pipeline.ast.{GenericAstElement, Program, ProgramPart}
+import it.evadid.vm.pipeline.intrinsics.ReadIntrinsicCalls
+import it.evadid.vm.pipeline.javacode.{ExpandCompoundAssignments, ExpandIncrements, JavaCompilationUnit, JavaProgramParser, JavaToNeutral, MoveMainMethodsToGlobalCode, TextComparisonsToOperators}
+import it.evadid.vm.pipeline.names.UnifyNames
+import it.evadid.vm.pipeline.neutral.{NeutralPatterns, NeutralProgram}
+import it.evadid.vm.pipeline.patterns.SameTypePattern
+import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
+import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
+import it.evadid.vm.pipeline.snapcode.SnapToNeutral
+import it.evadid.vm.pipeline.uml.JavaUmlClasses
+import it.evadid.core.datastructures.uml.UmlClassDiagram
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
+import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
+import it.evadid.vm.pipeline.pythoncode.{PythonLibraryCode, PythonModule, PythonProgramParser, PythonSourcePatterns, PythonToNeutral}
+
+/** Module 7: the reading routes as compositions of the modules' steps. Each atomic step has one implementation; a
+  * route is only their composition, e.g. raw Java to the shared tree:
+  *
+  * {{{
+  * javaSyntax andThen javaGlobalCode andThen javaPatterns andThen javaLowering andThen neutralReading(Java, environment) andThen javaBinding(environment)
+  * }}}
+  *
+  * Snap reads alike: `snapProject andThen snapLowering andThen snapFromNeutral(environment)` ([[snapReading]]).
+  *
+  * The text-keyed steps are cached ([[JavaProgramParser.parseModuleStep]]); [[it.evadid.vm.parsing.source.SourceParsing]]
+  * keeps each source's results.
+  */
+object ControllerPipelines {
+  /** A Java program's text and its trees (one module: the whole text). */
+  final case class JavaRead(source: String, program: Program[JavaCompilationUnit])
+
+  private def step[I, O](id: String, english: String, german: String)(function: I => O): SyncPipeline[I, O] =
+    Pipeline.syncFromFunction(PipelineStepInfo(id, english, german))(input => StepResult.Succeeded(function(input)))
+
+  /** A pattern as a step: the tree with the pattern applied. */
+  def pattern[T <: GenericAstElement](replacement: SameTypePattern[T]): SyncPipeline[T, T] =
+    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(replacement.id), replacement.patternDescription))(tree =>
+      StepResult.Succeeded(replacement.applyTo(tree)._1))
+
+  /** Modules 1–2: a Java text read into its syntax tree; unreadable statements stay as nodes. */
+  val javaSyntax: SyncPipeline[String, JavaRead] = step("java-syntax", "Read Java", "Java lesen") { text =>
+    JavaRead(text, Program(AppLanguage.Java, classDefinitions = Vector(JavaProgramParser.parseModuleStep((ProgramPart.ClassDefinition, text))
+      .toOption.getOrElse(throw IllegalStateException("Reading Java failed.")))))
+  }
+
+  /** A Java text's classes as a UML diagram, read as written ([[it.evadid.vm.pipeline.uml.JavaUmlClasses]]). */
+  val javaUmlDiagram: SyncPipeline[String, UmlClassDiagram] = javaSyntax.andThen(JavaUmlClasses.step)
+
+  /** Module 4: classes' starts and static members become global code. */
+  val javaGlobalCode: SyncPipeline[JavaRead, JavaRead] = step("java-global-code", "Move main methods to global code",
+    "main-Methoden in globalen Code verschieben")(read => read.copy(program = MoveMainMethodsToGlobalCode(Vector(read.source)).applyTo(read.program)._1))
+
+  /** Module 4: Java's own forms that have a shared meaning become it (compound assignments, increments, text
+    * comparisons).
+    */
+  val javaPatterns: SyncPipeline[JavaRead, JavaRead] =
+    Seq(ExpandCompoundAssignments, ExpandIncrements, TextComparisonsToOperators).map(onJavaProgram).reduce(_.andThen(_))
+
+  /** A pattern on a Java program as a step. */
+  private def onJavaProgram(replacement: SameTypePattern[Program[JavaCompilationUnit]]): SyncPipeline[JavaRead, JavaRead] =
+    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(replacement.id), replacement.patternDescription))(read =>
+      StepResult.Succeeded(read.copy(program = replacement.applyTo(read.program)._1)))
+
+  /** Java's lowering to the neutral layer. */
+  val javaLowering: SyncPipeline[JavaRead, NeutralProgram] = step("java-lowering", "Translate Java to the shared form",
+    "Java in die gemeinsame Form übersetzen")(read => JavaToNeutral(read.source, read.program))
+
+  val javaToNeutral: SyncPipeline[String, NeutralProgram] = javaSyntax.andThen(javaGlobalCode).andThen(javaPatterns).andThen(javaLowering)
+
+  /** A Python program's text as read (verbatim library definitions blanked, [[PythonLibraryCode]]) and its tree (one
+    * module of global code).
+    */
+  final case class PythonRead(source: String, program: Program[PythonModule])
+
+  /** Modules 1–2: a Python text read into its syntax tree; unreadable lines stay as nodes. */
+  val pythonSyntax: SyncPipeline[String, PythonRead] = step("python-syntax", "Read Python", "Python lesen") { text =>
+    val masked = PythonLibraryCode.masked(text)
+    PythonRead(masked, Program(AppLanguage.Python, globalCode = Vector(PythonProgramParser.parseModuleStep((ProgramPart.GlobalCode, masked))
+      .toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))))
+  }
+
+  /** Module 4: Python's own forms that have a shared meaning become it ([[PythonSourcePatterns]]). */
+  val pythonPatterns: SyncPipeline[PythonRead, PythonRead] = PythonSourcePatterns.all.map(replacement =>
+    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(replacement.id), replacement.patternDescription))((read: PythonRead) =>
+      StepResult.Succeeded(read.copy(program = replacement.applyTo(read.program)._1)))).reduce(_.andThen(_))
+
+  /** Python's lowering to the neutral layer. */
+  val pythonLowering: SyncPipeline[PythonRead, NeutralProgram] = step("python-lowering", "Translate Python to the shared form",
+    "Python in die gemeinsame Form übersetzen")(read => PythonToNeutral(read.source, read.program))
+
+  val pythonToNeutral: SyncPipeline[String, NeutralProgram] = pythonSyntax.andThen(pythonPatterns).andThen(pythonLowering)
+
+  /** Modules 4–6 on the neutral layer: the language's built-in spellings, the exercise's names, the shared patterns. */
+  def neutralReading(language: ProgrammingLanguage, environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, NeutralProgram] =
+    (Seq(pattern(ReadIntrinsicCalls(language)), pattern(UnifyNames(environment))) ++ NeutralPatterns.all.map(pattern)).reduce(_.andThen(_))
+
+  /** Binding to the shared tree, with what the binder recorded about the source. */
+  def javaBinding(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, (ProgrammingStateBeExpression, ParsedProgramBuilder.Result)] =
+    step("java-binding", "Bind Java to the shared tree", "Java an den gemeinsamen Baum binden")(JavaToExpression.convert(_, environment))
+
+  def pythonBinding(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, (BeProgram, PythonToExpression.Details)] =
+    step("python-binding", "Bind Python to the shared tree", "Python an den gemeinsamen Baum binden")(PythonToExpression.convert(_, environment))
+
+  /** The reading routes from the neutral layer to the shared tree. */
+  def javaFromNeutral(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, (ProgrammingStateBeExpression, ParsedProgramBuilder.Result)] =
+    neutralReading(AppLanguage.Java, environment).andThen(javaBinding(environment))
+
+  def pythonFromNeutral(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, (BeProgram, PythonToExpression.Details)] =
+    neutralReading(AppLanguage.Python, environment).andThen(pythonBinding(environment))
+
+  /** A Snap program read into the shared tree, with the canvas layout of its scripts. */
+  final case class SnapRead(expression: BeStartProgram, canvasLayout: SnapCanvasLayout)
+
+  /** A Snap document read as its project with `meta` information; blocks without a shared form fail. */
+  val snapProject: SyncPipeline[(SnapScalaModel.Document, SnapStateMetaInformation), TurtleStitchProgramModel.Project] =
+    step("snap-project", "Read the Snap project", "Snap-Projekt lesen") { (document, meta) =>
+      val project = TurtleStitchModelMapper.toProject(document).copy(meta = meta)
+      val unsupported = SnapExpressionSupport.unsupportedSnapSelectors(document, project)
+      if unsupported.nonEmpty then
+        throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(s"Unsupported Snap blocks: ${unsupported.mkString(", ")}")
+      project
+    }
+
+  /** Snap's lowering to the neutral layer. */
+  val snapLowering: SyncPipeline[TurtleStitchProgramModel.Project, SnapToNeutral.Lowered] =
+    step("snap-lowering", "Translate Snap to the shared form", "Snap in die gemeinsame Form übersetzen")(SnapToNeutral(_))
+
+  /** The neutral reading patterns on a Snap program, keeping its canvas layout. */
+  private def snapNeutralReading(environment: ProgrammingEnvironment): SyncPipeline[SnapToNeutral.Lowered, SnapToNeutral.Lowered] = {
+    val reading = neutralReading(AppLanguage.SnapLanguage, environment)
+    new SyncPipeline[SnapToNeutral.Lowered, SnapToNeutral.Lowered] {
+      override val steps: Vector[PipelineStepInfo] = reading.steps
+      override def apply(input: SnapToNeutral.Lowered): PipelineResult[SnapToNeutral.Lowered] =
+        Pipeline.continue(reading(input.program))(program => PipelineResult.Succeeded(input.copy(program = program)))
+    }
+  }
+
+  def snapBinding(environment: ProgrammingEnvironment): SyncPipeline[SnapToNeutral.Lowered, SnapRead] =
+    step("snap-binding", "Bind Snap to the shared tree", "Snap an den gemeinsamen Baum binden") { lowered =>
+      SnapRead(BeStartProgram(ParsedProgramBuilder(AppLanguage.SnapLanguage, environment).build(lowered.program).expression), lowered.canvasLayout)
+    }
+
+  def snapFromNeutral(environment: ProgrammingEnvironment): SyncPipeline[SnapToNeutral.Lowered, SnapRead] =
+    snapNeutralReading(environment).andThen(snapBinding(environment))
+
+  /** A Snap document with meta information to the shared tree. */
+  def snapReading(environment: ProgrammingEnvironment): SyncPipeline[(SnapScalaModel.Document, SnapStateMetaInformation), SnapRead] =
+    snapProject.andThen(snapLowering).andThen(snapFromNeutral(environment))
+
+  /** A result as converters report it: the output, or the failure as a conversion error. */
+  def outcome[O](result: PipelineResult[O]): Either[it.evadid.vm.code.errors.ProgrammingConversionException, O] = result match {
+    case PipelineResult.Succeeded(output, _) => Right(output)
+    case PipelineResult.Failed(_, error, _) => Left(error.toConversionException)
+  }
+}
