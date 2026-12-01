@@ -6,7 +6,7 @@ import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.pipeline.ast.GenericAstElement
 
 /** The language-neutral layer: each language's lowering (Java's [[it.evadid.vm.pipeline.javacode.JavaToNeutral]],
-  * Python's adapter) translates its syntax tree into this model, keeping raw names, raw literals and declared types.
+  * Python's adapter, Snap's [[it.evadid.vm.pipeline.snapcode.SnapToNeutral]]) translates its syntax tree into this model, keeping raw names, raw literals and declared types.
   * Shared patterns ([[NeutralPatterns]]) rewrite it; a single binder
   * ([[it.evadid.vm.conversion.parsed.ParsedProgramBuilder]]) then declares every class and function before it builds
   * bodies, so all languages share one set of binding rules.

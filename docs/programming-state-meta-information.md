@@ -29,7 +29,7 @@ enum VariablePosition { Program; LocalOf(function); StaticOf(owner) }
 | Python | the libraries only: module variables, `def main()` + `main()` and classes show themselves. |
 | Snap | the scene header entry `metaInformation` (`SnapMetaHeader`), else none: every project variable is the program's, typed by the values the program assigns it (only numbers: `float`, only truth values: `bool`, mixed: untyped). |
 
-- Converter 2 reads a state with its meta information: `JavaSource.parsed(environment)`, `SnapToExpression.convert(model, meta)`.
+- Converter 2 reads a state with its meta information: `JavaSource.parsed(environment)`, `ControllerPipelines.snapReading(environment)` (model and meta).
 - Converter 3 records what the expression's structure implies: `ProgrammingStateJavaStructured.of` (global code printed as
   `Main`), `ProgrammingStatePythonStructured.of`, `ProgrammingStateSnapScalaModel.of` (`SnapProjectXml.metaInformation`).
 

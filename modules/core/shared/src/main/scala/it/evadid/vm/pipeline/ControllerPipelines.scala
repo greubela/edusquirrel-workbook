@@ -13,7 +13,12 @@ import it.evadid.vm.pipeline.javacode.{JavaCompilationUnit, JavaProgramParser, J
 import it.evadid.vm.pipeline.names.UnifyNames
 import it.evadid.vm.pipeline.neutral.{NeutralPatterns, NeutralProgram}
 import it.evadid.vm.pipeline.patterns.SameTypePattern
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
+import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
+import it.evadid.vm.pipeline.snapcode.SnapToNeutral
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
+import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
 
 /** Module 7: the reading routes as compositions of the modules' steps. Each atomic step has one implementation; a
   * route is only their composition, e.g. raw Java to the shared tree:
@@ -21,6 +26,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
   * {{{
   * javaSyntax andThen javaGlobalCode andThen javaLowering andThen neutralReading(Java, environment) andThen javaBinding(environment)
   * }}}
+  *
+  * Snap reads alike: `snapProject andThen snapLowering andThen snapFromNeutral(environment)` ([[snapReading]]).
   *
   * The text-keyed steps are cached ([[JavaProgramParser.parseModuleStep]]); [[it.evadid.vm.parsing.source.SourceParsing]]
   * keeps each source's results.
@@ -70,6 +77,45 @@ object ControllerPipelines {
 
   def pythonFromNeutral(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, (BeProgram, PythonToExpression.Details)] =
     neutralReading(AppLanguage.Python, environment).andThen(pythonBinding(environment))
+
+  /** A Snap program read into the shared tree, with the canvas layout of its scripts. */
+  final case class SnapRead(expression: BeStartProgram, canvasLayout: SnapCanvasLayout)
+
+  /** A Snap document read as its project with `meta` information; blocks without a shared form fail. */
+  val snapProject: SyncPipeline[(SnapScalaModel.Document, SnapStateMetaInformation), TurtleStitchProgramModel.Project] =
+    step("snap-project", "Read the Snap project", "Snap-Projekt lesen") { (document, meta) =>
+      val project = TurtleStitchModelMapper.toProject(document).copy(meta = meta)
+      val unsupported = SnapExpressionSupport.unsupportedSnapSelectors(document, project)
+      if unsupported.nonEmpty then
+        throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(s"Unsupported Snap blocks: ${unsupported.mkString(", ")}")
+      project
+    }
+
+  /** Snap's lowering to the neutral layer. */
+  val snapLowering: SyncPipeline[TurtleStitchProgramModel.Project, SnapToNeutral.Lowered] =
+    step("snap-lowering", "Translate Snap to the shared form", "Snap in die gemeinsame Form übersetzen")(SnapToNeutral(_))
+
+  /** The neutral reading patterns on a Snap program, keeping its canvas layout. */
+  private def snapNeutralReading(environment: ProgrammingEnvironment): SyncPipeline[SnapToNeutral.Lowered, SnapToNeutral.Lowered] = {
+    val reading = neutralReading(AppLanguage.SnapLanguage, environment)
+    new SyncPipeline[SnapToNeutral.Lowered, SnapToNeutral.Lowered] {
+      override val steps: Vector[PipelineStepInfo] = reading.steps
+      override def apply(input: SnapToNeutral.Lowered): PipelineResult[SnapToNeutral.Lowered] =
+        Pipeline.continue(reading(input.program))(program => PipelineResult.Succeeded(input.copy(program = program)))
+    }
+  }
+
+  def snapBinding(environment: ProgrammingEnvironment): SyncPipeline[SnapToNeutral.Lowered, SnapRead] =
+    step("snap-binding", "Bind Snap to the shared tree", "Snap an den gemeinsamen Baum binden") { lowered =>
+      SnapRead(BeStartProgram(ParsedProgramBuilder(AppLanguage.SnapLanguage, environment).build(lowered.program).expression), lowered.canvasLayout)
+    }
+
+  def snapFromNeutral(environment: ProgrammingEnvironment): SyncPipeline[SnapToNeutral.Lowered, SnapRead] =
+    snapNeutralReading(environment).andThen(snapBinding(environment))
+
+  /** A Snap document with meta information to the shared tree. */
+  def snapReading(environment: ProgrammingEnvironment): SyncPipeline[(SnapScalaModel.Document, SnapStateMetaInformation), SnapRead] =
+    snapProject.andThen(snapLowering).andThen(snapFromNeutral(environment))
 
   /** A result as converters report it: the output, or the failure as a conversion error. */
   def outcome[O](result: PipelineResult[O]): Either[it.evadid.vm.code.errors.ProgrammingConversionException, O] = result match {

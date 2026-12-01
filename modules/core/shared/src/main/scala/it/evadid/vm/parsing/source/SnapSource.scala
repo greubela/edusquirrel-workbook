@@ -2,8 +2,10 @@ package it.evadid.vm.parsing.source
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.conversion.snapexpression.{SnapExpressionSupport, SnapToExpression}
-import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel, TurtleStitchToBeExpressionParser}
+import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
+import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
+import it.evadid.vm.pipeline.{ControllerPipelines, PipelineResult}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import scala.util.Try
 
@@ -41,13 +43,17 @@ final class SnapSource private[source] (val source: String) extends ParsedSource
   lazy val unsupportedSelectors: Either[ProgrammingConversionException, List[String]] =
     for { document <- readable; loaded <- project } yield document.fold(Nil)(SnapExpressionSupport.unsupportedSnapSelectors(_, loaded))
 
-  lazy val parsed: Either[ProgrammingConversionException, TurtleStitchToBeExpressionParser.ParseWithLayout] =
+  /** The shared tree, read by Snap's route ([[ControllerPipelines.snapLowering]], [[ControllerPipelines.snapFromNeutral]]). */
+  lazy val parsed: Either[ProgrammingConversionException, ControllerPipelines.SnapRead] =
     for {
       loaded <- project
       unsupported <- unsupportedSelectors
-      result <- Try(SnapToExpression.convert(loaded, unsupported)).toEither.left.map {
-        case conversion: ProgrammingConversionException => conversion
-        case other => ProgrammingConversionException.unparsable(Option(other.getMessage).getOrElse(other.toString))
+      _ <- Either.cond(unsupported.isEmpty, (), ProgrammingConversionException.unsupported(s"Unsupported Snap blocks: ${unsupported.mkString(", ")}"))
+      result <- ControllerPipelines.snapLowering.andThen(ControllerPipelines.snapFromNeutral(ProgrammingEnvironment.all))(loaded) match {
+        case PipelineResult.Succeeded(read, _) => Right(read)
+        // A failure that is no conversion error is unreadable input.
+        case PipelineResult.Failed(_, error, _) => Left(error.conversion.fold(
+          ProgrammingConversionException.unparsable(error.message.getInLanguage(AppLanguage.English)))(_ => error.toConversionException))
       }
     } yield result
 }

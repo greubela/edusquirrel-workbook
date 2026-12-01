@@ -10,20 +10,20 @@ import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
 import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.pipeline.snapcode.SnapTestReading
 import munit.FunSuite
 
-class TurtleStitchToBeExpressionParserSpec extends FunSuite {
-  import TurtleStitchToBeExpressionParser.ParseWithLayout
+class SnapReadingSpec extends FunSuite {
 
-  private def parse(xml: String): ParseWithLayout =
-    TurtleStitchToBeExpressionParser.parseProjectWithLayout(SourceParsing.parse(xml, SourceLanguage.Snap).project.toTry.get)
+  private def parse(xml: String): it.evadid.vm.pipeline.ControllerPipelines.SnapRead =
+    SnapTestReading.read(xml)
 
-  private def printed(project: ParseWithLayout): String = ExpressionToPython.printedPython(project.expression)
+  private def printed(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): String = ExpressionToPython.printedPython(project.expression)
 
-  private def written(project: ParseWithLayout, name: String): String =
+  private def written(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead, name: String): String =
     SnapProjectXml.toXml(project.expression, name, project.canvasLayout)
 
-  private def assertSupported(project: ParseWithLayout): Unit =
+  private def assertSupported(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): Unit =
     assert(SnapExpressionSupport.hasSupportedStatements(project.expression), clue = project.expression)
 
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
@@ -106,7 +106,8 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
 
   test("doRepeat XML parses to BeRepeatNr and roundtrips") {
     val parsed = parse(xmlWithRepeatNoPentrails)
-    val body = parsed.expression.asInstanceOf[BeStartProgram].startSequence.toList.flatMap(_.body)
+    // The green flag script is the entry function's body.
+    val body = parsed.expression.subtree.toList
     assert(body.exists(_.isInstanceOf[it.evadid.vm.code.controlStructures.BeRepeatNr]), clue = body)
     val xmlOut = written(parsed, "repeat")
     assertContainsAll(xmlOut, """s="doRepeat"""", """<l>10</l>""", """s="forward"""")
@@ -116,7 +117,8 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
     val xml =
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doIfElse"><block s="reportTrue"></block><script><block s="forward"><l>12</l></block></script><script><block s="turn"><l>30</l></block></script></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
     val parsed = parse(xml)
-    val body = parsed.expression.asInstanceOf[BeStartProgram].startSequence.toList.flatMap(_.body)
+    // The green flag script is the entry function's body.
+    val body = parsed.expression.subtree.toList
     assert(body.exists(_.isInstanceOf[it.evadid.vm.code.controlStructures.BeIfElse]), clue = body)
     val xmlOut = written(parsed, "ifelse")
     assertContainsAll(xmlOut, """s="doIfElse"""", """s="reportTrue"""")
@@ -150,7 +152,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>steps</l><l>10</l></block></script></scripts></sprite></sprites></stage><variables><variable name="steps"></variable></variables></scene></scenes></project>"""
     val parsed = parse(xml)
     val python = printed(parsed)
-    assert(python.contains("steps: Any = 10"), clue = python)
+    assert(python.contains("steps: float = 10"), clue = python)
     val xmlOut = written(parsed, "vars")
     assertContainsAll(xmlOut, """s="doSetVar"""", """<l>steps</l>""", """<variable name="steps">""")
     appliedXml(snapOf(python))
@@ -161,7 +163,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>steps</l><l>1</l></block><block s="doChangeVar"><l>steps</l><l>2</l></block><block s="doIf"><block s="reportVariadicLessThan"><list><block var="steps"/><l>10</l></list></block><script><block s="forward"><block var="steps"/></block></script></block></script></scripts></sprite></sprites></stage><variables><variable name="steps"></variable></variables></scene></scenes></project>"""
     val parsed = parse(xml)
     val python = printed(parsed)
-    assertContainsAll(python, "steps: Any = 1", "steps = steps + 2", "if steps < 10:", "forward(steps)")
+    assertContainsAll(python, "steps: float = 1", "steps = steps + 2", "if steps < 10:", "forward(steps)")
     val xmlOut = written(parsed, "vars")
     assertContainsAll(xmlOut, """s="doChangeVar"""", """<block var="steps"/>""")
     val reXml = appliedXml(snapOf(python))
@@ -176,7 +178,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
 
     val python = printed(parsed)
     assertContainsAll(python,
-      "steps: Any = 10",
+      "steps: float = 10",
       "for _ in range(4):",
       "forward(50)",
       "turtle.right(90)",
@@ -289,7 +291,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
     val xml =
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>flag</l><l><bool>true</bool></l></block><block s="doIf"><block var="flag"/><script><block s="forward"><l>10</l></block></script><list></list></block></script></scripts></sprite></sprites></stage><variables><variable name="flag"><l>0</l></variable></variables></scene></scenes></project>"""
     val python = printed(parse(xml))
-    assert(python.contains("flag: Any = True"), clue = python)
+    assert(python.contains("flag: bool = True"), clue = python)
     assert(!python.contains("= true"), clue = python)
   }
 
@@ -304,7 +306,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><block var="test"/><l>0</l></block></script></scripts></sprite></sprites></stage><variables><variable name="test"><l>0</l></variable></variables></scene></scenes></project>"""
     val nestedDerived = parse(nested)
     val nestedLines = nonEmptyLines(printed(nestedDerived))
-    assert(nestedLines.contains("test: Any = 0"), clue = printed(nestedDerived))
+    assert(nestedLines.contains("test: float = 0"), clue = printed(nestedDerived))
     assert(!nestedLines.contains("test"), clue = printed(nestedDerived))
     assert(!nestedLines.exists(_.contains("0 = test")), clue = printed(nestedDerived))
 
@@ -312,7 +314,7 @@ class TurtleStitchToBeExpressionParserSpec extends FunSuite {
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>test</l><l>0</l></block><block var="test"/></script></scripts></sprite></sprites></stage><variables><variable name="test"><l>0</l></variable></variables></scene></scenes></project>"""
     val siblingDerived = parse(sibling)
     val siblingLines = nonEmptyLines(printed(siblingDerived))
-    assert(siblingLines.contains("test: Any = 0"), clue = printed(siblingDerived))
+    assert(siblingLines.contains("test: float = 0"), clue = printed(siblingDerived))
     assert(!siblingLines.contains("test"), clue = printed(siblingDerived))
   }
 

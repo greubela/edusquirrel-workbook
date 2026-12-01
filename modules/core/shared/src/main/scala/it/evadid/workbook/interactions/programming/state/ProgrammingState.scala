@@ -267,7 +267,8 @@ final case class ProgrammingStateSnapScalaModel(
     // A project the reader cannot map (unfinished, or with unknown content) keeps its names, as its conversion fails anyway.
     val (model, meta) = scala.util.Try(it.evadid.vm.conversion.snapexpression.SnapNameConflicts.resolved(this.model, metaInformation))
       .getOrElse(this.model -> metaInformation)
-    val used = scala.util.Try(KnownDependencies.requiredBy(it.evadid.vm.conversion.snapexpression.SnapToExpression.convert(model, meta).expression))
+    val used = it.evadid.vm.pipeline.ControllerPipelines.snapReading(it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all)(model -> meta)
+      .toOption.map(read => KnownDependencies.requiredBy(read.expression))
       .getOrElse(Nil)
     ProgrammingStateSnapScalaModel(model, meta.copy(availableDependencies = meta.availableDependencies ++ used))
   }
