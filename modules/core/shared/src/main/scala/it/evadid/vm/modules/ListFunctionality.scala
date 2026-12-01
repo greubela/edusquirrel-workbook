@@ -20,6 +20,7 @@ import it.evadid.vm.types.BeDataType.ListType
   * | `set` | `xs[i] = v` | `xs.set(i, v)`, `xs[i] = v` | `replace item (i + 1) of xs with v` |
   * | `append` | `xs.append(v)` | `xs.add(v)` | `add v to xs` |
   * | `length` | `len(xs)` | `xs.size()`, `xs.length` | `length of xs` |
+  * | `contains` | `x in xs` | `xs.contains(x)` | — |
   *
   * Indices count from 0; Snap's positions are translated where Snap is read and written.
   */
@@ -35,7 +36,8 @@ object ListFunctionality {
 
   /** The methods called on a list, by intrinsic, with their shared names. */
   private val methodNames: Map[BeIntrinsic, String] = Map(
-    BeIntrinsic.ListGet -> "get", BeIntrinsic.ListSet -> "set", BeIntrinsic.ListAppend -> "append", BeIntrinsic.ListLength -> "length")
+    BeIntrinsic.ListGet -> "get", BeIntrinsic.ListSet -> "set", BeIntrinsic.ListAppend -> "append", BeIntrinsic.ListLength -> "length",
+    BeIntrinsic.ListContains -> "contains")
 
   val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.ListOf + BeIntrinsic.ListFilled
 
@@ -49,6 +51,7 @@ object ListFunctionality {
       case BeIntrinsic.ListSet => (List(index, variable("value", element)), None)
       case BeIntrinsic.ListAppend => (List(variable("value", element)), None)
       case BeIntrinsic.ListLength => (Nil, Some(BeDataType.Int))
+      case BeIntrinsic.ListContains => (List(variable("value", element)), Some(BeDataType.Boolean))
       case other => throw IllegalArgumentException(s"$other is not a list method")
     }
     BeDefineFunction(inputs, output.map(variable("result", _)), BeExpression.pass,

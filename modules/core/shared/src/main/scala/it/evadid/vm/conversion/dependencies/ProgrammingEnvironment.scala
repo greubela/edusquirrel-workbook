@@ -27,8 +27,23 @@ enum ProgrammingLibrary(val intrinsics: Set[BeIntrinsic]) derives ReadWriter {
 /** The libraries an exercise provides by default. A call into any other library binds like a call of undefined
   * code, so it becomes part of the program's [[it.evadid.vm.code.defining.BeUnknownDependency]]. Language
   * built-ins (operators, `int`, `max`, …) always exist.
+  *
+  * @param names the exercise's name dictionary: names the program defines, each with its spellings per human language
+  *              (`zeichneQuadrat`, `drawSquare`). Any spelling of an entry means that entry, so a program written in
+  *              one human language reads and prints in another; names without an entry keep their spelling.
   */
-final case class ProgrammingEnvironment(libraries: Set[ProgrammingLibrary]) derives ReadWriter {
+final case class ProgrammingEnvironment(libraries: Set[ProgrammingLibrary], names: Seq[it.evadid.vm.naming.BeEntityName] = Seq.empty)
+    derives ReadWriter {
+  /** The dictionary entry `written` spells, if any. */
+  def nameEntry(written: String): Option[it.evadid.vm.naming.BeEntityName] = names.find(_.isSpelledAs(written))
+
+  /** The name a written identifier stands for: its dictionary entry, or the identifier as written. */
+  def entityName(written: String): it.evadid.vm.naming.BeEntityName =
+    nameEntry(written).getOrElse(it.evadid.vm.naming.BeEntityName.fromCodeString(written))
+
+  /** One spelling for every spelling of a dictionary entry (the entry's universal one); other identifiers as written. */
+  def canonicalSpelling(written: String): String = nameEntry(written).fold(written)(_.universalInterpretation())
+
   def provides(intrinsic: BeIntrinsic): Boolean =
     libraries.exists(_.intrinsics(intrinsic)) || !ProgrammingLibrary.values.exists(_.intrinsics(intrinsic))
 

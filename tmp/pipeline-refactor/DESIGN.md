@@ -1,12 +1,13 @@
 # Parsing pipeline refactor — agreed design
 
-Status: step 1 in progress. Base branch: `andre-dev`.
+Status: reading routes done (steps 1–5, merged); writing planned in [WRITE_PIPELINES.md](WRITE_PIPELINES.md)
+(branch `pipeline-writers`); editor commits follow on their own branch. Base branch: `andre-dev`.
 
 Done: `AsyncDataCache` is configured (`CacheFunction`, `CacheLoggingConfig`) instead of subclassed and answers
 synchronous functions with `tryLoadingSync`; `vm/pipeline` holds `SyncPipeline`/`AsyncPipeline` with
 `syncFromFunction`, `asyncFromFunction`, composition, `cached`/`cachedBy` (a key cheaper than the input) and step
 results with diagnostics. Open: the worker constructor (client side, with codecs for results; its responses carry
-the request key) and the first real steps.
+the request key).
 
 ## Goal
 
@@ -54,12 +55,14 @@ RawProgram (ordered class texts / script texts / unused scripts, dependencies, m
 
 ## Patterns
 
-- Named transformations with an inverter; each tested on its own (inverse of the replacement is the original).
+- Named transformations, each tested on its own. Their results are the normalized form that writers write, so writing
+  needs no inverters ([WRITE_PIPELINES.md](WRITE_PIPELINES.md)).
 - Defined on the scope owner they need: e.g. while → counting for is a pattern on a function body, so all uses of the
   counter are visible; a counter not defined in that function is not eligible.
 - Language-specific patterns (Java `main` → startup code, Python main guard) on the language AST; shared ones
   (counting loops, compound assignment) on `NeutralAst`. One bottom-up rewrite pass, explicit order per pipeline.
-- Printers should eventually go BeExpression → NeutralAst → inverse patterns → language AST → text.
+- Writing goes BeExpression → per-language converter (types decided there) → normalized text, the form the patterns
+  produce; round trips compare normalized programs (see [WRITE_PIPELINES.md](WRITE_PIPELINES.md)).
 
 ## Dependencies, intrinsics, identifiers
 
@@ -74,9 +77,84 @@ RawProgram (ordered class texts / script texts / unused scripts, dependencies, m
 2. Typed `NeutralAst` replacing `ParsedProgram`.
 3. Existing lowerings as named patterns with inverses and tests.
 4. One tolerant parser per language (merging the structure step and the grammar).
-5. Snap lowered into `NeutralAst`.
-6. Printers through inverse patterns.
+5. Snap lowered into `NeutralAst` (done: `pipeline/snapcode`, `ControllerPipelines.snapReading`; Snap's variable typing
+   stays a Snap step before binding).
+6. Writers of the normalized form ([WRITE_PIPELINES.md](WRITE_PIPELINES.md)).
 
 Keep `SourceParsing` / `ProgrammingStateDerivations` as the outer interface during the migration and the round-trip
 specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading` and
 `LegacyPayload` on the way.
+
+## Decisions (after modules 0–3)
+
+- Migration: incremental replacement. Each new module replaces its part of the existing route
+  (`SourceParsing` → `ParsedProgram` → `ParsedProgramBuilder`) and the old code is deleted as it goes; the core test
+  suite guards behavior at every step.
+- Java entry points: a pattern always moves every `static void main(String[])` body to global code, and the static
+  fields and static methods of its class to global (module) scope. Several mains are several global scripts; running
+  executes the first one found, and the run output starts with a yellow warning naming the mains found and the one
+  executed. Editors need not support several mains. `mainIsModule` is dropped from the Java meta information.
+  The inverter rebuilds `class Main` (`Main2`, … for further entry classes).
+- While → counting for: every eligible while loop, in every language, becomes a counting loop (Python's
+  `while i < n: … i += 1` then prints as `for i in range(…)`).
+- Operators of the neutral layer are a closed enumeration; operators without a shared meaning (Python `is`, `@`,
+  …) become unsupported constructs with a reason. Python's `in`/`not in` are membership (`CollectionOperation`), not operators.
+- Saved data (real user data exists now): states keep being readable. `ProgrammingState`'s reader tries the current
+  format first; if that fails, it reads the earlier format as JSON, turns it into its full program text (a
+  `RawProgram`) and reads that again with the current parsers, keeping its libraries. The readers of earlier formats
+  stay; states are always written in the current format.
+
+## Long-term state shape (proposed, not scheduled)
+
+`ProgrammingStateJava(program: Program[JavaAstElement], uncommittedChanges: Map[PositionInJavaProgram, String],
+metaInformation: JavaStateMetaInformation)` with a pure `commitChanges` returning the state with the changes applied and
+read again. Agreed: the state persists the program's text (`RawProgram`) and derives the tree through the cached parse
+step, so saved data does not depend on the tree's shape; uncommitted changes are keyed by definition path (e.g.
+`[class Main, function draw]`) rather than by offset, which shifts when other changes commit. Uncommitted changes do not take
+part in conversion and grading: such a state is pushed as TEMPORARY to the interaction state, and almost no hooks act
+on TEMPORARY states unless they ask for them; most act on the last non-temporary one.
+- Packages: the pipeline's language code may live under `vm/pipeline` or `vm/conversion`, as long as each package has one
+  concern (no Java and Python syntax trees in one package).
+- Python's source normalization (tabs, dedenting, line endings mapped back to original offsets; today in
+  `PythonSourceText` and `PreparedProgramSource`) should become a pipeline step too.
+- Module 5: one registry of intrinsics. Language built-ins (printing, `len`/`size()`, `append`/`add`, `**`/`Math.pow`,
+  `abs`, conversions, …) become an always-available core dependency with intrinsics, like any library; the binder's
+  special cases (Java `length`/`size`, Python `len`, list methods by language) leave it.
+- Module 6: the program's own names are unified through an optional name dictionary, `ProgrammingEnvironment.names:
+  Seq[BeEntityName]` (each entry with its spellings per human language; the environment is the configuration every
+  programming exercise shares and the one parsing reads); names without an entry keep their spelling. Library, intrinsic and
+  built-in names are always unified.
+
+## TODO after the pipeline
+
+- The client passes the workbook's human language to `convertToLanguage` (dictionary names print in it).
+- Snap prints dictionary names in the selected human language.
+- Writers spell built-ins through the intrinsic registry and write canonical layout (W2, W3 of the write plan).
+- Sets and dicts: done (`SetType`/`DictType`, `SetFunctionality`/`DictFunctionality`, interpreter, `SetIntrinsics`/
+  `DictIntrinsics`, Python's `in` as `CollectionOperation(Contains)`, old printers; see
+  [programming conversions](../../docs/programming-conversions.md#sets-and-dictionaries)). Snap: unsupported (writing
+  fails with a reason). Remaining: the new writers (see WRITE_PIPELINES.md), iterating collections (`for x in s`, also
+  lists), `del d[k]`, and Python's `xs[-1]` pattern, which also rewrites `d[-1]` on an int-keyed dictionary.
+- Turtle and System (`print`, `print_to_err`) as intrinsic themes: today the binder resolves them by name
+  (`TurtleCommand.resolveTurtleMethod`, `KnownBeEntityNames` in `SymbolTable` and `ParsedTypeInference`).
+
+## Editor commits (agreed; after the reading and writing pipelines are finished)
+
+Order of work: finish all reading and writing pipelines first, then rework the editors with this behavior.
+
+- **Drafts and sizes.** Drafts are keyed by definition path (`[class Main, function draw]`, plus the parameter list for
+  overloads) and committed by size: `EASY < UNREADABLE`. `IMPOSSIBLE` keeps a draft uncommitted: with the tolerant
+  parser every text parses, so it means the new text changes the reading of text outside the definition's span (an
+  unclosed brace, string or comment swallowing what follows), checked by reading the module again. Moving a commit to
+  the parent definition (a definition added next to the edited one) is a redirection, not a size.
+- **Replacement warnings, not a size.** Whether a change makes a pattern apply later (a `while` that becomes a counting
+  loop) does not block or delay committing: the state keeps the student's text, and the patterns only matter when
+  switching editors or languages. Each update computes these as annotations ("switching to this editor applies
+  replacements"), from the patterns' `ReplacementInfo` traced back to definitions (origins on the neutral layer); the
+  gutter shows them as warnings, and the UML diagram may as well.
+- **Granularity.** Commits split only at whole definitions and whole statements, never below, so no program nobody
+  wrote runs.
+- **Timing.** A `Var[EditorState]` holds the drafts on every keystroke and pushes them to the central state as
+  TEMPORARY. Airstream's `debounce` (about a second without typing) triggers committing what is `EASY`: all of it is a
+  MAJOR commit, a part of it MINOR. Switching language, running and saving commit everything up to `UNREADABLE`.
+  Partial (MINOR) commits start program runs, as MINOR changes do today (`RUN_ON_AT_LEAST_MINOR`).

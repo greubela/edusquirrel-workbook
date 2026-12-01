@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming.state
 import it.evadid.vm.parsing.source.{SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
+import it.evadid.vm.pipeline.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
 import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic, TurtleGraphic}
@@ -62,7 +62,12 @@ sealed trait ProgrammingState {
         created
       })
     })
-  def convertToLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): it.evadid.vm.conversion.ConversionResult = derivations.convertToLanguage(language)
+  /** This program in `language`, its names spelled in `humanLanguage` where the exercise's name dictionary gives them
+    * several spellings ([[it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.names]]).
+    */
+  def convertToLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage,
+      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English)
+      : it.evadid.vm.conversion.ConversionResult = derivations.convertToLanguage(language, humanLanguage)
   def toBeExpression: ProgrammingStateBeExpression = derivations.expression
   /** Java source text of this state. */
   def toJavaCode: String = derivations.javaCode
@@ -97,6 +102,36 @@ sealed trait ProgrammingLanguageState extends ProgrammingState {
 }
 
 object ProgrammingState {
+  /** The importance of an answer change, from the states: a change only of the uncommitted sources an editor shows is
+    * TEMPORARY, a commit leaving some of them uncommitted MINOR, everything else MAJOR.
+    */
+  def importance(change: it.evadid.workbook.history.InteractionState.InteractionStateChange[ProgrammingState]): it.evadid.workbook.sync.UpdateImportance = {
+    import it.evadid.workbook.sync.UpdateImportance.{MAJOR, MINOR, TEMPORARY}
+    def committed(state: ProgrammingState): ProgrammingState = state match {
+      case java: ProgrammingStateJavaStructured => java.copy(uncommitted = None)
+      case python: ProgrammingStatePythonStructured => python.copy(uncommitted = None)
+      case other => other
+    }
+    val (before, after) = (change.lastState.value, change.newState.value)
+    if committed(before) == committed(after) && before != after then TEMPORARY
+    else if hasUncommitted(after) then MINOR
+    else MAJOR
+  }
+
+  /** Whether an editor shows changes not yet committed to `state`. */
+  def hasUncommitted(state: ProgrammingState): Boolean = state match {
+    case java: ProgrammingStateJavaStructured => java.uncommitted.nonEmpty
+    case python: ProgrammingStatePythonStructured => python.uncommitted.nonEmpty
+    case _ => false
+  }
+
+  /** `state` with its uncommitted changes up to `upTo` committed; other states have none. */
+  def committed(state: ProgrammingState, upTo: it.evadid.vm.editing.CommitSize): ProgrammingState = state match {
+    case java: ProgrammingStateJavaStructured => java.committed(upTo)
+    case python: ProgrammingStatePythonStructured => python.committed(upTo)
+    case other => other
+  }
+
   /** The explicit state of `rawString` written in `language`: Java and Python become their structured states,
     * Snap XML its project model (blank XML the empty project). Its dependencies are those the text uses, detected
     * also when it does not compile, plus `allowedDependencies`. This dispatches to the one raw-to-state converter
@@ -139,8 +174,8 @@ object ProgrammingState {
     }))
 
   /** The schema before meta information (states saved with `usesDependencies`), read only, as an exception to the
-    * persisted-data policy: such answers are kept with the meaning they had. Java states keep reading their entry
-    * class as module code (`mainIsModule`).
+    * persisted-data policy. Java and Python states are read again from their program text with their libraries; a Snap
+    * project's type headers become its meta information.
     */
   private enum LegacyPayload derives ReadWriter {
     @upickle.implicits.key("SnapModel")
@@ -156,11 +191,9 @@ object ProgrammingState {
       // Its type headers held what the meta information holds now.
       case SnapModel(value) => ProgrammingStateSnapScalaModel(value.model.withoutGeneratedImages,
         it.evadid.vm.conversion.snapexpression.SnapLegacyHeaders.metaInformation(value.model, value.usesDependencies))
-      // That schema read every entry class as module code.
-      case JavaStructured(value) => ProgrammingStateJavaStructured(value.definedClasses,
-        JavaStateMetaInformation(value.usesDependencies, mainIsModule = true))
-      case PythonStructured(value) => ProgrammingStatePythonStructured(value.definedClasses, value.mainScript,
-        PythonStateMetaInformation(value.usesDependencies))
+      case JavaStructured(value) => ProgrammingStateJavaStructured.fromRaw(value.definedClasses.values.mkString("\n\n"), value.usesDependencies)
+      case PythonStructured(value) => ProgrammingStatePythonStructured.fromRaw(
+        (value.definedClasses.values.toSeq :+ value.mainScript).filter(_.trim.nonEmpty).mkString("\n\n"), value.usesDependencies)
       case Expression(value) => ProgrammingStateBeExpression(value.expression, value.usesDependencies)
     }
   }
@@ -264,7 +297,8 @@ final case class ProgrammingStateSnapScalaModel(
     // A project the reader cannot map (unfinished, or with unknown content) keeps its names, as its conversion fails anyway.
     val (model, meta) = scala.util.Try(it.evadid.vm.conversion.snapexpression.SnapNameConflicts.resolved(this.model, metaInformation))
       .getOrElse(this.model -> metaInformation)
-    val used = scala.util.Try(KnownDependencies.requiredBy(it.evadid.vm.conversion.snapexpression.SnapToExpression.convert(model, meta).expression))
+    val used = it.evadid.vm.pipeline.ControllerPipelines.snapReading(it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all)(model -> meta)
+      .toOption.map(read => KnownDependencies.requiredBy(read.expression))
       .getOrElse(Nil)
     ProgrammingStateSnapScalaModel(model, meta.copy(availableDependencies = meta.availableDependencies ++ used))
   }
@@ -280,8 +314,8 @@ final case class ProgrammingStateSnapScalaModel(
 }
 
 object ProgrammingStateSnapScalaModel {
-  lazy val empty: ProgrammingStateSnapScalaModel = fromRaw(SnapProjectXml.empty)
-  lazy val mini: ProgrammingStateSnapScalaModel = fromRaw(SnapProjectXml.mini)
+  lazy val empty: ProgrammingStateSnapScalaModel = fromModel(BeToSnap.empty)
+  lazy val mini: ProgrammingStateSnapScalaModel = fromModel(BeToSnap.mini)
 
   /** The project model of Snap XML, as Snap's editor saved it; unreadable XML fails. */
   def model(xml: String): snap.SnapScalaModel.Document =
@@ -293,21 +327,22 @@ object ProgrammingStateSnapScalaModel {
     */
   def fromRaw(xml: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel =
     if xml.trim.isEmpty then empty.withDependencies(allowedDependencies).asInstanceOf[ProgrammingStateSnapScalaModel]
-    else {
-      val parsed = model(xml)
-      val header = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(parsed).getOrElse(SnapStateMetaInformation(Set.empty))
-      ProgrammingStateSnapScalaModel(parsed, header.copy(availableDependencies = header.availableDependencies ++ allowedDependencies)).resolved
-    }
+    else fromModel(model(xml), allowedDependencies)
+
+  /** A project model to its state, its meta information read from its scene header (see [[fromRaw]]). */
+  private def fromModel(parsed: snap.SnapScalaModel.Document, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel = {
+    val header = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(parsed).getOrElse(SnapStateMetaInformation(Set.empty))
+    ProgrammingStateSnapScalaModel(parsed, header.copy(availableDependencies = header.availableDependencies ++ allowedDependencies)).resolved
+  }
 
   /** Converter 3 for Snap: `program` as a Snap project, with the meta information its structure implies
-    * ([[it.evadid.vm.conversion.expressionsnap.SnapProjectXml.metaInformation]]).
+    * ([[it.evadid.vm.pipeline.ControllerPipelines.snapWriting]]).
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a Snap form
     */
   def of(program: ProgrammingStateBeExpression): ProgrammingStateSnapScalaModel = {
-    val xml = it.evadid.vm.conversion.expressionsnap.ExpressionToSnap.convert(program.expression)
-    val model = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => throw failure.unparsable(), identity)
-    ProgrammingStateSnapScalaModel(model, it.evadid.vm.conversion.expressionsnap.SnapProjectXml.metaInformation(program.expression,
-      program.availableDependencies))
+    val (model, meta) = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.snapWriting(program))
+      .fold(error => throw error, identity)
+    ProgrammingStateSnapScalaModel(model, meta)
   }
 
   @upickle.implicits.key("Saved")
@@ -317,25 +352,35 @@ object ProgrammingStateSnapScalaModel {
     saved => ProgrammingStateSnapScalaModel(saved.model.withoutGeneratedImages, saved.metaInformation))
 }
 
-/** Class values are full source declarations, including bodies that the VM cannot yet parse. */
+/** Class values are full source declarations, including bodies that the VM cannot yet parse. `definedClasses` are the
+  * committed classes, which conversions, grading and analyses read; `uncommitted` are the classes as an editor shows
+  * them while they differ ([[edited]], [[committed]]).
+  */
 @upickle.implicits.key("ProgrammingStateJavaStructured")
-final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName, String], metaInformation: JavaStateMetaInformation)
-    extends ProgrammingLanguageState derives ReadWriter {
+final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName, String], metaInformation: JavaStateMetaInformation,
+    uncommitted: Option[Map[BeEntityName, String]] = None) extends ProgrammingLanguageState derives ReadWriter {
   def withMetaInformation(meta: JavaStateMetaInformation): ProgrammingStateJavaStructured = copy(metaInformation = meta)
-  /** The whole program replaced by edited `source`, read as raw Java but keeping this state's meta information: its
-    * libraries stay, and its `Main` stays module code (loose code makes it module code, as in raw Java).
-    */
-  def withSource(source: String): ProgrammingStateJavaStructured = {
-    val read = ProgrammingStateJavaStructured.fromRaw(source, availableDependencies)
-    read.withMetaInformation(JavaStateMetaInformation(read.availableDependencies,
-      metaInformation.mainIsModule || read.metaInformation.mainIsModule))
+
+  /** The classes as edited, committed or not. */
+  def edited: ProgrammingStateJavaStructured = uncommitted.fold(this)(classes => copy(definedClasses = classes, uncommitted = None))
+
+  /** This answer with the edited classes of `view` (itself edited or not); the committed classes stay. */
+  def withEdited(view: ProgrammingStateJavaStructured): ProgrammingStateJavaStructured = {
+    val classes = view.edited.definedClasses
+    view.copy(definedClasses = definedClasses, uncommitted = Option.when(classes.toSeq != definedClasses.toSeq)(classes))
   }
+
+  /** This answer with its uncommitted changes up to `upTo` committed ([[it.evadid.vm.editing.ProgramCommits]]). */
+  def committed(upTo: it.evadid.vm.editing.CommitSize): ProgrammingStateJavaStructured = uncommitted.fold(this) { classes =>
+    val result = it.evadid.vm.editing.ProgramCommits.committed(Java, definedClasses.toSeq, classes.toSeq, upTo)
+    copy(definedClasses = scala.collection.immutable.VectorMap.from(result), uncommitted = Option.when(result != classes.toSeq)(classes))
+  }
+  /** The whole program replaced by edited `source`, read as raw Java keeping this state's libraries. */
+  def withSource(source: String): ProgrammingStateJavaStructured = ProgrammingStateJavaStructured.fromRaw(source, availableDependencies)
   /** This program with `fullFunctionDefinition`, a method's whole source, as the method `functionName` of the class that
     * holds the program's start ([[it.evadid.vm.editing.ProgramEntryPoint]], `Main` without one): it replaces the method
     * of that name and parameter list, or the only one of that name (other than `main`), else it is added at the class's
-    * end. The meta information is checked again: `Main` holds module code only while its one `main` is the program's
-    * start, so a second `main`, or a `main` that is no start, makes it a class (Python then shows `class Main` and calls
-    * `Main.main()`).
+    * end.
     * @throws IllegalArgumentException when `fullFunctionDefinition` is no method named `functionName`
     */
   def mergeInto(functionName: String, fullFunctionDefinition: String): ProgrammingStateJavaStructured = {
@@ -373,11 +418,7 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
         val separator = if owner.members.isEmpty then "\n" else "\n\n"
         before + separator + SourceText.indent(draft) + "\n" + source.substring(brace)
     }
-    val edited = withClasses(definedClasses.updated(ownerName, merged))
-    def isStart(function: JavaFunctionStructured) = function.isStatic &&
-      (function.parameters.isEmpty || function.parameters.map(_.javaType.filterNot(_.isWhitespace)) == Vector("String[]"))
-    val mains = it.evadid.vm.editing.JavaMethodEditing.discover(merged).headOption.toVector.flatMap(_.functions).filter(_.name == "main")
-    edited.withMetaInformation(edited.metaInformation.copy(mainIsModule = metaInformation.mainIsModule && mains.size == 1 && mains.forall(isStart)))
+    withClasses(definedClasses.updated(ownerName, merged))
   }
 
   /** This meta information with edited classes: dependencies stay, and those the new classes call are added. */
@@ -387,26 +428,20 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
   override def toString: String = definedClasses.values.mkString("\n\n")
 }
 object ProgrammingStateJavaStructured {
-  /** No classes yet: module code, as the empty program. */
-  lazy val empty: ProgrammingStateJavaStructured =
-    ProgrammingStateJavaStructured(Map.empty, JavaStateMetaInformation(Set.empty, mainIsModule = true))
+  /** No classes yet: the empty program. */
+  lazy val empty: ProgrammingStateJavaStructured = ProgrammingStateJavaStructured(Map.empty, JavaStateMetaInformation(Set.empty))
 
-  /** Converter 3 for Java: `program` printed as Java classes, with the meta information its structure implies. Module
-    * code is printed as `Main` holding it (`mainIsModule`); classes started by one class's static `main`
-    * ([[it.evadid.vm.conversion.printing.EntryFunction.entryClass]]) stay classes.
+  /** Converter 3 for Java: `program` written as Java classes ([[it.evadid.vm.pipeline.ControllerPipelines.javaWriting]]),
+    * module code as `Main` holding it.
     */
-  def of(program: ProgrammingStateBeExpression): ProgrammingStateJavaStructured = {
-    val text = it.evadid.vm.conversion.expressionjava.ExpressionToJava.convert(program.expression)
-    val mainIsModule = program.expression match {
-      case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.entryClass(start).isEmpty
-      case _ => true
-    }
-    ProgrammingStateJavaStructured(StructuredProgramConversions.javaParts(text).definedClasses,
-      JavaStateMetaInformation(program.availableDependencies, mainIsModule))
+  def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
+      it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStateJavaStructured = {
+    val written = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.javaWriting(humanLanguage)(program))
+      .fold(error => throw error, identity)
+    ProgrammingStateJavaStructured(written.classes, JavaStateMetaInformation(program.availableDependencies))
   }
-  /** Raw Java to its structured state, the one converter for Java text. The class declaring `main` is a class of the
-    * program (`mainIsModule = false`), except where loose code, including none at all, becomes `Main.main`: that `Main`
-    * holds module code, and an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
+  /** Raw Java to its structured state, the one converter for Java text. Loose code, including none at all, becomes
+    * `Main.main`, so an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
     * `Turtle` of a downloaded project or of answers saved before libraries became dependencies) are dependencies,
     * not program classes: they leave the text and the state lists their library; edited copies stay the program's.
     */
@@ -419,26 +454,38 @@ object ProgrammingStateJavaStructured {
     val parts = StructuredProgramConversions.javaParts(program)
     val classes = if parts.remaining.isEmpty && parts.definedClasses.nonEmpty then parts.definedClasses
       else StructuredProgramConversions.javaWithLooseCode(parts.definedClasses, parts.remaining)
-    ProgrammingStateJavaStructured(classes, JavaStateMetaInformation(allowedDependencies ++ libraryDependencies ++ detected(program),
-      mainIsModule = (classes ne parts.definedClasses) || isEmptyProgram(program)))
+    ProgrammingStateJavaStructured(classes, JavaStateMetaInformation(allowedDependencies ++ libraryDependencies ++ detected(program)))
   }
-  /** Whether `source` is one class holding only an empty `main`: the empty program, as loose code without statements. */
-  private def isEmptyProgram(source: String): Boolean =
-    SourceParsing.parse(source, SourceLanguage.Java).structured.programClasses match {
-      case Vector(only) => only.members match {
-        case Vector(main: it.evadid.vm.parsing.source.JavaFunctionStructured) => main.name == "main" && main.isStatic &&
-          main.body.exists(_.linesIterator.forall(line => line.trim.isEmpty || line.trim.startsWith("//")))
-        case _ => false
-      }
-      case _ => false
-    }
   private def detected(source: String) = KnownDependencies.detectedIn(source, Java, ProgrammingEnvironment.all)
 }
 
-/** Classes precede module-level variables, functions and startup code when printed. */
+/** Classes precede module-level variables, functions and startup code when printed. `definedClasses` and `mainScript`
+  * are committed, which conversions, grading and analyses read; `uncommitted` are the sources as an editor shows them
+  * while they differ ([[edited]], [[committed]]).
+  */
 @upickle.implicits.key("ProgrammingStatePythonStructured")
 final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityName, String], mainScript: String,
-    metaInformation: PythonStateMetaInformation) extends ProgrammingLanguageState derives ReadWriter {
+    metaInformation: PythonStateMetaInformation, uncommitted: Option[ProgrammingStatePythonStructured.Sources] = None)
+    extends ProgrammingLanguageState derives ReadWriter {
+  import ProgrammingStatePythonStructured.Sources
+
+  /** The sources as edited, committed or not. */
+  def edited: ProgrammingStatePythonStructured =
+    uncommitted.fold(this)(sources => copy(definedClasses = sources.definedClasses, mainScript = sources.mainScript, uncommitted = None))
+
+  /** This answer with the edited sources of `view` (itself edited or not); the committed sources stay. */
+  def withEdited(view: ProgrammingStatePythonStructured): ProgrammingStatePythonStructured = {
+    val sources = Sources.of(view.edited)
+    view.copy(definedClasses = definedClasses, mainScript = mainScript,
+      uncommitted = Option.when(sources.owners != Sources.of(this).owners)(sources))
+  }
+
+  /** This answer with its uncommitted changes up to `upTo` committed ([[it.evadid.vm.editing.ProgramCommits]]). */
+  def committed(upTo: it.evadid.vm.editing.CommitSize): ProgrammingStatePythonStructured = uncommitted.fold(this) { sources =>
+    val result = Sources.from(it.evadid.vm.editing.ProgramCommits.committed(Python, Sources.of(this).owners, sources.owners, upTo))
+    copy(definedClasses = result.definedClasses, mainScript = result.mainScript, uncommitted = Option.when(result != sources)(sources))
+  }
+
   /** These dependencies with edited source: dependencies stay, and those the new source calls are added. */
   def withSource(classes: Map[BeEntityName, String], script: String): ProgrammingStatePythonStructured = {
     val edited = ProgrammingStatePythonStructured(classes, script, metaInformation)
@@ -506,17 +553,31 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
   }
 }
 object ProgrammingStatePythonStructured {
+  /** A program's Python sources: its classes and its module. */
+  final case class Sources(definedClasses: Map[BeEntityName, String], mainScript: String) derives ReadWriter {
+    /** The classes, then the module ([[it.evadid.vm.editing.PythonMethodEditing.module]]). */
+    def owners: Seq[(BeEntityName, String)] = definedClasses.toSeq :+ (it.evadid.vm.editing.PythonMethodEditing.module -> mainScript)
+  }
+  object Sources {
+    def of(state: ProgrammingStatePythonStructured): Sources = Sources(state.definedClasses, state.mainScript)
+    def from(owners: Seq[(BeEntityName, String)]): Sources = Sources(scala.collection.immutable.VectorMap.from(owners.dropRight(1)),
+      owners.lastOption.fold("")(_._2))
+  }
+
   /** The main program of an empty source: an explicit entry point, called at the end. */
   lazy val emptyMainScript: String =
-    it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(it.evadid.vm.BeProgram.empty.fullProgram).trim
-  /** Converter 3 for Python: `program` printed as Python ([[it.evadid.vm.conversion.expressionpython.ExpressionToPython]]),
+    it.evadid.vm.pipeline.pythoncode.BeToPython.program(it.evadid.vm.BeProgram.empty.fullProgram, it.evadid.core.datastructures.language.AppLanguage.English)._2.trim
+  /** Converter 3 for Python: `program` written as Python ([[it.evadid.vm.pipeline.ControllerPipelines.pythonWriting]]),
     * its classes apart from its module code, keeping the program's libraries. Python shows module variables, functions,
     * classes and the entry function itself, so its meta information is only the libraries.
     */
-  def of(program: ProgrammingStateBeExpression): ProgrammingStatePythonStructured = {
-    val parts = StructuredProgramConversions.pythonParts(it.evadid.vm.conversion.expressionpython.ExpressionToPython.convert(program.expression))
-    ProgrammingStatePythonStructured(parts.definedClasses, if parts.remaining.isEmpty && parts.definedClasses.isEmpty then emptyMainScript
-      else parts.remaining, PythonStateMetaInformation(program.availableDependencies))
+  def of(program: ProgrammingStateBeExpression, humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
+      it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStatePythonStructured = {
+    val written = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.pythonWriting(humanLanguage)(program))
+      .fold(error => throw error, identity)
+    val script = written.globalCode.mkString("\n\n").trim
+    ProgrammingStatePythonStructured(written.classes, if script.isEmpty && written.classes.isEmpty then emptyMainScript else script,
+      PythonStateMetaInformation(program.availableDependencies))
   }
 
   /** Raw Python to its structured state, the one converter for Python text: classes are hoisted before the module code. */

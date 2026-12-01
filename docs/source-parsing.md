@@ -10,8 +10,8 @@ Editors and analyses read these stages instead of invoking grammars themselves.
 | Stage | Java / Python | Snap |
 | --- | --- | --- |
 | `structured` | Tolerant FastParse tokens and declarations with source spans (classes, members, loose code, comments) | Tolerant FastParse XML tokens with spans and completion flags |
-| `syntax` | Located syntax tree, or a located `SyntaxFailure` | FastParse XML grammar: a lossless `SnapScalaModel.Document`, or a located `SyntaxFailure` |
-| Conversion | `neutral` produces `ParsedProgram`; `parsed(environment)` binds it to `BeExpression` | `project`, `unsupportedSelectors` and `parsed` (blocks and startup scripts as `BeExpression`), each an `Either` with a located conversion error |
+| `syntax` | The language's sealed syntax tree of any text (`pipeline.javacode`, `pipeline.pythoncode`); unreadable parts stay as unparsable nodes | FastParse XML grammar: a lossless `SnapScalaModel.Document`, or a located `SyntaxFailure` |
+| Conversion | `neutral` lowers the tree to `NeutralProgram`; `parsed(environment)` binds it to `BeExpression` (routes in `ControllerPipelines`) | `project`, `unsupportedSelectors` and `parsed` (lowered to the neutral layer and bound like Java and Python, with the canvas layout), each an `Either` with a located conversion error |
 
 Unfinished or invalid text remains inspectable in `structured`. Later stages may fail
 or preserve unreadable statements as explicit source placeholders; they must not
@@ -29,7 +29,7 @@ serialized to XML and parsed again to obtain expressions. Snap XML retains lexic
 spelling and unknown extensions; DTDs are never resolved or fetched. Bare block
 fragments are grouped into a script from the decoded nodes, without reparsing.
 
-Java/Python adapters produce the shared `ParsedProgram`; its builder reserves
+Java/Python lowerings (`JavaToNeutral`, `PythonToNeutral`) produce the shared `NeutralProgram`; its builder reserves
 class/function signatures before binding bodies. User declarations and local names
 shadow built-in aliases. `TurtleCommand` and `KnownBeEntityNames` own canonical
 library names; printers choose language-specific spellings independently of identity.
@@ -42,8 +42,10 @@ edits one Java method at a time on these declarations for the Java editors.
 
 Function definitions carry source spans into binding; the binder returns their exact
 source-to-definition associations. Diagnostics retain those same occurrences. Python's
-normalization maps tabs, dedenting and line endings back to original UTF-16 offsets;
-positions are never recovered by searching for source fragments. Bound placeholders
+grammar reads a normalized text (`PythonSourceText`: tabs, dedenting, line endings and
+joined logical lines) whose map back to original UTF-16 offsets gives every node of the
+Python tree its span in the text as written; positions are never recovered by searching
+for source fragments. Bound placeholders
 retain their syntax identity; preparation carries offsets through class hoisting.
 
 Tests: `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `JavaStructuredSpec`, `PythonStructuredSpec`, `SnapSourceSpec` and

@@ -25,7 +25,7 @@ object JavaMethodEditing {
   /** Whether `code` is a complete program: the grammar reads it and every bracket, string and comment is closed. */
   def parses(code: String): Boolean = {
     val parsed = SourceParsing.parse(code, SourceLanguage.Java)
-    parsed.syntax.isRight && parsed.structured.balanced
+    parsed.unreadable.isEmpty && parsed.structured.balanced
   }
 
   /** The `static void main(String[] args)` entry point, if it is the only `main` (of class `Main`, if present). */

@@ -62,8 +62,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
   private def entry(root: dom.Element, label: String) = withText(root, ".uml-entry", label).find(_.textContent == label)
     .getOrElse(fail(s"No diagram entry '$label'"))
+  /** The class as the editor shows it, committed or not. */
   private def classCode(state: Var[ProgrammingStateJavaStructured], name: String) =
-    state.now().definedClasses(BeEntityName.fromCodeString(name))
+    state.now().edited.definedClasses(BeEntityName.fromCodeString(name))
 
 
   test("the entry point opens in the function editor; its edits change only that method") {
@@ -86,6 +87,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         typeInto(field(root), "public static void main(String[] args) {\n  forward(")
         eventually(classCode(state, "Main").contains("forward(\n"), "unfinished draft kept")
       }.map { _ =>
+        assert(!state.now().definedClasses(BeEntityName.fromCodeString("Main")).contains("forward(\n"),
+          "the unfinished draft is not committed")
         assert(!one(root, ".java-function-editor__draft-warning").classList.contains("java-function-editor__draft-warning--hidden"))
         assert(isDisabled(one(root, "fieldset.java-component-editor__diagram")), "the diagram waits for balanced source")
         assert(isDisabled(buttonNamed(root, "Add class")))
@@ -112,7 +115,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(heading(root), "class Helper", "an attribute is edited in its class")
       click(buttonNamed(root, "Full Mode"))
       assertEquals(status(root), "Full source")
-      assertEquals(valueOf(field(root)), state.now().toString)
+      assertEquals(valueOf(field(root)), state.now().edited.toString)
       click(buttonNamed(root, "Class Mode"))
       assertEquals(status(root), "Class view")
       click(buttonNamed(root, "Full Mode"))
@@ -181,7 +184,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         typeInto(field(root), valueOf(field(root)) + "\n\nclass Extra {}")
         eventually(status(root) == "Full source", "Full Mode shows both classes")
       }.map { _ =>
-        assertEquals(valueOf(field(root)), state.now().toString)
+        assertEquals(valueOf(field(root)), state.now().edited.toString)
         assert(valueOf(field(root)).contains("class Extra {}"))
       }
     }

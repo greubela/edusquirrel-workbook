@@ -1,0 +1,27 @@
+package it.evadid.vm.pipeline
+
+import it.evadid.core.datastructures.language.AppLanguage.Java
+import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import munit.FunSuite
+
+class ControllerPipelinesSpec extends FunSuite {
+  private val java = "class Main {\n    public static void main(String[] args) {\n        int i = 0;\n        while (i < 2) {\n            Turtle.forward(Math.pow(2, i));\n" +
+    "            i++;\n        }\n    }\n}"
+
+  test("raw Java reaches the shared tree through the composed steps, each named for its warnings") {
+    val route = ControllerPipelines.javaToNeutral.andThen(ControllerPipelines.javaFromNeutral(ProgrammingEnvironment.all))
+    assertEquals(route.steps.map(_.id.value), Vector("java-syntax", "java-move-main-methods-to-global-code", "java-expand-compound-assignments", "java-expand-increments",
+      "java-text-comparisons-to-operators", "java-lowering", "intrinsics-read-java",
+      "names-unify-dictionary-spellings", "neutral-while-to-counting-for", "java-binding"))
+    val (state, _) = ControllerPipelines.outcome(route(java)).fold(error => throw error, identity)
+    assertEquals(state.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(1.0, 2.0))
+  }
+
+  test("a step's conversion failure keeps its kind and position") {
+    val failing = ControllerPipelines.javaToNeutral("class Main {\n    public static void main(String[] args) {\n        System.out.println(args);\n    }\n}")
+    val error = ControllerPipelines.outcome(failing).swap.toOption.get
+    assertEquals(error.error.line, Some(1))
+    assertEquals(error.error.kind, it.evadid.vm.code.errors.ProgrammingConversionKind.UnsupportedConstruct)
+    assertEquals(failing.asInstanceOf[PipelineResult.Failed].step.value, "java-lowering")
+  }
+}

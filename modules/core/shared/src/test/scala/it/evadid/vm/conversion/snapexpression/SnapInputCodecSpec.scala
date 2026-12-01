@@ -7,6 +7,7 @@ import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import munit.FunSuite
 
 class SnapInputCodecSpec extends FunSuite {
@@ -38,16 +39,16 @@ class SnapInputCodecSpec extends FunSuite {
     assertEquals(SnapInputCodec.snapRgbaString(RGBColor(1, 2, 3, 255)), "1,2,3,1")
     assertEquals(SnapInputCodec.snapRgbaString(RGBColor(1, 2, 3, 0)), "1,2,3,0")
     assertEquals(SnapInputCodec.snapRgbaString(RGBColor(1, 2, 3, 51)), "1,2,3,0.2")
-    assertEquals(SnapInputCodec.snapColorXml(RGBColor(1, 2, 3)), "<color>1,2,3,1</color>")
+    assertEquals(SnapInputCodec.colorNode(RGBColor(1, 2, 3)).toXml, "<color>1,2,3,1</color>")
   }
 
   test("literals render per slot kind with escaped text") {
-    assertEquals(SnapInputCodec.renderLiteral(SnapInputKind.Color, "'red'"), "<color>255,0,0,1</color>")
-    assertEquals(SnapInputCodec.renderLiteral(SnapInputKind.Color, "'<x>'"), "<l>&lt;x&gt;</l>")
-    assertEquals(SnapInputCodec.renderLiteral(SnapInputKind.Bool, "True"), "<l>true</l>")
-    assertEquals(SnapInputCodec.renderLiteral(SnapInputKind.Bool, "FALSE"), "<l>false</l>")
-    assertEquals(SnapInputCodec.renderLiteral(SnapInputKind.Bool, "maybe"), "<l>maybe</l>")
-    assertEquals(SnapInputCodec.renderLiteral(SnapInputKind.String, "a&'b\""), "<l>a&amp;&apos;b&quot;</l>")
+    assertEquals(SnapInputCodec.literal(SnapInputKind.Color, "'red'").toXml, "<color>255,0,0,1</color>")
+    assertEquals(SnapInputCodec.literal(SnapInputKind.Color, "'<x>'").toXml, "<l>&lt;x&gt;</l>")
+    assertEquals(SnapInputCodec.literal(SnapInputKind.Bool, "True").toXml, "<l>true</l>")
+    assertEquals(SnapInputCodec.literal(SnapInputKind.Bool, "FALSE").toXml, "<l>false</l>")
+    assertEquals(SnapInputCodec.literal(SnapInputKind.Bool, "maybe").toXml, "<l>maybe</l>")
+    assertEquals(SnapInputCodec.literal(SnapInputKind.String, "a&'b\"").toXml, "<l>a&amp;&apos;b&quot;</l>")
   }
 
   test("slot validation accepts literals, variables and conditions of the matching kind") {

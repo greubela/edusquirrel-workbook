@@ -137,7 +137,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     // The Java counter types survive Python (an annotation before the loop) and Snap (its header).
     val javaText = converted(java, Java).toString
     for route <- List(Python, SnapLanguage) do assertEquals(converted(converted(java, route), Java).toString, javaText, s"via $route")
-    assert(converted(java, Python).toString.contains("        d: float\n        for d in range(2):"), converted(java, Python).toString)
+    assert(converted(java, Python).toString.contains("    d: float\n    for d in range(2):"), converted(java, Python).toString)
     val pythonText = converted(python, Python).toString
     assertEquals(converted(converted(python, Java), Python).toString, pythonText)
     val viaJava = converted(python, Java).toString

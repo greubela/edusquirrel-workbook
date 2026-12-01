@@ -7,6 +7,7 @@ import it.evadid.vm.simulation.ProgramEntry
 import it.evadid.vm.simulation.data.{DataWorld, ListCommand}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import munit.FunSuite
 
 class SnapModuleBlocksSpec extends FunSuite {
@@ -60,8 +61,8 @@ class SnapModuleBlocksSpec extends FunSuite {
   test("an imported library without calls adds nothing to the program") {
     val program = snapXml("forward(10)\n")
     val withLibrary = program.replace("<blocks></blocks><primitives>",
-      s"<blocks>${SnapModuleBlocks.numberList.map(_.definitionXml).mkString}</blocks><primitives>")
-      .replace("</variables></scene>", s"${SnapModuleBlocks.variableXml(SnapModuleBlocks.numberList)}</variables></scene>")
+      s"<blocks>${SnapModuleBlocks.numberList.map(_.definitionNode.toXml).mkString}</blocks><primitives>")
+      .replace("</variables></scene>", s"${SnapModuleBlocks.variableNodes(SnapModuleBlocks.numberList).map(_.toXml).mkString}</variables></scene>")
     assertNotEquals(withLibrary, program)
     assertEquals(ProgrammingState.fromRaw(withLibrary, SnapLanguage).toBeExpression.toPythonCode,
       ProgrammingState.fromRaw(program, SnapLanguage).toBeExpression.toPythonCode)

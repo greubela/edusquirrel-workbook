@@ -103,16 +103,13 @@ class MetaInformationRoundTripSpec extends FunSuite {
 
   test("Java module code (a converted Main) keeps the same places and entry function") {
     val module = converted(python, Java).asInstanceOf[ProgrammingStateJavaStructured]
-    assert(module.metaInformation.mainIsModule)
     assertEquals(places(module), places(python))
     assertKept(module, "main()")
   }
 
-  test("raw Java's class Main: static members, locals of its methods, started by Main.main()") {
-    assertEquals(places(javaClass).map((variable, place, _) => variable -> place), Set("count" -> "static of main",
-      "ratio" -> "static of main", "k" -> "local of main.step", "scaled" -> "local of main.step", "y" -> "local of main.main",
-      "size" -> "local of main.main"))
-    assertKept(javaClass, "main.main()")
+  test("raw Java's class Main holds global code: the same places and entry function as Python's module code") {
+    assertEquals(places(javaClass).map((variable, place, _) => variable -> place), places(python).map((variable, place, _) => variable -> place))
+    assertKept(javaClass, "main()")
   }
 
   test("Snap states made from each keep their places through the other languages") {

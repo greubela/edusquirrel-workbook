@@ -3,15 +3,12 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionException, ProgrammingConversionKind}
-import it.evadid.vm.conversion.expressionjava.ExpressionToJava
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.expressionpython.ExpressionToPython
-import it.evadid.vm.conversion.expressionsnap.ExpressionToSnap
 import it.evadid.vm.conversion.printing.ModuleLayout
 import it.evadid.vm.conversion.structured.PreparedProgramSource
 import it.evadid.vm.parsing.source.{JavaSource, PythonSource, SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.conversion.snapexpression.SnapToExpression
+import it.evadid.vm.pipeline.ControllerPipelines
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.workbook.interactions.programming.state.*
 
@@ -25,12 +22,6 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case _ => PreparedProgramSource("", Seq.empty)
   }
 
-  /** How a Java state reads its entry class ([[JavaStateMetaInformation]]); other states print module code. */
-  private def mainIsModule: Boolean = source match {
-    case value: ProgrammingStateJavaStructured => value.metaInformation.mainIsModule
-    case _ => true
-  }
-
   /** The Java text of this state, read by the parsing pipeline ([[SourceParsing]]). */
   lazy val javaSource: JavaSource = SourceParsing.parse(javaCode, SourceLanguage.Java)
 
@@ -41,11 +32,12 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   lazy val expression: ProgrammingStateBeExpression = withoutOwnLibraryClasses(source match {
     case value: ProgrammingStateBeExpression => value
     case _: ProgrammingStateJavaStructured =>
-      ProgrammingStateBeExpression.of(javaSource.parsed(environment, mainIsModule).fold(error => throw error, _.expression.expression), source.availableDependencies)
+      ProgrammingStateBeExpression.of(javaSource.parsed(environment).fold(error => throw error, _.expression.expression), source.availableDependencies)
     case _: ProgrammingStatePythonStructured =>
       ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.availableDependencies)
     case value: ProgrammingStateSnapScalaModel =>
-      ProgrammingStateBeExpression.of(SnapToExpression.convert(value.model, value.metaInformation).expression, value.availableDependencies)
+      ProgrammingStateBeExpression.of(ControllerPipelines.outcome(ControllerPipelines.snapReading(environment)(value.model -> value.metaInformation))
+        .fold(error => throw error, _.expression), value.availableDependencies)
   })
 
   /** A program whose state depends on a library cannot define a class of that library's name (its own `Turtle` next to
@@ -64,20 +56,31 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }
     program
   }
+  /** The patterns converter 2 applies while reading this state's text (`toString`), each located in that text: what
+    * switching to another editor or language changes. Empty for other states and for text that does not convert.
+    */
+  lazy val appliedPatterns: Vector[ControllerPipelines.AppliedPattern] = source match {
+    case _: ProgrammingStateJavaStructured => javaSource.parsed(environment).toOption.toVector.flatMap(_.appliedPatterns)
+    case value: ProgrammingStatePythonStructured => scala.util.Try(pythonSource.parsed(environment)).toOption.toVector
+      .flatMap(_.appliedPatterns).flatMap(applied => preparedSource.origins.flatMap(_.originalSpan(applied.span, value.toString))
+        .map(span => applied.copy(span = span)))
+    case _ => Vector.empty
+  }
+
   /** Python source text: a Python state's own text, otherwise printed from [[expression]]. */
   lazy val pythonCode: String = source match {
     case value: ProgrammingStatePythonStructured => value.toString
-    case _ => ExpressionToPython.convert(expression.expression)
+    case _ => pythonStructured.toString
   }
   /** Java source text: a Java state's own text, otherwise printed from [[expression]]. */
   lazy val javaCode: String = source match {
     case value: ProgrammingStateJavaStructured => value.toString
-    case _ => ExpressionToJava.convert(expression.expression)
+    case _ => javaStructured.toString
   }
   /** Snap project XML: a Snap state's own project, otherwise generated from [[expression]]. */
   lazy val snapXml: String = source match {
     case value: ProgrammingStateSnapScalaModel => value.projectXml
-    case _ => ExpressionToSnap.convert(expression.expression)
+    case _ => snapModel.fold(error => throw error, _.projectXml)
   }
   /** Converter 3, BeExpression to a language: [[ProgrammingStateJavaStructured.of]], [[ProgrammingStatePythonStructured.of]]
     * and [[ProgrammingStateSnapScalaModel.of]], which record the meta information the expression's structure implies.
@@ -102,10 +105,13 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }
   }
 
-  def convertToLanguage(language: ProgrammingLanguage): ConversionResult = {
+  /** This state in `language`, names of the exercise's dictionary spelled in `humanLanguage`: with a dictionary, the
+    * program is printed again also in its own language.
+    */
+  def convertToLanguage(language: ProgrammingLanguage, humanLanguage: HumanLanguage = English): ConversionResult = {
     try {
       if language != source.associatedLanguage then requireSharedForm(language)
-      val target = inLanguage(language)
+      val target = if environment.names.isEmpty then inLanguage(language) else spelledIn(language, humanLanguage)
       // Integer declarations in the program itself; library classes, casts and repeat counters do not count.
       // Scala.js regular expressions support neither look-behind nor \p{L}: the optional group marks
       // repeat counters, and the letter range is explicit.
@@ -143,7 +149,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }.foreach { (value, kind, message) =>
       val identity = it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression](value)
       val span = source.associatedLanguage match {
-        case Java => javaSource.parsed(environment, mainIsModule).toOption.flatMap(_.sourceOrigins.get(identity))
+        case Java => javaSource.parsed(environment).toOption.flatMap(_.sourceOrigins.get(identity))
         case Python => pythonSource.parsed(environment).details.sourceOrigins.get(identity).flatMap { prepared =>
           preparedSource.origins.flatMap(_.originalSpan(prepared, text))
         }
@@ -153,6 +159,13 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
       throw new ProgrammingConversionException(message, it.evadid.vm.code.errors.ProgrammingConversionError(kind,
         span.map(_.startLine), span.map(value => lines.column(value.start)), span))
     }
+  }
+
+  /** Converter 3 with names spelled in `humanLanguage`; Snap and BeExpression states keep their names' every spelling. */
+  private def spelledIn(language: ProgrammingLanguage, humanLanguage: HumanLanguage): ProgrammingState = language match {
+    case Python => ProgrammingStatePythonStructured.of(expression, humanLanguage)
+    case Java => ProgrammingStateJavaStructured.of(expression, humanLanguage)
+    case other => inLanguage(other)
   }
 
   private def inLanguage(language: ProgrammingLanguage): ProgrammingState = language match {

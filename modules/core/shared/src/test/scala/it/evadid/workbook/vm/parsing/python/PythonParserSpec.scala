@@ -3,7 +3,8 @@ package it.evadid.workbook.vm.parsing.python
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, German, JavaScript, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, Python}
+import it.evadid.vm.pipeline.javacode.BeToJava
 import it.evadid.vm.conversion.parsed.SymbolTable
 import it.evadid.vm.conversion.parsed.SymbolTable.KnownStructure
 import it.evadid.vm.code.abstractions.BeExpression
@@ -14,9 +15,9 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.conversion.pythonexpression.PythonToExpression
-import it.evadid.vm.conversion.expressionpython.ExpressionToPython
-import it.evadid.vm.parsing.python.clean.PythonAstParserSimple
-import it.evadid.vm.conversion.parsed.DefaultDefinitions
+import it.evadid.vm.pipeline.pythoncode.BeToPython
+import it.evadid.vm.pipeline.pythoncode.PythonSourceText
+import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import munit.FunSuite
 
@@ -25,14 +26,14 @@ class PythonParserSpec extends FunSuite {
   /** Canonical Python text: the program as the converter reads and prints it. */
   private object normalizer {
     def normalizePython(source: String): String =
-      ExpressionToPython.printedPython(SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram)
-    def normalizeLineEndings(source: String): String = PythonAstParserSimple.normalizeLineEndingsAndDetab(source)
+      BeToPython.script(SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram, English)
+    def normalizeLineEndings(source: String): String = PythonSourceText.withNormalizedLineEndingsAndTabs(source)
   }
 
   private def parsedPython(source: String): PythonToExpression.Details =
     SourceParsing.parse(source, SourceLanguage.Python).parsed().details
 
-  private def renderedPython(expression: BeExpression): String = expression.structureInfo.toStringInLanguage(Python, English)
+  private def renderedPython(expression: BeExpression): String = BeToPython.fragment(expression, English)
 
   private def snakeName(name: BeEntityName): String = name.getNameIn(English, NamingStyle.SnakeCase)
 
@@ -611,7 +612,7 @@ class PythonParserSpec extends FunSuite {
     assert(unparsableExpressions.exists(_.isInstanceOf[BeExpressionUnparsable]))
   }
 
-  test("parse python segment with while expression and convert to javascript") {
+  test("parse python segment with while expression and convert to java") {
     val segment =
       """    while remaining > 0:
         |        remaining = remaining - 1
@@ -620,10 +621,10 @@ class PythonParserSpec extends FunSuite {
     val body = parsedPython(segment).codeExpression.body
     val whileExpressions = body.collect { case loop: BeWhile => loop }
     assertEquals(whileExpressions.length, 1)
-    val whileRendered = whileExpressions.head.structureInfo.toStringInLanguage(JavaScript, English)
+    val whileRendered = BeToJava.fragment(whileExpressions.head, English)
     val expectedWhile =
       """while (remaining > 0) {
-        |    remaining = remaining - 1;
+        |    Object remaining = remaining - 1;
         |}""".stripMargin
     assertEquals(
       normalizer.normalizeLineEndings(whileRendered),
@@ -631,10 +632,10 @@ class PythonParserSpec extends FunSuite {
     )
     val returnExpressions = body.collect { case ret: BeReturn => ret }
     assertEquals(returnExpressions.length, 1)
-    assertEquals(returnExpressions.head.structureInfo.toStringInLanguage(JavaScript, English), "return remaining;")
+    assertEquals(BeToJava.fragment(returnExpressions.head, English), "return remaining;")
   }
 
-  test("render parsed function with while loop to javascript") {
+  test("render parsed function with while loop to java") {
     val pythonSource =
       """def sum_until(limit: int) -> int:
         |    total = 0
@@ -645,10 +646,10 @@ class PythonParserSpec extends FunSuite {
         |""".stripMargin
     val maybeFunction = functionNamed(parsedPython(pythonSource), "sum_until")
     assert(maybeFunction.nonEmpty, "expected to find sum_until function definition")
-    val renderedJavaScript = maybeFunction.get.structureInfo.toStringInLanguage(JavaScript, English)
-    val expectedJavaScript =
-      """function sum_until(limit) {
-        |    total = 0;
+    val renderedJava = BeToJava.fragment(maybeFunction.get, English)
+    val expectedJava =
+      """int sumUntil(int limit) {
+        |    double total = 0;
         |    while (limit > 0) {
         |        total = total + limit;
         |        limit = limit - 1;
@@ -656,8 +657,8 @@ class PythonParserSpec extends FunSuite {
         |    return total;
         |}""".stripMargin
     assertEquals(
-      normalizer.normalizeLineEndings(renderedJavaScript),
-      normalizer.normalizeLineEndings(expectedJavaScript)
+      normalizer.normalizeLineEndings(renderedJava),
+      normalizer.normalizeLineEndings(expectedJava)
     )
   }
 
@@ -697,7 +698,7 @@ class PythonParserSpec extends FunSuite {
   test("parser initializes with default builtin function definitions") {
     val result = parsedPython("")
     val maybeStr = result.currentlyKnownStructures.functions.get("str")
-    val defaultStr = DefaultDefinitions.builtinFunctionsByName("str")
+    val defaultStr = CoreLibrary.builtinFunctionsByName("str")
     assert(maybeStr.isDefined, "expected str builtin to be available")
     assert(maybeStr.get eq defaultStr, "expected str builtin to reuse default definition")
   }
@@ -709,7 +710,7 @@ class PythonParserSpec extends FunSuite {
         |""".stripMargin
     val result = parsedPython(source)
     val defaultGreaterOverloads =
-      DefaultDefinitions.operatorDefinitionsWithSymbols.collect {
+      CoreLibrary.operatorDefinitionsWithSymbols.collect {
         case (symbol, function) if symbol == ">" && function.inputs.length == 2 => function
       }.toSet
 

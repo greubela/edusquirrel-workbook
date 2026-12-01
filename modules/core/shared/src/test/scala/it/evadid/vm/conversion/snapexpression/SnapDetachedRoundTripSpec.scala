@@ -4,7 +4,7 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchToBeExpressionParser
+import it.evadid.vm.pipeline.snapcode.SnapTestReading
 import munit.FunSuite
 
 class SnapDetachedRoundTripSpec extends FunSuite {
@@ -19,7 +19,7 @@ class SnapDetachedRoundTripSpec extends FunSuite {
     for converted <- Seq(original.toPythonStructured.toBeExpression, original.toJavaStructured.toBeExpression) do {
       val snap = converted.toSnapScalaModel
       assert(!snap.toSnapXml.contains("block-definition s=\"unused"), snap.toSnapXml)
-      val layout = TurtleStitchToBeExpressionParser.parseProjectWithLayout(SourceParsing.parse(snap.toSnapXml, SourceLanguage.Snap).project.toTry.get).canvasLayout
+      val layout = SnapTestReading.read(snap.toSnapXml).canvasLayout
       assertEquals(layout.scripts.count(_.hasReceiveGo), 1)
       assertEquals(layout.scripts.count(!_.hasReceiveGo), 1)
       assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(10.0))
@@ -38,7 +38,7 @@ class SnapDetachedRoundTripSpec extends FunSuite {
     assert(Seq("unusedCode()", "unusedCode2()", "unusedCode3()").forall(java.contains), java)
     for converted <- Seq(separate.toPythonStructured.toBeExpression, separate.toJavaStructured.toBeExpression) do {
       val snap = converted.toSnapScalaModel
-      val layout = TurtleStitchToBeExpressionParser.parseProjectWithLayout(SourceParsing.parse(snap.toSnapXml, SourceLanguage.Snap).project.toTry.get).canvasLayout
+      val layout = SnapTestReading.read(snap.toSnapXml).canvasLayout
       assertEquals(layout.scripts.filterNot(_.hasReceiveGo).map(_.callCount), List(1, 1, 2), snap.toSnapXml)
       assertEquals(layout.scripts.map(_.y).distinct.size, layout.scripts.size, "stacked scripts do not share a position")
       assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(10.0))
@@ -48,7 +48,7 @@ class SnapDetachedRoundTripSpec extends FunSuite {
 
   test("a project containing only loose blocks does not gain startup commands") {
     val loose = ProgrammingState.fromRaw(source.replace("<block s=\"receiveGo\"/>", ""), SnapLanguage).toBeExpression.toSnapScalaModel
-    val layout = TurtleStitchToBeExpressionParser.parseProjectWithLayout(SourceParsing.parse(loose.toSnapXml, SourceLanguage.Snap).project.toTry.get).canvasLayout
+    val layout = SnapTestReading.read(loose.toSnapXml).canvasLayout
     assert(layout.scripts.forall(!_.hasReceiveGo), loose.toSnapXml)
     assertEquals(loose.toBeExpression.turtleCommandExecutionInfo.completedCommands, Nil)
   }

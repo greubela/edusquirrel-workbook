@@ -12,7 +12,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
 import it.evadid.vm.modules.ListFunctionality
-import it.evadid.vm.conversion.parsed.DefaultDefinitions
+import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
@@ -42,43 +42,6 @@ object SnapControlFlow {
 
   /** The operator blocks the palette offers; `true`/`false` come from the boolean block's menu. */
   val OperatorPaletteOrder: Seq[String] = ("reportBoolean" +: ArithmeticSelectorOrder) ++ ComparisonAndLogicOrder
-
-  final class VariableInterner {
-    private[SnapControlFlow] val byName = scala.collection.mutable.LinkedHashMap.empty[String, BeDefineVariable]
-
-    def intern(rawName: String): BeDefineVariable = {
-      val name = rawName.trim
-      if name.isEmpty then intern("x")
-      // Snap names may contain spaces (`my size`); they read as code names, as saved variables do.
-      else byName.getOrElseUpdate(name, BeDefineVariable(BeEntityName.fromCodeString(name), BeDataType.AnyType))
-    }
-
-    def internAll(names: Iterable[String]): Unit =
-      names.foreach { name =>
-        if name.trim.nonEmpty then intern(name)
-      }
-
-    def names: List[String] = byName.keys.toList
-
-    def withBindings(variables: Seq[BeDefineVariable]): VariableInterner = {
-      val scoped = new VariableInterner
-      scoped.byName ++= byName
-      variables.foreach(variable => scoped.byName.update(variableName(variable), variable))
-      scoped
-    }
-  }
-
-  object VariableInterner {
-    def fromNames(names: Iterable[String]): VariableInterner = fromNames(names, Map.empty)
-
-    /** Variables named `names`, of the type `types` keeps for a name, else untyped. */
-    def fromNames(names: Iterable[String], types: Map[String, BeDataType]): VariableInterner = {
-      val interner = new VariableInterner
-      interner.internAll(names)
-      interner.byName.mapValuesInPlace((name, variable) => types.get(name).fold(variable)(typed => variable.copy(variableType = typed)))
-      interner
-    }
-  }
 
   enum SnapReporterKind:
     case Variadic, Binary, Unary, Literal
@@ -113,13 +76,6 @@ object SnapControlFlow {
   private def supportedOperator(call: BeFunctionCall): Boolean =
     OperatorToSnapReporter.contains(operatorSymbol(call)) || operatorSymbol(call) == "quotient" ||
       (operatorSymbol(call) == "fmod" && call.arguments.size == 2 && passiveOperand(call.arguments.head))
-
-  private val SnapReporterToOperator: Map[String, String] =
-    OperatorToSnapReporter.map { case (op, snap) => snap.selector -> op } ++ Map(
-      "reportTrue" -> "true",
-      "reportFalse" -> "false",
-      "reportBoolean" -> "boolean"
-    )
 
   def topLevelStatements(expression: BeExpression): List[BeExpression] =
     expression match
@@ -240,31 +196,6 @@ object SnapControlFlow {
       case other =>
         operatorCall("not", List(other))
 
-  def isSnapValueReporter(selector: String): Boolean =
-    ConditionSelectors.contains(selector) || ArithmeticSelectors.contains(selector)
-
-  def conditionFromSnapReporter(call: BeFunctionCall): BeExpression = {
-    val selector = functionSelector(call)
-    selector match
-      case "reportTrue" =>
-        BeUseValue(BeDataValueLiteral("True"), None)
-      case "reportFalse" =>
-        BeUseValue(BeDataValueLiteral("False"), None)
-      case "reportBoolean" =>
-        val value = call.arguments.headOption.collect {
-          case BeUseValue(BeDataValueLiteral(v), _) => v
-        }.getOrElse("True")
-        BeUseValue(BeDataValueLiteral(if value.equalsIgnoreCase("false") then "False" else "True"), None)
-      case "reportNot" =>
-        val inner = call.arguments.headOption.getOrElse(BeExpression.pass)
-        val parsedInner = inner match
-          case innerCall: BeFunctionCall => conditionFromSnapReporter(innerCall)
-          case other => other
-        operatorCall("not", List(parsedInner))
-      case snap =>
-        SnapReporterToOperator.get(snap).map(operatorCall(_, call.arguments)).getOrElse(call)
-  }
-
   /** @param userFunctions the program's own functions (name -> arity); those returning a value are Snap reporters */
   def isSupportedCondition(expression: BeExpression, userFunctions: Map[String, Int] = Map.empty): Boolean =
     expression match
@@ -324,12 +255,6 @@ object SnapControlFlow {
 
   def useVariable(variable: BeDefineVariable): BeUseValue =
     BeUseValue(BeUseValueReference(variable), Some(variable))
-
-  def assignVariable(target: BeDefineVariable, value: BeExpression): BeAssignVariable =
-    BeAssignVariable(target, value)
-
-  def changeVariable(target: BeDefineVariable, amount: BeExpression): BeAssignVariable =
-    BeAssignVariable(target, operatorCall("+", List(useVariable(target), amount)))
 
   def changeVarAmount(assign: BeAssignVariable): Option[BeExpression] =
     assign.value match
@@ -399,9 +324,6 @@ object SnapControlFlow {
     order.toList.map(name => name -> literals.get(name))
   }
 
-  def functionSelector(call: BeFunctionCall): String =
-    call.funcDef.functionTypeInfo.displayName.getNameIn(English, NamingStyle.CamelCase)
-
   def operatorSymbol(call: BeFunctionCall): String =
     call.funcDef.functionTypeInfo.displayName.getNameIn(English, NamingStyle.SnakeCase).trim
 
@@ -418,13 +340,6 @@ object SnapControlFlow {
     BeFunctionCall.fromDefinition(define, params.zip(args).toMap)
   }
 
-  /** Snap's `join` as text concatenation: `+` of its items, values that are not text converted with `str`. */
-  def textJoin(items: List[BeExpression]): BeExpression = items.map(item => if isText(item) then item else toText(item)) match {
-    case Nil => BeUseValue(BeDataValueLiteral("\"\""), None)
-    case List(single) => single
-    case several => operatorCall("+", several)
-  }
-
   /** A `+` that joins text, which Snap writes as `join`. */
   def isTextJoin(call: BeFunctionCall): Boolean = call.isOperator && operatorSymbol(call) == "+" && call.arguments.exists(isText)
 
@@ -435,9 +350,8 @@ object SnapControlFlow {
     */
   val RandomUpperBound: String = "0.9999999999999999"
 
-  /** `sqrt(value)` and `random()`, which Snap writes as `sqrt of` and `pick random`. */
   /** `sqrt`, `random` and a whole-number truncation `int(x)` of a repeatable number: Snap shows the truncation as
-    * `sign of x × floor of (abs of x)`, which [[it.evadid.vm.conversion.turtlestitchexpression]] reads back.
+    * `sign of x × floor of (abs of x)`, which [[it.evadid.vm.pipeline.snapcode.SnapBlockLowering]] reads back.
     */
   def isMathReporter(call: BeFunctionCall): Boolean =
     call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random)) || isTruncation(call)
@@ -446,22 +360,8 @@ object SnapControlFlow {
     call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&
       call.arguments.head.staticInformationExpression.staticType != BeDataType.String
 
-  /** `sqrt(value)` or `random()` as the program's built-in call. */
-  def mathCall(name: String, arguments: List[BeExpression]): BeFunctionCall = {
-    val definition = DefaultDefinitions.builtinFunctionsByName(name)
-    BeFunctionCall.fromDefinition(definition, definition.inputs.zip(arguments).toMap)
-  }
-
   /** `str(value)`; Snap's `join` converts on its own. */
   def isToText(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.contains(BeIntrinsic.ToText)
-
-  private def toText(value: BeExpression): BeFunctionCall = {
-    val definition = DefaultDefinitions.builtinFunctionsByName("str")
-    BeFunctionCall.fromDefinition(definition, definition.inputs.map(_ -> value).toMap)
-  }
-
-  def literalInt(value: String): Option[Int] =
-    scala.util.Try(value.trim.toDouble.round.toInt).toOption.filter(_ >= 0)
 
   /** A predefined module block (see [[SnapModuleBlocks]]) standing alone: only its command blocks can. */
   private def moduleCallProblems(call: BeFunctionCall, userFunctions: Map[String, Int]): Option[String] = {
@@ -480,9 +380,6 @@ object SnapControlFlow {
 
   /** Snap's position of the item at `index` (counted from 0): `index + 1`, folding literals and a trailing `- 1`. */
   def listPosition(index: BeExpression): BeExpression = shiftedIndex(index, 1)
-
-  /** The index (counted from 0) of Snap's `position`: `position - 1`, folding literals and a trailing `+ 1`. */
-  def listIndex(position: BeExpression): BeExpression = shiftedIndex(position, -1)
 
   private def shiftedIndex(value: BeExpression, amount: Int): BeExpression = value match {
     case BeUseValue(BeDataValueLiteral(raw), _) if raw.trim.toIntOption.nonEmpty =>

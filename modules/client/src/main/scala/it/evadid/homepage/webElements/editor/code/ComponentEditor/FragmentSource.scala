@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.vm.editing.PythonMethodEditing
+import it.evadid.vm.editing.{CommitSize, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.{SourceParsing, SourceSpan}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
@@ -30,6 +30,15 @@ trait FragmentSource[S] {
 
   /** Whether `code` closes its brackets, strings and comments. */
   def balanced(code: String): Boolean
+
+  /** The answer's sources as edited, committed or not. */
+  def edited(state: S): S
+
+  /** `answer` with `view`'s sources as its edited ones. */
+  def withEdited(answer: S, view: S): S
+
+  /** `answer` with its uncommitted changes up to `upTo` committed. */
+  def committed(answer: S, upTo: CommitSize): S
 }
 
 object FragmentSource {
@@ -47,6 +56,10 @@ object FragmentSource {
     def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
       SourceParsing.parse(code, SourceLanguage.Java).structured.onlyTriviaAround(start, end, spans)
     def balanced(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Java).structured.balanced
+    def edited(state: ProgrammingStateJavaStructured): ProgrammingStateJavaStructured = state.edited
+    def withEdited(answer: ProgrammingStateJavaStructured, view: ProgrammingStateJavaStructured): ProgrammingStateJavaStructured =
+      answer.withEdited(view)
+    def committed(answer: ProgrammingStateJavaStructured, upTo: CommitSize): ProgrammingStateJavaStructured = answer.committed(upTo)
   }
 
   given python: FragmentSource[ProgrammingStatePythonStructured] with {
@@ -62,6 +75,10 @@ object FragmentSource {
       !SourceParsing.parse(code, SourceLanguage.Python).structured.codeLines.exists(line =>
         start <= line.span.start && line.span.start < end && !spans.exists(_.contains(line.span.start)))
     def balanced(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Python).structured.balanced
+    def edited(state: ProgrammingStatePythonStructured): ProgrammingStatePythonStructured = state.edited
+    def withEdited(answer: ProgrammingStatePythonStructured, view: ProgrammingStatePythonStructured): ProgrammingStatePythonStructured =
+      answer.withEdited(view)
+    def committed(answer: ProgrammingStatePythonStructured, upTo: CommitSize): ProgrammingStatePythonStructured = answer.committed(upTo)
   }
 
   /** The name of the first Java class declared in `source`. */

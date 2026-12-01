@@ -31,6 +31,22 @@ CodeMirror and Snap buffer typing locally and publish after a pause, focus loss,
 page hiding or unmount. Eva binds directly to the answer; there is no second buffer.
 External answer changes replace pending local text.
 
+Java and Python answers keep the committed sources apart from the sources as the editor shows them (`uncommitted`,
+`edited`/`withEdited`). `CodeComponentEditor` edits the shown sources and commits them by size
+(`vm/editing/ProgramCommits`, `CommitSize`): whole methods, owners or the program, never less. What reads completely
+commits about a second after the last change; everything up to unreadable statements commits on unmount, page hiding,
+a language switch and before running. A method whose new text alone changes how the rest of its class reads stays
+uncommitted. Conversion, grading and analyses read only committed sources, and the importance of an answer change
+follows the states (`ProgrammingState.importance`): only shown sources changed is TEMPORARY, a partial commit MINOR, a
+complete one MAJOR.
+
+While parts are uncommitted, the editors mark them, computed locally at most once per second while the answer changes
+(`SourceDiff`, `UncommittedChanges`): added characters with a faint green background, changed ones blue, a thin red
+marker where characters were removed, and a red wavy underline on unreadable code among them. Each MAJOR answer is
+annotated with what reading it into the shared tree changes (`ProgramTransformations`, from the patterns the reading
+applied, `ProgrammingStateDerivations.appliedPatterns`); the editors' gutter shows a warning on the first line of each
+affected element, mapped from the committed to the shown text.
+
 Conversions run asynchronously. Success commits the target representation; failure
 keeps the draft/editor. Source changes, newer requests and unmount invalidate stale
 conversion completions. `setActiveTab(language)` exposes this awaitable operation.
@@ -89,7 +105,9 @@ beyond its declaration keeps its code and switches to the most local view that s
 (`FragmentCodeEditor.Scope`), never while brackets are open.
 
 Both languages share one UML model (`core.datastructures.uml`), derived by `JavaUmlDiagram` and
-`PythonUmlDiagram` and rendered by `UmlStructureSelector`. Program classes are editable;
+`PythonUmlDiagram` and rendered by `UmlStructureSelector`. Java's diagram comes from the syntax tree as written
+(`ControllerPipelines.javaUmlDiagram`: `javaSyntax` then the cached `pipeline/uml/JavaUmlClasses` step, which reads
+unsupported declarations such as interfaces from their `JavaDeclarationOutline`). Program classes are editable;
 `ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
 
 Design rule: UML classes are drawn with square corners; rounded corners are reserved for object cards.

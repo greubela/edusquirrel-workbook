@@ -1,61 +1,42 @@
 package it.evadid.vm.analysis
 
-import it.evadid.vm.parsing.java.clean.JavaSourceMap
-import it.evadid.vm.parsing.source.JavaSource
-import it.evadid.vm.parsing.java.clean.model.JavaAST
-import it.evadid.vm.parsing.java.clean.model.JavaAST.*
+import it.evadid.vm.parsing.source.{JavaSource, SourceLines, SourceSpan}
+import it.evadid.vm.pipeline.ast.GenericAstElement
+import it.evadid.vm.pipeline.javacode.*
 
-/** Locates uses of unknown dependencies and unreadable statements with the ranges of the syntax tree and adapter (steps 2–3 of
-  * [[it.evadid.vm.parsing.source.SourceParsing]]).
-  */
+/** Locates uses of unknown dependencies and unreadable statements with the spans of the syntax tree and the lowering. */
 object JavaSourceWarnings {
   /** The uses of the dotted `paths` (unknown calls and attributes) and the unreadable statements of `source`. */
-  def of(source: JavaSource, paths: Set[Seq[String]], mainIsModule: Boolean): Seq[SourceWarning] = {
-    val syntaxWarnings = source.syntax.toOption.toSeq.flatMap { syntax =>
-      val located = syntax.sourceMap
-      def warning(kind: SourceWarning.Kind, subject: String, range: JavaSourceMap.SourceRange) = for {
-        start <- located.position(range.start)
-        end <- located.position(range.end)
-      } yield SourceWarning(kind, subject, start.line, start.column, end.line, end.column)
-      // A use is marked as a whole: its receivers (`System.out2` in `System.out2.println`) are not visited.
-      def visit(node: JavaSourceMap.Node[JavaAST]): Seq[SourceWarning] = (node.value, useOf(node)) match {
-        case (JavaUnparsableStatement(text), _) =>
-          warning(SourceWarning.Kind.Unreadable, text.trim.linesIterator.nextOption().getOrElse(""), node.range).toSeq
-        case (_, Some((path, range, rest))) if paths(path) =>
-          warning(SourceWarning.Kind.UnknownDependency, path.mkString("."), range).toSeq ++ rest.flatMap(visit)
-        case _ => node.children.flatMap(visit)
-      }
-      visit(located.root)
+  def of(source: JavaSource, paths: Set[Seq[String]]): Seq[SourceWarning] = {
+    def warning(kind: SourceWarning.Kind, subject: String, span: SourceSpan) = ParsedSourceWarnings.at(source.source, kind, subject, span)
+    // A use is marked as a whole: its receivers (`System.out2` in `System.out2.println`) are not visited.
+    def visit(node: GenericAstElement): Seq[SourceWarning] = (node, useOf(node)) match {
+      case (unreadable: JavaUnparsable, _) =>
+        Seq(warning(SourceWarning.Kind.Unreadable, unreadable.span.text(source.source).trim.linesIterator.nextOption().getOrElse(""), unreadable.span))
+      case (_, Some((path, span, rest))) if paths(path) =>
+        warning(SourceWarning.Kind.UnknownDependency, path.mkString("."), span) +: rest.flatMap(visit)
+      case _ => node.children.flatMap(visit)
     }
-    val adapterWarnings = source.neutral(mainIsModule).fold(error => error.error.span.toSeq.map(span =>
+    val syntaxWarnings = visit(source.syntax)
+    val adapterWarnings = source.neutral.fold(error => error.error.span.toSeq.map(span =>
       ParsedSourceWarnings.at(source.source, SourceWarning.Kind.Unsupported,
         span.text(source.source).trim.linesIterator.nextOption().getOrElse(""), span)), ParsedSourceWarnings.of(source.source, _))
-    val failures = source.syntax.swap.toOption.toSeq.map { failure =>
-      ParsedSourceWarnings.at(source.source, SourceWarning.Kind.Unreadable, failure.message,
-        it.evadid.vm.parsing.source.SourceLines(source.source).span(failure.offset, (failure.offset + 1).min(source.source.length)))
-    }
-    val known = (syntaxWarnings ++ adapterWarnings ++ failures).distinct
-    known ++ source.parsed(mainIsModule = mainIsModule).toOption.toSeq.flatMap(parsed => ParsedSourceWarnings.bound(source.source, parsed.sourceOrigins, known))
+    val known = (syntaxWarnings ++ adapterWarnings).distinct
+    known ++ source.parsed().toOption.toSeq.flatMap(parsed => ParsedSourceWarnings.bound(source.source, parsed.sourceOrigins, known))
   }
 
   /** The used path of a call (its callee), an assignment (its target) or an attribute read, with the rest to visit. */
-  private def useOf(node: JavaSourceMap.Node[JavaAST]): Option[(Seq[String], JavaSourceMap.SourceRange, Seq[JavaSourceMap.Node[JavaAST]])] = {
-    def first(used: JavaAST) = for {
-      path <- pathOf(used)
-      head <- node.children.headOption
-    } yield (path, head.range, node.children.drop(1))
-    node.value match {
-      case JavaCallExpression(callee, _) => first(callee)
-      case JavaFunctionCall(target, _) => first(target)
-      case JavaAssignment(target, _) => first(target)
-      case access: JavaAttributeAccess => pathOf(access).map(path => (path, node.range, Nil))
-      case _ => None
-    }
+  private def useOf(node: GenericAstElement): Option[(Seq[String], SourceSpan, Seq[GenericAstElement])] = node match {
+    case JavaMethodCall(_, receiver, name, arguments, callee) => receiver.fold(Some(Seq.empty[String]))(pathOf).map(path => (path :+ name, callee, arguments))
+    case JavaAssignment(_, target, _, value) => pathOf(target).map(path => (path, target.span, Seq(value)))
+    case access: JavaFieldAccess => pathOf(access).map(path => (path, access.span, Nil))
+    case _ => None
   }
 
-  private def pathOf(expression: JavaAST): Option[Seq[String]] = expression match {
-    case JavaTarget(name, location, None) => Some(location :+ name)
-    case JavaAttributeAccess(receiver, name) => pathOf(receiver).map(_ :+ name)
+  private def pathOf(expression: JavaExpression): Option[Seq[String]] = expression match {
+    case JavaName(_, name) => Some(Seq(name))
+    case JavaThis(_) => Some(Seq("this"))
+    case JavaFieldAccess(_, receiver, name) => pathOf(receiver).map(_ :+ name)
     case _ => None
   }
 }

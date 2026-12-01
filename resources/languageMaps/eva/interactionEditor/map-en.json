@@ -143,6 +143,8 @@
   "CodeComponentEditor-ChooseEntry": "Choose a class or function to get started",
   "CodeComponentEditor-ChooseEntryHint": "Select it in the diagram. Its complete source will appear here.",
   "CodeComponentEditor-DraftWarning": "Your draft is kept. Finish the brackets or comments here, or open the full source to continue.",
+  "CodeComponentEditor-Unreadable": "This code cannot be read yet.",
+  "CodeComponentEditor-Transformation": "Switching languages or editors changes this: {description}",
   "JavaEditor-ClassName": "Class name",
   "JavaEditor-FunctionName": "Function name",
   "JavaEditor-ReturnType": "Return type",

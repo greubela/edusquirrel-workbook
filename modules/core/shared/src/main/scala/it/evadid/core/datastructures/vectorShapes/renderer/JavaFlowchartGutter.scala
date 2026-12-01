@@ -1,17 +1,17 @@
 package it.evadid.core.datastructures.vectorShapes.renderer
 
-import it.evadid.vm.parsing.java.clean.JavaSourceMap
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.parsing.java.clean.model.JavaAST
-import it.evadid.vm.parsing.java.clean.model.JavaAST.*
+import it.evadid.vm.pipeline.ast.GenericAstElement
+import it.evadid.vm.pipeline.javacode.*
 
 import scala.util.control.NonFatal
 
 /** Places Java statements on source lines for a [[FlowchartGutter]] chart, with the ranges of the located Java
   * parser. Each method is its own graph. The chart stays empty unless it describes the source exactly: the
   * source parses, has no unsupported statements (try, break, continue, unparsable syntax) and no two charted
-  * statements share a line. It reads the syntax tree of [[SourceParsing]], in which library definitions are masked.
+  * statements share a line. It reads the syntax tree of [[SourceParsing]]; library definitions are not charted.
   */
 object JavaFlowchartGutter {
   import FlowchartGutter.{Chart, Positioned, build, empty}
@@ -26,8 +26,8 @@ object JavaFlowchartGutter {
   private def chart(source: String): Option[Chart] = try {
     // Members without their class are charted inside a wrapper class, one line above the source.
     val wrapped = SourceParsing.parse(source, SourceLanguage.Java).structured.classes.isEmpty
-    val located = SourceParsing.parse(if wrapped then wrapperHeader + source + "\n}" else source, SourceLanguage.Java).syntax.toOption.get.sourceMap
-    val positioned = positions(located)
+    val text = if wrapped then wrapperHeader + source + "\n}" else source
+    val positioned = positions(text, SourceParsing.parse(text, SourceLanguage.Java).syntax)
     val statements = if wrapped then positioned.flatMap(_.body).map(unwrapped) else positioned
     def lines(items: List[Positioned]): List[Int] = items.flatMap(item => item.line :: lines(item.body) ::: lines(item.otherwise))
     val all = lines(statements)
@@ -36,36 +36,32 @@ object JavaFlowchartGutter {
     case NonFatal(_) => None
   }
 
-  private def positions(located: JavaSourceMap): List[Positioned] = {
-    def line(node: JavaSourceMap.Node[JavaAST]) = located.position(node.range.start).get.line
-    def text(node: JavaSourceMap.Node[JavaAST]) = located.source.linesIterator.drop(line(node) - 1).nextOption().getOrElse("").trim
-    def block(node: JavaSourceMap.Node[JavaAST]) = node.children.lastOption.filter(_.value.isInstanceOf[JavaExecutionBlock])
-      .getOrElse(throw Unsupported())
-    def items(nodes: Seq[JavaSourceMap.Node[JavaAST]], depth: Int): List[Positioned] = nodes.toList.flatMap(position(_, depth))
-    def position(node: JavaSourceMap.Node[JavaAST], depth: Int): List[Positioned] = node.value match {
-      case _: JavaProgram | _: StatementWithLineNumber | _: JavaExecutionBlock => items(node.children, depth)
-      case _: JavaCommentStatement | JavaEmptyStatement | _: JavaImportStatement | _: JavaPackageStatement => Nil
-      case _: JavaUnparsableStatement | _: JavaUnsupportedStatement | JavaBreakStatement | JavaContinueStatement | _: JavaTryStatement | _: JavaDoWhileStatement |
-           _: JavaForEachStatement | _: JavaSwitchStatement | _: JavaYieldStatement => throw Unsupported()
-      case _: JavaClassDef => List(Positioned(line(node), text(node), depth, items(block(node).children, depth + 1), kind = "class"))
-      case _: JavaMethodDef => List(Positioned(line(node), text(node), depth, items(block(node).children, depth + 1), kind = "function"))
-      case JavaIfStatement(_, _, elseBlock) =>
-        val thenBody = items(node.children(1).children, depth + 1)
-        val (elseLine, otherwise) = elseBlock.fold((Option.empty[Int], List.empty[Positioned])) { _ =>
-          val branch = node.children(2)
-          branch.children match {
+  private def positions(source: String, unit: JavaCompilationUnit): List[Positioned] = {
+    def line(node: JavaAstElement) = node.span.startLine
+    def text(node: JavaAstElement) = source.linesIterator.drop(line(node) - 1).nextOption().getOrElse("").trim
+    def items(nodes: Seq[JavaStatement], depth: Int): List[Positioned] = nodes.toList.flatMap(position(_, depth))
+    def position(node: JavaStatement, depth: Int): List[Positioned] = node match {
+      case _: JavaComment | _: JavaEmptyStatement | _: JavaImport | _: JavaPackage => Nil
+      case definition: JavaClassDef if KnownDependencies.isJavaDefinition(definition.span.text(source)) => Nil
+      case _: JavaUnparsable | _: JavaUnsupportedStatement | _: JavaBreak | _: JavaContinue | _: JavaTry | _: JavaDoWhile |
+           _: JavaForEach | _: JavaSwitch | _: JavaYield => throw Unsupported()
+      case definition: JavaClassDef => List(Positioned(line(node), text(node), depth, items(definition.members, depth + 1), kind = "class"))
+      case method: JavaMethodDef => List(Positioned(line(node), text(node), depth, items(method.body.statements, depth + 1), kind = "function"))
+      case JavaIf(_, _, thenBlock, elseBlock) =>
+        val thenBody = items(thenBlock.statements, depth + 1)
+        val (elseLine, otherwise) = elseBlock.fold((Option.empty[Int], List.empty[Positioned])) { branch =>
+          branch.statements match {
             // `else if` is the nested decision itself, like Python's elif.
-            case Seq(nested) if nested.value.isInstanceOf[JavaIfStatement] && nested.range.start == branch.range.start =>
-              (None, position(nested, depth))
+            case Vector(nested: JavaIf) if nested.span.start == branch.span.start => (None, position(nested, depth))
             case statements => (Some(line(branch)), items(statements, depth + 1))
           }
         }
         List(Positioned(line(node), text(node), depth, thenBody, otherwise, "decision", elseLine))
-      case _: JavaWhileStatement | _: JavaForStatement =>
-        List(Positioned(line(node), text(node), depth, items(block(node).children, depth + 1), kind = "loop"))
+      case loop: JavaWhile => List(Positioned(line(node), text(node), depth, items(loop.body.statements, depth + 1), kind = "loop"))
+      case loop: JavaFor => List(Positioned(line(node), text(node), depth, items(loop.body.statements, depth + 1), kind = "loop"))
       case _ => List(Positioned(line(node), text(node), depth))
     }
-    position(located.root, 0)
+    items(unit.statements, 0)
   }
 
   /** A member of the wrapper class on the line and depth it has in the source without the wrapper. */

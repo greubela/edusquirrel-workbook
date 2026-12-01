@@ -2,10 +2,11 @@ package it.evadid.vm.conversion.snapexpression
 
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchProgramModel, TurtleStitchToBeExpressionParser}
+import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
+import it.evadid.vm.pipeline.snapcode.SnapToNeutral
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
-import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
+import it.evadid.vm.pipeline.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -94,7 +95,7 @@ object SnapExpressionSupport {
   def unsupportedSnapSelectors(document: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document,
       project: TurtleStitchProgramModel.Project): List[String] = {
     // Predefined module blocks are implemented with list primitives; their calls are what the program uses.
-    val fromBlocks = TurtleStitchToBeExpressionParser.withoutModuleLibraries(project).allBlocks.toList.collect {
+    val fromBlocks = SnapToNeutral.withoutModuleLibraries(project).allBlocks.toList.collect {
       case TurtleStitchProgramModel.PrimitiveBlock(Some("doStopThis"), _, inputs, _)
           if inputs != Vector(TurtleStitchProgramModel.Literal("this block")) =>
         "stop: only 'this block' has a function-return representation"
@@ -149,7 +150,7 @@ object SnapExpressionSupport {
    * into one block and silently swallow the other's body.
    */
   def duplicateFunctionNames(expression: BeExpression): List[String] =
-    SnapProjectXml
+    BeToSnap
       .collectFunctionDefs(expression)
       .map(pythonNameOf)
       .groupBy(identity)
@@ -165,10 +166,25 @@ object SnapExpressionSupport {
   def validateSubset(original: BeExpression): Either[String, List[BeExpression]] =
     val expression = SnapStaticMembers.flattened(original)
     duplicateFunctionNames(expression) match
+      case _ if usesSetsOrDictionaries(expression) =>
+        Left("Snap has no sets or dictionaries; programs that use them cannot be converted to Snap.")
       case Nil =>
         SnapControlFlow.validateStatements(topLevelStatements(expression), collectUserFunctionArities(expression))
       case names =>
         Left(s"Two block definitions would share the name(s): ${names.mkString(", ")}")
+
+  /** Whether `expression` makes, changes or declares a set or a dictionary, which Snap has no blocks or types for. */
+  private def usesSetsOrDictionaries(expression: BeExpression): Boolean = {
+    def isSetOrDictionary(dataType: it.evadid.vm.types.BeDataType) =
+      dataType.isInstanceOf[it.evadid.vm.types.BeDataType.SetType] || dataType.isInstanceOf[it.evadid.vm.types.BeDataType.DictType]
+    expression.subtree.exists {
+      case call: BeFunctionCall => it.evadid.vm.modules.SetFunctionality.isSetOperation(call.funcDef) ||
+        it.evadid.vm.modules.DictFunctionality.isDictOperation(call.funcDef)
+      case variable: BeDefineVariable => isSetOrDictionary(variable.variableType)
+      case function: BeDefineFunction => (function.inputs ++ function.outputs).exists(variable => isSetOrDictionary(variable.variableType))
+      case _ => false
+    }
+  }
 
   def hasSupportedStatements(expression: BeExpression): Boolean =
     SnapControlFlow.hasSupportedStatements(expression, collectUserFunctionArities(expression))

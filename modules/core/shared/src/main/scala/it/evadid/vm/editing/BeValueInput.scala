@@ -40,7 +40,7 @@ object BeValueInput {
   def textAt(program: BeProgram, path: BeNodePath): Option[String] =
     BeProgramEditing.find(program, path).map {
       case BeUseValue(BeDataValueLiteral(text), _) => text
-      case other => other.structureInfo.toStringInLanguage(Python, English)
+      case other => it.evadid.vm.pipeline.pythoncode.BeToPython.fragment(other, English)
     }
 
   /** The parameter's type, a whole-number repeat count, the assigned variable's or the value's own type. */

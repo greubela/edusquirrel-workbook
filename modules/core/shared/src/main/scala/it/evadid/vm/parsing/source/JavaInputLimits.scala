@@ -6,7 +6,7 @@ import scala.annotation.tailrec
   * nesting and statement size. Exceeding one, or an unclosed comment or literal, makes the source unreadable at the
   * reported offset.
   */
-private[source] object JavaInputLimits {
+private[vm] object JavaInputLimits {
   final case class Limit(message: String, offset: Int)
 
   val MaxSourceCharacters = 32768

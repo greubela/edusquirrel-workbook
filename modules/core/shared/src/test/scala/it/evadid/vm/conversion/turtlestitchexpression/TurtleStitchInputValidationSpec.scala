@@ -1,17 +1,18 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.conversion.expressionpython.ExpressionToPython
+import it.evadid.vm.pipeline.pythoncode.BeToPython
+import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.pipeline.snapcode.SnapTestReading
 import munit.FunSuite
 
 class TurtleStitchInputValidationSpec extends FunSuite {
   private def project(blocks: String, definitions: String = "") =
     s"""<project><scenes select="1"><scene><blocks>$definitions</blocks><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"/>$blocks</script></scripts></sprite></sprites></stage></scene></scenes></project>"""
-  private def parse(xml: String) = TurtleStitchToBeExpressionParser.parseProjectWithLayout(
-    SourceParsing.parse(xml, SourceLanguage.Snap).project.toTry.get).expression
-  private def python(blocks: String, definitions: String = ""): String = ExpressionToPython.printedPython(parse(project(blocks, definitions)))
+  private def parse(xml: String) = SnapTestReading.read(xml).expression
+  private def python(blocks: String, definitions: String = ""): String = BeToPython.script(parse(project(blocks, definitions)), English)
   private def definition(body: String, inputs: String = "") =
     s"""<block-definition s="draw" type="command"><inputs>$inputs</inputs><script>$body</script></block-definition>"""
 

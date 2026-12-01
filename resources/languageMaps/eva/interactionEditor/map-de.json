@@ -142,6 +142,8 @@
   "CodeComponentEditor-ChooseEntry": "Wähle eine Klasse oder Funktion, um zu beginnen",
   "CodeComponentEditor-ChooseEntryHint": "Wähle sie im Diagramm aus. Ihr vollständiger Quelltext erscheint hier.",
   "CodeComponentEditor-DraftWarning": "Dein Entwurf bleibt erhalten. Schließe hier die Klammern oder Kommentare oder öffne den gesamten Quelltext, um weiterzuarbeiten.",
+  "CodeComponentEditor-Unreadable": "Dieser Code kann noch nicht gelesen werden.",
+  "CodeComponentEditor-Transformation": "Beim Wechsel der Sprache oder des Editors ändert sich: {description}",
   "JavaEditor-ClassName": "Klassenname",
   "JavaEditor-FunctionName": "Funktionsname",
   "JavaEditor-ReturnType": "Rückgabetyp",

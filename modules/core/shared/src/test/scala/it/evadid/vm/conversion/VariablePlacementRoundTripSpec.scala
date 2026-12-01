@@ -62,7 +62,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     */
   private val java = {
     val raw = ProgrammingStateJavaStructured.fromRaw(javaText)
-    raw.withMetaInformation(raw.metaInformation.copy(mainIsModule = true))
+    raw
   }
 
   private def lines(text: String) = text.linesIterator.toVector
@@ -146,7 +146,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     }
   }
 
-  test("read as raw Java, Main is a class: its static fields stay class attributes and main's locals its locals") {
+  test("read as raw Java, Main's static fields are the program's variables and main's locals its locals") {
     val raw = ProgrammingState.fromRaw(javaText, Java)
     val expected = commands(raw)
     assertEquals(expected, commands(java))
@@ -156,13 +156,12 @@ class VariablePlacementRoundTripSpec extends FunSuite {
       assertEquals(commands(result), expected, clue)
       result match {
         case state: ProgrammingStateJavaStructured =>
-          assert(!state.metaInformation.mainIsModule, clue)
           globals.foreach(variable => assert(lines(state.toString).exists(_.trim.startsWith(s"static ${variable.java} ${variable.name}")), s"$clue\n$state"))
           locals.foreach(variable => assert(lines(state.toString).exists(_.startsWith(s"        ${variable.java} ${variable.name}")), s"$clue\n$state"))
         case state =>
           val text = state.toPythonStructured.toString
-          globals.foreach(variable => assert(lines(text).exists(_.startsWith(s"    ${variable.name}: ClassVar[${variable.python}]")), s"$clue\n$text"))
-          locals.foreach(variable => assert(lines(text).exists(_.startsWith(s"        ${variable.name}: ${variable.python}")), s"$clue\n$text"))
+          globals.foreach(variable => assert(lines(text).exists(_.startsWith(s"${variable.name}: ${variable.python}")), s"$clue\n$text"))
+          locals.foreach(variable => assert(lines(text).exists(_.startsWith(s"    ${variable.name}: ${variable.python}")), s"$clue\n$text"))
       }
     }
   }

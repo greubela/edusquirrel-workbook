@@ -14,13 +14,27 @@ final case class PipelineStepInfo(id: PipelineStepId, description: LanguageMap[H
 /** Where a diagnostic applies: a span of one module (a class, a file, a project). */
 final case class PipelineLocation(module: String, span: SourceSpan)
 
-/** A translatable warning or error, located where the step knows the place. */
+/** A translatable warning or error, located where the step knows the place. A failure to convert a program keeps its
+  * conversion error.
+  */
 final case class PipelineDiagnostic(message: LanguageMap[HumanLanguage], location: Option[PipelineLocation] = None,
-    cause: Option[SerializedException] = None)
+    cause: Option[SerializedException] = None, conversion: Option[it.evadid.vm.code.errors.ProgrammingConversionError] = None) {
+  /** This diagnostic as the conversion error callers of converters expect. */
+  def toConversionException: it.evadid.vm.code.errors.ProgrammingConversionException =
+    new it.evadid.vm.code.errors.ProgrammingConversionException(message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English),
+      conversion.getOrElse(it.evadid.vm.code.errors.ProgrammingConversionError(it.evadid.vm.code.errors.ProgrammingConversionKind.UnsupportedConstruct,
+        location.map(_.span.startLine), None, location.map(_.span))))
+}
 
 object PipelineDiagnostic {
-  def fromException(error: Throwable): PipelineDiagnostic =
-    PipelineDiagnostic(LanguageMap.universalMap(Option(error.getMessage).getOrElse(error.toString)), cause = Some(SerializedException(error)))
+  def fromException(error: Throwable): PipelineDiagnostic = {
+    val message = LanguageMap.universalMap[HumanLanguage](Option(error.getMessage).getOrElse(error.toString))
+    error match {
+      case failure: it.evadid.vm.code.errors.ProgrammingConversionException =>
+        PipelineDiagnostic(message, failure.error.span.map(PipelineLocation("", _)), Some(SerializedException(failure)), Some(failure.error))
+      case other => PipelineDiagnostic(message, cause = Some(SerializedException(other)))
+    }
+  }
 }
 
 /** The warnings of one step. */
@@ -64,5 +78,21 @@ object PipelineResult {
       case StepResult.Succeeded(output, warnings) => Succeeded(output, attributed(warnings))
       case StepResult.Failed(error, warnings) => Failed(step, error, attributed(warnings))
     }
+  }
+}
+
+object PipelineStepInfo {
+  /** A step with its English and German description (other languages fall back to English). */
+  def apply(id: String, english: String, german: String): PipelineStepInfo = {
+    import it.evadid.core.datastructures.language.AppLanguage.{English, German}
+    PipelineStepInfo(PipelineStepId(id), LanguageMap.mapBasedLanguageMapWithFallback(Map[HumanLanguage, String](English -> english, German -> german), english))
+  }
+}
+
+object PipelineMessage {
+  /** An English and German message (other languages fall back to English). */
+  def apply(english: String, german: String): LanguageMap[HumanLanguage] = {
+    import it.evadid.core.datastructures.language.AppLanguage.{English, German}
+    LanguageMap.mapBasedLanguageMapWithFallback(Map[HumanLanguage, String](English -> english, German -> german), english)
   }
 }

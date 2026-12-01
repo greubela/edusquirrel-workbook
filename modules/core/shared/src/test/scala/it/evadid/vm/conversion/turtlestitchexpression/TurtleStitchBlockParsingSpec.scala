@@ -4,7 +4,9 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.conversion.expressionpython.ExpressionToPython
+import it.evadid.vm.pipeline.pythoncode.BeToPython
+import it.evadid.core.datastructures.language.AppLanguage.English
+import it.evadid.vm.pipeline.snapcode.SnapTestReading
 import munit.FunSuite
 
 class TurtleStitchBlockParsingSpec extends FunSuite {
@@ -22,11 +24,11 @@ class TurtleStitchBlockParsingSpec extends FunSuite {
   private val project =
     s"""<project name="p" app="TurtleStitch" version="2"><scenes select="1"><scene name="p"><stage name="Stage"><sprites select="1"><sprite name="Turtle"><scripts>$script</scripts></sprite></sprites></stage><variables><variable name="size"><l>0</l></variable></variables></scene></scenes></project>"""
 
-  private def python(xml: String): String = ExpressionToPython.printedPython(TurtleStitchToBeExpressionParser.parseProjectWithLayout(SourceParsing.parse(xml, SourceLanguage.Snap).project.toTry.get).expression)
+  private def python(xml: String): String = BeToPython.script(SnapTestReading.read(xml).expression, English)
 
   test("a well-formed project parses every supported block kind") {
     val code = python(project)
-    Seq("size: Any = 10", "size = size + 5", "if size > 3:", "turtle.forward(size)", "if not False:", "turtle.right(90)", "turtle.left(45)",
+    Seq("size: float = 10", "size = size + 5", "if size > 3:", "turtle.forward(size)", "if not False:", "turtle.right(90)", "turtle.left(45)",
       "for i in range(1, 4):", "turtle.forward(i * 2)", "while not (size == 0):", "turtle.color(\"red\")", "turtle.goto(1, 5 - 2)").foreach { part =>
       assert(code.contains(part), s"'$part' missing in\n$code")
     }

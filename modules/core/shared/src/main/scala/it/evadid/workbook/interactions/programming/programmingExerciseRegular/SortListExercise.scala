@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
-import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
+import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, ProgramTransformationsAnnotator}
 import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
 import it.evadid.workbook.interactions.programming.{ProgrammingExerciseEnvironment, ProgrammingTestGrader}
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
@@ -72,7 +72,7 @@ case class SortListExercise(
 
   override val gradingElements: Seq[WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo]] =
     ProgrammingTestGrader.inEnvironment(sortTests ++ structureTests, environment)
-  override val annotationElements = List(ProgramTraceAnnotator(environment))
+  override val annotationElements = List(ProgramTraceAnnotator(environment), ProgramTransformationsAnnotator(environment))
 }
 
 object SortListExercise {

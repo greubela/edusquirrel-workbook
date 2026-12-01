@@ -1,0 +1,22 @@
+package it.evadid.vm.pipeline.intrinsics
+
+import it.evadid.core.datastructures.language.AppLanguage.Java
+
+/** Conversions between numbers and text: Java's parsing and `String.valueOf`; Python's `int`, `float`, `str` and
+  * `bool` are the shared names, Java's casts are read by its lowering.
+  */
+object ConversionIntrinsics extends IntrinsicTheme {
+  /** The shared conversion a Java primitive cast means: `(int)` truncates like `int`, `(double)` converts like `float`. */
+  def javaCast(javaTypeName: String): Option[String] = javaTypeName match {
+    case "int" | "long" | "short" | "byte" => Some("int")
+    case "double" | "float" => Some("float")
+    case _ => None
+  }
+
+  import IntrinsicTheme.shared
+
+  override val spellings: Seq[IntrinsicSpelling] = Seq(
+    IntrinsicSpelling(Java, Seq("Integer", "parseInt"), None, None, shared("int")),
+    IntrinsicSpelling(Java, Seq("Double", "parseDouble"), None, None, shared("float")),
+    IntrinsicSpelling(Java, Seq("String", "valueOf"), None, None, shared("str")))
+}
