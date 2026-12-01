@@ -145,8 +145,10 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
         cls("uml-entry--selected") <-- selected,
         aria.pressed <-- selected.map(_.toString),
         child.text <-- label,
-        child.maybe <-- entryNotes.map(found => Option.when(found.nonEmpty)(span(cls := "uml-entry__note", role := "img",
-          title := found.mkString("\n"), aria.label := found.mkString("\n"), "⚠"))),
+        // The note describes the entry without renaming it: the sign is hidden from its accessible name.
+        htmlAttr("aria-description", com.raquo.laminar.codecs.StringAsIsCodec) <-- entryNotes.map(_.mkString("\n")),
+        child.maybe <-- entryNotes.map(found => Option.when(found.nonEmpty)(span(cls := "uml-entry__note", aria.hidden := true,
+          title := found.mkString("\n"), "⚠"))),
         modifiers,
         onClick.compose(_.sample(key)) --> choose)
     }
