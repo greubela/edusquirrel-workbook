@@ -1,7 +1,7 @@
 package it.evadid.vm.parsing.source
 
 import it.evadid.vm.code.errors.ProgrammingConversionKind
-import it.evadid.vm.conversion.parsed.ParsedStatement
+import it.evadid.vm.pipeline.neutral.NeutralStatement
 import it.evadid.vm.parsing.java.clean.model.JavaAST.JavaClassDef
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import munit.FunSuite
@@ -48,9 +48,9 @@ class SourceParsingSpec extends FunSuite {
   test("parsed Python keeps the neutral program and pairs functions with their definitions") {
     val parsed = SourceParsing.parse("def twice(x):\n    return 2 * x\n\nprint(twice(2))\n", SourceLanguage.Python).parsed()
     assertEquals(parsed.functions.map(function => (function.structured.name, function.definition.map(_.inputs.size))), Vector(("twice", Some(1))))
-    assert(SourceParsing.parse("def twice(x):\n    return 2 * x\n", SourceLanguage.Python).neutral.statements.exists(_.isInstanceOf[ParsedStatement.FunctionDef]))
+    assert(SourceParsing.parse("def twice(x):\n    return 2 * x\n", SourceLanguage.Python).neutral.statements.exists(_.isInstanceOf[NeutralStatement.FunctionDef]))
     val unreadable = SourceParsing.parse("def (:\n", SourceLanguage.Python).parsed()
-    assert(unreadable.neutral.statements.exists { case ParsedStatement.Unsupported(_, _, true, _) => true; case _ => false })
+    assert(unreadable.neutral.statements.exists { case NeutralStatement.Unsupported(_, _, true, _) => true; case _ => false })
   }
 
   test("text utilities and line positions") {

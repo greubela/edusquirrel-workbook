@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.parsing.java.clean.JavaParser
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.conversion.parsed.ParsedProgram
+import it.evadid.vm.pipeline.neutral.NeutralProgram
 import it.evadid.vm.conversion.javaexpression.JavaToExpression
 
 final class JavaSource private[source] (val source: String) extends ParsedSource {
@@ -28,9 +28,9 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   /** The language-neutral program; `mainIsModule` reads the class declaring `main` as module code rather than as a
     * class ([[it.evadid.workbook.interactions.programming.state.JavaStateMetaInformation]]).
     */
-  def neutral(mainIsModule: Boolean): Either[ProgrammingConversionException, ParsedProgram] = neutralBy(mainIsModule)
+  def neutral(mainIsModule: Boolean): Either[ProgrammingConversionException, NeutralProgram] = neutralBy(mainIsModule)
 
-  private val neutralBy = PerReading[Boolean, Either[ProgrammingConversionException, ParsedProgram]](mainIsModule =>
+  private val neutralBy = PerReading[Boolean, Either[ProgrammingConversionException, NeutralProgram]](mainIsModule =>
     syntax.left.map(_.unparsable(JavaSource.unreadable))
       .flatMap(tree => scala.util.Try(JavaToExpression.neutral(tree, mainIsModule)).toEither.left.map {
         case error: ProgrammingConversionException => error

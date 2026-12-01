@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.parsing.python.clean.PythonAstParserSimple
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.conversion.parsed.ParsedProgram
+import it.evadid.vm.pipeline.neutral.NeutralProgram
 import it.evadid.vm.conversion.pythonexpression.PythonToExpression
 
 final class PythonSource private[source] (val source: String) extends ParsedSource {
@@ -23,7 +23,7 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
     }, program => Right(PythonSyntax(structured, program)))
 
   /** An unreadable source is a program of one unparsable statement. */
-  lazy val neutral: ParsedProgram = PythonToExpression.neutral(structured, syntax)
+  lazy val neutral: NeutralProgram = PythonToExpression.neutral(structured, syntax)
 
   /** The program in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PythonProgramParsed = byEnvironment(environment)

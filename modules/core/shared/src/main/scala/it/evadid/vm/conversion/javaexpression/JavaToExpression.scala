@@ -9,9 +9,11 @@ import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.conversion.expressionjava.JavaSpelling
-import it.evadid.vm.conversion.parsed.{ParsedExpression, ParsedFunctionKind, ParsedParameter, ParsedProgram, ParsedProgramBuilder, ParsedStatement, ParsedType}
-import it.evadid.vm.conversion.parsed.ParsedExpression as E
-import it.evadid.vm.conversion.parsed.ParsedStatement as S
+import it.evadid.vm.pipeline.neutral.{NeutralExpression, NeutralFunctionKind, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
+import it.evadid.vm.conversion.parsed.{ParsedProgramBuilder}
+import it.evadid.vm.pipeline.neutral.NeutralOperator
+import it.evadid.vm.pipeline.neutral.NeutralExpression as E
+import it.evadid.vm.pipeline.neutral.NeutralStatement as S
 import it.evadid.vm.parsing.java.clean.model.JavaAST
 import it.evadid.vm.parsing.java.clean.JavaSourceMap
 import it.evadid.vm.parsing.source.JavaSyntax
@@ -21,7 +23,7 @@ import it.evadid.vm.parsing.java.clean.model.JavaType.*
 import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeScope}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
-/** Java front end: fastparse syntax tree → [[ParsedProgram]] → shared expression tree.
+/** Java front end: fastparse syntax tree → [[NeutralProgram]] → shared expression tree.
   *
   * The class declaring a static `main` (the entry class) is read by the state's `mainIsModule`
   * ([[it.evadid.workbook.interactions.programming.state.JavaStateMetaInformation]]): as the module, its static fields
@@ -35,7 +37,7 @@ object JavaToExpression {
     * placeholders, as in Python; conversion to another language reports them with their position
     * ([[it.evadid.vm.conversion.ProgrammingStateDerivations]]). A statement the grammar kept unreadable is refused.
     */
-  def convert(syntax: JavaSyntax, neutral: ParsedProgram, environment: ProgrammingEnvironment): (ProgrammingStateBeExpression, ParsedProgramBuilder.Result) = {
+  def convert(syntax: JavaSyntax, neutral: NeutralProgram, environment: ProgrammingEnvironment): (ProgrammingStateBeExpression, ParsedProgramBuilder.Result) = {
     syntax.readable.left.foreach(error => throw error)
     val built = ParsedProgramBuilder(Java, environment).build(neutral)
     val body = built.expression.body
@@ -55,11 +57,11 @@ object JavaToExpression {
   }
 
   /** The language-neutral program of the step-2 syntax tree. */
-  def neutral(syntax: JavaSyntax, mainIsModule: Boolean): ParsedProgram = new JavaAstToParsed(syntax, mainIsModule).apply(syntax.program)
+  def neutral(syntax: JavaSyntax, mainIsModule: Boolean): NeutralProgram = new JavaAstToParsed(syntax, mainIsModule).apply(syntax.program)
 
 }
 
-/** Translates Java syntax into the language-neutral [[ParsedProgram]]. */
+/** Translates Java syntax into the language-neutral [[NeutralProgram]]. */
 private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   private val lines = it.evadid.vm.parsing.source.SourceLines(syntax.structured.source)
   private def origin(node: JavaAST) = syntax.sourceMap.rangeOf(node).map(range => lines.span(range.start, range.end))
@@ -97,7 +99,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     }
   }
 
-  def apply(program: JavaProgram): ParsedProgram = {
+  def apply(program: JavaProgram): NeutralProgram = {
     val topLevel = program.statements.map(_.statement)
     val classes = topLevel.collect { case definition: JavaClassDef => definition }
     val entry = classes.find(definition => definition.body.statements.exists {
@@ -118,9 +120,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     }
     val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main"; case _ => false }
     val snippet = if entry.nonEmpty || ownMain || code.forall(_.isInstanceOf[S.Comment]) then loose
-      else definitions :+ S.FunctionDef("main", Nil, None, code, ParsedFunctionKind.Function) :+ S.Evaluate(E.Call(Seq("main"), Nil))
+      else definitions :+ S.FunctionDef("main", Nil, None, code, NeutralFunctionKind.Function) :+ S.Evaluate(E.Call(Seq("main"), Nil))
     val start = entry.toSeq.flatMap(definition => if mainIsModule then module(definition, moduleScope) else startCall(definition))
-    ParsedProgram(objectClasses ++ snippet ++ start)
+    NeutralProgram(objectClasses ++ snippet ++ start)
   }
 
   private def entryMethods(definition: JavaClassDef): Seq[JavaMethodDef] =
@@ -146,7 +148,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   }
 
   /** The entry class as a class of the program, its `main` without the unused program arguments. */
-  private def entryClass(definition: JavaClassDef): Seq[ParsedStatement] = {
+  private def entryClass(definition: JavaClassDef): Seq[NeutralStatement] = {
     val main = entryMain(definition)
     if isEmptyEntry(definition) then Nil
     else Seq(classDef(definition.copy(body = definition.body.copy(statements = definition.body.statements.map {
@@ -156,7 +158,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   }
 
   /** Startup's call of the entry class's `main`, e.g. `Main.main()`. */
-  private def startCall(definition: JavaClassDef): Seq[ParsedStatement] =
+  private def startCall(definition: JavaClassDef): Seq[NeutralStatement] =
     if isEmptyEntry(definition) then Nil else Seq(S.Evaluate(E.Call(Seq(definition.name, "main"), Nil)))
 
   private def isEntryPoint(method: JavaMethodDef): Boolean =
@@ -168,7 +170,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     * exactly one `main`, the program's start: overloads of it are unsupported. An empty `main` starts nothing, so an
     * empty program stays empty.
     */
-  private def module(definition: JavaClassDef, scope: Scope): Seq[ParsedStatement] = located(definition) {
+  private def module(definition: JavaClassDef, scope: Scope): Seq[NeutralStatement] = located(definition) {
     val members = definition.body.statements.filterNot(member => member.isInstanceOf[JavaCommentStatement] || member.isInstanceOf[JavaClassDef] || member == JavaEmptyStatement)
     val isStaticMember: JavaStatement => Boolean = {
       case field: JavaVariableDeclaration => field.modifiers.contains("static")
@@ -194,13 +196,13 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
         Seq(S.Unsupported(text(field), unsupportedType(field.javaType).get, unparsable = false))
       case field: JavaVariableDeclaration =>
         Seq(S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope))))
-      case method: JavaMethodDef => Seq(function(method, ParsedFunctionKind.Function, scope))
+      case method: JavaMethodDef => Seq(function(method, NeutralFunctionKind.Function, scope))
       case member: JavaUnsupportedStatement => statement(member, scope)
       case other => Seq(S.Unsupported(other.toString, "Unsupported class member", unparsable = false))
     }
     if mains.size > 1 || main.body.statements.forall(statement => statement.isInstanceOf[JavaCommentStatement] || statement == JavaEmptyStatement) then
       declarations ++ block(main.body, scope)
-    else declarations :+ function(main.copy(parameters = Nil), ParsedFunctionKind.Function, scope) :+ S.Evaluate(E.Call(Seq(main.name), Nil))
+    else declarations :+ function(main.copy(parameters = Nil), NeutralFunctionKind.Function, scope) :+ S.Evaluate(E.Call(Seq(main.name), Nil))
   }
 
   private def mentions(node: it.evadid.vm.parsing.generic.abstractions.GenericAST, name: String): Boolean = node match {
@@ -208,31 +210,31 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case other => other.getChildren().exists(mentions(_, name))
   }
 
-  private def numericLiteral(e: ParsedExpression): Option[Double] = e match {
+  private def numericLiteral(e: NeutralExpression): Option[Double] = e match {
     case E.Literal(raw) => raw.toDoubleOption
-    case E.Unary("-", arg) => numericLiteral(arg).map(-_)
-    case E.Unary("+", arg) => numericLiteral(arg)
+    case E.Unary(NeutralOperator.Minus, arg) => numericLiteral(arg).map(-_)
+    case E.Unary(NeutralOperator.Plus, arg) => numericLiteral(arg)
     case _ => None
   }
 
-  private def remainder(left: JavaExpression, right: JavaExpression, scope: Scope): ParsedExpression = {
+  private def remainder(left: JavaExpression, right: JavaExpression, scope: Scope): NeutralExpression = {
     val divisor = expression(right, scope)
     val operands = Seq(divisionOperand(left, scope), divisionOperand(right, scope))
     if operands.contains(DivisionOperand.PossiblyWidened) || operands.contains(DivisionOperand.Unknown) then
       E.Unsupported("Java remainder with an unverified numeric range")
     else if operands.contains(DivisionOperand.Floating) && !numericLiteral(divisor).exists(value => value.isFinite && value != 0) then
       E.Unsupported("Java floating-point remainder whose divisor may be zero")
-    else E.Binary("fmod", expression(left, scope), divisor)
+    else E.Binary(NeutralOperator.Fmod, expression(left, scope), divisor)
   }
 
-  private def classDef(definition: JavaClassDef): ParsedStatement = located(definition) {
+  private def classDef(definition: JavaClassDef): NeutralStatement = located(definition) {
     classDefinition(definition) match {
       case value: S.Unsupported => value.copy(origin = origin(definition))
       case other => other
     }
   }
 
-  private def classDefinition(definition: JavaClassDef): ParsedStatement = {
+  private def classDefinition(definition: JavaClassDef): NeutralStatement = {
     val source = s"class ${definition.name}"
     if definition.extendsType.nonEmpty || definition.implementsTypes.nonEmpty then S.Unsupported(source, "Inheritance", unparsable = false)
     else {
@@ -247,9 +249,9 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
         val owner = Owner(definition.name, fields.map(field => field.name -> field).toMap,
           methods.filterNot(_.name == definition.name).map(method => method.name -> method.modifiers.contains("static")).toMap, isStatic = false)
         val parsedMethods = methods.map { method =>
-          val kind = if method.returnType.isEmpty && method.name == definition.name then ParsedFunctionKind.Constructor
-            else if method.modifiers.contains("static") then ParsedFunctionKind.StaticMethod else ParsedFunctionKind.Method
-          function(method, kind, Scope(Some(owner.copy(isStatic = kind == ParsedFunctionKind.StaticMethod)), Map.empty, None))
+          val kind = if method.returnType.isEmpty && method.name == definition.name then NeutralFunctionKind.Constructor
+            else if method.modifiers.contains("static") then NeutralFunctionKind.StaticMethod else NeutralFunctionKind.Method
+          function(method, kind, Scope(Some(owner.copy(isStatic = kind == NeutralFunctionKind.StaticMethod)), Map.empty, None))
         }
         // A static field is the class's own variable; inside the class its name means `Owner.name`.
         val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
@@ -260,17 +262,17 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     }
   }
 
-  private def function(method: JavaMethodDef, kind: ParsedFunctionKind, scope: Scope): S.FunctionDef = {
-    val parameters = method.parameters.map(parameter => ParsedParameter(parameter.name, Some(parsedType(parameter.javaType))))
+  private def function(method: JavaMethodDef, kind: NeutralFunctionKind, scope: Scope): S.FunctionDef = {
+    val parameters = method.parameters.map(parameter => NeutralParameter(parameter.name, Some(parsedType(parameter.javaType))))
     val inner = scope.copy(locals = scope.locals ++ method.parameters.map(parameter => parameter.name -> parameter))
     S.FunctionDef(method.name, parameters, method.returnType.map(parsedType), block(method.body, inner), kind, origin(method))
   }
 
-  private def block(value: JavaExecutionBlock, scope: Scope): Seq[ParsedStatement] = statements(value.statements, scope)
+  private def block(value: JavaExecutionBlock, scope: Scope): Seq[NeutralStatement] = statements(value.statements, scope)
 
   /** Declarations extend the scope of the statements that follow them. */
-  private def statements(values: Seq[JavaStatement], scope: Scope): Seq[ParsedStatement] =
-    counterDeclarations(values, scope).foldLeft((Vector.empty[ParsedStatement], scope)) { case ((done, current), value) =>
+  private def statements(values: Seq[JavaStatement], scope: Scope): Seq[NeutralStatement] =
+    counterDeclarations(values, scope).foldLeft((Vector.empty[NeutralStatement], scope)) { case ((done, current), value) =>
       val next = value match {
         case declaration: JavaVariableDeclaration => current.withLocal(declaration)
         case _ => current
@@ -298,18 +300,18 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case _ => None
   }
 
-  private def statement(value: JavaStatement, scope: Scope): Seq[ParsedStatement] = located(value) {
+  private def statement(value: JavaStatement, scope: Scope): Seq[NeutralStatement] = located(value) {
     statementValue(value, scope).map {
       case unsupported: S.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
       case other => other
     }
   }
 
-  private def statementValue(value: JavaStatement, scope: Scope): Seq[ParsedStatement] = value match {
+  private def statementValue(value: JavaStatement, scope: Scope): Seq[NeutralStatement] = value match {
     case JavaCommentStatement(text) => Seq(S.Comment(text))
     case JavaEmptyStatement | _: JavaImportStatement | _: JavaPackageStatement => Nil
     case definition: JavaClassDef => Seq(classDef(definition))
-    case method: JavaMethodDef => Seq(function(method, ParsedFunctionKind.Function, scope))
+    case method: JavaMethodDef => Seq(function(method, NeutralFunctionKind.Function, scope))
     case declaration: JavaVariableDeclaration if unsupportedType(declaration.javaType).nonEmpty =>
       Seq(S.Unsupported(text(declaration), unsupportedType(declaration.javaType).get, unparsable = false))
     case JavaVariableDeclaration(name, javaType, Some(initial), _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
@@ -318,7 +320,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case JavaAugAssignment(target, operator, value) =>
       Seq(assign(target, compoundValue(target, operator, value, scope), scope))
     case JavaUpdateExpression(target: JavaTarget, operator, _) =>
-      Seq(assign(target, E.Binary(operator.take(1), expression(target, scope), E.Literal("1")), scope))
+      Seq(assign(target, E.Binary(if operator.startsWith("+") then NeutralOperator.Plus else NeutralOperator.Minus, expression(target, scope), E.Literal("1")), scope))
     case JavaAssignmentExpression(target, "=", value) => Seq(assign(target, expression(value, scope), scope))
     case JavaAssignmentExpression(target, operator, value) =>
       Seq(assign(target, compoundValue(target, operator, value, scope), scope))
@@ -337,7 +339,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case other => Seq(S.Unsupported(other.getClass.getSimpleName.stripPrefix("Java"), "Unsupported Java statement", unparsable = false))
   }
 
-  private def assign(target: JavaTarget, value: ParsedExpression, scope: Scope): ParsedStatement =
+  private def assign(target: JavaTarget, value: NeutralExpression, scope: Scope): NeutralStatement =
     if target.sliceExpr.nonEmpty then S.AssignIndex(qualified(target.copy(sliceExpr = None), scope), expression(target.sliceExpr.get, scope), value)
     else qualified(target, scope) match {
       case E.Name(name) => S.Assign(name, None, value)
@@ -345,7 +347,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       case other => S.Unsupported(s"${target.name} = ...", "Unsupported assignment target", unparsable = false)
     }
 
-  private def compoundValue(target: JavaTarget, operator: String, value: JavaExpression, scope: Scope): ParsedExpression =
+  private def compoundValue(target: JavaTarget, operator: String, value: JavaExpression, scope: Scope): NeutralExpression =
     if operator == "%=" && divisionOperand(target, scope) != DivisionOperand.Floating && divisionOperand(value, scope) == DivisionOperand.Floating then
       E.Unsupported("Java integer compound remainder with a floating-point divisor", origin(value))
     else if operator == "%=" then remainder(target, value, scope)
@@ -361,11 +363,11 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   /** A counting `for` declares one counter, compares it with a bound (`<`, `<=`, `>`, `>=`) and
     * changes it by a whole-number literal in the direction of the bound, without the body assigning
     * the counter or a name in the bound. It becomes a fixed repetition, a counting loop or a stepped
-    * while loop ([[ParsedStatement.countingLoop]]); the counter is observed only in the body, as Java
+    * while loop ([[NeutralStatement.countingLoop]]); the counter is observed only in the body, as Java
     * scopes it to the loop. Calls are assumed not to change the bound. Any other loop whose updates
     * are assignments runs its initialisation and then a while loop that ends with the updates.
     */
-  private def forLoop(loop: JavaForStatement, scope: Scope): Seq[ParsedStatement] = {
+  private def forLoop(loop: JavaForStatement, scope: Scope): Seq[NeutralStatement] = {
     def isUpdate(value: JavaExpression): Boolean = value match {
       case JavaUpdateExpression(_: JavaTarget, _, _) | _: JavaAssignmentExpression => true
       case _ => false
@@ -382,7 +384,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     }
   }
 
-  private def countingLoop(loop: JavaForStatement, scope: Scope): Option[Seq[ParsedStatement]] = loop match {
+  private def countingLoop(loop: JavaForStatement, scope: Scope): Option[Seq[NeutralStatement]] = loop match {
     case JavaForStatement(Seq(declaration @ JavaVariableDeclaration(counter, _, Some(start), _)),
         Some(JavaOperationBinary(JavaTarget(compared, Seq(), None), comparison @ ("<" | "<=" | ">" | ">="), limit)), Seq(update), body)
         if compared == counter =>
@@ -441,7 +443,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   // Expressions
 
 
-  private def expression(value: JavaExpression, scope: Scope): ParsedExpression = located(value) {
+  private def expression(value: JavaExpression, scope: Scope): NeutralExpression = located(value) {
     expressionValue(value, scope) match {
       case unsupported: E.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
       case index: E.Index => index.copy(origin = index.origin.orElse(origin(value)))
@@ -520,19 +522,19 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case _ => Unknown
   }
 
-  private def division(left: JavaExpression, right: JavaExpression, scope: Scope): ParsedExpression = {
-    def operand(value: JavaExpression): ParsedExpression = value match {
+  private def division(left: JavaExpression, right: JavaExpression, scope: Scope): NeutralExpression = {
+    def operand(value: JavaExpression): NeutralExpression = value match {
       case JavaLiteral(raw, _) if raw.matches("[0-9]+\\.0") => E.Literal(raw.stripSuffix(".0"))
       case JavaCastExpression(tpe, inner) if tpe.typenameInCode == "double" => expression(inner, scope)
       case other => expression(other, scope)
     }
     val dividend = operand(left)
     val divisor = operand(right)
-    val quotient = E.Binary("/", dividend, divisor)
+    val quotient = E.Binary(NeutralOperator.Divide, dividend, divisor)
     (divisionOperand(left, scope), divisionOperand(right, scope)) match {
       case (Floating, _) | (_, Floating) =>
         if numericLiteral(divisor).exists(value => value.isFinite && value != 0) then quotient
-        else E.Binary("quotient", dividend, divisor)
+        else E.Binary(NeutralOperator.Quotient, dividend, divisor)
       case (Int32, Int32) if E.wholeNumber(divisor).exists { denominator =>
         denominator != 0 && (denominator != -1 || E.wholeNumber(dividend).exists(_ != Int.MinValue))
       } => E.Call(Seq("int"), Seq(quotient))
@@ -540,7 +542,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     }
   }
 
-  private def expressionValue(value: JavaExpression, scope: Scope): ParsedExpression = value match {
+  private def expressionValue(value: JavaExpression, scope: Scope): NeutralExpression = value match {
     case JavaLiteral("null", _) => E.NoneValue
     case JavaLiteral(raw, JAVA_BOOL) => E.Literal(raw.capitalize)
     case JavaLiteral(raw, _) => E.Literal(raw)
@@ -570,22 +572,24 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     case target: JavaTarget => qualified(target, scope)
     case JavaParenthesizedExpression(inner) => expression(inner, scope)
     case JavaCastExpression(javaType, operand) =>
-      JavaSpelling.cast(javaType.typenameInCode).fold[ParsedExpression](E.Unsupported(s"(${javaType.typenameInCode}) ..."))(
+      JavaSpelling.cast(javaType.typenameInCode).fold[NeutralExpression](E.Unsupported(s"(${javaType.typenameInCode}) ..."))(
         builtin => E.Call(Seq(builtin), Seq(expression(operand, scope))))
     case JavaOperationUnary("!", JavaCallExpression(JavaAttributeAccess(receiver, "equals"), Seq(other))) =>
-      E.Binary("!=", expression(receiver, scope), expression(other, scope))
+      E.Binary(NeutralOperator.NotEqual, expression(receiver, scope), expression(other, scope))
     case JavaOperationUnary("!", JavaCallExpression(JavaAttributeAccess(receiver, "isEmpty"), Seq())) =>
-      E.Binary("!=", expression(receiver, scope), E.Literal("\"\""))
-    case JavaOperationUnary(operator, operand) => E.Unary(JavaSpelling.operators.getOrElse(operator, operator), expression(operand, scope))
+      E.Binary(NeutralOperator.NotEqual, expression(receiver, scope), E.Literal("\"\""))
+    case JavaOperationUnary(operator, operand) => NeutralOperator.bySymbol(JavaSpelling.operators.getOrElse(operator, operator)).fold(
+      E.Unsupported(text(value), reason = s"The operator $operator is not supported."))(E.Unary(_, expression(operand, scope)))
     case JavaOperationBinary(left, "/", right) => division(left, right, scope)
     case JavaOperationBinary(left, "%", right) => remainder(left, right, scope)
     case JavaOperationBinary(_, ">>>", _) => E.Unsupported("... >>> ...", reason = "The unsigned right shift >>> is not supported.")
     case JavaOperationBinary(left, operator, right) =>
-      E.Binary(JavaSpelling.operators.getOrElse(operator, operator), expression(left, scope), expression(right, scope))
+      NeutralOperator.bySymbol(JavaSpelling.operators.getOrElse(operator, operator)).fold(
+        E.Unsupported(text(value), reason = s"The operator $operator is not supported."))(E.Binary(_, expression(left, scope), expression(right, scope)))
     case JavaFunctionCall(target, arguments) => call(target.locationString :+ target.name, arguments.map(expression(_, scope)), scope)
     // The Java printer spells text equality and emptiness with String methods (JavaSpelling).
-    case JavaCallExpression(JavaAttributeAccess(receiver, "equals"), Seq(other)) => E.Binary("==", expression(receiver, scope), expression(other, scope))
-    case JavaCallExpression(JavaAttributeAccess(receiver, "isEmpty"), Seq()) => E.Binary("==", expression(receiver, scope), E.Literal("\"\""))
+    case JavaCallExpression(JavaAttributeAccess(receiver, "equals"), Seq(other)) => E.Binary(NeutralOperator.Equal, expression(receiver, scope), expression(other, scope))
+    case JavaCallExpression(JavaAttributeAccess(receiver, "isEmpty"), Seq()) => E.Binary(NeutralOperator.Equal, expression(receiver, scope), E.Literal("\"\""))
     case JavaCallExpression(JavaAttributeAccess(receiver, name), arguments) =>
       names(receiver) match {
         // A method of a static field's value, e.g. `items.add(3)` on a list field of the class.
@@ -616,7 +620,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   }
 
   /** Resolves implicit `this`, the module qualifier and `this.` prefixes. */
-  private def qualified(target: JavaTarget, scope: Scope): ParsedExpression = {
+  private def qualified(target: JavaTarget, scope: Scope): NeutralExpression = {
     if target.locationString.headOption == scope.module && target.locationString.nonEmpty && scope.locals.contains(target.name) then
       throw ProgrammingConversionException.unsupported(s"The local variable ${target.name} hides a module field with the same name.")
     val path = (target.locationString :+ target.name).dropWhile(name => scope.module.contains(name) && target.locationString.nonEmpty)
@@ -626,11 +630,11 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
         E.Member(E.Name(scope.owner.get.name), name)
       case Seq(name) if !scope.locals.contains(name) && scope.owner.exists(owner => owner.fields.contains(name) && !owner.isStatic) => E.Member(E.Self, name)
       case Seq(name) => E.Name(name)
-      case head +: rest => rest.foldLeft[ParsedExpression](if head == "this" then E.Self else E.Name(head))(E.Member(_, _))
+      case head +: rest => rest.foldLeft[NeutralExpression](if head == "this" then E.Self else E.Name(head))(E.Member(_, _))
     }
   }
 
-  private def call(rawPath: Seq[String], arguments: Seq[ParsedExpression], scope: Scope): ParsedExpression = {
+  private def call(rawPath: Seq[String], arguments: Seq[NeutralExpression], scope: Scope): NeutralExpression = {
     val path = (if rawPath.size > 1 && scope.module.contains(rawPath.head) then rawPath.tail else rawPath)
       .mkString(".").stripPrefix("java.lang.").split('.').toSeq
     (path, arguments) match {
@@ -639,11 +643,11 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
       // The arithmetic helper is a dependency: its calls are the shared operators unless the program defines its own class.
       case (Seq("WorkbookMath", method), Seq(left, right)) if KnownDependencies.arithmeticMethods.contains(method) &&
           !syntax.structured.classes.exists(cls => !cls.library && cls.name == "WorkbookMath") =>
-        E.Binary(KnownDependencies.arithmeticMethods(method), left, right)
+        E.Binary(NeutralOperator.bySymbol(KnownDependencies.arithmeticMethods(method)).get, left, right)
       // The Java printer spells Python's floor division and power with java.lang.Math.
-      case (Seq("Math", "floor"), Seq(E.Binary("/", left, right))) => E.Binary("//", left, right)
+      case (Seq("Math", "floor"), Seq(E.Binary(NeutralOperator.Divide, left, right))) => E.Binary(NeutralOperator.FloorDivide, left, right)
       case (Seq("Math", "floor"), Seq(truncated @ E.Call(Seq("int"), Seq(_)))) => truncated
-      case (Seq("Math", "pow"), Seq(base, exponent)) => E.Binary("**", base, exponent)
+      case (Seq("Math", "pow"), Seq(base, exponent)) => E.Binary(NeutralOperator.Power, base, exponent)
       // Library helpers are printed as static methods of their dependency class.
       case (qualified, _) if KnownDependencies.functionForJavaCall(qualified).nonEmpty =>
         E.Call(Seq(KnownDependencies.functionForJavaCall(qualified).get), arguments)
@@ -660,32 +664,32 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
   }
 
   /** The value Java gives a new array item of `element` type. */
-  private def defaultItem(element: ParsedType): String = element match {
-    case ParsedType.Integer | ParsedType.Numeric => "0"
-    case ParsedType.Boolean => "False"
-    case ParsedType.Text => throw ProgrammingConversionException.unsupported("New String arrays hold null items, which have no shared form. Initialize them with {...}.")
+  private def defaultItem(element: NeutralType): String = element match {
+    case NeutralType.Integer | NeutralType.Numeric => "0"
+    case NeutralType.Boolean => "False"
+    case NeutralType.Text => throw ProgrammingConversionException.unsupported("New String arrays hold null items, which have no shared form. Initialize them with {...}.")
     case _ => throw ProgrammingConversionException.unsupported("Arrays of this item type need their items, for example {a, b}.")
   }
 
-  private def parsedType(value: JavaType[?]): ParsedType = value match {
-    case JAVA_ARRAY(element) => ParsedType.ListOf(parsedType(element))
-    case JAVA_LIST(element) => ParsedType.ListOf(parsedType(element))
-    case _: (JAVA_INTEGER.type | JAVA_INTEGER_HEX.type | JAVA_INTEGER_OCT.type | JAVA_INTEGER_BIN.type) => ParsedType.Integer
-    case JAVA_FLOAT => ParsedType.Numeric
-    case JAVA_BOOL => ParsedType.Boolean
-    case JAVA_STRING => ParsedType.Text
-    case JAVA_ANY => ParsedType.AnyValue
+  private def parsedType(value: JavaType[?]): NeutralType = value match {
+    case JAVA_ARRAY(element) => NeutralType.ListOf(parsedType(element))
+    case JAVA_LIST(element) => NeutralType.ListOf(parsedType(element))
+    case _: (JAVA_INTEGER.type | JAVA_INTEGER_HEX.type | JAVA_INTEGER_OCT.type | JAVA_INTEGER_BIN.type) => NeutralType.Integer
+    case JAVA_FLOAT => NeutralType.Numeric
+    case JAVA_BOOL => NeutralType.Boolean
+    case JAVA_STRING => NeutralType.Text
+    case JAVA_ANY => NeutralType.AnyValue
     case named: JAVA_UNPARSABLE_TYPE if unsupportedType(named).nonEmpty =>
       throw ProgrammingConversionException.unsupported(unsupportedType(named).get)
     case named: JAVA_UNPARSABLE_TYPE => named.str match {
-      case "void" => ParsedType.Unit
-      case "Object" => ParsedType.AnyValue
+      case "void" => NeutralType.Unit
+      case "Object" => NeutralType.AnyValue
       // Boxed items of generic lists.
-      case "Integer" | "Long" | "Short" => ParsedType.Integer
-      case "Double" | "Float" => ParsedType.Numeric
-      case "Boolean" => ParsedType.Boolean
-      case "Date" | "LocalDate" => ParsedType.Date
-      case other => ParsedType.Named(other)
+      case "Integer" | "Long" | "Short" => NeutralType.Integer
+      case "Double" | "Float" => NeutralType.Numeric
+      case "Boolean" => NeutralType.Boolean
+      case "Date" | "LocalDate" => NeutralType.Date
+      case other => NeutralType.Named(other)
     }
     case _ => throw ProgrammingConversionException.unsupported(s"Unsupported Java type: ${value.typenameInCode}")
   }

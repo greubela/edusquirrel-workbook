@@ -8,15 +8,17 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.parsed.SymbolTable
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.parsing.source.{PythonSourceStructured, PythonSyntax, SyntaxFailure}
-import it.evadid.vm.conversion.parsed.{ParsedExpression, ParsedFunctionKind, ParsedParameter, ParsedProgram, ParsedProgramBuilder, ParsedStatement, ParsedType}
-import it.evadid.vm.conversion.parsed.ParsedExpression as E
-import it.evadid.vm.conversion.parsed.ParsedStatement as S
+import it.evadid.vm.pipeline.neutral.{NeutralExpression, NeutralFunctionKind, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
+import it.evadid.vm.conversion.parsed.{ParsedProgramBuilder}
+import it.evadid.vm.pipeline.neutral.NeutralOperator
+import it.evadid.vm.pipeline.neutral.NeutralExpression as E
+import it.evadid.vm.pipeline.neutral.NeutralStatement as S
 import it.evadid.vm.parsing.generic.abstractions.GenericAST
 import it.evadid.vm.parsing.python.clean.model.PyAST.*
 import it.evadid.vm.parsing.python.clean.model.PythonType
 import it.evadid.vm.parsing.python.clean.model.PythonType.*
 
-/** Python front end: fastparse syntax tree → [[ParsedProgram]] → shared expression tree.
+/** Python front end: fastparse syntax tree → [[NeutralProgram]] → shared expression tree.
   *
   * A `def main(): …` entry point called at the end is the main sequence, see [[PythonEntryPoint]].
   */
@@ -28,15 +30,15 @@ object PythonToExpression {
       sourceOrigins: Map[it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], it.evadid.vm.parsing.source.SourceSpan])
 
   /** The language-neutral program of the step-2 syntax tree; an unreadable source stays one unparsable statement. */
-  def neutral(structured: PythonSourceStructured, syntax: Either[SyntaxFailure, PythonSyntax]): ParsedProgram =
-    syntax.fold(failure => ParsedProgram(Seq(S.Unsupported(structured.source.trim, failure.message, true,
+  def neutral(structured: PythonSourceStructured, syntax: Either[SyntaxFailure, PythonSyntax]): NeutralProgram =
+    syntax.fold(failure => NeutralProgram(Seq(S.Unsupported(structured.source.trim, failure.message, true,
       Some(it.evadid.vm.parsing.source.SourceLines(structured.source).span(failure.offset,
         (failure.offset + 1).min(structured.source.length)))))), tree => new PythonAstToParsed(tree).apply())
 
   /** Step 3 for Python ([[it.evadid.vm.parsing.source.SourceParsing]]): the program of the step-2 syntax tree, binding
     * library calls to the libraries `environment` provides. An unreadable source stays one unparsable statement.
     */
-  def convert(neutral: ParsedProgram, environment: ProgrammingEnvironment): (BeProgram, Details) = {
+  def convert(neutral: NeutralProgram, environment: ProgrammingEnvironment): (BeProgram, Details) = {
     val built = ParsedProgramBuilder(Python, environment).build(neutral)
     val start = it.evadid.vm.conversion.printing.EntryFunction.withoutEmpty(BeStartProgram(built.expression))
     val live = start.subtree.collect { case function: BeDefineFunction =>
@@ -56,21 +58,21 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
   }.flatten
   private def origin(node: it.evadid.vm.parsing.python.clean.model.PyAST) = syntax.sourceMap.rangeOf(node)
 
-  def apply(): ParsedProgram = {
+  def apply(): NeutralProgram = {
     val statements = syntax.program.statements.map(_.statement).flatMap(withoutMainGuard)
     given ProgramNames = ProgramNames(statements.flatMap(usedNames).toSet, assignedNames(statements),
       statements.collect { case definition: PyClassDef => definition.name }.toSet)
-    ParsedProgram(withClassInitializers(this.statements(statements)))
+    NeutralProgram(withClassInitializers(this.statements(statements)))
   }
 
   /** Assignments `Owner.name = value` right after `class Owner`, to class attributes declared without a value, are
     * their initializers, as the printer writes values that call the class's methods (Java runs them in field order,
     * after all methods exist).
     */
-  private def withClassInitializers(statements: Seq[ParsedStatement]): Seq[ParsedStatement] = statements match {
+  private def withClassInitializers(statements: Seq[NeutralStatement]): Seq[NeutralStatement] = statements match {
     case (owner: S.ClassDef) +: rest =>
       def open(field: S.Field) = field.isStatic && field.initial.isEmpty
-      val (values, after) = rest.foldLeft((Vector.empty[(String, ParsedExpression)], Vector.empty[ParsedStatement])) {
+      val (values, after) = rest.foldLeft((Vector.empty[(String, NeutralExpression)], Vector.empty[NeutralStatement])) {
         case ((values, Seq()), S.AssignMember(E.Name(name), member, value)) if name == owner.name &&
             !values.exists(_._1 == member) && owner.fields.exists(field => field.name == member && open(field)) =>
           (values :+ (member -> value), Vector.empty)
@@ -99,16 +101,16 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case _ => false
   }
 
-  private def statements(values: Seq[PyStatement])(using ProgramNames): Seq[ParsedStatement] = values.flatMap(statement)
+  private def statements(values: Seq[PyStatement])(using ProgramNames): Seq[NeutralStatement] = values.flatMap(statement)
 
-  private def statement(value: PyStatement)(using ProgramNames): Seq[ParsedStatement] =
+  private def statement(value: PyStatement)(using ProgramNames): Seq[NeutralStatement] =
     statementValue(value).map {
       case function: S.FunctionDef => function.copy(origin = origin(value))
       case unsupported: S.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
       case other => other
     }
 
-  private def statementValue(value: PyStatement)(using ProgramNames): Seq[ParsedStatement] = value match {
+  private def statementValue(value: PyStatement)(using ProgramNames): Seq[NeutralStatement] = value match {
     case PyEmptyStatement => Nil
     case PyPassStatement => Seq(S.Pass)
     case PyCommentStatement(text) => Seq(S.Comment(text))
@@ -130,7 +132,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
       else {
         val parsedParameters = parameters(definition.parameters)
         Seq(S.FunctionDef(definition.name, parsedParameters, definition.returnType.map(parsedType),
-          hiddenModuleVariable(definition, parsedParameters).toSeq ++ block(definition.block), ParsedFunctionKind.Function))
+          hiddenModuleVariable(definition, parsedParameters).toSeq ++ block(definition.block), NeutralFunctionKind.Function))
       }
     case definition: PyClassDef => Seq(classDef(definition))
     case statement: PyTryStatement => Seq(S.Unsupported(statement.source, "try/except statements are currently unsupported", unparsable = false))
@@ -138,9 +140,11 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case value: PyExpression if turtleObject(value).nonEmpty => Seq(turtleObjectUnsupported(value))
     case PySimpleAssignment(target, Some(value)) => Seq(assign(target, expression(value)))
     case PySimpleAssignment(target, None) if target.locationString.isEmpty =>
-      Seq(S.Declare(target.identifier, target.typeHint.map(parsedType).getOrElse(ParsedType.AnyValue)))
+      Seq(S.Declare(target.identifier, target.typeHint.map(parsedType).getOrElse(NeutralType.AnyValue)))
     case PyAugAssignment(target, operator, value) =>
-      Seq(assign(target.copy(typeHint = None), E.Binary(operator.stripSuffix("="), targetExpression(target), expression(value))))
+      Seq(NeutralOperator.bySymbol(operator.stripSuffix("=")).fold[NeutralStatement](
+        S.Unsupported(s"... $operator ...", s"The operator $operator is not supported.", unparsable = false))(
+        shared => assign(target.copy(typeHint = None), E.Binary(shared, targetExpression(target), expression(value)))))
     case expression: PyExpression => Seq(S.Evaluate(this.expression(expression)))
     case other => Seq(S.Unsupported(other.toString, s"${other.getClass.getSimpleName.stripPrefix("Py")} is not supported", unparsable = false))
   }
@@ -151,16 +155,16 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
       .collectFirst { case (keyword, message) if source == keyword || source.startsWith(keyword + " ") || source.startsWith(keyword + "(") => message }
       .getOrElse("Python source cannot be read")
 
-  private def block(value: PyExecutionBlock)(using ProgramNames): Seq[ParsedStatement] = statements(value.statements)
+  private def block(value: PyExecutionBlock)(using ProgramNames): Seq[NeutralStatement] = statements(value.statements)
 
-  private def targetExpression(target: PyTarget): ParsedExpression =
+  private def targetExpression(target: PyTarget): NeutralExpression =
     if target.locationString.isEmpty then path(Seq(target.identifier))
     else E.Member(path(target.locationString), target.identifier)
 
-  private def path(names: Seq[String]): ParsedExpression =
-    names.tail.foldLeft[ParsedExpression](if names.head == "self" then E.Self else E.Name(names.head))(E.Member(_, _))
+  private def path(names: Seq[String]): NeutralExpression =
+    names.tail.foldLeft[NeutralExpression](if names.head == "self" then E.Self else E.Name(names.head))(E.Member(_, _))
 
-  private def assign(target: PyTarget, value: ParsedExpression): ParsedStatement =
+  private def assign(target: PyTarget, value: NeutralExpression): NeutralStatement =
     if target.sliceExpr.nonEmpty then {
       val list = targetExpression(target.copy(sliceExpr = None, typeHint = None))
       S.AssignIndex(list, fromEnd(E.Index(list, expression(target.sliceExpr.get))).index, value)
@@ -173,27 +177,27 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     * be computed twice.
     */
   private def fromEnd(index: E.Index): E.Index = {
-    def repeatable(value: ParsedExpression): Boolean = value match {
+    def repeatable(value: NeutralExpression): Boolean = value match {
       case E.Name(_) | E.Self => true
       case E.Member(receiver, _) => repeatable(receiver)
       case _ => false
     }
     E.wholeNumber(index.index) match {
       case Some(position) if position < 0 && repeatable(index.receiver) =>
-        index.copy(index = E.Binary("-", E.Call(Seq("len"), Seq(index.receiver)), E.Literal((-position).toString)))
+        index.copy(index = E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(index.receiver)), E.Literal((-position).toString)))
       case _ => index
     }
   }
 
-  private def parameters(values: Seq[PyAssignment]): Seq[ParsedParameter] = values.collect {
-    case PySimpleAssignment(target, _) => ParsedParameter(target.identifier, target.typeHint.map(parsedType))
+  private def parameters(values: Seq[PyAssignment]): Seq[NeutralParameter] = values.collect {
+    case PySimpleAssignment(target, _) => NeutralParameter(target.identifier, target.typeHint.map(parsedType))
   }
 
   /** Java and Snap have no default parameter values, so dropping them would change calls that omit them. */
   private def hasDefaultValues(definition: PyFunctionDef): Boolean =
     definition.parameters.exists { case PySimpleAssignment(_, Some(_)) => true; case _ => false }
 
-  private def defaultValuesUnsupported(definition: PyFunctionDef): ParsedStatement =
+  private def defaultValuesUnsupported(definition: PyFunctionDef): NeutralStatement =
     S.Unsupported(s"def ${definition.name}(", s"Default parameter values in ${definition.name} are not supported; pass every value in the call", unparsable = false)
 
   /** `turtle.Turtle()` and `turtle.Screen()` create objects the shared turtle commands cannot address. */
@@ -210,7 +214,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     }.map(_.mkString("."))
   }
 
-  private def turtleObjectUnsupported(value: PyExpression)(using ProgramNames): ParsedStatement = {
+  private def turtleObjectUnsupported(value: PyExpression)(using ProgramNames): NeutralStatement = {
     val callee = value match {
       case PyFunctionCall(target, _) => target
       case PyCallExpression(target, _) => target
@@ -262,7 +266,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     * that assigns a module variable's name without `global` has a local of the same name instead,
     * which the tree cannot hold apart, so it is reported rather than converted differently.
     */
-  private def hiddenModuleVariable(definition: PyFunctionDef, parameters: Seq[ParsedParameter])(using names: ProgramNames): Option[ParsedStatement] = {
+  private def hiddenModuleVariable(definition: PyFunctionDef, parameters: Seq[NeutralParameter])(using names: ProgramNames): Option[NeutralStatement] = {
     val statements = definition.block.statements
     val hidden = (assignedNames(statements) -- declaredGlobals(statements) -- parameters.map(_.name)).intersect(names.moduleAssigned)
     hidden.toSeq.sorted.headOption.map(name => S.Unsupported(s"def ${definition.name}(",
@@ -270,8 +274,8 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
         s"Declare global $name to change the module variable, or rename the local variable", unparsable = false, origin = origin(definition)))
   }
 
-  /** `for counter in range(…)` with whole-number steps, see [[ParsedStatement.countingLoop]]. */
-  private def forLoop(loop: PyForStatement)(using used: ProgramNames): Seq[ParsedStatement] = (loop.elementExpression, loop.inExpression) match {
+  /** `for counter in range(…)` with whole-number steps, see [[NeutralStatement.countingLoop]]. */
+  private def forLoop(loop: PyForStatement)(using used: ProgramNames): Seq[NeutralStatement] = (loop.elementExpression, loop.inExpression) match {
     case _ if loop.elseBlock.nonEmpty || loop.isAsync => Seq(S.Unsupported("for ... else", "for/else and async for are not supported", unparsable = false))
     case (PyTarget(name, Nil, None, _), PyFunctionCall(PyTarget("range", Nil, None, _), arguments)) if arguments.size >= 1 && arguments.size <= 3 =>
       val (start, stop) = if arguments.size == 1 then (E.Literal("0"), expression(arguments.head)) else (expression(arguments.head), expression(arguments(1)))
@@ -303,7 +307,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
 
   // Classes: inheritance, decorators other than @staticmethod and other class-body statements are unsupported.
 
-  private def classDef(definition: PyClassDef)(using ProgramNames): ParsedStatement = {
+  private def classDef(definition: PyClassDef)(using ProgramNames): NeutralStatement = {
     def unsupported(reason: String) = S.Unsupported(definition.source, reason, unparsable = false)
     val members = definition.block.statements.filter {
       case PyEmptyStatement | PyPassStatement | _: PyCommentStatement => false
@@ -317,12 +321,12 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     else if methods.exists(hasDefaultValues) then defaultValuesUnsupported(methods.find(hasDefaultValues).get)
     else {
       val parsedMethods = methods.map { method =>
-        val kind = if method.decorators.contains("staticmethod") then ParsedFunctionKind.StaticMethod
-          else if method.name == "__init__" then ParsedFunctionKind.Constructor else ParsedFunctionKind.Method
+        val kind = if method.decorators.contains("staticmethod") then NeutralFunctionKind.StaticMethod
+          else if method.name == "__init__" then NeutralFunctionKind.Constructor else NeutralFunctionKind.Method
         val all = parameters(method.parameters)
-        if kind != ParsedFunctionKind.StaticMethod then
+        if kind != NeutralFunctionKind.StaticMethod then
           require(all.headOption.exists(_.name == "self"), s"Method '${definition.name}.${method.name}' requires an explicit self parameter.")
-        val explicit = if kind == ParsedFunctionKind.StaticMethod then all else all.tail
+        val explicit = if kind == NeutralFunctionKind.StaticMethod then all else all.tail
         S.FunctionDef(method.name, explicit, method.returnType.map(parsedType), block(method.block), kind, origin(method))
       }
       val instanceFields = methods.zip(parsedMethods).flatMap { (method, parsed) => selfAssignments(method.block.statements).map { assignment =>
@@ -357,13 +361,16 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
 
   // Expressions
 
-  private def expression(value: PyExpression): ParsedExpression = expressionValue(value) match {
+  private def expression(value: PyExpression): NeutralExpression = expressionValue(value) match {
     case unsupported: E.Unsupported => unsupported.copy(origin = unsupported.origin.orElse(origin(value)))
     case index: E.Index => fromEnd(index.copy(origin = index.origin.orElse(origin(value))))
     case other => other
   }
 
-  private def expressionValue(value: PyExpression): ParsedExpression = value match {
+  private def unsupportedOperator(operator: String): NeutralExpression =
+    E.Unsupported(s"... $operator ...", reason = s"The operator $operator is not supported.")
+
+  private def expressionValue(value: PyExpression): NeutralExpression = value match {
     case PythonLiteral(_, PYTHON_NONE) => E.NoneValue
     case PythonLiteral(raw, _: (PYTHON_LIST[?] | PYTHON_SET[?] | PYTHON_DICT[?, ?] | PYTHON_ARRAY[?])) => E.Unsupported(raw)
     case PythonLiteral(raw, _) => E.Literal(raw)
@@ -373,8 +380,10 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case PyOperationBinary(length, "*", PyListDisplay(List(item))) => E.ListFilled(expression(length), expression(item))
     case target: PyTarget if target.sliceExpr.nonEmpty => E.Index(targetExpression(target.copy(sliceExpr = None)), expression(target.sliceExpr.get))
     case target: PyTarget => targetExpression(target)
-    case PyOperationUnary(operator, operand) => E.Unary(operator, expression(operand))
-    case PyOperationBinary(left, operator, right) => E.Binary(operator, expression(left), expression(right))
+    case PyOperationUnary(operator, operand) =>
+      NeutralOperator.bySymbol(operator).fold(unsupportedOperator(operator))(E.Unary(_, expression(operand)))
+    case PyOperationBinary(left, operator, right) =>
+      NeutralOperator.bySymbol(operator).fold(unsupportedOperator(operator))(E.Binary(_, expression(left), expression(right)))
     case PyFunctionCall(target, arguments) => call(target.locationString :+ target.identifier, arguments)
     case PyCallExpression(callee, arguments) if arguments.exists(_.isInstanceOf[PyKeywordArgument]) =>
       names(callee).fold(E.Unsupported("(...)(...)"))(call(_, arguments))
@@ -398,7 +407,7 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
   /** A call of a dotted name. `print(..., file=sys.stderr)` prints to the error stream; other keyword
     * arguments have no shared meaning and stay explicit placeholders.
     */
-  private def call(path: Seq[String], arguments: Seq[PyExpression]): ParsedExpression = {
+  private def call(path: Seq[String], arguments: Seq[PyExpression]): NeutralExpression = {
     val (keywords, positional) = arguments.partitionMap {
       case PyKeywordArgument(name, value) => Left(name -> value)
       case value => Right(value)
@@ -408,11 +417,11 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
       case Seq() if path == Seq("ieee_divide") && positional.size == 2 && !definedFunctions("ieee_divide") &&
           syntax.structured.functions.exists(function => function.name == "ieee_divide" && function.owner.isEmpty &&
             syntax.structured.masked.substring(function.span.start, function.span.start + function.header.length).isBlank) =>
-        E.Binary("quotient", expression(positional.head), expression(positional(1)))
+        E.Binary(NeutralOperator.Quotient, expression(positional.head), expression(positional(1)))
       case Seq() if path == Seq("math", "fmod") && positional.size == 2 =>
-        E.Binary("fmod", expression(positional.head), expression(positional(1)))
+        E.Binary(NeutralOperator.Fmod, expression(positional.head), expression(positional(1)))
       case Seq() if (path == Seq("pow") && !definedFunctions("pow") || path == Seq("math", "pow")) && positional.size == 2 =>
-        E.Binary("**", expression(positional.head), expression(positional(1)))
+        E.Binary(NeutralOperator.Power, expression(positional.head), expression(positional(1)))
       case Seq() if path == Seq("math", "sqrt") || path == Seq("random", "random") => E.Call(path.tail, positional.map(expression))
       case Seq() => E.Call(path, positional.map(expression))
       case Seq(("file", stream)) if path == Seq("print") && names(stream).contains(Seq("sys", "stderr")) =>
@@ -428,24 +437,24 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case _ => None
   }
 
-  private def parsedType(value: PythonType[?]): ParsedType = value match {
-    case _: (PYTHON_INTEGER.type | PYTHON_INTEGER_HEX.type | PYTHON_INTEGER_OCT.type | PYTHON_INTEGER_BIN.type) => ParsedType.Integer
-    case PYTHON_FLOAT => ParsedType.Numeric
-    case PYTHON_BOOL => ParsedType.Boolean
-    case PYTHON_STRING => ParsedType.Text
-    case PYTHON_NONE => ParsedType.Unit
-    case PYTHON_UNION_TYPE(a, b) => ParsedType.Union(Seq(parsedType(a), parsedType(b)))
-    case PYTHON_LIST(element) => ParsedType.ListOf(parsedType(element))
+  private def parsedType(value: PythonType[?]): NeutralType = value match {
+    case _: (PYTHON_INTEGER.type | PYTHON_INTEGER_HEX.type | PYTHON_INTEGER_OCT.type | PYTHON_INTEGER_BIN.type) => NeutralType.Integer
+    case PYTHON_FLOAT => NeutralType.Numeric
+    case PYTHON_BOOL => NeutralType.Boolean
+    case PYTHON_STRING => NeutralType.Text
+    case PYTHON_NONE => NeutralType.Unit
+    case PYTHON_UNION_TYPE(a, b) => NeutralType.Union(Seq(parsedType(a), parsedType(b)))
+    case PYTHON_LIST(element) => NeutralType.ListOf(parsedType(element))
     case PYTHON_CLASS_VAR(element) => parsedType(element)
     case named: PYTHON_UNPARSABLE_TYPE => named.str.toLowerCase match {
-      case "number" | "double" => ParsedType.Numeric
-      case "boolean" => ParsedType.Boolean
-      case "string" => ParsedType.Text
-      case "date" | "datetime" => ParsedType.Date
-      case "void" | "unit" => ParsedType.Unit
-      case "any" => ParsedType.AnyValue
-      case _ => ParsedType.Named(named.str)
+      case "number" | "double" => NeutralType.Numeric
+      case "boolean" => NeutralType.Boolean
+      case "string" => NeutralType.Text
+      case "date" | "datetime" => NeutralType.Date
+      case "void" | "unit" => NeutralType.Unit
+      case "any" => NeutralType.AnyValue
+      case _ => NeutralType.Named(named.str)
     }
-    case _ => ParsedType.AnyValue
+    case _ => NeutralType.AnyValue
   }
 }
