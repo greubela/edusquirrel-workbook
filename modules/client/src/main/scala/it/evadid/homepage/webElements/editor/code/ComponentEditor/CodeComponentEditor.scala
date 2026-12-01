@@ -17,23 +17,17 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.vm.editing.{CommitSize, SourceDiff, UncommittedChanges}
 import it.evadid.workbook.interactions.programming.ProgramTransformations
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
-import org.scalajs.dom
 
-import scala.concurrent.Future
-import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** Edits a structured answer of `language` (Java or Python) by its components: its classes as a UML diagram in Eva's
   * class diagram tab, and the selection in the language's function editor or class editor, or the full source. The
   * editors and the diagram observe the same answer Var. Its modes are Eva toolbar controls, the diagram's contents
   * Eva settings; both and the CodeMirror settings are `config`.
   *
-  * The editors edit the answer's sources as shown ([[state]]); the answer commits them by size
-  * ([[it.evadid.vm.editing.CommitSize]]): what reads completely about a second after the last change, everything up to
-  * unreadable statements when the editor is left or the page hidden (Eva also commits before switching language or
-  * running). Until then the changes are a TEMPORARY answer, which grading and syncing skip.
+  * The editors edit the answer's sources as shown, which [[CommittedAnswer]] commits by size; [[UncommittedMarks]]
+  * marks what is not committed yet and what switching editors or languages changes.
   */
 final class CodeComponentEditor[S](
     language: CodeComponentLanguage[S],
@@ -55,17 +49,10 @@ final class CodeComponentEditor[S](
   private val labels = language.labels
   private val sources = language.sources
 
-  /** The answer's sources as the editors show and change them, committed or not. Committing does not change them, so
-    * the editors do not reload their text (which could drop keystrokes not yet written).
-    */
-  val state: Var[S] = answer.zoomLazy(sources.edited)((current, view) => sources.withEdited(current, view)).distinct
+  private val committed = CommittedAnswer(answer)(using sources)
 
-  /** Commits what is uncommitted up to `upTo`; an answer without such changes is left as it is. */
-  private def commit(upTo: CommitSize): Unit = {
-    val current = answer.now()
-    val next = sources.committed(current, upTo)
-    if next != current then answer.set(next)
-  }
+  /** The answer's sources as the editors show and change them ([[CommittedAnswer.shown]]). */
+  val state: Var[S] = committed.shown
 
   private val diagramModel = state.signal.map(language.diagram)
   private val analysis = analyzer.statusOf(state.signal.map(programming), environment)
@@ -82,28 +69,11 @@ final class CodeComponentEditor[S](
       CodeMirrorEditor.mark(warning, texts(warning.kind).replace("{name}", warning.subject)))
     case _ => Nil
   }
-  /** The uncommitted changes and the unreadable code among them, computed in a Future at most once per second while the
-    * answer changes ([[uncommittedIntervalMillis]]), the last one after the changes stop.
-    */
-  private val settled: Signal[Settled] = answer.signal.changes.throttle(uncommittedIntervalMillis, leading = false)
-    .flatMapSwitch(current => EventStream.fromFuture(Future(settledOf(current))))
-    .startWith(settledOf(answer.now()))
-  private val uncommitted: Signal[UncommittedChanges] = settled.map(_.changes)
-  private def settledOf(current: S): Settled = {
-    val (committed, shown) = (sources.sources(current), sources.sources(sources.edited(current)))
-    Settled(UncommittedChanges.of(sources.language, committed, shown),
-      if committed == shown then identity else SourceDiff.shownLine(UncommittedChanges.text(committed), UncommittedChanges.text(shown)))
-  }
-  /** What switching editors or languages changes, in the gutter at the first shown line of each replaced element. */
-  private val transformationNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
-    transformations.combineWith(settled, humanLanguage, labels(Key.Transformation)).map((found, current, human, text) =>
-      found.toSeq.flatMap(_.transformations).map(transformation => CodeMirrorEditor.Diagnostic(current.shownLine(transformation.line),
-        message = text.replace("{description}", transformation.description.getInLanguage(human)))))
-  /** Unreadable code among the uncommitted changes, underlined. */
-  private val unreadable = uncommitted.combineWith(labels(Key.Unreadable)).map((changes, text) => changes.unreadable.map(region =>
-    CodeMirrorEditor.Diagnostic(region.start.line, Some(region.end.line), Some(region.start.column - 1), Some(region.end.column - 1), text, "error")))
-  /** Marks of the printed program; the fragment editors show those within their fragment. */
-  private lazy val marks = diagnostics.combineWith(warnings, unreadable).map(_ ++ _ ++ _)
+  private val marking = UncommittedMarks(answer.signal, () => answer.now(), language.diagram, transformations, humanLanguage,
+    labels(Key.Unreadable), labels(Key.Transformation))(using sources)
+  /** Marks of the program; the fragment editors show those within their fragment, the full source its own layout's. */
+  private lazy val marks = diagnostics.combineWith(warnings, marking.joinedUnreadable).map(_ ++ _ ++ _)
+  private lazy val printedMarks = diagnostics.combineWith(warnings, marking.printedUnreadable).map(_ ++ _ ++ _)
   /** Whether every source closes its brackets, strings and comments, so that its declarations can be read. */
   private val structureReady = state.signal.map(current => sources.sources(current).forall((_, code) => sources.balanced(code))).distinct
 
@@ -113,10 +83,7 @@ final class CodeComponentEditor[S](
 
   private def editableDiagram(): UmlClassDiagram = language.diagram(state.now()).editable
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), () => editableDiagram())
-  /** The dialogs' edits (adding classes and members, deleting) are single actions: what reads completely commits at once. */
-  private val structured: Var[S] = answer.zoomLazy(sources.edited)((current, view) =>
-    sources.committed(sources.withEdited(current, view), CommitSize.Easy))
-  private val structure = language.structure(structured, navigation.choose, structureButtonsShown)
+  private val structure = language.structure(committed.committingActions, navigation.choose, structureButtonsShown)
 
   private def actionButton(action: CodeComponentLanguage.Action, modifiers: Modifier[HtmlElement]*): Element =
     button(typ := "button", cls := "java-function-editor__button", child.text <-- action.label, onClick --> (_ => action.run()), modifiers)
@@ -129,19 +96,17 @@ final class CodeComponentEditor[S](
     trailing = child.maybe <-- structureButtonsShown.map(shown => Option.when(shown)(
       actionButton(structure.addClass, cls := "uml-add-class", disabled <-- structureReady.map(!_)))),
     showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers),
-    labels = labels.uml)
+    labels = labels.uml,
+    notes = marking.diagramNotes)
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
   private val source = state.zoomLazy(sources.printed)((current, text) => language.parse(text, current)).distinct
   /** Where the full source continues after a draft widened into it. */
   private val sourceCaret = Var(Option.empty[Int])
   private lazy val sourceEditor = CodeMirrorEditor(logger, source, language = sources.language, config = editorConfig,
-    diagnostics = marks, loadingLabel = loadingLabel, caret = sourceCaret,
-    // The program text in the order editors locate fragments; Python's printed program may put imports first.
-    lineNotes = transformationNotes,
-    changeMarks = uncommitted.combineWith(state.signal).map((changes, current) =>
-      if sources.printed(current) != UncommittedChanges.text(sources.sources(current)) then Nil
-      else changes.spans.map(span => CodeMirrorEditor.ChangeMark(span.shown.start.offset, span.shown.end.offset, span.kind))),
+    diagnostics = printedMarks, loadingLabel = loadingLabel, caret = sourceCaret,
+    lineNotes = marking.printedNotes,
+    changeMarks = marking.printedChangeMarks,
     sameSource = (left, right) => left == right || { val current = state.now(); language.parse(left, current) == language.parse(right, current) })
 
   private val presentation = appearance.getOrElse(new EditorAppearance)
@@ -245,14 +210,11 @@ final class CodeComponentEditor[S](
     */
   private val binders: Seq[Modifier[HtmlElement]] = Seq(
     onMountCallback(ctx => presentation.watch(ctx.owner)),
-    uncommitted --> functionEditor.uncommitted.writer,
-    uncommitted --> classEditor.uncommitted.writer,
-    transformationNotes --> functionEditor.lineNotes.writer,
-    transformationNotes --> classEditor.lineNotes.writer,
-    answer.signal.changes.debounce(commitDelayMillis) --> (_ => commit(CommitSize.Easy)),
-    documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => commit(CommitSize.Unreadable)),
-    // After the fragment editors have written what they still buffer (they write in a Future of their own unmount).
-    onUnmountCallback(_ => Future.unit.flatMap(_ => Future(commit(CommitSize.Unreadable)))),
+    committed.binders,
+    marking.joinedChanges --> functionEditor.uncommitted.writer,
+    marking.joinedChanges --> classEditor.uncommitted.writer,
+    marking.joinedNotes --> functionEditor.lineNotes.writer,
+    marking.joinedNotes --> classEditor.lineNotes.writer,
     navigation.selection --> (_.foreach(open)),
     functionEditor.targetInAnswer --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),
     functionEditor.widened.changes.collect { case Some(scope) => scope } --> (widen(functionEditor, Mode.Function, _)),
@@ -273,13 +235,8 @@ final class CodeComponentEditor[S](
 }
 
 object CodeComponentEditor {
-  /** The uncommitted changes of an answer, and where each committed line is shown. */
-  private final case class Settled(changes: UncommittedChanges, shownLine: Int => Int)
 
-  /** The pause in typing after which changes that read completely commit. */
-  val commitDelayMillis: Int = 1000
-  /** How often, at most, the marks of uncommitted changes follow a changing answer. */
-  val uncommittedIntervalMillis: Int = 1000
+
 
   private enum Panel(val status: Key) {
     case Function extends Panel(Key.ViewFunction)

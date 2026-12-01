@@ -59,7 +59,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   /** The patterns converter 2 applies while reading this state's text (`toString`), each located in that text: what
     * switching to another editor or language changes. Empty for other states and for text that does not convert.
     */
-  lazy val appliedPatterns: Vector[ControllerPipelines.AppliedPattern] = source match {
+  lazy val appliedPatterns: Vector[it.evadid.vm.pipeline.patterns.AppliedPattern] = source match {
     case _: ProgrammingStateJavaStructured => javaSource.parsed(environment).toOption.toVector.flatMap(_.appliedPatterns)
     case value: ProgrammingStatePythonStructured => scala.util.Try(pythonSource.parsed(environment)).toOption.toVector
       .flatMap(_.appliedPatterns).flatMap(applied => preparedSource.origins.flatMap(_.originalSpan(applied.span, value.toString))

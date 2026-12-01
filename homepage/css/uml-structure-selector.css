@@ -259,3 +259,10 @@
 .uml-relation--realization path { stroke-dasharray: 6 4; }
 .uml-relation-head--hollow { fill: var(--uml-surface); }
 .uml-relation text { fill: currentColor; font: var(--code-font-size, 12px) var(--code-font-family, monospace); }
+
+/* A note on an entry, e.g. what switching languages changes there; its title holds the text. */
+.uml-structure-selector .uml-entry__note {
+    margin-left: 0.35em;
+    color: var(--editor-console-warning, #c58a00);
+    cursor: help;
+}

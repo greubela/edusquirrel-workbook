@@ -46,6 +46,6 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
     val (program, details) = ControllerPipelines.outcome(binding).fold(error => throw error, identity)
     PythonProgramParsed(structured, syntax, neutral, program, details, structured.functions.map(function =>
       PythonFunctionParsed(function, functionNodes.get(function.span).flatMap(node => details.sourceFunctions.get(node.span)))),
-      ControllerPipelines.appliedPatterns(reading.warnings ++ binding.warnings))
+      it.evadid.vm.pipeline.patterns.AppliedPattern.from(reading.warnings ++ binding.warnings))
   }
 }

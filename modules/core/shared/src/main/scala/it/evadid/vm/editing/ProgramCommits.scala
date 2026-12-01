@@ -1,25 +1,8 @@
 package it.evadid.vm.editing
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.pipeline.ast.ProgramPart
-import it.evadid.vm.pipeline.javacode.{JavaClassDef, JavaCompilationUnit, JavaMethodDef, JavaProgramParser}
-import it.evadid.vm.pipeline.parsed.{ParsedAstElement, UnparsableAstElement}
-import it.evadid.vm.pipeline.pythoncode.{PythonClassDef, PythonFunctionDef, PythonModule, PythonProgramParser}
-
-/** How big a change of a program's source is, for committing an editor's view to the answer: `Easy` changes commit
-  * after a pause in typing, `Unreadable` ones when the student switches language, runs or leaves, `Impossible` ones
-  * stay uncommitted.
-  */
-enum CommitSize {
-  /** The changed definition reads completely. */
-  case Easy
-  /** The changed definition holds text the grammar cannot read; it stays in place as an unreadable statement. */
-  case Unreadable
-  /** The changed method alone changes how the rest of its owner reads (e.g. an unclosed brace swallowing the next one). */
-  case Impossible
-}
 
 /** Committing an editor's view of a program: the changes between the committed sources and the edited ones, at whole
   * methods, owners (classes, Python's module) or the whole program, each with its [[CommitSize]]. Sources are the
@@ -83,38 +66,13 @@ object ProgramCommits {
     }
   }
 
-  private def tree(language: ProgrammingLanguage, text: String): ParsedAstElement = language match {
-    case Java => JavaProgramParser.parseModuleStep((ProgramPart.ClassDefinition, text)).toOption
-      .getOrElse(throw IllegalStateException("Reading Java failed."))
-    case Python => PythonProgramParser.parseModuleStep((ProgramPart.GlobalCode, text)).toOption
-      .getOrElse(throw IllegalStateException("Reading Python failed."))
-    case other => throw IllegalArgumentException(s"$other has no structured sources.")
-  }
-
-  private[editing] def unreadableSpans(language: ProgrammingLanguage, text: String): Seq[SourceSpan] =
-    tree(language, text).subtree.collect { case unreadable: UnparsableAstElement => unreadable.span }.toSeq
-
   /** Whether `text`, or the part of `whole` at `within`, holds nothing the grammar cannot read. */
   private def readable(language: ProgrammingLanguage, text: String, within: Option[SourceSpan] = None, whole: String = ""): Boolean =
-    within.fold(unreadableSpans(language, text).isEmpty)(span => !unreadableSpans(language, whole).exists(span.contains))
+    within.fold(OwnerSources.unreadableSpans(language, text).isEmpty)(span => !OwnerSources.unreadableSpans(language, whole).exists(span.contains))
 
-  /** The methods of the first class (Java), or of the module or its class (Python). */
-  private def outline(language: ProgrammingLanguage, text: String): Option[Outline] = {
-    val methods: Option[Vector[(String, SourceSpan)]] = tree(language, text) match {
-      case unit: JavaCompilationUnit => unit.statements.collectFirst { case owner: JavaClassDef => owner.body.statements.collect {
-        case method: JavaMethodDef => (method.name + method.parameters.map(_.javaType).mkString("(", ",", ")"), method.span)
-      } }
-      case module: PythonModule =>
-        val owner = module.statements.collect { case owner: PythonClassDef => owner } match {
-          case Vector(only) => only.body.statements
-          case _ => module.statements
-        }
-        Some(owner.collect { case function: PythonFunctionDef => (function.name, function.span) })
-      case _ => None
-    }
-    methods.map { found =>
+  private def outline(language: ProgrammingLanguage, text: String): Option[Outline] =
+    OwnerSources.methods(language, text).map { found =>
       val skeleton = found.foldRight(text)((method, rest) => rest.substring(0, method._2.start) + "\u0000" + rest.substring(method._2.end))
       Outline(skeleton, found)
     }
-  }
 }

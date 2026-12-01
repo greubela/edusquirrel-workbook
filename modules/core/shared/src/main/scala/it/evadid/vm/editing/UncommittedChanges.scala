@@ -23,7 +23,7 @@ object UncommittedChanges {
       val spans = SourceDiff.spans(before, after)
       val starts = shown.scanLeft(0)((offset, owner) => offset + owner._2.length + 2)
       val unreadable = shown.zip(starts).flatMap { case ((_, source), start) =>
-        ProgramCommits.unreadableSpans(language, source).map(span => (start + span.start, start + span.end))
+        OwnerSources.unreadableSpans(language, source).map(span => (start + span.start, start + span.end))
       }.filter((from, to) => spans.exists(span => span.shown.start.offset < to.max(from + 1) && from < span.shown.end.offset.max(span.shown.start.offset + 1)))
       UncommittedChanges(spans, unreadable.map((from, to) => Region(position(after, from), position(after, to))).toVector)
     }

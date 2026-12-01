@@ -25,7 +25,9 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     classFooter: UmlClass => Modifier[HtmlElement] = _ => emptyMod,
     trailing: Modifier[HtmlElement] = emptyMod,
     showPrivateMembers: Signal[Boolean] = Val(true),
-    labels: UmlStructureSelector.OriginLabels) extends HtmlAppElement {
+    labels: UmlStructureSelector.OriginLabels,
+    /** Notes on entries, shown as a warning sign whose title holds them (e.g. what switching languages changes). */
+    notes: Signal[Map[UmlEntityKey, Seq[String]]] = Val(Map.empty)) extends HtmlAppElement {
   import it.evadid.core.datastructures.uml.UmlSelectedEntity
   import UmlRelationLayout.*
   private val root = Var(Option.empty[dom.Element])
@@ -138,10 +140,13 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     if !origin.editable then span(cls := "uml-entry uml-entry--readonly", child.text <-- label, modifiers)
     else {
       val selected = key.combineWith(selection).map((entryKey, chosen) => chosen.contains(entryKey))
+      val entryNotes = key.combineWith(notes).map((entryKey, all) => all.getOrElse(entryKey, Nil))
       button(tpe := "button", cls := "uml-entry",
         cls("uml-entry--selected") <-- selected,
         aria.pressed <-- selected.map(_.toString),
         child.text <-- label,
+        child.maybe <-- entryNotes.map(found => Option.when(found.nonEmpty)(span(cls := "uml-entry__note", role := "img",
+          title := found.mkString("\n"), aria.label := found.mkString("\n"), "⚠"))),
         modifiers,
         onClick.compose(_.sample(key)) --> choose)
     }

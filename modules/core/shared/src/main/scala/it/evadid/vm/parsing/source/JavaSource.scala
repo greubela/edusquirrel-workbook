@@ -58,7 +58,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
           JavaFunctionParsed(function, method, bound._2.sourceFunctions.get(SourceLines(source).span(method.span.start, method.span.end)))
         })
       JavaProgramParsed(structured, tree, program, bound._1, functions, bound._2.sourceOrigins,
-        ControllerPipelines.appliedPatterns(reading.warnings ++ binding.warnings))
+        it.evadid.vm.pipeline.patterns.AppliedPattern.from(reading.warnings ++ binding.warnings))
     })
 }
 

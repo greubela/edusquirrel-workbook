@@ -9,6 +9,7 @@ import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.vm.conversion.ConversionResult
 import it.evadid.vm.editing.CommitSize
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -20,11 +21,14 @@ import scala.util.Try
   * tab prepares the switch a click then completes. A result is dropped when the draft changed, a newer switch was
   * requested or the editor was unmounted; a successful switch is passed to `commit`.
   */
-final class EvaConversionController(draft: Var[ProgrammingState], commit: ProgrammingState => Unit, environment: ProgrammingEnvironment) {
+final class EvaConversionController(draft: Var[ProgrammingState], commit: ProgrammingState => Unit, environment: ProgrammingEnvironment,
+    humanLanguage: Signal[HumanLanguage]) {
   import EvaConversionController.*
 
-  private val conversions = AsyncDataCache[(ProgrammingState, EvaEditorTab), ConversionResult](ConsoleLogger("EvaConversions"),
-    SyncCacheFunction(key => Try(key._2.convert(key._1, environment)).fold(error => ConversionResult.failed(key._1, error), identity)),
+  /** The page's language, in which converted programs spell the exercise's dictionary names. */
+  private val human = Var[HumanLanguage](English)
+  private val conversions = AsyncDataCache[(ProgrammingState, EvaEditorTab, HumanLanguage), ConversionResult](ConsoleLogger("EvaConversions"),
+    SyncCacheFunction((source, tab, language) => Try(tab.convert(source, environment, language)).fold(error => ConversionResult.failed(source, error), identity)),
     capacity = Some(16))
   /** The languages whose conversion of the current draft was prepared; their tabs show why they are blocked. */
   private val prepared = Var(Set.empty[ProgrammingLanguage])
@@ -43,7 +47,7 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
   /** Why switching to `tab` fails for the current draft, once its prepared conversion has completed. */
   def blockedBy(tab: EvaEditorTab): Signal[Option[EvaConversionFailure]] =
     draft.signal.combineWith(prepared.signal.map(_.contains(tab.language)).distinct).flatMapSwitch {
-      case (source, true) => conversions.loadIntoVariable((converted(source), tab)).observeLoadedValues.toOptionSignal()
+      case (source, true) => conversions.loadIntoVariable((converted(source), tab, human.now())).observeLoadedValues.toOptionSignal()
         .map(_.flatMap(EvaConversionFailure.of))
       case _ => Val(None)
     }
@@ -79,7 +83,7 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
     if source.associatedLanguage == tab.language then Future.successful(ConversionResult(source, Some(source), Seq.empty))
     else {
       if source == converted(draft.now()) then prepared.update(_ + tab.language)
-      conversions.loadAsFuture((source, tab))
+      conversions.loadAsFuture((source, tab, human.now()))
     }
 
   /** What a switch converts: the draft with its uncommitted changes up to unreadable statements committed. */
@@ -90,6 +94,7 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
   /** Binds the controller's lifetime to the editor element: unmounting and draft changes drop pending work. */
   val binders: Seq[Modifier[HtmlElement]] = Seq(
     onMountCallback(_ => mounted.set(true)),
+    humanLanguage --> human.writer,
     onUnmountCallback { _ =>
       mounted.set(false)
       forget()

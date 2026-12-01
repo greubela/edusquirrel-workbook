@@ -15,7 +15,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
 final case class JavaProgramParsed(structured: JavaSourceStructured, syntax: JavaCompilationUnit, neutral: NeutralProgram,
     expression: ProgrammingStateBeExpression, functions: Vector[JavaFunctionParsed], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
     /** The patterns reading applied, located in the source text. */
-    appliedPatterns: Vector[it.evadid.vm.pipeline.ControllerPipelines.AppliedPattern])
+    appliedPatterns: Vector[it.evadid.vm.pipeline.patterns.AppliedPattern])
 
 final case class JavaFunctionParsed(structured: JavaFunctionStructured, syntax: JavaMethodDef, definition: Option[BeDefineFunction])
 
@@ -25,6 +25,6 @@ final case class JavaFunctionParsed(structured: JavaFunctionStructured, syntax: 
 final case class PythonProgramParsed(structured: PythonSourceStructured, syntax: PythonModule, neutral: NeutralProgram,
     program: BeProgram, details: PythonToExpression.Details, functions: Vector[PythonFunctionParsed],
     /** The patterns reading applied, located in the source text. */
-    appliedPatterns: Vector[it.evadid.vm.pipeline.ControllerPipelines.AppliedPattern])
+    appliedPatterns: Vector[it.evadid.vm.pipeline.patterns.AppliedPattern])
 
 final case class PythonFunctionParsed(structured: PythonFunctionStructured, definition: Option[BeDefineFunction])

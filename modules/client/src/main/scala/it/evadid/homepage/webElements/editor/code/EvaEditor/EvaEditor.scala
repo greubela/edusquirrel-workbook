@@ -30,7 +30,7 @@ final case class EvaEditor(
     language: Option[Var[ProgrammingLanguage]] = None
 ) extends SimpleWebEditor[ProgrammingState, EvaEditorConfig] {
   val appearance: EditorAppearance = EditorAppearance()
-  private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, environment.programming)
+  private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, environment.programming, environment.humanLanguage)
   private val context = EvaEditorContext(environment, appearance, conversion.marker)
 
   /** The structure editors' part of the configuration, which they observe and change while they are shown. */

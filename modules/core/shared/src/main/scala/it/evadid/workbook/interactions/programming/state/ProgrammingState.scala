@@ -125,6 +125,16 @@ object ProgrammingState {
     case _ => false
   }
 
+  /** `state` with its uncommitted changes up to unreadable statements committed and the importance of that change, for
+    * exercises' [[it.evadid.workbook.abstractions.WorkbookInteractionElement.withShownEditsCommitted]]; `None` when
+    * nothing is uncommitted.
+    */
+  def withShownEditsCommitted(state: ProgrammingState): Option[(ProgrammingState, it.evadid.workbook.sync.UpdateImportance)] =
+    Option.when(hasUncommitted(state)) {
+      val result = committed(state, it.evadid.vm.editing.CommitSize.Unreadable)
+      result -> (if hasUncommitted(result) then it.evadid.workbook.sync.UpdateImportance.MINOR else it.evadid.workbook.sync.UpdateImportance.MAJOR)
+    }
+
   /** `state` with its uncommitted changes up to `upTo` committed; other states have none. */
   def committed(state: ProgrammingState, upTo: it.evadid.vm.editing.CommitSize): ProgrammingState = state match {
     case java: ProgrammingStateJavaStructured => java.committed(upTo)
