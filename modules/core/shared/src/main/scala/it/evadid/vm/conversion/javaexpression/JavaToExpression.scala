@@ -350,7 +350,7 @@ private final class JavaAstToParsed(syntax: JavaSyntax, mainIsModule: Boolean) {
     * copies its counter into `j`) declares the counter's type: Java needs the value, the loop sets it first.
     */
   private def counterDeclarations(values: Seq[JavaStatement], scope: Scope): Seq[JavaStatement] = values match {
-    case (declaration @ JavaVariableDeclaration(name, _, Some(initial), _)) +: (loop: (JavaForStatement | JavaForEachStatement)) +: rest
+    case (declaration @ JavaVariableDeclaration(name, _, Some(initial), _)) +: (loop: JavaForStatement) +: rest
         if isDefault(expression(initial, scope)) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
       declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
     case first +: rest => first +: counterDeclarations(rest, first match {

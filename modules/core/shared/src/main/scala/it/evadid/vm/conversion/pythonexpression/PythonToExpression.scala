@@ -481,6 +481,11 @@ private final class PythonAstToParsed(syntax: PythonSyntax) {
     case constant if names(constant).contains(Seq("math", "pi")) => E.Call(Seq("pi"), Nil)
     case target: PyTarget => targetExpression(target)
     case PyOperationUnary(operator, operand) => E.Unary(operator, expression(operand))
+    // Comparing with None is identity, Java's `== null`: `x == None` is `x is None`.
+    case PyOperationBinary(left, operator @ ("==" | "!="), right) if Seq(left, right).exists {
+        case PythonLiteral(_, PYTHON_NONE) => true
+        case _ => false
+      } => E.Binary(if operator == "==" then "is" else "is not", expression(left), expression(right))
     case PyOperationBinary(left, operator, right) => E.Binary(operator, expression(left), expression(right))
     case PyFunctionCall(target, arguments) => call(target.locationString :+ target.identifier, arguments)
     case PyCallExpression(callee, arguments) if arguments.exists(_.isInstanceOf[PyKeywordArgument]) =>
