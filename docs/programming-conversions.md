@@ -39,7 +39,8 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Responsibility | Location under `vm` |
 | --- | --- |
 | Source stages for Java, Python and Snap | `parsing.source` |
-| Reading routes, syntax trees, grammars and lowerings to `NeutralProgram` | `pipeline` (`ControllerPipelines`), `pipeline.javacode`, `pipeline.pythoncode`, `pipeline.snapcode` |
+| Language frontends (`layer/LanguageFrontend`: parse, normalize, adjust, lower to `NeutralProgram`), syntax trees and grammars | `pipeline.javacode` (`JavaFrontend`), `pipeline.pythoncode` (`PythonFrontend`), `pipeline.snapcode` (`SnapFrontend`) |
+| Route assembly: the layers' fixed order, per-layer caches, the language-independent layer and binding | `pipeline` (`ControllerPipelines`) |
 | UML class diagrams from the editors' declarations (`ProgramDeclarations`); library boxes from the libraries' API stubs (`KnownDependencies.api`, `LibraryStubs`) | `pipeline.uml` (`JavaUmlClasses`, `PythonUmlClasses`, `LibraryUmlClasses`), `structure` |
 | Shared binder of the neutral layer (Java, Python, Snap) | `conversion.parsed` |
 | Language adapters, Snap block validation | `conversion.javaexpression`, `pythonexpression`, `snapexpression` |
@@ -53,8 +54,8 @@ Writing is converter 3 and has one writer per language, reached only through `Co
 `pythonForExecution` for unit tests) and, for projects, `ProgrammingStateConverter.toRaw` (one `LanguageWriter` per source
 kind and the module layout; see [project formats](programming-project-formats.md#writing-a-project)). Each writer is one immutable converter with one match over `BeExpression`, where
 the types, bound calls and scopes are known: it writes the normalized form the reading patterns produce (`i = i + 1`,
-not `i++`), one module per class. Round trips compare normalized programs (`javaNormalized`, `pythonNormalized`: the
-reading steps up to the patterns, positions erased); see `JavaWritingRoundTripSpec` and `PythonWritingRoundTripSpec`.
+not `i++`), one module per class. Round trips compare layout-free programs (`ControllerPipelines.java.comparable`,
+`python.comparable`: the Normalized layer, positions erased, `views/LayoutFreeProgram`); see `JavaWritingRoundTripSpec` and `PythonWritingRoundTripSpec`.
 
 Snap reads like Java and Python: `SnapToNeutral` lowers the project (custom blocks to functions, the green flag to
 the entry function, detached scripts to `unused_code…`, `Owner.member` names to static classes) to a `NeutralProgram`,
@@ -337,7 +338,7 @@ its text; the `ProgramTransformations` annotation records them for editors. Ther
 
 ## Intrinsics and corpus checks
 
-Snap reading uses `snapSyntax → snapNormalize → snapAdjust → snapLowering → snapFromNeutral`. Its native node family
+Snap reading uses `SnapFrontend` (`parse → normalize → adjust → lower`), then `snapFromNeutral`. Its native node family
 is unchanged between phases; `SnapProgram[P]` fixes their order. Normalization is currently an identity: native blocks
 are canonical Snap syntax, and `SnapCustomBlockMerge` plans writer output. `SnapUnsupported` owns structural support
 checks, while binding validates local type constraints after project-variable inference. Lowering only translates

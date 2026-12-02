@@ -13,8 +13,8 @@ import munit.FunSuite
   */
 class CollectionIntrinsicsSpec extends FunSuite {
   private def neutral(language: ProgrammingLanguage, source: String): NeutralProgram = {
-    val lowered = (if language == Java then ControllerPipelines.javaToNeutral else ControllerPipelines.pythonToNeutral)(source).toOption.get
-    ControllerPipelines.neutralReading(language, ProgrammingEnvironment.all)(lowered).toOption.get
+    val lowered = (if language == Java then ControllerPipelines.java.toNeutral else ControllerPipelines.python.toNeutral)(source).toOption.get
+    ControllerPipelines.neutralReading(ProgrammingEnvironment.all)(lowered).toOption.get
   }
 
   /** The values the program assigns, in order. */

@@ -3,6 +3,7 @@ package it.evadid.vm.pipeline.writing
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.pipeline.{ControllerPipelines, PipelineResult}
+import it.evadid.vm.pipeline.snapcode.SnapFrontend
 import it.evadid.vm.pipeline.patterns.AppliedPattern
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
 import munit.FunSuite
@@ -67,8 +68,8 @@ class WritingRoundTripLawSpec extends FunSuite {
 
   private def rewrites(text: String, kind: SourceKind): Vector[AppliedPattern] = {
     val result = kind match {
-      case SourceKind.JavaCompilationUnit => ControllerPipelines.javaSyntax.andThen(ControllerPipelines.javaPatterned)(text)
-      case SourceKind.PythonModule => ControllerPipelines.pythonSyntax.andThen(ControllerPipelines.pythonPatterned)(text)
+      case SourceKind.JavaCompilationUnit => ControllerPipelines.java.normalized(text)
+      case SourceKind.PythonModule => ControllerPipelines.python.normalized(text)
       case other => fail(s"no reading of $other")
     }
     result match {
@@ -93,16 +94,16 @@ class WritingRoundTripLawSpec extends FunSuite {
       assertEquals(normalized(again, writer.kind), normalized(whole, writer.kind))
     }
 
-  private def normalized(text: String, kind: SourceKind): it.evadid.vm.pipeline.ast.NormalizedTree =
-    (if kind == SourceKind.JavaCompilationUnit then ControllerPipelines.javaNormalized else ControllerPipelines.pythonNormalized)(text)
+  private def normalized(text: String, kind: SourceKind): it.evadid.vm.pipeline.views.LayoutFreeProgram =
+    (if kind == SourceKind.JavaCompilationUnit then ControllerPipelines.java.comparable else ControllerPipelines.python.comparable)(text)
       .toOption.getOrElse(fail(s"reading failed:\n$text"))
 
   for (name, source, language) <- programs.filter(_._3 == Python) do
     test(s"$name: Snap output reads up to Normalized unchanged") {
       val xml = SnapWriter.whole(SnapWriter.write(ProgrammingState.fromRaw(source, language).toBeExpression, English))
       val state = ProgrammingStateSnapScalaModel.fromRaw(xml)
-      val parsed = ControllerPipelines.snapSyntax((state.model, state.metaInformation)).toOption.get
-      val normalized = ControllerPipelines.snapNormalize(parsed).toOption.get
+      val parsed = SnapFrontend.parse((state.model, state.metaInformation)).toOption.get
+      val normalized = SnapFrontend.normalize(parsed).toOption.get
       assertEquals(normalized.project, parsed.project)
     }
 

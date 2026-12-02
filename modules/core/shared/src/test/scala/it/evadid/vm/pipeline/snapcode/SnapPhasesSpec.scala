@@ -14,11 +14,11 @@ class SnapPhasesSpec extends FunSuite {
 
   test("syntax and normalization retain unsupported native blocks; adjustment owns the rejection") {
     val state = source("<block s=\"hide\"/>")
-    val parsed = ControllerPipelines.snapSyntax((state.model, state.metaInformation)).toOption.get
-    val normalized = ControllerPipelines.snapNormalize(parsed).toOption.get
+    val parsed = SnapFrontend.parse((state.model, state.metaInformation)).toOption.get
+    val normalized = SnapFrontend.normalize(parsed).toOption.get
     assertEquals(normalized.project, parsed.project)
     assert(parsed.project.allBlocks.exists { case PrimitiveBlock(Some("hide"), _, _, _) => true; case _ => false })
-    ControllerPipelines.snapAdjust(normalized) match {
+    SnapFrontend.adjust(normalized) match {
       case PipelineResult.Failed(step, error, _) =>
         assertEquals(step.value, "snap-adjust-unsupported")
         assert(error.toConversionException.getMessage.contains("hide"))
@@ -43,8 +43,8 @@ class SnapPhasesSpec extends FunSuite {
       "<block s=\"reportTextAttribute\"><l> length </l><l>text</l></block>",
       "<block s=\"reportListAttribute\"><l> length </l><list><l>1</l></list></block>") do {
       val state = source(block)
-      val read = ControllerPipelines.snapSyntax((state.model, state.metaInformation)).toOption.get
-      assert(ControllerPipelines.snapNormalize.andThen(ControllerPipelines.snapAdjust)(read).toOption.nonEmpty)
+      val read = SnapFrontend.parse((state.model, state.metaInformation)).toOption.get
+      assert(SnapFrontend.normalize.andThen(SnapFrontend.adjust)(read).toOption.nonEmpty)
     }
   }
 
@@ -57,9 +57,9 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("frontend order is checked by the types") {
-    assert(typeCheckErrors("""it.evadid.vm.pipeline.ControllerPipelines.snapLowering(
+    assert(typeCheckErrors("""it.evadid.vm.pipeline.snapcode.SnapFrontend.lower(
       it.evadid.vm.pipeline.snapcode.SnapProgram.fromProject(it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.Project()))""").nonEmpty)
-    assert(typeCheckErrors("""it.evadid.vm.pipeline.ControllerPipelines.snapAdjust(
+    assert(typeCheckErrors("""it.evadid.vm.pipeline.snapcode.SnapFrontend.adjust(
       it.evadid.vm.pipeline.snapcode.SnapProgram.fromProject(it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.Project()))""").nonEmpty)
   }
 
