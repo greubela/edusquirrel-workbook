@@ -96,7 +96,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         val turtle = box("turtle").get
         assert(turtle.classList.contains("uml-class--library"))
         assertEquals(turtle.querySelector(".uml-class__stereotype").textContent, "«" + english("classdiagram-libraryclass") + "»")
-        assert(all(turtle, ".uml-entry").exists(_.textContent == "+forward(distance: float)"))
+        assert(all(turtle, ".uml-entry").exists(_.textContent == "+forward(distance)"))
         assertEquals(all(turtle, ".uml-entry--implied").map(_.textContent), List("+spin(arg0)"))
         assertEquals(all(turtle, "button.uml-entry").size, 0)
         assert(box("foo").get.classList.contains("uml-class--unknown"))

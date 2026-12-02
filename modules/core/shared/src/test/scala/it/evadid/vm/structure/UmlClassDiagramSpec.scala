@@ -32,8 +32,9 @@ class UmlClassDiagramSpec extends FunSuite {
   test("libraries that add to a class of the same name share one box holding the union of their members") {
     val external = JavaUmlDiagram.external(Seq(KnownDependencies.squareRoot, KnownDependencies.random), None)
     assertEquals(external.classes.map(_.name), Seq("Math"))
-    assertEquals(external.classes.head.functions.map(_.label), Seq("+sqrt(value: double): double", "+random(): double"))
-    assertEquals(external.classes.head.functions.map(_.key.member.map(_.occurrence)), Seq(Some(0), Some(0)), "each member keyed once")
+    val labels = external.classes.head.functions.map(_.label)
+    assert(labels.contains("+sqrt(a: double): double") && labels.contains("+random(): double"), labels.toString)
+    assertEquals(labels.distinct, labels, "each member once")
   }
 
   test("libraries and unknown dependencies a program uses become read-only boxes in their Java form") {
@@ -43,8 +44,8 @@ class UmlClassDiagramSpec extends FunSuite {
     val external = JavaUmlDiagram.external(KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency)
     def box(name: String) = external.classes.find(_.name == name).getOrElse(fail(external.classes.map(_.name).toString))
     assertEquals(box("PrintStream").origin, UmlClassOrigin.Library)
-    // The library's own definition: the method Java prints with.
-    assertEquals(box("PrintStream").functions.map(_.label), Seq("+println(value: Object): void"))
+    // java.lang's API as its stub declares it, also what the program does not call.
+    assertEquals(box("PrintStream").functions.map(_.label), Seq("+print(x: Object): void", "+println(): void", "+println(x: Object): void"))
     // java.lang's `System` is recognized; the program's `out2` is implied by its use but defined nowhere.
     assertEquals(box("System").origin, UmlClassOrigin.Library)
     assertEquals(box("System").attributes.map(member => member.label -> member.implied),
@@ -79,10 +80,10 @@ class UmlClassDiagramSpec extends FunSuite {
     assertEquals(external.classes.map(value => value.name -> value.origin),
       Seq("turtle" -> UmlClassOrigin.Library, "builtins" -> UmlClassOrigin.Library, "foo" -> UmlClassOrigin.Unknown))
     val turtle = box("turtle").functions
-    assert(turtle.exists(member => member.label == "+forward(distance: float)" && !member.implied && member.isStatic), turtle.toString)
+    assert(turtle.exists(member => member.label == "+forward(distance)" && !member.implied && member.isStatic), turtle.toString)
     assert(turtle.exists(_.name == "penup"), "Python's spelling of the turtle commands")
     assertEquals(turtle.filter(_.implied).map(_.label), Seq("+spin(arg0)"))
-    assertEquals(box("builtins").functions.map(_.label), Seq("+print(value: Any)"))
+    assertEquals(box("builtins").functions.map(_.label), Seq("+print(*values, sep=\" \", end=\"\\n\", file=None)"))
     assertEquals(box("foo").functions.map(member => member.label -> member.implied), Seq("+bar(arg0)" -> true))
     assertEquals(turtle.map(_.key).distinct.size, turtle.size)
 

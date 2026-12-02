@@ -38,7 +38,7 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | --- | --- |
 | Source stages for Java, Python and Snap | `parsing.source` |
 | Reading routes, syntax trees, grammars and lowerings to `NeutralProgram` | `pipeline` (`ControllerPipelines`), `pipeline.javacode`, `pipeline.pythoncode`, `pipeline.snapcode` |
-| UML class diagrams from the editors' declarations (`JavaDeclarations`, `PythonDeclarations`); library boxes from the libraries' definitions | `pipeline.uml` (`JavaUmlClasses`, `PythonUmlClasses`, `LibraryUmlClasses`), `structure` |
+| UML class diagrams from the editors' declarations (`JavaDeclarations`, `PythonDeclarations`); library boxes from the libraries' API stubs (`KnownDependencies.api`, `LibraryStubs`) | `pipeline.uml` (`JavaUmlClasses`, `PythonUmlClasses`, `LibraryUmlClasses`), `structure` |
 | Shared binder of the neutral layer (Java, Python, Snap) | `conversion.parsed` |
 | Language adapters, Snap block validation | `conversion.javaexpression`, `pythonexpression`, `snapexpression` |
 | Writers (`BeToJava`, `BeToPython`, `BeToSnap`) and module layout | `pipeline.javacode`, `pipeline.pythoncode`, `pipeline.snapcode`, `conversion.printing` |
