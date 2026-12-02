@@ -164,7 +164,9 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       val members = definition.members.filterNot(member => isTrivia(member) || member.isInstanceOf[JavaClassDef])
       val fields = members.collect { case field: JavaVariableDeclaration => field }
       val methods = members.collect { case method: JavaMethodDef => method }
-      if members.size != fields.size + methods.size then S.Unsupported(source,
+      if members.exists(_.isInstanceOf[JavaUnparsable]) then
+        S.Unsupported(source, "This class contains unfinished syntax.", unparsable = true)
+      else if members.size != fields.size + methods.size then S.Unsupported(source,
         members.collectFirst { case JavaUnsupportedStatement(_, reason, _) => reason }.getOrElse("Class-body statements"), unparsable = false)
       else if methods.groupBy(_.name).exists((_, overloads) => overloads.size > 1) then S.Unsupported(source, "Overloaded methods have no shared dispatch.", unparsable = false)
       else if methods.exists(method => Set("toString", "equals", "hashCode")(method.name)) then S.Unsupported(source, "Overriding object methods has no shared semantics.", unparsable = false)

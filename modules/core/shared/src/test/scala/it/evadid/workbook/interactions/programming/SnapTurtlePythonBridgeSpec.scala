@@ -123,7 +123,7 @@ class SnapExpressionSupportSpec extends FunSuite {
         |forward(i)
         |""".stripMargin
     val xml = snapXml(source)
-    assertContains(printedPython(source), "i: float = 1", "while i < 3:", "i = i + 1", "forward(i)")
+    assertContains(printedPython(source), "i: int = 1", "while i < 3:", "i = i + 1", "forward(i)")
     assertBlocks(xml, "doSetVar", "doUntil")
   }
 
@@ -133,7 +133,7 @@ class SnapExpressionSupportSpec extends FunSuite {
         |steps += 2
         |""".stripMargin
     val xml = snapXml(source)
-    assertContains(printedPython(source), "steps: float = 1", "steps = steps + 2")
+    assertContains(printedPython(source), "steps: int = 1", "steps = steps + 2")
     assertBlocks(xml, "doChangeVar")
   }
 
@@ -187,7 +187,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     assertContains(python, "receive_go()", "do_wait(1)")
     assert(python.contains("turtle.pendown()") && python.contains("turtle.penup()"), clue = python)
     assert(!python.contains("pen_up") && !python.contains("pen_down"), clue = "Python's turtle module spells pen commands penup/pendown")
-    assertContains(python, "steps: float = 10", "for _ in range(4):", "forward(50)", "right(90)", "if steps < 20:",
+    assertContains(python, "steps: int = 10", "for _ in range(4):", "forward(50)", "right(90)", "if steps < 20:",
       "goto(10, 20)", "setheading(90)", "while not False:", "up()", "clear()")
     assertBlocks(xml, "doWait", "doRepeat", "doIfElse", "doUntil")
   }

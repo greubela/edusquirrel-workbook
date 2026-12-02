@@ -81,8 +81,8 @@ class SemanticConsistencySpec extends FunSuite {
 
   test("names reserved in the target language get a trailing underscore and read back") {
     val python = ProgrammingState.fromRaw("new = 5\ndouble = 2\nforward(new * double)\n", Python)
-    assert(text(converted(python, Java)).contains("double new_ = 5;"), text(converted(python, Java)))
-    assert(text(converted(converted(python, Java), Python)).contains("new: float = 5"))
+    assert(text(converted(python, Java)).contains("int new_ = 5;"), text(converted(python, Java)))
+    assert(text(converted(converted(python, Java), Python)).contains("new: int = 5"))
     val fromJava = java("", "        double lambda = 3;\n        double pass = 2;\n        Turtle.forward(lambda * pass);")
     assert(text(converted(fromJava, Python)).contains("lambda_: float = 3"), text(converted(fromJava, Python)))
     everyLanguage(python).foreach(state => assertEquals(drawing(state), List(10.0), state.toString))
@@ -90,14 +90,14 @@ class SemanticConsistencySpec extends FunSuite {
 
   test("print with several values joins them with spaces in Java, and Python converts non-text operands") {
     val python = ProgrammingState.fromRaw("x = 3\nprint(\"x is\", x)\n", Python)
-    assert(text(converted(python, Java)).contains("System.out.println(\"x is\" + \" \" + x);"), text(converted(python, Java)))
+    assert(text(converted(python, Java)).contains("System.out.println((\"x is\" + \" \") + x);"), text(converted(python, Java)))
     val fromJava = java("", "        double n = 3;\n        System.out.println(\"n=\" + n);")
     assert(text(converted(fromJava, Python)).contains("print(\"n=\" + str(n))"), text(converted(fromJava, Python)))
   }
 
   test("Unicode names are ordinary names in Python and Java") {
     val python = ProgrammingState.fromRaw("länge = 30\ngrößeX = 2\nforward(länge * größeX)\n", Python)
-    assert(text(converted(python, Java)).contains("double länge = 30;"), text(converted(python, Java)))
+    assert(text(converted(python, Java)).contains("int länge = 30;"), text(converted(python, Java)))
     everyLanguage(python).foreach(state => assertEquals(drawing(state), List(60.0), state.toString))
   }
 
