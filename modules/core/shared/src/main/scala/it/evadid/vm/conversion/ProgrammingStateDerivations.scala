@@ -5,7 +5,6 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.ModuleLayout
-import it.evadid.vm.conversion.structured.PreparedProgramSource
 import it.evadid.vm.parsing.source.{JavaSource, PythonSource, SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.conversion.layer.PipelineResult
@@ -17,21 +16,15 @@ import it.evadid.workbook.interactions.programming.state.*
   * projections. Library calls bind only to the libraries `environment` provides ([[dependencies.ProgrammingEnvironment]]).
   */
 final class ProgrammingStateDerivations private[evadid](source: ProgrammingState, environment: dependencies.ProgrammingEnvironment) {
-  private lazy val preparedSource = source match {
-    case value: ProgrammingStateJavaStructured => PreparedProgramSource(value.toString, Java)
-    case value: ProgrammingStatePythonStructured => PreparedProgramSource(value.toString, Python)
-    case _ => PreparedProgramSource("", Seq.empty)
-  }
-
   /** The Java text of this state, read by the parsing pipeline ([[SourceParsing]]). */
   lazy val javaSource: JavaSource = SourceParsing.parse(javaCode, SourceLanguage.Java)
 
-  /** The Python text this state converts from: classes hoisted before module code. */
-  lazy val pythonSource: PythonSource = SourceParsing.parse(preparedSource.code, SourceLanguage.Python)
+  /** The Python text of this state, read by the parsing pipeline ([[SourceParsing]]). */
+  lazy val pythonSource: PythonSource = SourceParsing.parse(pythonCode, SourceLanguage.Python)
 
   /** A text state as Layer 0, read through [[ProgrammingStateConverter.read]]: Java's text as one compilation unit,
-    * Python's text with its classes hoisted before module code ([[preparedSource]]), the visibilities Python cannot
-    * show as the module's meta information. None for other states.
+    * Python's as one module (its classes printed first), with the visibilities Python cannot show as the module's meta
+    * information. None for other states.
     */
   private lazy val raw: Option[RawProgram] = {
     def single(kind: SourceKind, text: String, meta: ModuleMeta) =
@@ -39,7 +32,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     source match {
       case _: ProgrammingStateJavaStructured => Some(single(SourceKind.JavaCompilationUnit, javaCode, ModuleMeta.empty))
       case value: ProgrammingStatePythonStructured =>
-        Some(single(SourceKind.PythonModule, preparedSource.code, ModuleMeta(visibilities = value.metaInformation.visibilities)))
+        Some(single(SourceKind.PythonModule, value.toString, ModuleMeta(visibilities = value.metaInformation.visibilities)))
       case _ => None
     }
   }
@@ -77,10 +70,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     * switching to another editor or language changes. Empty for other states and for text that does not convert.
     */
   lazy val appliedPatterns: Vector[it.evadid.vm.conversion.layer.AppliedPattern] = source match {
-    case _: ProgrammingStateJavaStructured => reading.flatMap(_.toOption).toVector.flatMap(_.appliedPatterns)
-    case value: ProgrammingStatePythonStructured => reading.flatMap(_.toOption).toVector
-      .flatMap(_.appliedPatterns).flatMap(applied => preparedSource.origins.flatMap(_.originalSpan(applied.span, value.toString))
-        .map(span => applied.copy(location = applied.location.copy(span = span))))
+    case _: ProgrammingStateJavaStructured | _: ProgrammingStatePythonStructured => reading.flatMap(_.toOption).toVector.flatMap(_.appliedPatterns)
     case _ => Vector.empty
   }
 
@@ -137,7 +127,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
           expression.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSingleLineComment])) {
         ConversionInfo("Snap scripts have no comment statements; comments were not converted.", it.evadid.util.logging.LoggingLevel.INFO, false)
       }.toSeq
-      ConversionResult(source, Some(target), preparedSource.diagnostics ++ numericWarnings ++ droppedComments)
+      ConversionResult(source, Some(target), numericWarnings ++ droppedComments)
     }
     catch { case scala.util.control.NonFatal(error) => ConversionResult.failed(source, error) }
   }
@@ -173,12 +163,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
           if reason.nonEmpty then s"$reason: ${firstLine(fragment)}" else s"${firstLine(fragment)} has no form in $target.")
     }.foreach { (value, kind, message) =>
       val identity = it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression](value)
-      val origin = reading.flatMap(_.toOption).flatMap(_.sourceOrigins.get(identity))
-      val span = source.associatedLanguage match {
-        case Java => origin
-        case Python => origin.flatMap(prepared => preparedSource.origins.flatMap(_.originalSpan(prepared, text)))
-        case _ => None
-      }
+      val span = reading.flatMap(_.toOption).flatMap(_.sourceOrigins.get(identity))
       val lines = it.evadid.vm.parsing.source.SourceLines(text)
       throw new ProgrammingConversionException(message, it.evadid.vm.code.errors.ProgrammingConversionError(kind,
         span.map(_.startLine), span.map(value => lines.column(value.start)), span))

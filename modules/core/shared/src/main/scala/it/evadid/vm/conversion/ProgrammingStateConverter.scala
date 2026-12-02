@@ -103,6 +103,10 @@ object ProgrammingStateConverter {
       environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[BeStartProgram] =
     Pipelines.snapReading(environment)(document -> meta).map(_.expression)
 
+  /** Snap XML as its lossless document model, or where the XML is broken. */
+  def snapDocument(xml: String): Either[it.evadid.vm.parsing.source.SyntaxFailure, SnapScalaModel.Document] =
+    SourceParsing.parse(xml, SourceLanguage.Snap).syntax
+
   /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance.
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for another language
     */

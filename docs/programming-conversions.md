@@ -11,8 +11,8 @@ There are exactly three kinds of converters, and exactly **one implementation of
    `ProgrammingStateSnapScalaModel.fromRaw`; nothing else turns text into a state.
 2. **State → `ProgrammingStateBeExpression`**: each language's one parser (`ProgrammingStateDerivations.expression`),
    guided by the state's meta information (Snap's variable places and types). A text state reads as a `RawProgram`
-   through `ProgrammingStateConverter.read` (Java's text as one compilation unit, Python's with its classes hoisted and
-   its visibilities as module meta); a Snap state through `readSnap`. The per-source readers' `parsed`
+   through `ProgrammingStateConverter.read` (Java's text as one compilation unit, Python's as one module, its classes
+   printed first, with its visibilities as module meta); a Snap state through `readSnap`. The per-source readers' `parsed`
    (`parsing.source`, for analyses and editors) read their text as one module through `read` too, so `Pipelines.rawToBe`
    is the only place that binds.
 3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateJavaStructured.of`, `ProgrammingStatePythonStructured.of`
@@ -54,7 +54,7 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Writing a project: `LanguageWriter`, `ProjectLayout`; module layout of printers | `conversion.writing`, `conversion.printing` |
 | Source stages for Java, Python and Snap (editors' per-source readers) | `parsing.source` |
 | Snap block validation and mapping | `conversion.snapexpression`, `turtlestitchexpression` |
-| Class hoisting / structured states | `conversion.structured` |
+| Raw text to structured states (class hoisting) | `conversion.structured` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
 

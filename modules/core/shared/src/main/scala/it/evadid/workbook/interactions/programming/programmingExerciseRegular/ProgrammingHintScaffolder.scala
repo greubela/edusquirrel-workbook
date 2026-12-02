@@ -7,7 +7,6 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
 import it.evadid.distribution.commandTypes.LLMCommands
-import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, GradingStatus, WorkbookInteractionGrader}
@@ -228,8 +227,7 @@ object ProgrammingHintScaffolder {
 
     def request(language: HumanLanguage, task: String, state: ProgrammingState): LLMCommands.FeedbackLlmRequest = {
       val unreadable = state.associatedLanguage match {
-        case Java => state.derivations.javaSource.readable.isLeft
-        case Python => SourceParsing.parse(source, SourceParsing.SourceLanguage.Python).unreadable.nonEmpty
+        case language @ (Java | Python) => it.evadid.vm.conversion.ProgrammingStateConverter.source(source, language).unreadable.nonEmpty
         case _ => false
       }
       val systemPrompt = if unreadable then tutorInstructions +
