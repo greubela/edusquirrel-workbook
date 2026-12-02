@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.pipeline.ControllerPipelines
-import it.evadid.vm.pipeline.javacode.{JavaCompilationUnit, JavaMethodDef, JavaProgramParser, JavaUnparsable, MoveMainMethodsToGlobalCode}
+import it.evadid.vm.pipeline.javacode.{JavaCompilationUnit, JavaFrontend, JavaMethodDef, JavaProgramParser, JavaUnparsable, MoveMainMethodsToGlobalCode}
 import it.evadid.vm.pipeline.neutral.NeutralProgram
 
 final class JavaSource private[source] (val source: String) extends ParsedSource {
@@ -23,7 +23,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
     */
   lazy val syntax: JavaCompilationUnit[Parsed] = read.program.classDefinitions.head
 
-  private lazy val read: ControllerPipelines.JavaRead[Parsed] = ControllerPipelines.javaSyntax(source).toOption
+  private lazy val read: SourceProgram[JavaCompilationUnit[Parsed]] = JavaFrontend.parse(source).toOption
     .getOrElse(throw IllegalStateException("Reading Java failed."))
 
   /** The statements the grammar could not read, in source order. */
@@ -51,10 +51,10 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
     */
   lazy val entryClasses: Vector[String] = MoveMainMethodsToGlobalCode(Vector(source)).entryClasses(read.program).map(_.name)
 
-  /** The language-neutral program ([[ControllerPipelines.javaToNeutral]] after reading). */
+  /** The language-neutral program ([[ControllerPipelines.java]] after reading). */
   lazy val neutral: Either[ProgrammingConversionException, NeutralProgram] = ControllerPipelines.outcome(reading)
   /** Reading up to the neutral layer, with its steps' diagnostics (the Java patterns it applied). */
-  private lazy val reading = ControllerPipelines.javaPatterned.andThen(ControllerPipelines.javaAdjust).andThen(ControllerPipelines.javaLowering)(read)
+  private lazy val reading = ControllerPipelines.java.fromParsed(read)
 
   /** The expression tree in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): Either[ProgrammingConversionException, JavaProgramParsed] =
