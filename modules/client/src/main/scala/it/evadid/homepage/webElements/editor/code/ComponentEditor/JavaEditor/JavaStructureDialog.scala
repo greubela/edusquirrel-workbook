@@ -10,7 +10,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.{JavaFieldDeclaration, SourceParsing}
 import it.evadid.vm.pipeline.javacode.JavaModifier
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.structure.JavaUmlDiagram
+import it.evadid.vm.pipeline.uml.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 import org.scalajs.dom
 

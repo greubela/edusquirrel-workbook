@@ -1,4 +1,4 @@
-package it.evadid.vm.structure
+package it.evadid.vm.pipeline.uml
 
 import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.code.defining.{BeDefineClass, BeUnknownDependency}

@@ -13,7 +13,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.editing.ProgramEntryPoint
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.structure.JavaUmlDiagram
+import it.evadid.vm.pipeline.uml.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 
 /** Java in a [[CodeComponentEditor]]: its classes, methods edited in a [[JavaFunctionEditor]], classes in a

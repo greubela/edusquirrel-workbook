@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.WorkbookContent
@@ -20,7 +21,7 @@ import munit.FunSuite
 
 class TurtleCommandUsageGraderSpec extends FunSuite {
   private def grader(command: String, maximum: Int, measure: CommandUsageMeasure): TurtleCommandUsageGrader =
-    TurtleCommandUsageGrader(TurtleCommand.resolveCanonicalNames(command).get, maximum, measure, s"limit-$command-$measure")
+    TurtleCommandUsageGrader(TurtleFunctionality.resolveCanonicalNames(command).get, maximum, measure, s"limit-$command-$measure")
   private def unforced(testGrader: ProgrammingTestGrader, state: ProgrammingState): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
     testGrader.gradeStateSafe(state, false, UpdateImportance.MAJOR, TestExecutionContext())
   private val loop = ProgrammingState.fromRaw("for i in range(4):\n    forward(10)", Python)

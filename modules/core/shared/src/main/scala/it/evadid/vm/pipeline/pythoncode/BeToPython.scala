@@ -1,7 +1,7 @@
 package it.evadid.vm.pipeline.pythoncode
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
@@ -361,7 +361,7 @@ object BeToPython {
       val name = entityName(definition.functionTypeInfo.displayName)
       def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
       if definition.intrinsic.contains(BeIntrinsic.Print) then "print"
-      else if TurtleCommand.isTurtleMethod(definition) then turtleCall(definition)
+      else if TurtleFunctionality.isTurtleMethod(definition) then turtleCall(definition)
       else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
       else call.target match {
         case BeCallTarget.Function(_) => name

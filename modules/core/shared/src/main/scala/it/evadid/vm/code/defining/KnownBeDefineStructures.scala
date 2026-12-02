@@ -1,8 +1,8 @@
 package it.evadid.vm.code.defining
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.abstractions.{BeDefineStructure, BeExpression}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.naming.{BeEntityName, KnownBeEntityNames}
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.types.BeDataType.{AnyType, Boolean as BooleanType, Int as IntType, Numeric as NumericType, String as StringType, Unit as UnitType}
@@ -37,7 +37,7 @@ object KnownBeDefineStructures {
 
 
   lazy val classes: List[BeDefineClass] = List(
-    TurtleCommand.turtleClass,
+    TurtleFunctionality.turtleClass,
     classDefinition("string"),
     classDefinition("integer"),
     classDefinition("number"),

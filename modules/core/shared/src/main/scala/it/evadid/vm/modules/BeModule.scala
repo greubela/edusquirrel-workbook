@@ -31,7 +31,7 @@ sealed abstract class BeModule[C](val name: String, val intrinsic: BeIntrinsic) 
 
 object BeModules {
   object Turtle extends BeModule[TurtleCommand[Double]]("Turtle", BeIntrinsic.Turtle) {
-    override def library: BeDefineClass = TurtleCommand.turtleClass
+    override def library: BeDefineClass = TurtleFunctionality.turtleClass
     override def dependency: Option[BeDependency] = Some(KnownDependencies.turtle)
     override def command(recorded: ModuleCommand): Option[TurtleCommand[Double]] =
       recorded match { case ModuleCommand.Turtle(command) => Some(command); case _ => None }

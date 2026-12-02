@@ -1,7 +1,8 @@
 package it.evadid.vm.pipeline.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
+import it.evadid.vm.types.BeDataValueLiteral
 import it.evadid.vm.pipeline.neutral.NeutralOperator
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 
@@ -16,6 +17,24 @@ object OperatorIntrinsics extends IntrinsicTheme {
 
   /** How Java writes the shared operator `symbol`. */
   def javaOperator(symbol: String): String = (javaOperators.map(_.swap) ++ Map("is" -> "==", "is not" -> "!=")).getOrElse(symbol, symbol)
+
+  /** The class of Java's arithmetic helper, a library definition ([[it.evadid.vm.conversion.dependencies.KnownDependencies.modulo]]). */
+  val javaArithmeticClass: String = "WorkbookMath"
+
+  /** The shared operators Java writes as methods of its arithmetic helper, by method. */
+  private val javaArithmeticHelpers: Map[String, String] = Map("modulo" -> "%", "signedRemainder" -> "fmod", "divide" -> "/", "floorDivide" -> "//")
+
+  /** The method of Java's arithmetic helper an operator call is written with, if any: a division by a nonzero literal
+    * stays `/`.
+    */
+  def javaArithmeticHelper(call: BeFunctionCall): Option[String] = {
+    val symbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+    val hasNonzeroLiteral = call.arguments.lift(1).exists {
+      case BeUseValue(BeDataValueLiteral(raw), _) => raw.toDoubleOption.exists(value => value.isFinite && value != 0)
+      case _ => false
+    }
+    Option.unless(symbol == "/" && hasNonzeroLiteral)(javaArithmeticHelpers.collectFirst { case (method, `symbol`) => method }).flatten
+  }
 
   import IntrinsicTheme.binary
 
@@ -32,7 +51,7 @@ object OperatorIntrinsics extends IntrinsicTheme {
     IntrinsicSpelling(Python, Seq("math", "fmod"), Some(2), None, binary(NeutralOperator.Fmod)),
     // The Python printer's helper for the floating-point quotient, a library definition.
     IntrinsicSpelling(Python, Seq("ieee_divide"), Some(2), Some("ieee_divide"), binary(NeutralOperator.Quotient))
-  ) ++ KnownDependencies.arithmeticMethods.toSeq.map((method, symbol) =>
+  ) ++ javaArithmeticHelpers.toSeq.map((method, symbol) =>
     // The arithmetic helper is a dependency: its calls are the shared operators unless the program defines its own class.
-    IntrinsicSpelling(Java, Seq("WorkbookMath", method), Some(2), Some("WorkbookMath"), binary(NeutralOperator.bySymbol(symbol).get)))
+    IntrinsicSpelling(Java, Seq(javaArithmeticClass, method), Some(2), Some(javaArithmeticClass), binary(NeutralOperator.bySymbol(symbol).get)))
 }

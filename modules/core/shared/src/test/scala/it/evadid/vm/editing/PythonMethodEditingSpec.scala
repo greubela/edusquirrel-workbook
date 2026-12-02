@@ -1,7 +1,7 @@
 package it.evadid.vm.editing
 
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.structure.PythonUmlDiagram
+import it.evadid.vm.pipeline.uml.PythonUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 import munit.FunSuite
 
