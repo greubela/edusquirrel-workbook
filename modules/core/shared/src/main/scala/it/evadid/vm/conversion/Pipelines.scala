@@ -213,10 +213,20 @@ private[vm] object Pipelines {
     def program: NeutralProgram = NeutralProgram(parts.flatMap(_._2.statements))
   }
 
+  /** `program` with what its modules' meta information holds and their text cannot show: the visibilities of members
+    * and classes (Python's package-private members, [[it.evadid.vm.conversion.project.ModuleMeta]]).
+    */
+  private def withMeta(program: NeutralProgram, modules: Vector[RawModule]): NeutralProgram = {
+    val visibilities = modules.flatMap(_.meta.visibilities).toMap
+    if visibilities.isEmpty then program
+    else it.evadid.vm.conversion.neutral.NeutralTree.withVisibility(program)(it.evadid.vm.code.defining.BeVisibility.lookup(visibilities))
+  }
+
   private val mergeInfo = PipelineStepInfo("neutral-merge", "Merge the modules", "Die Module zusammenführen")
 
-  /** Layer 4: a program's modules, each language's modules read by its frontend (cached per module texts), merged into
-    * one neutral program, the languages in the order they first appear. A module of a kind no frontend reads fails.
+  /** Layer 4: a program's modules, each language's modules read by its frontend (cached per module texts), with what
+    * their meta information holds ([[withMeta]]), merged into one neutral program, the languages in the order they first
+    * appear. A module of a kind no frontend reads fails.
     */
   val rawToNeutral: SyncPipeline[RawProgram, NeutralRead] = new SyncPipeline[RawProgram, NeutralRead] {
     override val steps: Vector[PipelineStepInfo] = readings.flatMap(_._2.steps) :+ mergeInfo
@@ -231,7 +241,7 @@ private[vm] object Pipelines {
           val ordered = raw.modules.map(module => readings.indexWhere(_._1.kinds(module.format.kind))).distinct
           ordered.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, raw.dependencies))) { (done, index) =>
             Pipeline.continue(done)(read => Pipeline.continue(readings(index)._2(groups(index)))(program =>
-              PipelineResult.Succeeded(read.copy(parts = read.parts :+ (readings(index)._1.language -> program)))))
+              PipelineResult.Succeeded(read.copy(parts = read.parts :+ (readings(index)._1.language -> withMeta(program, groups(index)))))))
           }
       }
     }

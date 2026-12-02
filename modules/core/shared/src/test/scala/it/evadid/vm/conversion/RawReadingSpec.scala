@@ -92,4 +92,21 @@ class RawReadingSpec extends FunSuite {
     val python = written(single(SourceKind.PythonModule), output(ProgrammingStateConverter.toBeExpression(statements))).modules.head.text
     assert(python.contains("print(x + 1)"), python)
   }
+
+  test("visibilities the text cannot show are read from the modules' meta information") {
+    val visible = ProgrammingState.fromRaw(
+      """class Box {
+        |    int size = 3;
+        |}
+        |
+        |class Main {
+        |    public static void main(String[] args) {
+        |        System.out.println(new Box().size);
+        |    }
+        |}""".stripMargin, Java).toBeExpression
+    val annotated = written(ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Annotated)), visible)
+    assertNotEquals(annotated.modules.head.meta, ModuleMeta.empty)
+    def visibilities(program: ProgrammingStateBeExpression) = it.evadid.vm.code.defining.BeVisibility.ofMembers(program.expression)
+    assertEquals(visibilities(output(ProgrammingStateConverter.toBeExpression(annotated))), visibilities(visible))
+  }
 }
