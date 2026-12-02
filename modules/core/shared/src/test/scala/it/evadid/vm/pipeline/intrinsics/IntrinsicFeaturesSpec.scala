@@ -43,4 +43,21 @@ class IntrinsicFeaturesSpec extends FunSuite {
     check("print(len('a,wordb,word'.split(',word')))\nprint(len('csvcsv'.split('csv')))\nif 'word' in 'a word b':\n    print('found')\n", "3\n3\nfound\n")
   }
 
+  test("numeric text and math results can drive the turtle through every route") {
+    val source = ProgrammingState.fromRaw("import math\nforward(len('  Ab c  '.strip()))\nforward(math.pi)\nforward(math.floor(-2.5 + 0.5))\n", Python).toBeExpression
+    for language <- Seq(Python, Java, SnapLanguage) do {
+      val state = source.convertToLanguage(language).finalState.getOrElse(fail(s"No $language state"))
+      assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(4.0, math.Pi, -2.0))
+    }
+  }
+  test("splitting observes the interpreter's item limit") {
+    val program = ProgrammingState.fromRaw(
+      """class Main { public static void main(String[] args) {
+        |  java.util.List<Integer> items = Collections.nCopies(1000000, 0);
+        |  java.util.List<String> parts = WorkbookText.split("a,b,c", ",");
+        |} }""".stripMargin, Java).toBeExpression
+    val result = program.programExecution
+    assertEquals(result.status, it.evadid.vm.simulation.turtle.TurtleExecutionStatus.LimitExceeded)
+  }
+
 }

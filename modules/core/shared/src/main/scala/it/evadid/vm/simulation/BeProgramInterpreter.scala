@@ -385,7 +385,8 @@ object BeProgramInterpreter {
           case BeIntrinsic.TextSplit =>
             val separator = text(arguments(1))
             require(separator.nonEmpty, "The separator must not be empty.")
-            created(Stored.ListItems(text(arguments.head).split(java.util.regex.Pattern.quote(separator), -1).toVector.map(Value.Text(_))))
+            val limit = (maxListItems.toLong - total + 1).min(Int.MaxValue).max(1).toInt
+            created(Stored.ListItems(text(arguments.head).split(java.util.regex.Pattern.quote(separator), limit).toVector.map(Value.Text(_))))
           case BeIntrinsic.ListIndexOf => (Value.Num(items.indexOf(arguments.head).toDouble), evaluated)
           case BeIntrinsic.ListRemoveAt =>
             val index = position(arguments.head)
@@ -600,7 +601,7 @@ object BeProgramInterpreter {
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
       case BeUseValue(BeDataValueLiteral(value), _) => numericLiteral(value)
       case BeUseValue(BeUseValueReference(_), _) => Some(evalNumber(expression, state))
-      case call: BeFunctionCall if call.isOperator || call.funcDef.intrinsic.exists(numericIntrinsics) => Some(evalNumber(call, state))
+      case call: BeFunctionCall if call.isOperator || call.funcDef.intrinsic.exists(numericResults) => Some(evalNumber(call, state))
       case placeholder: BeSourcePlaceholder => cannotRun(placeholder)
       case _ => None
 
@@ -683,6 +684,9 @@ object BeProgramInterpreter {
   /** Built-ins whose numeric result the interpreter computes; `int` truncates towards zero. */
   private val numericIntrinsics: Set[BeIntrinsic] =
     Set(BeIntrinsic.ToInteger, BeIntrinsic.ToNumber, BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum, BeIntrinsic.SquareRoot, BeIntrinsic.RoundHalfUp)
+
+  private val numericResults: Set[BeIntrinsic] = numericIntrinsics ++
+    Set(BeIntrinsic.TextLength, BeIntrinsic.Pi, BeIntrinsic.Random, BeIntrinsic.RandomInteger)
 
   private def evalOperator(call: BeFunctionCall, state: State): Value = {
     val op = SnapControlFlow.operatorSymbol(call)
