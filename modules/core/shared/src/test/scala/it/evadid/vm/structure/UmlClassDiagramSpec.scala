@@ -29,6 +29,13 @@ class UmlClassDiagramSpec extends FunSuite {
     assertEquals(JavaUmlDiagram(ProgrammingStateJavaStructured.fromRaw(source)).editable.classes.map(_.name), Seq("Main"))
   }
 
+  test("libraries that add to a class of the same name share one box holding the union of their members") {
+    val external = JavaUmlDiagram.external(Seq(KnownDependencies.squareRoot, KnownDependencies.random), None)
+    assertEquals(external.classes.map(_.name), Seq("Math"))
+    assertEquals(external.classes.head.functions.map(_.label), Seq("+sqrt(value: double): double", "+random(): double"))
+    assertEquals(external.classes.head.functions.map(_.key.member.map(_.occurrence)), Seq(Some(0), Some(0)), "each member keyed once")
+  }
+
   test("libraries and unknown dependencies a program uses become read-only boxes in their Java form") {
     val program = ProgrammingStateJavaStructured.fromRaw(
       "class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Object limit = Config.screen.limit; Helper.run(4, 5); } }")
