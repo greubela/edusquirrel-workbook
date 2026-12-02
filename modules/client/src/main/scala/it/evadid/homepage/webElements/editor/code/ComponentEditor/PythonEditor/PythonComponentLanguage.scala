@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey}
@@ -13,7 +14,6 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.editing.{ProgramEntryPoint, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.views.PythonUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
 /** Python in a [[CodeComponentEditor]]: its module (`__main__`) and classes, functions edited in a
@@ -26,9 +26,9 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
   override def labels: CodeComponentLabels = dialogLabels.component
   override def css: String = "python-component-editor"
 
-  override def diagram(state: ProgrammingStatePythonStructured): UmlClassDiagram = PythonUmlDiagram(state)
+  override def diagram(state: ProgrammingStatePythonStructured): UmlClassDiagram = ProgrammingStateConverter.umlDiagram(state)
   override def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
-    PythonUmlDiagram.external(libraries, unknown)
+    ProgrammingStateConverter.externalUmlDiagram(Python, libraries, unknown)
   override def parse(source: String, current: ProgrammingStatePythonStructured): ProgrammingStatePythonStructured =
     ProgrammingStatePythonStructured.fromRaw(source, current.availableDependencies)
   /** The module's functions are shown by their name, the module itself by its diagram name. */
@@ -40,11 +40,11 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
   /** Where the program starts ([[ProgramEntryPoint.python]]): its `main` function or its class's started `main`, else the whole program. */
   override def entryPoint(state: ProgrammingStatePythonStructured): CodeComponentNavigation.Position =
     ProgramEntryPoint.python(state) match {
-      case ProgramEntryPoint.Python.Function(function) => PythonUmlDiagram(state).classes.find(_.key == module)
+      case ProgramEntryPoint.Python.Function(function) => ProgrammingStateConverter.umlDiagram(state).classes.find(_.key == module)
         .flatMap(_.functions.find(_.name == function.name)).map(_.key)
         .fold(CodeComponentNavigation.Position(Mode.Program, Some(module)))(key => CodeComponentNavigation.Position(Mode.Function, Some(key)))
       case ProgramEntryPoint.Python.Method(className, function) =>
-        val owner = PythonUmlDiagram(state).classes.find(_.sourceKey == className)
+        val owner = ProgrammingStateConverter.umlDiagram(state).classes.find(_.sourceKey == className)
         owner.flatMap(_.functions.find(_.name == function.name)).map(_.key)
           .fold(CodeComponentNavigation.Position(Mode.Program, Some(module)))(key => CodeComponentNavigation.Position(Mode.Function, Some(key)))
       case ProgramEntryPoint.Python.Module => CodeComponentNavigation.Position(Mode.Program, Some(module))
@@ -58,11 +58,11 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
     PythonClassEditor(logger, state, loading, config, diagnostics)
 
   override def function(state: ProgrammingStatePythonStructured, key: UmlEntityKey): Option[Function] =
-    for owner <- PythonUmlDiagram(state).sourceKey(key); member <- key.member
+    for owner <- ProgrammingStateConverter.umlDiagram(state).sourceKey(key); member <- key.member
     yield PythonFunctionEditor.Function(owner, member.name, member.occurrence)
 
   override def functionKey(state: ProgrammingStatePythonStructured, function: Function): Option[UmlEntityKey] =
-    PythonUmlDiagram(state).classes.find(_.sourceKey == function.owner).flatMap(_.functions.map(_.key).find(_.member.exists(member =>
+    ProgrammingStateConverter.umlDiagram(state).classes.find(_.sourceKey == function.owner).flatMap(_.functions.map(_.key).find(_.member.exists(member =>
       member.name == function.name && member.occurrence == function.occurrence)))
 
   /** Python's dialogs only add entries. */

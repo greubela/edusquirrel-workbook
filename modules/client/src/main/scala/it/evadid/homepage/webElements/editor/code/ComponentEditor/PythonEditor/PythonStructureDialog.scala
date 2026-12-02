@@ -1,12 +1,12 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.basic.PageScrollLock
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.editing.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.views.PythonUmlDiagram
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 import org.scalajs.dom
@@ -71,7 +71,7 @@ final class PythonStructureDialog(
         if assignments.nonEmpty then skeleton.stripSuffix("    pass") + assignments else skeleton
       }
       val next = PythonMethodEditing.insert(code, declaration, module)
-      val duplicate = if kind == "AddAttribute" then PythonUmlDiagram(current).classes.find(_.sourceKey == className)
+      val duplicate = if kind == "AddAttribute" then ProgrammingStateConverter.umlDiagram(current).classes.find(_.sourceKey == className)
         .exists(_.attributes.exists(_.name == identifier))
       else PythonMethodEditing.functions(code, module).exists(_.name == functionName)
       Option.when((validName || kind == "AddConstructor") && !duplicate && PythonMethodEditing.valid(next))(
@@ -81,7 +81,7 @@ final class PythonStructureDialog(
       case Some(next) =>
         state.set(next); request.set(None)
         val key = if kind == "AddClass" then BeEntityName.fromCodeString(identifier) else className
-        val model = PythonUmlDiagram(next).classes.find(_.sourceKey == key)
+        val model = ProgrammingStateConverter.umlDiagram(next).classes.find(_.sourceKey == key)
         val member = if kind == "AddFunction" || kind == "AddConstructor" then
           model.flatMap(_.functions.find(_.name == (if kind == "AddConstructor" then "__init__" else identifier))).map(_.key)
         else None

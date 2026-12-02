@@ -11,7 +11,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonS
 /** Python declarations in the same UML model as Java, from the syntax tree ([[Pipelines.pythonUmlDiagram]]);
   * unfinished source still exposes its declarations.
   */
-object PythonUmlDiagram {
+private[vm] object PythonUmlDiagram {
   /** The module code's box, then each class's, keyed and named by the entry that stores it and holding its text. */
   def apply(state: ProgrammingStatePythonStructured): UmlClassDiagram = {
     val module = Pipelines.pythonUmlDiagram(state.mainScript).toOption.map(_.module)

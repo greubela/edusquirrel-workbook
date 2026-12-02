@@ -5,7 +5,9 @@ All textual `ProgrammingState` parsing enters through
 Java, Python and Snap own separate, lazy stages behind this entry point. Recent small
 sources are reused globally; large projects stay with their owner. Java/Python binding
 results are cached per `ProgrammingEnvironment`.
-Editors and analyses read these stages instead of invoking grammars themselves.
+Editors and analyses read these stages instead of invoking grammars themselves. Code outside `vm` (the client's
+editors) reads a text through `ProgrammingStateConverter.source(text, language)`, a `SourceView` of the same stages
+with the declarations, unreadable parts and balance, and no syntax tree.
 
 | Stage | Java / Python | Snap |
 | --- | --- | --- |

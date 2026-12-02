@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.editing.JavaMethodEditing
@@ -9,10 +11,7 @@ import it.evadid.homepage.webElements.basic.PageScrollLock
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{SourceParsing}
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.conversion.views.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 import org.scalajs.dom
 
@@ -34,7 +33,7 @@ final class JavaStructureDialog(
 
   /** Shows the class stored under `className` or, when `functionCode` names one, its function. */
   private def reveal(className: BeEntityName, functionCode: Option[String]): Unit =
-    JavaUmlDiagram(state.now()).editable.key(className, functionCode).foreach(show.onNext)
+    ProgrammingStateConverter.umlDiagram(state.now()).editable.key(className, functionCode).foreach(show.onNext)
 
   override def addClass: Action = Action(labels(Key.AddClass), () => addClassDialog())
 
@@ -49,14 +48,14 @@ final class JavaStructureDialog(
   /** An attribute opens its dialog when its declaration is unique in its class. */
   override def chooseAttribute(className: BeEntityName, name: String): Unit =
     state.now().definedClasses.get(className).foreach { code =>
-      val owner = SourceParsing.parse(code, SourceLanguage.Java).declarations.classes.headOption
+      val owner = ProgrammingStateConverter.source(code, AppLanguage.Java).declarations.classes.headOption
       owner.flatMap(_.attributes.find(_.name == name)).filter(field => owner.get.attributes.count(_.span == field.span) == 1)
         .foreach(editField(className, _))
     }
 
   private def deleteFunction(className: BeEntityName, key: UmlEntityKey): Unit =
-    for code <- state.now().definedClasses.get(className); entity <- JavaUmlDiagram(state.now()).entity(key);
-      owner <- SourceParsing.parse(code, SourceLanguage.Java).declarations.programClasses.headOption;
+    for code <- state.now().definedClasses.get(className); entity <- ProgrammingStateConverter.umlDiagram(state.now()).entity(key);
+      owner <- ProgrammingStateConverter.source(code, AppLanguage.Java).declarations.programClasses.headOption;
       method <- owner.functions.find(_.code.trim == entity.fullCode.trim) do {
       state.update(current => current.withClasses(current.definedClasses.updated(className,
         code.substring(0, method.span.start) + code.substring(method.span.end))))
@@ -87,7 +86,7 @@ final class JavaStructureDialog(
   private def ownerOf(text: String) = discover(text).headOption
 
   private def commitMember(className: BeEntityName, edited: String, function: Boolean, before: String): Unit = {
-    val parsed = SourceParsing.parse(edited, SourceLanguage.Java)
+    val parsed = ProgrammingStateConverter.source(edited, AppLanguage.Java)
     if parsed.unreadable.isEmpty && ownerOf(edited).nonEmpty then {
       state.update(current => current.withClasses(current.definedClasses.updated(className, edited)))
       close()
