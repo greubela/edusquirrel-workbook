@@ -116,8 +116,20 @@ object KnownDependencies {
   lazy val javaFunctionNames: Map[Seq[String], String] = javaFunctionCalls.map((intrinsic, path) =>
     path -> byIntrinsic.collectFirst { case (`intrinsic`, dependency) => dependency.structureName.universalInterpretation() }.get)
 
-  /** The intrinsics `dependency` provides, e.g. the turtle commands or console output. */
-  def intrinsicsOf(dependency: BeDependency): Seq[BeIntrinsic] = byIntrinsic.collect { case (intrinsic, `dependency`) => intrinsic }
+  /** The APIs of the libraries the languages provide themselves, by library ([[LibraryStubs]]). */
+  private val stubs: Seq[(BeDependency, Map[ProgrammingLanguage, Seq[LibraryStub]])] = Seq(
+    turtle -> Map(Python -> Seq(LibraryStub(LibraryStubs.pythonTurtle, Some("turtle")))),
+    fetchText -> Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))),
+    system -> Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins")))),
+    squareRoot -> Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math")))),
+    random -> Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random")))))
+
+  /** `dependency`'s API in `language`, which class diagrams show: its stubs, or the classes it adds to a Java program
+    * itself (the generated `Turtle`, `Web`, `WorkbookMath`), whose code is at once their API and what an export writes.
+    */
+  def api(dependency: BeDependency, language: ProgrammingLanguage): Seq[LibraryStub] =
+    stubs.collectFirst { case (`dependency`, apis) => apis }.flatMap(_.get(language))
+      .getOrElse(dependency.definition(language).filter(_ => language == Java).map(LibraryStub(_, exported = true)).toSeq)
 
   val all: Seq[BeDependency] = byIntrinsic.map(_._2).distinct ++ Seq(modulo, ieeeDivide)
 

@@ -1,4 +1,4 @@
-package datastructures.core.color
+package it.evadid.core.datastructures.color
 
 import it.evadid.core.datastructures.color.{HSBColor, RGBColor, WebColor}
 

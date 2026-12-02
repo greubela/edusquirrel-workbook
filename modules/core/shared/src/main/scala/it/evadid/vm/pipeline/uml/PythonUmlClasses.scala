@@ -54,4 +54,11 @@ object PythonUmlClasses {
     }
     UmlClass(BeEntityName.fromCodeString(name), name, code, isAbstract = false, attributeMembers, functionMembers, UmlClassOrigin.Program)
   }
+
+  /** `box` as the entry `key` stored as `code`: its name and its members' keys are the entry's. */
+  def named(box: UmlClass, key: BeEntityName, code: String): UmlClass = {
+    val name = key.spelling()
+    def rekeyed(members: Seq[UmlMember]) = members.map(member => member.copy(key = member.key.copy(className = name)))
+    box.copy(sourceKey = key, name = name, code = code, attributes = rekeyed(box.attributes), functions = rekeyed(box.functions))
+  }
 }

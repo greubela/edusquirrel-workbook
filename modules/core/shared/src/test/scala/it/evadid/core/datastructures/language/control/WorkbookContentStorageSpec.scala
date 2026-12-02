@@ -1,4 +1,4 @@
-package it.evadid.homepage.control
+package it.evadid.core.datastructures.language.control
 
 import munit.FunSuite
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContent, LanguageMapContentId, LanguageScope, LanguageSelection}

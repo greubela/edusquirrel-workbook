@@ -1,0 +1,50 @@
+package it.evadid.vm.conversion.dependencies
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.vm.parsing.source.SourceParsing
+import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings
+import munit.FunSuite
+
+/** The libraries' API stubs and the intrinsic table describe one API: every call the table writes into a library's
+  * class or module exists in that library's stub, with a fitting number of parameters, so the class diagrams show
+  * what programs call.
+  */
+class LibraryStubSpec extends FunSuite {
+  private val spellings = IntrinsicSpellings.themes.flatMap(_.spellings)
+
+  test("every Java call the table writes into a library class exists in its stub") {
+    val classes = KnownDependencies.all.flatMap(KnownDependencies.api(_, Java)).flatMap(stub =>
+      SourceParsing.parse(stub.text, SourceLanguage.Java).declarations.classes).map(owner => owner.name -> owner).toMap
+    def has(owner: String, method: String, arity: Option[Int]) = classes.get(owner).exists(_.functions.exists(function =>
+      function.name == method && arity.forall(_ == function.parameters.size)))
+    val written = spellings.filter(spelling => spelling.language == Java && classes.contains(spelling.path.head))
+    assert(written.exists(_.path == Seq("Turtle", "forward")) && written.exists(_.path == Seq("System", "out", "println")), written.map(_.path).toString)
+    val missing = written.filterNot(spelling => spelling.path match {
+      case Seq(owner, method) => has(owner, method, spelling.arity)
+      case Seq(owner, field, method) => classes(owner).fields.find(_.name == field).exists(value => has(value.typeText, method, spelling.arity))
+      case _ => false
+    })
+    assertEquals(missing.map(_.path.mkString(".")), Nil)
+  }
+
+  test("every Python call the table writes into a library module exists in its stub") {
+    val modules = KnownDependencies.all.flatMap(KnownDependencies.api(_, Python)).flatMap(stub => stub.module.map(_ ->
+      SourceParsing.parse(stub.text, SourceLanguage.Python).declarations.functions)).toMap
+    def fits(parameters: Seq[String], arity: Option[Int]) = arity.forall { count =>
+      val required = parameters.count(parameter => !parameter.contains("=") && !parameter.startsWith("*"))
+      count >= required && (count <= parameters.size || parameters.exists(_.startsWith("*")))
+    }
+    val written = spellings.filter(spelling => spelling.language == Python && spelling.path.size == 2 && modules.contains(spelling.path.head))
+    assert(written.exists(_.path == Seq("turtle", "penup")), written.map(_.path).toString)
+    val missing = written.filterNot(spelling => modules(spelling.path.head).exists(function =>
+      function.name == spelling.path(1) && fits(function.parameters.map(_.text), spelling.arity)))
+    assertEquals(missing.map(_.path.mkString(".")), Nil)
+  }
+
+  test("a class a library adds to a program is its stub and its exported code at once") {
+    Seq(KnownDependencies.turtle, KnownDependencies.fetchText, KnownDependencies.modulo).foreach { dependency =>
+      assertEquals(dependency.definition(Java), KnownDependencies.api(dependency, Java).filter(_.exported).map(_.text).headOption)
+    }
+  }
+}

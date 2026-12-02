@@ -14,11 +14,19 @@ object ExternalUmlClasses {
   def apply(library: Seq[UmlClass], unknown: Option[BeUnknownDependency]): UmlClassDiagram = {
     val implied = unknown.toSeq.flatMap(dependency =>
       dependency.rootClasses.map(unknownClass(_, static = true)) ++ dependency.memberClasses.map(unknownClass(_, static = false)))
-    val boxes = library.distinctBy(_.name).map(known => implied.find(_.name == known.name).fold(known)(used => keyed(known.copy(
-      attributes = known.attributes ++ used.attributes.filterNot(member => known.attributes.exists(_.name == member.name)),
-      functions = known.functions ++ used.functions.filterNot(member => known.functions.exists(_.label == member.label))))))
+    // Libraries may each add to a class of the same name (Java's `Math` for `sqrt` and `random`): one box holds them all.
+    val boxes = merged(library).map(known => implied.find(_.name == known.name).fold(known)(used => keyed(union(known, used))))
     UmlClassDiagram(boxes ++ implied.filterNot(used => library.exists(_.name == used.name)))
   }
+
+  /** One box per class name, with the members of every box of that name in order. */
+  private def merged(boxes: Seq[UmlClass]): Seq[UmlClass] =
+    boxes.map(_.name).distinct.map(name => boxes.filter(_.name == name).reduce((known, more) => keyed(union(known, more))))
+
+  /** `known` with the members of `more` it does not have: attributes by name, functions by their signature. */
+  private def union(known: UmlClass, more: UmlClass): UmlClass = known.copy(
+    attributes = known.attributes ++ more.attributes.filterNot(member => known.attributes.exists(_.name == member.name)),
+    functions = known.functions ++ more.functions.filterNot(member => known.functions.exists(_.label == member.label)))
 
   /** Implied members have no known types: attributes show the class they lead to, functions their arguments. */
   private def unknownClass(definition: BeDefineClass, static: Boolean): UmlClass = {
