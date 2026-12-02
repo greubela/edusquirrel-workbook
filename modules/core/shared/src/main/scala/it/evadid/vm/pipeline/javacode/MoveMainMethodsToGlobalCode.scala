@@ -16,7 +16,7 @@ import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
   * Library classes (the generated `Turtle`, …) are their dependencies' and are left alone; they are recognized by their
   * text, so the pattern needs the module texts in `sources`, one per class module.
   */
-final case class MoveMainMethodsToGlobalCode(sources: Vector[String]) extends SameTypePattern[Program[JavaCompilationUnit]] {
+final case class MoveMainMethodsToGlobalCode[P](sources: Vector[String]) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
   override val id = "java-move-main-methods-to-global-code"
 
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
@@ -24,91 +24,91 @@ final case class MoveMainMethodsToGlobalCode(sources: Vector[String]) extends Sa
     "Eine Klasse mit einer main-Methode enthält globalen Code: ihre statischen Elemente und main werden globaler Code.")
 
   /** The classes holding a program start, in source order. */
-  def entryClasses(program: Program[JavaCompilationUnit]): Vector[JavaClassDef] =
+  def entryClasses(program: Program[JavaCompilationUnit[P]]): Vector[JavaClassDef[P]] =
     program.classDefinitions.zipWithIndex.flatMap((unit, index) => unit.statements.collect {
-      case owner: JavaClassDef if !isLibrary(owner, index) && owner.members.exists {
-        case method: JavaMethodDef => MoveMainMethodsToGlobalCode.isEntryPoint(method)
+      case owner: JavaClassDef[P] if !isLibrary(owner, index) && owner.members.exists {
+        case method: JavaMethodDef[P] => MoveMainMethodsToGlobalCode.isEntryPoint(method)
         case _ => false
       } => owner
     })
 
-  override def matchesPattern(ast: Program[JavaCompilationUnit]): Boolean = entryClasses(ast).nonEmpty
+  override def matchesPattern(ast: Program[JavaCompilationUnit[P]]): Boolean = entryClasses(ast).nonEmpty
 
   /** The members that become global code. */
-  override def replacedSpans(ast: Program[JavaCompilationUnit]): Seq[SourceSpan] =
+  override def replacedSpans(ast: Program[JavaCompilationUnit[P]]): Seq[SourceSpan] =
     entryClasses(ast).flatMap(_.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode).map(_.span))
 
-  override protected def astWithReplacement(in: Program[JavaCompilationUnit]): Program[JavaCompilationUnit] = {
+  override protected def astWithReplacement(in: Program[JavaCompilationUnit[P]]): Program[JavaCompilationUnit[P]] = {
     val entries = entryClasses(in)
     val names = entries.map(_.name).toSet
     val move = entries.map(owner => owner -> owner.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode)).toMap
     // Nested classes become classes next to their outer class, which becomes global code.
     val classes = in.classDefinitions.map(unit => unit.copy(statements = unit.statements.flatMap {
-      case owner: JavaClassDef if move.contains(owner) => owner.members.collect { case nested: JavaClassDef => nested }
+      case owner: JavaClassDef[P] if move.contains(owner) => owner.members.collect { case nested: JavaClassDef[P] => nested }
       case other => Vector(other)
     }))
     val global = entries.map(owner => JavaCompilationUnit(owner.span, move(owner)))
     // `Main.count` and `Main.helper()` name global code now, except a field whose name the method declares itself: that
     // reference stays qualified, and has no shared form.
-    def unqualified(hidden: Set[String]): PartialFunction[JavaExpression, JavaExpression] = {
+    def unqualified(hidden: Set[String]): PartialFunction[JavaExpression[P], JavaExpression[P]] = {
       case JavaFieldAccess(span, JavaName(_, owner), name) if names(owner) && !hidden(name) => JavaName(span, name)
       case JavaMethodCall(span, Some(JavaName(_, owner)), name, arguments, callee, typeArguments) if names(owner) =>
         JavaMethodCall(span, None, name, arguments, callee, typeArguments)
     }
-    def member(statement: JavaStatement): JavaStatement = statement match {
-      case owner: JavaClassDef => owner.copy(body = owner.body.copy(statements = owner.members.map(member)))
-      case method: JavaMethodDef => method.copy(body = method.body.map(JavaAstRewrite.expressions(_)(unqualified(MoveMainMethodsToGlobalCode.declaredIn(method)))))
-      case other => JavaAstRewrite.expressions(other)(unqualified(Set.empty))
+    def member(statement: JavaStatement[P]): JavaStatement[P] = statement match {
+      case owner: JavaClassDef[P] => owner.copy(body = owner.body.copy(statements = owner.members.map(member)))
+      case method: JavaMethodDef[P] => method.copy(body = method.body.map(JavaAstRewrite.expressions[P, JavaBlock[P]](_)(unqualified(MoveMainMethodsToGlobalCode.declaredIn(method)))))
+      case other => JavaAstRewrite.expressions[P, JavaStatement[P]](other)(unqualified(Set.empty))
     }
-    def rewritten(unit: JavaCompilationUnit): JavaCompilationUnit = unit.copy(statements = unit.statements.map(member))
+    def rewritten(unit: JavaCompilationUnit[P]): JavaCompilationUnit[P] = unit.copy(statements = unit.statements.map(member))
     Program(in.associatedLanguage, classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode, in.containsDependencies)
   }
 
-  private def isLibrary(owner: JavaClassDef, module: Int): Boolean =
+  private def isLibrary(owner: JavaClassDef[P], module: Int): Boolean =
     sources.lift(module).exists(text => KnownDependencies.isJavaDefinition(owner.span.text(text)))
 
   /** Each global script becomes a public class again: `Main`, then `Main2`, `Main3`, … Exact for programs whose class
     * with the start is named `Main` and refers to its members without the qualifier.
     */
-  override lazy val inverter: Option[ReplacementPattern[Program[JavaCompilationUnit], Program[JavaCompilationUnit]]] = Some(
-    new SameTypePattern[Program[JavaCompilationUnit]] {
+  override lazy val inverter: Option[ReplacementPattern[Program[JavaCompilationUnit[P]], Program[JavaCompilationUnit[P]]]] = Some(
+    new SameTypePattern[Program[JavaCompilationUnit[P]]] {
       override val id = "java-global-code-to-main-classes"
       override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
         "Global code becomes a class Main with static members and a main method.",
         "Globaler Code wird eine Klasse Main mit statischen Elementen und einer main-Methode.")
-      override def matchesPattern(ast: Program[JavaCompilationUnit]): Boolean = ast.globalCode.nonEmpty
-      override protected def astWithReplacement(in: Program[JavaCompilationUnit]): Program[JavaCompilationUnit] = {
+      override def matchesPattern(ast: Program[JavaCompilationUnit[P]]): Boolean = ast.globalCode.nonEmpty
+      override protected def astWithReplacement(in: Program[JavaCompilationUnit[P]]): Program[JavaCompilationUnit[P]] = {
         val classes = in.globalCode.zipWithIndex.map { (unit, index) =>
           val name = if index == 0 then "Main" else s"Main${index + 1}"
-          JavaCompilationUnit(unit.span, Vector(JavaClassDef(unit.span, name, Vector(JavaModifier.Public), Vector.empty, Vector.empty,
-            JavaBlock(unit.span, unit.statements))))
+          JavaCompilationUnit(unit.span, Vector(JavaClassDef[P](unit.span, name, Vector(JavaModifier.Public), Vector.empty, Vector.empty,
+            JavaBlock(unit.span, unit.statements), JavaTypeKind.Class, Vector.empty, Vector.empty, Vector.empty, Vector.empty, Vector.empty)))
         }
         in.copy(classDefinitions = in.classDefinitions ++ classes, globalCode = Vector.empty)
       }
-      override val inverter: Option[ReplacementPattern[Program[JavaCompilationUnit], Program[JavaCompilationUnit]]] = None
+      override val inverter: Option[ReplacementPattern[Program[JavaCompilationUnit[P]], Program[JavaCompilationUnit[P]]]] = None
     })
 }
 
 object MoveMainMethodsToGlobalCode {
   /** `static void main(String[] args)`, or a static parameterless `main`. */
-  def isEntryPoint(method: JavaMethodDef): Boolean =
+  def isEntryPoint(method: JavaMethodDef[?]): Boolean =
     method.name == "main" && method.isStatic && method.parameters.size <= 1 && method.parameters.forall(_.javaType.isInstanceOf[JavaType.ArrayOf])
 
   /** The parameters and local variables a method declares. */
-  private def declaredIn(method: JavaMethodDef): Set[String] =
-    method.subtree.collect { case declaration: JavaVariableDeclaration => declaration.name }.toSet
+  private def declaredIn(method: JavaMethodDef[?]): Set[String] =
+    method.subtree.collect { case declaration: JavaVariableDeclaration[?] => declaration.name }.toSet
 
-  private[javacode] def isTrivia(statement: JavaStatement): Boolean =
-    statement.isInstanceOf[JavaComment] || statement.isInstanceOf[JavaEmptyStatement]
+  private[javacode] def isTrivia(statement: JavaStatement[?]): Boolean =
+    statement.isInstanceOf[JavaComment[?]] || statement.isInstanceOf[JavaEmptyStatement[?]]
 
-  private[javacode] def isInstanceMember(member: JavaStatement): Boolean = member match {
-    case field: JavaVariableDeclaration => !field.isStatic
-    case method: JavaMethodDef => !method.isStatic
+  private[javacode] def isInstanceMember(member: JavaStatement[?]): Boolean = member match {
+    case field: JavaVariableDeclaration[?] => !field.isStatic
+    case method: JavaMethodDef[?] => !method.isStatic
     case _ => false
   }
 
   /** Every member but nested classes moves to global code, instance members too: the lowering keeps those as unsupported
     * members, as the class with the start is the program's module. Comments and empty statements are dropped.
     */
-  private[javacode] def movesToGlobalCode(member: JavaStatement): Boolean = !member.isInstanceOf[JavaClassDef] && !isTrivia(member)
+  private[javacode] def movesToGlobalCode(member: JavaStatement[?]): Boolean = !member.isInstanceOf[JavaClassDef[?]] && !isTrivia(member)
 }

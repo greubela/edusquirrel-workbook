@@ -137,9 +137,9 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   private def declaresIntegers: Boolean = {
     import it.evadid.vm.pipeline.javacode.{JavaFor, JavaType, JavaVariableDeclaration}
     val integral: Set[JavaType] = Set(JavaType.Primitive.Byte, JavaType.Primitive.Short, JavaType.Primitive.Int, JavaType.Primitive.Long)
-    val counters = javaSource.syntax.subtree.collect { case loop: JavaFor => loop.init }.flatten.toSet
+    val counters = javaSource.syntax.subtree.collect { case loop: JavaFor[?] => loop.init }.flatten.toSet
     javaSource.syntax.subtree.exists {
-      case declaration: JavaVariableDeclaration => integral(declaration.javaType) && !counters.exists(_ eq declaration)
+      case declaration: JavaVariableDeclaration[?] => integral(declaration.javaType) && !counters.exists(_ eq declaration)
       case _ => false
     }
   }

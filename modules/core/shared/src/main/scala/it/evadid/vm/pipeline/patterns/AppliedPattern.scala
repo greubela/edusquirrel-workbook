@@ -16,11 +16,14 @@ object AppliedPattern {
   /** The module of a pattern step's diagnostics: the text the route read. */
   private val readText = "read-text"
 
+  /** The diagnostic reporting that a step replaced the element at `span` as `description` says. */
+  def diagnostic(description: LanguageMap[HumanLanguage], span: SourceSpan): PipelineDiagnostic =
+    PipelineDiagnostic(description, Some(PipelineLocation(readText, span)))
+
   /** `tree` with `replacement` applied, as a step result reporting the elements it replaced. */
   def applied[T <: GenericAstElement](replacement: SameTypePattern[T], tree: T): StepResult[T] = {
     val (after, info) = replacement.applyTo(tree)
-    StepResult.Succeeded(after, info.toVector.flatMap(_ => replacement.replacedSpans(tree)).map(span =>
-      PipelineDiagnostic(replacement.patternDescription, Some(PipelineLocation(readText, span)))))
+    StepResult.Succeeded(after, info.toVector.flatMap(_ => replacement.replacedSpans(tree)).map(diagnostic(replacement.patternDescription, _)))
   }
 
   /** The patterns a reading applied, in order, from its steps' diagnostics. */

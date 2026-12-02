@@ -102,13 +102,13 @@ class JavaGlobalCodeSpec extends FunSuite {
     import it.evadid.vm.pipeline.ast.{Program, ProgramPart}
     import it.evadid.vm.pipeline.javacode.{JavaProgramParser, MoveMainMethodsToGlobalCode}
     val original = Program(Java, classDefinitions = Vector(JavaProgramParser.parseModule(ProgramPart.ClassDefinition, classText)))
-    val pattern = MoveMainMethodsToGlobalCode(Vector(classText))
+    val pattern = MoveMainMethodsToGlobalCode[it.evadid.vm.pipeline.layer.Phase.Parsed](Vector(classText))
     val (moved, info) = pattern.applyTo(original)
     assert(info.nonEmpty)
     assertEquals(moved.globalCode.size, 1)
     val restored = pattern.inverter.get.applyTo(moved)._1
-    def classes(program: Program[it.evadid.vm.pipeline.javacode.JavaCompilationUnit]) =
-      program.classDefinitions.flatMap(_.statements).collect { case owner: it.evadid.vm.pipeline.javacode.JavaClassDef => owner.name -> owner.members.size }
+    def classes(program: Program[it.evadid.vm.pipeline.javacode.JavaCompilationUnit[?]]) =
+      program.classDefinitions.flatMap(_.statements).collect { case owner: it.evadid.vm.pipeline.javacode.JavaClassDef[?] => owner.name -> owner.members.size }
     assertEquals(classes(restored), classes(original))
   }
 

@@ -62,37 +62,37 @@ final case class JavaFieldDeclaration(className: String, name: String, modifiers
 final case class JavaOtherMemberDeclaration(className: String, span: SourceSpan, code: String) extends JavaMemberDeclaration
 
 object JavaDeclarations {
-  def apply(source: String, syntax: JavaCompilationUnit): JavaDeclarations = {
+  def apply(source: String, syntax: JavaCompilationUnit[?]): JavaDeclarations = {
     val lines = SourceLines(source)
 
     /** Classes and interfaces; enums, records and annotation types are other members. */
-    def isClassLike(definition: JavaClassDef): Boolean = definition.kind == JavaTypeKind.Class || definition.kind == JavaTypeKind.Interface
+    def isClassLike(definition: JavaClassDef[?]): Boolean = definition.kind == JavaTypeKind.Class || definition.kind == JavaTypeKind.Interface
 
-    def parameter(declaration: JavaVariableDeclaration): JavaParameterDeclaration = JavaParameterDeclaration(declaration.name,
+    def parameter(declaration: JavaVariableDeclaration[?]): JavaParameterDeclaration = JavaParameterDeclaration(declaration.name,
       declaration.javaType.spelling + "[]" * declaration.bracketsAfterName + (if declaration.varargs then "..." else ""))
 
-    def members(owner: JavaClassDef, statement: JavaStatement): Vector[JavaMemberDeclaration] = {
+    def members(owner: JavaClassDef[?], statement: JavaStatement[?]): Vector[JavaMemberDeclaration] = {
       val span = statement.span
       val code = span.text(source)
       val isInterface = owner.kind == JavaTypeKind.Interface
-      def field(variable: JavaVariableDeclaration) =
+      def field(variable: JavaVariableDeclaration[?]) =
         JavaFieldDeclaration(owner.name, variable.name, if isInterface then (variable.modifiers ++ interfaceFieldModifiers).distinct else variable.modifiers,
           variable.javaType.spelling + "[]" * variable.bracketsAfterName, variable.value.map(_.span.text(source)), span, code)
       statement match {
-        case definition: JavaMethodDef =>
+        case definition: JavaMethodDef[?] =>
           Vector(JavaMethodDeclaration(owner.name, definition.name, if isInterface then (definition.modifiers ++ Vector(JavaModifier.Public) ++
             Option.when(definition.body.isEmpty)(JavaModifier.Abstract)).distinct else definition.modifiers,
             definition.returnType.map(_.spelling + "[]" * definition.bracketsAfterName), definition.parameters.map(parameter),
             definition.body.nonEmpty, span, code))
-        case variable: JavaVariableDeclaration => Vector(field(variable))
+        case variable: JavaVariableDeclaration[?] => Vector(field(variable))
         case JavaVariableDeclarations(_, declarations) => declarations.map(field)
-        case _: JavaComment => Vector.empty
+        case _: JavaComment[?] => Vector.empty
         case _ => Vector(JavaOtherMemberDeclaration(owner.name, span, code))
       }
     }
 
-    def classesIn(statements: Vector[JavaStatement], outer: Option[String]): Vector[JavaClassDeclaration] =
-      statements.collect { case owner: JavaClassDef if isClassLike(owner) => owner }.flatMap { owner =>
+    def classesIn(statements: Vector[JavaStatement[?]], outer: Option[String]): Vector[JavaClassDeclaration] =
+      statements.collect { case owner: JavaClassDef[?] if isClassLike(owner) => owner }.flatMap { owner =>
         JavaClassDeclaration(owner.name, owner.span, lines.span(owner.body.span.start + 1, owner.body.span.end - 1),
           owner.kind == JavaTypeKind.Interface, KnownDependencies.isJavaDefinition(owner.span.text(source)), outer,
           owner.members.flatMap(members(owner, _)), owner.modifiers, owner.extendsTypes.map(_.spelling), owner.implementsTypes.map(_.spelling)) +:
@@ -100,8 +100,8 @@ object JavaDeclarations {
       }
 
     JavaDeclarations(classesIn(syntax.statements, None), syntax.statements.collect {
-      case declaration: JavaPackage => declaration.span
-      case declaration: JavaImport => declaration.span
+      case declaration: JavaPackage[?] => declaration.span
+      case declaration: JavaImport[?] => declaration.span
     })
   }
 

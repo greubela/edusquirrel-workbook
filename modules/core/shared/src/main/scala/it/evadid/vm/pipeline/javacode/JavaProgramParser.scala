@@ -1,5 +1,7 @@
 package it.evadid.vm.pipeline.javacode
 
+import it.evadid.vm.pipeline.layer.Phase
+
 import fastparse.Parsed
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
@@ -11,7 +13,7 @@ import it.evadid.vm.pipeline.parsed.ProgramParser
 /** Module 2: reads Java modules ([[JavaGrammar]]); a module beyond the input limits that keep parsing bounded is one
   * unparsable statement.
   */
-object JavaProgramParser extends ProgramParser[JavaCompilationUnit] {
+object JavaProgramParser extends ProgramParser[JavaCompilationUnit[Phase.Parsed]] {
   /** The reason of statements the grammar cannot read. */
   val unreadableStatement = "This Java code cannot be read."
 
@@ -22,7 +24,7 @@ object JavaProgramParser extends ProgramParser[JavaCompilationUnit] {
   override protected val programStepInfo: PipelineStepInfo =
     PipelineStepInfo("java-parse-program", "Read a Java program", "Java-Programm lesen")
 
-  override def parseModule(part: ProgramPart, text: String): JavaCompilationUnit = {
+  override def parseModule(part: ProgramPart, text: String): JavaCompilationUnit[Phase.Parsed] = {
     val whole = SourceLines(text).span(0, text.length)
     JavaInputLimits.check(text) match {
       case Left(limit) => JavaCompilationUnit(whole, Vector(JavaUnparsable(SourceLines(text).span(limit.offset, (limit.offset + 1).min(text.length)), limit.message)))

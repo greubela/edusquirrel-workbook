@@ -9,7 +9,7 @@ class AppliedPatternsSpec extends FunSuite {
       "class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    while (i < 3) {\n      forward(10);\n      i++;\n    }\n    for (int j = 0; j < 2; j++) {\n      forward(5);\n    }\n  }\n}")
     val applied = state.derivations.appliedPatterns.map(pattern => pattern.patternId -> pattern.span.startLine)
     assert(applied.contains("java-move-main-methods-to-global-code" -> 2), applied)
-    assert(applied.contains("java-expand-increments" -> 6), applied)
+    assert(applied.contains("java-normalize" -> 6), applied)
     assert(applied.contains("neutral-while-to-counting-for" -> 4), applied)
     assert(!applied.exists((id, line) => id == "neutral-while-to-counting-for" && line == 8), "a for loop stays a for loop")
   }

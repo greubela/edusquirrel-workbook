@@ -1,5 +1,7 @@
 package it.evadid.vm.parsing.source
 
+import it.evadid.vm.pipeline.layer.Phase.Parsed
+
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
@@ -17,13 +19,13 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   /** Step 2: the syntax tree ([[JavaProgramParser]]). Every text is read; what the grammar cannot read stays as
     * [[JavaUnparsable]] statements.
     */
-  lazy val syntax: JavaCompilationUnit = read.program.classDefinitions.head
+  lazy val syntax: JavaCompilationUnit[Parsed] = read.program.classDefinitions.head
 
-  private lazy val read: ControllerPipelines.JavaRead = ControllerPipelines.javaSyntax(source).toOption
+  private lazy val read: ControllerPipelines.JavaRead[Parsed] = ControllerPipelines.javaSyntax(source).toOption
     .getOrElse(throw IllegalStateException("Reading Java failed."))
 
   /** The statements the grammar could not read, in source order. */
-  lazy val unreadable: Vector[JavaUnparsable] = syntax.subtree.collect { case node: JavaUnparsable => node }.toVector
+  lazy val unreadable: Vector[JavaUnparsable[Parsed]] = syntax.subtree.collect { case node: JavaUnparsable[Parsed] @unchecked => node }.toVector
 
   /** The classes, members and imports the structure editors work with. */
   lazy val declarations: JavaDeclarations = ControllerPipelines.javaDeclarations(read).toOption.map(_.declarations)
@@ -36,7 +38,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   def onlyTriviaAround(start: Int, end: Int, spans: Seq[SourceSpan]): Boolean = SyntaxTrivia.onlyTriviaAround(syntax, start, end, spans)
 
   /** The syntax as a conversion reads it: refused at its first unreadable statement. */
-  lazy val readable: Either[ProgrammingConversionException, JavaCompilationUnit] = unreadable.headOption.fold(Right(syntax)) { node =>
+  lazy val readable: Either[ProgrammingConversionException, JavaCompilationUnit[Parsed]] = unreadable.headOption.fold(Right(syntax)) { node =>
     val message = if node.reason == JavaProgramParser.unreadableStatement then "This Java source contains unsupported or unfinished syntax."
       else JavaSource.unreadable
     Left(ProgrammingConversionException.at(ProgrammingConversionKind.Unparsable, message, source, Some(node.span.start)))
@@ -63,7 +65,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
       binding = ControllerPipelines.javaFromNeutral(environment)(program)
       bound <- ControllerPipelines.outcome(binding)
     } yield {
-      val methods = tree.subtree.collect { case method: JavaMethodDef => method }.toVector
+      val methods = tree.subtree.collect { case method: JavaMethodDef[Parsed] @unchecked => method }.toVector
       val functions = declarations.programClasses.flatMap(_.functions).flatMap(function =>
         methods.find(method => function.span.contains(method.span.start) && method.name == function.name).map { method =>
           JavaFunctionParsed(function, method, bound._2.sourceFunctions.get(SourceLines(source).span(method.span.start, method.span.end)))

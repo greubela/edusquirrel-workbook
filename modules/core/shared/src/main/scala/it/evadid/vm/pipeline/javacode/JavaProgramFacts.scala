@@ -7,16 +7,16 @@ import it.evadid.vm.pipeline.ast.Program
   * their fields and methods, and global code's variables and functions. Library classes (the generated `Turtle`, …) are
   * their dependencies' and not the program's. All modules share the text `source`.
   */
-private[javacode] final class JavaProgramFacts(val source: String, val program: Program[JavaCompilationUnit]) {
-  def text(node: JavaAstElement): String = node.span.text(source)
+private[javacode] final class JavaProgramFacts(val source: String, val program: Program[JavaCompilationUnit[?]]) {
+  def text(node: JavaAstElement[?]): String = node.span.text(source)
 
-  def isLibrary(definition: JavaClassDef): Boolean = KnownDependencies.isJavaDefinition(text(definition))
+  def isLibrary(definition: JavaClassDef[?]): Boolean = KnownDependencies.isJavaDefinition(text(definition))
 
   /** Every class the program defines itself, nested ones included. */
-  lazy val classes: Vector[JavaClassDef] = {
-    def inside(statements: Seq[JavaStatement]): Vector[JavaClassDef] = statements.toVector.flatMap {
-      case definition: JavaClassDef if isLibrary(definition) => Vector.empty
-      case definition: JavaClassDef => definition +: inside(definition.members)
+  lazy val classes: Vector[JavaClassDef[?]] = {
+    def inside(statements: Seq[JavaStatement[?]]): Vector[JavaClassDef[?]] = statements.toVector.flatMap {
+      case definition: JavaClassDef[?] if isLibrary(definition) => Vector.empty
+      case definition: JavaClassDef[?] => definition +: inside(definition.members)
       case _ => Vector.empty
     }
     inside(program.classDefinitions.flatMap(_.statements))
@@ -26,14 +26,14 @@ private[javacode] final class JavaProgramFacts(val source: String, val program: 
 
   /** The variables of global code, by name. */
   lazy val globalFields: Map[String, JavaType] =
-    program.globalCode.flatMap(_.statements.collect { case field: JavaVariableDeclaration => field.name -> field.javaType }).toMap
+    program.globalCode.flatMap(_.statements.collect { case field: JavaVariableDeclaration[?] => field.name -> field.javaType }).toMap
 
   /** The fields of the program's classes, by class and field name. */
   lazy val classFields: Map[(String, String), JavaType] = classes.flatMap(owner =>
-    owner.members.collect { case field: JavaVariableDeclaration => (owner.name, field.name) -> field.javaType }).toMap
+    owner.members.collect { case field: JavaVariableDeclaration[?] => (owner.name, field.name) -> field.javaType }).toMap
 
   /** Methods of the program's classes and functions of global and loose code (of no class), as `(class, method)`. */
-  lazy val methods: Vector[(String, JavaMethodDef)] =
-    classes.flatMap(owner => owner.members.collect { case method: JavaMethodDef => owner.name -> method }) ++
-      (program.classDefinitions ++ program.globalCode).flatMap(_.statements.collect { case method: JavaMethodDef => "" -> method })
+  lazy val methods: Vector[(String, JavaMethodDef[?])] =
+    classes.flatMap(owner => owner.members.collect { case method: JavaMethodDef[?] => owner.name -> method }) ++
+      (program.classDefinitions ++ program.globalCode).flatMap(_.statements.collect { case method: JavaMethodDef[?] => "" -> method })
 }

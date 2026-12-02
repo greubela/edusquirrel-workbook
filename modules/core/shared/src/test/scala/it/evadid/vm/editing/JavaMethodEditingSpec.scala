@@ -106,12 +106,12 @@ class JavaMethodEditingSpec extends FunSuite {
       assert(parsed.unreadable.isEmpty, parsed.unreadable.toString)
       assertEquals(parsed.syntax.statements.size, 1)
       val clazz = parsed.syntax.statements.head match {
-        case value: JavaClassDef => value
+        case value: JavaClassDef[?] => value
         case other => fail(s"Expected a class definition, got $other")
       }
       assertEquals(clazz.body.statements.size, 1)
       val method = clazz.body.statements.head match {
-        case value: JavaMethodDef => value
+        case value: JavaMethodDef[?] => value
         case other => fail(s"Expected a method definition, got $other")
       }
       assertEquals(method.name, "draw")
