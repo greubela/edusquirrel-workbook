@@ -114,8 +114,8 @@ class JavaCallArithmeticSpec extends FunSuite {
     val java = returned.toJavaCode
     val parsed = it.evadid.vm.parsing.source.SourceParsing.parse(java, it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Java)
     assert(parsed.unreadable.isEmpty, java)
-    assert(parsed.syntax.subtree.exists(_.isInstanceOf[it.evadid.vm.pipeline.javacode.JavaMethodDef]), java)
-    parsed.syntax.subtree.collect { case method: it.evadid.vm.pipeline.javacode.JavaMethodDef => method }.foreach { method =>
+    assert(parsed.syntax.subtree.exists(_.isInstanceOf[it.evadid.vm.pipeline.javacode.JavaMethodDef[?]]), java)
+    parsed.syntax.subtree.collect { case method: it.evadid.vm.pipeline.javacode.JavaMethodDef[?] => method }.foreach { method =>
       assert(method.span.text(java).contains(method.name), java)
     }
     Seq(original, returned.toBeExpression).foreach { state =>

@@ -18,7 +18,7 @@ class JavaParserBoundarySpec extends FunSuite {
     val within = program("int result = 0; " + switches(7))
     assertEquals(JavaInputLimits.check(within), Right(()))
     assert(source(within).unreadable.isEmpty, source(within).unreadable.toString)
-    assertEquals(count[JavaSwitch](within), 7)
+    assertEquals(count[JavaSwitch[?]](within), 7)
 
     val beyond = program("int result = 0; " + switches(8))
     val rejected = source(beyond).unreadable.head
@@ -29,14 +29,14 @@ class JavaParserBoundarySpec extends FunSuite {
   test("unbraced statement nesting is bounded without losing the next declaration") {
     val within = program("if (true) " * 29 + "return; int after = 7;")
     assert(source(within).unreadable.isEmpty, source(within).unreadable.toString)
-    assertEquals(count[JavaIf](within), 29)
+    assertEquals(count[JavaIf[?]](within), 29)
 
     val beyond = program("if (true) " * 30 + "return; int after = 7;")
     // This reaches the grammar's body budget, rather than the lexical delimiter/if limits.
     assertEquals(JavaInputLimits.check(beyond), Right(()))
     assert(source(beyond).unreadable.nonEmpty)
     assert(nodes(beyond).exists {
-      case declaration: JavaVariableDeclaration => declaration.name == "after"
+      case declaration: JavaVariableDeclaration[?] => declaration.name == "after"
       case _ => false
     })
     assert(source(beyond).readable.isLeft)
@@ -51,20 +51,20 @@ class JavaParserBoundarySpec extends FunSuite {
       |""".stripMargin.replace("\n", "\r\n")
     val text = program(body)
     assert(source(text).unreadable.isEmpty, source(text).unreadable.toString)
-    val tree = nodes(text).collect { case node: JavaAstElement => node }
-    val expected = Seq[(JavaAstElement => Boolean, String)](
-      (_.isInstanceOf[JavaMethodReference], "System.out::println"),
-      (_.isInstanceOf[JavaArrayCreation], "new int[] {1, 2}"),
-      (_.isInstanceOf[JavaSwitchExpression], "switch (1) { default -> { yield 2; } }"))
+    val tree = nodes(text).collect { case node: JavaAstElement[?] => node }
+    val expected = Seq[(JavaAstElement[?] => Boolean, String)](
+      (_.isInstanceOf[JavaMethodReference[?]], "System.out::println"),
+      (_.isInstanceOf[JavaArrayCreation[?]], "new int[] {1, 2}"),
+      (_.isInstanceOf[JavaSwitchExpression[?]], "switch (1) { default -> { yield 2; } }"))
     expected.foreach { (matches, expectedText) =>
       val node = tree.find(matches).getOrElse(fail(s"Missing $expectedText"))
       assertEquals(node.span.text(text), expectedText)
-      node.children.collect { case child: JavaAstElement => child }.foreach { child =>
+      node.children.collect { case child: JavaAstElement[?] => child }.foreach { child =>
         assert(child.span.start >= node.span.start && child.span.end <= node.span.end)
       }
     }
     assert(tree.exists {
-      case declaration: JavaVariableDeclaration => declaration.name == "after"
+      case declaration: JavaVariableDeclaration[?] => declaration.name == "after"
       case _ => false
     })
   }
@@ -74,9 +74,9 @@ class JavaParserBoundarySpec extends FunSuite {
     val parsed = source(text)
     assertEquals(parsed.unreadable.size, 1)
     assertEquals(parsed.unreadable.head.span.text(text), "int broken = ;")
-    assert(nodes(text).exists(_.isInstanceOf[JavaMethodReference]))
+    assert(nodes(text).exists(_.isInstanceOf[JavaMethodReference[?]]))
     assert(nodes(text).exists {
-      case declaration: JavaVariableDeclaration => declaration.name == "after"
+      case declaration: JavaVariableDeclaration[?] => declaration.name == "after"
       case _ => false
     })
   }

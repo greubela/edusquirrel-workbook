@@ -10,7 +10,7 @@ class ControllerPipelinesSpec extends FunSuite {
 
   test("raw Java reaches the shared tree through the composed steps, each named for its warnings") {
     val route = ControllerPipelines.javaToNeutral.andThen(ControllerPipelines.javaFromNeutral(ProgrammingEnvironment.all))
-    assertEquals(route.steps.map(_.id.value), Vector("java-syntax", "java-move-main-methods-to-global-code", "java-expand-compound-assignments", "java-expand-increments",
+    assertEquals(route.steps.map(_.id.value), Vector("java-syntax", "java-normalize", "java-move-main-methods-to-global-code",
       "java-text-comparisons-to-operators", "java-adjust-unsupported", "java-lowering", "intrinsics-read-java",
       "names-unify-dictionary-spellings", "neutral-while-to-counting-for", "java-binding"))
     val (state, _) = ControllerPipelines.outcome(route(java)).fold(error => throw error, identity)

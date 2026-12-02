@@ -261,9 +261,14 @@ normalizing patterns decides what has no shared form
 [`PythonUnsupported`](../modules/core/shared/src/main/scala/it/evadid/vm/pipeline/pythoncode/PythonUnsupported.scala),
 applied by `AdjustJavaUnsupported` and `AdjustPythonUnsupported`: the Adjusted layer of
 [the layered pipeline](../tmp/pipeline-refactor/LAYERED_PIPELINE.md)), so editors and class diagrams read every
-declaration from the syntax tree. `JavaUnsupportedSyntaxSpec` and `PythonUnsupportedSyntaxSpec` list the constructs. Compound assignments have no node of
-their own: `x op= y` is read as its canonical form `x = x op y` (bitwise and shift operators
-included; Java's unsigned `>>>` is unsupported). Nested functions, overloaded methods and Java object-method
+declaration from the syntax tree. `JavaUnsupportedSyntaxSpec` and `PythonUnsupportedSyntaxSpec` list the constructs.
+Java's node family is typed by its layer ([`Phase`](../modules/core/shared/src/main/scala/it/evadid/vm/pipeline/layer/Phase.scala):
+`JavaStatement[Parsed]` … `JavaStatement[Adjusted]`), and each layer change is a total `PhaseRewrite`: `NormalizeJava`
+removes the Parsed-only compound assignments (`x op= y` becomes `x = x op y`; `/=` and `%=` keep their narrowing as
+`JavaNarrowed`) and turns statement increments into assignments; `AdjustJavaUnsupported` removes the nodes that never
+have a shared form, which exist only up to Normalized, so the lowering matches only what it can represent. In Python,
+compound assignments are read as their canonical form (bitwise and shift operators included; Java's unsigned `>>>` is
+unsupported). Nested functions, overloaded methods and Java object-method
 overrides remain placeholders: the shared model does not provide their scope or dispatch semantics.
 Readable code never fails reading: what the lowering or the binder cannot represent (a local hiding a module field,
 program arguments, further `main` methods, instance members beside a start, types such as `char`, calls that do not

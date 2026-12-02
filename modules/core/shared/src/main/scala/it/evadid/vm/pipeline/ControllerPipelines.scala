@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.parsed.ParsedProgramBuilder
 import it.evadid.vm.conversion.pythonexpression.PythonToExpression
 import it.evadid.vm.pipeline.ast.{GenericAstElement, NormalizedTree, Program, ProgramPart, RawProgram}
 import it.evadid.vm.pipeline.intrinsics.ReadIntrinsicCalls
-import it.evadid.vm.pipeline.javacode.{BeToJava, ExpandCompoundAssignments, ExpandIncrements, JavaCompilationUnit, JavaProgramParser, JavaToNeutral, MoveMainMethodsToGlobalCode, TextComparisonsToOperators}
+import it.evadid.vm.pipeline.javacode.{BeToJava, JavaCompilationUnit, JavaProgramParser, JavaToNeutral, MoveMainMethodsToGlobalCode, NormalizeJava, TextComparisonsToOperators}
 import it.evadid.vm.pipeline.names.UnifyNames
 import it.evadid.vm.pipeline.neutral.{NeutralPatterns, NeutralProgram}
 import it.evadid.vm.pipeline.patterns.{AppliedPattern, SameTypePattern}
@@ -22,13 +22,15 @@ import it.evadid.vm.parsing.source.{JavaDeclarations, PythonDeclarations}
 import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
+import it.evadid.vm.pipeline.layer.PhaseRewrite
+import it.evadid.vm.pipeline.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.pipeline.pythoncode.{BeToPython, PythonLibraryCode, PythonMemberVisibility, PythonModule, PythonProgramParser, PythonSourcePatterns, PythonToNeutral}
 
 /** Module 7: the reading routes as compositions of the modules' steps. Each atomic step has one implementation; a
   * route is only their composition, e.g. raw Java to the shared tree:
   *
   * {{{
-  * javaSyntax andThen javaGlobalCode andThen javaPatterns andThen javaLowering andThen neutralReading(Java, environment) andThen javaBinding(environment)
+  * javaSyntax andThen javaPatterned andThen javaAdjust andThen javaLowering andThen neutralReading(Java, environment) andThen javaBinding(environment)
   * }}}
   *
   * Snap reads alike: `snapProject andThen snapLowering andThen snapFromNeutral(environment)` ([[snapReading]]).
@@ -38,7 +40,8 @@ import it.evadid.vm.pipeline.pythoncode.{BeToPython, PythonLibraryCode, PythonMe
   */
 object ControllerPipelines {
   /** A Java program's text and its trees (one module: the whole text). */
-  final case class JavaRead(source: String, program: Program[JavaCompilationUnit])
+  /** A Java program's text and its trees at the layer `P` ([[it.evadid.vm.pipeline.layer.Phase]]). */
+  final case class JavaRead[P](source: String, program: Program[JavaCompilationUnit[P]])
 
   private def step[I, O](id: String, english: String, german: String)(function: I => O): SyncPipeline[I, O] =
     Pipeline.syncFromFunction(PipelineStepInfo(id, english, german))(input => StepResult.Succeeded(function(input)))
@@ -91,8 +94,8 @@ object ControllerPipelines {
       Either[it.evadid.vm.parsing.source.SyntaxFailure, Vector[SnapScalaModel.Node]]] =
     step("snap-document", "Read the Snap XML", "Snap-XML lesen")(it.evadid.vm.parsing.source.SnapDocumentStep(_))
 
-  /** Modules 1–2: a Java text read into its syntax tree; unreadable statements stay as nodes. */
-  val javaSyntax: SyncPipeline[String, JavaRead] = step("java-syntax", "Read Java", "Java lesen") { text =>
+  /** Modules 1–2: a Java text read into its syntax tree (Parsed); unreadable statements stay as nodes. */
+  val javaSyntax: SyncPipeline[String, JavaRead[Parsed]] = step("java-syntax", "Read Java", "Java lesen") { text =>
     JavaRead(text, Program(AppLanguage.Java, classDefinitions = Vector(JavaProgramParser.parseModuleStep((ProgramPart.ClassDefinition, text))
       .toOption.getOrElse(throw IllegalStateException("Reading Java failed.")))))
   }
@@ -103,50 +106,58 @@ object ControllerPipelines {
   /** The classes, members and imports of a read Java text as written, which the structure editors and class diagrams
     * show. Cached by the text.
     */
-  val javaDeclarations: SyncPipeline[JavaRead, JavaDeclared] = step("java-declarations", "Read the Java declarations",
-    "Java-Deklarationen lesen")((read: JavaRead) => JavaDeclared(read.source, JavaDeclarations(read.source, read.program.classDefinitions.head)))
+  val javaDeclarations: SyncPipeline[JavaRead[Parsed], JavaDeclared] = step("java-declarations", "Read the Java declarations",
+    "Java-Deklarationen lesen")((read: JavaRead[Parsed]) => JavaDeclared(read.source, JavaDeclarations(read.source, read.program.classDefinitions.head)))
     .cachedBy(_.source, Some(64))
 
   /** A Java text's classes as a UML diagram, read as written ([[it.evadid.vm.pipeline.uml.JavaUmlClasses]]). */
   val javaUmlDiagram: SyncPipeline[String, UmlClassDiagram] = javaSyntax.andThen(javaDeclarations).andThen(JavaUmlClasses.step)
 
+  /** A step that changes a Java program's layer ([[PhaseRewrite]]). */
+  private def javaPhase[From, To](rewrite: PhaseRewrite[JavaCompilationUnit[From], JavaCompilationUnit[To]]): SyncPipeline[JavaRead[From], JavaRead[To]] =
+    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(rewrite.id), rewrite.description))((read: JavaRead[From]) =>
+      rewrite.rewrite(read.program) match {
+        case StepResult.Succeeded(program, replaced) => StepResult.Succeeded(JavaRead(read.source, program), replaced)
+        case failed: StepResult.Failed => failed
+      })
+
+  /** Module 4, the normalizing step: shorthand assignments become plain ones ([[NormalizeJava]]). */
+  val javaNormalize: SyncPipeline[JavaRead[Parsed], JavaRead[Normalized]] = javaPhase(NormalizeJava)
+
   /** Module 4: classes' starts and static members become global code. */
-  val javaGlobalCode: SyncPipeline[JavaRead, JavaRead] = Pipeline.syncFromFunction(PipelineStepInfo("java-move-main-methods-to-global-code",
-    "Move main methods to global code", "main-Methoden in globalen Code verschieben"))((read: JavaRead) =>
-    AppliedPattern.applied(MoveMainMethodsToGlobalCode(Vector(read.source)), read.program) match {
+  val javaGlobalCode: SyncPipeline[JavaRead[Normalized], JavaRead[Normalized]] = Pipeline.syncFromFunction(PipelineStepInfo(
+    "java-move-main-methods-to-global-code", "Move main methods to global code", "main-Methoden in globalen Code verschieben"))(
+    (read: JavaRead[Normalized]) => AppliedPattern.applied(MoveMainMethodsToGlobalCode[Normalized](Vector(read.source)), read.program) match {
       case StepResult.Succeeded(program, replaced) => StepResult.Succeeded(read.copy(program = program), replaced)
       case failed: StepResult.Failed => failed
     })
 
-  /** Module 4: Java's own forms that have a shared meaning become it (compound assignments, increments, text
-    * comparisons).
-    */
-  val javaPatterns: SyncPipeline[JavaRead, JavaRead] =
-    Seq(ExpandCompoundAssignments, ExpandIncrements, TextComparisonsToOperators).map(onJavaProgram).reduce(_.andThen(_))
+  /** Module 4: Java's own text comparisons that have a shared meaning become it. */
+  val javaPatterns: SyncPipeline[JavaRead[Normalized], JavaRead[Normalized]] = onJavaProgram(TextComparisonsToOperators)
 
-  /** Modules 4: a read Java program in the shared forms Java has (main methods moved, Java's patterns applied); the
-    * normalized program and the lowering both start from it.
+  /** The Normalized layer: a read Java program in the shared forms Java has (shorthand expanded, main methods moved,
+    * Java's patterns applied); the normalized program and the adjusting step both start from it.
     */
-  lazy val javaPatterned: SyncPipeline[JavaRead, JavaRead] = javaGlobalCode.andThen(javaPatterns)
+  lazy val javaPatterned: SyncPipeline[JavaRead[Parsed], JavaRead[Normalized]] = javaNormalize.andThen(javaGlobalCode).andThen(javaPatterns)
 
-  /** A pattern on a Java program as a step. */
-  private def onJavaProgram(replacement: SameTypePattern[Program[JavaCompilationUnit]]): SyncPipeline[JavaRead, JavaRead] =
-    patternOn[JavaRead, Program[JavaCompilationUnit]](replacement)(_.program, (read, program) => read.copy(program = program))
+  /** A pattern on a Normalized Java program as a step. */
+  private def onJavaProgram(replacement: SameTypePattern[Program[JavaCompilationUnit[Normalized]]]): SyncPipeline[JavaRead[Normalized], JavaRead[Normalized]] =
+    patternOn[JavaRead[Normalized], Program[JavaCompilationUnit[Normalized]]](replacement)(_.program, (read, program) => read.copy(program = program))
 
   /** The adjusting step: Java without a shared form becomes unsupported parts with their reasons
     * ([[it.evadid.vm.pipeline.javacode.AdjustJavaUnsupported]]); the lowering reads the rest.
     */
-  val javaAdjust: SyncPipeline[JavaRead, JavaRead] = onJavaProgram(it.evadid.vm.pipeline.javacode.AdjustJavaUnsupported)
+  val javaAdjust: SyncPipeline[JavaRead[Normalized], JavaRead[Adjusted]] = javaPhase(it.evadid.vm.pipeline.javacode.AdjustJavaUnsupported)
 
-  /** Java's lowering to the neutral layer. */
-  val javaLowering: SyncPipeline[JavaRead, NeutralProgram] = step("java-lowering", "Translate Java to the shared form",
+  /** Java's lowering to the neutral layer, from the Adjusted layer. */
+  val javaLowering: SyncPipeline[JavaRead[Adjusted], NeutralProgram] = step("java-lowering", "Translate Java to the shared form",
     "Java in die gemeinsame Form übersetzen")(read => JavaToNeutral(read.source, read.program))
 
   /** A Java text as its normalized program: read up to the language patterns, positions erased. Two texts are the same
     * normalized program when these are equal; round trips compare them.
     */
   val javaNormalized: SyncPipeline[String, NormalizedTree] = javaSyntax.andThen(javaPatterned)
-    .andThen(step("java-normalized", "Normalize Java", "Java normalisieren")((read: JavaRead) => NormalizedTree.of(read.program, read.source)))
+    .andThen(step("java-normalized", "Normalize Java", "Java normalisieren")((read: JavaRead[Normalized]) => NormalizedTree.of(read.program, read.source)))
 
   val javaToNeutral: SyncPipeline[String, NeutralProgram] = javaSyntax.andThen(javaPatterned).andThen(javaAdjust).andThen(javaLowering)
 

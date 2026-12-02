@@ -19,7 +19,7 @@ class SourceParsingSpec extends FunSuite {
 
   test("Java syntax is the located tree of any text; what the grammar cannot read stays as located statements") {
     val source = SourceParsing.parse("class A {\n  void f() { g(); }\n}", SourceLanguage.Java)
-    assert(source.syntax.statements.head.isInstanceOf[JavaClassDef])
+    assert(source.syntax.statements.head.isInstanceOf[JavaClassDef[?]])
     assertEquals(source.parsed().map(_.functions.map(function => (function.declaration.name, function.syntax.span.startLine))),
       Right(Vector(("f", 2))))
     assert(SourceParsing.parse("class A {\n  void f( {\n", SourceLanguage.Java).unreadable.nonEmpty)

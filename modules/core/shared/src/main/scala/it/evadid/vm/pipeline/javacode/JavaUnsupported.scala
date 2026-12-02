@@ -1,8 +1,9 @@
 package it.evadid.vm.pipeline.javacode
 
-/** Module 3: which valid Java has no shared form, and why. The syntax tree holds the program as written; the lowering
-  * ([[JavaToNeutral]]) asks here for each declaration, statement and expression and keeps those with a reason as
-  * unsupported parts. Types are [[JavaTypeLowering.unsupported]]'s.
+/** Module 3: which valid Java has no shared form, and why. The syntax tree holds the program as written; the adjusting
+  * step ([[AdjustJavaUnsupported]]) asks here for each declaration, statement and expression and keeps those with a
+  * reason as unsupported parts. The constructs that never have a shared form (their nodes exist up to Normalized) always
+  * have a reason here. Types are [[JavaTypeLowering.unsupported]]'s.
   */
 object JavaUnsupported {
   private val sharedModifiers = Set(JavaModifier.Public, JavaModifier.Private, JavaModifier.Protected, JavaModifier.Static,
@@ -13,20 +14,20 @@ object JavaUnsupported {
   private def unsupportedType(javaType: JavaType): Option[String] = JavaTypeLowering.unsupported(javaType)
 
   /** Annotations, and modifiers without a shared meaning (`synchronized`, `default`, `sealed`, …). */
-  private def modifiers(modifiers: Vector[JavaModifier], annotations: Vector[JavaAnnotation]): Option[String] =
+  private def modifiers[P](modifiers: Vector[JavaModifier], annotations: Vector[JavaAnnotation[P]]): Option[String] =
     Option.when(annotations.nonEmpty)("Annotations are not supported.")
       .orElse(modifiers.find(!sharedModifiers(_)).map(modifier => s"The modifier ${modifier.spelling} is not supported."))
 
   /** Why a declaration has no shared form: a type declaration, method, field or local. */
-  def declaration(statement: JavaStatement): Option[String] = statement match {
-    case definition: JavaClassDef => typeDeclaration(definition)
-    case method: JavaMethodDef => this.method(method)
-    case variable: JavaVariableDeclaration => this.variable(variable)
-    case _: JavaVariableDeclarations => Some("Declaring several variables in one statement is not supported.")
+  def declaration[P](statement: JavaStatement[P]): Option[String] = statement match {
+    case definition: JavaClassDef[P] => typeDeclaration(definition)
+    case method: JavaMethodDef[P] => this.method(method)
+    case variable: JavaVariableDeclaration[P] => this.variable(variable)
+    case _: JavaVariableDeclarations[?] => Some("Declaring several variables in one statement is not supported.")
     case _ => None
   }
 
-  private def typeDeclaration(definition: JavaClassDef): Option[String] = (definition.kind match {
+  private def typeDeclaration[P](definition: JavaClassDef[P]): Option[String] = (definition.kind match {
     case JavaTypeKind.Class => None
     case JavaTypeKind.Interface => Some("Interfaces are not supported.")
     case JavaTypeKind.Enum => Some("Enums are not supported.")
@@ -46,7 +47,7 @@ object JavaUnsupported {
   private[javacode] def genericType(javaType: JavaType): String =
     s"The generic type ${javaType.spelling} is not supported; only List, ArrayList, Set, HashSet, Map and HashMap take type arguments."
 
-  private def method(method: JavaMethodDef): Option[String] =
+  private def method[P](method: JavaMethodDef[P]): Option[String] =
     Option.when(method.typeParameters.nonEmpty)("Generic methods are not supported.")
       .orElse(Option.when(method.throws.nonEmpty)("throws clauses are not supported."))
       .orElse(Option.when(method.parameters.exists(_.varargs))("Variable arguments (...) are not supported."))
@@ -57,7 +58,7 @@ object JavaUnsupported {
       .orElse((modifiers(method.modifiers, method.annotations) +: method.parameters.map(parameter =>
         modifiers(parameter.modifiers, parameter.annotations))).flatten.headOption)
 
-  private def variable(variable: JavaVariableDeclaration): Option[String] =
+  private def variable[P](variable: JavaVariableDeclaration[P]): Option[String] =
     Option.when(variable.bracketsAfterName > 0)(bracketsAfterName)
       .orElse(genericOnly(variable.javaType))
       .orElse(modifiers(variable.modifiers, variable.annotations))
@@ -73,32 +74,44 @@ object JavaUnsupported {
   }
 
   /** Why a statement has no shared form; declarations are [[declaration]]'s. */
-  def statement(statement: JavaStatement): Option[String] = statement match {
-    case _: JavaSynchronized => Some("synchronized blocks are not supported.")
+  def statement[P](statement: JavaStatement[P]): Option[String] = statement match {
+    case _: JavaSynchronized[?] => Some("synchronized blocks are not supported.")
     case JavaBlockStatement(_, true, _) => Some("Static initializer blocks are not supported.")
-    case _: JavaBlockStatement => Some("Nested blocks and instance initializers are not supported.")
-    case _: JavaLabeled => Some("Labeled statements are not supported.")
+    case _: JavaBlockStatement[?] => Some("Nested blocks and instance initializers are not supported.")
+    case _: JavaLabeled[?] => Some("Labeled statements are not supported.")
     case JavaBreak(_, Some(_)) | JavaContinue(_, Some(_)) => Some("break and continue with a label are not supported.")
-    case _: JavaAssert => Some("assert statements are not supported.")
-    case value: JavaTry if value.resources.nonEmpty => Some("try-with-resources is not supported.")
-    case value: JavaTry if value.catches.exists(_.otherTypes.nonEmpty) => Some("Catching several exception types in one clause is not supported.")
+    case _: JavaAssert[?] => Some("assert statements are not supported.")
+    case value: JavaTry[?] if value.resources.nonEmpty => Some("try-with-resources is not supported.")
+    case value: JavaTry[?] if value.catches.exists(_.otherTypes.nonEmpty) => Some("Catching several exception types in one clause is not supported.")
+    case _: JavaDoWhile[?] => Some("do-while loops are not supported")
+    case _: JavaYield[?] => Some("yield is not supported")
+    case _: JavaSwitch[?] => Some("switch statements are not supported")
+    case _: JavaThrow[?] | _: JavaTry[?] | _: JavaBreak[?] | _: JavaContinue[?] => Some("Unsupported Java statement")
     case other => declaration(other)
   }
 
-  /** Why an expression has no shared form, as far as its own syntax tells. */
-  def expression(expression: JavaExpression): Option[String] = expression match {
-    case _: JavaInstanceOf => Some("instanceof is not supported.")
-    case _: JavaSuper | JavaConstructorCall(_, true, _) => Some("super is not supported.")
-    case _: JavaConstructorCall => Some("Calling another constructor with this(...) is not supported.")
-    case _: JavaClassLiteral => Some("Class literals are not supported.")
-    case _: JavaQualifiedThis => Some("Qualified this is not supported.")
-    case call: JavaMethodCall if call.typeArguments.nonEmpty => Some("Explicit type arguments are not supported.")
-    case call: JavaMethodCall if call.receiver.exists(_.isInstanceOf[JavaSuper]) => Some("super is not supported.")
+  /** Why an expression has no shared form, as far as its own syntax tells; an assignment used as a value is the
+    * lowering's to decide (a loop's update is one).
+    */
+  def expression[P](expression: JavaExpression[P]): Option[String] = expression match {
+    case _: JavaInstanceOf[?] => Some("instanceof is not supported.")
+    case _: JavaSuper[?] | JavaConstructorCall(_, true, _) => Some("super is not supported.")
+    case _: JavaConstructorCall[?] => Some("Calling another constructor with this(...) is not supported.")
+    case _: JavaClassLiteral[?] => Some("Class literals are not supported.")
+    case _: JavaQualifiedThis[?] => Some("Qualified this is not supported.")
+    case call: JavaMethodCall[P] if call.typeArguments.nonEmpty => Some("Explicit type arguments are not supported.")
+    case call: JavaMethodCall[P] if call.receiver.exists(_.isInstanceOf[JavaSuper[?]]) => Some("super is not supported.")
     case JavaNew(_, _, _, Some(_)) => Some("Anonymous classes are not supported.")
     case JavaNew(_, _: JavaType.Generic, _, _) => Some("Constructing generic types other than lists, sets and maps is not supported.")
     case JavaPatternLabel(_, Some(_), _) => Some("Patterns in switch labels are not supported.")
     case JavaPatternLabel(_, None, _) => Some("case default is not supported.")
     case JavaLiteral(_, JavaLiteralKind.OutOfRange, raw) => JavaNumberLiteral.read(raw).left.toOption
+    case _: JavaConditional[?] => Some("... ? ... : ...")
+    case _: JavaLambda[?] => Some("(...) -> ...")
+    case _: JavaSwitchExpression[?] => Some("switch (...) { ... }")
+    case JavaMethodReference(_, _, name) => Some(s"...::$name")
+    case _: JavaCallOnValue[?] => Some("Calling a computed value is not supported.")
+    case _: JavaUpdate[?] => Some("Increments inside other expressions are not supported.")
     case _ => None
   }
 }

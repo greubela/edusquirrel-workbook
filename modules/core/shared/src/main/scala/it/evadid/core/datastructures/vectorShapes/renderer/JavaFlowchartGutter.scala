@@ -36,30 +36,30 @@ object JavaFlowchartGutter {
     case NonFatal(_) => None
   }
 
-  private def positions(source: String, unit: JavaCompilationUnit): List[Positioned] = {
-    def line(node: JavaAstElement) = node.span.startLine
-    def text(node: JavaAstElement) = source.linesIterator.drop(line(node) - 1).nextOption().getOrElse("").trim
-    def items(nodes: Seq[JavaStatement], depth: Int): List[Positioned] = nodes.toList.flatMap(position(_, depth))
-    def position(node: JavaStatement, depth: Int): List[Positioned] = node match {
-      case _: JavaComment | _: JavaEmptyStatement | _: JavaImport | _: JavaPackage => Nil
-      case definition: JavaClassDef if KnownDependencies.isJavaDefinition(definition.span.text(source)) => Nil
+  private def positions(source: String, unit: JavaCompilationUnit[?]): List[Positioned] = {
+    def line(node: JavaAstElement[?]) = node.span.startLine
+    def text(node: JavaAstElement[?]) = source.linesIterator.drop(line(node) - 1).nextOption().getOrElse("").trim
+    def items(nodes: Seq[JavaStatement[?]], depth: Int): List[Positioned] = nodes.toList.flatMap(position(_, depth))
+    def position(node: JavaStatement[?], depth: Int): List[Positioned] = node match {
+      case _: JavaComment[?] | _: JavaEmptyStatement[?] | _: JavaImport[?] | _: JavaPackage[?] => Nil
+      case definition: JavaClassDef[?] if KnownDependencies.isJavaDefinition(definition.span.text(source)) => Nil
       case unsupported if JavaUnsupported.statement(unsupported).nonEmpty => throw Unsupported()
-      case _: JavaUnparsable | _: JavaBreak | _: JavaContinue | _: JavaTry | _: JavaDoWhile |
-           _: JavaForEach | _: JavaSwitch | _: JavaYield => throw Unsupported()
-      case definition: JavaClassDef => List(Positioned(line(node), text(node), depth, items(definition.members, depth + 1), kind = "class"))
-      case method: JavaMethodDef => List(Positioned(line(node), text(node), depth, items(method.statements, depth + 1), kind = "function"))
+      case _: JavaUnparsable[?] | _: JavaBreak[?] | _: JavaContinue[?] | _: JavaTry[?] | _: JavaDoWhile[?] |
+           _: JavaForEach[?] | _: JavaSwitch[?] | _: JavaYield[?] => throw Unsupported()
+      case definition: JavaClassDef[?] => List(Positioned(line(node), text(node), depth, items(definition.members, depth + 1), kind = "class"))
+      case method: JavaMethodDef[?] => List(Positioned(line(node), text(node), depth, items(method.statements, depth + 1), kind = "function"))
       case JavaIf(_, _, thenBlock, elseBlock) =>
         val thenBody = items(thenBlock.statements, depth + 1)
         val (elseLine, otherwise) = elseBlock.fold((Option.empty[Int], List.empty[Positioned])) { branch =>
           branch.statements match {
             // `else if` is the nested decision itself, like Python's elif.
-            case Vector(nested: JavaIf) if nested.span.start == branch.span.start => (None, position(nested, depth))
+            case Vector(nested: JavaIf[?]) if nested.span.start == branch.span.start => (None, position(nested, depth))
             case statements => (Some(line(branch)), items(statements, depth + 1))
           }
         }
         List(Positioned(line(node), text(node), depth, thenBody, otherwise, "decision", elseLine))
-      case loop: JavaWhile => List(Positioned(line(node), text(node), depth, items(loop.body.statements, depth + 1), kind = "loop"))
-      case loop: JavaFor => List(Positioned(line(node), text(node), depth, items(loop.body.statements, depth + 1), kind = "loop"))
+      case loop: JavaWhile[?] => List(Positioned(line(node), text(node), depth, items(loop.body.statements, depth + 1), kind = "loop"))
+      case loop: JavaFor[?] => List(Positioned(line(node), text(node), depth, items(loop.body.statements, depth + 1), kind = "loop"))
       case _ => List(Positioned(line(node), text(node), depth))
     }
     items(unit.statements, 0)

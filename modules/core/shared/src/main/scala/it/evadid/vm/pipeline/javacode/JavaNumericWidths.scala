@@ -13,7 +13,7 @@ private[javacode] enum NumericWidth {
 private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
   import NumericWidth.*
 
-  def of(value: JavaExpression, locals: Map[String, JavaVariableDeclaration], owner: Option[String]): NumericWidth = value match {
+  def of(value: JavaExpression[?], locals: Map[String, JavaVariableDeclaration[?]], owner: Option[String]): NumericWidth = value match {
     case JavaLiteral(_, JavaLiteralKind.Integer, raw) => if raw.toIntOption.isDefined then Int32 else PossiblyWidened
     case JavaLiteral(_, JavaLiteralKind.Decimal, _) => Floating
     case JavaCast(_, javaType, _) if JavaNumericWidths.isFractional(javaType) => Floating
@@ -21,8 +21,8 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
     case JavaParenthesized(_, inner) => of(inner, locals, owner)
     case JavaUnary(_, operator @ (JavaUnaryOperator.Plus | JavaUnaryOperator.Negate), inner) =>
       val kind = of(inner, locals, owner)
-      if kind == Int32 && operator == JavaUnaryOperator.Negate && !inner.isInstanceOf[JavaLiteral] then PossiblyWidened else kind
-    case _: JavaName | _: JavaFieldAccess | _: JavaThis => JavaNumericWidths.path(value).fold(Unknown) { path =>
+      if kind == Int32 && operator == JavaUnaryOperator.Negate && !inner.isInstanceOf[JavaLiteral[?]] then PossiblyWidened else kind
+    case _: JavaName[?] | _: JavaFieldAccess[?] | _: JavaThis[?] => JavaNumericWidths.path(value).fold(Unknown) { path =>
       val receiver = path.dropRight(1) match {
         case Seq() | Seq("this") => owner
         case Seq(name) => Some(locals.get(name).fold(name)(_.javaType.spelling))
@@ -54,7 +54,7 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
   }
 
   /** The width a call returns: the program's methods by name and arity, or known `java.lang` methods. */
-  private def returned(path: Seq[String], values: Seq[JavaExpression], locals: Map[String, JavaVariableDeclaration], owner: Option[String]): NumericWidth = {
+  private def returned(path: Seq[String], values: Seq[JavaExpression[?]], locals: Map[String, JavaVariableDeclaration[?]], owner: Option[String]): NumericWidth = {
     val receiverClass = path.dropRight(1) match {
       case Seq() | Seq("this") => owner
       case Seq(receiver) => Some(locals.get(receiver).fold(receiver)(_.javaType.spelling))
@@ -83,7 +83,7 @@ private[javacode] object JavaNumericWidths {
   def isFractional(javaType: JavaType): Boolean = javaType == JavaType.Primitive.Double || javaType == JavaType.Primitive.Float
 
   /** The dotted path of a name, `this` or a member of them, e.g. `this.pen.color`. */
-  def path(value: JavaExpression): Option[Seq[String]] = value match {
+  def path(value: JavaExpression[?]): Option[Seq[String]] = value match {
     case JavaName(_, name) => Some(Seq(name))
     case JavaThis(_) => Some(Seq("this"))
     case JavaFieldAccess(_, receiver, name) => path(receiver).map(_ :+ name)

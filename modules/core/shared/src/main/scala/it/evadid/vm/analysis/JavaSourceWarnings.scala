@@ -11,7 +11,7 @@ object JavaSourceWarnings {
     def warning(kind: SourceWarning.Kind, subject: String, span: SourceSpan) = ParsedSourceWarnings.at(source.source, kind, subject, span)
     // A use is marked as a whole: its receivers (`System.out2` in `System.out2.println`) are not visited.
     def visit(node: GenericAstElement): Seq[SourceWarning] = (node, useOf(node)) match {
-      case (unreadable: JavaUnparsable, _) =>
+      case (unreadable: JavaUnparsable[?], _) =>
         Seq(warning(SourceWarning.Kind.Unreadable, unreadable.span.text(source.source).trim.linesIterator.nextOption().getOrElse(""), unreadable.span))
       case (_, Some((path, span, rest))) if paths(path) =>
         warning(SourceWarning.Kind.UnknownDependency, path.mkString("."), span) +: rest.flatMap(visit)
@@ -28,12 +28,12 @@ object JavaSourceWarnings {
   /** The used path of a call (its callee), an assignment (its target) or an attribute read, with the rest to visit. */
   private def useOf(node: GenericAstElement): Option[(Seq[String], SourceSpan, Seq[GenericAstElement])] = node match {
     case JavaMethodCall(_, receiver, name, arguments, callee, _) => receiver.fold(Some(Seq.empty[String]))(pathOf).map(path => (path :+ name, callee, arguments))
-    case JavaAssignment(_, target, _, value) => pathOf(target).map(path => (path, target.span, Seq(value)))
-    case access: JavaFieldAccess => pathOf(access).map(path => (path, access.span, Nil))
+    case JavaAssignment(_, target, value) => pathOf(target).map(path => (path, target.span, Seq(value)))
+    case access: JavaFieldAccess[?] => pathOf(access).map(path => (path, access.span, Nil))
     case _ => None
   }
 
-  private def pathOf(expression: JavaExpression): Option[Seq[String]] = expression match {
+  private def pathOf(expression: JavaExpression[?]): Option[Seq[String]] = expression match {
     case JavaName(_, name) => Some(Seq(name))
     case JavaThis(_) => Some(Seq("this"))
     case JavaFieldAccess(_, receiver, name) => pathOf(receiver).map(_ :+ name)

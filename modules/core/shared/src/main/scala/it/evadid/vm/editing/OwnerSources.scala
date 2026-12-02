@@ -28,8 +28,8 @@ object OwnerSources {
     * parameter types) and its span; `None` when `text` holds no such owner.
     */
   def methods(language: ProgrammingLanguage, text: String): Option[Vector[(String, SourceSpan)]] = tree(language, text) match {
-    case unit: JavaCompilationUnit => unit.statements.collectFirst { case owner: JavaClassDef => owner.body.statements.collect {
-      case method: JavaMethodDef => (method.name + method.parameters.map(_.javaType).mkString("(", ",", ")"), method.span)
+    case unit: JavaCompilationUnit[?] => unit.statements.collectFirst { case owner: JavaClassDef[?] => owner.body.statements.collect {
+      case method: JavaMethodDef[?] => (method.name + method.parameters.map(_.javaType).mkString("(", ",", ")"), method.span)
     } }
     case module: PythonModule =>
       val owner = module.statements.collect { case owner: PythonClassDef => owner } match {
