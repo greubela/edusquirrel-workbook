@@ -409,7 +409,8 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private def expression(value: JavaExpression, scope: Scope): NeutralExpression = located(value) {
     expressionValue(value, scope) match {
-      case unsupported: E.Unsupported => unsupported.copy(source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)))
+      case unsupported: E.Unsupported => unsupported.copy(reason = if unsupported.reason.nonEmpty then unsupported.reason else unsupported.source,
+      source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)))
       case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
       case other => other
     }

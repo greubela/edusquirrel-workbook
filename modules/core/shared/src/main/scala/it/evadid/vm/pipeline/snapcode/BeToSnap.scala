@@ -409,7 +409,10 @@ object BeToSnap {
     SnapExpressionSupport.scriptStatements(sequence.body.toList).toVector.flatMap(renderStatement)
 
   private def renderCall(call: BeFunctionCall)(using context: RenderContext): SnapElement = {
-    if call.isOperator then renderOperator(call)
+    if SnapControlFlow.isNumberWidening(call) then renderArgument(call.arguments.head)
+    else if SnapControlFlow.isToText(call) then renderJoin(call.arguments)
+    else if SnapControlFlow.isMathReporter(call) then renderMath(call)
+    else if call.isOperator then renderOperator(call)
     else if it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) then renderText(call)
     else if ListFunctionality.isListOperation(call.funcDef) then renderList(call)
     else renderOrdinaryCall(call)
@@ -484,10 +487,6 @@ object BeToSnap {
       case BeUseValue(BeDataValueLiteral(value), _) => SnapInputCodec.literal(kind, value)
       case BeUseValue(BeUseValueReference(variable), _) => renderVariableReporter(variable)
       case sequence: BeSequence => script(renderScriptBody(sequence))
-      case call: BeFunctionCall if SnapControlFlow.isNumberWidening(call) => renderArgument(call.arguments.head, kind)
-      case call: BeFunctionCall if SnapControlFlow.isToText(call) => renderJoin(call.arguments)
-      case call: BeFunctionCall if SnapControlFlow.isMathReporter(call) => renderMath(call)
-      case call: BeFunctionCall if call.isOperator => renderOperator(call)
       case call: BeFunctionCall => renderCall(call)
       case _ => literal("")
     }
@@ -574,9 +573,6 @@ object BeToSnap {
     case BeUseValue(BeDataValueLiteral("True" | "False"), _) => renderCondition(expression)
     case BeUseValue(BeDataValueLiteral(value), _) => literal(StringLiteral.content(value))
     case BeUseValue(BeUseValueReference(variable), _) => renderVariableReporter(variable)
-    case call: BeFunctionCall if call.isOperator => renderOperator(call)
-    case call: BeFunctionCall if SnapControlFlow.isToText(call) => renderJoin(call.arguments)
-    case call: BeFunctionCall if SnapControlFlow.isMathReporter(call) => renderMath(call)
     case call: BeFunctionCall => renderCall(call)
     case _ => literal("0")
   }

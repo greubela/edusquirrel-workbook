@@ -17,7 +17,7 @@ class LocatedSourceWarningsSpec extends FunSuite {
   test("unreadable Python and adapter-unsupported expressions are marked at their occurrences") {
     val bad = ProgramAnalysis.of(ProgrammingState.fromRaw("def f():\n    broken =\n    broken =\n", Python))
     assertEquals(bad.warnings.filter(_.kind == SourceWarning.Kind.Unreadable).map(_.startLine), Seq(2, 3))
-    val unsupported = ProgramAnalysis.of(ProgrammingState.fromRaw("values = \"abc\"\na = values[0]\nb = values[0]\n", Python))
+    val unsupported = ProgramAnalysis.of(ProgrammingState.fromRaw("values = \"abc\"\na = values[0:1]\nb = values[0:1]\n", Python))
     assertEquals(unsupported.warnings.filter(_.kind == SourceWarning.Kind.Unsupported).map(_.startLine), Seq(2, 3))
   }
 

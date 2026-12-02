@@ -432,14 +432,14 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
             s"The operator ${operator.symbol} does not compute with lists, sets or dictionaries."))
         else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second)))
           .map(function => BeFunctionCall.fromDefinition(function, function.inputs.zip(List(first, second)).map((parameter, argument) =>
-            parameter -> coerced(argument, parameter.variableType)).toMap))
+            parameter -> (if operator == NeutralOperator.Power then coerced(argument, parameter.variableType) else argument)).toMap))
     } yield built
     case E.Binary(operator, left, right) => for {
       first <- expression(left)
       second <- expression(right)
       function <- ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second)))
     } yield BeFunctionCall.fromDefinition(function, function.inputs.zip(List(first, second)).map((parameter, argument) =>
-            parameter -> coerced(argument, parameter.variableType)).toMap)
+            parameter -> (if operator == NeutralOperator.Power then coerced(argument, parameter.variableType) else argument)).toMap)
     case E.Call(path, values) => arguments(values).flatMap(call(path, _))
     case E.MethodCall(receiver, name, values) => for {
       instance <- expression(receiver)
@@ -506,7 +506,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   private def bind(name: String, target: BeCallTarget, arguments: List[BeExpression]): BeFunctionCall = {
     require(arguments.size == target.definition.inputs.size,
       s"Call '$name' expects ${target.definition.inputs.size} arguments, received ${arguments.size}.")
-    BeFunctionCall(target, target.definition.inputs.zip(arguments).map((parameter, argument) => parameter -> coerced(argument, parameter.variableType)).toMap)
+    BeFunctionCall(target, target.definition.inputs.zip(arguments).map((parameter, argument) => parameter ->
+      (if target.definition.intrinsic.nonEmpty then argument else coerced(argument, parameter.variableType))).toMap)
   }
 
   private def constructor(owner: BeDefineClass): BeDefineFunction =
@@ -592,6 +593,9 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     }
 
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
+    case List(value @ BeUseValue(_: BeDataValueLiteral, _)) if name == "float" && value.staticInformationExpression.staticType == BeDataType.Int =>
+      ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
+        if own then functionCall(name, arguments) else ParseStep.pure(coerced(value, BeDataType.Numeric)))
     case List(value) if name == "int" && value.staticInformationExpression.staticType == BeDataType.Int ||
         name == "float" && arguments.size == 1 && arguments.head.staticInformationExpression.staticType == BeDataType.Numeric =>
       ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
@@ -619,7 +623,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   } yield {
     val specialized = it.evadid.vm.pipeline.intrinsics.CoreLibrary.specialized(function, arguments)
     BeFunctionCall.fromDefinition(specialized, specialized.inputs.zip(arguments).map((parameter, argument) =>
-      parameter -> coerced(argument, parameter.variableType)).toMap)
+      parameter -> (if specialized.intrinsic.nonEmpty then argument else coerced(argument, parameter.variableType))).toMap)
   }
 
   private def inferredType(value: BeExpression): BeDataType = value.staticInformationExpression.staticType match {

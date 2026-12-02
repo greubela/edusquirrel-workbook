@@ -130,9 +130,9 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   private def indentedStatement[$: P](level: Int): P[Seq[PythonStatement]] =
     P(" ".rep(level) ~~ commentLine).map(Seq(_))
       | P(checkIndent(level) ~~ statement(level))
+      | emptyLine.map(_ => Nil)
       | P(" ".rep(exactly = level) ~~ captured(" ".rep(1) ~~ ANYLINE) ~~ NEWLINE).map((range, _) =>
         Seq(PythonUnparsable(range, "Unexpected indentation.")))
-      | emptyLine.map(_ => Nil)
 
   private def comment[$: P]: P[PythonComment] =
     P(captured("#" ~~ CharsWhile(_ != '\n', 0).!)).map((range, text) => PythonComment(range, text.trim))
@@ -623,15 +623,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
 
   private def literalOf[$: P](kind: PythonLiteralKind, rule: => P[Unit]): P[PythonExpression] =
     P(captured(rule.!)).map { (range, raw) =>
-      val normalized = kind match {
-        case PythonLiteralKind.HexInteger => BigInt(raw.replace("_", "").drop(2), 16).toString
-        case PythonLiteralKind.BinaryInteger => BigInt(raw.replace("_", "").drop(2), 2).toString
-        case PythonLiteralKind.OctalInteger => BigInt(raw.replace("_", "").drop(2), 8).toString
-        case PythonLiteralKind.Integer => raw.replace("_", "")
-        case PythonLiteralKind.Float => raw.replace("_", "").toDouble.toString
-        case _ => raw
-      }
-      PythonLiteral(range, kind, normalized)
+      PythonLiteral(range, kind, raw)
     }
 
   private def decimalInteger[$: P]: P[Unit] = P(nonzero_digit ~~ (P("_").? ~~ digit).rep | P("0").rep(1, sep = P("_").?))
@@ -661,6 +653,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   /** A string; prefixes (`f"…"`, `r"…"`, `b"…"`) and adjacent strings joined without `+` have no shared form. */
   private def strings[$: P]: P[PythonExpression] =
     P(captured(stringPiece ~~ (SPACES.? ~~ stringPiece).rep)).map {
+      case (range, (None, raw, Seq())) => PythonLiteral(range, PythonLiteralKind.Text, raw)
       case (range, (None, raw, rest)) if rest.forall(_._1.isEmpty) =>
         PythonLiteral(range, PythonLiteralKind.Text, it.evadid.vm.types.StringLiteral.quote(
           (raw +: rest.map(_._2)).map(it.evadid.vm.types.StringLiteral.content).mkString))

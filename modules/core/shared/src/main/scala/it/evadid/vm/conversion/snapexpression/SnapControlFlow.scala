@@ -68,6 +68,7 @@ object SnapControlFlow {
 
   def passiveOperand(value: BeExpression): Boolean = value match {
     case BeUseValue(_: BeDataValueLiteral | _: BeUseValueReference, _) => true
+    case call: BeFunctionCall if isNumberWidening(call) => passiveOperand(call.arguments.head)
     case call: BeFunctionCall if call.isOperator && OperatorToSnapReporter.contains(operatorSymbol(call)) =>
       call.arguments.forall(passiveOperand)
     case _ => false

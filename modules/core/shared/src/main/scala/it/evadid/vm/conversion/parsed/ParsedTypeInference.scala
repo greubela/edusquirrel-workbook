@@ -34,27 +34,28 @@ object ParsedTypeInference {
   private def round(program: NeutralProgram, fallback: Boolean): NeutralProgram = {
     val functions = definitions(program.statements).map(definition => definition.name -> definition).toMap
     val calls = callsIn(program.statements)
-    NeutralProgram(program.statements.map(rewrite(_, functions, calls, fallback)))
+    val moduleTypes = variableTypes(program.statements, Map.empty, functions)
+    NeutralProgram(program.statements.map(rewrite(_, functions, calls, fallback, moduleTypes)))
   }
 
   private def rewrite(statement: NeutralStatement, functions: Map[String, S.FunctionDef], calls: Seq[E.Call],
-      fallback: Boolean): NeutralStatement =
+      fallback: Boolean, moduleTypes: Map[String, NeutralType]): NeutralStatement =
     statement match {
       case definition: S.FunctionDef if definition.kind == NeutralFunctionKind.Function =>
         val parameters = definition.parameters.zipWithIndex.map { (parameter, index) =>
-          parameter.typeHint.fold(parameter.copy(typeHint = parameterType(definition, parameter.name, index, functions, calls)))(_ => parameter)
+          parameter.typeHint.fold(parameter.copy(typeHint = parameterType(definition, parameter.name, index, functions, calls, moduleTypes)))(_ => parameter)
         }
-        val typed = definition.copy(parameters = parameters, body = definition.body.map(rewrite(_, functions, calls, fallback)))
+        val typed = definition.copy(parameters = parameters, body = definition.body.map(rewrite(_, functions, calls, fallback, moduleTypes)))
         if typed.returnType.nonEmpty || !returnsValue(typed.body) then typed
-        else returnedType(typed, functions).orElse(Option.when(fallback)(NeutralType.AnyValue))
+        else returnedType(typed, functions, moduleTypes).orElse(Option.when(fallback)(NeutralType.AnyValue))
           .fold(typed)(result => typed.copy(returnType = Some(result)))
-      case other => mapBodies(other, rewrite(_, functions, calls, fallback))
+      case other => mapBodies(other, rewrite(_, functions, calls, fallback, moduleTypes))
     }
 
   private def parameterType(definition: S.FunctionDef, name: String, index: Int, functions: Map[String, S.FunctionDef],
-      calls: Seq[E.Call]): Option[NeutralType] = {
+      calls: Seq[E.Call], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
     val passed = calls.collect { case E.Call(Seq(`definition`.name), arguments) if arguments.size > index => arguments(index) }
-      .map(typeOf(_, Map.empty, functions))
+      .map(typeOf(_, moduleTypes, functions))
     val used = expressionsIn(definition.body).flatMap(usesAs(name, _, functions))
     agreed(passed).orElse(agreed(used))
   }
@@ -81,9 +82,23 @@ object ParsedTypeInference {
     TurtleCommand.resolveTurtleMethod(name)
       .orElse(CoreLibrary.builtinFunctionDefinitions.collectFirst { case (`name`, definition) => definition })
 
-  private def returnedType(definition: S.FunctionDef, functions: Map[String, S.FunctionDef]): Option[NeutralType] = {
-    val locals = definition.parameters.flatMap(parameter => parameter.typeHint.map(parameter.name -> _)).toMap
+  private def returnedType(definition: S.FunctionDef, functions: Map[String, S.FunctionDef], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
+    val parameters = moduleTypes ++ definition.parameters.flatMap(parameter => parameter.typeHint.map(parameter.name -> _)).toMap
+    val locals = variableTypes(definition.body, parameters, functions)
     agreed(returns(definition.body).map(typeOf(_, locals, functions)))
+  }
+
+  /** Source-order evidence for values passed through module variables and locals. Functions own their scopes. */
+  private def variableTypes(statements: Seq[NeutralStatement], initial: Map[String, NeutralType],
+      functions: Map[String, S.FunctionDef]): Map[String, NeutralType] = statements.foldLeft(initial) { (known, statement) =>
+    def assigned(name: String, hint: Option[NeutralType], value: Option[E]) =
+      hint.orElse(value.flatMap(typeOf(_, known, functions))).fold(known)(kind => known.updated(name, kind))
+    statement match {
+      case S.Assign(name, hint, value) => assigned(name, hint, Some(value))
+      case S.Declare(name, hint, value) => assigned(name, Some(hint), value)
+      case _: S.FunctionDef | _: S.ClassDef => known
+      case other => bodies(other).foldLeft(known)((scope, body) => variableTypes(body, scope, functions))
+    }
   }
 
   /** The type of an expression when it is evident from its form alone. */

@@ -372,7 +372,7 @@ object BeToPython {
         if definition.functionTypeInfo.isNamed.isEmpty && !call.target.isInstanceOf[BeCallTarget.Constructor] then
           throw UnsupportedOperationException("Anonymous function calls have no Python form.")
         // Positional arguments, as Java's: Snap slot literals stay in place when read again.
-        s"${callName(call, scope)}(${definition.inputs.map(input => typedValue(call.parameterValueMap(input), input.variableType, scope)).mkString(", ")})"
+        s"${callName(call, scope)}(${definition.inputs.map(input => if definition.intrinsic.nonEmpty then value(call.parameterValueMap(input), scope) else typedValue(call.parameterValueMap(input), input.variableType, scope)).mkString(", ")})"
       }
     }
 

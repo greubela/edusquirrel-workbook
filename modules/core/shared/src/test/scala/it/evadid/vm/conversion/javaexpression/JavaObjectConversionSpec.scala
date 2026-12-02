@@ -30,7 +30,7 @@ class JavaObjectConversionSpec extends FunSuite {
     val normalized = original.toPythonStructured
     assert(normalized.toPythonCode.contains("self.value = initial"), normalized.toPythonCode)
     assert(normalized.toPythonCode.contains("return self.read()"), normalized.toPythonCode)
-    assert(normalized.toPythonCode.contains("Counter(3)"), normalized.toPythonCode)
+    assert(normalized.toPythonCode.contains("Counter(3.0)"), normalized.toPythonCode)
     assert(normalized.toPythonCode.contains("Counter.zero()"), normalized.toPythonCode)
     assertEquals(normalized.toJavaStructured.toPythonStructured, normalized)
     val targets = original.expression.recToTree(false, BeChildInfo(BeChildRole.NoRole, BeScope.GlobalScope())).values.collect {

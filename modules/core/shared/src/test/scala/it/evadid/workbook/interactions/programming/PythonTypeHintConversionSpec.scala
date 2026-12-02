@@ -43,7 +43,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
         |value = "text";
         |""".stripMargin, Java).toPythonStructured
     // Loose Java code is a snippet of `main`, so its declarations are typed locals of `main`.
-    assert(python.toPythonCode.contains("    distance: float = 12\n"), clue = python.toPythonCode)
+    assert(python.toPythonCode.contains("    distance: float = 12.0\n"), clue = python.toPythonCode)
     assert(python.toPythonCode.contains("    value: Any = 1\n"), clue = python.toPythonCode)
     assert(!python.toPythonCode.contains("global"), clue = python.toPythonCode)
     assert(python.toPythonCode.contains("    distance = distance + 5"), clue = python.toPythonCode)
@@ -143,15 +143,15 @@ class PythonTypeHintConversionSpec extends FunSuite {
     assert(source.toPythonStructured.toJavaCode.contains("//EvaEntityName(label)"))
   }
 
-  test("printer hints do not permit unsupported nodes in a legacy class") {
+  test("printer hints do not hide unsupported construction") {
     val source = """class Legacy {
       |  //EvaEntityName(legacy)
       |  Object create() { return new Object(); }
       |}
       |""".stripMargin
     val java = ProgrammingState.fromRaw(source, Java)
-    intercept[IllegalArgumentException](java.toBeExpression)
-    intercept[IllegalArgumentException](java.toPythonStructured)
+    assert(java.toBeExpression.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeExpressionUnsupported]))
+    assert(java.toPythonStructured.toString.contains("new Object()"))
     intercept[IllegalArgumentException](java.toSnapXml)
     assertEquals(java.toJavaCode, source.trim)
   }

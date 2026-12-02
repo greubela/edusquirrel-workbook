@@ -14,7 +14,7 @@ class ReadIntrinsicCallsSpec extends FunSuite {
 
   test("each language's spellings become the shared meaning, also nested in other calls") {
     assertEquals(read(Java, S.Evaluate(E.Call(Seq("print"), Seq(E.Call(Seq("Math", "pow"), Seq(a, b)))))),
-      Seq(S.Evaluate(E.Call(Seq("print"), Seq(E.Binary(NeutralOperator.Power, a, b))))))
+      Seq(S.Evaluate(E.Call(Seq("print"), Seq(E.Binary(NeutralOperator.Power, E.Call(Seq("float"), Seq(a)), b))))))
     assertEquals(read(Java, S.Evaluate(E.Call(Seq("Math", "floor"), Seq(E.Binary(NeutralOperator.Divide, a, b))))),
       Seq(S.Evaluate(E.Binary(NeutralOperator.FloorDivide, a, b))))
     assertEquals(read(Java, S.Evaluate(E.Call(Seq("Integer", "parseInt"), Seq(a)))), Seq(S.Evaluate(E.Call(Seq("int"), Seq(a)))))
@@ -26,6 +26,6 @@ class ReadIntrinsicCallsSpec extends FunSuite {
   test("the program's own definition shadows a spelling that names it") {
     val own = S.FunctionDef("pow", Nil, None, Nil, it.evadid.vm.pipeline.neutral.NeutralFunctionKind.Function)
     assertEquals(read(Python, own, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))), Seq(own, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))))
-    assertEquals(read(Python, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))), Seq(S.Evaluate(E.Binary(NeutralOperator.Power, a, b))))
+    assertEquals(read(Python, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))), Seq(S.Evaluate(E.Binary(NeutralOperator.Power, E.Call(Seq("float"), Seq(a)), b))))
   }
 }

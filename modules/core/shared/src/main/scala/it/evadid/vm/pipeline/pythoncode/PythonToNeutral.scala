@@ -265,7 +265,8 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
   // Expressions
 
   private def expression(value: PythonExpression): NeutralExpression = expressionValue(value) match {
-    case unsupported: E.Unsupported => unsupported.copy(source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)))
+    case unsupported: E.Unsupported => unsupported.copy(reason = if unsupported.reason.nonEmpty then unsupported.reason else unsupported.source,
+      source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)))
     case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
     case other => other
   }
@@ -283,7 +284,17 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
 
   private def expressionValue(value: PythonExpression): NeutralExpression = value match {
     case PythonLiteral(_, PythonLiteralKind.NoneValue, _) => E.NoneValue
-    case PythonLiteral(_, _, raw) => E.Literal(raw)
+    case PythonLiteral(_, kind, raw) => E.Literal(kind match {
+      case PythonLiteralKind.HexInteger => BigInt(raw.replace("_", "").drop(2), 16).toString
+      case PythonLiteralKind.BinaryInteger => BigInt(raw.replace("_", "").drop(2), 2).toString
+      case PythonLiteralKind.OctalInteger => BigInt(raw.replace("_", "").drop(2), 8).toString
+      case PythonLiteralKind.Integer => raw.replace("_", "")
+      case PythonLiteralKind.Float =>
+        val number = raw.replace("_", "")
+        if number.toDouble.isFinite then number.toDouble.toString else number
+      case PythonLiteralKind.Text => it.evadid.vm.types.StringLiteral.quote(it.evadid.vm.types.StringLiteral.content(raw))
+      case _ => raw
+    })
     case tuple: PythonTuple => E.Unsupported(literalText(tuple))
     case PythonSet(_, items) => E.SetOf(items.map(expression))
     case PythonDict(_, entries) => E.DictOf(entries.map((key, item) => (expression(key), expression(item))))
@@ -349,7 +360,11 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     }
     val unsupported = Option.unless(ownCallables(path.head))(it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings.unsupportedCall(
       it.evadid.core.datastructures.language.AppLanguage.Python, path, arguments.size)).flatten
-    if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)
+    val unsupportedArgument = arguments.iterator.flatMap(_.subtree.collect {
+      case value: PythonUnsupportedExpression => value.reason
+    }).nextOption()
+    if unsupportedArgument.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupportedArgument.get)
+    else if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)
     else if path == Seq("max") && arguments.size != 2 || path == Seq("min") && arguments.size != 2 then E.Unsupported(path.head, reason = "Only two numeric arguments have a shared form.")
     else if !ownCallables(path.head) && it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings.of(
         it.evadid.core.datastructures.language.AppLanguage.Python, path).nonEmpty &&

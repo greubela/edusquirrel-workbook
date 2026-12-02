@@ -239,7 +239,7 @@ object BeToJava {
       case variable: BeDefineVariable => variableLine(variable, scope) -> scope.declaring(javaName(variable))
       case BeAssignVariable(target, value) => assignment(target, value, scope)
       case BeReturn(value) => value.fold("return;")(result =>
-        s"return ${if scope.returnType.contains(BeDataType.Int) && result.staticInformationExpression.staticType != BeDataType.Int then s"(int) ${operand(result, scope)}" else this.value(result, scope)};") -> scope
+        s"return ${if scope.returnType.contains(BeDataType.Int) && result.staticInformationExpression.staticType != BeDataType.Int then s"(int) ${operand(result, scope)}" else scope.returnType.filter(_ == BeDataType.Numeric).fold(this.value(result, scope))(asNumber(result, _, scope))};") -> scope
       case other => value(other, scope) -> scope
     }
 
@@ -384,7 +384,7 @@ object BeToJava {
     // Definitions
 
     private def variableLine(variable: BeDefineVariable, scope: Scope): String =
-      variable.initValue.fold(s"${javaType(variable)} ${javaName(variable)}")(initial => s"${javaType(variable)} ${javaName(variable)} = ${value(initial, scope)}")
+      variable.initValue.fold(s"${javaType(variable)} ${javaName(variable)}")(initial => s"${javaType(variable)} ${javaName(variable)} = ${asNumber(initial, variable.variableType, scope)}")
 
     private def function(function: BeDefineFunction, scope: Scope): String = {
       val info = function.functionTypeInfo
@@ -423,7 +423,7 @@ object BeToJava {
       val name = javaName(target)
       val targetType = javaType(target)
       val written = if targetType == "int" && !isJavaInt(assigned) && isJavaInt(assigned, wholeRemainder = true) then s"(int) ${operand(assigned, scope)}"
-        else value(assigned, scope)
+        else asNumber(assigned, target.variableType, scope)
       (if scope.declared(name) then s"$name = $written" else s"$targetType $name = $written") -> scope.declaring(name)
     }
 

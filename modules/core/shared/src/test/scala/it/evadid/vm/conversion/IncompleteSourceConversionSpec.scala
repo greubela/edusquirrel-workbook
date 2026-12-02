@@ -117,8 +117,9 @@ class IncompleteSourceConversionSpec extends FunSuite {
       assertEquals(info.executedTurtleCommandsInOrder.flatMap(_.args), List(10.0), "commands before the problem are kept")
       assert(info.executionStatus.toString.contains("cannot run"), info.executionStatus.toString)
     }
-    // Java reads the whole program first, so unfinished Java does not start at all.
-    intercept[IllegalArgumentException](javaState.toBeExpression)
+    val info = javaState.toBeExpression.turtleCommandExecutionInfo
+    assertEquals(info.executedTurtleCommandsInOrder.flatMap(_.args), List(10.0))
+    assert(info.executionStatus.toString.contains("cannot run"), info.executionStatus.toString)
   }
 
   test("every turtle import spelling is the library; an aliased import is reported, not skipped") {

@@ -84,7 +84,7 @@ class VmTypesPackageSpec extends FunSuite {
   }
 
   test("all literal value categories infer types and preserve original display text") {
-    List("42" -> BeDataType.Numeric, " -1.2e3 " -> BeDataType.Numeric,
+    List("42" -> BeDataType.Int, " -1.2e3 " -> BeDataType.Numeric,
       " FALSE " -> BeDataType.Boolean, "2026-10-07" -> BeDataType.Date,
       "hello" -> BeDataType.String, "" -> BeDataType.String).foreach { (text, expected) =>
       val literal = BeDataValueLiteral(text)
