@@ -1,5 +1,6 @@
 package it.evadid.vm.pipeline.layer
 
+import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
@@ -101,13 +102,17 @@ class DeclarationQueriesSpec extends FunSuite {
     val j = SourceParsing.parse("class Box { int f(int n) { return n + 1; } }", SourceLanguage.Java).syntax
     val p = SourceParsing.parse("def f(n):\n    return n + 1\n", SourceLanguage.Python).syntax
     verify[JavaAstElement[Phase.Parsed]](j)
-    verify[PythonAstElement](p)
+    verify[PythonAstElement[Parsed]](p)
   }
 
-  test("an adjusted Java tree cannot be passed to Parsed queries or traversal") {
+  test("adjusted language trees cannot be passed to Parsed queries or traversal") {
     assert(typeCheckErrors("""summon[it.evadid.vm.pipeline.layer.Children[
       it.evadid.vm.pipeline.javacode.JavaAstElement[it.evadid.vm.pipeline.layer.Phase.Adjusted]]]""").nonEmpty)
     assert(typeCheckErrors("""summon[it.evadid.vm.pipeline.layer.Declarations[
       it.evadid.vm.pipeline.javacode.JavaAstElement[it.evadid.vm.pipeline.layer.Phase.Adjusted]]]""").nonEmpty)
+    assert(typeCheckErrors("""summon[it.evadid.vm.pipeline.layer.Children[
+      it.evadid.vm.pipeline.pythoncode.PythonAstElement[it.evadid.vm.pipeline.layer.Phase.Adjusted]]]""").nonEmpty)
+    assert(typeCheckErrors("""summon[it.evadid.vm.pipeline.layer.Declarations[
+      it.evadid.vm.pipeline.pythoncode.PythonAstElement[it.evadid.vm.pipeline.layer.Phase.Adjusted]]]""").nonEmpty)
   }
 }

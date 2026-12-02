@@ -13,7 +13,7 @@ trait Declarations[-T] {
 object Declarations {
   def of[T](source: String, tree: T)(using queries: Declarations[T]): ProgramDeclarations = queries(source, tree)
   given Declarations[JavaAstElement[Phase.Parsed]] = JavaDeclarationQueries
-  given Declarations[PythonAstElement] = PythonDeclarationQueries
+  given Declarations[PythonAstElement[Phase.Parsed]] = PythonDeclarationQueries
 }
 
 final case class DeclarationModifiers(visibility: BeVisibility, isStatic: Boolean = false,

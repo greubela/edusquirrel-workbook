@@ -17,8 +17,8 @@ object Children {
       node.children.collect { case child: JavaAstElement[Phase.Parsed] @unchecked => child }
     def span(node: JavaAstElement[Phase.Parsed]): SourceSpan = node.span
   }
-  given Children[PythonAstElement] with {
-    def children(node: PythonAstElement): Seq[PythonAstElement] = node.children.collect { case child: PythonAstElement => child }
-    def span(node: PythonAstElement): SourceSpan = node.span
+  given Children[PythonAstElement[Phase.Parsed]] with {
+    def children(node: PythonAstElement[Phase.Parsed]): Seq[PythonAstElement[Phase.Parsed]] = node.children.collect { case child: PythonAstElement[Phase.Parsed] @unchecked => child }
+    def span(node: PythonAstElement[Phase.Parsed]): SourceSpan = node.span
   }
 }

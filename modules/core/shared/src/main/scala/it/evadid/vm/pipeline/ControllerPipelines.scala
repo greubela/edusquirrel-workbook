@@ -26,7 +26,7 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpr
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
 import it.evadid.vm.pipeline.layer.PhaseRewrite
 import it.evadid.vm.pipeline.layer.Phase.{Adjusted, Normalized, Parsed}
-import it.evadid.vm.pipeline.pythoncode.{BeToPython, PythonLibraryCode, PythonMemberVisibility, PythonModule, PythonProgramParser, PythonSourcePatterns, PythonToNeutral}
+import it.evadid.vm.pipeline.pythoncode.{BeToPython, NormalizePython, PythonLibraryCode, PythonMemberVisibility, PythonModule, PythonProgramParser, PythonSourcePatterns, PythonToNeutral}
 
 /** Module 7: the reading routes as compositions of the modules' steps. Each atomic step has one implementation; a
   * route is only their composition, e.g. raw Java to the shared tree:
@@ -166,7 +166,7 @@ object ControllerPipelines {
   /** A Python program's text as read (verbatim library definitions blanked, [[PythonLibraryCode]]) and its tree (one
     * module of global code).
     */
-  final case class PythonRead(source: String, program: Program[PythonModule])
+  final case class PythonRead[P](source: String, program: Program[PythonModule[P]])
 
   /** A Python text with its verbatim library definitions blanked, keeping offsets and lines ([[PythonLibraryCode]]):
     * they are their dependencies', not the program's.
@@ -175,31 +175,47 @@ object ControllerPipelines {
     step("python-library-code", "Leave out the library code", "Bibliothekscode auslassen")(PythonLibraryCode.masked)
 
   /** Modules 1–2: a Python text read into its syntax tree; unreadable lines stay as nodes. */
-  val pythonSyntax: SyncPipeline[String, PythonRead] = pythonLibraryCode.andThen(step("python-syntax", "Read Python", "Python lesen") { (masked: String) =>
+  val pythonSyntax: SyncPipeline[String, PythonRead[Parsed]] = pythonLibraryCode.andThen(step("python-syntax", "Read Python", "Python lesen") { (masked: String) =>
     PythonRead(masked, Program(AppLanguage.Python, globalCode = Vector(PythonProgramParser.parseModuleStep((ProgramPart.GlobalCode, masked))
       .toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))))
   })
 
-  /** Module 4: Python's own forms that have a shared meaning become it ([[PythonSourcePatterns]]). */
-  val pythonPatterns: SyncPipeline[PythonRead, PythonRead] = PythonSourcePatterns.all.map(replacement =>
-    patternOn[PythonRead, Program[PythonModule]](replacement)(_.program, (read, program) => read.copy(program = program))).reduce(_.andThen(_))
+  private def pythonPhase[From, To](rewrite: PhaseRewrite[PythonModule[From], PythonModule[To]]): SyncPipeline[PythonRead[From], PythonRead[To]] =
+    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(rewrite.id), rewrite.description))((read: PythonRead[From]) =>
+      rewrite.rewrite(read.program) match {
+        case StepResult.Succeeded(program, replaced) => StepResult.Succeeded(PythonRead(read.source, program), replaced)
+        case failed: StepResult.Failed => failed
+      })
 
-  /** Python's lowering to the neutral layer, member names without their visibility prefix ([[PythonMemberVisibility]]). */
+  /** The normalizing step: Python's shorthand becomes its plain form ([[NormalizePython]]). */
+  val pythonNormalize: SyncPipeline[PythonRead[Parsed], PythonRead[Normalized]] = pythonPhase(NormalizePython)
+
+  /** Module 4: Python's own forms that have a shared meaning become it ([[PythonSourcePatterns]]). */
+  val pythonPatterns: SyncPipeline[PythonRead[Normalized], PythonRead[Normalized]] = PythonSourcePatterns.all.map(replacement =>
+    patternOn[PythonRead[Normalized], Program[PythonModule[Normalized]]](replacement)(_.program, (read, program) => read.copy(program = program)))
+    .reduce(_.andThen(_))
+
+  /** The Normalized layer: a read Python program in its canonical form with Python's patterns applied; the normalized
+    * program and the adjusting step both start from it.
+    */
+  lazy val pythonPatterned: SyncPipeline[PythonRead[Parsed], PythonRead[Normalized]] = pythonNormalize.andThen(pythonPatterns)
+
   /** The adjusting step: Python without a shared form becomes unsupported parts with their reasons
     * ([[it.evadid.vm.pipeline.pythoncode.AdjustPythonUnsupported]]); the lowering reads the rest.
     */
-  val pythonAdjust: SyncPipeline[PythonRead, PythonRead] =
-    patternOn[PythonRead, Program[PythonModule]](it.evadid.vm.pipeline.pythoncode.AdjustPythonUnsupported)(_.program,
-      (read, program) => read.copy(program = program))
+  val pythonAdjust: SyncPipeline[PythonRead[Normalized], PythonRead[Adjusted]] = pythonPhase(it.evadid.vm.pipeline.pythoncode.AdjustPythonUnsupported)
 
-  val pythonLowering: SyncPipeline[PythonRead, NeutralProgram] = step("python-lowering", "Translate Python to the shared form",
-    "Python in die gemeinsame Form übersetzen")((read: PythonRead) => PythonToNeutral(read.source, read.program))
+  /** Python's lowering to the neutral layer, from the Adjusted layer, member names without their visibility prefix
+    * ([[PythonMemberVisibility]]).
+    */
+  val pythonLowering: SyncPipeline[PythonRead[Adjusted], NeutralProgram] = step("python-lowering", "Translate Python to the shared form",
+    "Python in die gemeinsame Form übersetzen")((read: PythonRead[Adjusted]) => PythonToNeutral(read.source, read.program))
     .andThen(step("python-member-visibility", "Read member visibility from Python names",
       "Sichtbarkeit von Membern aus Python-Namen lesen")(PythonMemberVisibility(_)))
 
   /** A Python text as its normalized program: read up to the language patterns, positions erased ([[javaNormalized]]). */
-  val pythonNormalized: SyncPipeline[String, NormalizedTree] = pythonSyntax.andThen(pythonPatterns)
-    .andThen(step("python-normalized", "Normalize Python", "Python normalisieren")((read: PythonRead) => NormalizedTree.of(read.program, read.source)))
+  val pythonNormalized: SyncPipeline[String, NormalizedTree] = pythonSyntax.andThen(pythonPatterned)
+    .andThen(step("python-normalized", "Normalize Python", "Python normalisieren")((read: PythonRead[Normalized]) => NormalizedTree.of(read.program, read.source)))
 
   /** A text and the declarations its syntax tree holds. */
   final case class PythonDeclared(source: String, declarations: ProgramDeclarations)
@@ -207,15 +223,15 @@ object ControllerPipelines {
   /** The classes, functions and module attributes of a read Python text, which the structure editors and class diagrams
     * show. Cached by the text.
     */
-  val pythonDeclarations: SyncPipeline[PythonRead, PythonDeclared] = step("python-declarations", "Read the Python declarations",
-    "Python-Deklarationen lesen")((read: PythonRead) => PythonDeclared(read.source, Declarations.of(read.source, read.program.globalCode.head)))
+  val pythonDeclarations: SyncPipeline[PythonRead[Parsed], PythonDeclared] = step("python-declarations", "Read the Python declarations",
+    "Python-Deklarationen lesen")((read: PythonRead[Parsed]) => PythonDeclared(read.source, Declarations.of(read.source, read.program.globalCode.head)))
     .cachedBy(_.source, Some(64))
 
   /** A Python text's module code and classes as UML boxes, read as written ([[PythonUmlClasses]]). */
   val pythonUmlDiagram: SyncPipeline[String, PythonUmlClasses.PythonUml] =
     pythonSyntax.andThen(pythonDeclarations).andThen(PythonUmlClasses.step)
 
-  val pythonToNeutral: SyncPipeline[String, NeutralProgram] = pythonSyntax.andThen(pythonPatterns).andThen(pythonAdjust).andThen(pythonLowering)
+  val pythonToNeutral: SyncPipeline[String, NeutralProgram] = pythonSyntax.andThen(pythonPatterned).andThen(pythonAdjust).andThen(pythonLowering)
 
   /** Modules 4–6 on the neutral layer: the language's built-in spellings, the exercise's names, the shared patterns. */
   def neutralReading(language: ProgrammingLanguage, environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, NeutralProgram] =

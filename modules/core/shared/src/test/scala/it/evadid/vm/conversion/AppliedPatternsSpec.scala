@@ -17,7 +17,7 @@ class AppliedPatternsSpec extends FunSuite {
   test("reading Python reports the patterns it applied in the state's text") {
     val state = ProgrammingStatePythonStructured.fromRaw("def main():\n    x = 1\n    x += 2\n    print(x)\n\nif __name__ == \"__main__\":\n    main()\n")
     val applied = state.derivations.appliedPatterns.map(pattern => pattern.patternId -> pattern.span.startLine)
-    assert(applied.contains("python-expand-augmented-assignments" -> 3), applied)
+    assert(applied.contains("python-normalize" -> 3), applied)
     assert(applied.exists(_._1 == "python-remove-main-guard"), applied)
   }
 }

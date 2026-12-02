@@ -30,7 +30,7 @@ class SourceParsingSpec extends FunSuite {
   test("Python syntax keeps lines it cannot read as unparsable statements") {
     val text = "x = 1\nif x\n    y = 2\n"
     val source = SourceParsing.parse(text, SourceLanguage.Python)
-    assertEquals(source.syntax.statements.collect { case node: PythonUnparsable => node.span.text(text) }, Vector("if x", "    y = 2"))
+    assertEquals(source.syntax.statements.collect { case node: PythonUnparsable[?] => node.span.text(text) }, Vector("if x", "    y = 2"))
     assertEquals(source.unreadable.map(node => (node.span.startLine, node.reason)),
       Vector((2, "If statements must end with ':'"), (3, PythonProgramParser.unreadableLine)))
   }

@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.vectorShapes.renderer
 
+import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.parsing.source.{PythonLineStructured, SourceParsing}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
@@ -31,23 +32,23 @@ object PythonFlowchartGutter {
       val rows = SourceParsing.parse(normalized(parsed.structured.masked), SourceLanguage.Python).structured.codeLines
       val classes = parsed.declarations.classes.map(value => value.span.startLine -> value).toMap
       val functions = parsed.declarations.allFunctions.map(value => value.span.startLine -> value).toMap
-      val children = Children[PythonAstElement]
-      def statements(node: PythonStatement): Seq[PythonStatement] = children.children(node).collect {
-        case block: PythonBlock => block.statements
+      val children = Children[PythonAstElement[Parsed]]
+      def statements(node: PythonStatement[Parsed]): Seq[PythonStatement[Parsed]] = children.children(node).collect {
+        case block: PythonBlock[Parsed] => block.statements
       }.flatten
       def row(cursor: Int): PythonLineStructured = rows.lift(cursor).getOrElse(throw IllegalArgumentException("Cannot align statement to source"))
       def startsWith(cursor: Int, keyword: String): Boolean = rows.lift(cursor).exists(next => keywordOf(next.code) == keyword)
-      def body(statements: Seq[PythonStatement], depth: Int, cursor: Int): (List[Positioned], Int) =
+      def body(statements: Seq[PythonStatement[Parsed]], depth: Int, cursor: Int): (List[Positioned], Int) =
         statements.foldLeft((List.empty[Positioned], cursor)) { case ((done, current), statement) =>
           val (items, next) = position(statement, depth, current)
           (done ++ items, next)
         }
-      def position(statement: PythonStatement, depth: Int, cursor: Int): (List[Positioned], Int) = statement match {
-        case _: PythonComment => (Nil, cursor)
-        case _: PythonBreak | _: PythonContinue | _: PythonTry =>
+      def position(statement: PythonStatement[Parsed], depth: Int, cursor: Int): (List[Positioned], Int) = statement match {
+        case _: PythonComment[Parsed] => (Nil, cursor)
+        case _: PythonBreak[Parsed] | _: PythonContinue[Parsed] | _: PythonTry[Parsed] =>
           throw IllegalArgumentException("Unsupported control-flow statement")
         case PythonIf(_, _, yes, elseBlock) =>
-          val no = elseBlock.fold(Vector.empty[PythonStatement])(_.statements)
+          val no = elseBlock.fold(Vector.empty[PythonStatement[Parsed]])(_.statements)
           val (thenBody, afterThen) = body(yes.statements, depth + 1, cursor + 1)
           // An elif is the nested decision itself; only a physical else consumes a row.
           val (elseLine, otherwise, next) =
@@ -59,10 +60,10 @@ object PythonFlowchartGutter {
               (Some(row(afterThen).row), elseBody, after)
             } else (None, Nil, afterThen)
           (List(Positioned(row(cursor).row, row(cursor).code, depth, thenBody, otherwise, "decision", elseLine)), next)
-        case loop @ (_: PythonWhile | _: PythonFor) =>
+        case loop @ (_: PythonWhile[Parsed] | _: PythonFor[Parsed]) =>
           val statements = loop match {
-            case value: PythonWhile => value.body.statements
-            case value: PythonFor => value.body.statements
+            case value: PythonWhile[Parsed] => value.body.statements
+            case value: PythonFor[Parsed] => value.body.statements
           }
           val (items, next) = body(statements, depth + 1, cursor + 1)
           (List(Positioned(row(cursor).row, row(cursor).code, depth, items, kind = "loop")), next)
