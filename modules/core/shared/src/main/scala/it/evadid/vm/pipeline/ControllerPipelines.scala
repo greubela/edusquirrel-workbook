@@ -17,7 +17,8 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.pipeline.snapcode.{BeToSnap, SnapToNeutral}
-import it.evadid.vm.pipeline.uml.JavaUmlClasses
+import it.evadid.vm.pipeline.uml.{JavaUmlClasses, PythonUmlClasses}
+import it.evadid.vm.parsing.source.{JavaDeclarations, PythonDeclarations}
 import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
@@ -96,8 +97,18 @@ object ControllerPipelines {
       .toOption.getOrElse(throw IllegalStateException("Reading Java failed.")))))
   }
 
+  /** A text and the declarations its syntax tree holds. */
+  final case class JavaDeclared(source: String, declarations: JavaDeclarations)
+
+  /** The classes, members and imports of a read Java text as written, which the structure editors and class diagrams
+    * show. Cached by the text.
+    */
+  val javaDeclarations: SyncPipeline[JavaRead, JavaDeclared] = step("java-declarations", "Read the Java declarations",
+    "Java-Deklarationen lesen")((read: JavaRead) => JavaDeclared(read.source, JavaDeclarations(read.source, read.program.classDefinitions.head)))
+    .cachedBy(_.source, Some(64))
+
   /** A Java text's classes as a UML diagram, read as written ([[it.evadid.vm.pipeline.uml.JavaUmlClasses]]). */
-  val javaUmlDiagram: SyncPipeline[String, UmlClassDiagram] = javaSyntax.andThen(JavaUmlClasses.step)
+  val javaUmlDiagram: SyncPipeline[String, UmlClassDiagram] = javaSyntax.andThen(javaDeclarations).andThen(JavaUmlClasses.step)
 
   /** Module 4: classes' starts and static members become global code. */
   val javaGlobalCode: SyncPipeline[JavaRead, JavaRead] = Pipeline.syncFromFunction(PipelineStepInfo("java-move-main-methods-to-global-code",
@@ -113,6 +124,11 @@ object ControllerPipelines {
   val javaPatterns: SyncPipeline[JavaRead, JavaRead] =
     Seq(ExpandCompoundAssignments, ExpandIncrements, TextComparisonsToOperators).map(onJavaProgram).reduce(_.andThen(_))
 
+  /** Modules 4: a read Java program in the shared forms Java has (main methods moved, Java's patterns applied); the
+    * normalized program and the lowering both start from it.
+    */
+  lazy val javaPatterned: SyncPipeline[JavaRead, JavaRead] = javaGlobalCode.andThen(javaPatterns)
+
   /** A pattern on a Java program as a step. */
   private def onJavaProgram(replacement: SameTypePattern[Program[JavaCompilationUnit]]): SyncPipeline[JavaRead, JavaRead] =
     patternOn[JavaRead, Program[JavaCompilationUnit]](replacement)(_.program, (read, program) => read.copy(program = program))
@@ -124,22 +140,27 @@ object ControllerPipelines {
   /** A Java text as its normalized program: read up to the language patterns, positions erased. Two texts are the same
     * normalized program when these are equal; round trips compare them.
     */
-  val javaNormalized: SyncPipeline[String, NormalizedTree] = javaSyntax.andThen(javaGlobalCode).andThen(javaPatterns)
+  val javaNormalized: SyncPipeline[String, NormalizedTree] = javaSyntax.andThen(javaPatterned)
     .andThen(step("java-normalized", "Normalize Java", "Java normalisieren")((read: JavaRead) => NormalizedTree.of(read.program, read.source)))
 
-  val javaToNeutral: SyncPipeline[String, NeutralProgram] = javaSyntax.andThen(javaGlobalCode).andThen(javaPatterns).andThen(javaLowering)
+  val javaToNeutral: SyncPipeline[String, NeutralProgram] = javaSyntax.andThen(javaPatterned).andThen(javaLowering)
 
   /** A Python program's text as read (verbatim library definitions blanked, [[PythonLibraryCode]]) and its tree (one
     * module of global code).
     */
   final case class PythonRead(source: String, program: Program[PythonModule])
 
+  /** A Python text with its verbatim library definitions blanked, keeping offsets and lines ([[PythonLibraryCode]]):
+    * they are their dependencies', not the program's.
+    */
+  val pythonLibraryCode: SyncPipeline[String, String] =
+    step("python-library-code", "Leave out the library code", "Bibliothekscode auslassen")(PythonLibraryCode.masked)
+
   /** Modules 1–2: a Python text read into its syntax tree; unreadable lines stay as nodes. */
-  val pythonSyntax: SyncPipeline[String, PythonRead] = step("python-syntax", "Read Python", "Python lesen") { text =>
-    val masked = PythonLibraryCode.masked(text)
+  val pythonSyntax: SyncPipeline[String, PythonRead] = pythonLibraryCode.andThen(step("python-syntax", "Read Python", "Python lesen") { (masked: String) =>
     PythonRead(masked, Program(AppLanguage.Python, globalCode = Vector(PythonProgramParser.parseModuleStep((ProgramPart.GlobalCode, masked))
       .toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))))
-  }
+  })
 
   /** Module 4: Python's own forms that have a shared meaning become it ([[PythonSourcePatterns]]). */
   val pythonPatterns: SyncPipeline[PythonRead, PythonRead] = PythonSourcePatterns.all.map(replacement =>
@@ -153,9 +174,19 @@ object ControllerPipelines {
   val pythonNormalized: SyncPipeline[String, NormalizedTree] = pythonSyntax.andThen(pythonPatterns)
     .andThen(step("python-normalized", "Normalize Python", "Python normalisieren")((read: PythonRead) => NormalizedTree.of(read.program, read.source)))
 
-  /** A Python text's module code and classes as UML boxes, read as written ([[it.evadid.vm.pipeline.uml.PythonUmlClasses]]). */
-  val pythonUmlDiagram: SyncPipeline[String, it.evadid.vm.pipeline.uml.PythonUmlClasses.PythonUml] =
-    pythonSyntax.andThen(it.evadid.vm.pipeline.uml.PythonUmlClasses.step)
+  /** A text and the declarations its syntax tree holds. */
+  final case class PythonDeclared(source: String, declarations: PythonDeclarations)
+
+  /** The classes, functions and module attributes of a read Python text, which the structure editors and class diagrams
+    * show. Cached by the text.
+    */
+  val pythonDeclarations: SyncPipeline[PythonRead, PythonDeclared] = step("python-declarations", "Read the Python declarations",
+    "Python-Deklarationen lesen")((read: PythonRead) => PythonDeclared(read.source, PythonDeclarations(read.source, read.program.globalCode.head)))
+    .cachedBy(_.source, Some(64))
+
+  /** A Python text's module code and classes as UML boxes, read as written ([[PythonUmlClasses]]). */
+  val pythonUmlDiagram: SyncPipeline[String, PythonUmlClasses.PythonUml] =
+    pythonSyntax.andThen(pythonDeclarations).andThen(PythonUmlClasses.step)
 
   val pythonToNeutral: SyncPipeline[String, NeutralProgram] = pythonSyntax.andThen(pythonPatterns).andThen(pythonLowering)
 
@@ -243,15 +274,18 @@ object ControllerPipelines {
   val pythonForExecution: SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
     step("be-to-python-script", "Write Python to run", "Python zum Ausführen schreiben")(BeToPython.script(_, it.evadid.core.datastructures.language.AppLanguage.English))
 
-  /** One statement or value as Python ([[BeToPython.fragment]]). */
-  def pythonFragment(humanLanguage: HumanLanguage): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
-    step("be-to-python-fragment", "Write Python", "Python schreiben")(BeToPython.fragment(_, humanLanguage))
+  /** One statement or value as Python ([[BeToPython.fragment]]); `withoutUnparsable` leaves unparsable source out. */
+  def pythonFragment(humanLanguage: HumanLanguage, withoutUnparsable: Boolean = false): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
+    step("be-to-python-fragment", "Write Python", "Python schreiben")(BeToPython.fragment(_, humanLanguage, withoutUnparsable))
 
   /** The program as a Snap document with its meta information, names spelled in `humanLanguage` ([[BeToSnap.document]]). */
   def snapWriting(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, (SnapScalaModel.Document, SnapStateMetaInformation)] =
     step("be-to-snap", "Write Snap", "Snap schreiben")(BeToSnap.document(_, humanLanguage))
 
   /** A result as converters report it: the output, or the failure as a conversion error. */
+  /** The output of `pipeline` for `input`; a failure is thrown as the conversion error it names. */
+  def run[I, O](pipeline: SyncPipeline[I, O])(input: I): O = outcome(pipeline(input)).fold(error => throw error, identity)
+
   def outcome[O](result: PipelineResult[O]): Either[it.evadid.vm.code.errors.ProgrammingConversionException, O] = result match {
     case PipelineResult.Succeeded(output, _) => Right(output)
     case PipelineResult.Failed(_, error, _) => Left(error.toConversionException)

@@ -91,8 +91,6 @@ private[parsed] final class CallBinding(language: ProgrammingLanguage, environme
   }
 
   private def unsupportedMethod(instance: BeExpression, method: String, arguments: Seq[BeExpression]): BeExpressionUnsupported = {
-    def written(value: BeExpression) = if language == Java then BeToJava.fragment(value, English)
-      else BeToPython.fragment(value, English)
     BeExpressionUnsupported(s"${written(instance)}.$method(${arguments.map(written).mkString(", ")})", Some(language),
       s"This method has no shared form for the receiver's type.")
   }

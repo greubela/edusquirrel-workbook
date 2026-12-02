@@ -468,8 +468,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     * [[it.evadid.vm.conversion.dependencies.UnknownDependencies]] collects its target.
     */
   private def unknownAssignment(target: String, value: BeExpression): BeExpressionUnsupported = {
-    val printed = (if language == Java then BeToJava.fragment(value, English) else BeToPython.fragment(value, English)).trim.stripSuffix(";")
-    BeExpressionUnsupported(s"$target = $printed${if language == Java then ";" else ""}", Some(language),
+    BeExpressionUnsupported(s"$target = ${written(value)}${if language == Java then ";" else ""}", Some(language),
       s"Cannot resolve the member assignment to '$target'.")
   }
 
@@ -481,9 +480,9 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case other => other.toString
   }
 
+  /** A built value as the source language writes it, for the source an unsupported form keeps. */
   private def written(value: BeExpression): String =
-    if language == Java then BeToJava.fragment(value, English).trim.stripSuffix(";")
-    else BeToPython.fragment(value, English)
+    (if language == Java then BeToJava.fragment(value, English) else BeToPython.fragment(value, English)).trim.stripSuffix(";")
 
   private def inferredType(value: BeExpression): BeDataType = value.staticInformationExpression.staticType match {
     case BeDataType.Error => BeDataType.AnyType

@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.vectorShapes.blocks
 
+import it.evadid.vm.pipeline.ControllerPipelines
 import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, Python}
@@ -235,7 +236,7 @@ object BeExpressionBlocks {
       single(FlowShape.Directed(true, true),
         around(BlockContainer.Unit, content, context.mutedOnDrag(context.paints.function), role, context), context)
     case definition: BeDefineFunction =>
-      val source = it.evadid.vm.pipeline.pythoncode.BeToPython.fragment(definition, English).replaceAll("\n", "")
+      val source = ControllerPipelines.run(ControllerPipelines.pythonFragment(English))(definition).replaceAll("\n", "")
       single(FlowShape.Empty, around(BlockContainer.Rectangle, context.text(source, context.paints.text), context.paints.control,
         role, context), context)
     case BeSingleLineComment(comment) =>

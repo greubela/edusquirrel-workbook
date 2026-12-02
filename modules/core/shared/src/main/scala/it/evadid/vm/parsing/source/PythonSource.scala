@@ -26,7 +26,8 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   lazy val unreadable: Vector[PythonUnparsable] = syntax.subtree.collect { case node: PythonUnparsable => node }.toVector
 
   /** The classes, methods and functions the structure editors work with. */
-  lazy val declarations: PythonDeclarations = PythonDeclarations(source, syntax)
+  lazy val declarations: PythonDeclarations = ControllerPipelines.pythonDeclarations(read).toOption.map(_.declarations)
+    .getOrElse(throw IllegalStateException("Reading the Python declarations failed."))
 
   /** Whether every bracket, string and comment is closed. */
   lazy val balanced: Boolean = SyntaxTrivia.balanced(source, unreadable, python = true)

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
+import it.evadid.vm.pipeline.ControllerPipelines
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
@@ -45,7 +46,7 @@ final class BlockLibraryPanel(program: Var[BeProgram], library: BeBlockLibrary, 
     div(cls := "block-editor__templates", role := "list",
       children <-- rendering.combineWith(captions).map { (config, caption) =>
         library.templates.map(template => entry(DragSource.Template(template.statement),
-          it.evadid.vm.pipeline.pythoncode.BeToPython.fragment(template.statement, config.language),
+          ControllerPipelines.run(ControllerPipelines.pythonFragment(config.language))(template.statement),
           BlockDrawing.template(template.statement, config),
           Observer(at => BlockDragging.appended(program.now(), template.statement, at).foreach(program.set)))) ++
         VariableBlock.values.toSeq.map(kind => entry(DragSource.Declaring(kind, standIn), caption(kind),

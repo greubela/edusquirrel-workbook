@@ -34,6 +34,6 @@ class PythonUmlClassesSpec extends FunSuite {
     val uml = read("limit: int = 3\n\ndef helper(x: int) -> int:\n    return x\n")
     assertEquals(uml.module.functions.map(member => member.label -> member.isStatic), Seq("+helper(x: int): int" -> true))
     assertEquals(uml.module.attributes.map(member => member.label -> member.isStatic), Seq("+limit: int" -> true))
-    assertEquals(ControllerPipelines.pythonUmlDiagram.steps.map(_.id), Vector(PipelineStepId("python-syntax"), PipelineStepId("python-uml-classes")))
+    assertEquals(ControllerPipelines.pythonUmlDiagram.steps.map(_.id), Vector(PipelineStepId("python-library-code"), PipelineStepId("python-syntax"), PipelineStepId("python-declarations"), PipelineStepId("python-uml-classes")))
   }
 }

@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.vectorShapes.renderer
 
+import it.evadid.vm.pipeline.ControllerPipelines
 import it.evadid.core.datastructures.color.{AppColor, RGBColor}
 import it.evadid.core.datastructures.font.AppFont
 import it.evadid.core.datastructures.geometry.{AspectRatio, Bounds, Dimension, Point}
@@ -55,7 +56,7 @@ object BeExpressionToFlowchart {
 
   def defaultLabel(expression: BeExpression): String = {
     try {
-      val source = BeToPython.fragment(expression, English)
+      val source = ControllerPipelines.run(ControllerPipelines.pythonFragment(English))(expression)
       val printed = expression match {
         case _: BeDefineFunction | _: BeDefineClass => source.linesIterator.nextOption().getOrElse(source)
         case _ => source

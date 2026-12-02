@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.{PythonAttributeDeclaration, PythonDeclarations, PythonFunctionDeclaration}
 import it.evadid.vm.pipeline.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
-import it.evadid.vm.pipeline.ControllerPipelines.PythonRead
+import it.evadid.vm.pipeline.ControllerPipelines.PythonDeclared
 
 /** A Python text in the language-independent UML model, read from its declarations ([[PythonDeclarations]], the
   * structure editors' reading): a box for its module code (functions and module variables, all static) and one per
@@ -18,12 +18,12 @@ object PythonUmlClasses {
   final case class PythonUml(module: UmlClass, classes: UmlClassDiagram)
 
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
-  val step: SyncPipeline[PythonRead, PythonUml] = Pipeline.syncFromFunction[PythonRead, PythonUml](
+  val step: SyncPipeline[PythonDeclared, PythonUml] = Pipeline.syncFromFunction[PythonDeclared, PythonUml](
     PipelineStepInfo("python-uml-classes", "Draw the Python classes", "Python-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
-  def apply(read: PythonRead): PythonUml = {
-    val declarations = PythonDeclarations(read.source, read.program.globalCode.head)
+  def apply(read: PythonDeclared): PythonUml = {
+    val declarations = read.declarations
     PythonUml(box("", read.source.trim, declarations.attributes, declarations.functions, module = true),
       UmlClassDiagram(declarations.classes.map(owner => box(owner.name, owner.span.text(read.source).trim, owner.attributes, owner.functions,
         module = false)), declarations.classes.flatMap(owner => owner.bases.filterNot(_ == "object")

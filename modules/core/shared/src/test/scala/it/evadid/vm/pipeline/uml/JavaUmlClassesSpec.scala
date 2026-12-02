@@ -35,8 +35,8 @@ class JavaUmlClassesSpec extends FunSuite {
       |    static { count = 0; }
       |}""".stripMargin
 
-  test("the route reads the text, then draws its classes") {
-    assertEquals(ControllerPipelines.javaUmlDiagram.steps.map(_.id), Vector(PipelineStepId("java-syntax"), PipelineStepId("java-uml-classes")))
+  test("the route reads the text and its declarations, then draws its classes") {
+    assertEquals(ControllerPipelines.javaUmlDiagram.steps.map(_.id), Vector(PipelineStepId("java-syntax"), PipelineStepId("java-declarations"), PipelineStepId("java-uml-classes")))
   }
 
   test("classes become boxes with attributes and functions in source order, overloads told apart") {

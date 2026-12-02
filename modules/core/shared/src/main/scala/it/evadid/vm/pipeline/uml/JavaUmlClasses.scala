@@ -5,7 +5,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.{JavaClassDeclaration, JavaDeclarations, JavaFieldDeclaration, JavaMemberDeclaration, JavaMethodDeclaration,
   JavaOtherMemberDeclaration}
 import it.evadid.vm.pipeline.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
-import it.evadid.vm.pipeline.ControllerPipelines.JavaRead
+import it.evadid.vm.pipeline.ControllerPipelines.JavaDeclared
 import it.evadid.vm.pipeline.javacode.*
 
 /** A Java program's classes in the language-independent UML model, read from its syntax tree as written (before
@@ -20,13 +20,13 @@ import it.evadid.vm.pipeline.javacode.*
   */
 object JavaUmlClasses {
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
-  val step: SyncPipeline[JavaRead, UmlClassDiagram] = Pipeline.syncFromFunction[JavaRead, UmlClassDiagram](
+  val step: SyncPipeline[JavaDeclared, UmlClassDiagram] = Pipeline.syncFromFunction[JavaDeclared, UmlClassDiagram](
     PipelineStepInfo("java-uml-classes", "Draw the Java classes", "Java-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
   /** The boxes and relations of the program's declarations ([[JavaDeclarations]], the structure editors' reading). */
-  def apply(read: JavaRead): UmlClassDiagram = {
-    val classes = read.program.classDefinitions.flatMap(unit => JavaDeclarations(read.source, unit).classes)
+  def apply(read: JavaDeclared): UmlClassDiagram = {
+    val classes = read.declarations.classes
     UmlClassDiagram(classes.map(box(read.source, _)), classes.filterNot(_.library).flatMap(relations).distinct)
   }
 
