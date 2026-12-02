@@ -76,8 +76,8 @@ object CoreLibrary {
       unaryOperatorDefinition("-", NumericType, NumericType),
       unaryOperatorDefinition("+", NumericType, NumericType),
       binaryOperatorDefinition("*", NumericType, NumericType, NumericType),
-      binaryOperatorDefinition("*", StringType, NumericType, StringType),
-      binaryOperatorDefinition("*", NumericType, StringType, StringType),
+      binaryOperatorDefinition("*", StringType, BeDataType.Int, StringType),
+      binaryOperatorDefinition("*", BeDataType.Int, StringType, StringType),
       binaryOperatorDefinition("/", NumericType, NumericType, NumericType),
       binaryOperatorDefinition("//", NumericType, NumericType, NumericType),
       binaryOperatorDefinition("%", NumericType, NumericType, NumericType),
@@ -123,7 +123,10 @@ object CoreLibrary {
 
     // TODO: Add membership operators (in / not in) once collection data types such as lists become available.
 
-    arithmeticOperators ++ comparisonOperators ++ bitwiseOperators ++ booleanOperators ++ identityOperators
+    val integers = List("+", "-", "*", "//", "%", "fmod", "&", "|", "^", "<<", ">>")
+      .map(binaryOperatorDefinition(_, BeDataType.Int, BeDataType.Int, BeDataType.Int)) ++
+      List("+", "-", "~").map(unaryOperatorDefinition(_, BeDataType.Int, BeDataType.Int))
+    integers ++ arithmeticOperators ++ comparisonOperators ++ bitwiseOperators ++ booleanOperators ++ identityOperators
   }
 
   private val standardFunctions: List[NamedFunction] = List(
@@ -154,6 +157,22 @@ object CoreLibrary {
     builtinFunctionDefinitions.foldLeft(Map.empty[String, BeDefineFunction]) { case (acc, (name, function)) =>
       acc.updated(name, function)
     }
+
+  /** Integer powers have a statically nonnegative whole exponent; other powers retain decimal semantics. */
+  def specializedOperator(symbol: String, function: BeDefineFunction, arguments: Seq[BeExpression]): BeDefineFunction =
+    if symbol == "**" && arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) && arguments.lift(1).exists {
+      case it.evadid.vm.code.usage.BeUseValue(it.evadid.vm.types.BeDataValueLiteral(raw), _) => raw.toIntOption.exists(_ >= 0)
+      case _ => false
+    } then function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),
+      outputs = function.outputs.map(_.copy(variableType = BeDataType.Int))) else function
+
+  /** Integer-preserving numeric functions keep the operand type, just as their real APIs do. */
+  def specialized(function: BeDefineFunction, arguments: Seq[BeExpression]): BeDefineFunction =
+    if function.intrinsic.exists(MathIntrinsics.integerPreserving) && arguments.nonEmpty &&
+        arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) then
+      function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),
+        outputs = function.outputs.map(_.copy(variableType = BeDataType.Int)))
+    else function
 
   /** The core library as a dependency: always available, so states do not list it. */
   lazy val dependency: it.evadid.vm.code.defining.BeDependency = it.evadid.vm.code.defining.BeDependency(

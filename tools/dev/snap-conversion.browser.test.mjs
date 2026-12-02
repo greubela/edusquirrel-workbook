@@ -27,6 +27,10 @@ const cases = [
   {name:'unsupported native visibility block', xml:project(forward(literal(3)) + block('hide')), unsupported:true}
 ];
 
+for (const name of ['py-text-intrinsics', 'py-list-intrinsics', 'py-math-intrinsics']) {
+  cases.push({name, xml:await readFile(path.join(root, 'modules/core/jvm/src/test/resources/snap-native', name + '.xml'), 'utf8')});
+}
+
 function result(reply) {
   function find(value) {
     if (!value || typeof value !== 'object') return;

@@ -109,7 +109,7 @@ object KnownDependencies {
     Java -> """class WorkbookRandom {
       |    static int between(int start, int end) {
       |        if (start > end) throw new IllegalArgumentException("The random interval must not be empty.");
-      |        return (int) (start + Math.floor(Math.random() * ((long) end - start + 1)));
+      |        return (int) java.util.concurrent.ThreadLocalRandom.current().nextLong(start, (long) end + 1);
       |    }
       |}""".stripMargin))
   val listIndexOf: BeDependency = BeDependency(BeEntityName.fromLiteral("ListIndexOf"), Map(Python ->

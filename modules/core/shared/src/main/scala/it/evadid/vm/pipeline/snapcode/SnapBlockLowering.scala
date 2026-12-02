@@ -281,7 +281,7 @@ object SnapBlockLowering {
   /** Snap's operator blocks and the shared operators they report. */
   private val Reporters: Map[String, NeutralOperator] = Map(
     "reportVariadicLessThan" -> NeutralOperator.Less, "reportVariadicGreaterThan" -> NeutralOperator.Greater,
-    "reportIsIdentical" -> NeutralOperator.Is, "reportVariadicEquals" -> NeutralOperator.Equal, "reportVariadicLessThanOrEquals" -> NeutralOperator.LessEqual,
+    "reportVariadicEquals" -> NeutralOperator.Equal, "reportVariadicLessThanOrEquals" -> NeutralOperator.LessEqual,
     "reportVariadicGreaterThanOrEquals" -> NeutralOperator.GreaterEqual, "reportVariadicNotEquals" -> NeutralOperator.NotEqual,
     "reportVariadicAnd" -> NeutralOperator.And, "reportVariadicOr" -> NeutralOperator.Or, "reportNot" -> NeutralOperator.Not,
     "reportVariadicSum" -> NeutralOperator.Plus, "reportDifference" -> NeutralOperator.Minus,

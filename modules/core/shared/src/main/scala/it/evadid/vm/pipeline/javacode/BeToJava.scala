@@ -502,7 +502,7 @@ object BeToJava {
       * as Python and Snap treat them as truth values. `written` is the operand form.
       */
     private def truthValue(expression: BeExpression, written: String): String = expression.staticInformationExpression.staticType match {
-      case BeDataType.Numeric => s"$written != 0"
+      case BeDataType.Int | BeDataType.Numeric => s"$written != 0"
       case BeDataType.String => s"!$written.isEmpty()"
       case _ => written
     }
@@ -526,7 +526,7 @@ object BeToJava {
         case (BeIntrinsic.ToNumber, Seq(argument)) if !isText(argument) => s"(double) ${operand(argument, scope)}"
         case (BeIntrinsic.ToBoolean, Seq(argument)) => argument.staticInformationExpression.staticType match {
           case BeDataType.Boolean => value(argument, scope)
-          case BeDataType.Numeric => s"${operand(argument, scope)} != 0"
+          case BeDataType.Int | BeDataType.Numeric => s"${operand(argument, scope)} != 0"
           case _ => throw ProgrammingConversionException.unsupported(
             "Java has no truth value for this bool(...) argument. Compare it explicitly, for example with != 0.")
         }
@@ -590,6 +590,10 @@ object BeToJava {
           case BeUseValue(BeDataValueUnit(), _) => true
           case _ => false
         } => arguments.mkString(s" $symbol ")
+        case ("//", Seq(_, _)) if call.staticInformationExpression.staticType == BeDataType.Int =>
+          s"Math.floorDiv(${arguments.mkString(", ")})"
+        case ("%", Seq(_, _)) if call.staticInformationExpression.staticType == BeDataType.Int =>
+          s"Math.floorMod(${arguments.mkString(", ")})"
         case (_, Seq(_, _)) if KnownDependencies.javaArithmeticMethod(call).nonEmpty =>
           s"WorkbookMath.${KnownDependencies.javaArithmeticMethod(call).get}(${arguments.mkString(", ")})"
         case ("quotient", Seq(_, _)) => s"(double) ${arguments.head} / ${arguments(1)}"
@@ -604,7 +608,9 @@ object BeToJava {
         case ("*", Seq(left, right)) if isText(right) => s"${operand(right, scope)}.repeat(Math.max(0, ${asNumber(left, BeDataType.Int, scope)}))"
         case ("<" | "<=" | ">" | ">=", Seq(left, right)) if isText(left) && isText(right) =>
           s"${arguments.head}.compareTo(${arguments(1)}) $symbol 0"
-        case ("**", Seq(_, _)) => s"Math.pow(${arguments.head}, ${arguments(1)})"
+        case ("**", Seq(_, _)) =>
+          val power = s"Math.pow(${arguments.head}, ${arguments(1)})"
+          if call.staticInformationExpression.staticType == BeDataType.Int then s"(int) $power" else power
         case ("==" | "!=", Seq(left, right)) if isText(left) || isText(right) =>
           val (receiver, other) = if isText(left) then (arguments.head, arguments(1)) else (arguments(1), arguments.head)
           (if symbol == "!=" then "!" else "") + s"$receiver.equals($other)"

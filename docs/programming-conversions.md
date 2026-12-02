@@ -74,7 +74,9 @@ Drawing and console execution are described in [analysis and execution](program-
 every language is drawn by the BeExpression interpreter and run (the editor's run button, unit tests) as the Python
 printed from its BeExpression; there is no separate Java runtime. Declared types keep their kind: Java `int`, `long`,
 `short` and Python `int` become `BeDataType.Int` and print as `int`, Java `double`/`float` and Python `float` become
-`Numeric` (`double`/`float`); inferred types of unannotated Python stay `Numeric`. Java's `char` and `byte` (also boxed or
+`Numeric` (`double`/`float`). Whole decimal literals within the Java `int` range infer `Int`; decimal literals stay
+`Numeric`. Integer-preserving arithmetic, `abs`/`min`/`max` and nonnegative literal powers keep `Int`; mixed operands
+widen to `Numeric`. Decimal slots explicitly widen whole values (`3.0`, `float(n)`), including parameters and list items. Java's `char` and `byte` (also boxed or
 as list items) are unsupported, as Python has neither type. `VariablePlacementRoundTripSpec` checks that variables of every
 supported type keep their place, type and initialization order on every route. Java keeps integer division and
 remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The
@@ -88,7 +90,7 @@ custom block's signature (`def koch(laenge: float, tiefe: int) -> int:`); a vari
 that signature for the block's own variables (script variables and loop counters), and in the scene's `variables`
 header for the program's variables wherever startup first assigns them (also in branches, loops and detached
 scripts). A block variable declared `int` takes only whole numbers: assigning it a fractional value in Snap rejects
-the conversion. Missing or damaged entries are ignored, so projects from Snap's own editor read numbers as `float`.
+the conversion. Missing or damaged entries are ignored; values in native Snap projects supply the missing types.
 Variables start with their type's default (`0`, `False`, `""`) where Snap needs a value; the writer's guard around a
 one-way loop with computed bounds reads back as that loop. `NativeSnapFormatSpec` checks that the bundled
 editor keeps them. Names compare by their
@@ -236,7 +238,7 @@ provides the shared turtle status and commands used by drawing and grading.
 
 `ParsedTypeInference` combines call-site and usage evidence for unannotated parameters
 and return values. Explicit annotations survive; conflicting evidence remains `Any`
-(Java `Object`). Snap numeric types do not preserve Java's integer/double distinction.
+(Java `Object`). Compatible integer and decimal evidence widens to `Numeric`. Snap's type headers retain the distinction.
 A function only tests call (`sortiere(liste)`) has no call site to learn from, so its list parameters are annotated
 (`def sortiere(liste: list[int]):`); otherwise they are untyped and cannot be indexed.
 
@@ -318,3 +320,18 @@ Reading reports what its patterns replaced: each pattern names the source spans 
 its step in `ControllerPipelines` returns them as step diagnostics. `ControllerPipelines.appliedPatterns` reads them
 back from a reading's diagnostics, and `ProgrammingStateDerivations.appliedPatterns` gives them for a state, located in
 its text; the `ProgramTransformations` annotation records them for editors. There is no second pass over the patterns.
+
+## Intrinsics and corpus checks
+
+`vm/pipeline/intrinsics` registers text, list and math meanings; the ordinary binder, writers and bounded interpreter
+implement them. Text positions and list positions count from zero, missing list searches return `-1`, splitting uses a
+nonempty literal separator and keeps empty pieces, random integer bounds are inclusive, and rounding uses
+`floor(x + 0.5)`. `None` is distinct from zero and empty text. Static analysis deliberately refuses random draws.
+Snap uses native blocks plus small reporters for trim, literal splitting, containment, π and a removed item's value;
+list deletion without a result remains a command. Invalid positions and empty separators are outside this shared subset.
+
+The Java/Python corpora in `vm/conversion/roundtrip` test normalized trees, writing fixpoints, interpreter behavior and
+preserved placeholder text. `ExternalExecutionSpec` also runs the exported programs with `javac` and `python3`, with
+bounded subprocesses. Java mains are module code; `print(a, b)` through Java becomes one joined text. Unsupported
+declarations carry their definition's name and kind so they keep their module position without writers parsing source.
+Native Snap fixtures and `tools/dev/snap-conversion.browser.test.mjs` check the bundled runtime too.

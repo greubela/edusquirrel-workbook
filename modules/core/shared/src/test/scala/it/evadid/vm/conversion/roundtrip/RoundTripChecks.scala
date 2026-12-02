@@ -18,13 +18,11 @@ import scala.util.{Failure, Success, Try}
   * without a shared form stay in the program as written, through every step.
   */
 object RoundTripChecks {
-  def text(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): String = {
-    val route = language match {
-      case Python => ControllerPipelines.pythonWriting(English)
-      case Java => ControllerPipelines.javaWriting(English)
-      case other => throw IllegalArgumentException(s"No round trip for $other")
-    }
-    ControllerPipelines.outcome(route(program)).fold(throw _, _.rawProgram.asRawModules.mkString("\n\n"))
+  def text(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): String = language match {
+    // These state constructors use the writing routes, and compose their modules for export (imports before classes).
+    case Python => ProgrammingStatePythonStructured.of(program, English).toString
+    case Java => ProgrammingStateJavaStructured.of(program, English).toString
+    case other => throw IllegalArgumentException(s"No round trip for $other")
   }
 
   def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): ProgrammingState =

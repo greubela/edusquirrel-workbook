@@ -304,6 +304,10 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     // `d.pop(k, None)` removes a key if it is there, the shared removal `d.pop(k)` is read as.
     case PythonCall(span, callee @ PythonAttribute(_, _, "pop"), Vector(key, PythonLiteral(_, PythonLiteralKind.NoneValue, _))) =>
       expressionValue(PythonCall(span, callee, Vector(key)))
+    // The integer signed remainder written for Java's int % keeps its type (math.fmod alone always returns float).
+    case PythonCall(_, PythonName(_, "int"), Vector(PythonCall(_, PythonAttribute(_, PythonName(_, "math"), "fmod"), Vector(left, right))))
+        if !ownCallables("int") && !ownCallables("math") =>
+      E.Call(Seq("int"), Seq(E.Binary(NeutralOperator.Fmod, expression(left), expression(right))))
     case PythonCall(_, callee, arguments) =>
       names(callee) match {
         case Some(qualified) => call(qualified, arguments)

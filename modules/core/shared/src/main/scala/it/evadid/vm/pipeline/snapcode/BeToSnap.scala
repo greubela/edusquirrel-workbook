@@ -484,6 +484,7 @@ object BeToSnap {
       case BeUseValue(BeDataValueLiteral(value), _) => SnapInputCodec.literal(kind, value)
       case BeUseValue(BeUseValueReference(variable), _) => renderVariableReporter(variable)
       case sequence: BeSequence => script(renderScriptBody(sequence))
+      case call: BeFunctionCall if SnapControlFlow.isNumberWidening(call) => renderArgument(call.arguments.head, kind)
       case call: BeFunctionCall if SnapControlFlow.isToText(call) => renderJoin(call.arguments)
       case call: BeFunctionCall if SnapControlFlow.isMathReporter(call) => renderMath(call)
       case call: BeFunctionCall if call.isOperator => renderOperator(call)

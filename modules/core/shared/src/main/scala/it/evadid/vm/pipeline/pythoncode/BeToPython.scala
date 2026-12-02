@@ -172,17 +172,14 @@ object BeToPython {
         val typeText = typeName(variable.variableType)
         val annotation = if scope.classVariables(variable) then s"ClassVar[$typeText]" else typeText
         val name = entityName(variable.name)
-        variable.initValue.fold(s"$name: $annotation")(initial => s"$name: $annotation = ${value(initial, scope)}") -> scope.declaring(name)
+        variable.initValue.fold(s"$name: $annotation")(initial => s"$name: $annotation = ${typedValue(initial, variable.variableType, scope)}") -> scope.declaring(name)
       case BeAssignVariable(target, assigned) =>
         val name = entityName(target.name)
-        val written = value(assigned, scope)
+        val written = typedValue(assigned, target.variableType, scope)
         (if written.trim.startsWith("lambda ") || scope.declared(name) then s"$name = $written"
           else s"$name: ${typeName(target.variableType)} = $written") -> scope.declaring(name)
-      case BeReturn(result) => result.fold("return")(returned => {
-        val raw = value(returned, scope)
-        val typed = if scope.returnType.contains(BeDataType.Int) && returned.staticInformationExpression.staticType != BeDataType.Int then s"int($raw)" else raw
-        s"return $typed"
-      }) -> scope
+      case BeReturn(result) => result.fold("return")(returned =>
+        s"return ${scope.returnType.fold(value(returned, scope))(typedValue(returned, _, scope))}") -> scope
       case other => value(other, scope) -> scope
     }
 
@@ -318,6 +315,16 @@ object BeToPython {
 
     /** An operand: operator calls in parentheses. */
     /** Membership (`x in c`) binds looser than arithmetic, so as an operand it is parenthesized like an operator. */
+    private def typedValue(expression: BeExpression, wanted: BeDataType, scope: Scope): String = {
+      val raw = value(expression, scope)
+      (wanted, expression.staticInformationExpression.staticType) match {
+        case (BeDataType.Numeric, BeDataType.Int) if raw.matches("-?[0-9]+") => raw + ".0"
+        case (BeDataType.Numeric, BeDataType.Int) => s"float($raw)"
+        case (BeDataType.Int, BeDataType.Numeric) => s"int($raw)"
+        case _ => raw
+      }
+    }
+
     private def operand(expression: BeExpression, scope: Scope): String = {
       val written = value(expression, scope)
       expression match {
@@ -365,7 +372,7 @@ object BeToPython {
         if definition.functionTypeInfo.isNamed.isEmpty && !call.target.isInstanceOf[BeCallTarget.Constructor] then
           throw UnsupportedOperationException("Anonymous function calls have no Python form.")
         // Positional arguments, as Java's: Snap slot literals stay in place when read again.
-        s"${callName(call, scope)}(${definition.inputs.map(input => value(call.parameterValueMap(input), scope)).mkString(", ")})"
+        s"${callName(call, scope)}(${definition.inputs.map(input => typedValue(call.parameterValueMap(input), input.variableType, scope)).mkString(", ")})"
       }
     }
 
@@ -401,7 +408,7 @@ object BeToPython {
 
     /** Python lists: `[a, b]`, `[v] * n`, `xs[i]`, `xs[i] = v`, `xs.append(v)`, `len(xs)`, `x in xs` and `list(c)`. */
     private def listOperation(call: BeFunctionCall, scope: Scope): String = {
-      val arguments = call.arguments.map(value(_, scope))
+      val arguments = call.funcDef.inputs.map(input => typedValue(call.parameterValueMap(input), input.variableType, scope))
       def list = operand(call.target.receiver.get, scope)
       call.funcDef.intrinsic.get match {
         case BeIntrinsic.ListOf => arguments.mkString("[", ", ", "]")
@@ -457,7 +464,10 @@ object BeToPython {
       val arguments = call.arguments.map(argument => if joinsText && !isText(argument) then s"str(${value(argument, scope)})" else operand(argument, scope))
       symbol match {
         case "quotient" => s"ieee_divide(${arguments.mkString(", ")})"
-        case "fmod" => s"math.fmod(${arguments.mkString(", ")})"
+        case "fmod" =>
+          val remainder = s"math.fmod(${arguments.mkString(", ")})"
+          if call.staticInformationExpression.staticType == BeDataType.Int then s"int($remainder)" else remainder
+        case "**" if call.staticInformationExpression.staticType == BeDataType.Int => s"int(${arguments.mkString(" ** ")})"
         case "not" => s"not ${arguments.headOption.getOrElse("")}"
         case _ if arguments.size >= 2 => arguments.mkString(s" $symbol ")
         case _ if arguments.size == 1 => s"$symbol${arguments.head}"

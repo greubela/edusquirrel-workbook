@@ -510,6 +510,9 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       }
     case _: JavaName | _: JavaThis => qualified(names(value).get, scope)
     case JavaParenthesized(_, inner) => expression(inner, scope)
+    case JavaCast(_, JavaType.Primitive.Int, JavaMethodCall(_, Some(receiver), "pow", arguments, _))
+        if names(receiver).exists(path => Set("Math", "java.lang.Math")(path.mkString("."))) && !facts.isClass("Math") && arguments.size == 2 =>
+      E.Call(Seq("int"), Seq(E.Binary(NeutralOperator.Power, expression(arguments.head, scope), expression(arguments(1), scope))))
     case JavaCast(_, javaType, operand) =>
       ConversionIntrinsics.javaCast(castName(javaType)).fold[NeutralExpression](E.Unsupported(s"(${javaType.spelling}) ..."))(
         builtin => E.Call(Seq(builtin), Seq(expression(operand, scope))))

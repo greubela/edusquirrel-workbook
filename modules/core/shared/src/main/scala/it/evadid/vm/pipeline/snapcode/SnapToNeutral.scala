@@ -35,7 +35,7 @@ object SnapToNeutral {
   }
 
   /** Helper definitions are implementation details; their calls bind to the shared intrinsics. */
-  private def withoutIntrinsicHelpers(project: Project): Project =
+  def withoutIntrinsicHelpers(project: Project): Project =
     project.copy(scenes = project.scenes.map(scene => scene.copy(
       customBlocks = scene.customBlocks.filterNot(block => SnapIntrinsicBlocks.owns(block.spec)))))
 

@@ -30,6 +30,12 @@ class ExternalExecutionSpec extends FunSuite {
 
   private lazy val directory: Path = Files.createTempDirectory("roundtrip-execution")
 
+  private def waitFor(process: Process, description: String): Unit =
+    if !process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS) then {
+      process.destroyForcibly()
+      throw IllegalStateException(s"$description exceeded 30 seconds.")
+    }
+
   private def runPython(source: String, name: String): Output = {
     val file = directory.resolve(s"$name.py")
     Files.writeString(file, source, UTF_8)
@@ -38,7 +44,7 @@ class ExternalExecutionSpec extends FunSuite {
     val process = builder.start()
     val stdout = Future(new String(process.getInputStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
     val stderr = Future(new String(process.getErrorStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
-    process.waitFor()
+    waitFor(process, s"Python $name")
     Output(Await.result(stdout, 1.minute), Await.result(stderr, 1.minute))
   }
 
@@ -73,8 +79,10 @@ class ExternalExecutionSpec extends FunSuite {
     def compile(names: Set[String], rejected: Map[String, String]): (Set[String], Map[String, String]) = {
       val process = new ProcessBuilder((Seq("javac", "-encoding", "UTF-8", "-nowarn", "-Xmaxerrs", "10000", "-d", root.resolve("classes").toString) ++
         names.toSeq.map(files) :+ runner.toString)*).redirectErrorStream(true).start()
-      val log = new String(process.getInputStream.readAllBytes(), UTF_8)
-      if process.waitFor() == 0 then (names, rejected)
+      val logFuture = Future(new String(process.getInputStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
+      waitFor(process, "javac")
+      val log = Await.result(logFuture, 1.minute)
+      if process.exitValue() == 0 then (names, rejected)
       else {
         val failing = names.filter(name => log.contains(files(name) + ":"))
         if failing.isEmpty then (Set.empty, rejected ++ names.map(_ -> log))
@@ -84,8 +92,9 @@ class ExternalExecutionSpec extends FunSuite {
     val (compiled, rejected) = compile(programs.map(_._1).toSet, Map.empty)
     val outputs = if compiled.isEmpty then Map.empty[String, Output] else {
       val run = new ProcessBuilder((Seq("java", "-cp", root.resolve("classes").toString, "Runner") ++ compiled.toSeq)*).start()
-      val text = new String(run.getInputStream.readAllBytes(), UTF_8)
-      run.waitFor()
+      val textFuture = Future(new String(run.getInputStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
+      waitFor(run, "the Java corpus")
+      val text = Await.result(textFuture, 1.minute)
       "(?s)=====([^\n]*)\n(.*?)-----\n(.*?)#####\n".r.findAllMatchIn(text).map(found => found.group(1) -> Output(found.group(2), found.group(3))).toMap
     }
     outputs ++ rejected.map((name, log) => name -> Output("", s"COMPILE ERROR\n$log"))

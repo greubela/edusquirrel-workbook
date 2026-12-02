@@ -107,7 +107,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
         !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
         !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
       BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form."))
-    else BeAssignVariable(variable, built)
+    else BeAssignVariable(variable, coerced(built, variable.variableType))
     case S.AssignMember(receiver, member, value) =>
       expression(E.Member(receiver, member)).flatMap {
         case BeMemberAccess(instance, field) => expression(value).map(BeAssignMember(instance, field, _))
@@ -288,8 +288,17 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     } yield ListFunctionality.filled(length, value, element)
     case (set: E.SetOf, SetType(element)) if set.element.isEmpty => arguments(set.items).map(SetFunctionality.of(_, element))
     case (dict: E.DictOf, DictType(key, value)) if dict.types.isEmpty => entries(dict.entries).map(DictFunctionality.of(_, key, value))
-    case _ => expression(parsed)
+    case _ => expression(parsed).map(coerced(_, expected))
   }
+
+  /** A numeric slot keeps its decimal type even when its value is a whole number. */
+  private def coerced(value: BeExpression, expected: BeDataType): BeExpression =
+    if expected == BeDataType.Numeric && value.staticInformationExpression.staticType == BeDataType.Int then value match {
+      case BeUseValue(BeDataValueLiteral(raw), _) => BeUseValue(BeDataValueLiteral(raw + ".0"), None)
+      case _ =>
+        val function = it.evadid.vm.pipeline.intrinsics.CoreLibrary.builtinFunctionsByName("float")
+        BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> coerced(value, function.inputs.head.variableType)))
+    } else value
 
   private def entries(parsed: Seq[(NeutralExpression, NeutralExpression)]): ParseStep[List[(BeExpression, BeExpression)]] =
     ParseStep.traverse(parsed)((key, value) => for {
@@ -411,7 +420,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case E.Unary(operator, operand) => for {
       value <- expression(operand)
       function <- ParseStep(_.resolveOperator(operator.symbol, 1, List(value)))
-    } yield BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> value))
+    } yield BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> coerced(value, function.inputs.head.variableType)))
     // Computing with collections (Python's set algebra `a | b`, list concatenation `xs + ys`) has no shared form.
     case E.Binary(operator, left, right) if !collectionOperators(operator) => for {
       first <- expression(left)
@@ -422,13 +431,15 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
           ParseStep.pure(BeExpressionUnsupported(s"${written(first)} ${operator.symbol} ${written(second)}", Some(language),
             s"The operator ${operator.symbol} does not compute with lists, sets or dictionaries."))
         else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second)))
-          .map(function => BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> first, function.inputs(1) -> second)))
+          .map(function => BeFunctionCall.fromDefinition(function, function.inputs.zip(List(first, second)).map((parameter, argument) =>
+            parameter -> coerced(argument, parameter.variableType)).toMap))
     } yield built
     case E.Binary(operator, left, right) => for {
       first <- expression(left)
       second <- expression(right)
       function <- ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second)))
-    } yield BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> first, function.inputs(1) -> second))
+    } yield BeFunctionCall.fromDefinition(function, function.inputs.zip(List(first, second)).map((parameter, argument) =>
+            parameter -> coerced(argument, parameter.variableType)).toMap)
     case E.Call(path, values) => arguments(values).flatMap(call(path, _))
     case E.MethodCall(receiver, name, values) => for {
       instance <- expression(receiver)
@@ -495,7 +506,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   private def bind(name: String, target: BeCallTarget, arguments: List[BeExpression]): BeFunctionCall = {
     require(arguments.size == target.definition.inputs.size,
       s"Call '$name' expects ${target.definition.inputs.size} arguments, received ${arguments.size}.")
-    BeFunctionCall(target, target.definition.inputs.zip(arguments).toMap)
+    BeFunctionCall(target, target.definition.inputs.zip(arguments).map((parameter, argument) => parameter -> coerced(argument, parameter.variableType)).toMap)
   }
 
   private def constructor(owner: BeDefineClass): BeDefineFunction =
@@ -581,7 +592,8 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     }
 
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
-    case List(value) if name == "int" && value.staticInformationExpression.staticType == BeDataType.Int =>
+    case List(value) if name == "int" && value.staticInformationExpression.staticType == BeDataType.Int ||
+        name == "float" && arguments.size == 1 && arguments.head.staticInformationExpression.staticType == BeDataType.Numeric =>
       ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
         if own then functionCall(name, arguments) else ParseStep.pure(value))
     case List(list, item) if name == "index_of" && language.name == "Python" =>
@@ -604,7 +616,11 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   private def functionCall(name: String, arguments: List[BeExpression]): ParseStep[BeFunctionCall] = for {
     resolved <- ParseStep(_.resolveFunction(name, arguments.length))
     function <- ParseStep(_.ensureFunctionArity(name, resolved, arguments.length))
-  } yield BeFunctionCall.fromDefinition(function, function.inputs.zip(arguments).toMap)
+  } yield {
+    val specialized = it.evadid.vm.pipeline.intrinsics.CoreLibrary.specialized(function, arguments)
+    BeFunctionCall.fromDefinition(specialized, specialized.inputs.zip(arguments).map((parameter, argument) =>
+      parameter -> coerced(argument, parameter.variableType)).toMap)
+  }
 
   private def inferredType(value: BeExpression): BeDataType = value.staticInformationExpression.staticType match {
     case BeDataType.Error => BeDataType.AnyType

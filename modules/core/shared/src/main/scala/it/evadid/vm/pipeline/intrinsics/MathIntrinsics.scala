@@ -9,6 +9,8 @@ import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 object MathIntrinsics extends IntrinsicTheme {
   import IntrinsicTheme.shared
 
+  val integerPreserving: Set[BeIntrinsic] = Set(BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum)
+
   override val definitions = Seq(
     IntrinsicTheme.function("pi", Nil, BeDataType.Numeric, BeIntrinsic.Pi),
     IntrinsicTheme.function("round_half_up", Seq("value" -> BeDataType.Numeric), BeDataType.Int, BeIntrinsic.RoundHalfUp),
