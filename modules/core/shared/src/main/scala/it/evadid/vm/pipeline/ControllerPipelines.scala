@@ -1,5 +1,7 @@
 package it.evadid.vm.pipeline
 
+import it.evadid.vm.pipeline.layer.*
+
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.vm.BeProgram
@@ -18,7 +20,7 @@ import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.pipeline.snapcode.{BeToSnap, SnapToNeutral, SnapProgram, NormalizeSnap, AdjustSnapUnsupported}
 import it.evadid.vm.pipeline.uml.{JavaUmlClasses, PythonUmlClasses}
-import it.evadid.vm.parsing.source.{JavaDeclarations, PythonDeclarations}
+
 import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
@@ -101,13 +103,13 @@ object ControllerPipelines {
   }
 
   /** A text and the declarations its syntax tree holds. */
-  final case class JavaDeclared(source: String, declarations: JavaDeclarations)
+  final case class JavaDeclared(source: String, declarations: ProgramDeclarations)
 
   /** The classes, members and imports of a read Java text as written, which the structure editors and class diagrams
     * show. Cached by the text.
     */
   val javaDeclarations: SyncPipeline[JavaRead[Parsed], JavaDeclared] = step("java-declarations", "Read the Java declarations",
-    "Java-Deklarationen lesen")((read: JavaRead[Parsed]) => JavaDeclared(read.source, JavaDeclarations(read.source, read.program.classDefinitions.head)))
+    "Java-Deklarationen lesen")((read: JavaRead[Parsed]) => JavaDeclared(read.source, Declarations.of(read.source, read.program.classDefinitions.head)))
     .cachedBy(_.source, Some(64))
 
   /** A Java text's classes as a UML diagram, read as written ([[it.evadid.vm.pipeline.uml.JavaUmlClasses]]). */
@@ -200,13 +202,13 @@ object ControllerPipelines {
     .andThen(step("python-normalized", "Normalize Python", "Python normalisieren")((read: PythonRead) => NormalizedTree.of(read.program, read.source)))
 
   /** A text and the declarations its syntax tree holds. */
-  final case class PythonDeclared(source: String, declarations: PythonDeclarations)
+  final case class PythonDeclared(source: String, declarations: ProgramDeclarations)
 
   /** The classes, functions and module attributes of a read Python text, which the structure editors and class diagrams
     * show. Cached by the text.
     */
   val pythonDeclarations: SyncPipeline[PythonRead, PythonDeclared] = step("python-declarations", "Read the Python declarations",
-    "Python-Deklarationen lesen")((read: PythonRead) => PythonDeclared(read.source, PythonDeclarations(read.source, read.program.globalCode.head)))
+    "Python-Deklarationen lesen")((read: PythonRead) => PythonDeclared(read.source, Declarations.of(read.source, read.program.globalCode.head)))
     .cachedBy(_.source, Some(64))
 
   /** A Python text's module code and classes as UML boxes, read as written ([[PythonUmlClasses]]). */

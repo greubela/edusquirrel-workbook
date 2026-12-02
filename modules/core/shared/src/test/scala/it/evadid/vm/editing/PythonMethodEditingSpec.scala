@@ -79,4 +79,18 @@ class PythonMethodEditingSpec extends FunSuite {
     assertEquals(methods.map(function => (function.name, function.decorators, function.returnType)), Vector(("f", Vector("@staticmethod"), Some("float"))))
     assertEquals(methods.head.span.text(code), "    @staticmethod\n    def f(n: float) -> float:\n        return n\n")
   }
+  test("validation checks functions in conditional scopes and accepts parameter markers") {
+    assert(!PythonMethodEditing.valid("if True:\n    def helper(class):\n        pass\n"))
+    assert(PythonMethodEditing.valid("def helper(value, /, *, flag=True):\n    pass\n"))
+  }
+
+  test("inserting into an empty class retains trailing comments and surrounding module text") {
+    val source = "class Box:\n    pass\n# keep this comment\n"
+    val edited = PythonMethodEditing.insert(source, "def helper(self):\n    pass", false)
+    assert(edited.contains("# keep this comment"))
+    assert(PythonMethodEditing.valid(edited))
+    val mixed = "class Box:\n    pass\nprint(1)\n"
+    assert(PythonMethodEditing.insert(mixed, "def helper(self):\n    pass", false).contains("print(1)"))
+  }
+
 }

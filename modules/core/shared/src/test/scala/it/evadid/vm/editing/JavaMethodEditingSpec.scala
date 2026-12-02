@@ -1,27 +1,29 @@
 package it.evadid.vm.editing
 
+import it.evadid.vm.pipeline.layer.*
+
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.parsing.source.JavaMethodDeclaration
-import it.evadid.vm.parsing.source.JavaParameterDeclaration as Parameter
+import it.evadid.vm.pipeline.layer.FunctionDeclaration
+import it.evadid.vm.pipeline.layer.ParameterDeclaration as Parameter
 import munit.FunSuite
 import it.evadid.vm.pipeline.javacode.{JavaClassDef, JavaMethodDef, JavaModifier}
 
 class JavaMethodEditingSpec extends FunSuite {
   import JavaMethodEditing.*
 
-  private def rangeOf(function: JavaMethodDeclaration): MethodRange = MethodRange(function.span.start, function.span.end)
+  private def rangeOf(function: FunctionDeclaration): MethodRange = MethodRange(function.span.start, function.span.end)
 
-  private def parameterList(function: JavaMethodDeclaration): String =
-    function.parameters.map(parameter => s"${parameter.typeText} ${parameter.name}").mkString(", ")
+  private def parameterList(function: FunctionDeclaration): String =
+    function.parameters.map(parameter => s"${parameter.typeText.getOrElse("")} ${parameter.name}").mkString(", ")
 
   /** Asserts that `source` selects the public static `Program.main` with the given text and parameters. */
-  private def assertMainSelected(source: String, expectedMain: String, expectedParameters: String): Option[JavaMethodDeclaration] = {
+  private def assertMainSelected(source: String, expectedMain: String, expectedParameters: String): Option[FunctionDeclaration] = {
     val selected = initialMethod(source)
     assertEquals(
-      selected.map(function => (function.className, function.name, function.returnType, parameterList(function))),
+      selected.map(function => (function.owner.getOrElse(""), function.name, function.returnType, parameterList(function))),
       Some(("Program", "main", Some("void"), expectedParameters))
     )
     assert(selected.exists(function => rangeOf(function).isWithin(source)))
@@ -132,7 +134,7 @@ class JavaMethodEditingSpec extends FunSuite {
         parameters = "double distance", isStatic = isStatic)
       val inserted = insertMethod(source, clazz, declaration)
       val normalized = declaration.replace("\n", separator)
-      assertEquals(inserted, source.substring(0, clazz.closingBrace) + separator + "  " + normalized + separator + source.substring(clazz.closingBrace))
+      assertEquals(inserted, source.substring(0, clazz.body.end) + separator + "  " + normalized + separator + source.substring(clazz.body.end))
       assert(parses(inserted))
       assertEquals(discover(inserted).head.functions.map(_.name), Vector("main", "keep", "draw"))
       assertEquals(discover(inserted).map(_.name), Vector("Drawing", "Other"))
@@ -222,7 +224,7 @@ class JavaMethodEditingSpec extends FunSuite {
 
   private val singleMethodSource = "class Example {\n  public void edit() {}\n  public void keep() {}\n}\n"
 
-  private def candidateFor(draft: String): Option[JavaMethodDeclaration] = {
+  private def candidateFor(draft: String): Option[FunctionDeclaration] = {
     val original = discover(singleMethodSource).head.functions.head
     val (source, range) = rangeOf(original).replace(singleMethodSource, draft).get
     findEditedMethod(source, discover(source), original, range)
@@ -260,7 +262,7 @@ class JavaMethodEditingSpec extends FunSuite {
       MethodRange(original.span.start + 1, original.span.end)), None)
     assertEquals(findEditedMethod(singleMethodSource, classes :+ classes.head, original,
       rangeOf(original)), None)
-    assertEquals(findEditedMethod(singleMethodSource, classes, original.copy(className = "Missing"),
+    assertEquals(findEditedMethod(singleMethodSource, classes, original.copy(owner = Some("Missing")),
       rangeOf(original)), None)
 
     val multipleClasses = singleMethodSource + "class Other { public void untouched() {} }"
@@ -275,9 +277,9 @@ class JavaMethodEditingSpec extends FunSuite {
     val previous = classes.head.functions.head
     val reordered = discover("class Example { public int value(boolean flag) { return 1; } public int value(int n) { return n; } }")
     assertEquals(findSelection(reordered, previous).map(parameterList), Some("int n"))
-    assertEquals(findSelection(reordered, previous.copy(parameters = Vector(Parameter("value", "String")))), None)
+    assertEquals(findSelection(reordered, previous.copy(parameters = Vector(Parameter("value", Some("String"), "String value")))), None)
     assertEquals(findSelection(reordered, previous.copy(returnType = Some("void"))), None)
-    assertEquals(findSelection(reordered, previous.copy(className = "Other")), None)
+    assertEquals(findSelection(reordered, previous.copy(owner = Some("Other"))), None)
   }
 
   test("selection rejects duplicate methods and duplicate class names") {
@@ -293,10 +295,10 @@ class JavaMethodEditingSpec extends FunSuite {
     val original = discover(singleMethodSource).head.functions.head
     assert(sameMethod(original, original.copy(span = original.span.copy(start = 300, end = 400))))
     List(
-      original.copy(className = "Other"),
+      original.copy(owner = Some("Other")),
       original.copy(name = "other"),
       original.copy(returnType = Some("int")),
-      original.copy(parameters = Vector(Parameter("value", "int")))
+      original.copy(parameters = Vector(Parameter("value", Some("int"), "int value")))
     ).foreach(other => assert(!sameMethod(original, other)))
   }
 
@@ -422,7 +424,7 @@ class JavaMethodEditingSpec extends FunSuite {
     assert(parsed.unreadable.nonEmpty && parsed.balanced, "unreadable but closed")
     assert(!SourceParsing.parse("class A {\n  void f() {", SourceLanguage.Java).balanced)
     val code = "class A {\n  // note\n  /* block */ void f() {}\n  int x;\n}"
-    val f = SourceParsing.parse(code, SourceLanguage.Java).declarations.functions.head
+    val f = SourceParsing.parse(code, SourceLanguage.Java).declarations.allFunctions.head
     val fields = code.indexOf("int x")
     assert(SourceParsing.parse(code, SourceLanguage.Java).onlyTriviaAround(code.indexOf("// note"), fields, Seq(f.span)))
     assert(!SourceParsing.parse(code, SourceLanguage.Java).onlyTriviaAround(code.indexOf("// note"), fields + 3, Seq(f.span)))

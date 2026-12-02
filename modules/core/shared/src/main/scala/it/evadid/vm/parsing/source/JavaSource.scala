@@ -1,5 +1,7 @@
 package it.evadid.vm.parsing.source
 
+import it.evadid.vm.pipeline.layer.*
+
 import it.evadid.vm.pipeline.layer.Phase.Parsed
 
 import it.evadid.core.datastructures.language.AppLanguage
@@ -28,7 +30,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   lazy val unreadable: Vector[JavaUnparsable[Parsed]] = syntax.subtree.collect { case node: JavaUnparsable[Parsed] @unchecked => node }.toVector
 
   /** The classes, members and imports the structure editors work with. */
-  lazy val declarations: JavaDeclarations = ControllerPipelines.javaDeclarations(read).toOption.map(_.declarations)
+  lazy val declarations: ProgramDeclarations = ControllerPipelines.javaDeclarations(read).toOption.map(_.declarations)
     .getOrElse(throw IllegalStateException("Reading the Java declarations failed."))
 
   /** Whether every bracket, string and comment is closed. */

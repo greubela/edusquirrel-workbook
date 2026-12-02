@@ -1,9 +1,9 @@
 package it.evadid.core.datastructures.vectorShapes.renderer
 
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.ast.GenericAstElement
+import it.evadid.vm.pipeline.layer.{Children, Declarations}
+import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.pipeline.javacode.*
 
 import scala.util.control.NonFatal
@@ -36,18 +36,27 @@ object JavaFlowchartGutter {
     case NonFatal(_) => None
   }
 
-  private def positions(source: String, unit: JavaCompilationUnit[?]): List[Positioned] = {
-    def line(node: JavaAstElement[?]) = node.span.startLine
-    def text(node: JavaAstElement[?]) = source.linesIterator.drop(line(node) - 1).nextOption().getOrElse("").trim
-    def items(nodes: Seq[JavaStatement[?]], depth: Int): List[Positioned] = nodes.toList.flatMap(position(_, depth))
-    def position(node: JavaStatement[?], depth: Int): List[Positioned] = node match {
+  private def positions(source: String, unit: JavaCompilationUnit[Parsed]): List[Positioned] = {
+    val declarations = Declarations.of(source, unit)
+    val classes = declarations.classes.map(value => value.span.start -> value).toMap
+    val functions = declarations.allFunctions.map(value => value.span.start -> value).toMap
+    val children = Children[JavaAstElement[Parsed]]
+    def body(node: JavaStatement[Parsed]): Seq[JavaStatement[Parsed]] = children.children(node).collect {
+      case block: JavaBlock[Parsed] => block.statements
+    }.flatten
+    def line(node: JavaAstElement[Parsed]) = node.span.startLine
+    def text(node: JavaAstElement[Parsed]) = source.linesIterator.drop(line(node) - 1).nextOption().getOrElse("").trim
+    def items(nodes: Seq[JavaStatement[Parsed]], depth: Int): List[Positioned] = nodes.toList.flatMap(position(_, depth))
+    def position(node: JavaStatement[Parsed], depth: Int): List[Positioned] = node match {
       case _: JavaComment[?] | _: JavaEmptyStatement[?] | _: JavaImport[?] | _: JavaPackage[?] => Nil
-      case definition: JavaClassDef[?] if KnownDependencies.isJavaDefinition(definition.span.text(source)) => Nil
+      case definition if classes.get(definition.span.start).exists(_.library) => Nil
       case unsupported if JavaUnsupported.statement(unsupported).nonEmpty => throw Unsupported()
       case _: JavaUnparsable[?] | _: JavaBreak[?] | _: JavaContinue[?] | _: JavaTry[?] | _: JavaDoWhile[?] |
            _: JavaForEach[?] | _: JavaSwitch[?] | _: JavaYield[?] => throw Unsupported()
-      case definition: JavaClassDef[?] => List(Positioned(line(node), text(node), depth, items(definition.members, depth + 1), kind = "class"))
-      case method: JavaMethodDef[?] => List(Positioned(line(node), text(node), depth, items(method.statements, depth + 1), kind = "function"))
+      case definition if classes.contains(definition.span.start) =>
+        List(Positioned(line(node), text(node), depth, items(body(definition), depth + 1), kind = "class"))
+      case method if functions.contains(method.span.start) =>
+        List(Positioned(line(node), text(node), depth, items(body(method), depth + 1), kind = "function"))
       case JavaIf(_, _, thenBlock, elseBlock) =>
         val thenBody = items(thenBlock.statements, depth + 1)
         val (elseLine, otherwise) = elseBlock.fold((Option.empty[Int], List.empty[Positioned])) { branch =>

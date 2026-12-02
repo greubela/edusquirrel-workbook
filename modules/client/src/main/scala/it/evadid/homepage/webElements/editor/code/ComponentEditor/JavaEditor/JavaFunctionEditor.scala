@@ -1,12 +1,14 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.vm.pipeline.layer.*
+
 import it.evadid.vm.editing.JavaMethodEditing
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentRange}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import it.evadid.vm.parsing.source.{JavaMethodDeclaration, SourceParsing, SourceText}
+import it.evadid.vm.parsing.source.{SourceParsing, SourceText}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName
@@ -37,7 +39,7 @@ final class JavaFunctionEditor(
     */
   override protected def widening(source: ProgrammingStateJavaStructured, range: FragmentRange): Option[Scope] = {
     val inside = source.definedClasses.get(range.owner).toVector.flatMap(text =>
-      SourceParsing.parse(text, SourceLanguage.Java).declarations.functions.filter(method => range.start <= method.span.start && method.span.end <= range.end))
+      SourceParsing.parse(text, SourceLanguage.Java).declarations.allFunctions.filter(method => range.start <= method.span.start && method.span.end <= range.end))
     memberWidening(source, range, inside.filterNot(method => inside.exists(outer => outer != method && outer.span.contains(method.span))).map(_.span))
   }
   /** The method is shown without its class indentation and stored with it, like a Python method. */
@@ -48,7 +50,7 @@ final class JavaFunctionEditor(
 
 object JavaFunctionEditor {
   /** A method of the class stored under `className`; its offsets are relative to that class's source. */
-  final case class Function(className: BeEntityName, method: JavaMethodDeclaration)
+  final case class Function(className: BeEntityName, method: FunctionDeclaration)
 
   /** The method of class `className` whose declaration is `code`, ignoring surrounding whitespace. */
   def find(source: ProgrammingStateJavaStructured, className: BeEntityName, code: String): Option[Function] =

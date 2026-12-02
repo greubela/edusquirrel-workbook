@@ -1,7 +1,9 @@
 package it.evadid.vm.editing
 
+import it.evadid.vm.pipeline.layer.*
+
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{JavaMethodDeclaration, PythonFunctionDeclaration, SourceText}
+import it.evadid.vm.parsing.source.{SourceText}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 
@@ -12,7 +14,7 @@ object ProgramEntryPoint {
 
   enum Java {
     /** The program's only `static void main(String[])` (of class `Main`, if there is one). */
-    case Method(className: BeEntityName, function: JavaMethodDeclaration)
+    case Method(className: BeEntityName, function: FunctionDeclaration)
     /** Without such a method: the main class. */
     case Class(className: BeEntityName)
     /** A program without classes. */
@@ -41,9 +43,9 @@ object ProgramEntryPoint {
 
   enum Python {
     /** The module-level `main` function. */
-    case Function(function: PythonFunctionDeclaration)
+    case Function(function: FunctionDeclaration)
     /** The static `main` of the class whose `main` the module's code calls last (`Main.main()`, a Java class `Main`). */
-    case Method(className: BeEntityName, function: PythonFunctionDeclaration)
+    case Method(className: BeEntityName, function: FunctionDeclaration)
     /** Without one: the module's own code, without its classes. */
     case Module
   }

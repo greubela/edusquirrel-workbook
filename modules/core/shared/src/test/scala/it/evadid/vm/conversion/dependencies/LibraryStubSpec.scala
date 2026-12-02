@@ -34,7 +34,7 @@ class LibraryStubSpec extends FunSuite {
     assert(written.exists(_.path == Seq("Turtle", "forward")) && written.exists(_.path == Seq("System", "out", "println")), written.map(_.path).toString)
     val missing = written.filterNot(spelling => spelling.path match {
       case Seq(owner, method) => has(owner, method, spelling.arity)
-      case Seq(owner, field, method) => classes(owner).fields.find(_.name == field).exists(value => has(value.typeText, method, spelling.arity))
+      case Seq(owner, field, method) => classes(owner).attributes.find(_.name == field).exists(value => has(value.typeText.getOrElse(""), method, spelling.arity))
       case _ => false
     })
     assertEquals(missing.map(_.path.mkString(".")), Nil)
