@@ -1,12 +1,12 @@
 package it.evadid.vm.parsing.source
 
 import it.evadid.vm.pipeline.pythoncode.{PythonAssignment, PythonAstElement, PythonAttribute, PythonClassDef, PythonExpression, PythonFunctionDef,
-  PythonFunctionOutline, PythonModule, PythonName, PythonStatement, PythonSubscript, PythonUnsupportedStatement}
+  PythonModule, PythonName, PythonStatement, PythonSubscript}
 
 /** The declarations of a Python text that the structure editors work with, read from its syntax tree
-  * ([[PythonSource.syntax]]): the module's classes with their methods, and its functions. Unsupported function
-  * definitions (`*args`, decorators with arguments) count through their outline ([[PythonFunctionOutline]]); lines the
-  * grammar cannot read declare nothing. Spans cover whole lines: from the start of the first line (a decorator's) to
+  * ([[PythonSource.syntax]]), which holds them whether they have a shared form or not (`*args`, decorators with
+  * arguments): the module's classes with their methods, and its functions. Lines the grammar cannot read declare
+  * nothing. Spans cover whole lines: from the start of the first line (a decorator's) to
   * the end of the last one, its line break included.
   */
 final case class PythonDeclarations(classes: Vector[PythonClassDeclaration], functions: Vector[PythonFunctionDeclaration],
@@ -26,7 +26,10 @@ final case class PythonAttributeDeclaration(name: String, owner: Option[String],
   * (`count: int = 3`, named `count`), its return hint and `code`, its text without its indentation.
   */
 final case class PythonFunctionDeclaration(name: String, owner: Option[String], decorators: Vector[String],
-    parameters: Vector[PythonFunctionOutline.Parameter], returnType: Option[String], span: SourceSpan, code: String)
+    parameters: Vector[PythonParameterDeclaration], returnType: Option[String], span: SourceSpan, code: String)
+
+/** A parameter as written (`count: int = 3`, `*args`), named without its stars; `/` and a bare `*` have no name. */
+final case class PythonParameterDeclaration(name: String, text: String)
 
 object PythonDeclarations {
   def apply(source: String, syntax: PythonModule): PythonDeclarations = {
@@ -35,16 +38,14 @@ object PythonDeclarations {
       val lineBreak = source.indexOf('\n', span.end)
       lines.span(SourceText.indentationStart(source, span.start), if lineBreak < 0 then source.length else lineBreak + 1)
     }
-    def function(owner: Option[String], name: String, decorators: Vector[String], parameters: Vector[PythonFunctionOutline.Parameter],
+    def function(owner: Option[String], name: String, decorators: Vector[String], parameters: Vector[PythonParameterDeclaration],
         returnType: Option[String], span: SourceSpan) = {
       val whole = wholeLines(span)
       PythonFunctionDeclaration(name, owner, decorators.map("@" + _), parameters, returnType, whole, SourceText.dedent(whole.text(source)))
     }
     def functionsIn(statements: Vector[PythonStatement], owner: Option[String]): Vector[PythonFunctionDeclaration] = statements.collect {
       case definition: PythonFunctionDef => function(owner, definition.name, definition.decorators, definition.parameters.map(parameter =>
-        PythonFunctionOutline.Parameter(parameter.name, parameter.span.text(source))), definition.returnType.map(_.spelling), definition.span)
-      case PythonUnsupportedStatement(span, _, Some(outline)) =>
-        function(owner, outline.name, outline.decorators, outline.parameters, outline.returnType, span)
+        PythonParameterDeclaration(parameter.name, parameter.span.text(source))), definition.returnType.map(_.spelling), definition.span)
     }
     /** The attribute an assignment defines: a plain name in a class body or the module, `self.name` anywhere. */
     def attribute(target: PythonExpression, classBody: Boolean): Option[(String, Boolean)] = target match {

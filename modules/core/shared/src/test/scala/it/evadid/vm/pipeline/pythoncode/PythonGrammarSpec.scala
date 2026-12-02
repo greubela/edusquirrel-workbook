@@ -67,8 +67,8 @@ class PythonGrammarSpec extends FunSuite {
       "PythonList([PythonLiteral(Integer 1) PythonLiteral(Integer 2) PythonCall(PythonName(int) [PythonLiteral(Text '3')])])")
     assertEquals(shape(value("point = (1, 2)")), "PythonTuple([PythonLiteral(Integer 1) PythonLiteral(Integer 2)])")
     assertEquals(shape(value("unique = {1, 2}")), "PythonSet([PythonLiteral(Integer 1) PythonLiteral(Integer 2)])")
-    assertEquals(shape(value("ages = {'ada': 36}")), "PythonDict([(PythonLiteral(Text 'ada') PythonLiteral(Integer 36))])")
-    assertEquals(shape(value("empty = {}")), "PythonDict([])")
+    assertEquals(shape(value("ages = {'ada': 36}")), "PythonDict([(PythonLiteral(Text 'ada') PythonLiteral(Integer 36))] [])")
+    assertEquals(shape(value("empty = {}")), "PythonDict([] [])")
     assertEquals(value("grid = [[1, 2], [3, 4]]").asInstanceOf[PythonList].items.map(_.asInstanceOf[PythonList].items.size), Vector(2, 2))
     assertEquals(shape(statement("return a, b")), "PythonReturn(Some(PythonTuple([PythonName(a) PythonName(b)])))")
   }
@@ -154,21 +154,50 @@ class PythonGrammarSpec extends FunSuite {
     assertEquals(attempt.handlers.map(handler => (handler.exception.map(shape), handler.name)), Vector((Some("PythonName(ValueError)"), Some("error"))))
     assert(attempt.finallyBlock.nonEmpty)
     assertEquals(shape(statement("global count, size")), "PythonGlobal([count size])")
-    assertEquals(shape(statement("import math")), "PythonImport(math)")
-    assertEquals(shape(statement("from typing import Any, ClassVar")), "PythonImportFrom(typing [Any ClassVar] false)")
+    assertEquals(shape(statement("import math")), "PythonImport(math None [])")
+    assertEquals(shape(statement("from typing import Any, ClassVar")), "PythonImportFrom(typing [Any ClassVar] false 0 [])")
   }
 
-  test("any text is read: unreadable lines and unsupported Python stay in the tree with their positions") {
+  test("any text is read: unreadable lines stay in the tree with their positions, valid Python as its own nodes") {
     val source = "x = 1\nif x\n    y = 2\nwith open(f) as file:\n    go()\nz = a if b else c\nlambda v: v\n"
     val parsed = module(source).statements
     assertEquals(parsed.map(_.getClass.getSimpleName),
-      Vector("PythonAssignment", "PythonUnparsable", "PythonUnparsable", "PythonUnsupportedStatement", "PythonAssignment", "PythonExpressionStatement"))
+      Vector("PythonAssignment", "PythonUnparsable", "PythonUnparsable", "PythonWith", "PythonAssignment", "PythonExpressionStatement"))
     assertEquals(parsed(1).asInstanceOf[PythonUnparsable].reason, "If statements must end with ':'")
     assertEquals(parsed(3).span.text(source), "with open(f) as file:\n    go()")
-    assertEquals(parsed(3).asInstanceOf[PythonUnsupportedStatement].reason, "with statements are not supported.")
-    val conditional = parsed(4).asInstanceOf[PythonAssignment].value.get.asInstanceOf[PythonUnsupportedExpression]
+    val conditional = parsed(4).asInstanceOf[PythonAssignment].value.get.asInstanceOf[PythonConditional]
     assertEquals((conditional.span.text(source), conditional.span.startLine), ("a if b else c", 6))
+    assert(parsed(5).asInstanceOf[PythonExpressionStatement].expression.isInstanceOf[PythonLambda])
     assertEquals(parsed(5).span.text(source), "lambda v: v")
+  }
+
+  test("the tree holds Python without a shared form as written") {
+    val source = "@lru_cache(None)\ndef f(a, /, *args, b: Optional[int] = None, **kwargs) -> list[int]:\n    return [x * 2 for x in args if x]\n" +
+      "match command:\n    case Point(x=0) as p if p:\n        pass\n    case _:\n        pass\n" +
+      "a = b = 1\nfirst, *rest = items\nassert ok, 'message'\nimport numpy as np, os\nfrom . import tools\n" +
+      "part = xs[1:2]\nmerged = {**defaults, 'k': 1}\nname = f'{first}'\nz = 2j\ntype Pair = tuple[int, int]\n"
+    val statements = module(source).statements
+    assert(!statements.exists(_.isInstanceOf[PythonUnparsable]), statements.collect { case node: PythonUnparsable => node.span.text(source) }.toString)
+    val f = statements.head.asInstanceOf[PythonFunctionDef]
+    assertEquals(f.decorators, Vector("lru_cache(None)"))
+    assertEquals(f.parameters.map(_.kind), Vector(PythonParameterKind.Plain, PythonParameterKind.PositionalOnlyMarker,
+      PythonParameterKind.VariablePositional, PythonParameterKind.Plain, PythonParameterKind.VariableKeyword))
+    assertEquals(f.parameters(3).typeHint, Some(PythonTypeHint.Other("Optional[int]")))
+    assertEquals(f.returnType, Some(PythonTypeHint.ListOf(PythonTypeHint.Builtin.Integer)))
+    assert(f.body.subtree.exists(_.isInstanceOf[PythonComprehension]))
+    val PythonMatch(_, _, Vector(first, second)) = statements(1): @unchecked
+    assertEquals((first.alias, first.guard.nonEmpty, second.pattern), (Some("p"), true, PythonName(second.pattern.span, "_")))
+    assert(statements(2).isInstanceOf[PythonChainedAssignment])
+    assert(statements(3).asInstanceOf[PythonAssignment].target.isInstanceOf[PythonTuple])
+    assert(statements(4).isInstanceOf[PythonAssert])
+    assertEquals(statements(5), PythonImport(statements(5).span, "numpy", Some("np"), Vector("os" -> None)))
+    assertEquals(statements(6).asInstanceOf[PythonImportFrom].level, 1)
+    val nodes = statements.flatMap(_.subtree).toVector
+    assert(nodes.exists(_.isInstanceOf[PythonSlice]))
+    assert(nodes.exists { case dict: PythonDict => dict.unpacked.size == 1; case _ => false })
+    assert(nodes.exists { case PythonLiteral(_, PythonLiteralKind.PrefixedText, "f'{first}'") => true; case _ => false })
+    assert(nodes.exists { case PythonLiteral(_, PythonLiteralKind.Imaginary, "2j") => true; case _ => false })
+    assert(statements.last.isInstanceOf[PythonTypeAlias])
   }
 
   test("spans refer to the text as written: tabs, carriage returns, common indentation and joined lines") {

@@ -33,7 +33,7 @@ private[pythoncode] object PythonProgramFacts {
     case loop: PythonFor => children(loop).filterNot(_ eq loop.target).flatMap(usedNames).toSet -- counterName(loop)
     case PythonName(_, name) => Set(name)
     case parameter: PythonParameter => parameter.default.toSet.flatMap(usedNames) + parameter.name
-    case PythonImportFrom(_, _, names, _) => names.map(_.takeWhile(_ != '.')).toSet
+    case PythonImportFrom(_, _, names, _, _, _) => names.map(_.takeWhile(_ != '.')).toSet
     case other => children(other).flatMap(usedNames).toSet
   }
 

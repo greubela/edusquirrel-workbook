@@ -9,8 +9,10 @@ import it.evadid.vm.pipeline.parsed.{ParsedAstElement, UnparsableAstElement, Uns
 /** Module 2: Python's syntax tree, for reading and (later) writing. Every node has its span in its module (offsets of
   * the text as written, before [[PythonSourceText]]'s normalization); names and literals keep their spelling,
   * operators are enumerations and literal kinds are typed. The tree is sealed, so matches over it are checked for
-  * exhaustiveness. Valid Python without a shared form is kept as unsupported nodes with a reason, unreadable lines as
-  * unparsable nodes.
+  * exhaustiveness. It holds the program as written, also what has no shared form (`with`, `match`, comprehensions,
+  * lambdas, slices, `*args`, …); only unreadable lines are nodes of their own, [[PythonUnparsable]]. The adjusting step
+  * ([[AdjustPythonUnsupported]]) replaces what has no shared form by [[PythonUnsupportedStatement]] and
+  * [[PythonUnsupportedExpression]], which keep the node they replace; the grammar never builds them.
   */
 sealed trait PythonAstElement extends ParsedAstElement {
   override def underlyingLanguage: ProgrammingLanguage = AppLanguage.Python
@@ -26,9 +28,16 @@ final case class PythonBlock(span: SourceSpan, statements: Vector[PythonStatemen
   override def children: Seq[GenericAstElement] = statements
 }
 
-/** A parameter as written, e.g. `size: int = 3`. */
-final case class PythonParameter(span: SourceSpan, name: String, typeHint: Option[PythonTypeHint], default: Option[PythonExpression])
-    extends PythonAstElement {
+/** A parameter's kind: a plain one, `*args`, `**kwargs`, or the markers `/` (positional only before it) and a bare `*`
+  * (keyword only after it), which have no name.
+  */
+enum PythonParameterKind {
+  case Plain, VariablePositional, VariableKeyword, PositionalOnlyMarker, KeywordOnlyMarker
+}
+
+/** A parameter as written, e.g. `size: int = 3` or `*args`. */
+final case class PythonParameter(span: SourceSpan, name: String, typeHint: Option[PythonTypeHint], default: Option[PythonExpression],
+    kind: PythonParameterKind = PythonParameterKind.Plain) extends PythonAstElement {
   override def children: Seq[GenericAstElement] = default.toSeq
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Variable, name))
 }
@@ -83,6 +92,9 @@ object PythonTypeHint {
   final case class Named(name: String) extends PythonTypeHint {
     override def spelling: String = name
   }
+
+  /** Any other hint, as written, e.g. `Optional[int]` or `Callable[[int], str]`. */
+  final case class Other(spelling: String) extends PythonTypeHint
 }
 
 // Statements
@@ -97,23 +109,56 @@ final case class PythonComment(span: SourceSpan, text: String) extends PythonSta
 /** A line the grammar cannot read; `reason` explains common mistakes (`if x` without `:`). */
 final case class PythonUnparsable(span: SourceSpan, reason: String) extends PythonStatement with UnparsableAstElement
 
-/** Valid Python without a shared form, e.g. `with open(f) as file:` and its block. A function definition keeps its
-  * `outline` for tools that show a program's structure (UML diagrams, structure editors); transformations treat it as
-  * unsupported.
+/** Adjusted only: a statement or definition without a shared form, e.g. `with open(f) as file:` and its block, with the
+  * reason. It keeps the `original` node for tools that show what it declares; steps after it treat it as a leaf.
   */
-final case class PythonUnsupportedStatement(span: SourceSpan, reason: String, outline: Option[PythonFunctionOutline] = None)
+final case class PythonUnsupportedStatement(span: SourceSpan, reason: String, original: PythonStatement)
     extends PythonStatement with UnsupportedAstElement {
+  override def children: Seq[GenericAstElement] = Nil
+  override def asDefinition: Option[StructureDefinition] = original.asDefinition
+}
+
+/** `with a as b, c:` (`isAsync` for `async with`). */
+final case class PythonWith(span: SourceSpan, items: Vector[PythonWithItem], body: PythonBlock, isAsync: Boolean) extends PythonStatement {
+  override def children: Seq[GenericAstElement] = items :+ body
+}
+
+/** One context of a `with`: `open(name) as file`. */
+final case class PythonWithItem(span: SourceSpan, context: PythonExpression, target: Option[PythonExpression]) extends PythonAstElement {
+  override def children: Seq[GenericAstElement] = context +: target.toSeq
+}
+
+/** `match subject:` with its `case` clauses. */
+final case class PythonMatch(span: SourceSpan, subject: PythonExpression, cases: Vector[PythonMatchCase]) extends PythonStatement {
+  override def children: Seq[GenericAstElement] = subject +: cases
+}
+
+/** `case pattern as name if guard:`; the pattern is read as the expression it is spelled like (`Point(x=0)`, `[a, *rest]`,
+  * `1 | 2`, `_`).
+  */
+final case class PythonMatchCase(span: SourceSpan, pattern: PythonExpression, alias: Option[String], guard: Option[PythonExpression],
+    body: PythonBlock) extends PythonAstElement {
+  override def children: Seq[GenericAstElement] = (pattern +: guard.toSeq) :+ body
+}
+
+/** `assert condition` or `assert condition, message` */
+final case class PythonAssert(span: SourceSpan, condition: PythonExpression, message: Option[PythonExpression]) extends PythonStatement {
+  override def children: Seq[GenericAstElement] = condition +: message.toSeq
+}
+
+/** `nonlocal count, size` */
+final case class PythonNonlocal(span: SourceSpan, names: Vector[String]) extends PythonStatement {
   override def children: Seq[GenericAstElement] = Nil
 }
 
-/** What an unsupported function definition declares, as written: decorators without their `@`, parameters such as
-  * `*args` (named `args`) and the return hint's text.
-  */
-final case class PythonFunctionOutline(name: String, decorators: Vector[String], parameters: Vector[PythonFunctionOutline.Parameter],
-    returnType: Option[String])
+/** `type Pair[T] = tuple[T, T]`, with its type parameters as written. */
+final case class PythonTypeAlias(span: SourceSpan, name: String, typeParameters: Vector[String], value: PythonExpression) extends PythonStatement {
+  override def children: Seq[GenericAstElement] = Seq(value)
+}
 
-object PythonFunctionOutline {
-  final case class Parameter(name: String, text: String)
+/** `a = b = value`: two or more targets. */
+final case class PythonChainedAssignment(span: SourceSpan, targets: Vector[PythonExpression], value: PythonExpression) extends PythonStatement {
+  override def children: Seq[GenericAstElement] = targets :+ value
 }
 
 final case class PythonPass(span: SourceSpan) extends PythonStatement {
@@ -128,7 +173,7 @@ final case class PythonContinue(span: SourceSpan) extends PythonStatement {
   override def children: Seq[GenericAstElement] = Nil
 }
 
-/** `del d[k]`: deleting one subscript; other targets are unsupported statements. */
+/** `del target`, e.g. `del d[k]`; several targets are a tuple. */
 final case class PythonDelete(span: SourceSpan, target: PythonExpression) extends PythonStatement {
   override def children: Seq[GenericAstElement] = Seq(target)
 }
@@ -138,13 +183,17 @@ final case class PythonGlobal(span: SourceSpan, names: Vector[String]) extends P
   override def children: Seq[GenericAstElement] = Nil
 }
 
-/** `import turtle`, `import os.path` */
-final case class PythonImport(span: SourceSpan, module: String) extends PythonStatement {
+/** `import turtle`, `import os.path`, `import numpy as np` (`alias`); `import a, b` lists the further modules in `others`. */
+final case class PythonImport(span: SourceSpan, module: String, alias: Option[String] = None, others: Vector[(String, Option[String])] = Vector.empty)
+    extends PythonStatement {
   override def children: Seq[GenericAstElement] = Nil
 }
 
-/** `from math import sin, cos` or `from math import *` (`importAll`). */
-final case class PythonImportFrom(span: SourceSpan, module: String, names: Vector[String], importAll: Boolean) extends PythonStatement {
+/** `from math import sin, cos` or `from math import *` (`importAll`); `from . import x` has a `level` (its dots), and
+  * `aliases` holds each name's `as` name, if any is given.
+  */
+final case class PythonImportFrom(span: SourceSpan, module: String, names: Vector[String], importAll: Boolean, level: Int = 0,
+    aliases: Vector[Option[String]] = Vector.empty) extends PythonStatement {
   override def children: Seq[GenericAstElement] = Nil
 }
 
@@ -168,7 +217,7 @@ final case class PythonWhile(span: SourceSpan, condition: PythonExpression, body
   override def children: Seq[GenericAstElement] = Seq(condition, body) ++ elseBlock
 }
 
-/** `for target in iterable:`; several targets (`for i, x in …`) are one unsupported expression. */
+/** `for target in iterable:`; several targets (`for i, x in …`) are a tuple. */
 final case class PythonFor(span: SourceSpan, target: PythonExpression, iterable: PythonExpression, body: PythonBlock,
     elseBlock: Option[PythonBlock], isAsync: Boolean) extends PythonStatement {
   override def children: Seq[GenericAstElement] = Seq(target, iterable, body) ++ elseBlock
@@ -179,23 +228,25 @@ final case class PythonTry(span: SourceSpan, body: PythonBlock, handlers: Vector
   override def children: Seq[GenericAstElement] = (body +: handlers) ++ elseBlock ++ finallyBlock
 }
 
-/** A function or method; its span starts at its first decorator (`@staticmethod`), whose names `decorators` holds. */
+/** A function or method; its span starts at its first decorator, whose texts without `@` `decorators` holds
+  * (`staticmethod`, `lru_cache(None)`).
+  */
 final case class PythonFunctionDef(span: SourceSpan, name: String, parameters: Vector[PythonParameter], returnType: Option[PythonTypeHint],
     body: PythonBlock, isAsync: Boolean, decorators: Vector[String]) extends PythonStatement {
   override def children: Seq[GenericAstElement] = parameters :+ body
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Function, name))
 }
 
-/** `class Box:` or `class Child(Base):` (`bases`). */
-final case class PythonClassDef(span: SourceSpan, name: String, bases: Vector[PythonExpression], body: PythonBlock, isAsync: Boolean)
-    extends PythonStatement {
+/** `class Box:` or `class Child(Base, metaclass=M):` (`bases`), with its decorators' texts without `@`. */
+final case class PythonClassDef(span: SourceSpan, name: String, bases: Vector[PythonExpression], body: PythonBlock, isAsync: Boolean,
+    decorators: Vector[String] = Vector.empty) extends PythonStatement {
   override def children: Seq[GenericAstElement] = bases :+ body
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Class, name))
   def members: Vector[PythonStatement] = body.statements
 }
 
-/** `target = value`, `target: hint = value`, or the declaration `target: hint` without a value. The target is a name,
-  * a dotted name (`self.size`) or one subscript of either (`items[0]`).
+/** `target = value`, `target: hint = value`, or the declaration `target: hint` without a value. The target is any
+  * expression as written: a name, a dotted name (`self.size`), a subscript (`items[0]`), a tuple (`a, b`), …
   */
 final case class PythonAssignment(span: SourceSpan, target: PythonExpression, typeHint: Option[PythonTypeHint], value: Option[PythonExpression])
     extends PythonStatement {
@@ -221,8 +272,11 @@ final case class PythonExpressionStatement(span: SourceSpan, expression: PythonE
 
 sealed trait PythonExpression extends PythonAstElement
 
-/** A valid expression without a shared form, e.g. `a if c else b`, a lambda or a slice. */
-final case class PythonUnsupportedExpression(span: SourceSpan, reason: String) extends PythonExpression with UnsupportedAstElement {
+/** Adjusted only: an expression without a shared form, e.g. `a if c else b`, with the reason and the `original` node; a
+  * leaf.
+  */
+final case class PythonUnsupportedExpression(span: SourceSpan, reason: String, original: PythonExpression)
+    extends PythonExpression with UnsupportedAstElement {
   override def children: Seq[GenericAstElement] = Nil
 }
 
@@ -232,6 +286,12 @@ enum PythonLiteralKind {
   case Text
   case Boolean
   case NoneValue
+  /** A string with a prefix, e.g. `f"{x}"`, `r"\d"` or `b"abc"`, as written. */
+  case PrefixedText
+  /** An imaginary number, e.g. `2j`. */
+  case Imaginary
+  /** `...` */
+  case Ellipsis
 }
 
 final case class PythonLiteral(span: SourceSpan, kind: PythonLiteralKind, raw: String) extends PythonExpression {
@@ -257,9 +317,10 @@ final case class PythonSet(span: SourceSpan, items: Vector[PythonExpression]) ex
   override def children: Seq[GenericAstElement] = items
 }
 
-/** `{key: value}` or `{}` */
-final case class PythonDict(span: SourceSpan, entries: Vector[(PythonExpression, PythonExpression)]) extends PythonExpression {
-  override def children: Seq[GenericAstElement] = entries.flatMap((key, value) => Seq(key, value))
+/** `{key: value}` or `{}`; mappings unpacked into it (`**defaults`) are `unpacked`. */
+final case class PythonDict(span: SourceSpan, entries: Vector[(PythonExpression, PythonExpression)], unpacked: Vector[PythonStarred] = Vector.empty)
+    extends PythonExpression {
+  override def children: Seq[GenericAstElement] = entries.flatMap((key, value) => Seq(key, value)) ++ unpacked
 }
 
 final case class PythonAttribute(span: SourceSpan, receiver: PythonExpression, name: String) extends PythonExpression {
@@ -344,4 +405,56 @@ object PythonUnaryOperator {
 
 final case class PythonUnary(span: SourceSpan, operator: PythonUnaryOperator, operand: PythonExpression) extends PythonExpression {
   override def children: Seq[GenericAstElement] = Seq(operand)
+}
+
+/** `*items` or `**options` (`double`): unpacking in a call, display, target or pattern. */
+final case class PythonStarred(span: SourceSpan, value: PythonExpression, double: Boolean) extends PythonExpression {
+  override def children: Seq[GenericAstElement] = Seq(value)
+}
+
+/** `whenTrue if condition else whenFalse` */
+final case class PythonConditional(span: SourceSpan, condition: PythonExpression, whenTrue: PythonExpression, whenFalse: PythonExpression)
+    extends PythonExpression {
+  override def children: Seq[GenericAstElement] = Seq(whenTrue, condition, whenFalse)
+}
+
+enum PythonComprehensionKind {
+  case List, Set, Dict, Generator
+}
+
+/** `[x * 2 for x in xs if x > 0]`, also a set, a dict (`{k: v for …}`, with `value`) or a generator `(x for x in xs)`. */
+final case class PythonComprehension(span: SourceSpan, kind: PythonComprehensionKind, element: PythonExpression, value: Option[PythonExpression],
+    clauses: Vector[PythonComprehensionClause]) extends PythonExpression {
+  override def children: Seq[GenericAstElement] = (element +: value.toSeq) ++ clauses
+}
+
+/** `for target in iterable if condition …` of a comprehension; several targets are a tuple. */
+final case class PythonComprehensionClause(span: SourceSpan, target: PythonExpression, iterable: PythonExpression,
+    conditions: Vector[PythonExpression], isAsync: Boolean) extends PythonAstElement {
+  override def children: Seq[GenericAstElement] = (target +: iterable +: conditions)
+}
+
+/** `lambda x, y=1: x + y` */
+final case class PythonLambda(span: SourceSpan, parameters: Vector[PythonParameter], body: PythonExpression) extends PythonExpression {
+  override def children: Seq[GenericAstElement] = parameters :+ body
+}
+
+final case class PythonAwait(span: SourceSpan, value: PythonExpression) extends PythonExpression {
+  override def children: Seq[GenericAstElement] = Seq(value)
+}
+
+/** `yield`, `yield value` or `yield from values` (`from`). */
+final case class PythonYield(span: SourceSpan, value: Option[PythonExpression], from: Boolean) extends PythonExpression {
+  override def children: Seq[GenericAstElement] = value.toSeq
+}
+
+/** A slice in a subscript, `xs[lower:upper:step]`, each part optional. */
+final case class PythonSlice(span: SourceSpan, lower: Option[PythonExpression], upper: Option[PythonExpression], step: Option[PythonExpression])
+    extends PythonExpression {
+  override def children: Seq[GenericAstElement] = lower.toSeq ++ upper ++ step
+}
+
+/** Strings written next to each other without `+`, at least one with a prefix (`"a" f"{b}"`), each as written. */
+final case class PythonAdjacentStrings(span: SourceSpan, pieces: Vector[String]) extends PythonExpression {
+  override def children: Seq[GenericAstElement] = Nil
 }

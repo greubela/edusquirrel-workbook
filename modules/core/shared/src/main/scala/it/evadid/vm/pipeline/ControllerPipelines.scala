@@ -172,6 +172,13 @@ object ControllerPipelines {
     patternOn[PythonRead, Program[PythonModule]](replacement)(_.program, (read, program) => read.copy(program = program))).reduce(_.andThen(_))
 
   /** Python's lowering to the neutral layer, member names without their visibility prefix ([[PythonMemberVisibility]]). */
+  /** The adjusting step: Python without a shared form becomes unsupported parts with their reasons
+    * ([[it.evadid.vm.pipeline.pythoncode.AdjustPythonUnsupported]]); the lowering reads the rest.
+    */
+  val pythonAdjust: SyncPipeline[PythonRead, PythonRead] =
+    patternOn[PythonRead, Program[PythonModule]](it.evadid.vm.pipeline.pythoncode.AdjustPythonUnsupported)(_.program,
+      (read, program) => read.copy(program = program))
+
   val pythonLowering: SyncPipeline[PythonRead, NeutralProgram] = step("python-lowering", "Translate Python to the shared form",
     "Python in die gemeinsame Form übersetzen")((read: PythonRead) => PythonToNeutral(read.source, read.program))
     .andThen(step("python-member-visibility", "Read member visibility from Python names",
@@ -195,7 +202,7 @@ object ControllerPipelines {
   val pythonUmlDiagram: SyncPipeline[String, PythonUmlClasses.PythonUml] =
     pythonSyntax.andThen(pythonDeclarations).andThen(PythonUmlClasses.step)
 
-  val pythonToNeutral: SyncPipeline[String, NeutralProgram] = pythonSyntax.andThen(pythonPatterns).andThen(pythonLowering)
+  val pythonToNeutral: SyncPipeline[String, NeutralProgram] = pythonSyntax.andThen(pythonPatterns).andThen(pythonAdjust).andThen(pythonLowering)
 
   /** Modules 4–6 on the neutral layer: the language's built-in spellings, the exercise's names, the shared patterns. */
   def neutralReading(language: ProgrammingLanguage, environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, NeutralProgram] =

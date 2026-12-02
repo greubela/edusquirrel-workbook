@@ -40,7 +40,7 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
     */
   lazy val neutral: NeutralProgram = ControllerPipelines.outcome(reading).fold(error => throw error, identity)
   /** Reading up to the neutral layer, with its steps' diagnostics (the Python patterns it applied). */
-  private lazy val reading = ControllerPipelines.pythonPatterns.andThen(ControllerPipelines.pythonLowering)(read)
+  private lazy val reading = ControllerPipelines.pythonPatterns.andThen(ControllerPipelines.pythonAdjust).andThen(ControllerPipelines.pythonLowering)(read)
 
   /** The program in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PythonProgramParsed = byEnvironment(environment)

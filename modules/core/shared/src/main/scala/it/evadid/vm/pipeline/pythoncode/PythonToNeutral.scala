@@ -54,8 +54,8 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
 
   /** Imports that only resolve annotations emitted by the Python printer. */
   private def isBridgeImport(statement: PythonStatement): Boolean = statement match {
-    case PythonImportFrom(_, "typing", names, false) => names.forall(name => Set("Any", "ClassVar")(name.split('.').last))
-    case PythonImportFrom(_, "datetime", Vector("date"), false) => true
+    case PythonImportFrom(_, "typing", names, false, _, _) => names.forall(name => Set("Any", "ClassVar")(name.split('.').last))
+    case PythonImportFrom(_, "datetime", Vector("date"), false, _, _) => true
     case _ => false
   }
 
@@ -80,10 +80,10 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case node: PythonUnparsable => Seq(S.Unsupported(text(node).trim, node.reason, unparsable = true))
     case node: PythonUnsupportedStatement => Seq(unsupported(node, node.reason))
     case statement if isBridgeImport(statement) => Nil
-    case PythonImport(_, module) if KnownDependencies.providedByPythonModule(module).nonEmpty => Nil
-    case PythonImportFrom(_, module, _, _) if KnownDependencies.providedByPythonModule(module).nonEmpty => Nil
-    case PythonImport(_, module) => Seq(S.Unsupported(s"import $module", "Imports are not supported", unparsable = false))
-    case PythonImportFrom(_, module, _, _) => Seq(S.Unsupported(s"import $module", "Imports are not supported", unparsable = false))
+    case PythonImport(_, module, _, _) if KnownDependencies.providedByPythonModule(module).nonEmpty => Nil
+    case PythonImportFrom(_, module, _, _, _, _) if KnownDependencies.providedByPythonModule(module).nonEmpty => Nil
+    case PythonImport(_, module, _, _) => Seq(S.Unsupported(s"import $module", "Imports are not supported", unparsable = false))
+    case PythonImportFrom(_, module, _, _, _, _) => Seq(S.Unsupported(s"import $module", "Imports are not supported", unparsable = false))
     case PythonReturn(_, result) => Seq(S.Return(result.map(expression)))
     case PythonIf(_, condition, thenBlock, elseBlock) => Seq(S.If(expression(condition), block(thenBlock), elseBlock.fold(Nil)(block)))
     case PythonWhile(span, condition, body, None) => Seq(S.While(expression(condition), block(body), Some(span)))
@@ -114,6 +114,9 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case node: PythonRaise => Seq(unsupported(node, "raise is not supported."))
     case PythonDelete(_, PythonSubscript(_, receiver, Vector(index))) => Seq(S.DeleteIndex(expression(receiver), expression(index)))
     case node: PythonDelete => Seq(unsupported(node, "Only del of one entry (del d[k]) is supported."))
+    // Only reached when the adjusting step let them through; they have no shared form.
+    case node @ (_: PythonWith | _: PythonMatch | _: PythonAssert | _: PythonNonlocal | _: PythonTypeAlias | _: PythonChainedAssignment) =>
+      Seq(unsupported(node, PythonUnsupported.statement(node).getOrElse("This statement has no shared form.")))
   }
 
   private def block(value: PythonBlock)(using ProgramNames): Seq[NeutralStatement] = statements(value.statements)
@@ -297,7 +300,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     })
     case tuple: PythonTuple => E.Unsupported(literalText(tuple))
     case PythonSet(_, items) => E.SetOf(items.map(expression))
-    case PythonDict(_, entries) => E.DictOf(entries.map((key, item) => (expression(key), expression(item))))
+    case PythonDict(_, entries, _) => E.DictOf(entries.map((key, item) => (expression(key), expression(item))))
     // Membership: the binder finds from the collection's type whether it is a list, a set or a dictionary's keys.
     case PythonBinary(_, item, PythonBinaryOperator.In, collection) => contains(item, collection)
     case PythonBinary(_, item, PythonBinaryOperator.NotIn, collection) => E.Unary(NeutralOperator.Not, contains(item, collection))
@@ -335,6 +338,10 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case PythonSubscript(_, receiver, Vector(index)) => E.Index(expression(receiver), expression(index), fromEnd = true)
     case _: PythonSubscript => E.Unsupported("[...]")
     case node: PythonKeywordArgument => E.Unsupported(text(node))
+    // Only reached when the adjusting step let them through; they have no shared form.
+    case node @ (_: PythonStarred | _: PythonConditional | _: PythonComprehension | _: PythonLambda | _: PythonAwait | _: PythonYield |
+        _: PythonSlice | _: PythonAdjacentStrings) =>
+      E.Unsupported(text(node), reason = PythonUnsupported.expression(node).getOrElse(PythonUnsupported.unpackingItems))
   }
 
   private def contains(item: PythonExpression, collection: PythonExpression): NeutralExpression =
@@ -346,7 +353,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
     case PythonList(_, items) => items.map(literalText).mkString("[", ", ", "]")
     case PythonTuple(_, items) => items.map(literalText).mkString("(", ", ", ")")
     case PythonSet(_, items) => items.map(literalText).mkString("{", ", ", "}")
-    case PythonDict(_, entries) => entries.map((key, item) => s"${literalText(key)}: ${literalText(item)}").mkString("{", ", ", "}")
+    case PythonDict(_, entries, _) => entries.map((key, item) => s"${literalText(key)}: ${literalText(item)}").mkString("{", ", ", "}")
     case other => names(other).fold(text(other))(_.mkString("."))
   }
 

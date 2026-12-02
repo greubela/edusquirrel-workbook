@@ -7,10 +7,8 @@ import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
 import it.evadid.vm.pipeline.pythoncode.PythonTypeHint.*
 
 /** Module 2: the Python grammar. It reads the normalized text ([[PythonSourceText]]) and gives every node the span of
-  * the `original` text. Any text is read: a line the grammar cannot read becomes a [[PythonUnparsable]] node, and valid
-  * Python without a shared form becomes [[PythonUnsupportedStatement]]/[[PythonUnsupportedExpression]] nodes with the
-  * reason. Those recognizer rules run after the supported forms and before the unparsable fallback, so broken lines stay
-  * unparsable.
+  * the `original` text. Any text is read: valid Python into its full tree, whether it has a shared form or not (the
+  * adjusting step decides, [[PythonUnsupported]]); a line the grammar cannot read becomes a [[PythonUnparsable]] node.
   */
 private[pythoncode] final class PythonGrammar(original: String, input: PythonSourceText) {
   private val lines = SourceLines(original)
@@ -94,31 +92,34 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
 
   private def parameters[$: P]: P[Seq[PythonParameter]] = P(parameter.rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)))
 
-  private def parameter[$: P]: P[PythonParameter] =
-    P(captured(target ~~ (SPACES.? ~~ ASSIGN ~~ SPACES.? ~~ expression).?)).map { case (range, (Target(name, hint), value)) =>
-      PythonParameter(range, lastName(name), hint, value)
-    }
+  private def hint[$: P]: P[PythonTypeHint] = P(SPACES.? ~~ COLON ~~ SPACES.? ~~ typeHint)
 
-  /** A base class, or a keyword such as `metaclass=M`. */
-  private def classBase[$: P]: P[PythonExpression] =
-    P(captured(target ~~ (SPACES.? ~~ ASSIGN ~~ SPACES.? ~~ expression).?)).map {
-      case (_, (Target(base, _), None)) => base
-      case (range, (Target(name, _), Some(value))) => PythonKeywordArgument(range, lastName(name), value)
-    }
+  /** A parameter of any kind; `withHints` is false in lambdas, whose `:` ends the parameters. */
+  private def parameterOf[$: P](withHints: Boolean): P[PythonParameter] = {
+    def annotation = if withHints then hint.? else P(Pass).map(_ => Option.empty[PythonTypeHint])
+    P(captured("**" ~~ SPACES.? ~~ NAME ~~ annotation).map { case (range, (name, typeHint)) =>
+      PythonParameter(range, name, typeHint, None, PythonParameterKind.VariableKeyword) }
+      | captured("*" ~~ SPACES.? ~~ NAME ~~ annotation).map { case (range, (name, typeHint)) =>
+        PythonParameter(range, name, typeHint, None, PythonParameterKind.VariablePositional) }
+      | captured("*").map((range, _) => PythonParameter(range, "", None, None, PythonParameterKind.KeywordOnlyMarker))
+      | captured("/").map((range, _) => PythonParameter(range, "", None, None, PythonParameterKind.PositionalOnlyMarker))
+      | captured(NAME ~~ annotation ~~ (SPACES.? ~~ ASSIGN ~~ SPACES.? ~~ expression).?).map { case (range, (name, typeHint, value)) =>
+        PythonParameter(range, name, typeHint, value) })
+  }
 
-  private def importedNames[$: P]: P[Seq[String]] =
-    P(target.map(target => dottedName(target.name)).rep(sep = P(SPACES.? ~ COMMA ~ SPACES.?)) | LPAR ~ importedNames ~ RPAR)
+  private def parameter[$: P]: P[PythonParameter] = parameterOf(withHints = true)
 
   private def argumentExpressions[$: P]: P[Seq[PythonExpression]] = P(argument.rep(sep = P(SPACES.? ~ COMMA ~ SPACES.?)))
 
-  /** A positional argument or a keyword argument such as `file=sys.stderr` (not `a == b`). */
+  /** A positional argument, a keyword argument such as `file=sys.stderr` (not `a == b`), an unpacked one (`*args`,
+    * `**options`) or a generator expression.
+    */
   private def argument[$: P]: P[PythonExpression] =
     P(captured(NAME ~~ SPACES.? ~~ "=" ~~ !"=" ~~ SPACES.? ~~ expression).map { case (range, (name, value)) => PythonKeywordArgument(range, name, value) }
-      | captured(("**" | "*") ~~ SPACES.? ~~ expression).map((range, _) =>
-        PythonUnsupportedExpression(range, "Unpacking arguments with * or ** is not supported."))
-      | captured(expression ~~ comprehensionClauses.!.?).map {
+      | captured(("**".! | "*".!) ~~ SPACES.? ~~ expression).map { case (range, (stars, value)) => PythonStarred(range, value, stars == "**") }
+      | captured(expression ~~ comprehensionClauses.?).map {
         case (_, (value, None)) => value
-        case (range, (_, Some(_))) => PythonUnsupportedExpression(range, comprehensionReason)
+        case (range, (element, Some(clauses))) => PythonComprehension(range, PythonComprehensionKind.Generator, element, None, clauses)
       })
 
   // ==========================================
@@ -151,20 +152,25 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       | (simpleLine(level) ~~ NEWLINE)
       | compoundStatement(level).map(Seq(_))
       | emptyLine.map(_ => Nil)
-      | unsupportedStatement(level).map(Seq(_))
       | P(captured(INLINE_WS ~~ ANYLINE) ~~ NEWLINE).map((range, text) => Seq(PythonUnparsable(range, unreadable(text.trim))))
   )
 
   private def compoundStatement[$: P](level: Int): P[PythonStatement] =
-    P(ifStatement(level) | whileStatement(level) | forStatement(level) | tryStatement(level) | classDef(level) | functionDef(level))
+    P(ifStatement(level) | whileStatement(level) | forStatement(level) | tryStatement(level) | classDef(level) | functionDef(level) |
+      withStatement(level) | matchStatement(level))
 
   /** A simple statement; a blank rest of the line is none. */
   private def simpleStatement[$: P](level: Int): P[Option[PythonStatement]] = P(
-    P(importStatement | assignment | declaration).map(Some(_)) | emptyLine.map(_ => None)
+    P(importStatement | typeAlias | assignment).map(Some(_)) | emptyLine.map(_ => None)
       | P(captured(PASS).map((range, _) => PythonPass(range))
         | captured(BREAK).map((range, _) => PythonBreak(range))
         | captured(CONTINUE).map((range, _) => PythonContinue(range))
-        | captured(DEL ~~ SPACES ~~ primary.filter(_.isInstanceOf[PythonSubscript]) ~~ !(SPACES.? ~~ COMMA)).map(PythonDelete(_, _))
+        | captured(DEL ~~ SPACES ~~ tupleOrExpression).map(PythonDelete(_, _))
+        | captured(ASSERT ~~ SPACES ~~ expression ~~ (SPACES.? ~~ COMMA ~~ SPACES.? ~~ expression).?).map { case (range, (condition, message)) =>
+          PythonAssert(range, condition, message)
+        }
+        | captured(NONLOCAL ~~ SPACES ~~ NAME.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?))).map((range, names) => PythonNonlocal(range, names.toVector))
+        | captured(yieldExpression).map(PythonExpressionStatement(_, _))
         | captured(RETURN ~~ (SPACES ~~ tupleOrExpression).?).map(PythonReturn(_, _))
         | captured(RAISE ~~ (SPACES ~~ expression).? ~~ (SPACES ~~ FROM ~~ SPACES ~~ expression).?).map { case (range, (value, cause)) =>
           PythonRaise(range, value, cause)
@@ -173,12 +179,39 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
         | captured(tupleOrExpression).map(PythonExpressionStatement(_, _))).map(Some(_))
   )
 
+  /** `import a`, `import a as b, c`, `from m import x`, `from m import (x as y)`, `from . import x`, `from m import *`. */
   private def importStatement[$: P]: P[PythonStatement] =
-    P(captured(FROM ~~ SPACES ~~ moduleName ~~ SPACES ~~ IMPORT ~~ SPACES.? ~~ STAR).map((range, name) => PythonImportFrom(range, name, Vector.empty, true))
-      | captured(FROM ~~ SPACES ~~ moduleName ~~ SPACES ~~ IMPORT ~~ SPACES ~~ importedNames).map { case (range, (name, names)) =>
-        PythonImportFrom(range, name, names.toVector, false)
+    P(captured(FROM ~~ SPACES.? ~~ importSource ~~ SPACES ~~ IMPORT ~~ SPACES.? ~~ STAR).map { case (range, (level, module)) =>
+        PythonImportFrom(range, module, Vector.empty, true, level)
       }
-      | captured(IMPORT ~~ SPACES ~~ moduleName).map(PythonImport(_, _)))
+      | captured(FROM ~~ SPACES.? ~~ importSource ~~ SPACES ~~ IMPORT ~~ SPACES.? ~~ (P(LPAR ~~ SPACES.? ~~ importedNames ~~ SPACES.? ~~ RPAR) |
+        importedNames)).map { case (range, (level, module, names)) =>
+        PythonImportFrom(range, module, names.map(_._1).toVector, false, level,
+          if names.exists(_._2.nonEmpty) then names.map(_._2).toVector else Vector.empty)
+      }
+      | captured(IMPORT ~~ SPACES ~~ importedModule.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?))).map { (range, modules) =>
+        PythonImport(range, modules.head._1, modules.head._2, modules.tail.toVector)
+      })
+
+  /** A module and its `as` name. */
+  private def importedModule[$: P]: P[(String, Option[String])] = P(moduleName ~~ (SPACES ~~ AS ~~ SPACES ~~ NAME).?)
+
+  /** The dots of a relative import (its level) and the module after them, if any. */
+  private def importSource[$: P]: P[(Int, String)] =
+    P(".".rep.! ~~ SPACES.? ~~ moduleName.?).filter((dots, module) => dots.nonEmpty || module.nonEmpty).map((dots, module) => (dots.length, module.getOrElse("")))
+
+  /** Imported names with their `as` names, with an optional trailing comma. */
+  private def importedNames[$: P]: P[Seq[(String, Option[String])]] =
+    P(P(NAME ~~ (SPACES ~~ AS ~~ SPACES ~~ NAME).?).rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).?)
+
+  /** `type Pair[T] = tuple[T, T]` */
+  private def typeAlias[$: P]: P[PythonStatement] =
+    P(captured(NAME_OR_TYPE ~~ SPACES ~~ NAME ~~ (SPACES.? ~~ typeParameterList).? ~~ SPACES.? ~~ ASSIGN ~~ SPACES.? ~~ expression)).map {
+      case (range, (name, parameters, value)) => PythonTypeAlias(range, name, parameters.getOrElse(Vector.empty), value)
+    }
+
+  private def typeParameterList[$: P]: P[Vector[String]] = P(LSQB ~~ SPACES.? ~~ P("*".rep(max = 2) ~~ NAME ~~ (SPACES.? ~~ COLON ~~ SPACES.? ~~
+    expression).?).!.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ SPACES.? ~~ RSQB).map(_.toVector)
 
   /** A module path such as `turtle` or `os.path`. */
   private def moduleName[$: P]: P[String] = P(NAME ~~ (SPACES.? ~~ DOT ~~ SPACES.? ~~ NAME).rep).!.map(_.replaceAll("\\s", ""))
@@ -213,11 +246,11 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   /** A loop variable; a full expression would read `x in range(3)` as a membership test. */
   private def loopTarget[$: P]: P[PythonExpression] = P(captured(("_" ~~ !ID_CONTINUE).!).map(PythonName(_, _)) | targetAtom)
 
-  /** One loop variable, or several (`for i, x in …`), which have no shared form. */
+  /** One loop variable, or several (`for i, x in …`), a tuple. */
   private def loopTargets[$: P]: P[PythonExpression] =
     P(captured(loopTarget ~~ (SPACES.? ~~ COMMA ~~ SPACES.? ~~ loopTarget).rep ~~ (SPACES.? ~~ COMMA).!.?)).map {
       case (_, (single, Seq(), None)) => single
-      case (range, _) => PythonUnsupportedExpression(range, "Loops over several variables are not supported.")
+      case (range, (first, rest, _)) => PythonTuple(range, (first +: rest).toVector)
     }
 
   private def tryStatement[$: P](level: Int): P[PythonStatement] =
@@ -235,167 +268,103 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
 
   // Assignments
 
-  private def assignment[$: P]: P[PythonStatement] = P(simpleAssignment | augmentedAssignment)
+  /** Assignments of any form: `x = 1`, `x: int = 1`, `x: int`, `a = b = 1`, `a, b = pair`, `total += 1`. */
+  private def assignment[$: P]: P[PythonStatement] = P(annotatedAssignment | chainedAssignment | augmentedAssignment)
+
+  /** A value assigned: `yield …` or an expression or tuple. */
+  private def assignedValue[$: P]: P[PythonExpression] = P(yieldExpression | tupleOrExpression)
+
+  /** What Python can assign to: a name, an attribute, a subscript, or a tuple or list of targets (not a call). */
+  private def assignable(target: PythonExpression): Boolean = target match {
+    case _: PythonName | _: PythonAttribute | _: PythonSubscript => true
+    case PythonTuple(_, items) => items.nonEmpty && items.forall(assignable)
+    case PythonList(_, items) => items.forall(assignable)
+    case PythonStarred(_, value, false) => assignable(value)
+    case _ => false
+  }
+
+  private def targetPrimary[$: P]: P[PythonExpression] = P(primary.filter(assignable))
+
+  /** An assignment target, or `*rest` that unpacks. */
+  private def assignTargetItem[$: P]: P[PythonExpression] =
+    P(captured("*" ~~ SPACES.? ~~ targetPrimary).map((range, value) => PythonStarred(range, value, double = false)) | targetPrimary)
+
+  /** One target, or several separated by commas (a tuple). */
+  private def assignTargets[$: P]: P[PythonExpression] =
+    P(captured(assignTargetItem ~~ (SPACES.? ~~ COMMA ~~ SPACES.? ~~ assignTargetItem).rep ~~ (SPACES.? ~~ COMMA).!.?)).map {
+      case (_, (single, Seq(), None)) => single
+      case (range, (first, rest, _)) => PythonTuple(range, (first +: rest).toVector)
+    }
+
+  private def annotatedAssignment[$: P]: P[PythonStatement] =
+    P(captured(targetPrimary ~~ hint ~~ (SPACES.? ~~ "=" ~~ !"=" ~~ SPACES.? ~~ assignedValue).?)).map { case (range, (target, typeHint, value)) =>
+      PythonAssignment(range, target, Some(typeHint), value)
+    }
+
+  private def chainedAssignment[$: P]: P[PythonStatement] =
+    P(captured((assignTargets ~~ SPACES.? ~~ "=" ~~ !"=" ~~ SPACES.?).rep(1) ~~ assignedValue)).map {
+      case (range, (Seq(target), value)) => PythonAssignment(range, target, None, Some(value))
+      case (range, (targets, value)) => PythonChainedAssignment(range, targets.toVector, value)
+    }
 
   private def augmentedAssignment[$: P]: P[PythonStatement] =
-    P(captured(target ~~ SPACES.? ~~ AUGASSIGN ~~ SPACES.? ~~ expression)).map { case (range, (Target(name, _), operator, value)) =>
-      PythonAugmentedAssignment(range, name, PythonBinaryOperator.bySymbol(operator.dropRight(1)), value)
-    }
-
-  /** An annotated name without a value, e.g. `x: float`. */
-  private def declaration[$: P]: P[PythonStatement] =
-    P(captured(identifier ~~ SPACES.? ~~ COLON ~~ SPACES.? ~~ typeHint ~~ !(SPACES.? ~~ ASSIGN))).map { case (range, (name, hint)) =>
-      PythonAssignment(range, name, Some(hint), None)
-    }
-
-  private def simpleAssignment[$: P]: P[PythonStatement] =
-    P(captured(target ~~ SPACES.? ~~ ASSIGN ~~ SPACES.? ~~ tupleOrExpression)).map { case (range, (Target(name, hint), value)) =>
-      PythonAssignment(range, name, hint, Some(value))
+    P(captured(targetPrimary ~~ SPACES.? ~~ AUGASSIGN ~~ SPACES.? ~~ assignedValue)).map { case (range, (target, operator, value)) =>
+      PythonAugmentedAssignment(range, target, PythonBinaryOperator.bySymbol(operator.dropRight(1)), value)
     }
 
   // Definitions
 
-  private def decorator[$: P](level: Int): P[String] = P("@" ~~ NAME ~~ INLINE_WS ~~ NEWLINE ~~ checkIndent(level))
+  /** Decorators as written without `@`, e.g. `staticmethod` or `lru_cache(None)`. */
+  private def decorators[$: P](level: Int): P[Vector[String]] =
+    P("@" ~~ SPACES.? ~~ expression.! ~~ trailingComment ~~ NEWLINE ~~ checkIndent(level)).map((decorator, _) => decorator.trim).rep.map(_.toVector)
 
-  private def functionDef[$: P](level: Int): P[PythonStatement] = P(captured(decorator(level).rep ~~ (ASYNC ~~ SPACES).? ~~ DEF ~~ SPACES ~~ NAME ~~
+  private def functionDef[$: P](level: Int): P[PythonStatement] = P(captured(decorators(level) ~~ (ASYNC ~~ SPACES).!.? ~~ DEF ~~ SPACES ~~ NAME ~~
     SPACES.? ~~ LPAR ~~ SPACES.? ~~ parameters ~~ SPACES.? ~~ (COMMA ~~ SPACES.?).? ~~ RPAR ~~ (SPACES.? ~~ RARROW ~~ SPACES.? ~~ typeHint).? ~~
     SPACES.? ~~ COLON ~~ suite(level))).map { case (range, (decorators, async, name, parameterSeq, returnType, body)) =>
-    PythonFunctionDef(range, name, parameterSeq.toVector, returnType, body, async.nonEmpty, decorators.toVector)
+    PythonFunctionDef(range, name, parameterSeq.toVector, returnType, body, async.nonEmpty, decorators)
   }
 
-  private def classDef[$: P](level: Int): P[PythonStatement] = P(captured((ASYNC ~~ SPACES).? ~~ CLASS ~~ SPACES ~~ NAME ~~
-    (SPACES.? ~~ LPAR ~~ SPACES.? ~~ classBase.rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ SPACES.? ~~ RPAR).? ~~ SPACES.? ~~ COLON ~~
-    suite(level))).map { case (range, (async, name, bases, body)) =>
-    PythonClassDef(range, name, bases.toVector.flatten, body, async.nonEmpty)
+  private def classDef[$: P](level: Int): P[PythonStatement] = P(captured(decorators(level) ~~ (ASYNC ~~ SPACES).!.? ~~ CLASS ~~ SPACES ~~ NAME ~~
+    (SPACES.? ~~ LPAR ~~ SPACES.? ~~ argumentExpressions ~~ (SPACES.? ~~ COMMA).? ~~ SPACES.? ~~ RPAR).? ~~ SPACES.? ~~ COLON ~~
+    suite(level))).map { case (range, (decorators, async, name, bases, body)) =>
+    PythonClassDef(range, name, bases.toVector.flatten, body, async.nonEmpty, decorators)
   }
 
-  // ==========================================
-  // 6. VALID SYNTAX WITHOUT A SHARED FORM
-  // ==========================================
+  private def withItem[$: P]: P[PythonWithItem] =
+    P(captured(expression ~~ (SPACES ~~ AS ~~ SPACES ~~ primary).?)).map { case (range, (context, target)) => PythonWithItem(range, context, target) }
 
-  /** Valid Python that the shared tree cannot represent, kept with the reason. These rules run after every supported
-    * form and before the unparsable fallback, so broken lines stay unparsable; a rule that finds no unsupported part
-    * fails, which leaves the line to the supported grammar's errors.
-    */
-  private def unsupportedStatement[$: P](level: Int): P[PythonStatement] =
-    P(withStatement(level) | matchStatement(level) | unsupportedDefinition(level) | unsupportedClass(level) | unsupportedLine)
+  private def withItems[$: P]: P[Seq[PythonWithItem]] = P(withItem.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).?)
 
-  private def unsupported[$: P](rule: => P[String]): P[PythonStatement] =
-    P(captured(rule)).map((range, reason) => PythonUnsupportedStatement(range, reason))
-
-  /** The lines of a block indented deeper than `level`, skipped. */
-  private def rawBlock[$: P](level: Int): P[Unit] = {
-    def deeper = P(" ".rep(level + 1) ~~ CharsWhile(_ != '\n') ~~ NEWLINE)
-    P(emptyLine.rep ~~ deeper ~~ (emptyLine | deeper).rep)
+  private def withStatement[$: P](level: Int): P[PythonStatement] = P(captured((ASYNC ~~ SPACES).!.? ~~ WITH ~~ SPACES.? ~~
+    (P(LPAR ~~ SPACES.? ~~ withItems ~~ SPACES.? ~~ RPAR) | withItems) ~~ SPACES.? ~~ COLON ~~ suite(level))).map {
+    case (range, (async, items, body)) => PythonWith(range, items.toVector, body, async.nonEmpty)
   }
 
-  /** The block after a header's `:`, skipped, or simple statements on the header's line. */
-  private def rawSuite[$: P](level: Int): P[Unit] =
-    P(SPACES.? ~~ NEWLINE ~~ rawBlock(level)) | P(INLINE_WS ~~ simpleLine(level) ~~ NEWLINE).map(_ => ())
+  /** `match subject:` and its `case` clauses, indented deeper. */
+  private def matchStatement[$: P](level: Int): P[PythonStatement] = {
+    val text = summon[P[Any]].input
+    P(captured(NAME_OR_MATCH ~~ SPACES.? ~~ tupleOrExpression ~~ SPACES.? ~~ COLON ~~ trailingComment ~~ NEWLINE ~~ Index.flatMapX { start =>
+      blockIndent(text.slice(start, text.length)) match {
+        case Some(indent) if indent > level =>
+          P((emptyLine.map(_ => None) | P(" ".rep(indent) ~~ commentLine).map(_ => None) | P(checkIndent(indent) ~~ matchCase(indent)).map(Some(_)))
+            .rep(1)).map(_.flatten.toVector).filter(_.nonEmpty)
+        case _ => Fail
+      }
+    })).map { case (range, (subject, _, cases)) => PythonMatch(range, subject, cases) }
+  }
 
-  private def withItem[$: P]: P[Unit] = P(expression ~~ (SPACES ~~ AS ~~ SPACES ~~ primary).?).map(_ => ())
+  private def matchCase[$: P](level: Int): P[PythonMatchCase] = P(captured("case" ~~ !ID_CONTINUE ~~ SPACES ~~ tupleOrExpression ~~
+    (SPACES ~~ AS ~~ SPACES ~~ NAME).? ~~ (SPACES ~~ IF ~~ SPACES ~~ expression).? ~~ SPACES.? ~~ COLON ~~ suite(level))).map {
+    case (range, (pattern, alias, guard, body)) => PythonMatchCase(range, pattern, alias, guard, body)
+  }
 
-  private def withItems[$: P]: P[Unit] = P(withItem.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).?)
-
-  private def withStatement[$: P](level: Int): P[PythonStatement] = unsupported(P((ASYNC ~~ SPACES).? ~~ WITH ~~ SPACES.? ~~
-    (P(LPAR ~~ SPACES.? ~~ withItems ~~ SPACES.? ~~ RPAR) | withItems) ~~ SPACES.? ~~ COLON ~~ rawSuite(level))
-    .map(_ => "with statements are not supported."))
-
-  private def matchStatement[$: P](level: Int): P[PythonStatement] = unsupported(P(NAME_OR_MATCH ~~ SPACES.? ~~ tupleOrExpression ~~
-    SPACES.? ~~ COLON ~~ SPACES.? ~~ NEWLINE ~~ rawBlock(level)).map(_ => "match statements are not supported."))
-
-  /** Decorators as written, e.g. `lru_cache(None)`. */
-  private def decorators[$: P](level: Int): P[Seq[String]] =
-    P("@" ~~ SPACES.? ~~ expression.! ~~ trailingComment ~~ NEWLINE ~~ checkIndent(level)).map((decorator, _) => decorator).rep
-
-  private def annotationHint[$: P]: P[Unit] = P(SPACES.? ~~ COLON ~~ SPACES.? ~~ expression).map(_ => ())
-
-  /** A parameter's kind: `/`, `*`, `**`, `annotated` or `plain`. */
-  private def fullParameter[$: P]: P[String] = P(
-    P("/").map(_ => "/") |
-      P("**" ~~ SPACES.? ~~ NAME ~~ annotationHint.?).map(_ => "**") |
-      P("*" ~~ (SPACES.? ~~ NAME ~~ annotationHint.?).?).map(_ => "*") |
-      P(NAME ~~ annotationHint.!.? ~~ (SPACES.? ~~ "=" ~~ !"=" ~~ SPACES.? ~~ expression).?).map((_, hint, _) => if hint.nonEmpty then "annotated" else "plain"))
-
-  /** A function with decorators that take arguments, `*args`, `**kwargs`, `/`, or type hints the supported grammar does
-    * not read.
-    */
-  private def unsupportedDefinition[$: P](level: Int): P[PythonStatement] = P(captured(decorators(level) ~~
-    (ASYNC ~~ SPACES).? ~~ DEF ~~ SPACES ~~ NAME ~~ SPACES.? ~~ LPAR ~~ SPACES.? ~~ captured(fullParameter).rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~
-    (SPACES.? ~~ COMMA).? ~~ SPACES.? ~~ RPAR ~~ (SPACES.? ~~ RARROW ~~ SPACES.? ~~ expression.!).? ~~ SPACES.? ~~ COLON ~~ rawSuite(level))
-    .map { case (range, (decorators, _, name, parameters, returnHint)) =>
-      val kinds = parameters.map(_._2)
-      Option.when(decorators.exists(decorator => !decorator.forall(char => char.isLetterOrDigit || char == '_')))(
-        "Decorators with arguments or dotted names are not supported.")
-        .orElse(Option.when(kinds.exists(Set("/", "*", "**")))("Parameters with *, ** or / are not supported."))
-        .orElse(Option.when(kinds.contains("annotated") || returnHint.nonEmpty)("These type hints are not supported."))
-        .map(reason => PythonUnsupportedStatement(range, reason, Some(PythonFunctionOutline(name, decorators.toVector,
-          parameters.toVector.map((parameter, _) => outlineParameter(parameter.text(original))), returnHint.map(_.trim)))))
-    }.filter(_.nonEmpty).map(_.get))
-
-  /** A parameter as written, named without its `*` or `**`; `/` and a bare `*` have no name. */
-  private def outlineParameter(text: String): PythonFunctionOutline.Parameter =
-    PythonFunctionOutline.Parameter(text.dropWhile(char => char == '*' || char.isWhitespace).takeWhile(char => char.isLetterOrDigit || char == '_'), text)
-
-  private def unsupportedClass[$: P](level: Int): P[PythonStatement] = unsupported(P(decorators(level) ~~ CLASS ~~ SPACES ~~ NAME ~~
-    (SPACES.? ~~ LPAR ~~ SPACES.? ~~ argumentExpressions ~~ (SPACES.? ~~ COMMA).? ~~ SPACES.? ~~ RPAR).!.? ~~ SPACES.? ~~ COLON ~~
-    rawSuite(level)).map { (decorators, _, bases) =>
-      Option.when(decorators.nonEmpty)("Class decorators are not supported.").orElse(bases.map(_ => "Inheritance is not supported."))
-    }.filter(_.nonEmpty).map(_.get))
-
-  /** A simple statement without a shared form, alone on its line; a trailing comment is dropped. */
-  private def unsupportedLine[$: P]: P[PythonStatement] =
-    P(unsupported(unsupportedSimpleStatement) ~~ (SPACES.? ~~ SEMI).? ~~ trailingComment ~~ NEWLINE).map((statement, _) => statement)
-
-  private def yieldExpression[$: P]: P[Unit] =
-    P(YIELD ~~ (SPACES ~~ (P(FROM ~~ SPACES ~~ expression).map(_ => ()) | tupleOrExpression.map(_ => ()))).?)
-
-  /** An assignment value; `true` for `yield`. */
-  private def assignedValue[$: P]: P[Boolean] = P(yieldExpression.map(_ => true) | tupleOrExpression.map(_ => false))
-
-  private val sliceReason = "Slices are not supported."
-
-  /** A target a value can be assigned to; `*rest` unpacks. */
-  private def assignTarget[$: P]: P[Boolean] = P(P("*" ~~ SPACES.? ~~ primary).map(_ => true) | primary.filter {
-    case _: PythonName | _: PythonAttribute | _: PythonSubscript | _: PythonList | _: PythonTuple => true
-    case PythonUnsupportedExpression(_, reason) => reason == sliceReason
-    case _ => false
-  }.map(_ => false))
-
-  /** Targets with their count and whether one unpacks. */
-  private def assignTargets[$: P]: P[(Int, Boolean)] =
-    P(assignTarget.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).!.?)
-      .map((targets, comma) => (targets.size + comma.size, targets.contains(true)))
-
-  private def importAlias[$: P]: P[Unit] = P(moduleName ~~ (SPACES ~~ AS ~~ SPACES ~~ NAME).?).map(_ => ())
-
-  private def importNames[$: P]: P[Unit] =
-    P(P(NAME ~~ (SPACES ~~ AS ~~ SPACES ~~ NAME).?).rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).?).map(_ => ())
-
-  private def typeParameters[$: P]: P[Unit] = P(LSQB ~~ SPACES.? ~~ P("*".rep(max = 2) ~~ NAME ~~ annotationHint.?)
-    .rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ SPACES.? ~~ RSQB).map(_ => ())
-
-  private def unsupportedSimpleStatement[$: P]: P[String] = P(
-    P(DEL ~~ SPACES ~~ tupleOrExpression).map(_ => "Only del of one entry (del d[k]) is supported.") |
-      P(ASSERT ~~ SPACES ~~ expression ~~ (SPACES.? ~~ COMMA ~~ SPACES.? ~~ expression).?).map(_ => "assert statements are not supported.") |
-      P(NONLOCAL ~~ SPACES ~~ NAME.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?))).map(_ => "nonlocal is not supported.") |
-      yieldExpression.map(_ => "yield is not supported.") |
-      P(NAME_OR_TYPE ~~ SPACES ~~ NAME ~~ (SPACES.? ~~ typeParameters).? ~~ SPACES.? ~~ ASSIGN ~~ SPACES.? ~~ expression)
-        .map(_ => "Type aliases are not supported.") |
-      P(IMPORT ~~ SPACES ~~ importAlias.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?))).map(_ => "This form of import is not supported.") |
-      P(FROM ~~ SPACES.? ~~ (P(".".rep(1) ~~ SPACES.? ~~ moduleName.?).map(_ => ()) | moduleName.map(_ => ())) ~~ SPACES ~~ IMPORT ~~ SPACES.? ~~
-        ("*" | P(LPAR ~~ SPACES.? ~~ importNames ~~ SPACES.? ~~ RPAR) | importNames)).map(_ => "This form of import is not supported.") |
-      P((assignTargets ~~ SPACES.? ~~ "=" ~~ !"=" ~~ SPACES.?).rep(1) ~~ assignedValue).map { (targets, isYield) =>
-        if isYield then "yield is not supported."
-        else if targets.size > 1 then "Chained assignments (a = b = c) are not supported."
-        else if targets.head._1 > 1 || targets.head._2 then "Unpacking assignments are not supported."
-        else "This assignment target is not supported."
-      } |
-      P(assignTarget ~~ SPACES.? ~~ AUGASSIGN ~~ SPACES.? ~~ assignedValue).map { (_, _, isYield) =>
-        if isYield then "yield is not supported." else "This assignment target is not supported."
-      } |
-      P(assignTarget ~~ SPACES.? ~~ COLON ~~ SPACES.? ~~ expression ~~ (SPACES.? ~~ "=" ~~ !"=" ~~ SPACES.? ~~ assignedValue).?)
-        .map(_ => "This type annotation is not supported."))
+  /** `yield`, `yield value` or `yield from values` */
+  private def yieldExpression[$: P]: P[PythonExpression] =
+    P(captured(YIELD ~~ (SPACES ~~ (P(FROM ~~ SPACES ~~ expression).map(value => (true, value)) |
+      tupleOrExpression.map(value => (false, value)))).?)).map {
+      case (range, None) => PythonYield(range, None, from = false)
+      case (range, Some((from, value))) => PythonYield(range, Some(value), from)
+    }
 
   // ==========================================
   // 7. EXPRESSION TYPES
@@ -403,11 +372,11 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
 
   private def expression[$: P]: P[PythonExpression] = P(lambdaExpression | namedExpression | conditionalExpression)
 
-  /** `a if c else b`, which has no shared form. */
+  /** `a if c else b` */
   private def conditionalExpression[$: P]: P[PythonExpression] =
-    P(captured(disjunction ~~ (SPACES.? ~~ IF ~~ SPACES ~~ disjunction ~~ SPACES ~~ ELSE ~~ SPACES ~~ expression).!.?)).map {
+    P(captured(disjunction ~~ (SPACES.? ~~ IF ~~ SPACES ~~ disjunction ~~ SPACES ~~ ELSE ~~ SPACES ~~ expression).?)).map {
       case (_, (value, None)) => value
-      case (range, (_, Some(_))) => PythonUnsupportedExpression(range, "Conditional expressions (a if c else b) are not supported.")
+      case (range, (whenTrue, Some((condition, whenFalse)))) => PythonConditional(range, condition, whenTrue, whenFalse)
     }
 
   /** An expression, or a tuple without parentheses such as `a, b` in `return a, b`. */
@@ -417,9 +386,9 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       case (range, (head, Some(rest))) => PythonTuple(range, (head +: rest).toVector)
     }
 
-  /** An item of a display or tuple; `*rest` unpacks, which has no shared form. */
+  /** An item of a display or tuple; `*rest` unpacks. */
   private def listItem[$: P]: P[PythonExpression] =
-    P(captured("*" ~~ !"*" ~~ SPACES.? ~~ bitwiseOr).map((range, _) => PythonUnsupportedExpression(range, "Unpacking with * is not supported."))
+    P(captured("*" ~~ !"*" ~~ SPACES.? ~~ bitwiseOr).map((range, value) => PythonStarred(range, value, double = false))
       | expression)
 
   /** Items after a first one, with an optional trailing comma. */
@@ -427,16 +396,20 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     P(listItem.rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).?)
 
   /** The `for … in … if …` clauses of a comprehension. */
-  private def comprehensionClauses[$: P]: P[Unit] =
-    P((SPACES.? ~~ (ASYNC ~~ SPACES).? ~~ FOR ~~ SPACES ~~ primary.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).? ~~
-      SPACES ~~ IN ~~ SPACES ~~ disjunction ~~ (SPACES.? ~~ IF ~~ SPACES ~~ disjunction).rep).rep(1)).map(_ => ())
+  private def comprehensionClauses[$: P]: P[Vector[PythonComprehensionClause]] =
+    P((SPACES.? ~~ captured((ASYNC ~~ SPACES).!.? ~~ FOR ~~ SPACES ~~ captured(primary.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~
+      (SPACES.? ~~ COMMA).!.?) ~~ SPACES ~~ IN ~~ SPACES ~~ disjunction ~~ (SPACES.? ~~ IF ~~ SPACES ~~ disjunction).rep)).rep(1)).map(_.map {
+      case (range, (async, (targetRange, (targets, comma)), iterable, conditions)) =>
+        val target = if targets.size == 1 && comma.isEmpty then targets.head else PythonTuple(targetRange, targets.toVector)
+        PythonComprehensionClause(range, target, iterable, conditions.toVector, async.nonEmpty)
+    }.toVector)
 
-  private val comprehensionReason = "Comprehensions and generator expressions are not supported."
-
-  /** The shared tree has no anonymous functions. */
+  /** `lambda x, y=1: body` */
   private def lambdaExpression[$: P]: P[PythonExpression] =
-    P(captured("lambda" ~~ !ID_CONTINUE ~~ CharsWhile(_ != ':', 0) ~~ ":" ~~ SPACES.? ~~ disjunction))
-      .map((range, _) => PythonUnsupportedExpression(range, "Lambdas are not supported."))
+    P(captured("lambda" ~~ !ID_CONTINUE ~~ SPACES.? ~~ parameterOf(withHints = false).rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~
+      (SPACES.? ~~ COMMA).? ~~ SPACES.? ~~ ":" ~~ SPACES.? ~~ expression)).map { case (range, (parameters, body)) =>
+      PythonLambda(range, parameters.toVector, body)
+    }
 
   private def namedExpression[$: P]: P[PythonExpression] =
     P(captured(target ~~ SPACES.? ~~ COLONEQUAL ~~ SPACES.? ~~ expression)).map { case (range, (Target(name, _), value)) =>
@@ -497,20 +470,19 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     }
 
   private def awaitExpression[$: P]: P[PythonExpression] =
-    P(captured(AWAIT ~~ SPACES ~~ primary)).map((range, _) => PythonUnsupportedExpression(range, "await is not supported."))
+    P(captured(AWAIT ~~ SPACES ~~ primary)).map(PythonAwait(_, _))
 
-  /** `(a)`, a tuple `(a, b)` or `()`, or a generator expression `(x for x in xs)`, which has no shared form. */
-  private def parenthesizedYield[$: P]: P[PythonExpression] =
-    P(captured(LPAR ~~ SPACES.? ~~ yieldExpression ~~ SPACES.? ~~ RPAR)).map((range, _) =>
-      PythonUnsupportedExpression(range, "yield is not supported."))
+  /** `(yield value)` */
+  private def parenthesizedYield[$: P]: P[PythonExpression] = P(LPAR ~~ SPACES.? ~~ yieldExpression ~~ SPACES.? ~~ RPAR)
 
+  /** `(a)`, a tuple `(a, b)` or `()`, or a generator expression `(x for x in xs)`. */
   private def parenthesizedOrTuple[$: P]: P[PythonExpression] =
-    P(captured(LPAR ~~ SPACES.? ~~ (listItem ~~ SPACES.? ~~ (comprehensionClauses.map(_ => None) |
-      (COMMA ~~ SPACES.? ~~ listItems).?.map(Some(_)))).? ~~ SPACES.? ~~ RPAR)).map {
+    P(captured(LPAR ~~ SPACES.? ~~ (listItem ~~ SPACES.? ~~ (comprehensionClauses.map(Left(_)) |
+      (COMMA ~~ SPACES.? ~~ listItems).?.map(Right(_)))).? ~~ SPACES.? ~~ RPAR)).map {
         case (range, None) => PythonTuple(range, Vector.empty)
-        case (range, Some((_, None))) => PythonUnsupportedExpression(range, comprehensionReason)
-        case (_, Some((head, Some(None)))) => head
-        case (range, Some((head, Some(Some(rest))))) => PythonTuple(range, (head +: rest).toVector)
+        case (range, Some((element, Left(clauses)))) => PythonComprehension(range, PythonComprehensionKind.Generator, element, None, clauses)
+        case (_, Some((head, Right(None)))) => head
+        case (range, Some((head, Right(Some(rest))))) => PythonTuple(range, (head +: rest).toVector)
       }
 
   // ==========================================
@@ -523,8 +495,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
 
   private def atom[$: P]: P[PythonExpression] = P(listDisplay | braceDisplay | parenthesizedYield | parenthesizedOrTuple | ellipsis | literal | targetAtom)
 
-  private def ellipsis[$: P]: P[PythonExpression] =
-    P(captured(ELLIPSIS)).map((range, _) => PythonUnsupportedExpression(range, "The ellipsis ... is not supported."))
+  private def ellipsis[$: P]: P[PythonExpression] = P(captured(ELLIPSIS)).map((range, _) => PythonLiteral(range, PythonLiteralKind.Ellipsis, "..."))
 
   private type Trailer = (PythonExpression, SourceSpan) => PythonExpression
 
@@ -538,18 +509,19 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       PythonCall(range, receiver, arguments.getOrElse(Nil).toVector)
     }
 
-  /** `xs[i]`, or a slice `xs[a:b:c]`, which has no shared form. */
+  /** `xs[i]`, `m[i, j]`, or a slice `xs[a:b:c]`. */
   private def subscriptTrailer[$: P]: P[Trailer] =
     P(SPACES.? ~~ LSQB ~~ SPACES.? ~~ subscriptItem.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).? ~~
-      SPACES.? ~~ RSQB).map { items =>
-        if items.exists(_.isEmpty) then (_, range) => PythonUnsupportedExpression(range, sliceReason)
-        else (receiver, range) => PythonSubscript(range, receiver, items.flatten.toVector)
-      }
+      SPACES.? ~~ RSQB).map(items => (receiver, range) => PythonSubscript(range, receiver, items.toVector))
 
-  /** An index, or `None` for a slice. */
-  private def subscriptItem[$: P]: P[Option[PythonExpression]] =
-    P(expression.? ~~ (SPACES.? ~~ COLON ~~ SPACES.? ~~ expression.? ~~ (SPACES.? ~~ COLON ~~ SPACES.? ~~ expression.?).?).!.?)
-      .filter((index, slice) => index.nonEmpty || slice.nonEmpty).map((index, slice) => if slice.nonEmpty then None else index)
+  /** An index, or a slice with its optional parts. */
+  private def subscriptItem[$: P]: P[PythonExpression] =
+    P(captured(expression.? ~~ (SPACES.? ~~ COLON ~~ SPACES.? ~~ expression.? ~~ (SPACES.? ~~ COLON ~~ SPACES.? ~~ expression.?).?).?)
+      .filter { case (_, (index, slice)) => index.nonEmpty || slice.nonEmpty }).map {
+      case (_, (Some(index), None)) => index
+      case (range, (lower, Some((upper, step)))) => PythonSlice(range, lower, upper, step.flatten)
+      case (range, (None, None)) => PythonSlice(range, None, None, None)
+    }
 
   private def targetAtom[$: P]: P[PythonExpression] = P(captured(NAME)).map(PythonName(_, _))
 
@@ -577,45 +549,45 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   // 10. VALUE LITERALS
   // ==========================================
 
-  /** `[a, b]`, or a list comprehension, which has no shared form. */
+  /** `[a, b]`, or a list comprehension. */
   private def listDisplay[$: P]: P[PythonExpression] =
-    P(captured(LSQB ~~ SPACES.? ~~ (listItem ~~ (comprehensionClauses.map(_ => None) |
-      (SPACES.? ~~ COMMA ~~ SPACES.? ~~ listItems).?.map(rest => Some(rest.getOrElse(Nil))))).? ~~ SPACES.? ~~ RSQB)).map {
+    P(captured(LSQB ~~ SPACES.? ~~ (listItem ~~ (comprehensionClauses.map(Left(_)) |
+      (SPACES.? ~~ COMMA ~~ SPACES.? ~~ listItems).?.map(rest => Right(rest.getOrElse(Nil))))).? ~~ SPACES.? ~~ RSQB)).map {
         case (range, None) => PythonList(range, Vector.empty)
-        case (range, Some((_, None))) => PythonUnsupportedExpression(range, comprehensionReason)
-        case (range, Some((head, Some(rest)))) => PythonList(range, (head +: rest).toVector)
+        case (range, Some((element, Left(clauses)))) => PythonComprehension(range, PythonComprehensionKind.List, element, None, clauses)
+        case (range, Some((head, Right(rest)))) => PythonList(range, (head +: rest).toVector)
       }
 
-  /** A dict `{k: v}` or set `{a}`, or a comprehension or `**` unpacking, which have no shared form. Mixing entries and
-    * items is no Python.
-    */
+  /** A dict `{k: v, **defaults}` or set `{a}`, or a dict or set comprehension. Mixing entries and items is no Python. */
   private def braceDisplay[$: P]: P[PythonExpression] =
-    P(captured(LBRACE ~~ SPACES.? ~~ (braceItem ~~ (comprehensionClauses.map(_ => None) |
+    P(captured(LBRACE ~~ SPACES.? ~~ (braceItem ~~ (comprehensionClauses.map(Left(_)) |
       (SPACES.? ~~ COMMA ~~ SPACES.? ~~ braceItem.rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).?).?
-        .map(rest => Some(rest.getOrElse(Nil))))).? ~~ SPACES.? ~~ RBRACE))
+        .map(rest => Right(rest.getOrElse(Nil))))).? ~~ SPACES.? ~~ RBRACE))
       .map {
         case (range, None) => Some(PythonDict(range, Vector.empty))
-        case (range, Some((_, None))) => Some(PythonUnsupportedExpression(range, comprehensionReason))
-        case (range, Some((head, Some(rest)))) =>
+        case (range, Some((BraceItem.Entry(key, value), Left(clauses)))) =>
+          Some(PythonComprehension(range, PythonComprehensionKind.Dict, key, Some(value), clauses))
+        case (range, Some((BraceItem.Value(element), Left(clauses)))) =>
+          Some(PythonComprehension(range, PythonComprehensionKind.Set, element, None, clauses))
+        case (_, Some((_: BraceItem.Unpacked, Left(_)))) => None
+        case (range, Some((head, Right(rest)))) =>
           val items = head +: rest
-          if items.contains(BraceItem.Unpacked) then Some(PythonUnsupportedExpression(range, "Unpacking with ** is not supported."))
-          else {
-            val entries = items.collect { case BraceItem.Entry(key, value) => (key, value) }.toVector
-            val values = items.collect { case BraceItem.Value(value) => value }.toVector
-            if entries.nonEmpty && values.nonEmpty then None
-            else if entries.nonEmpty then Some(PythonDict(range, entries))
-            else Some(PythonSet(range, values))
-          }
+          val entries = items.collect { case BraceItem.Entry(key, value) => (key, value) }.toVector
+          val values = items.collect { case BraceItem.Value(value) => value }.toVector
+          val unpacked = items.collect { case BraceItem.Unpacked(mapping) => mapping }.toVector
+          if values.nonEmpty && (entries.nonEmpty || unpacked.nonEmpty) then None
+          else if values.nonEmpty then Some(PythonSet(range, values))
+          else Some(PythonDict(range, entries, unpacked))
       }.filter(_.nonEmpty).map(_.get)
 
   private enum BraceItem {
     case Entry(key: PythonExpression, value: PythonExpression)
     case Value(value: PythonExpression)
-    case Unpacked
+    case Unpacked(mapping: PythonStarred)
   }
 
   private def braceItem[$: P]: P[BraceItem] =
-    P(P("**" ~~ SPACES.? ~~ bitwiseOr).map(_ => BraceItem.Unpacked) |
+    P(captured("**" ~~ SPACES.? ~~ bitwiseOr).map((range, value) => BraceItem.Unpacked(PythonStarred(range, value, double = true))) |
       P(expression ~~ (SPACES.? ~~ COLON ~~ SPACES.? ~~ expression).?).map {
         case (key, Some(value)) => BraceItem.Entry(key, value)
         case (value, None) => BraceItem.Value(value)
@@ -648,31 +620,35 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     literalOf(PythonLiteralKind.Boolean, P(("True" | "False") ~~ !ID_CONTINUE)) | literalOf(PythonLiteralKind.NoneValue, NONE) | strings)
 
   private def complexNumber[$: P]: P[PythonExpression] =
-    P(captured(number ~~ CharIn("jJ") ~~ !ID_CONTINUE)).map((range, _) => PythonUnsupportedExpression(range, "Complex numbers are not supported."))
+    P(captured((number ~~ CharIn("jJ") ~~ !ID_CONTINUE).!)).map((range, raw) => PythonLiteral(range, PythonLiteralKind.Imaginary, raw))
 
-  /** A string; prefixes (`f"…"`, `r"…"`, `b"…"`) and adjacent strings joined without `+` have no shared form. */
+  /** A string, with a prefix (`f"…"`, `r"…"`, `b"…"`) as written; adjacent plain strings are one string, adjacent strings
+    * with a prefix stay apart.
+    */
   private def strings[$: P]: P[PythonExpression] =
     P(captured(stringPiece ~~ (SPACES.? ~~ stringPiece).rep)).map {
-      case (range, (None, raw, Seq())) => PythonLiteral(range, PythonLiteralKind.Text, raw)
-      case (range, (None, raw, rest)) if rest.forall(_._1.isEmpty) =>
+      case (range, (None, raw, _, Seq())) => PythonLiteral(range, PythonLiteralKind.Text, raw)
+      case (range, (None, raw, _, rest)) if rest.forall(_._1.isEmpty) =>
         PythonLiteral(range, PythonLiteralKind.Text, it.evadid.vm.types.StringLiteral.quote(
           (raw +: rest.map(_._2)).map(it.evadid.vm.types.StringLiteral.content).mkString))
-      case (range, (Some(_), _, Seq())) => PythonUnsupportedExpression(range, "String prefixes such as f, r and b are not supported.")
-      case (range, _) => PythonUnsupportedExpression(range, "Adjacent strings without + between them are not supported.")
+      case (range, (Some(_), _, whole, Seq())) => PythonLiteral(range, PythonLiteralKind.PrefixedText, whole)
+      case (range, (_, _, whole, rest)) => PythonAdjacentStrings(range, (whole +: rest.map(_._3)).toVector)
     }
 
-  private def stringPiece[$: P]: P[(Option[String], String)] = P(CharIn("rRbBuUfF").rep(min = 1, max = 2).!.? ~~ STRING)
+  /** A string's prefix, its quoted text and the whole piece as written. */
+  private def stringPiece[$: P]: P[(Option[String], String, String)] =
+    P(CharIn("rRbBuUfF").rep(min = 1, max = 2).!.? ~~ STRING).map((prefix, raw) => (prefix, raw, prefix.getOrElse("") + raw))
 
   // ==========================================
   // 11. TYPE HINTS
   // ==========================================
 
   private def collectionType[$: P]: P[PythonTypeHint] =
-    P("list" ~~ LSQB ~~ SPACES.? ~~ typeHint ~~ SPACES.? ~~ RSQB).map(ListOf(_))
-      | P("ClassVar" ~~ LSQB ~~ SPACES.? ~~ typeHint ~~ SPACES.? ~~ RSQB).map(ClassVar(_))
-      | P("array" ~~ LSQB ~~ SPACES.? ~~ typeHint ~~ SPACES.? ~~ RSQB).map(ArrayOf(_))
-      | P("set" ~~ LSQB ~~ SPACES.? ~~ typeHint ~~ SPACES.? ~~ RSQB).map(SetOf(_))
-      | P("dict" ~~ LSQB ~~ SPACES.? ~~ typeHint ~~ SPACES.? ~~ COMMA ~~ SPACES.? ~~ typeHint ~~ SPACES.? ~~ RSQB).map(DictOf(_, _))
+    P("list" ~~ LSQB ~~ SPACES.? ~~ typedHintRule ~~ SPACES.? ~~ RSQB).map(ListOf(_))
+      | P("ClassVar" ~~ LSQB ~~ SPACES.? ~~ typedHintRule ~~ SPACES.? ~~ RSQB).map(ClassVar(_))
+      | P("array" ~~ LSQB ~~ SPACES.? ~~ typedHintRule ~~ SPACES.? ~~ RSQB).map(ArrayOf(_))
+      | P("set" ~~ LSQB ~~ SPACES.? ~~ typedHintRule ~~ SPACES.? ~~ RSQB).map(SetOf(_))
+      | P("dict" ~~ LSQB ~~ SPACES.? ~~ typedHintRule ~~ SPACES.? ~~ COMMA ~~ SPACES.? ~~ typedHintRule ~~ SPACES.? ~~ RSQB).map(DictOf(_, _))
 
   private def atomicType[$: P]: P[PythonTypeHint] =
     P(collectionType
@@ -684,10 +660,21 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       | P("float" ~~ !ID_CONTINUE).map(_ => Builtin.Float)
       | NAME.map(Named(_)))
 
+  /** A hint as written: one the typed hints read, else [[PythonTypeHint.Other]]. */
+  private def typeHint[$: P]: P[PythonTypeHint] = P(disjunction.!).map(text => typedHint(text.trim))
+
+  private def typedHint(text: String): PythonTypeHint =
+    fastparse.parse(text, typedHintOnly(using _)) match {
+      case Parsed.Success(value, _) => value
+      case _: Parsed.Failure => Other(text)
+    }
+
+  private def typedHintOnly[$: P]: P[PythonTypeHint] = P(typedHintRule ~~ End)
+
   /** A hint, or a quoted one: a forward reference (`-> "Shape"`) means the type it names. */
-  private def typeHint[$: P]: P[PythonTypeHint] =
+  private def typedHintRule[$: P]: P[PythonTypeHint] =
     P(("\"" ~~ SPACES.? ~~ unquotedHint ~~ SPACES.? ~~ "\"") | ("'" ~~ SPACES.? ~~ unquotedHint ~~ SPACES.? ~~ "'") | unquotedHint)
 
   private def unquotedHint[$: P]: P[PythonTypeHint] =
-    P((atomicType ~~ SPACES.? ~~ VBAR ~~ SPACES.? ~~ typeHint).map(Union(_, _)) | atomicType)
+    P((atomicType ~~ SPACES.? ~~ VBAR ~~ SPACES.? ~~ typedHintRule).map(Union(_, _)) | atomicType)
 }
