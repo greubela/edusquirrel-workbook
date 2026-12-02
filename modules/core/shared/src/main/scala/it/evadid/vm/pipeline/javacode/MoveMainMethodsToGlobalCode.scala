@@ -11,8 +11,7 @@ import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
 /** Module 4: a Java class with a program start (`static void main(String[] args)`) holds global code. Its static
   * fields, its static methods and its `main` move to a global script of their own (one per such class, in source
   * order), and references to them through the class (`Main.count`, `Main.helper()`) lose the qualifier. Instance
-  * members stay in the class, which disappears when nothing else remains. Running a program runs the first global
-  * script's `main`.
+  * members move along and have no shared form there. Running a program runs the first global script's `main`.
   *
   * Library classes (the generated `Turtle`, …) are their dependencies' and are left alone; they are recognized by their
   * text, so the pattern needs the module texts in `sources`, one per class module.
@@ -42,22 +41,18 @@ final case class MoveMainMethodsToGlobalCode(sources: Vector[String]) extends Sa
   override protected def astWithReplacement(in: Program[JavaCompilationUnit]): Program[JavaCompilationUnit] = {
     val entries = entryClasses(in)
     val names = entries.map(_.name).toSet
-    val stay = entries.map(owner => owner -> owner.members.filter(MoveMainMethodsToGlobalCode.isInstanceMember)).toMap
     val move = entries.map(owner => owner -> owner.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode)).toMap
-    // Nested classes become classes next to their outer class, which stays only while it has instance members.
+    // Nested classes become classes next to their outer class, which becomes global code.
     val classes = in.classDefinitions.map(unit => unit.copy(statements = unit.statements.flatMap {
-      case owner: JavaClassDef if stay.contains(owner) =>
-        Option.when(stay(owner).nonEmpty)(owner.copy(body = owner.body.copy(statements = stay(owner)))).toVector ++
-          owner.members.collect { case nested: JavaClassDef => nested }
+      case owner: JavaClassDef if move.contains(owner) => owner.members.collect { case nested: JavaClassDef => nested }
       case other => Vector(other)
     }))
     val global = entries.map(owner => JavaCompilationUnit(owner.span, move(owner)))
-    val staying = stayingNames(stay)
     // `Main.count` and `Main.helper()` name global code now, except a field whose name the method declares itself: that
     // reference stays qualified, and has no shared form.
     def unqualified(hidden: Set[String]): PartialFunction[JavaExpression, JavaExpression] = {
-      case JavaFieldAccess(span, JavaName(_, owner), name) if names(owner) && !staying(owner -> name) && !hidden(name) => JavaName(span, name)
-      case JavaMethodCall(span, Some(JavaName(_, owner)), name, arguments, callee) if names(owner) && !staying(owner -> name) =>
+      case JavaFieldAccess(span, JavaName(_, owner), name) if names(owner) && !hidden(name) => JavaName(span, name)
+      case JavaMethodCall(span, Some(JavaName(_, owner)), name, arguments, callee) if names(owner) =>
         JavaMethodCall(span, None, name, arguments, callee)
     }
     def member(statement: JavaStatement): JavaStatement = statement match {
@@ -68,9 +63,6 @@ final case class MoveMainMethodsToGlobalCode(sources: Vector[String]) extends Sa
     def rewritten(unit: JavaCompilationUnit): JavaCompilationUnit = unit.copy(statements = unit.statements.map(member))
     Program(in.associatedLanguage, classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode, in.containsDependencies)
   }
-
-  private def stayingNames(stay: Map[JavaClassDef, Vector[JavaStatement]]): Set[(String, String)] = stay.toSeq.flatMap((owner, members) =>
-    members.flatMap(_.asDefinition).map(definition => owner.name -> definition.identifierGiven)).toSet
 
   private def isLibrary(owner: JavaClassDef, module: Int): Boolean =
     sources.lift(module).exists(text => KnownDependencies.isJavaDefinition(owner.span.text(text)))
@@ -109,13 +101,14 @@ object MoveMainMethodsToGlobalCode {
   private[javacode] def isTrivia(statement: JavaStatement): Boolean =
     statement.isInstanceOf[JavaComment] || statement.isInstanceOf[JavaEmptyStatement]
 
-  private def isInstanceMember(member: JavaStatement): Boolean = member match {
+  private[javacode] def isInstanceMember(member: JavaStatement): Boolean = member match {
     case field: JavaVariableDeclaration => !field.isStatic
     case method: JavaMethodDef => !method.isStatic
     case _ => false
   }
 
-  /** Static members, and members without a shared form, move to global code; comments and empty statements are dropped. */
-  private[javacode] def movesToGlobalCode(member: JavaStatement): Boolean =
-    !isInstanceMember(member) && !member.isInstanceOf[JavaClassDef] && !isTrivia(member)
+  /** Every member but nested classes moves to global code, instance members too: the lowering keeps those as unsupported
+    * members, as the class with the start is the program's module. Comments and empty statements are dropped.
+    */
+  private[javacode] def movesToGlobalCode(member: JavaStatement): Boolean = !member.isInstanceOf[JavaClassDef] && !isTrivia(member)
 }

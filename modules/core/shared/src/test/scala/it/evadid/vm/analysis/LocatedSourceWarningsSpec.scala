@@ -51,12 +51,10 @@ class LocatedSourceWarningsSpec extends FunSuite {
     assertEquals(warning.endColumn, "class Bad extends Good { }".length + 1)
   }
 
-  test("Java adapter exceptions retain locations rather than guessing source fragments") {
-    // Program arguments have no shared form; the error is located at the class holding the start.
+  test("Java the lowering cannot represent is an unsupported warning where it is used") {
+    // Program arguments have no shared form; the rest of the program converts.
     val text = "class Main {\n    public static void main(String[] args) {\n        System.out.println(args);\n    }\n}\n"
-    val source = SourceParsing.parse(text, SourceLanguage.Java)
-    val error = source.parsed().swap.toOption.get
-    assert(error.error.span.nonEmpty)
-    assertEquals(error.error.line, Some(1))
+    val warnings = ProgramAnalysis.of(ProgrammingState.fromRaw(text, Java)).warnings.filter(_.kind == SourceWarning.Kind.Unsupported)
+    assertEquals(warnings.map(warning => (warning.startLine, warning.startColumn)), Seq((3, 28)))
   }
 }
