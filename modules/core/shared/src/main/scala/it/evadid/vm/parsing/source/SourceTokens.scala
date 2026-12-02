@@ -68,7 +68,7 @@ object SourceTokens {
   private val pythonLexer = new Lexer(python = true)
 
   /** Only the pipeline's first step lexes ([[SourceParsing]]). */
-  private[source] def lex(source: String, python: Boolean): Seq[Token] =
+  private[vm] def lex(source: String, python: Boolean): Seq[Token] =
     fastparse.parse(source, context => (if python then pythonLexer else javaLexer).program(using context)) match {
       case Parsed.Success(value, _) => value
       case failure: Parsed.Failure => throw IllegalStateException(s"The source lexer must accept any text: ${failure.msg}")

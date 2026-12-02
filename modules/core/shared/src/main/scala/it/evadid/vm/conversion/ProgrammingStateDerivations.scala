@@ -112,12 +112,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     try {
       if language != source.associatedLanguage then requireSharedForm(language)
       val target = if environment.names.isEmpty then inLanguage(language) else spelledIn(language, humanLanguage)
-      // Integer declarations in the program itself; library classes, casts and repeat counters do not count.
-      // Scala.js regular expressions support neither look-behind nor \p{L}: the optional group marks
-      // repeat counters, and the letter range is explicit.
-      val integerDeclaration = "(for\\s*\\(\\s*)?\\b(?:byte|short|int|long)\\s+[A-Za-z_$\\u00C0-\\uFFFF]".r
-      val numericWarnings = Option.when(source.associatedLanguage == Java && language != Java &&
-          integerDeclaration.findAllMatchIn(javaSource.structured.codeMasked).exists(_.group(1) == null)) {
+      val numericWarnings = Option.when(source.associatedLanguage == Java && language != Java && declaresIntegers) {
         ConversionInfo("Java integer types stay whole numbers, but their fixed-width overflow is not preserved.",
           it.evadid.util.logging.LoggingLevel.WARN, true)
       }.toSeq
@@ -128,6 +123,19 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
       ConversionResult(source, Some(target), preparedSource.diagnostics ++ numericWarnings ++ droppedComments)
     }
     catch { case scala.util.control.NonFatal(error) => ConversionResult.failed(source, error) }
+  }
+
+  /** Whether the Java program declares a variable of a fixed-width integer type (`byte`, `short`, `int`, `long`) in its
+    * syntax tree; the counters of `for` loops do not count.
+    */
+  private def declaresIntegers: Boolean = {
+    import it.evadid.vm.pipeline.javacode.{JavaFor, JavaType, JavaVariableDeclaration}
+    val integral: Set[JavaType] = Set(JavaType.Primitive.Byte, JavaType.Primitive.Short, JavaType.Primitive.Int, JavaType.Primitive.Long)
+    val counters = javaSource.syntax.subtree.collect { case loop: JavaFor => loop.init }.flatten.toSet
+    javaSource.syntax.subtree.exists {
+      case declaration: JavaVariableDeclaration => integral(declaration.javaType) && !counters.exists(_ eq declaration)
+      case _ => false
+    }
   }
 
   /** Unfinished or unsupported source keeps its text within its own language, but has no form in

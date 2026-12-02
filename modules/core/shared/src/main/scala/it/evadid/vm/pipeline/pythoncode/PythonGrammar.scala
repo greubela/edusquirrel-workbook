@@ -673,6 +673,10 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       | P("float" ~~ !ID_CONTINUE).map(_ => Builtin.Float)
       | NAME.map(Named(_)))
 
+  /** A hint, or a quoted one: a forward reference (`-> "Shape"`) means the type it names. */
   private def typeHint[$: P]: P[PythonTypeHint] =
+    P(("\"" ~~ SPACES.? ~~ unquotedHint ~~ SPACES.? ~~ "\"") | ("'" ~~ SPACES.? ~~ unquotedHint ~~ SPACES.? ~~ "'") | unquotedHint)
+
+  private def unquotedHint[$: P]: P[PythonTypeHint] =
     P((atomicType ~~ SPACES.? ~~ VBAR ~~ SPACES.? ~~ typeHint).map(Union(_, _)) | atomicType)
 }

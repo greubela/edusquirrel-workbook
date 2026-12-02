@@ -25,5 +25,9 @@ private[source] object SyntaxTrivia {
     * text it cannot read (`unreadable`, in source order) closes them.
     */
   def balanced(source: String, unreadable: Seq[ParsedAstElement], python: Boolean): Boolean =
-    SourceTokens.balanced(SourceTokens.lex(unreadable.map(_.span.text(source)).mkString("\n"), python))
+    {
+      val text = unreadable.map(_.span.text(source)).mkString("\n")
+      val tokens = if python then it.evadid.vm.pipeline.ControllerPipelines.pythonTokens(text) else it.evadid.vm.pipeline.ControllerPipelines.javaTokens(text)
+      tokens.toOption.forall(read => SourceTokens.balanced(read.tokens))
+    }
 }

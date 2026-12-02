@@ -23,6 +23,15 @@ sealed trait BeEntityName derives ReadWriter{
     spellings.exists(spelling => NamingStyle.fromAnyNotationToParts(spelling).map(_.toLowerCase) == parts)
   }
 
+  /** The name as the Snap project it was read from spells it, where Snap's spelling is no naming style's (`my var`). */
+  def snapName: Option[String]
+
+  /** This name, read from a Snap project that spells it `written`. Names other than in a naming style keep it. */
+  def readFromSnap(written: String): BeEntityName
+
+  /** The name as Snap writes it: its Snap spelling, else its snake_case spelling in `humanLanguage`. */
+  def snapNameIn(humanLanguage: HumanLanguage): String = snapName.getOrElse(getNameIn(humanLanguage, NamingStyle.SnakeCase))
+
   def asLanguageMap(namingStyle: NamingStyle): LanguageMap[HumanLanguage] = LanguageMap.mapBasedLanguageMap(
     AppLanguage.humanLanguages.map(language => language -> getNameIn(language, namingStyle)).toMap
   )
@@ -41,8 +50,20 @@ object BeEntityName {
 
   def fromMapInCodeNotation(partsMap: Map[HumanLanguage, String]): BeEntityName = BeEntityNamePartsBased(LanguageMap.mapBasedLanguageMap(partsMap))
 
+  /** A name of parts per human language. Its Snap spelling is presentation only: names equal by their parts. */
   @upickle.implicits.key("BeEntityNamePartsBased")
-  private case class BeEntityNamePartsBased(languageMapWithPartsString: LanguageMap[HumanLanguage]) extends BeEntityName derives upickle.default.ReadWriter {
+  private case class BeEntityNamePartsBased(languageMapWithPartsString: LanguageMap[HumanLanguage], snapName: Option[String] = None)
+      extends BeEntityName derives upickle.default.ReadWriter {
+
+    override def readFromSnap(written: String): BeEntityName =
+      if written == universalInterpretation() then copy(snapName = None) else copy(snapName = Some(written))
+
+    override def equals(other: Any): Boolean = other match {
+      case name: BeEntityNamePartsBased => name.languageMapWithPartsString == languageMapWithPartsString
+      case _ => false
+    }
+
+    override def hashCode(): Int = languageMapWithPartsString.hashCode()
 
     override def getNameIn(humanLanguage: HumanLanguage, namingStyle: NamingStyle): String = {
       val partsString: String = languageMapWithPartsString.getInLanguage(humanLanguage)
@@ -57,6 +78,9 @@ object BeEntityName {
 
   @upickle.implicits.key("BeEntityNameLiteral")
   private case class BeEntityNameLiteral(literalName: String) extends BeEntityName derives upickle.default.ReadWriter {
+    override def snapName: Option[String] = None
+
+    override def readFromSnap(written: String): BeEntityName = this
     override def getNameIn(humanLanguage: HumanLanguage, namingStyle: NamingStyle): String = literalName
 
     override def spelling(humanLanguage: HumanLanguage): String = literalName
