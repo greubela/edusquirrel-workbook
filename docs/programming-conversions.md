@@ -50,7 +50,8 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 
 Writing is converter 3 and has one writer per language, reached only through `ControllerPipelines` (`javaWriting`,
 `pythonWriting`, `snapWriting`; `javaFragment` / `pythonFragment` for single statements and values, e.g. labels;
-`pythonForExecution` for unit tests). Each writer is one immutable converter with one match over `BeExpression`, where
+`pythonForExecution` for unit tests) and, for projects, `ProgrammingStateConverter.toRaw` (one `LanguageWriter` per source
+kind and the module layout; see [project formats](programming-project-formats.md#writing-a-project)). Each writer is one immutable converter with one match over `BeExpression`, where
 the types, bound calls and scopes are known: it writes the normalized form the reading patterns produce (`i = i + 1`,
 not `i++`), one module per class. Round trips compare normalized programs (`javaNormalized`, `pythonNormalized`: the
 reading steps up to the patterns, positions erased); see `JavaWritingRoundTripSpec` and `PythonWritingRoundTripSpec`.

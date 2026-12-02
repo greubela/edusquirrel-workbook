@@ -14,10 +14,10 @@ import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceName
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.pythonNameOf
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings
+import it.evadid.vm.pipeline.writing.{PartRole, WrittenPart}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
-import scala.collection.immutable.VectorMap
 
 /** The one writer of Python: a `BeExpression` as Python text in the normalized form the reading patterns produce
   * (`x = x + y`, `len(xs) - n`; no `+=` or negative indices). Choices that need types, bound calls or scopes are made
@@ -28,24 +28,26 @@ import scala.collection.immutable.VectorMap
   * of the module ([[program]]); execution runs the module as one text ([[script]]).
   */
 object BeToPython {
-  /** `program` as Python's state holds it: its classes by name and the rest of the module, names spelled in
-    * `humanLanguage`; startup runs in `def main()`.
+  /** `program` as Python's state holds it: its classes as parts and the rest of the module, names spelled in
+    * `humanLanguage`; startup runs in `def main()` ([[PythonWriter]]).
     */
-  def program(program: BeExpression, humanLanguage: HumanLanguage): (VectorMap[BeEntityName, String], String) = {
+  def program(program: BeExpression, humanLanguage: HumanLanguage): (Vector[WrittenPart], String) = {
     val module = asProgram(program) match {
       case start: BeStartProgram => entryPoint(start)
     }
     val writer = Writer(module, humanLanguage, withoutUnparsable = false)
     val (classes, rest) = module.startSequence.toSeq.flatMap(_.body).partition(ModuleLayout.isClass)
     val scope = writer.initialScope
-    val written = VectorMap.from(classes.collect {
-      case source @ BeExpressionUnsupported.OfClass(name) => name -> source.sourceFor(Python)
+    val written = classes.collect {
+      case source @ BeExpressionUnsupported.OfClass(name) =>
+        WrittenPart(PartRole.ClassDefinition(name), name, writer.names.className(name), source.sourceFor(Python))
       case owner: BeDefineClass =>
-      BeEntityName.fromCodeString(writer.names.className(owner.name)) -> writer.node(owner, scope)._1
-    })
+        val spelled = writer.names.className(owner.name)
+        WrittenPart(PartRole.ClassDefinition(owner.name), BeEntityName.fromCodeString(spelled), spelled, writer.node(owner, scope)._1)
+    }.toVector
     val (lines, _) = writer.statements(rest, scope)
     val body = lines.filter(_.nonEmpty).mkString("\n")
-    (written, writer.withPreamble(body, (written.values.toSeq :+ body).mkString("\n")))
+    (written, writer.withPreamble(body, (written.map(_.text) :+ body).mkString("\n")))
   }
 
   /** `expression` as one Python module, as execution runs it: startup as it is, without `def main()`. */
