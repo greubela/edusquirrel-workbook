@@ -8,7 +8,7 @@ import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global
 
 /** Reading Layer 0 to the shared tree through the public API: each language's modules by its frontend, merged at the
-  * language-independent layer, then bound.
+  * language-independent layer, then bound (each language's part by its builder).
   */
 class RawReadingSpec extends FunSuite {
   private val program: ProgrammingStateBeExpression = ProgrammingState.fromRaw(
@@ -76,15 +76,15 @@ class RawReadingSpec extends FunSuite {
     assertEquals(declarations.classes.map(_.name).sorted, Vector("Counter", "Main"))
   }
 
-  test("modules of several languages are read and merged but not bound") {
-    val mixed = RawProgram(written(single(SourceKind.JavaCompilationUnit)).modules ++ written(single(SourceKind.PythonModule)).modules)
-    ProgrammingStateConverter.toBeExpression(mixed) match {
-      case failed: PipelineResult.Failed =>
-        assertEquals(failed.step.value, "bind")
-        assert(failed.error.message.getInLanguage(English).contains("binding several languages"))
-      case other => fail(s"expected a failure, got $other")
-    }
-    assert(ProgrammingStateConverter.diagnostics(mixed).last.step.value == "bind")
+  test("modules of several languages are bound part by part in one context") {
+    val helper = RawModule(ModuleId("helper.py"), source(SourceKind.PythonModule), "def twice(x: int) -> int:\n    return 2 * x\n")
+    val start = RawModule(ModuleId("main.jsh"), source(SourceKind.JavaStatements), "System.out.println(twice(3));\n")
+    val mixed = RawProgram(Vector(helper, start))
+    val program = output(ProgrammingStateConverter.toBeExpression(mixed))
+    assertEquals(program.programExecution.stdout.trim, "6")
+    val python = written(single(SourceKind.PythonModule), program).modules.head.text
+    assert(python.contains("def twice(x: int) -> int:") && python.contains("print(twice(3))"), python)
+    assertEquals(ProgrammingStateConverter.diagnostics(mixed).flatMap(_.diagnostics).filter(_.kind == it.evadid.vm.conversion.layer.PipelineDiagnosticKind.Message), Vector.empty)
   }
 
   test("loose Java statements (.jsh) read as global code") {

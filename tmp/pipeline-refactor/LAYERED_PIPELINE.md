@@ -269,8 +269,10 @@ Status: done in `Pipelines` (`afterParsing`, `TextReading`, `rawToNeutral`, `raw
 their `kinds` and read modules (`Vector[RawModule]`), and lowerings look a node's text up by its `Origin` module.
 Deviations: a language's modules are read together up to the neutral layer (the lowerings use program-wide facts
 within a language, e.g. a class's static members), cached by their texts; `adjust` takes no environment yet
-(intrinsics are read at the end of `lower`); binding keeps per-language semantics, so a program of several
-languages is merged but not bound. `.jsh` (`JavaStatements`) modules are read like compilation units, whose loose
+(intrinsics are read at the end of `lower`). The merged program keeps each language's part (`NeutralRead.parts`):
+binding keeps per-language semantics (unsupported parts' spelling, method names resolved by the receiver's type), so a
+program of several languages is bound part by part in one context (`ParsedProgramBuilder.bindParts`), all parts'
+classes and functions known to every part. `.jsh` (`JavaStatements`) modules are read like compilation units, whose loose
 statements are startup code. `Program` has no language, and the part-based `ast/RawProgram` route is gone.
 
 ### B.4 Writing (BeExpression → Raw)

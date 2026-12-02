@@ -203,8 +203,15 @@ private[vm] object Pipelines {
     PythonFrontend -> python.toNeutral,
     SnapFrontend -> SnapFrontend.fromModules.andThen(snapToNeutral).andThen(SnapFrontend.neutral))
 
-  /** A program at the language-independent layer and the languages it was read from, in the order they first appear. */
-  final case class NeutralRead(languages: Vector[ProgrammingLanguage], program: NeutralProgram, dependencies: Set[it.evadid.vm.code.defining.BeDependency])
+  /** A program at the language-independent layer: each language's part, in the order the languages first appear, and
+    * the program's dependencies. The parts share one node family; binding keeps each part's language.
+    */
+  final case class NeutralRead(parts: Vector[(ProgrammingLanguage, NeutralProgram)], dependencies: Set[it.evadid.vm.code.defining.BeDependency]) {
+    def languages: Vector[ProgrammingLanguage] = parts.map(_._1)
+
+    /** The merged program. */
+    def program: NeutralProgram = NeutralProgram(parts.flatMap(_._2.statements))
+  }
 
   private val mergeInfo = PipelineStepInfo("neutral-merge", "Merge the modules", "Die Module zusammenführen")
 
@@ -222,10 +229,9 @@ private[vm] object Pipelines {
           s"Kein Leser liest Module der Art ${unread.map(_.format.kind.persistedName).distinct.mkString(", ")}.")))
         case None =>
           val ordered = raw.modules.map(module => readings.indexWhere(_._1.kinds(module.format.kind))).distinct
-          ordered.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, NeutralProgram(Nil), raw.dependencies))) { (done, index) =>
+          ordered.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, raw.dependencies))) { (done, index) =>
             Pipeline.continue(done)(read => Pipeline.continue(readings(index)._2(groups(index)))(program =>
-              PipelineResult.Succeeded(read.copy(languages = read.languages :+ readings(index)._1.language,
-                program = NeutralProgram(read.program.statements ++ program.statements)))))
+              PipelineResult.Succeeded(read.copy(parts = read.parts :+ (readings(index)._1.language -> program)))))
           }
       }
     }
@@ -234,23 +240,26 @@ private[vm] object Pipelines {
   private val bindInfo = PipelineStepInfo("bind", "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden")
 
   /** Layer 5: a program in `environment`, read and merged ([[rawToNeutral]]), passed through the language-independent
-    * reading ([[neutralReading]]) and bound by the binder of its language, with the program's dependencies. Binding
-    * keeps a language's own semantics (Java's field order, the unsupported parts' spelling), so a program of several
-    * languages is read and merged but not bound.
+    * reading ([[neutralReading]], each part, as it renames and rewrites node by node) and bound, with the program's
+    * dependencies: a program of one language by its language's binder, one of several languages part by part in one
+    * context ([[ParsedProgramBuilder.bindParts]]).
     */
   def rawToBe(environment: ProgrammingEnvironment): SyncPipeline[RawProgram, ProgrammingStateBeExpression] = {
     val reading = neutralReading(environment)
     val independent = new SyncPipeline[NeutralRead, NeutralRead] {
       override val steps: Vector[PipelineStepInfo] = reading.steps
       override def apply(read: NeutralRead): PipelineResult[NeutralRead] =
-        Pipeline.continue(reading(read.program))(program => PipelineResult.Succeeded(read.copy(program = program)))
+        read.parts.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(read.copy(parts = Vector.empty))) { case (done, (language, part)) =>
+          Pipeline.continue(done)(sofar => Pipeline.continue(reading(part))(program =>
+            PipelineResult.Succeeded(sofar.copy(parts = sofar.parts :+ (language -> program)))))
+        }
     }
-    rawToNeutral.andThen(independent).andThen(Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.languages match {
-      case Vector(language) => StepResult.Succeeded(ProgrammingStateBeExpression.of(bound(language, environment, read.program), read.dependencies))
+    rawToNeutral.andThen(independent).andThen(Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
       case Vector() => StepResult.Failed(PipelineDiagnostic(PipelineMessage("The program has no modules.", "Das Programm hat keine Module.")))
-      case languages => StepResult.Failed(PipelineDiagnostic(PipelineMessage(
-        s"A program in ${languages.mkString(" and ")} is read and merged, but binding several languages is not supported yet.",
-        s"Ein Programm in ${languages.mkString(" und ")} wird gelesen und zusammengeführt, mehrere Sprachen zu binden wird aber noch nicht unterstützt.")))
+      case Vector((language, program)) => StepResult.Succeeded(ProgrammingStateBeExpression.of(bound(language, environment, program), read.dependencies))
+      case parts => StepResult.Succeeded(ProgrammingStateBeExpression.of(BeStartProgram(ParsedProgramBuilder.bindParts(
+        parts.map((language, program) => ParsedProgramBuilder(language, environment) -> program), environment,
+        readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).expression), read.dependencies))
     }))
   }
 
@@ -265,7 +274,7 @@ private[vm] object Pipelines {
 
   /** The modules of a program in one text language, or why it is not one. */
   private def textModules(raw: RawProgram): StepResult[(TextFrontend, Vector[RawModule])] =
-    Vector[TextFrontend](JavaFrontend, PythonFrontend).find(frontend => raw.modules.nonEmpty && raw.modules.forall(_.format.kind == frontend.kind))
+    Vector[TextFrontend](JavaFrontend, PythonFrontend).find(frontend => raw.modules.nonEmpty && raw.modules.forall(module => frontend.kinds(module.format.kind)))
       .fold(StepResult.Failed(PipelineDiagnostic(PipelineMessage("Only programs of Java or Python modules of one language have a text layer.",
         "Nur Programme aus Java- oder Python-Modulen einer Sprache haben eine Textebene.")))) (frontend => StepResult.Succeeded(frontend -> raw.modules))
 

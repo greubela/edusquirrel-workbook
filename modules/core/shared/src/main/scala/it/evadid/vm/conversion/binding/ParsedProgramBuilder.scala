@@ -39,18 +39,8 @@ import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctional
 final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: ProgrammingEnvironment = ProgrammingEnvironment.all) {
   import ParsedProgramBuilder.Result
 
-  def build(source: NeutralProgram): Result = {
-    // The neutral program has passed the reading patterns (Pipelines.neutralReading).
-    val program = ParsedTypeInference.infer(source)
-    val classes = program.statements.collect { case definition: S.ClassDef => definition }
-    val named = classes.foldLeft(ParseContext.initial(CurrentlyKnownStructures.fromKnown(environment.knownStructures), environment,
-      readsSnap = language == SnapLanguage)) { (context, definition) =>
-      context.registerClass(definition.name, BeDefineClass(environment.entityName(definition.name), Nil, Nil))
-    }
-    val declared = classes.foldLeft(named)((context, definition) => context.registerClass(definition.name, classSignatures(definition, context)._1))
-    val (statements, context) = block(program.statements).run(declared)
-    Result(BeSequence.optionalBody(statements), context, context.sources.functions, context.sources.origins)
-  }
+  /** `source` bound by this language's builder ([[ParsedProgramBuilder.bindParts]] of one part). */
+  def build(source: NeutralProgram): Result = ParsedProgramBuilder.bindParts(Seq(this -> source), environment, readsSnap = language == SnapLanguage)
 
   /** `value`, recorded as coming from `origin` in the source. */
   private def located(value: BeExpression, origin: Option[SourceSpan]): ParseStep[BeExpression] =
@@ -551,4 +541,29 @@ private object ParseStep {
 object ParsedProgramBuilder {
   final case class Result(expression: BeSequence, context: ParseContext,
       sourceFunctions: Map[SourceSpan, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan])
+
+  /** The parts of a program, each with the builder of its language, bound as one program in one context: types are
+    * inferred over all parts, every part's classes are known to all parts, and each part's statements are bound in
+    * order by its builder, so a language's own semantics (unsupported parts' spelling, its method names) stay its own.
+    * The neutral parts have passed the reading patterns ([[it.evadid.vm.conversion.Pipelines.neutralReading]]).
+    */
+  def bindParts(parts: Seq[(ParsedProgramBuilder, NeutralProgram)], environment: ProgrammingEnvironment, readsSnap: Boolean): Result = {
+    val inferred = ParsedTypeInference.infer(NeutralProgram(parts.flatMap(_._2.statements))).statements
+    val bounds = parts.map(_._2.statements.size).scanLeft(0)(_ + _)
+    val bound = parts.map(_._1).zip(bounds.zip(bounds.tail).map((from, to) => inferred.slice(from, to)))
+    val classes = bound.flatMap((builder, statements) => statements.collect { case definition: S.ClassDef => builder -> definition })
+    val named = classes.foldLeft(ParseContext.initial(CurrentlyKnownStructures.fromKnown(environment.knownStructures), environment, readsSnap = readsSnap)) {
+      case (context, (_, definition)) => context.registerClass(definition.name, BeDefineClass(environment.entityName(definition.name), Nil, Nil))
+    }
+    val declared = classes.foldLeft(named) { case (context, (builder, definition)) =>
+      context.registerClass(definition.name, builder.classSignatures(definition, context)._1)
+    }
+    // Each part calls the functions and classes of the parts after it too.
+    val reserved = if bound.size < 2 then declared else declared.reserveCallableNames(inferred.collect {
+      case definition: S.FunctionDef => definition.name
+      case definition: S.ClassDef => definition.name
+    }.toSet)
+    val (statements, context) = ParseStep.traverse(bound.toList)((builder, statements) => builder.block(statements)).map(_.flatten).run(reserved)
+    Result(BeSequence.optionalBody(statements), context, context.sources.functions, context.sources.origins)
+  }
 }
