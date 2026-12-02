@@ -27,7 +27,7 @@ object JavaSourceWarnings {
 
   /** The used path of a call (its callee), an assignment (its target) or an attribute read, with the rest to visit. */
   private def useOf(node: GenericAstElement): Option[(Seq[String], SourceSpan, Seq[GenericAstElement])] = node match {
-    case JavaMethodCall(_, receiver, name, arguments, callee) => receiver.fold(Some(Seq.empty[String]))(pathOf).map(path => (path :+ name, callee, arguments))
+    case JavaMethodCall(_, receiver, name, arguments, callee, _) => receiver.fold(Some(Seq.empty[String]))(pathOf).map(path => (path :+ name, callee, arguments))
     case JavaAssignment(_, target, _, value) => pathOf(target).map(path => (path, target.span, Seq(value)))
     case access: JavaFieldAccess => pathOf(access).map(path => (path, access.span, Nil))
     case _ => None

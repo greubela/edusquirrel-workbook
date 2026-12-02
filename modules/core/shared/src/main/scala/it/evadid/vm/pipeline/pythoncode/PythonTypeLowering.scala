@@ -27,5 +27,7 @@ private[pythoncode] object PythonTypeLowering {
     case SetOf(element) => NeutralType.SetOf(lowered(element))
     case DictOf(key, value) => NeutralType.DictOf(lowered(key), lowered(value))
     case _: ArrayOf => NeutralType.AnyValue
+    // Hints the typed grammar does not read are unsupported before the lowering.
+    case _: Other => NeutralType.AnyValue
   }
 }

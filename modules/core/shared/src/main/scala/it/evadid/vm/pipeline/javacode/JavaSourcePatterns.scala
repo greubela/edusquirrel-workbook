@@ -77,15 +77,15 @@ object ExpandIncrements extends JavaTreePattern("java-expand-increments",
 object TextComparisonsToOperators extends JavaTreePattern("java-text-comparisons-to-operators",
     "Text comparisons with equals and isEmpty become == and !=.", "Textvergleiche mit equals und isEmpty werden == und !=.") {
   private def comparison(value: JavaExpression): Option[(JavaExpression, JavaExpression)] = value match {
-    case JavaMethodCall(_, Some(receiver), "equals", Vector(other), _) => Some(receiver -> other)
-    case JavaMethodCall(span, Some(receiver), "isEmpty", Vector(), _) => Some(receiver -> JavaLiteral(span, JavaLiteralKind.Text, "\"\""))
+    case JavaMethodCall(_, Some(receiver), "equals", Vector(other), _, _) => Some(receiver -> other)
+    case JavaMethodCall(span, Some(receiver), "isEmpty", Vector(), _, _) => Some(receiver -> JavaLiteral(span, JavaLiteralKind.Text, "\"\""))
     case _ => None
   }
 
   // The rewrite runs bottom-up: a negation sees its comparison already rewritten. Source cannot negate an unparenthesized
   // comparison (`!a == b` negates `a`), so a negated comparison here was a negated method call.
   override protected val rewrite: PartialFunction[JavaAstElement, JavaAstElement] = {
-    case JavaBinary(span, JavaMethodCall(_, Some(left), "compareTo", Vector(right), _), operator,
+    case JavaBinary(span, JavaMethodCall(_, Some(left), "compareTo", Vector(right), _, _), operator,
         JavaLiteral(_, JavaLiteralKind.Integer, "0")) if Set(JavaBinaryOperator.Less, JavaBinaryOperator.LessEqual,
           JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)(operator) => JavaBinary(span, left, operator, right)
     case JavaUnary(span, JavaUnaryOperator.Not, JavaBinary(_, left, JavaBinaryOperator.Equal, right)) =>

@@ -13,6 +13,9 @@ private[javacode] object JavaTypeLowering {
     case JavaType.ListOf(_, element) => element.flatMap(unsupported)
     case JavaType.SetOf(_, element) => element.flatMap(unsupported)
     case JavaType.MapOf(_, types) => types.flatMap((key, value) => unsupported(key).orElse(unsupported(value)))
+    case JavaType.Generic(_, _, arguments) if arguments.exists(_.isInstanceOf[JavaType.Wildcard]) => Some("Wildcard type arguments (?) are not supported.")
+    case generic: JavaType.Generic => Some(JavaUnsupported.genericType(generic))
+    case _: JavaType.Wildcard => Some("Wildcard type arguments (?) are not supported.")
     case JavaType.Primitive.Char | JavaType.Named("Character") => Some("The Java type char is not supported: Python has no character type.")
     case JavaType.Primitive.Byte | JavaType.Named("Byte") => Some("The Java type byte is not supported: Python has no byte type.")
     case _ => None

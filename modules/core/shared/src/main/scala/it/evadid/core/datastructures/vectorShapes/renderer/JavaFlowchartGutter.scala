@@ -43,10 +43,11 @@ object JavaFlowchartGutter {
     def position(node: JavaStatement, depth: Int): List[Positioned] = node match {
       case _: JavaComment | _: JavaEmptyStatement | _: JavaImport | _: JavaPackage => Nil
       case definition: JavaClassDef if KnownDependencies.isJavaDefinition(definition.span.text(source)) => Nil
-      case _: JavaUnparsable | _: JavaUnsupportedStatement | _: JavaBreak | _: JavaContinue | _: JavaTry | _: JavaDoWhile |
+      case unsupported if JavaUnsupported.statement(unsupported).nonEmpty => throw Unsupported()
+      case _: JavaUnparsable | _: JavaBreak | _: JavaContinue | _: JavaTry | _: JavaDoWhile |
            _: JavaForEach | _: JavaSwitch | _: JavaYield => throw Unsupported()
       case definition: JavaClassDef => List(Positioned(line(node), text(node), depth, items(definition.members, depth + 1), kind = "class"))
-      case method: JavaMethodDef => List(Positioned(line(node), text(node), depth, items(method.body.statements, depth + 1), kind = "function"))
+      case method: JavaMethodDef => List(Positioned(line(node), text(node), depth, items(method.statements, depth + 1), kind = "function"))
       case JavaIf(_, _, thenBlock, elseBlock) =>
         val thenBody = items(thenBlock.statements, depth + 1)
         val (elseLine, otherwise) = elseBlock.fold((Option.empty[Int], List.empty[Positioned])) { branch =>

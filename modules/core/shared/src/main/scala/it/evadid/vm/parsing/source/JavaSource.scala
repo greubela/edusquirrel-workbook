@@ -50,7 +50,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   /** The language-neutral program ([[ControllerPipelines.javaToNeutral]] after reading). */
   lazy val neutral: Either[ProgrammingConversionException, NeutralProgram] = ControllerPipelines.outcome(reading)
   /** Reading up to the neutral layer, with its steps' diagnostics (the Java patterns it applied). */
-  private lazy val reading = ControllerPipelines.javaPatterned.andThen(ControllerPipelines.javaLowering)(read)
+  private lazy val reading = ControllerPipelines.javaPatterned.andThen(ControllerPipelines.javaAdjust).andThen(ControllerPipelines.javaLowering)(read)
 
   /** The expression tree in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): Either[ProgrammingConversionException, JavaProgramParsed] =

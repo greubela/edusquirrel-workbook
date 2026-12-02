@@ -28,8 +28,15 @@ object JavaAstRewrite {
       case value: JavaBlock => value.copy(statements = value.statements.map(s))
       case value: JavaSwitchCase => value.copy(labels = value.labels.map(e), body = b(value.body))
       case value: JavaCatchClause => value.copy(parameter = v(value.parameter), body = b(value.body))
+      case value: JavaAnnotation => value.copy(arguments = value.arguments.map(e))
+      case value: JavaEnumConstant => value.copy(arguments = value.arguments.map(e), body = value.body.map(b), annotations = value.annotations.map(child(_)))
       case _: JavaComment | _: JavaUnparsable | _: JavaUnsupportedStatement | _: JavaEmptyStatement | _: JavaPackage | _: JavaImport |
            _: JavaBreak | _: JavaContinue => node
+      case value: JavaLabeled => value.copy(statement = s(value.statement))
+      case value: JavaAssert => value.copy(condition = e(value.condition), message = value.message.map(e))
+      case value: JavaSynchronized => value.copy(lock = e(value.lock), body = b(value.body))
+      case value: JavaBlockStatement => value.copy(body = b(value.body))
+      case value: JavaVariableDeclarations => value.copy(declarations = value.declarations.map(v))
       case value: JavaReturn => value.copy(value = value.value.map(e))
       case value: JavaThrow => value.copy(value = e(value.value))
       case value: JavaYield => value.copy(value = e(value.value))
@@ -39,18 +46,25 @@ object JavaAstRewrite {
       case value: JavaFor => value.copy(init = value.init.map(s), condition = value.condition.map(e), update = value.update.map(e), body = b(value.body))
       case value: JavaForEach => value.copy(variable = v(value.variable), iterable = e(value.iterable), body = b(value.body))
       case value: JavaSwitch => value.copy(selector = e(value.selector), cases = value.cases.map(child(_)))
-      case value: JavaTry => value.copy(body = b(value.body), catches = value.catches.map(child(_)), finallyBlock = value.finallyBlock.map(b))
-      case value: JavaClassDef => value.copy(body = b(value.body))
-      case value: JavaMethodDef => value.copy(parameters = value.parameters.map(v), body = b(value.body))
-      case value: JavaVariableDeclaration => value.copy(value = value.value.map(e))
+      case value: JavaTry => value.copy(body = b(value.body), catches = value.catches.map(child(_)), finallyBlock = value.finallyBlock.map(b),
+        resources = value.resources.map(s))
+      case value: JavaClassDef => value.copy(body = b(value.body), components = value.components.map(v), constants = value.constants.map(child(_)),
+        annotations = value.annotations.map(child(_)))
+      case value: JavaMethodDef => value.copy(parameters = value.parameters.map(v), body = value.body.map(b), defaultValue = value.defaultValue.map(e),
+        annotations = value.annotations.map(child(_)))
+      case value: JavaVariableDeclaration => value.copy(value = value.value.map(e), annotations = value.annotations.map(child(_)))
       case value: JavaAssignment => value.copy(target = e(value.target), value = e(value.value))
       case value: JavaExpressionStatement => value.copy(expression = e(value.expression))
-      case _: JavaUnsupportedExpression | _: JavaLiteral | _: JavaName | _: JavaThis => node
+      case _: JavaUnsupportedExpression | _: JavaLiteral | _: JavaName | _: JavaThis | _: JavaSuper | _: JavaClassLiteral | _: JavaQualifiedThis | _: JavaTypePattern => node
+      case value: JavaRecordPattern => value.copy(components = value.components.map(child(_)))
+      case value: JavaInstanceOf => value.copy(value = e(value.value), pattern = child(value.pattern))
+      case value: JavaPatternLabel => value.copy(pattern = value.pattern.map(child(_)), guard = value.guard.map(e))
+      case value: JavaConstructorCall => value.copy(arguments = value.arguments.map(e))
       case value: JavaFieldAccess => value.copy(receiver = e(value.receiver))
       case value: JavaMethodCall => value.copy(receiver = value.receiver.map(e), arguments = value.arguments.map(e))
       case value: JavaCallOnValue => value.copy(callee = e(value.callee), arguments = value.arguments.map(e))
       case value: JavaSubscript => value.copy(receiver = e(value.receiver), index = e(value.index))
-      case value: JavaNew => value.copy(arguments = value.arguments.map(e))
+      case value: JavaNew => value.copy(arguments = value.arguments.map(e), body = value.body.map(b))
       case value: JavaArrayCreation => value.copy(dimensions = value.dimensions.map(e), initializer = value.initializer.map(child(_)))
       case value: JavaArrayInitializer => value.copy(values = value.values.map(e))
       case value: JavaAssignmentExpression => value.copy(target = e(value.target), value = e(value.value))

@@ -69,12 +69,12 @@ class JavaGrammarSpec extends FunSuite {
     assertEquals(statements.count(_.isInstanceOf[JavaImport]), 1)
     val owner = classes(source).head
     assertEquals(owner.name, "TurtleProgram")
-    assertEquals(owner.extendsType, Some(JavaType.Named("BaseProgram")))
+    assertEquals(owner.extendsTypes, Vector(JavaType.Named("BaseProgram")))
     assertEquals(owner.implementsTypes, Vector(JavaType.Named("Runnable")))
     assertEquals(owner.members.count(_.isInstanceOf[JavaVariableDeclaration]), 1)
     val method = owner.members.collectFirst { case method: JavaMethodDef => method }.get
     assertEquals(method.name, "run")
-    assert(method.body.statements.exists(_.isInstanceOf[JavaIf]))
+    assert(method.statements.exists(_.isInstanceOf[JavaIf]))
   }
 
   test("parses list and array types") {
@@ -92,7 +92,7 @@ class JavaGrammarSpec extends FunSuite {
     val source = "class Example { void run() { for (int i = 0; i < 3; i = i + 1) { total += i; } while (total < 10) { total = total + 1; } " +
       "try { risky(); } catch (Exception ex) { throw ex; } finally { cleanup(); } } }"
     val method = classes(source).head.members.collectFirst { case method: JavaMethodDef => method }.get
-    assertEquals(method.body.statements.map(_.getClass.getSimpleName), Vector("JavaFor", "JavaWhile", "JavaTry"))
+    assertEquals(method.statements.map(_.getClass.getSimpleName), Vector("JavaFor", "JavaWhile", "JavaTry"))
   }
 
   test("parses binary operators and compound assignments into their operators") {
@@ -127,13 +127,13 @@ class JavaGrammarSpec extends FunSuite {
   }
 
   test("calls, members, subscripts and parentheses keep their structure") {
-    assertEquals(shape(statement("move();")), "JavaMethodCall(None move [])")
+    assertEquals(shape(statement("move();")), "JavaMethodCall(None move [] [])")
     assert(statement("(move());").isInstanceOf[JavaParenthesized])
     assertEquals(shape(statement("(Turtle).forward(40);")),
-      "JavaMethodCall(Some(JavaParenthesized(JavaName(Turtle))) forward [JavaLiteral(Integer 40)])")
+      "JavaMethodCall(Some(JavaParenthesized(JavaName(Turtle))) forward [JavaLiteral(Integer 40)] [])")
     assertEquals(shape(statement("(move)(40);")), "JavaCallOnValue(JavaParenthesized(JavaName(move)) [JavaLiteral(Integer 40)])")
     assertEquals(shape(statement("factory().create(1).items[0];")),
-      "JavaSubscript(JavaFieldAccess(JavaMethodCall(Some(JavaMethodCall(None factory [])) create [JavaLiteral(Integer 1)]) items) JavaLiteral(Integer 0))")
+      "JavaSubscript(JavaFieldAccess(JavaMethodCall(Some(JavaMethodCall(None factory [] [])) create [JavaLiteral(Integer 1)] []) items) JavaLiteral(Integer 0))")
     assert(statement("-2147483648;").asInstanceOf[JavaUnary].operand.isInstanceOf[JavaLiteral])
     assert(statement("-(2147483648);").asInstanceOf[JavaUnary].operand.isInstanceOf[JavaParenthesized])
   }

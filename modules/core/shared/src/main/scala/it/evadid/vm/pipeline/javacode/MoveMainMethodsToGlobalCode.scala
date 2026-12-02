@@ -52,12 +52,12 @@ final case class MoveMainMethodsToGlobalCode(sources: Vector[String]) extends Sa
     // reference stays qualified, and has no shared form.
     def unqualified(hidden: Set[String]): PartialFunction[JavaExpression, JavaExpression] = {
       case JavaFieldAccess(span, JavaName(_, owner), name) if names(owner) && !hidden(name) => JavaName(span, name)
-      case JavaMethodCall(span, Some(JavaName(_, owner)), name, arguments, callee) if names(owner) =>
-        JavaMethodCall(span, None, name, arguments, callee)
+      case JavaMethodCall(span, Some(JavaName(_, owner)), name, arguments, callee, typeArguments) if names(owner) =>
+        JavaMethodCall(span, None, name, arguments, callee, typeArguments)
     }
     def member(statement: JavaStatement): JavaStatement = statement match {
       case owner: JavaClassDef => owner.copy(body = owner.body.copy(statements = owner.members.map(member)))
-      case method: JavaMethodDef => method.copy(body = JavaAstRewrite.expressions(method.body)(unqualified(MoveMainMethodsToGlobalCode.declaredIn(method))))
+      case method: JavaMethodDef => method.copy(body = method.body.map(JavaAstRewrite.expressions(_)(unqualified(MoveMainMethodsToGlobalCode.declaredIn(method)))))
       case other => JavaAstRewrite.expressions(other)(unqualified(Set.empty))
     }
     def rewritten(unit: JavaCompilationUnit): JavaCompilationUnit = unit.copy(statements = unit.statements.map(member))
@@ -80,7 +80,7 @@ final case class MoveMainMethodsToGlobalCode(sources: Vector[String]) extends Sa
       override protected def astWithReplacement(in: Program[JavaCompilationUnit]): Program[JavaCompilationUnit] = {
         val classes = in.globalCode.zipWithIndex.map { (unit, index) =>
           val name = if index == 0 then "Main" else s"Main${index + 1}"
-          JavaCompilationUnit(unit.span, Vector(JavaClassDef(unit.span, name, Vector(JavaModifier.Public), None, Vector.empty,
+          JavaCompilationUnit(unit.span, Vector(JavaClassDef(unit.span, name, Vector(JavaModifier.Public), Vector.empty, Vector.empty,
             JavaBlock(unit.span, unit.statements))))
         }
         in.copy(classDefinitions = in.classDefinitions ++ classes, globalCode = Vector.empty)
