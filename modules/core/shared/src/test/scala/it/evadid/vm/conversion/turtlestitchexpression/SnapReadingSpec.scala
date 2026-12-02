@@ -220,7 +220,7 @@ class SnapReadingSpec extends FunSuite {
       """<project><scenes select="1"><scene><blocks><block-definition s="square %n" type="command" category="other"><inputs><input type="%n" name="n">n</input></inputs><scripts><script><block s="forward"><block var="n"/></block><block s="turn"><l>90</l></block></script></scripts></block-definition></blocks><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><custom-block s="square %n"><l>50</l></custom-block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
     val parsed = parse(xml)
     val python = printed(parsed)
-    assertContainsAll(python, "def square", "forward(n)", "square(50)")
+    assertContainsAll(python, "def square", "forward(n)", "square(50.0)")
     val xmlOut = written(parsed, "square")
     assertContainsAll(xmlOut, """<block-definition s="square %n"""", """<custom-block s="square %n">""")
     val reXml = appliedXml(snapOf(python))
@@ -231,14 +231,14 @@ class SnapReadingSpec extends FunSuite {
     val xml =
       """<project><scenes select="1"><scene><blocks><block-definition s="square %n" type="command" category="Variables"><inputs><input type="%n" name="n">n</input></inputs><script><block s="forward"><block var="n"/></block><block s="turn"><l>90</l></block></script></block-definition></blocks><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><custom-block s="square %n"><l>50</l></custom-block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
     val python = printed(parse(xml))
-    assertContainsAll(python, "def square(n: float):", "forward(n)", "turtle.right(90)", "square(50)")
+    assertContainsAll(python, "def square(n: float):", "forward(n)", "turtle.right(90)", "square(50.0)")
   }
 
   test("native Snap semantic spec plus type-spec call prints one function") {
     val xml =
       """<project><scenes select="1"><scene><blocks><block-definition s="square %size" type="command" category="Variables"><inputs><input type="%n"></input></inputs><script><block s="forward"><block var="size"/></block></script></block-definition></blocks><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><custom-block s="square %n"><l>50</l></custom-block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
     val python = printed(parse(xml))
-    assertContainsAll(python, "def square(size: float):", "forward(size)", "square(50)")
+    assertContainsAll(python, "def square(size: float):", "forward(size)", "square(50.0)")
     assertEquals(python.split("def square").length - 1, 1, clue = python)
     assert(SnapExpressionSupport.isPythonCompatibleXml(xml), clue = xml)
     val reXml = appliedXml(snapOf(python))
@@ -284,7 +284,7 @@ class SnapReadingSpec extends FunSuite {
     assert(python.contains("def square"), clue = python)
     val mismatched = python.stripSuffix("\n") + "\nsquare(1, 2)\n"
     val nextXml = appliedXml(snapOf(mismatched))
-    assert(nextXml.contains("""<custom-block s="square %n"><l>1</l></custom-block>"""), clue = nextXml)
+    assert(nextXml.contains("""<custom-block s="square %n"><l>1.0</l></custom-block>"""), clue = nextXml)
     assert(!nextXml.contains("<l>2</l>"), clue = nextXml)
   }
 
@@ -307,7 +307,7 @@ class SnapReadingSpec extends FunSuite {
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><block var="test"/><l>0</l></block></script></scripts></sprite></sprites></stage><variables><variable name="test"><l>0</l></variable></variables></scene></scenes></project>"""
     val nestedDerived = parse(nested)
     val nestedLines = nonEmptyLines(printed(nestedDerived))
-    assert(nestedLines.contains("test: float = 0"), clue = printed(nestedDerived))
+    assert(nestedLines.contains("test: float = 0.0"), clue = printed(nestedDerived))
     assert(!nestedLines.contains("test"), clue = printed(nestedDerived))
     assert(!nestedLines.exists(_.contains("0 = test")), clue = printed(nestedDerived))
 
@@ -315,7 +315,7 @@ class SnapReadingSpec extends FunSuite {
       """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>test</l><l>0</l></block><block var="test"/></script></scripts></sprite></sprites></stage><variables><variable name="test"><l>0</l></variable></variables></scene></scenes></project>"""
     val siblingDerived = parse(sibling)
     val siblingLines = nonEmptyLines(printed(siblingDerived))
-    assert(siblingLines.contains("test: float = 0"), clue = printed(siblingDerived))
+    assert(siblingLines.contains("test: float = 0.0"), clue = printed(siblingDerived))
     assert(!siblingLines.contains("test"), clue = printed(siblingDerived))
   }
 
@@ -351,8 +351,8 @@ class SnapReadingSpec extends FunSuite {
     assertContainsAll(python,
       "def draw_square(size: float):",
       "def draw_circle(radius: float):",
-      "draw_square(10)",
-      "draw_circle(20)")
+      "draw_square(10.0)",
+      "draw_circle(20.0)")
 
     val reXml = appliedXml(snapOf(python))
     assertEquals(SnapCustomBlockRules.obsoleteCalls(reXml), Nil, clue = reXml)

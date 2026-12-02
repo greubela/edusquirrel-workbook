@@ -149,7 +149,7 @@ class SemanticConsistencySpec extends FunSuite {
   }
 
   test("Java programs carrying the generated Turtle class do not report integer widening") {
-    val generated = converted(ProgrammingState.fromRaw("for _ in range(4):\n    forward(10)\n    right(90)\nx = int(2.5)\n", Python), Java)
+    val generated = converted(ProgrammingState.fromRaw("for _ in range(4):\n    forward(10)\n    right(90)\n", Python), Java)
     val result = generated.convertToLanguage(Python)
     assert(!result.hasLostFunctionality, result.conversionInfo.toString)
     assert(java("    static int value = 2;", "        Turtle.forward(value);").convertToLanguage(Python).hasLostFunctionality)

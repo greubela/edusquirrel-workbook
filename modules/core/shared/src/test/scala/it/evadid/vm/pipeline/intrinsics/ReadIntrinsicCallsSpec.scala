@@ -26,6 +26,6 @@ class ReadIntrinsicCallsSpec extends FunSuite {
   test("the program's own definition shadows a spelling that names it") {
     val own = S.FunctionDef("pow", Nil, None, Nil, it.evadid.vm.pipeline.neutral.NeutralFunctionKind.Function)
     assertEquals(read(Python, own, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))), Seq(own, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))))
-    assertEquals(read(Python, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))), Seq(S.Evaluate(E.Binary(NeutralOperator.Power, E.Call(Seq("float"), Seq(a)), b))))
+    assertEquals(read(Python, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))), Seq(S.Evaluate(E.Binary(NeutralOperator.Power, a, b))))
   }
 }

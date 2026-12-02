@@ -62,6 +62,7 @@ object JavaCorpus {
     supported("negated sum", main("System.out.println(-(3 + 4));")),
     supported("decimal sum", main("double x = 0.1 + 0.2;", "System.out.println(x);")),
     supported("int and double", main("System.out.println(3 + 0.5);")),
+    unsupported("a reassigned divisor is not treated as its initializer", main("int a = 7;", "int b = 2;", "b = 0;", "System.out.println(a / b);"), "a / b"),
     supported("power", main("System.out.println(Math.pow(2, 10));")),
     supported("floor division", main("System.out.println(Math.floorDiv(-7, 2));")),
     supported("floor modulo", main("System.out.println(Math.floorMod(-7, 3));")),

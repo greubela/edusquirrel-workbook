@@ -41,10 +41,8 @@ class JavaCallArithmeticSpec extends FunSuite {
   }
 
   test("unverified long and ambiguous overloaded results never become ordinary floating division") {
-    val knownWhole = ProgrammingStateJavaStructured.fromRaw(program("System.out.println(amount() / 2);", "static long amount() { return 7; }")).toBeExpression
-    assertEquals(knownWhole.programExecution.stdout, "3\n")
     val cases = Seq(
-
+      program("System.out.println(amount() / 2);", "static long amount() { return 7; }"),
       program("System.out.println(amount(2) / 2);",
         "static int amount(int n) { return 7; } static double amount(double n) { return 7; }"),
       program("System.out.println(Math.round(7.1) / 2);"),

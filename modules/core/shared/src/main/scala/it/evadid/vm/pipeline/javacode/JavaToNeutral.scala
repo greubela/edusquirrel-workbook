@@ -40,7 +40,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private final case class Owner(name: String, fields: Map[String, JavaVariableDeclaration], methods: Map[String, Boolean], isStatic: Boolean)
 
-  private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration]) {
+  private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration], reassigned: Set[String] = Set.empty) {
     def withLocal(declaration: JavaVariableDeclaration): Scope = {
       if owner.isEmpty && facts.globalFields.contains(declaration.name) then located(declaration) {
         throw ProgrammingConversionException.unsupported(s"The local variable ${declaration.name} hides a module field with the same name.")
@@ -119,7 +119,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     }
     val name = if index == 0 then "main" else s"main${index + 1}"
     val empty = main.body.statements.forall(isTrivia)
-    if index == 0 && (mains.size > 1 || empty) then declarations ++ block(main.body, scope)
+    if index == 0 && (mains.size > 1 || empty) then declarations ++ block(main.body, scope.copy(reassigned = assigned(main.body)))
     else if empty then declarations
     else {
       val entry = function(main.copy(name = name, parameters = Vector.empty), NeutralFunctionKind.Function, scope)
@@ -190,7 +190,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private def function(method: JavaMethodDef, kind: NeutralFunctionKind, scope: Scope): S.FunctionDef = {
     val parameters = method.parameters.map(parameter => NeutralParameter(parameter.name, Some(parsedType(parameter.javaType))))
-    val inner = scope.copy(locals = scope.locals ++ method.parameters.map(parameter => parameter.name -> parameter))
+    val inner = scope.copy(locals = scope.locals ++ method.parameters.map(parameter => parameter.name -> parameter), reassigned = assigned(method.body))
     S.FunctionDef(method.name, parameters, method.returnType.map(parsedType), block(method.body, inner), kind, Some(method.span))
   }
 
@@ -429,11 +429,18 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     val dividend = operand(left)
     val divisor = operand(right)
     val quotient = E.Binary(NeutralOperator.Divide, dividend, divisor)
+    val knownDivisor = numericLiteral(divisor).orElse(right match {
+      case JavaName(_, name) if !scope.reassigned(name) => scope.locals.get(name).flatMap(_.value).collect {
+        case JavaLiteral(_, JavaLiteralKind.Integer, raw) => raw.toDouble
+      }
+      case _ => None
+    })
     (divisionOperand(left, scope), divisionOperand(right, scope)) match {
       case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) =>
         if numericLiteral(divisor).exists(value => value.isFinite && value != 0) then quotient
         else E.Binary(NeutralOperator.Quotient, dividend, divisor)
-      case (NumericWidth.Int32, NumericWidth.Int32) => E.Call(Seq("int"), Seq(quotient))
+      case (NumericWidth.Int32, NumericWidth.Int32) if knownDivisor.exists(value => value != 0 && value != -1) =>
+        E.Call(Seq("int"), Seq(quotient))
       case _ => E.Unsupported("Java division with an unverified divisor or numeric range")
     }
   }

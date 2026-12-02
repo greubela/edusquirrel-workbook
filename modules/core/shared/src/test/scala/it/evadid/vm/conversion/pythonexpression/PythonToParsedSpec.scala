@@ -148,7 +148,7 @@ class PythonToParsedSpec extends FunSuite {
       case Seq(S.Unsupported(_, "Class-body statements or decorators", false, _, _)) => ()
       case other => fail(s"Unexpected $other")
     }
-    intercept[it.evadid.vm.code.errors.ProgrammingConversionException](parse("class Box:\n    def grow(size):\n        pass\n"))
+    assert(parse("class Box:\n    def grow(size):\n        pass\n").exists(_.isInstanceOf[S.Unsupported]))
   }
 
   test("subscripts read items; chained calls and walrus expressions stay explicit") {
@@ -162,7 +162,7 @@ class PythonToParsedSpec extends FunSuite {
       case E.MethodCall(_, "draw", _) => true
       case _ => false
     }, evaluated)
-    assert(evaluated.exists(_.toString.contains("n := ...")), evaluated)
+    assert(evaluated.exists(_.toString.contains("n := 3")), evaluated)
   }
 
   test("type hints accept common spellings from other languages") {

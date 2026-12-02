@@ -151,7 +151,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
       |""".stripMargin
     val java = ProgrammingState.fromRaw(source, Java)
     assert(java.toBeExpression.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeExpressionUnsupported]))
-    assert(java.toPythonStructured.toString.contains("new Object()"))
+    intercept[IllegalArgumentException](java.toPythonStructured)
     intercept[IllegalArgumentException](java.toSnapXml)
     assertEquals(java.toJavaCode, source.trim)
   }
