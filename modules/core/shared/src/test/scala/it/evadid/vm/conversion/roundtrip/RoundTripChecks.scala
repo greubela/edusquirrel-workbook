@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.roundtrip.RoundTripCase.Expected
 import it.evadid.workbook.interactions.programming.state.*
 
 import it.evadid.vm.pipeline.ControllerPipelines
-import it.evadid.vm.pipeline.ast.NormalizedTree
+import it.evadid.vm.pipeline.views.LayoutFreeProgram
 
 import scala.util.{Failure, Success, Try}
 
@@ -36,8 +36,8 @@ object RoundTripChecks {
     case _ => ProgrammingState.fromRaw(text(program, language), language, program.availableDependencies)
   }
 
-  def normalized(source: String, language: ProgrammingLanguage): NormalizedTree = {
-    val route = if language == Java then ControllerPipelines.javaNormalized else ControllerPipelines.pythonNormalized
+  def normalized(source: String, language: ProgrammingLanguage): LayoutFreeProgram = {
+    val route = if language == Java then ControllerPipelines.java.comparable else ControllerPipelines.python.comparable
     ControllerPipelines.outcome(route(source)).fold(throw _, identity)
   }
 

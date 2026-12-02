@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.pipeline.ControllerPipelines
 import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.pipeline.neutral.NeutralProgram
-import it.evadid.vm.pipeline.pythoncode.{PythonFunctionDef, PythonModule, PythonProgramParser, PythonUnparsable}
+import it.evadid.vm.pipeline.pythoncode.{PythonFrontend, PythonFunctionDef, PythonModule, PythonProgramParser, PythonUnparsable}
 
 final class PythonSource private[source] (val source: String) extends ParsedSource {
   override def language: ProgrammingLanguage = AppLanguage.Python
@@ -22,7 +22,7 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
     */
   lazy val syntax: PythonModule[Parsed] = read.program.globalCode.head
 
-  private lazy val read: ControllerPipelines.PythonRead[it.evadid.vm.pipeline.layer.Phase.Parsed] = ControllerPipelines.pythonSyntax(source).toOption
+  private lazy val read: SourceProgram[PythonModule[Parsed]] = PythonFrontend.parse(source).toOption
     .getOrElse(throw IllegalStateException("Reading Python failed."))
 
   /** The lines the grammar could not read, in source order. */
@@ -38,12 +38,12 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   /** Whether `[start, end)` holds only whitespace and comments besides the disjoint `spans` within it. */
   def onlyTriviaAround(start: Int, end: Int, spans: Seq[SourceSpan]): Boolean = SyntaxTrivia.onlyTriviaAround(syntax, start, end, spans)
 
-  /** The language-neutral program ([[ControllerPipelines.pythonToNeutral]]); unreadable lines stay unparsable statements.
+  /** The language-neutral program ([[ControllerPipelines.python]]); unreadable lines stay unparsable statements.
     * A program without a shared form throws its conversion error.
     */
   lazy val neutral: NeutralProgram = ControllerPipelines.outcome(reading).fold(error => throw error, identity)
   /** Reading up to the neutral layer, with its steps' diagnostics (the Python patterns it applied). */
-  private lazy val reading = ControllerPipelines.pythonPatterned.andThen(ControllerPipelines.pythonAdjust).andThen(ControllerPipelines.pythonLowering)(read)
+  private lazy val reading = ControllerPipelines.python.fromParsed(read)
 
   /** The program in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PythonProgramParsed = byEnvironment(environment)
