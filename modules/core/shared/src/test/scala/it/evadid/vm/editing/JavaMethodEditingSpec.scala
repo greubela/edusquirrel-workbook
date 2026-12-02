@@ -5,7 +5,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.parsing.source.JavaMethodDeclaration
-import it.evadid.vm.pipeline.javacode.JavaDeclarationOutline.Parameter
+import it.evadid.vm.parsing.source.JavaParameterDeclaration as Parameter
 import munit.FunSuite
 import it.evadid.vm.pipeline.javacode.{JavaClassDef, JavaMethodDef, JavaModifier}
 

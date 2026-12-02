@@ -13,8 +13,8 @@ import it.evadid.vm.pipeline.javacode.*
   *
   * Every class and interface is a box, nested ones after their outer class, with fields and methods in source order
   * (overloads numbered by occurrence) and visibility from their modifiers; interface members are public, fields
-  * static and final, methods without a body abstract. Unsupported declarations count through their outline
-  * ([[JavaDeclarationOutline]]); other statements (initializer blocks, unreadable text) are not shown. A verbatim
+  * static and final, methods without a body abstract, whether the declarations have a shared form or not; other statements
+  * (initializer blocks, unreadable text) are not shown. A verbatim
   * library definition (the generated `Turtle`) is a read-only library box without relations. A box's `sourceKey` is
   * its class name; callers that store classes under other keys replace it.
   */

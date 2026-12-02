@@ -6,10 +6,9 @@ import it.evadid.vm.parsing.generic.CodeLexer.{ASSIGN, COMMA, DOT, GREATER, LBRA
 import it.evadid.vm.parsing.java.clean.JavaLexer.*
 import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
 
-/** Module 2: the Java grammar. It reads any text: unreadable statements become [[JavaUnparsable]] nodes (up to the next
-  * `;` or `}`), and valid Java without a shared form becomes [[JavaUnsupportedStatement]]/[[JavaUnsupportedExpression]]
-  * nodes with the reason. Those recognizer rules run after the supported forms and before the unparsable fallback, so
-  * broken text stays unparsable.
+/** Module 2: the Java grammar. It reads any text: valid Java into its full tree, whether it has a shared form or not
+  * (the lowering decides, [[JavaUnsupported]]); unreadable statements become [[JavaUnparsable]] nodes (up to the next
+  * `;` or `}`).
   */
 private[javacode] final class JavaGrammar(source: String) {
   private val lines = SourceLines(source)
@@ -58,24 +57,24 @@ private[javacode] final class JavaGrammar(source: String) {
   // Statements
 
   def statement[$: P](depth: Int): P[JavaStatement] =
-    P(gap ~ (comment | typeDeclaration(depth) | compoundStatement(depth) | simpleStatement | unsupportedStatement(depth) | unparsable) ~ gap)
+    P(gap ~ (comment | compoundStatement(depth) | simpleStatement | otherStatement(depth) | unparsable) ~ gap)
 
   private def simpleStatement[$: P]: P[JavaStatement] = P(
     packageStatement | importStatement | returnStatement | throwStatement | yieldStatement | breakStatement | continueStatement |
-      variableDeclaration | assignment | expressionStatement | emptyStatement
+      assertStatement | variableDeclaration | assignment | expressionStatement | emptyStatement
   )
 
   private def compoundStatement[$: P](depth: Int): P[JavaStatement] =
     P(classDef(depth) | methodDef(depth) | ifStatement(depth) | whileStatement(depth) | doWhileStatement(depth) | forStatement(depth) |
-      forEachStatement(depth) | switchStatement(depth) | unsupportedTry | tryStatement(depth))
+      forEachStatement(depth) | switchStatement(depth) | tryStatement(depth) | synchronizedStatement(depth))
 
   private def single(statement: JavaStatement): JavaBlock = JavaBlock(statement.span, Vector(statement))
 
   private def statementBody[$: P](depth: Int): P[JavaBlock] =
     if depth >= maxBodyDepth then P(Fail)
     else P(block(depth) | P(ifStatement(depth) | whileStatement(depth) | doWhileStatement(depth) | forStatement(depth) |
-      forEachStatement(depth) | switchStatement(depth) | unsupportedTry | tryStatement(depth) |
-      returnStatement | throwStatement | breakStatement | continueStatement | assignment | expressionStatement | emptyStatement).map(single))
+      forEachStatement(depth) | switchStatement(depth) | tryStatement(depth) | synchronizedStatement(depth) | returnStatement |
+      throwStatement | breakStatement | continueStatement | assertStatement | assignment | expressionStatement | emptyStatement).map(single))
 
   private def emptyStatement[$: P]: P[JavaStatement] = captured(P(SEMI)).map((range, _) => JavaEmptyStatement(range))
 
@@ -103,9 +102,34 @@ private[javacode] final class JavaGrammar(source: String) {
   private def yieldStatement[$: P]: P[JavaStatement] =
     captured(P(keyword("yield") ~ ws1 ~ expression ~ ws ~ SEMI)).map(JavaYield(_, _))
 
-  private def breakStatement[$: P]: P[JavaStatement] = captured(P(keyword("break") ~ ws ~ SEMI)).map((range, _) => JavaBreak(range))
+  private def breakStatement[$: P]: P[JavaStatement] =
+    captured(P(keyword("break") ~ (ws1 ~ NAME).? ~ ws ~ SEMI)).map((range, label) => JavaBreak(range, label))
 
-  private def continueStatement[$: P]: P[JavaStatement] = captured(P(keyword("continue") ~ ws ~ SEMI)).map((range, _) => JavaContinue(range))
+  private def continueStatement[$: P]: P[JavaStatement] =
+    captured(P(keyword("continue") ~ (ws1 ~ NAME).? ~ ws ~ SEMI)).map((range, label) => JavaContinue(range, label))
+
+  private def assertStatement[$: P]: P[JavaStatement] =
+    captured(P(keyword("assert") ~ ws ~ expression ~ (ws ~ ":" ~ ws ~ expression).? ~ ws ~ SEMI)).map {
+      case (range, (condition, message)) => JavaAssert(range, condition, message)
+    }
+
+  private def synchronizedStatement[$: P](depth: Int): P[JavaStatement] =
+    captured(P(keyword("synchronized") ~ ws ~ LPAR ~ ws ~ expression ~ ws ~ RPAR ~ ws ~ block(depth + 1))).map {
+      case (range, (lock, body)) => JavaSynchronized(range, lock, body)
+    }
+
+  /** Blocks and labeled statements. */
+  private def otherStatement[$: P](depth: Int): P[JavaStatement] =
+    if depth >= maxBodyDepth then P(Fail) else P(blockStatement(depth) | labeledStatement(depth))
+
+  /** A nested block, or in a class body an initializer (`static { … }`). */
+  private def blockStatement[$: P](depth: Int): P[JavaStatement] =
+    captured(P((keyword("static") ~ ws).!.? ~ block(depth + 1))).map { case (range, (static, body)) => JavaBlockStatement(range, static.nonEmpty, body) }
+
+  private def labeledStatement[$: P](depth: Int): P[JavaStatement] =
+    captured(P(NAME ~ ws ~ ":" ~ !":" ~ ws ~ (compoundStatement(depth + 1) | simpleStatement | otherStatement(depth + 1)))).map {
+      case (range, (label, statement)) => JavaLabeled(range, label, statement)
+    }
 
   private def ifStatement[$: P](depth: Int): P[JavaStatement] =
     captured(P(keyword("if") ~ ws ~ LPAR ~ ws ~ expression ~ ws ~ RPAR ~ ws ~ statementBody(depth + 1) ~
@@ -144,11 +168,25 @@ private[javacode] final class JavaGrammar(source: String) {
     P(keyword("case") ~ ws1 ~ (casePattern | conditional).rep(1, sep = ws ~ COMMA ~ ws).map(_.toVector) |
       keyword("default").map(_ => Vector.empty))
 
-  /** A type or record pattern with an optional `when` guard, or `default` after `case null`. */
-  private def casePattern[$: P]: P[JavaExpression] = unsupportedExpression(P(
-    P(anyType ~ ((ws1 ~ NAME).map(_ => ()) | ws ~ parens) ~ (ws1 ~ "when" ~ !ID_CONTINUE ~ ws1 ~ expression).?)
-      .map(_ => "Patterns in switch labels are not supported.") |
-      keyword("default").map(_ => "case default is not supported.")))
+  /** A type pattern with its variable or a record pattern, with an optional `when` guard, or `default` after `case null`. */
+  private def casePattern[$: P]: P[JavaExpression] = captured(P(
+    P(labelPattern ~ (ws1 ~ "when" ~ !ID_CONTINUE ~ ws1 ~ expression).?).map((pattern, guard) => (Option(pattern), guard)) |
+      keyword("default").map(_ => (Option.empty[JavaPattern], Option.empty[JavaExpression])))).map {
+    case (range, (pattern, guard)) => JavaPatternLabel(range, pattern, guard)
+  }
+
+  /** A pattern that is no constant: a record pattern, or a type with its variable. */
+  private def labelPattern[$: P]: P[JavaPattern] = pattern.filter {
+    case JavaTypePattern(_, _, variable) => variable.nonEmpty
+    case _: JavaRecordPattern => true
+  }
+
+  /** `final Type name`, `Type`, or a record pattern `Point(int x, var y)`. */
+  private def pattern[$: P]: P[JavaPattern] =
+    captured(P((keyword("final") ~ ws1).? ~ javaType ~ (ws ~ LPAR ~ ws ~ pattern.rep(sep = ws ~ COMMA ~ ws) ~ ws ~ RPAR).? ~ (ws1 ~ NAME).?)).map {
+      case (range, (javaType, Some(components), _)) => JavaRecordPattern(range, javaType, components.toVector)
+      case (range, (javaType, None, variable)) => JavaTypePattern(range, javaType, variable)
+    }
 
   /** `case 1, 2: ...` up to the next label, or `case 1 -> ...` with one statement or block. */
   private def switchCase[$: P](depth: Int): P[JavaSwitchCase] =
@@ -169,29 +207,71 @@ private[javacode] final class JavaGrammar(source: String) {
       (assignmentNoSemi | expression.map(value => JavaExpressionStatement(value.span, value))).rep(1, sep = ws ~ COMMA ~ ws).map(_.toVector))
 
   private def tryStatement[$: P](depth: Int): P[JavaStatement] =
-    captured(P(keyword("try") ~ ws ~ block(depth + 1) ~ catchClause(depth + 1).rep ~ (ws ~ keyword("finally") ~ ws ~ block(depth + 1)).?)).map {
-      case (range, (body, catches, last)) => JavaTry(range, body, catches.toVector, last)
+    captured(P(keyword("try") ~ ws ~ resources.? ~ ws ~ block(depth + 1) ~ catchClause(depth + 1).rep ~
+      (ws ~ keyword("finally") ~ ws ~ block(depth + 1)).?)).map {
+      case (range, (resources, body, catches, last)) => JavaTry(range, body, catches.toVector, last, resources.getOrElse(Vector.empty))
     }
 
+  /** try-with-resources: declarations, or names of resources declared before. */
+  private def resources[$: P]: P[Vector[JavaStatement]] =
+    P(LPAR ~ ws ~ (variableDeclarationNoSemi | expression.map(value => JavaExpressionStatement(value.span, value)))
+      .rep(1, sep = ws ~ SEMI ~ ws) ~ ws ~ SEMI.? ~ ws ~ RPAR).map(_.toVector)
+
+  /** `catch (A e)` or `catch (A | B e)`. */
   private def catchClause[$: P](depth: Int): P[JavaCatchClause] =
-    P(ws ~ captured(P(keyword("catch") ~ ws ~ LPAR ~ ws ~ parameter ~ ws ~ RPAR ~ ws ~ block(depth)))).map {
-      case (range, (parameter, body)) => JavaCatchClause(range, parameter, body)
+    P(ws ~ captured(P(keyword("catch") ~ ws ~ LPAR ~ ws ~ captured(P(modifiersAndAnnotations ~ javaType.rep(1, sep = ws ~ "|" ~ !"|" ~ ws) ~ ws ~ NAME)) ~
+      ws ~ RPAR ~ ws ~ block(depth)))).map {
+      case (range, (parameterRange, (Decorations(modifiers, annotations), types, name), body)) =>
+        JavaCatchClause(range, JavaVariableDeclaration(parameterRange, name, types.head, None, modifiers, annotations), body, types.tail.toVector)
     }
 
   // Declarations and assignments
 
-  private def modifiers[$: P]: P[Vector[JavaModifier]] = P((modifier ~ ws1).rep).map(_.flatMap(JavaModifier.bySpelling).toVector)
+  /** `@Name` or `@Name(arguments)`; `@interface` declares an annotation type instead. */
+  private def annotation[$: P]: P[JavaAnnotation] =
+    captured(P("@" ~ ws ~ !keyword("interface") ~ qualifiedName ~ (ws ~ LPAR ~ ws ~ (arrayInitializer | expression).rep(sep = ws ~ COMMA ~ ws) ~
+      ws ~ RPAR).?)).map { case (range, (name, arguments)) => JavaAnnotation(range, name, arguments.toVector.flatten) }
 
+  private def anyModifier[$: P]: P[JavaModifier] =
+    P(StringIn("public", "private", "protected", "static", "final", "abstract", "synchronized", "native", "transient", "volatile",
+      "strictfp", "default", "sealed", "non-sealed").! ~ !ID_CONTINUE).map(spelling => JavaModifier.bySpelling(spelling).get)
+
+  /** A declaration's modifiers and annotations, each as written. */
+  private final case class Decorations(modifiers: Vector[JavaModifier], annotations: Vector[JavaAnnotation])
+
+  /** Modifiers and annotations in any order. */
+  private def modifiersAndAnnotations[$: P]: P[Decorations] =
+    P((annotation.map(Right(_)) ~ ws | anyModifier.map(Left(_)) ~ ws1).rep).map(items =>
+      Decorations(items.collect { case Left(modifier) => modifier }.toVector, items.collect { case Right(annotation) => annotation }.toVector))
+
+  private def brackets[$: P]: P[Int] = P((ws ~ LSQB ~ ws ~ RSQB).!.rep).map(_.size)
+
+  /** One or more variables of one type: `int a = 1, b[];` */
   private def variableDeclaration[$: P]: P[JavaStatement] =
-    captured(P(variableDeclarationNoSemi ~ ws ~ SEMI)).map((range, value) => respan(value, range))
-
-  private def variableDeclarationNoSemi[$: P]: P[JavaVariableDeclaration] =
-    captured(P(modifiers ~ javaType ~ ws ~ NAME ~ (ws ~ ASSIGN ~ ws ~ (arrayInitializer | expression)).?)).map {
-      case (range, (mods, typ, name, value)) => JavaVariableDeclaration(range, name, typ, value, mods)
+    captured(P(modifiersAndAnnotations ~ javaType ~ ws ~ declarator.rep(1, sep = ws ~ COMMA ~ ws) ~ ws ~ SEMI)).map {
+      case (range, (Decorations(modifiers, annotations), javaType, Seq(only))) => only(javaType, modifiers, annotations).copy(span = range)
+      case (range, (Decorations(modifiers, annotations), javaType, declarators)) =>
+        JavaVariableDeclarations(range, declarators.map(_(javaType, modifiers, annotations)).toVector)
     }
 
+  /** A declared name with brackets after it and its value, completed by the declaration's type and modifiers. */
+  private def declarator[$: P]: P[(JavaType, Vector[JavaModifier], Vector[JavaAnnotation]) => JavaVariableDeclaration] =
+    captured(P(NAME ~ brackets ~ (ws ~ ASSIGN ~ ws ~ (arrayInitializer | expression)).?)).map {
+      case (range, (name, bracketCount, value)) => (javaType, modifiers, annotations) =>
+        JavaVariableDeclaration(range, name, javaType, value, modifiers, annotations, bracketsAfterName = bracketCount)
+    }
+
+  private def variableDeclarationNoSemi[$: P]: P[JavaVariableDeclaration] =
+    captured(P(modifiersAndAnnotations ~ javaType ~ ws ~ NAME ~ (ws ~ ASSIGN ~ ws ~ (arrayInitializer | expression)).?)).map {
+      case (range, (Decorations(modifiers, annotations), typ, name, value)) => JavaVariableDeclaration(range, name, typ, value, modifiers, annotations)
+    }
+
+  /** A parameter: `final int x`, `String... rest`, `int values[]`. */
   private def parameter[$: P]: P[JavaVariableDeclaration] =
-    captured(P(modifiers ~ javaType ~ ws ~ NAME)).map { case (range, (mods, typ, name)) => JavaVariableDeclaration(range, name, typ, None, mods) }
+    captured(P(modifiersAndAnnotations ~ javaType ~ (ws ~ "...").!.? ~ ws ~ NAME ~ brackets)).map {
+      case (range, (Decorations(modifiers, annotations), typ, varargs, name, bracketCount)) =>
+        JavaVariableDeclaration(range, name, typ, None, modifiers, annotations, varargs.nonEmpty, bracketCount)
+    }
 
   private def assignment[$: P]: P[JavaStatement] =
     captured(P(assignmentNoSemi ~ ws ~ SEMI)).map((range, value) => respan(value, range))
@@ -207,214 +287,62 @@ private[javacode] final class JavaGrammar(source: String) {
   private def methodNameAndType[$: P]: P[(Option[JavaType], String)] =
     P((javaType ~ ws1 ~ NAME).map((typ, name) => (Some(typ), name)) | NAME.map(name => (None, name)))
 
+  /** `<T, U extends Comparable<U>>` */
+  private def typeParameters[$: P]: P[Vector[JavaTypeParameter]] =
+    P(LESS ~ ws ~ ((annotation ~ ws).rep ~ NAME ~ (ws1 ~ keyword("extends") ~ ws1 ~ javaType.rep(1, sep = ws ~ "&" ~ !"&" ~ ws)).?)
+      .rep(1, sep = ws ~ COMMA ~ ws) ~ ws ~ GREATER).map(_.map((_, name, bounds) => JavaTypeParameter(name, bounds.toVector.flatten)).toVector)
+
+  /** A method or constructor; a method with a result type may have no body (`;`), an annotation type's member a
+    * `default` value. A record's compact constructor has no parameter list.
+    */
   private def methodDef[$: P](depth: Int): P[JavaStatement] =
-    captured(P(modifiers ~ methodNameAndType ~ ws ~ LPAR ~ ws ~ parameters.? ~ ws ~ RPAR ~ ws ~ block(depth + 1))).map {
-      case (range, (mods, (returnType, name), params, body)) => JavaMethodDef(range, name, mods, returnType, params.getOrElse(Vector.empty), body)
+    captured(P(modifiersAndAnnotations ~ (typeParameters ~ ws).? ~ methodNameAndType ~ ws ~ LPAR ~ ws ~ parameters.? ~ ws ~ RPAR ~ brackets ~
+      (ws ~ keyword("throws") ~ ws1 ~ javaType.rep(1, sep = ws ~ COMMA ~ ws)).? ~ (ws ~ keyword("default") ~ ws1 ~ (arrayInitializer | expression)).? ~
+      ws ~ (block(depth + 1).map(Option(_)) | SEMI.map(_ => Option.empty[JavaBlock])))
+      .filter { case (_, _, (returnType, _), _, _, _, _, body) => body.nonEmpty || returnType.nonEmpty }).map {
+      case (range, (Decorations(modifiers, annotations), typeParameters, (returnType, name), params, bracketCount, throws, defaultValue, body)) =>
+        JavaMethodDef(range, name, modifiers, returnType, params.getOrElse(Vector.empty), body, typeParameters.getOrElse(Vector.empty),
+          throws.toVector.flatten, annotations, bracketCount, defaultValue)
+    } | captured(P(modifiersAndAnnotations ~ NAME ~ ws ~ block(depth + 1))).map {
+      case (range, (Decorations(modifiers, annotations), name, body)) =>
+        JavaMethodDef(range, name, modifiers, None, Vector.empty, Some(body), annotations = annotations, compact = true)
     }
 
+  private def typeKind[$: P]: P[JavaTypeKind] = P(
+    keyword("class").map(_ => JavaTypeKind.Class) | keyword("interface").map(_ => JavaTypeKind.Interface) |
+      keyword("enum").map(_ => JavaTypeKind.Enum) | P("record" ~ !ID_CONTINUE).map(_ => JavaTypeKind.Record) |
+      P("@" ~ ws ~ keyword("interface")).map(_ => JavaTypeKind.AnnotationType))
+
+  /** A class, interface, enum, record or annotation type with its type parameters, a record's components, its
+    * supertypes and `permits`.
+    */
   private def classDef[$: P](depth: Int): P[JavaStatement] =
-    captured(P(modifiers ~ keyword("class") ~ ws1 ~ NAME ~ (ws1 ~ keyword("extends") ~ ws1 ~ javaType).? ~
-      (ws1 ~ keyword("implements") ~ ws1 ~ javaType.rep(1, sep = ws ~ COMMA ~ ws)).? ~ ws ~ block(depth + 1))).map {
-      case (range, (mods, name, extended, implemented, body)) =>
-        JavaClassDef(range, name, mods, extended, implemented.map(_.toVector).getOrElse(Vector.empty), body)
+    captured(P(modifiersAndAnnotations ~ typeKind ~ ws1 ~ NAME ~ (ws ~ typeParameters).? ~ (ws ~ LPAR ~ ws ~ parameters.? ~ ws ~ RPAR).? ~
+      (ws1 ~ keyword("extends") ~ ws1 ~ javaType.rep(1, sep = ws ~ COMMA ~ ws)).? ~
+      (ws1 ~ keyword("implements") ~ ws1 ~ javaType.rep(1, sep = ws ~ COMMA ~ ws)).? ~
+      (ws1 ~ "permits" ~ !ID_CONTINUE ~ ws1 ~ javaType.rep(1, sep = ws ~ COMMA ~ ws)).? ~ ws).flatMap {
+      case (decorations, kind, name, typeParameters, components, extended, implemented, permits) =>
+        (if kind == JavaTypeKind.Enum then enumBody(depth + 1) else block(depth + 1).map(body => (Vector.empty[JavaEnumConstant], body))).map {
+          (constants, body) => (decorations, kind, name, typeParameters, components, extended, implemented, permits, constants, body)
+        }
+    }).map {
+      case (range, (Decorations(modifiers, annotations), kind, name, typeParameters, components, extended, implemented, permits, constants, body)) =>
+        JavaClassDef(range, name, modifiers, extended.toVector.flatten, implemented.toVector.flatten, body, kind, typeParameters.getOrElse(Vector.empty),
+          permits.toVector.flatten, components.flatten.getOrElse(Vector.empty), constants, annotations)
     }
 
-  // Valid syntax without a shared form
-
-  private def unsupportedStatement[$: P](depth: Int): P[JavaStatement] =
+  /** An enum's body: its constants, then after `;` its members. */
+  private def enumBody[$: P](depth: Int): P[(Vector[JavaEnumConstant], JavaBlock)] =
     if depth >= maxBodyDepth then P(Fail)
-    else P(annotated(depth) | synchronizedBlock | classDeclaration(depth) | methodDeclaration | initializerBlock |
-      labeledStatement(depth) | labeledJump | assertStatement | declarations)
-
-  private def unsupported[$: P](rule: => P[String]): P[JavaStatement] =
-    captured(rule).map((range, reason) => JavaUnsupportedStatement(range, reason))
-
-  /** An unsupported declaration with what it declares. */
-  private def unsupportedDeclaration[$: P](rule: => P[(String, JavaDeclarationOutline)]): P[JavaStatement] =
-    captured(rule).map { case (range, (reason, outline)) => JavaUnsupportedStatement(range, reason, Some(outline)) }
-
-  private def known(modifiers: Seq[String]): Vector[JavaModifier] = modifiers.flatMap(JavaModifier.bySpelling).toVector
-
-  /** The statements of the body `{…}` at `[start, end)` when they read up to its closing brace. The body is read
-    * apart, so the declaration's own reading stays that of its balanced braces.
-    */
-  private def bodyStatements(start: Int, end: Int, depth: Int): Vector[JavaStatement] =
-    if depth + 1 >= maxBodyDepth then Vector.empty
-    else fastparse.parse(source, context => block(depth + 1)(using context), startIndex = start) match {
-      case Parsed.Success(body, index) if index == end => body.statements
-      case _ => Vector.empty
+    else captured(P(LBRACE ~ ws ~ enumConstant(depth).rep(sep = ws ~ COMMA ~ ws) ~ ws ~ COMMA.? ~ ws ~
+      (SEMI ~ gap ~ statement(depth).rep).? ~ gap ~ RBRACE)).map {
+      case (range, (constants, members)) => (constants.toVector, JavaBlock(range, members.toVector.flatten))
     }
 
-  private def unsupportedExpression[$: P](rule: => P[String]): P[JavaExpression] =
-    captured(rule).map((range, reason) => JavaUnsupportedExpression(range, reason))
-
-  /** `open` … `close` with nested pairs, literals and comments skipped. */
-  private def balanced[$: P](open: String, close: String): P[Unit] =
-    P(open ~ (TEXT_BLOCK.map(_ => ()) | STRING_LITERAL.map(_ => ()) | LINE_COMMENT | BLOCK_COMMENT | balanced(open, close) |
-      (!close ~ !open ~ AnyChar)).rep ~ close)
-
-  private def braces[$: P]: P[Unit] = balanced("{", "}")
-  private def parens[$: P]: P[Unit] = balanced("(", ")")
-
-  private def typeArguments[$: P]: P[Unit] =
-    P(LESS ~ ws ~ (P("?" ~ (ws1 ~ (keyword("extends") | keyword("super")) ~ ws1 ~ anyType).?) | anyType).rep(sep = ws ~ COMMA ~ ws) ~
-      ws ~ GREATER)
-
-  private def typeParameters[$: P]: P[Unit] =
-    P(LESS ~ ws ~ ((annotation ~ ws).rep ~ NAME ~ (ws1 ~ keyword("extends") ~ ws1 ~ anyType.rep(1, sep = ws ~ "&" ~ ws)).?)
-      .rep(1, sep = ws ~ COMMA ~ ws) ~ ws ~ GREATER).map(_ => ())
-
-  /** Any Java type, also those without a shared form: `Map<String, List<Integer>>`, `Map.Entry<K, V>`, `int[]`. */
-  private def anyType[$: P]: P[Unit] =
-    P((primitiveJavaType.map(_ => ()) | P(NAME ~ (ws ~ typeArguments).? ~ (ws ~ DOT ~ ws ~ NAME ~ (ws ~ typeArguments).?).rep).map(_ => ())) ~
-      (ws ~ LSQB ~ ws ~ RSQB).rep)
-
-  private def annotation[$: P]: P[Unit] = P("@" ~ ws ~ !keyword("interface") ~ qualifiedName ~ (ws ~ parens).?).map(_ => ())
-
-  /** Modifiers and annotations, each as written. */
-  private def declarationModifiers[$: P]: P[Seq[String]] =
-    P((annotation.! ~ ws | StringIn("public", "private", "protected", "static", "final", "abstract", "synchronized", "native",
-      "transient", "volatile", "strictfp", "default", "sealed", "non-sealed").! ~ !ID_CONTINUE ~ ws1).rep)
-
-  private def modifierReason(modifiers: Seq[String]): Option[String] = modifiers.find(JavaModifier.bySpelling(_).isEmpty).map(modifier =>
-    if modifier.startsWith("@") then "Annotations are not supported." else s"The modifier $modifier is not supported.")
-
-  /** Whether the supported grammar reads this type: no type arguments other than those of `List`, `ArrayList`, `Set`,
-    * `HashSet` (one each), `Map` and `HashMap` (two each).
-    */
-  private def readableType(text: String): Boolean = {
-    val single = """(?:java\.util\.)?(?:(?:Array)?List|(?:Hash)?Set)\s*<(.*)>\s*((?:\[\s*\]\s*)*)""".r
-    val pair = """(?:java\.util\.)?(?:Hash)?Map\s*<(.*)>\s*((?:\[\s*\]\s*)*)""".r
-    text.trim match {
-      case single(inner, _) => inner.isBlank || readableType(inner)
-      case pair(inner, _) => inner.isBlank || typeArguments(inner).size == 2 && typeArguments(inner).forall(readableType)
-      case other => !other.contains('<')
+  private def enumConstant[$: P](depth: Int): P[JavaEnumConstant] =
+    captured(P((annotation ~ ws).rep ~ NAME ~ (ws ~ LPAR ~ ws ~ arguments.? ~ ws ~ RPAR).? ~ (ws ~ block(depth + 1)).?)).map {
+      case (range, (annotations, name, arguments, body)) => JavaEnumConstant(range, name, arguments.flatten.getOrElse(Vector.empty), body, annotations.toVector)
     }
-  }
-
-  /** The comma-separated type arguments of `text`, not splitting nested ones. */
-  private def typeArguments(text: String): Seq[String] = {
-    val depths = text.scanLeft(0)((depth, char) => if char == '<' then depth + 1 else if char == '>' then depth - 1 else depth)
-    val commas = text.indices.filter(index => text(index) == ',' && depths(index) == 0)
-    (-1 +: commas).zip(commas :+ text.length).map((from, to) => text.substring(from + 1, to))
-  }
-
-  private def typeReason(text: String): Option[String] =
-    Option.when(!readableType(text))(s"The generic type ${text.trim} is not supported; only List, ArrayList, Set, HashSet, Map and HashMap take type arguments.")
-
-  /** `interface`, `enum`, `record` and `@interface` declarations, tried before the supported forms, which would read
-    * `record Point(int x) {}` as a method. The members of interfaces are kept in the outline.
-    */
-  private def typeDeclaration[$: P](depth: Int): P[JavaStatement] = unsupportedDeclaration(P(declarationModifiers ~
-    (keyword("interface").map(_ => "interface") | keyword("enum").map(_ => "enum") | P("record" ~ !ID_CONTINUE).map(_ => "record") |
-      P("@" ~ ws ~ keyword("interface")).map(_ => "@interface")) ~
-    ws1 ~ NAME ~ (supertypes | (parens | !CharIn("{};") ~ AnyChar).rep.map(_ => Supertypes(Vector.empty, Vector.empty))) ~
-    Index ~ braces ~ Index).map { case (modifiers, keyword, name, types, start, end) =>
-      val kind = keyword match {
-        case "interface" => "Interfaces"
-        case "enum" => "Enums"
-        case "record" => "Records"
-        case _ => "Annotation types"
-      }
-      (s"$kind are not supported.", JavaDeclarationOutline.TypeDeclaration(keyword, name, known(modifiers), types.extended, types.implemented,
-        if keyword == "interface" then bodyStatements(start, end, depth) else Vector.empty))
-    })
-
-  private final case class Supertypes(extended: Vector[String], implemented: Vector[String])
-
-  /** Type parameters and the `extends`, `implements` and `permits` clauses of a type declaration, up to its body. */
-  private def supertypes[$: P]: P[Supertypes] =
-    P((ws ~ typeParameters).? ~ (ws1 ~ keyword("extends") ~ ws1 ~ anyType.!.rep(1, sep = ws ~ COMMA ~ ws)).? ~
-      (ws1 ~ keyword("implements") ~ ws1 ~ anyType.!.rep(1, sep = ws ~ COMMA ~ ws)).? ~
-      (ws1 ~ "permits" ~ !ID_CONTINUE ~ ws1 ~ anyType.rep(1, sep = ws ~ COMMA ~ ws)).? ~ ws ~ &(LBRACE)).map((extended, implemented) =>
-      Supertypes(extended.toVector.flatten, implemented.toVector.flatten))
-
-  private def annotated[$: P](depth: Int): P[JavaStatement] = unsupportedDeclaration(P((annotation ~ ws).rep(1) ~
-    (compoundStatement(depth) | simpleStatement | unsupportedStatement(depth + 1))).map(statement =>
-    ("Annotations are not supported.", JavaDeclarationOutline.Annotated(statement))))
-
-  private def synchronizedBlock[$: P]: P[JavaStatement] =
-    unsupported(P(keyword("synchronized") ~ ws ~ parens ~ ws ~ braces).map(_ => "synchronized blocks are not supported."))
-
-  /** A class with type parameters, generic supertypes, `permits` or other modifiers. */
-  private def classDeclaration[$: P](depth: Int): P[JavaStatement] = unsupportedDeclaration(P(declarationModifiers ~ keyword("class") ~ ws1 ~
-    NAME ~ (ws ~ typeParameters).!.? ~ (ws1 ~ keyword("extends") ~ ws1 ~ anyType.!).? ~
-    (ws1 ~ keyword("implements") ~ ws1 ~ anyType.!.rep(1, sep = ws ~ COMMA ~ ws)).? ~
-    (ws1 ~ "permits" ~ !ID_CONTINUE ~ ws1 ~ anyType.rep(1, sep = ws ~ COMMA ~ ws)).!.? ~ ws ~ Index ~ braces ~ Index).map {
-      case (modifiers, name, parameters, extended, implemented, permits, start, end) =>
-        parameters.map(_ => "Generic classes are not supported.")
-          .orElse(permits.map(_ => "Sealed classes are not supported."))
-          .orElse((extended.toSeq ++ implemented.toSeq.flatten).flatMap(typeReason).headOption)
-          .orElse(modifierReason(modifiers))
-          .map(_ -> JavaDeclarationOutline.TypeDeclaration("class", name, known(modifiers), extended.toVector,
-            implemented.toVector.flatten, bodyStatements(start, end, depth)))
-    }.filter(_.nonEmpty).map(_.get))
-
-  private final case class FormalParameter(modifiers: Seq[String], typeText: String, varargs: Boolean, name: String, brackets: Boolean) {
-    def outline: JavaDeclarationOutline.Parameter =
-      JavaDeclarationOutline.Parameter(name, typeText + (if brackets then "[]" else "") + (if varargs then "..." else ""))
-  }
-
-  private def formalParameter[$: P]: P[FormalParameter] =
-    P(declarationModifiers ~ anyType.! ~ (ws ~ "...").!.? ~ ws ~ NAME ~ (ws ~ LSQB ~ ws ~ RSQB).!.rep).map {
-      case (modifiers, typeText, varargs, name, brackets) => FormalParameter(modifiers, typeText, varargs.nonEmpty, name, brackets.nonEmpty)
-    }
-
-  /** A method or constructor with type parameters, a `throws` clause, varargs, generic types, other modifiers or no
-    * body.
-    */
-  private def methodDeclaration[$: P]: P[JavaStatement] = unsupportedDeclaration(P(declarationModifiers ~ (typeParameters ~ ws).!.? ~
-    ((keyword("void") | anyType).! ~ ws1).? ~ NAME ~ ws ~ LPAR ~ ws ~ formalParameter.rep(sep = ws ~ COMMA ~ ws) ~ ws ~ RPAR ~
-    (ws ~ LSQB ~ ws ~ RSQB).!.rep ~ (ws ~ keyword("throws") ~ ws1 ~ anyType.rep(1, sep = ws ~ COMMA ~ ws)).!.? ~ ws ~
-    (braces.map(_ => true) | SEMI.map(_ => false))).map {
-      case (modifiers, parameters, returnType, name, formals, brackets, throws, hasBody) =>
-        if !hasBody && returnType.isEmpty then None
-        else parameters.map(_ => "Generic methods are not supported.")
-          .orElse(throws.map(_ => "throws clauses are not supported."))
-          .orElse(Option.when(formals.exists(_.varargs))("Variable arguments (...) are not supported."))
-          .orElse(Option.when(brackets.nonEmpty || formals.exists(_.brackets))("Array brackets after a name are not supported; write them after the type."))
-          .orElse(Option.when(!hasBody)("Methods without a body are not supported."))
-          .orElse((returnType.filter(_ != "void").toSeq ++ formals.map(_.typeText)).flatMap(typeReason).headOption)
-          .orElse((modifiers +: formals.map(_.modifiers)).flatMap(modifierReason).headOption)
-          .map(_ -> JavaDeclarationOutline.Method(name, known(modifiers), returnType, formals.map(_.outline).toVector, hasBody))
-    }.filter(_.nonEmpty).map(_.get))
-
-  private def initializerBlock[$: P]: P[JavaStatement] = unsupported(P((keyword("static") ~ ws).!.? ~ braces).map {
-    case Some(_) => "Static initializer blocks are not supported."
-    case None => "Nested blocks and instance initializers are not supported."
-  })
-
-  private def labeledStatement[$: P](depth: Int): P[JavaStatement] = unsupported(P(NAME ~ ws ~ ":" ~ !":" ~ ws ~
-    (compoundStatement(depth + 1) | simpleStatement | unsupportedStatement(depth + 1))).map(_ => "Labeled statements are not supported."))
-
-  private def labeledJump[$: P]: P[JavaStatement] = unsupported(P((keyword("break") | keyword("continue")) ~ ws1 ~ NAME ~ ws ~ SEMI)
-    .map(_ => "break and continue with a label are not supported."))
-
-  private def assertStatement[$: P]: P[JavaStatement] = unsupported(P(keyword("assert") ~ ws ~ expression ~
-    (ws ~ ":" ~ ws ~ expression).? ~ ws ~ SEMI).map(_ => "assert statements are not supported."))
-
-  /** try-with-resources and multi-catch (`catch (A | B e)`), tried before the supported `try`. */
-  private def unsupportedTry[$: P]: P[JavaStatement] = unsupported(P(keyword("try") ~ ws ~ (parens ~ ws).!.? ~ braces ~
-    (ws ~ keyword("catch") ~ ws ~ LPAR ~ ws ~ declarationModifiers ~ anyType.!.rep(1, sep = ws ~ "|" ~ ws) ~ ws ~ NAME ~ ws ~ RPAR ~ ws ~ braces)
-      .map((_, types, _) => types.size).rep ~ (ws ~ keyword("finally") ~ ws ~ braces).?).map {
-      case (Some(_), _) => Some("try-with-resources is not supported.")
-      case (None, catches) => Option.when(catches.exists(_ > 1))("Catching several exception types in one clause is not supported.")
-    }.filter(_.nonEmpty).map(_.get))
-
-  /** A declared name and whether brackets follow it. */
-  private def declarator[$: P]: P[(String, Boolean)] =
-    P(NAME ~ (ws ~ LSQB ~ ws ~ RSQB).!.rep ~ (ws ~ ASSIGN ~ ws ~ (arrayInitializer | expression)).?).map((name, brackets, _) => (name, brackets.nonEmpty))
-
-  /** Several variables in one declaration, brackets after a name, generic types or other modifiers. */
-  private def declarations[$: P]: P[JavaStatement] = unsupportedDeclaration(P(declarationModifiers ~ anyType.! ~ ws ~
-    declarator.rep(1, sep = ws ~ COMMA ~ ws) ~ ws ~ SEMI).map {
-      case (modifiers, typeText, declarators) =>
-        Option.when(declarators.size > 1)("Declaring several variables in one statement is not supported.")
-          .orElse(Option.when(declarators.exists(_._2))("Array brackets after a name are not supported; write them after the type."))
-          .orElse(typeReason(typeText))
-          .orElse(modifierReason(modifiers))
-          .map(_ -> JavaDeclarationOutline.Fields(known(modifiers), typeText, declarators.map(_._1).toVector))
-    }.filter(_.nonEmpty).map(_.get))
 
   // Expressions
 
@@ -447,12 +375,11 @@ private[javacode] final class JavaGrammar(source: String) {
   private def bitwiseAnd[$: P]: P[JavaExpression] = binary(equality, "&")
   private def equality[$: P]: P[JavaExpression] = binary(comparison, "==", "!=")
 
-  /** A relation, or a type test `x instanceof String` (with an optional pattern variable), which has no shared form. */
+  /** A relation, or a type test `x instanceof String` with an optional pattern variable or record pattern. */
   private def comparison[$: P]: P[JavaExpression] =
-    P(binary(shift, "<=", ">=", "<", ">") ~
-      captured(P(ws1 ~ keyword("instanceof") ~ ws1 ~ (keyword("final") ~ ws1).? ~ anyType ~ (ws ~ parens).? ~ (ws1 ~ NAME).?)).?).map {
+    P(binary(shift, "<=", ">=", "<", ">") ~ (ws1 ~ keyword("instanceof") ~ ws1 ~ pattern).?).map {
       case (value, None) => value
-      case (value, Some((range, _))) => JavaUnsupportedExpression(joined(value, range), "instanceof is not supported.")
+      case (value, Some(tested)) => JavaInstanceOf(joined(value, tested.span), value, tested)
     }
 
   private def shift[$: P]: P[JavaExpression] = binary(sum, "<<", ">>>", ">>")
@@ -499,27 +426,34 @@ private[javacode] final class JavaGrammar(source: String) {
       rest.foldLeft(first) { case (left, (symbol, right)) => JavaBinary(joined(left, right.span), left, JavaBinaryOperator.bySymbol(symbol), right) }
     }
 
-  private def primary[$: P]: P[JavaExpression] = P(unsupportedPrimary | P(atom ~ trailer.rep).map { case (base, trailers) =>
+  private def primary[$: P]: P[JavaExpression] = P(atom ~ trailer.rep).map { case (base, trailers) =>
     trailers.foldLeft(base)((receiver, applyTrailer) => applyTrailer(receiver))
-  })
+  }
 
-  /** `super`, constructor chaining `this(...)`, class literals, qualified `this` and explicit type arguments, with
-    * their trailers.
-    */
-  private def unsupportedPrimary[$: P]: P[JavaExpression] = unsupportedExpression(P((
-    keyword("super").map(_ => "super is not supported.") |
-      P(keyword("this") ~ &(ws ~ LPAR)).map(_ => "Calling another constructor with this(...) is not supported.") |
-      P((keyword("void") | anyType) ~ ws ~ DOT ~ ws ~ keyword("class")).map(_ => "Class literals are not supported.") |
-      P(qualifiedName ~ ws ~ DOT ~ ws ~ keyword("this")).map(_ => "Qualified this is not supported.") |
-      P(qualifiedName ~ ws ~ DOT ~ ws ~ typeArguments ~ ws ~ NAME).map(_ => "Explicit type arguments are not supported.")
-  ) ~ trailer.rep).map(_._1))
+  private def atom[$: P]: P[JavaExpression] =
+    P(switchExpression | newExpression | arrayCreation | literal | parenthesized | classLiteral | qualifiedThis | superAtom | nameAtom)
 
-  private def atom[$: P]: P[JavaExpression] = P(switchExpression | newExpression | arrayCreation | literal | parenthesized | nameAtom)
+  /** `String.class`, `int[].class`, `void.class` */
+  private def classLiteral[$: P]: P[JavaExpression] =
+    captured(P((keyword("void").map(_ => JavaType.Void) | javaType) ~ ws ~ DOT ~ ws ~ keyword("class"))).map(JavaClassLiteral(_, _))
+
+  /** `Outer.this` */
+  private def qualifiedThis[$: P]: P[JavaExpression] =
+    captured(P(qualifiedName ~ ws ~ DOT ~ ws ~ keyword("this"))).map(JavaQualifiedThis(_, _))
+
+  private def superAtom[$: P]: P[JavaExpression] = captured(keyword("super")).map((range, _) => JavaSuper(range))
 
   private def parenthesized[$: P]: P[JavaExpression] =
     captured(P(LPAR ~ ws ~ expression ~ ws ~ RPAR)).map(JavaParenthesized(_, _))
 
-  private def trailer[$: P]: P[JavaExpression => JavaExpression] = P(attributeTrailer | callTrailer | subscriptTrailer)
+  private def trailer[$: P]: P[JavaExpression => JavaExpression] = P(genericCallTrailer | attributeTrailer | callTrailer | subscriptTrailer)
+
+  /** A call with explicit type arguments, `Collections.<String>emptyList()`. */
+  private def genericCallTrailer[$: P]: P[JavaExpression => JavaExpression] =
+    captured(P(ws ~ DOT ~ ws ~ typeArgumentList ~ ws ~ captured(NAME) ~ ws ~ LPAR ~ ws ~ arguments.? ~ ws ~ RPAR)).map {
+      case (range, (typeArguments, (nameRange, name), args)) => receiver =>
+        JavaMethodCall(joined(receiver, range), Some(receiver), name, args.getOrElse(Vector.empty), joined(receiver, nameRange), typeArguments)
+    }
 
   private def attributeTrailer[$: P]: P[JavaExpression => JavaExpression] =
     captured(P(ws ~ DOT ~ ws ~ NAME)).map((range, name) => receiver => JavaFieldAccess(joined(receiver, range), receiver, name))
@@ -530,6 +464,8 @@ private[javacode] final class JavaGrammar(source: String) {
       val values = args.getOrElse(Vector.empty)
       val whole = joined(receiver, range)
       receiver match {
+        case _: JavaThis => JavaConstructorCall(whole, ofSuperclass = false, values)
+        case _: JavaSuper => JavaConstructorCall(whole, ofSuperclass = true, values)
         case JavaName(callee, name) => JavaMethodCall(whole, None, name, values, callee)
         case JavaFieldAccess(callee, owner, name) => JavaMethodCall(whole, Some(owner), name, values, callee)
         case callee => JavaCallOnValue(whole, callee, values)
@@ -553,15 +489,12 @@ private[javacode] final class JavaGrammar(source: String) {
         index.fold(receiver)((range, value) => JavaSubscript(joined(receiver, range), receiver, value))
     }
 
-  /** `new Walker(…)`; constructions of other generic types and anonymous classes (`new Runnable() {…}`) have no shared
-    * form.
+  /** `new Walker(…)`, `new ArrayList<>(…)`, or an anonymous class `new Runnable() { … }`. Anonymous class bodies restart
+    * the depth count, like lambda bodies.
     */
   private def newExpression[$: P]: P[JavaExpression] =
-    captured(P(keyword("new") ~ ws1 ~ (P(javaType ~ &(ws ~ LPAR)).map(Option(_)) | anyType.map(_ => Option.empty[JavaType])) ~ ws ~ LPAR ~ ws ~
-      arguments.? ~ ws ~ RPAR ~ (ws ~ braces).!.?)).map {
-      case (range, (Some(typ), args, None)) => JavaNew(range, typ, args.getOrElse(Vector.empty))
-      case (range, (_, _, body)) => JavaUnsupportedExpression(range,
-        if body.nonEmpty then "Anonymous classes are not supported." else "Constructing generic types other than lists, sets and maps is not supported.")
+    captured(P(keyword("new") ~ ws1 ~ (typeArgumentList ~ ws).? ~ javaType ~ ws ~ LPAR ~ ws ~ arguments.? ~ ws ~ RPAR ~ (ws ~ block(0)).?)).map {
+      case (range, (_, typ, args, body)) => JavaNew(range, typ, args.getOrElse(Vector.empty), body)
     }
 
   /** `new int[3][]` or `new int[] {1, 2}`: sized dimensions, or unsized ones followed by an initializer. */
@@ -581,7 +514,7 @@ private[javacode] final class JavaGrammar(source: String) {
 
   // Literals keep their spelling.
 
-  /** A literal's kind and spelling, or why it has no shared form. */
+  /** A literal's kind and spelling; a number outside the shared range keeps its source spelling. */
   private type LiteralRead = Either[String, (JavaLiteralKind, String)]
 
   private def literal[$: P]: P[JavaExpression] = captured(P(
@@ -590,11 +523,11 @@ private[javacode] final class JavaGrammar(source: String) {
       Right(JavaLiteralKind.Text -> it.evadid.vm.types.StringLiteral.quote(it.evadid.vm.parsing.source.SourceText.dedent(content))): LiteralRead
     } |
       STRING_LITERAL.map(raw => Right((if raw.startsWith("'") then JavaLiteralKind.Character else JavaLiteralKind.Text) -> raw): LiteralRead) |
-      NUMBER_LITERAL.map(JavaNumberLiteral.read) |
+      NUMBER_LITERAL.!.map(raw => Right(JavaNumberLiteral.read(raw).getOrElse(JavaLiteralKind.OutOfRange -> raw)): LiteralRead) |
       P(keyword("true").!.map(_ => "true") | keyword("false").!.map(_ => "false")).map(raw => Right(JavaLiteralKind.Boolean -> raw): LiteralRead) |
       keyword("null").map(_ => Right(JavaLiteralKind.Null -> "null"): LiteralRead)
   )).map {
-    case (range, Left(reason)) => JavaUnsupportedExpression(range, reason)
+    case (range, Left(raw)) => JavaLiteral(range, JavaLiteralKind.OutOfRange, raw)
     case (range, Right((kind, raw))) => JavaLiteral(range, kind, raw)
   }
 
@@ -604,7 +537,25 @@ private[javacode] final class JavaGrammar(source: String) {
     suffixes.foldLeft(base)((element, _) => JavaType.ArrayOf(element))
   }
 
-  private def parameterizedOrBaseType[$: P]: P[JavaType] = P(listType | setType | mapType | baseJavaType)
+  private def parameterizedOrBaseType[$: P]: P[JavaType] = P(listType | setType | mapType | genericType | baseJavaType)
+
+  /** `<A, B>`, also with wildcards `<? extends T>` */
+  private def typeArgumentList[$: P]: P[Vector[JavaType]] =
+    P(LESS ~ ws ~ (wildcard | javaType).rep(sep = ws ~ COMMA ~ ws) ~ ws ~ GREATER).map(_.toVector)
+
+  private def wildcard[$: P]: P[JavaType] =
+    P("?" ~ (ws1 ~ (keyword("extends").map(_ => true) | keyword("super").map(_ => false)) ~ ws1 ~ javaType).?).map {
+      case None => JavaType.Wildcard(None, upper = true)
+      case Some((upper, bound)) => JavaType.Wildcard(Some(bound), upper)
+    }
+
+  /** Any other generic type: `TreeMap<String, Integer>`, `Map.Entry<K, V>`, `Outer<A>.Inner<B>`. */
+  private def genericType[$: P]: P[JavaType] =
+    P(qualifiedName ~ ws ~ typeArgumentList ~ (ws ~ DOT ~ ws ~ NAME ~ (ws ~ typeArgumentList).?).rep).map { (name, arguments, nested) =>
+      nested.foldLeft[JavaType](JavaType.Generic(None, name, arguments)) { case (owner, (inner, innerArguments)) =>
+        JavaType.Generic(Some(owner), inner, innerArguments.getOrElse(Vector.empty))
+      }
+    }
 
   /** `List<T>` and `ArrayList<T>`; the diamond `ArrayList<>` of a construction leaves the item type to the declaration. */
   private def listType[$: P]: P[JavaType] =

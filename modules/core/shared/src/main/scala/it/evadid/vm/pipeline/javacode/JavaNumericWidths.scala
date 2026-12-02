@@ -32,8 +32,8 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
       val global = if path.size == 1 then facts.globalFields.get(path.head).map(width) else None
       local.orElse(receiver.flatMap(cls => facts.classFields.get(cls -> path.last)).map(width)).orElse(global).getOrElse(Unknown)
     }
-    case JavaMethodCall(_, None, name, values, _) => returned(Seq(name), values, locals, owner)
-    case JavaMethodCall(_, Some(receiver), name, values, _) =>
+    case JavaMethodCall(_, None, name, values, _, _) => returned(Seq(name), values, locals, owner)
+    case JavaMethodCall(_, Some(receiver), name, values, _, _) =>
       JavaNumericWidths.path(receiver).map(path => returned(path :+ name, values, locals, owner)).getOrElse(Unknown)
     case JavaBinary(_, left, JavaBinaryOperator.Divide, right) if Seq(of(left, locals, owner), of(right, locals, owner)).forall(_ == Int32) => Int32
     case JavaBinary(_, left, JavaBinaryOperator.Plus | JavaBinaryOperator.Minus | JavaBinaryOperator.Times | JavaBinaryOperator.Divide |

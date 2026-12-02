@@ -133,6 +133,11 @@ object ControllerPipelines {
   private def onJavaProgram(replacement: SameTypePattern[Program[JavaCompilationUnit]]): SyncPipeline[JavaRead, JavaRead] =
     patternOn[JavaRead, Program[JavaCompilationUnit]](replacement)(_.program, (read, program) => read.copy(program = program))
 
+  /** The adjusting step: Java without a shared form becomes unsupported parts with their reasons
+    * ([[it.evadid.vm.pipeline.javacode.AdjustJavaUnsupported]]); the lowering reads the rest.
+    */
+  val javaAdjust: SyncPipeline[JavaRead, JavaRead] = onJavaProgram(it.evadid.vm.pipeline.javacode.AdjustJavaUnsupported)
+
   /** Java's lowering to the neutral layer. */
   val javaLowering: SyncPipeline[JavaRead, NeutralProgram] = step("java-lowering", "Translate Java to the shared form",
     "Java in die gemeinsame Form übersetzen")(read => JavaToNeutral(read.source, read.program))
@@ -143,7 +148,7 @@ object ControllerPipelines {
   val javaNormalized: SyncPipeline[String, NormalizedTree] = javaSyntax.andThen(javaPatterned)
     .andThen(step("java-normalized", "Normalize Java", "Java normalisieren")((read: JavaRead) => NormalizedTree.of(read.program, read.source)))
 
-  val javaToNeutral: SyncPipeline[String, NeutralProgram] = javaSyntax.andThen(javaPatterned).andThen(javaLowering)
+  val javaToNeutral: SyncPipeline[String, NeutralProgram] = javaSyntax.andThen(javaPatterned).andThen(javaAdjust).andThen(javaLowering)
 
   /** A Python program's text as read (verbatim library definitions blanked, [[PythonLibraryCode]]) and its tree (one
     * module of global code).

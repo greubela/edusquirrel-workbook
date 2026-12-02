@@ -17,11 +17,11 @@ class JavaProgramParserSpec extends FunSuite {
     assertEquals(field.javaType, JavaType.Primitive.Int)
     assertEquals(main.parameters.map(_.javaType), Vector(JavaType.ArrayOf(JavaType.Text)))
     assertEquals(main.span.startLine, 3)
-    val Seq(update: JavaAssignment, call: JavaExpressionStatement) = main.body.statements: @unchecked
+    val Seq(update: JavaAssignment, call: JavaExpressionStatement) = main.statements: @unchecked
     assertEquals(update.operator, Some(JavaBinaryOperator.Plus))
     assertEquals(update.span.text(text), "count += 2;")
     call.expression match {
-      case JavaMethodCall(span, None, "forward", Vector(JavaName(_, "count")), _) => assertEquals(span.text(text), "forward(count)")
+      case JavaMethodCall(span, None, "forward", Vector(JavaName(_, "count")), _, _) => assertEquals(span.text(text), "forward(count)")
       case other => fail(s"unexpected $other")
     }
   }
@@ -31,29 +31,55 @@ class JavaProgramParserSpec extends FunSuite {
     call match {
       case JavaMethodCall(_, Some(JavaFieldAccess(_, JavaName(_, "System"), "out")), "println",
         Vector(JavaBinary(_, JavaLiteral(_, JavaLiteralKind.Integer, "1"), JavaBinaryOperator.Plus,
-          JavaBinary(_, JavaLiteral(_, JavaLiteralKind.Decimal, "2.5"), JavaBinaryOperator.Times, JavaName(_, "x")))), _) =>
+          JavaBinary(_, JavaLiteral(_, JavaLiteralKind.Decimal, "2.5"), JavaBinaryOperator.Times, JavaName(_, "x")))), _, _) =>
       case other => fail(s"unexpected $other")
     }
   }
 
-  test("any text is read: unreadable parts and unsupported Java stay in the tree with their positions") {
+  test("any text is read: unreadable parts stay in the tree with their positions, valid Java as its own nodes") {
     val text = "int x = ;\n}\nassert x > 0;\ninterface Shape {}"
     val statements = unit(text).statements
-    assertEquals(statements.map(_.getClass.getSimpleName), Vector("JavaUnparsable", "JavaUnparsable", "JavaUnsupportedStatement", "JavaUnsupportedStatement"))
+    assertEquals(statements.map(_.getClass.getSimpleName), Vector("JavaUnparsable", "JavaUnparsable", "JavaAssert", "JavaClassDef"))
     assertEquals(statements(2).span.text(text), "assert x > 0;")
-    assertEquals(statements(3).asInstanceOf[JavaUnsupportedStatement].reason, "Interfaces are not supported.")
+    assertEquals(statements(3).asInstanceOf[JavaClassDef].kind, JavaTypeKind.Interface)
   }
 
-  test("unsupported declarations keep an outline of what they declare") {
-    def outline(text: String) = unit(text).statements.collect { case JavaUnsupportedStatement(_, _, Some(found)) => found }
-    val Vector(JavaDeclarationOutline.TypeDeclaration("interface", "Shape", _, Vector("Named<T>"), _, Vector(member))) =
-      outline("interface Shape extends Named<T> { double area(); }"): @unchecked
-    assertEquals(member.asInstanceOf[JavaUnsupportedStatement].outline,
-      Some(JavaDeclarationOutline.Method("area", Vector.empty, Some("double"), Vector.empty, hasBody = false)))
-    assertEquals(outline("private int a, b = 2;"), Vector(JavaDeclarationOutline.Fields(Vector(JavaModifier.Private), "int", Vector("a", "b"))))
-    assertEquals(outline("void f(String... rest) { }"), Vector(JavaDeclarationOutline.Method("f", Vector.empty, Some("void"),
-      Vector(JavaDeclarationOutline.Parameter("rest", "String...")), hasBody = true)))
-    val Vector(JavaDeclarationOutline.Annotated(_: JavaMethodDef)) = outline("@Override public String toString() { return \"\"; }"): @unchecked
+  test("the tree holds Java without a shared form as written: declarations") {
+    val Vector(shape: JavaClassDef) = unit("interface Shape extends Named<T>, Sized { double area(); default int sides() { return 0; } }").statements: @unchecked
+    assertEquals(shape.extendsTypes, Vector(JavaType.Generic(None, "Named", Vector(JavaType.Named("T"))), JavaType.Named("Sized")))
+    val Seq(area: JavaMethodDef, sides: JavaMethodDef) = shape.members: @unchecked
+    assertEquals((area.body, sides.modifiers), (None, Vector(JavaModifier.Default)))
+    val Vector(fields: JavaVariableDeclarations) = unit("private int a, b[] = {2};").statements: @unchecked
+    assertEquals(fields.declarations.map(field => (field.name, field.modifiers, field.bracketsAfterName)),
+      Vector(("a", Vector(JavaModifier.Private), 0), ("b", Vector(JavaModifier.Private), 1)))
+    val Vector(method: JavaMethodDef) = unit("@Override public <T extends Comparable<T>> void f(final String... rest) throws IOException { }").statements: @unchecked
+    assertEquals(method.annotations.map(_.name), Vector("Override"))
+    assertEquals(method.typeParameters, Vector(JavaTypeParameter("T", Vector(JavaType.Generic(None, "Comparable", Vector(JavaType.Named("T")))))))
+    assertEquals(method.throws, Vector(JavaType.Named("IOException")))
+    assertEquals(method.parameters.map(parameter => (parameter.varargs, parameter.modifiers)), Vector((true, Vector(JavaModifier.Final))))
+    val Vector(color: JavaClassDef) = unit("enum Color { RED(1), GREEN { }; int code; }").statements: @unchecked
+    assertEquals((color.kind, color.constants.map(_.name), color.members.size), (JavaTypeKind.Enum, Vector("RED", "GREEN"), 1))
+    val Vector(point: JavaClassDef) = unit("record Point<T>(int x, T y) implements Shape { }").statements: @unchecked
+    assertEquals((point.kind, point.components.map(_.name), point.typeParameters.map(_.name)), (JavaTypeKind.Record, Vector("x", "y"), Vector("T")))
+  }
+
+  test("the tree holds Java without a shared form as written: statements and expressions") {
+    val Vector(method: JavaMethodDef) = unit("void f() { outer: for (;;) { break outer; } synchronized (lock) { } static { } assert x : \"m\"; " +
+      "try (Reader r = open()) { } catch (A | B e) { } if (o instanceof Point(int x, var y)) { } " +
+      "Object c = String.class; Object t = Outer.this; super.f(); var e = Collections.<String>emptyList(); " +
+      "Runnable r = new Runnable() { public void run() { } }; long big = 9007199254740993L; }").statements: @unchecked
+    val kinds = method.statements.map(_.getClass.getSimpleName)
+    assertEquals(kinds.take(6), Vector("JavaLabeled", "JavaSynchronized", "JavaBlockStatement", "JavaAssert", "JavaTry", "JavaIf"))
+    val JavaTry(_, _, Vector(clause), _, Vector(resource: JavaVariableDeclaration)) = method.statements(4): @unchecked
+    assertEquals((resource.name, clause.otherTypes), ("r", Vector(JavaType.Named("B"))))
+    val expressions = method.subtree.toVector
+    assert(expressions.exists { case JavaInstanceOf(_, _, JavaRecordPattern(_, JavaType.Named("Point"), Vector(_, _))) => true; case _ => false })
+    assert(expressions.exists(_.isInstanceOf[JavaClassLiteral]) && expressions.exists(_.isInstanceOf[JavaQualifiedThis]))
+    assert(expressions.exists { case call: JavaMethodCall => call.receiver.exists(_.isInstanceOf[JavaSuper]); case _ => false })
+    assert(expressions.exists { case call: JavaMethodCall => call.typeArguments == Vector(JavaType.Text); case _ => false })
+    assert(expressions.exists { case JavaNew(_, _, _, Some(_)) => true; case _ => false })
+    assert(expressions.exists { case JavaLiteral(_, JavaLiteralKind.OutOfRange, "9007199254740993L") => true; case _ => false })
+    assert(!expressions.exists(_.isInstanceOf[JavaUnparsable]), expressions.collect { case node: JavaUnparsable => node }.toString)
   }
 
   test("a program reads each module, warns about unreadable code and edits a definition's text") {

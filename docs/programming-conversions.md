@@ -249,12 +249,16 @@ undeclared return types without a supported Snap form are rejected. See
 
 `BeExpressionUnparsable` retains unreadable source; `BeExpressionUnsupported` retains
 recognized constructs without a shared form, with a reason. Native editing preserves both.
-The distinction belongs to the grammars: valid Java and Python the shared tree cannot represent
-(interfaces, annotations, generic types, `with`, comprehensions, slices, `*args`, …) is read by
-recognizer rules (`JavaGrammar.unsupportedStatement`, `PythonGrammar.unsupportedStatement` and
-`JavaUnsupportedExpression`/`PythonUnsupportedExpression` nodes), tried after the supported forms and
-before the unparsable fallback, so broken text stays unparsable. `JavaUnsupportedSyntaxSpec` and
-`PythonUnsupportedSyntaxSpec` list the recognized constructs. Compound assignments have no node of
+Java's syntax tree holds the program as written, also what has no shared form (interfaces, enums,
+records, annotations, generic types and methods, `throws`, varargs, `instanceof` and patterns,
+`super`, anonymous classes, labels, `assert`, try-with-resources, …); only broken text is a node of its
+own (`JavaUnparsable`). The adjusting step after the normalizing patterns decides what has no shared
+form ([`JavaUnsupported`](../modules/core/shared/src/main/scala/it/evadid/vm/pipeline/javacode/JavaUnsupported.scala),
+applied by `AdjustJavaUnsupported`, the Adjusted layer of [the layered pipeline](../tmp/pipeline-refactor/LAYERED_PIPELINE.md)),
+so editors and class diagrams read every declaration from the syntax tree. Python's grammar still
+recognizes its unsupported constructs itself (`PythonGrammar.unsupportedStatement`,
+`PythonUnsupportedExpression`), after the supported forms and before the unparsable fallback.
+`JavaUnsupportedSyntaxSpec` and `PythonUnsupportedSyntaxSpec` list the constructs. Compound assignments have no node of
 their own: `x op= y` is read as its canonical form `x = x op y` (bitwise and shift operators
 included; Java's unsigned `>>>` is unsupported). Nested functions, overloaded methods and Java object-method
 overrides remain placeholders: the shared model does not provide their scope or dispatch semantics.
