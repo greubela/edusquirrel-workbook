@@ -65,6 +65,9 @@ object BeEntityName {
 
     override def hashCode(): Int = languageMapWithPartsString.hashCode()
 
+    // Fingerprints of saved programs print names: the Snap spelling stays out of them, as out of equality.
+    override def toString: String = s"BeEntityNamePartsBased($languageMapWithPartsString)"
+
     override def getNameIn(humanLanguage: HumanLanguage, namingStyle: NamingStyle): String = {
       val partsString: String = languageMapWithPartsString.getInLanguage(humanLanguage)
       val parts: List[String] = NamingStyle.fromAnyNotationToParts(partsString)
