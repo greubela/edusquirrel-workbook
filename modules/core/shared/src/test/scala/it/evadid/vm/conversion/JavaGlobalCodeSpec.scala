@@ -102,7 +102,7 @@ class JavaGlobalCodeSpec extends FunSuite {
     import it.evadid.vm.pipeline.ast.{Program, ProgramPart}
     import it.evadid.vm.pipeline.javacode.{JavaProgramParser, MoveMainMethodsToGlobalCode}
     val original = Program(Java, classDefinitions = Vector(JavaProgramParser.parseModule(it.evadid.vm.pipeline.javacode.JavaFrontend.module, classText)))
-    val pattern = MoveMainMethodsToGlobalCode[it.evadid.vm.pipeline.layer.Phase.Parsed](Vector(classText))
+    val pattern = MoveMainMethodsToGlobalCode[it.evadid.vm.pipeline.layer.Phase.Parsed](Map(it.evadid.vm.pipeline.javacode.JavaFrontend.module -> classText))
     val (moved, info) = pattern.applyTo(original)
     assert(info.nonEmpty)
     assertEquals(moved.globalCode.size, 1)

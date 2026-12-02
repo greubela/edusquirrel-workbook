@@ -23,7 +23,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
     */
   lazy val syntax: JavaCompilationUnit[Parsed] = read.program.classDefinitions.head
 
-  private lazy val read: SourceProgram[JavaCompilationUnit[Parsed]] = JavaFrontend.parse(source).toOption
+  private lazy val read: SourceProgram[JavaCompilationUnit[Parsed]] = JavaFrontend.parse(JavaFrontend.single(source)).toOption
     .getOrElse(throw IllegalStateException("Reading Java failed."))
 
   /** The statements the grammar could not read, in source order. */
@@ -49,7 +49,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   /** The classes holding a program start (`static void main(String[] args)`), in source order: running the program
     * runs the first one's `main`.
     */
-  lazy val entryClasses: Vector[String] = MoveMainMethodsToGlobalCode(Vector(source)).entryClasses(read.program).map(_.name)
+  lazy val entryClasses: Vector[String] = MoveMainMethodsToGlobalCode(read.texts).entryClasses(read.program).map(_.name)
 
   /** The language-neutral program ([[ControllerPipelines.java]] after reading). */
   lazy val neutral: Either[ProgrammingConversionException, NeutralProgram] = ControllerPipelines.outcome(reading)

@@ -2,6 +2,7 @@ package it.evadid.vm.pipeline.pythoncode
 
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.layer.Phase.Adjusted
 import it.evadid.vm.pipeline.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
@@ -10,20 +11,26 @@ import it.evadid.vm.pipeline.neutral.NeutralStatement as S
 import it.evadid.vm.pipeline.pythoncode.PythonProgramFacts.*
 
 /** Python's lowering: its Adjusted syntax tree (after [[PythonSourcePatterns]] and [[AdjustPythonUnsupported]]) becomes the language-neutral [[NeutralProgram]].
-  * Module code is global code. `source` is the text the tree was read from; unsupported constructs and classes keep its
-  * (normalized) text.
+  * Module code is global code. Each node's text is its module's (`texts`, by its origin); unsupported constructs and
+  * classes keep their (normalized) text. Imports between the program's own modules are dropped.
   */
 object PythonToNeutral {
-  def apply(source: String, program: Program[PythonModule[Adjusted]]): NeutralProgram = new PythonToNeutral(source, program).program
+  def apply(texts: Map[ModuleId, String], program: Program[PythonModule[Adjusted]]): NeutralProgram = new PythonToNeutral(texts, program).program
 }
 
-private final class PythonToNeutral(source: String, pythonProgram: Program[PythonModule[Adjusted]]) {
+private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram: Program[PythonModule[Adjusted]]) {
   private val ownCallables = pythonProgram.subtree.collect {
     case function: PythonFunctionDef[Adjusted] @unchecked => function.name
     case owner: PythonClassDef[Adjusted] @unchecked => owner.name
   }.toSet
-  private val normalized = PythonSourceText(source)
-  private def text(node: PythonAstElement[Adjusted]): String = normalized.between(node.span)
+  private val normalized = texts.view.mapValues(PythonSourceText(_)).toMap
+
+  /** The text of the module `node` was read from. */
+  private def source(node: PythonAstElement[Adjusted]): String = texts(node.origin.module)
+  private def text(node: PythonAstElement[Adjusted]): String = normalized(node.origin.module).between(node.span)
+
+  /** The stems of the program's own modules: imports between them are the program's, not dependencies. */
+  private val ownModules = texts.keySet.map(_.path.split('/').last.stripSuffix(".py"))
   private def parsedType(hint: PythonTypeHint): NeutralType = PythonTypeLowering.lowered(hint)
 
   lazy val program: NeutralProgram = {
@@ -57,6 +64,8 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
   private def isBridgeImport(statement: PythonStatement[Adjusted]): Boolean = statement match {
     case PythonImportFrom(_, "typing", names, false, _, _) => names.forall(name => Set("Any", "ClassVar")(name.split('.').last))
     case PythonImportFrom(_, "datetime", Vector("date"), false, _, _) => true
+    case PythonImportFrom(_, module, _, _, 0, _) if ownModules(module) => true
+    case PythonImport(_, module, None, Vector()) if ownModules(module) => true
     case _ => false
   }
 
@@ -65,7 +74,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
   private def statement(value: PythonStatement[Adjusted])(using ProgramNames): Seq[NeutralStatement] =
     statementValue(value).map {
       case function: S.FunctionDef => function.copy(origin = Some(value.span))
-      case unsupported: S.Unsupported => unsupported.copy(source = if unsupported.unparsable then value.span.text(source) else value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)),
+      case unsupported: S.Unsupported => unsupported.copy(source = if unsupported.unparsable then value.span.text(source(value)) else value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)),
         definition = unsupported.definition.orElse(Option.unless(summon[ProgramNames].insideFunction)(value.asDefinition).flatten))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
       case deletion: S.DeleteIndex => deletion.copy(origin = Some(value.span))
@@ -205,7 +214,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
   }
 
   private def classDef(definition: PythonClassDef[Adjusted])(using ProgramNames): NeutralStatement = classDefinition(definition) match {
-    case unsupported: S.Unsupported => unsupported.copy(source = definition.span.relativeText(source), definition = definition.asDefinition)
+    case unsupported: S.Unsupported => unsupported.copy(source = definition.span.relativeText(source(definition)), definition = definition.asDefinition)
     case other => other
   }
 
@@ -245,7 +254,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
       val classText = text(definition)
       def usedThroughSelf(name: String) = s"""\\bself\\s*\\.\\s*${java.util.regex.Pattern.quote(name)}\\b""".r.findFirstIn(classText).nonEmpty
       def usedThroughClass(name: String) = s"""\\b${java.util.regex.Pattern.quote(definition.name)}\\s*\\.\\s*${java.util.regex.Pattern.quote(name)}\\b"""
-        .r.findFirstIn(source).nonEmpty
+        .r.findFirstIn(texts.values.mkString("\n")).nonEmpty
       // In the class body an earlier class attribute is read by its plain name, as the class does not exist yet.
       val defaults = classFields.foldLeft(Vector.empty[S.Field]) { (done, field) =>
         val name = fieldName(field.target).get
@@ -262,7 +271,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
 
   private def expression(value: PythonExpression[Adjusted]): NeutralExpression = expressionValue(value) match {
     case unsupported: E.Unsupported => unsupported.copy(reason = if unsupported.reason.nonEmpty then unsupported.reason else unsupported.source,
-      source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)))
+      source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)))
     case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
     case other => other
   }

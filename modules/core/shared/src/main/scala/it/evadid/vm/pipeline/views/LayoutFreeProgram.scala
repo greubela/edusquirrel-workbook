@@ -1,5 +1,6 @@
 package it.evadid.vm.pipeline.views
 
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.pipeline.layer.Origin
 import it.evadid.vm.pipeline.parsed.{UnparsableAstElement, UnsupportedAstElement}
@@ -14,10 +15,11 @@ enum LayoutFreeProgram {
 }
 
 object LayoutFreeProgram {
-  /** `tree`, whose spans refer to `source`, without its spans. */
-  def of(tree: Product, source: String): LayoutFreeProgram = {
+  /** `tree`, read from the module texts `texts`, without its origins. */
+  def of(tree: Product, texts: Map[ModuleId, String]): LayoutFreeProgram = {
     def go(value: Any): LayoutFreeProgram = value match {
-      case node: (UnparsableAstElement | UnsupportedAstElement) => Node(node.getClass.getSimpleName, Vector(Leaf(node.span.text(source))))
+      case node: (UnparsableAstElement | UnsupportedAstElement) =>
+        Node(node.getClass.getSimpleName, Vector(Leaf(node.span.text(texts(node.origin.module)))))
       case _: (Origin | SourceSpan) => Leaf("")
       case product: Product if product.productArity > 0 => Node(product.productPrefix, product.productIterator.map(go).toVector)
       case values: Iterable[?] => Node("", values.iterator.map(go).toVector)

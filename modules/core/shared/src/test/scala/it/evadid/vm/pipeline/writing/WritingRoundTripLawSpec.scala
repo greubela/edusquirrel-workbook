@@ -68,8 +68,8 @@ class WritingRoundTripLawSpec extends FunSuite {
 
   private def rewrites(text: String, kind: SourceKind): Vector[AppliedPattern] = {
     val result = kind match {
-      case SourceKind.JavaCompilationUnit => ControllerPipelines.java.normalized(text)
-      case SourceKind.PythonModule => ControllerPipelines.python.normalized(text)
+      case SourceKind.JavaCompilationUnit => ControllerPipelines.java.normalized(it.evadid.vm.pipeline.javacode.JavaFrontend.single(text))
+      case SourceKind.PythonModule => ControllerPipelines.python.normalized(it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(text))
       case other => fail(s"no reading of $other")
     }
     result match {
@@ -95,7 +95,7 @@ class WritingRoundTripLawSpec extends FunSuite {
     }
 
   private def normalized(text: String, kind: SourceKind): it.evadid.vm.pipeline.views.LayoutFreeProgram =
-    (if kind == SourceKind.JavaCompilationUnit then ControllerPipelines.java.comparable else ControllerPipelines.python.comparable)(text)
+    (if kind == SourceKind.JavaCompilationUnit then ControllerPipelines.java.comparable else ControllerPipelines.python.comparable)(if kind == SourceKind.JavaCompilationUnit then it.evadid.vm.pipeline.javacode.JavaFrontend.single(text) else it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(text))
       .toOption.getOrElse(fail(s"reading failed:\n$text"))
 
   for (name, source, language) <- programs.filter(_._3 == Python) do

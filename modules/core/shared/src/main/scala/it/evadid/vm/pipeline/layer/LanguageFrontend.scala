@@ -1,16 +1,24 @@
 package it.evadid.vm.pipeline.layer
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleId, RawModule, SourceKind}
 import it.evadid.vm.pipeline.SyncPipeline
 import it.evadid.vm.pipeline.ast.{GenericAstElement, Program}
 import it.evadid.vm.pipeline.neutral.NeutralProgram
+import it.evadid.vm.pipeline.parsed.ParsedAstElement
 
-/** A program read from `source`, at the layer its trees have; the lowering keeps the text of unsupported parts. */
-final case class SourceProgram[+T <: GenericAstElement](source: String, program: Program[T])
+/** A program read from the texts of its modules, at the layer its trees have; the lowering keeps the text of
+  * unsupported parts, looked up by each node's origin ([[textOf]]).
+  */
+final case class SourceProgram[+T <: GenericAstElement](texts: Map[ModuleId, String], program: Program[T]) {
+  /** The text of the module `node` was read from. */
+  def textOf(node: ParsedAstElement): String = texts(node.origin.module)
+}
 
 /** One language's reading up to the language-independent layer: its four layer steps, each typed by the layers it
   * connects ([[Phase]]), so they only compose in their order. A frontend supplies the steps; the assembly
-  * ([[it.evadid.vm.pipeline.ControllerPipelines]]) composes them and keeps the per-layer caches.
+  * ([[it.evadid.vm.pipeline.ControllerPipelines]]) composes them, keeps the per-layer caches and merges the languages'
+  * programs at the language-independent layer.
   *
   *  - `parse`: the input as written (Parsed).
   *  - `normalize`: the canonical form, with the language's own normalizing patterns (Normalized).
@@ -23,16 +31,30 @@ trait LanguageFrontend {
   type Lowered
 
   def language: ProgrammingLanguage
+
+  /** The source kinds whose modules this frontend reads ([[it.evadid.vm.conversion.project.SourceKind]]). */
+  def kinds: Set[SourceKind]
+
   def parse: SyncPipeline[Input, Layer[Phase.Parsed]]
   def normalize: SyncPipeline[Layer[Phase.Parsed], Layer[Phase.Normalized]]
   def adjust: SyncPipeline[Layer[Phase.Normalized], Layer[Phase.Adjusted]]
   def lower: SyncPipeline[Layer[Phase.Adjusted], Lowered]
 }
 
-/** A frontend reading a text into one syntax tree per module of the node family `Node`. */
+/** A frontend reading the texts of its modules into one syntax tree per module of the node family `Node`. */
 trait TextFrontend extends LanguageFrontend {
   type Node[P] <: GenericAstElement
-  final type Input = String
+  final type Input = Vector[RawModule]
   final type Layer[P] = SourceProgram[Node[P]]
   final type Lowered = NeutralProgram
+
+  /** The one kind this frontend reads. */
+  def kind: SourceKind
+  final override def kinds: Set[SourceKind] = Set(kind)
+
+  /** The module a single text is read as. */
+  final def module: ModuleId = ModuleId.forKind(kind)
+
+  /** A single text as the one module it is read as. */
+  final def single(text: String): Vector[RawModule] = Vector(RawModule(module, ModuleFormat(kind, ModuleEncoding.Source), text))
 }

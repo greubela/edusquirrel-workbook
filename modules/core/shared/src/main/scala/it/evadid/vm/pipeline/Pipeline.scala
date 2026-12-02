@@ -29,6 +29,14 @@ trait SyncPipeline[I, O] extends Pipeline[I, O] { self =>
 
   def andThen[T](next: AsyncPipeline[O, T])(using ExecutionContext): AsyncPipeline[I, T] = toAsync.andThen(next)
 
+  /** This pipeline on inputs `adapt` turns into its input, e.g. a text into the one module it is read as; the
+    * adaptation is no step of its own.
+    */
+  def adaptedFrom[J](adapt: J => I): SyncPipeline[J, O] = new SyncPipeline[J, O] {
+    override val steps: Vector[PipelineStepInfo] = self.steps
+    override def apply(input: J): PipelineResult[O] = self(adapt(input))
+  }
+
   /** This pipeline in a `Future`. A cached pipeline shares its cache with its asynchronous form. */
   def toAsync(using ec: ExecutionContext): AsyncPipeline[I, O] = new AsyncPipeline[I, O] {
     override val steps: Vector[PipelineStepInfo] = self.steps

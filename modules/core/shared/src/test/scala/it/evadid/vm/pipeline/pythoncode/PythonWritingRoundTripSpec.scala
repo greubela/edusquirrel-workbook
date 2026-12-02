@@ -14,7 +14,7 @@ import munit.FunSuite
   */
 class PythonWritingRoundTripSpec extends FunSuite {
   private def normalized(text: String): LayoutFreeProgram =
-    ControllerPipelines.outcome(ControllerPipelines.python.comparable(text)).fold(error => fail(error.getMessage), identity)
+    ControllerPipelines.outcome(ControllerPipelines.python.comparable(it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(text))).fold(error => fail(error.getMessage), identity)
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.convertToLanguage(language)

@@ -38,7 +38,7 @@ object RoundTripChecks {
 
   def normalized(source: String, language: ProgrammingLanguage): LayoutFreeProgram = {
     val route = if language == Java then ControllerPipelines.java.comparable else ControllerPipelines.python.comparable
-    ControllerPipelines.outcome(route(source)).fold(throw _, identity)
+    ControllerPipelines.outcome(route(if language == Java then it.evadid.vm.pipeline.javacode.JavaFrontend.single(source) else it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(source))).fold(throw _, identity)
   }
 
   def unsupportedParts(expression: BeExpression): Seq[String] =

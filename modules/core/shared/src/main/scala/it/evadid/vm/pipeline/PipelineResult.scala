@@ -75,6 +75,12 @@ sealed trait PipelineResult[+O] {
     case _: PipelineResult.Failed => None
   }
 
+  /** The output transformed by `transform`, the warnings kept. */
+  def map[T](transform: O => T): PipelineResult[T] = this match {
+    case PipelineResult.Succeeded(output, warnings) => PipelineResult.Succeeded(transform(output), warnings)
+    case failed: PipelineResult.Failed => failed
+  }
+
   /** This result after the `earlier` steps' warnings. */
   def afterWarnings(earlier: Vector[StepDiagnostics]): PipelineResult[O] = if earlier.isEmpty then this else this match {
     case succeeded: PipelineResult.Succeeded[O] => succeeded.copy(warnings = earlier ++ succeeded.warnings)

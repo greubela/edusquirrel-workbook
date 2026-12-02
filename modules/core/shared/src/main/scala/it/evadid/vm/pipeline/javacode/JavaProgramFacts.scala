@@ -1,14 +1,15 @@
 package it.evadid.vm.pipeline.javacode
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.pipeline.ast.Program
 
 /** What a Java program (after [[MoveMainMethodsToGlobalCode]]) declares, for the lowering's lookups: its classes,
   * their fields and methods, and global code's variables and functions. Library classes (the generated `Turtle`, …) are
-  * their dependencies' and not the program's. All modules share the text `source`.
+  * their dependencies' and not the program's. Each node's text is its module's (`texts`, by its origin).
   */
-private[javacode] final class JavaProgramFacts(val source: String, val program: Program[JavaCompilationUnit[?]]) {
-  def text(node: JavaAstElement[?]): String = node.span.text(source)
+private[javacode] final class JavaProgramFacts(val texts: Map[ModuleId, String], val program: Program[JavaCompilationUnit[?]]) {
+  def text(node: JavaAstElement[?]): String = node.span.text(texts(node.origin.module))
 
   def isLibrary(definition: JavaClassDef[?]): Boolean = KnownDependencies.isJavaDefinition(text(definition))
 

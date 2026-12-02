@@ -30,7 +30,7 @@ object PipelineSteps {
   def phase[From <: GenericAstElement, To <: GenericAstElement](rewrite: PhaseRewrite[From, To]): SyncPipeline[SourceProgram[From], SourceProgram[To]] =
     Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(rewrite.id), rewrite.description))((read: SourceProgram[From]) =>
       rewrite.rewrite(read.program) match {
-        case StepResult.Succeeded(program, replaced) => StepResult.Succeeded(SourceProgram(read.source, program), replaced)
+        case StepResult.Succeeded(program, replaced) => StepResult.Succeeded(SourceProgram(read.texts, program), replaced)
         case failed: StepResult.Failed => failed
       })
 }

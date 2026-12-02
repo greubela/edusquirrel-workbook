@@ -4,6 +4,7 @@ import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.pipeline.{PipelineLocation, PipelineMessage, PipelineStepId}
 import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
@@ -14,9 +15,9 @@ import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
   * members move along and have no shared form there. Running a program runs the first global script's `main`.
   *
   * Library classes (the generated `Turtle`, …) are their dependencies' and are left alone; they are recognized by their
-  * text, so the pattern needs the module texts in `sources`, one per class module.
+  * text, so the pattern needs the module texts (`texts`, by module id).
   */
-final case class MoveMainMethodsToGlobalCode[P](sources: Vector[String]) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
+final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String]) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
   override val id = "java-move-main-methods-to-global-code"
 
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
@@ -25,8 +26,8 @@ final case class MoveMainMethodsToGlobalCode[P](sources: Vector[String]) extends
 
   /** The classes holding a program start, in source order. */
   def entryClasses(program: Program[JavaCompilationUnit[P]]): Vector[JavaClassDef[P]] =
-    program.classDefinitions.zipWithIndex.flatMap((unit, index) => unit.statements.collect {
-      case owner: JavaClassDef[P] if !isLibrary(owner, index) && owner.members.exists {
+    program.classDefinitions.flatMap(unit => unit.statements.collect {
+      case owner: JavaClassDef[P] if !isLibrary(owner) && owner.members.exists {
         case method: JavaMethodDef[P] => MoveMainMethodsToGlobalCode.isEntryPoint(method)
         case _ => false
       } => owner
@@ -64,8 +65,8 @@ final case class MoveMainMethodsToGlobalCode[P](sources: Vector[String]) extends
     Program(in.associatedLanguage, classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode, in.containsDependencies)
   }
 
-  private def isLibrary(owner: JavaClassDef[P], module: Int): Boolean =
-    sources.lift(module).exists(text => KnownDependencies.isJavaDefinition(owner.span.text(text)))
+  private def isLibrary(owner: JavaClassDef[P]): Boolean =
+    texts.get(owner.origin.module).exists(text => KnownDependencies.isJavaDefinition(owner.span.text(text)))
 
   /** Each global script becomes a public class again: `Main`, then `Main2`, `Main3`, … Exact for programs whose class
     * with the start is named `Main` and refers to its members without the qualifier.

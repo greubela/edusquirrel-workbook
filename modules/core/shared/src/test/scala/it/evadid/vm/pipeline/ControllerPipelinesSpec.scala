@@ -13,7 +13,7 @@ class ControllerPipelinesSpec extends FunSuite {
     assertEquals(route.steps.map(_.id.value), Vector("java-syntax", "java-normalize", "java-move-main-methods-to-global-code",
       "java-text-comparisons-to-operators", "java-adjust-unsupported", "java-lowering", "intrinsics-read-java",
       "names-unify-dictionary-spellings", "neutral-while-to-counting-for", "java-binding"))
-    val (state, _) = ControllerPipelines.outcome(route(java)).fold(error => throw error, identity)
+    val (state, _) = ControllerPipelines.outcome(route(it.evadid.vm.pipeline.javacode.JavaFrontend.single(java))).fold(error => throw error, identity)
     assertEquals(state.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(1.0, 2.0))
   }
 
@@ -26,17 +26,17 @@ class ControllerPipelinesSpec extends FunSuite {
 
   test("a text's Normalized layer and neutral program are kept per text") {
     val text = "x = 1\nx += 2\nprint(x)\n"
-    def normalized = ControllerPipelines.python.normalized(text).toOption.get
-    def neutral = ControllerPipelines.python.toNeutral(text).toOption.get
+    def normalized = ControllerPipelines.python.normalized(it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(text)).toOption.get
+    def neutral = ControllerPipelines.python.toNeutral(it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(text)).toOption.get
     assert(normalized eq normalized)
     assert(neutral eq neutral)
   }
 
   test("a step's conversion failure keeps its kind, position and step") {
     // Readable code never fails a reading (its parts without a shared form are unsupported); a failing step still reports so.
-    val failingStep = Pipeline.syncFromFunction[String, String](PipelineStepInfo("failing-step", "Fail", "Scheitern"))(_ =>
+    val failingStep = Pipeline.syncFromFunction[Vector[it.evadid.vm.conversion.project.RawModule], String](PipelineStepInfo("failing-step", "Fail", "Scheitern"))(_ =>
       throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported("No shared form.", line = Some(3)))
-    val failing = it.evadid.vm.pipeline.pythoncode.PythonFrontend.libraryCode.andThen(failingStep)("print(1)")
+    val failing = it.evadid.vm.pipeline.pythoncode.PythonFrontend.libraryCode.andThen(failingStep)(it.evadid.vm.pipeline.pythoncode.PythonFrontend.single("print(1)"))
     val error = ControllerPipelines.outcome(failing).swap.toOption.get
     assertEquals(error.error.line, Some(3))
     assertEquals(error.error.kind, it.evadid.vm.code.errors.ProgrammingConversionKind.UnsupportedConstruct)

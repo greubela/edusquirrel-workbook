@@ -147,6 +147,11 @@ object ProgrammingStateConverter {
 - Caching lives behind the API: one `AsyncDataCache` per layer with the keys of B.3, so editing one class re-reads
   only that module.
 
+Status: reading and views done in `ProgrammingStateConverter`: `toBeExpression` / `toBeExpressionAsync` (kept per
+program and environment), `comparable`, `declarations` (as written, from Parsed; programs of Java or of Python modules)
+and `diagnostics`. Not yet: callers still use `ControllerPipelines` and the per-source readers
+(`SourceParsing`); the layers are not yet `private[conversion]` (B.6).
+
 The hard conversion rule becomes: bytes ↔ Raw — one language-independent codec; Raw → Be — one frontend per
 language, merged at the language-independent layer; Be → Raw — one writer per language. States hold a `RawProgram`
 plus derivations. `Program.associatedLanguage` goes away: modules carry their language, nodes their language family.
@@ -257,6 +262,13 @@ private[conversion] object Pipelines {
 
 `Step[I, O]` is the existing `SyncPipeline` / `AsyncPipeline` (same `PipelineStepInfo`, diagnostics and caching).
 The order is fixed once here; frontends supply steps but do not assemble them, and out-of-order chains do not compile.
+
+Status: done in `ControllerPipelines` (`afterParsing`, `TextReading`, `rawToNeutral`, `rawToBe`); frontends declare
+their `kinds` and read modules (`Vector[RawModule]`), and lowerings look a node's text up by its `Origin` module.
+Deviations: a language's modules are read together up to the neutral layer (the lowerings use program-wide facts
+within a language, e.g. a class's static members), cached by their texts; `adjust` takes no environment yet
+(intrinsics are read at the end of `lower`); binding keeps per-language semantics, so a program of several
+languages is merged but not bound; `.jsh` (`JavaStatements`) has no reader.
 
 ### B.4 Writing (BeExpression → Raw)
 

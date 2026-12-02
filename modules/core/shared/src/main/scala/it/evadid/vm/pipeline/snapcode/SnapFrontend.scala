@@ -9,7 +9,9 @@ import it.evadid.vm.pipeline.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.pipeline.layer.LanguageFrontend
 import it.evadid.vm.pipeline.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.pipeline.neutral.NeutralProgram
-import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
+import it.evadid.vm.code.errors.ProgrammingConversionException
+import it.evadid.vm.conversion.project.{RawModule, SourceKind}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateSnapScalaModel, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 /** Snap's reading up to the language-independent layer ([[it.evadid.vm.pipeline.layer.LanguageFrontend]]): a document
@@ -27,9 +29,29 @@ object SnapFrontend extends LanguageFrontend {
 
   override val language: ProgrammingLanguage = AppLanguage.SnapLanguage
 
+  /** A Snap project is one module: the whole program. */
+  override val kinds: Set[SourceKind] = Set(SourceKind.SnapProject)
+
   /** Native Snap syntax is retained even when its blocks have no shared form. */
   override val parse: SyncPipeline[Input, SnapProgram[Parsed]] =
     step("snap-syntax", "Read Snap", "Snap lesen")((document, meta) => SnapProgram.fromDocument(document, meta))
+
+  /** The same layer from a program's one Snap module: its project XML, with the meta information its scene header
+    * holds ([[ProgrammingStateSnapScalaModel.fromRaw]]).
+    */
+  val fromModules: SyncPipeline[Vector[RawModule], SnapProgram[Parsed]] = step("snap-syntax", "Read Snap", "Snap lesen") {
+    case Vector(module) =>
+      val state = ProgrammingStateSnapScalaModel.fromRaw(module.text)
+      SnapProgram.fromDocument(state.model, state.metaInformation)
+    case modules => throw ProgrammingConversionException.unsupported(s"A Snap program is one project; this one has ${modules.size} Snap modules.")
+  }
+
+  /** The neutral program of a lowered project, its local type constraints checked. */
+  val neutral: SyncPipeline[SnapToNeutral.Lowered, NeutralProgram] =
+    step("snap-type-constraints", "Check Snap's variable types", "Snaps Variablentypen prüfen") { lowered =>
+      lowered.typeConstraints.foreach(_.validate())
+      lowered.program
+    }
 
   /** The same layer from an already read project. */
   val fromProject: SyncPipeline[TurtleStitchProgramModel.Project, SnapProgram[Parsed]] =

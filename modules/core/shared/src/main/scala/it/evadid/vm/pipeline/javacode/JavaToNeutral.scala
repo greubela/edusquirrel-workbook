@@ -1,11 +1,11 @@
 package it.evadid.vm.pipeline.javacode
 
-import it.evadid.vm.pipeline.layer.Origin
 import it.evadid.vm.pipeline.layer.Phase.Adjusted
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.pipeline.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.parsing.source.SourceLines
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.pipeline.ast.{GenericAstElement, Program}
@@ -18,16 +18,17 @@ import it.evadid.vm.pipeline.neutral.NeutralStatement as S
   * [[NeutralProgram]]. Global code holds module variables and functions; the first global script's `main` is the entry
   * function, further scripts' are the uncalled functions `main2`, `main3`, … Classes are object classes. Loose
   * statements and methods outside any class are module code. Library classes (the generated `Turtle`, …) are provided
-  * by their dependencies and skipped. All modules share the text `source`.
+  * by their dependencies and skipped. Each node's text is its module's (`texts`, by its origin).
   */
 object JavaToNeutral {
-  def apply(source: String, program: Program[JavaCompilationUnit[Adjusted]]): NeutralProgram = new JavaToNeutral(source, program).program
+  def apply(texts: Map[ModuleId, String], program: Program[JavaCompilationUnit[Adjusted]]): NeutralProgram = new JavaToNeutral(texts, program).program
 }
 
-private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompilationUnit[Adjusted]]) {
-  private val lines = SourceLines(source)
+private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Program[JavaCompilationUnit[Adjusted]]) {
+  private val facts = JavaProgramFacts(texts, javaProgram)
 
-  private val facts = JavaProgramFacts(source, javaProgram)
+  /** The text of the module `node` was read from. */
+  private def source(node: JavaAstElement[?]): String = texts(node.origin.module)
   private val widths = JavaNumericWidths(facts)
   private def text(node: JavaAstElement[Adjusted]): String = facts.text(node)
   private def isLibrary(definition: JavaClassDef[Adjusted]): Boolean = facts.isLibrary(definition)
@@ -45,7 +46,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case error: ProgrammingConversionException if error.error.span.isEmpty =>
       val span = node.span
       throw new ProgrammingConversionException(error.getMessage, error.error.copy(span = Some(span),
-        line = Some(span.startLine), column = Some(lines.column(span.start))))
+        line = Some(span.startLine), column = Some(SourceLines(source(node)).column(span.start))))
   }
 
   private final case class Owner(name: String, fields: Map[String, JavaVariableDeclaration[Adjusted]], methods: Map[String, Boolean], isStatic: Boolean)
@@ -95,7 +96,6 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     NeutralProgram(objectClasses ++ snippet ++ global)
   }
 
-  private lazy val unit: JavaCompilationUnit[Adjusted] = javaProgram.classDefinitions.headOption.getOrElse(JavaCompilationUnit(Origin.Source(JavaFrontend.module, SourceLines(source).span(0, source.length)), Vector.empty))
 
   /** The name a member of a global script declares in the namespace global scripts share. */
   private def declaredName(member: JavaStatement[Adjusted]): Option[String] = member match {
@@ -128,14 +128,14 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     }.toSet
     val declarations = members.filterNot(_ eq main).flatMap {
       // Instance members beside the static ones have no shared form: the class with the start is the program's module.
-      case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => Seq(S.Unsupported(member.span.relativeText(source),
+      case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => Seq(S.Unsupported(member.span.relativeText(source(member)),
         "Instance members beside static ones are not supported in the program's class.", unparsable = false, Some(member.span), member.asDefinition))
       case member: JavaUnsupportedStatement => statement(member, scope)
-      case method: JavaMethodDef[Adjusted] if extraMains(method) => Seq(S.Unsupported(method.span.relativeText(source),
+      case method: JavaMethodDef[Adjusted] if extraMains(method) => Seq(S.Unsupported(method.span.relativeText(source(method)),
         "A class may define only one method main besides main(String[] args).", unparsable = false, Some(method.span), method.asDefinition))
       case member if declaredName(member).exists(declaredBefore) =>
         Seq(S.Unsupported(text(member), "The static member is declared in several classes with a main method.", unparsable = false))
-      case method: JavaMethodDef[Adjusted] if overloaded(method.name) => Seq(S.Unsupported(method.span.relativeText(source),
+      case method: JavaMethodDef[Adjusted] if overloaded(method.name) => Seq(S.Unsupported(method.span.relativeText(source(method)),
         "Overloaded functions have no shared dispatch.", unparsable = false, Some(method.span), method.asDefinition))
       case field: JavaVariableDeclaration[Adjusted] if unsupportedType(field.javaType).nonEmpty =>
         Seq(S.Unsupported(text(field), unsupportedType(field.javaType).get, unparsable = false))
@@ -178,7 +178,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private def classDef(definition: JavaClassDef[Adjusted]): NeutralStatement = located(definition) {
     orUnsupported(classDefinition(definition))(reason => S.Unsupported(s"class ${definition.name}", reason, unparsable = false)) match {
-      case value: S.Unsupported => value.copy(source = definition.span.relativeText(source), origin = Some(definition.span), definition = definition.asDefinition)
+      case value: S.Unsupported => value.copy(source = definition.span.relativeText(source(definition)), origin = Some(definition.span), definition = definition.asDefinition)
       case other => other
     }
   }
@@ -234,7 +234,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   /** A function of the module, or the method as an unsupported part when its signature has no shared form. */
   private def moduleFunction(method: JavaMethodDef[Adjusted], scope: Scope): NeutralStatement = unsupportedSignature(method).fold[NeutralStatement](
     function(method, NeutralFunctionKind.Function, scope))(reason =>
-    S.Unsupported(method.span.relativeText(source), reason, unparsable = false, Some(method.span), method.asDefinition))
+    S.Unsupported(method.span.relativeText(source(method)), reason, unparsable = false, Some(method.span), method.asDefinition))
 
   private def function(method: JavaMethodDef[Adjusted], kind: NeutralFunctionKind, scope: Scope): S.FunctionDef = {
     val parameters = method.parameters.map(parameter => NeutralParameter(parameter.name, Some(parsedType(parameter.javaType))))
@@ -278,7 +278,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private def statement(value: JavaStatement[Adjusted], scope: Scope): Seq[NeutralStatement] = located(value) {
     orUnsupported(statementValue(value, scope))(reason => Seq(S.Unsupported(text(value), reason, unparsable = false))).map {
-      case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)),
+      case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)),
         definition = unsupported.definition.orElse(value.asDefinition.filter(_.typeToDefine != it.evadid.vm.pipeline.ast.StructureType.Variable)))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
       case other => other
@@ -460,7 +460,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   private def expression(value: JavaExpression[Adjusted], scope: Scope): NeutralExpression = located(value) {
     orUnsupported(expressionValue(value, scope))(reason => E.Unsupported(text(value), reason = reason)) match {
       case unsupported: E.Unsupported => unsupported.copy(reason = if unsupported.reason.nonEmpty then unsupported.reason else unsupported.source,
-      source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)))
+      source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)))
       case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
       case other => other
     }

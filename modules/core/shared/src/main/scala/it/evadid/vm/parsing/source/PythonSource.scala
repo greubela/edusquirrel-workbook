@@ -22,7 +22,7 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
     */
   lazy val syntax: PythonModule[Parsed] = read.program.globalCode.head
 
-  private lazy val read: SourceProgram[PythonModule[Parsed]] = PythonFrontend.parse(source).toOption
+  private lazy val read: SourceProgram[PythonModule[Parsed]] = PythonFrontend.parse(PythonFrontend.single(source)).toOption
     .getOrElse(throw IllegalStateException("Reading Python failed."))
 
   /** The lines the grammar could not read, in source order. */

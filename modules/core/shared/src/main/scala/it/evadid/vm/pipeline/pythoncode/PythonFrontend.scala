@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.pipeline.SyncPipeline
 import it.evadid.vm.pipeline.PipelineSteps.{onProgram, pattern, phase, step}
-import it.evadid.vm.conversion.project.{ModuleId, SourceKind}
+import it.evadid.vm.conversion.project.{RawModule, SourceKind}
 import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.pipeline.layer.{SourceProgram, TextFrontend}
@@ -24,19 +24,19 @@ object PythonFrontend extends TextFrontend {
 
   override val language: ProgrammingLanguage = AppLanguage.Python
 
-  /** The module a text is read as: one Python module. */
-  val module: ModuleId = ModuleId.forKind(SourceKind.PythonModule)
+  /** Each module is a Python module: classes, functions and module code. */
+  override val kind: SourceKind = SourceKind.PythonModule
 
-  /** A text with its verbatim library definitions blanked, keeping offsets and lines: they are their dependencies', not
-    * the program's.
+  /** The modules with their verbatim library definitions blanked, keeping offsets and lines: they are their
+    * dependencies', not the program's.
     */
-  val libraryCode: SyncPipeline[String, String] =
-    step("python-library-code", "Leave out the library code", "Bibliothekscode auslassen")(PythonLibraryCode.masked)
+  val libraryCode: SyncPipeline[Vector[RawModule], Vector[RawModule]] =
+    step("python-library-code", "Leave out the library code", "Bibliothekscode auslassen")(_.map(module => module.copy(text = PythonLibraryCode.masked(module.text))))
 
-  /** Every text is read; unreadable lines stay as nodes. The source is the masked text. */
-  override val parse: SyncPipeline[String, SourceProgram[PythonModule[Parsed]]] = libraryCode.andThen(step("python-syntax", "Read Python", "Python lesen") {
-    (masked: String) => SourceProgram(masked, Program(AppLanguage.Python, globalCode = Vector(PythonProgramParser.parseModuleStep((module, masked))
-      .toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))))
+  /** Every module is read, one module of global code each; unreadable lines stay as nodes. The texts are the masked ones. */
+  override val parse: SyncPipeline[Vector[RawModule], SourceProgram[PythonModule[Parsed]]] = libraryCode.andThen(step("python-syntax", "Read Python", "Python lesen") {
+    (masked: Vector[RawModule]) => SourceProgram(masked.map(module => module.id -> module.text).toMap, Program(AppLanguage.Python, globalCode =
+      masked.map(module => PythonProgramParser.parseModuleStep((module.id, module.text)).toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))))
   })
 
   override val normalize: SyncPipeline[SourceProgram[PythonModule[Parsed]], SourceProgram[PythonModule[Normalized]]] =
@@ -47,7 +47,7 @@ object PythonFrontend extends TextFrontend {
 
   override val lower: SyncPipeline[SourceProgram[PythonModule[Adjusted]], NeutralProgram] =
     step("python-lowering", "Translate Python to the shared form", "Python in die gemeinsame Form übersetzen")(
-      (read: SourceProgram[PythonModule[Adjusted]]) => PythonToNeutral(read.source, read.program))
+      (read: SourceProgram[PythonModule[Adjusted]]) => PythonToNeutral(read.texts, read.program))
       .andThen(step("python-member-visibility", "Read member visibility from Python names",
         "Sichtbarkeit von Membern aus Python-Namen lesen")(PythonMemberVisibility(_)))
       .andThen(pattern(ReadIntrinsicCalls(AppLanguage.Python)))

@@ -40,7 +40,8 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | --- | --- |
 | Source stages for Java, Python and Snap | `parsing.source` |
 | Language frontends (`layer/LanguageFrontend`: parse, normalize, adjust, lower to `NeutralProgram`), syntax trees and grammars | `pipeline.javacode` (`JavaFrontend`), `pipeline.pythoncode` (`PythonFrontend`), `pipeline.snapcode` (`SnapFrontend`) |
-| Route assembly: the layers' fixed order, per-layer caches, the language-independent layer and binding | `pipeline` (`ControllerPipelines`) |
+| Route assembly: the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `pipeline` (`ControllerPipelines`: `rawToNeutral`, `rawToBe`) |
+| Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`), views (`comparable`, `declarations`, `diagnostics`) | `conversion` (`ProgrammingStateConverter`) |
 | UML class diagrams from the editors' declarations (`ProgramDeclarations`); library boxes from the libraries' API stubs (`KnownDependencies.api`, `LibraryStubs`) | `pipeline.uml` (`JavaUmlClasses`, `PythonUmlClasses`, `LibraryUmlClasses`), `structure` |
 | Shared binder of the neutral layer (Java, Python, Snap) | `conversion.parsed` |
 | Language adapters, Snap block validation | `conversion.javaexpression`, `pythonexpression`, `snapexpression` |
