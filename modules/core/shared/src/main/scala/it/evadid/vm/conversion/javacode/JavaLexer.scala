@@ -1,10 +1,10 @@
-package it.evadid.vm.parsing.java.clean
+package it.evadid.vm.conversion.javacode
 
 import fastparse.*
 import fastparse.NoWhitespace.*
 
 object JavaLexer {
-  import it.evadid.vm.parsing.generic.CodeLexer.{
+  import it.evadid.vm.conversion.layer.CodeLexer.{
     LPAR, RPAR, LSQB, RSQB, LBRACE, RBRACE, DOT, COMMA, SEMI, LESS, GREATER, ASSIGN
   }
 

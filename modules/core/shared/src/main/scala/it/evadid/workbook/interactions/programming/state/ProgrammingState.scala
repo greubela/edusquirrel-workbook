@@ -7,7 +7,6 @@ import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
 import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic, TurtleGraphic}
-import java.util.concurrent.atomic.AtomicReference
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.workbook.interactions.programming.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
@@ -48,20 +47,18 @@ sealed trait ProgrammingState {
   /** Derivations where every library exists; see [[inEnvironment]]. */
   lazy val derivations: it.evadid.vm.conversion.ProgrammingStateDerivations =
     new it.evadid.vm.conversion.ProgrammingStateDerivations(this, ProgrammingEnvironment.all)
-  private val environmentDerivations = AtomicReference(Map.empty[ProgrammingEnvironment, it.evadid.vm.conversion.ProgrammingStateDerivations])
+  private lazy val environmentDerivations =
+    it.evadid.core.datastructures.storage.AsyncDataCache[ProgrammingEnvironment, it.evadid.vm.conversion.ProgrammingStateDerivations](
+      it.evadid.util.logging.derived.ConsoleLogger("ProgrammingState"),
+      it.evadid.core.datastructures.storage.SyncCacheFunction(environment =>
+        new it.evadid.vm.conversion.ProgrammingStateDerivations(this, environment)))
 
   /** Parsing, conversions and analyses of this state in an exercise providing `environment`'s libraries; calls into
     * other libraries become its unknown dependency. Each environment's derivations are computed once per state.
     */
   def inEnvironment(environment: ProgrammingEnvironment): it.evadid.vm.conversion.ProgrammingStateDerivations =
     if environment == ProgrammingEnvironment.all then derivations
-    else environmentDerivations.get().getOrElse(environment, environmentDerivations.synchronized {
-      environmentDerivations.get().getOrElse(environment, {
-        val created = new it.evadid.vm.conversion.ProgrammingStateDerivations(this, environment)
-        environmentDerivations.set(environmentDerivations.get().updated(environment, created))
-        created
-      })
-    })
+    else environmentDerivations.tryLoadingSync(environment)(using scala.concurrent.ExecutionContext.global).get
   /** This program in `language`, its names spelled in `humanLanguage` where the exercise's name dictionary gives them
     * several spellings ([[it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.names]]).
     */
@@ -236,23 +233,17 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
     programExecution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), turtleCommandSites, programExecution.status)
   /** The drawing of the completed commands; its trace is computed once for all comparisons. */
   lazy val turtleGraphic: TurtleGraphic = TurtleGraphic(turtleCommandExecutionInfo.completedCommands)
-  private val turtleComparisons =
-    AtomicReference(Map.empty[(TurtleGraphic, TurtleDrawingPolicy), TurtleGradingLogic.TurtleGraphicComparison])
+  private lazy val turtleComparisons =
+    it.evadid.core.datastructures.storage.AsyncDataCache[(TurtleGraphic, TurtleDrawingPolicy), TurtleGradingLogic.TurtleGraphicComparison](
+      it.evadid.util.logging.derived.ConsoleLogger("TurtleComparisons"),
+      it.evadid.core.datastructures.storage.SyncCacheFunction((expected, policy) =>
+        TurtleGradingLogic.compare(turtleGraphic, expected, policy)))
 
-  /** Graders and previews of the same target share one comparison of this immutable state.
-    * Its line matching is lazy and runs once; the first comparison stored for a key is kept.
+  /** Graders and previews of the same target share one comparison of this immutable state; its line matching is lazy
+    * and runs once.
     */
-  def turtleComparison(expected: TurtleGraphic, policy: TurtleDrawingPolicy): TurtleGradingLogic.TurtleGraphicComparison = {
-    val key = (expected, policy)
-    turtleComparisons.get().getOrElse(key, turtleComparisons.synchronized {
-      val stored = turtleComparisons.get()
-      stored.getOrElse(key, {
-        val comparison = TurtleGradingLogic.compare(turtleGraphic, expected, policy)
-        turtleComparisons.set(stored.updated(key, comparison))
-        comparison
-      })
-    })
-  }
+  def turtleComparison(expected: TurtleGraphic, policy: TurtleDrawingPolicy): TurtleGradingLogic.TurtleGraphicComparison =
+    turtleComparisons.tryLoadingSync((expected, policy))(using scala.concurrent.ExecutionContext.global).get
   /** The startup run. */
   lazy val programExecution: it.evadid.vm.simulation.ProgramExecution = execute()
 
