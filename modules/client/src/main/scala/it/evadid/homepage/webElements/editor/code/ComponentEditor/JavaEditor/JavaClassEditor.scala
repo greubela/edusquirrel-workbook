@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.core.datastructures.language.AppLanguage
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentRange}
@@ -7,8 +9,6 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEd
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 
 /** Edits the complete source of one class, identified by its name in the answer. Renaming the class in its
@@ -28,7 +28,7 @@ final class JavaClassEditor(
   /** The class with its imports. */
   override protected def widening(source: ProgrammingStateJavaStructured, range: FragmentRange): Option[Scope] =
     ownerWidening(source, range, source.definedClasses.get(range.owner).toSeq.flatMap { text =>
-      val declarations = SourceParsing.parse(text, SourceLanguage.Java).declarations
+      val declarations = ProgrammingStateConverter.source(text, AppLanguage.Java).declarations
       declarations.topLevelClasses.filterNot(_.library).take(1).map(_.span) ++ declarations.preamble
     })
   override protected def cssClass: String = "java-function-editor__class"

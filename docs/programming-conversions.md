@@ -10,7 +10,10 @@ There are exactly three kinds of converters, and exactly **one implementation of
    dispatches to `ProgrammingStateJavaStructured.fromRaw`, `ProgrammingStatePythonStructured.fromRaw` or
    `ProgrammingStateSnapScalaModel.fromRaw`; nothing else turns text into a state.
 2. **State → `ProgrammingStateBeExpression`**: each language's one parser (`ProgrammingStateDerivations.expression`),
-   guided by the state's meta information (Snap's variable places and types).
+   guided by the state's meta information (Snap's variable places and types). A text state reads as a `RawProgram`
+   through `ProgrammingStateConverter.read` (Java's text as one compilation unit, Python's with its classes hoisted and
+   its visibilities as module meta); a Snap state through `readSnap`. The per-source readers' `parsed`
+   (`parsing.source`, for analyses and editors that need the binder's details) compose the same cached steps.
 3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateJavaStructured.of`, `ProgrammingStatePythonStructured.of`
    and `ProgrammingStateSnapScalaModel.of` (behind `toJavaStructured`, `toPythonStructured`, `toSnapScalaModel`): each
    prints the program and records the meta information its structure implies. Printed text is never read back as raw
@@ -38,7 +41,7 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 
 | Responsibility | Location under `vm` |
 | --- | --- |
-| Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`, `written`, `fragment`), views (`comparable`, `declarations`, `diagnostics`) | `conversion` (`ProgrammingStateConverter`) |
+| Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`, `written`, `fragment`), views (`comparable`, `declarations`, `diagnostics`, `source`, `umlDiagram`, `externalUmlDiagram`), the entry function for the block editor (`withoutEntryFunction`, `withEntryFunction`) | `conversion` (`ProgrammingStateConverter`) |
 | Layer 0: formats, `RawProgram`, `ProjectCodec`, manifest | `conversion.project` |
 | Route assembly (`private[vm]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
 | Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations` | `conversion.layer` |

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.Var
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.{JavaComponentLanguage, JavaEditorLabels, JavaFunctionEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.{PythonComponentLanguage, PythonEditorLabels}
@@ -7,7 +8,6 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentN
 import it.evadid.homepage.webElements.editor.config.FractionalEditorMode as Mode
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.views.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 import it.evadid.homepage.support.DesignDecision
 import com.raquo.laminar.api.L.Val
@@ -19,27 +19,27 @@ class CodeComponentNavigationSpec extends FunSuite {
   private val python = PythonComponentLanguage(PythonEditorLabels(_ => Val("")))
   private val program = ProgrammingStateJavaStructured.fromRaw(
     "class Main {\n  static void main(String[] args) {\n    draw();\n  }\n\n  static void draw() {}\n}\n\nclass Helper {\n  int size = 3;\n}")
-  private val diagram = JavaUmlDiagram(program)
+  private val diagram = ProgrammingStateConverter.umlDiagram(program)
   private def key(className: String, function: Option[String] = None) =
     diagram.key(BeEntityName.fromCodeString(className), function).get
   private val main = key("Main", Some("static void main(String[] args) {\n    draw();\n  }"))
   private val helper = key("Helper")
   private def initial(state: ProgrammingStateJavaStructured, mode: Mode) =
-    Position.initial(java.entryPoint(state), mode, JavaUmlDiagram(state).editable)
+    Position.initial(java.entryPoint(state), mode, ProgrammingStateConverter.umlDiagram(state).editable)
 
   test("the editor opens in the configured mode at the main function, otherwise the main class".tag(DesignDecision)) {
     assertEquals(initial(program, Mode.Function), Position(Mode.Function, Some(main)))
     assertEquals(initial(program, Mode.Class), Position(Mode.Class, Some(main)), "the main function's class is shown")
     assertEquals(initial(program, Mode.Program), Position(Mode.Program, Some(main)))
     val single = ProgrammingStateJavaStructured.fromRaw("class A { void f() {} }")
-    val singleClass = JavaUmlDiagram(single).key(BeEntityName.fromCodeString("A"))
+    val singleClass = ProgrammingStateConverter.umlDiagram(single).key(BeEntityName.fromCodeString("A"))
     assertEquals(initial(single, Mode.Class), Position(Mode.Class, singleClass))
     assertEquals(initial(single, Mode.Program), Position(Mode.Program, singleClass))
   }
 
   test("without an entry function, Function Mode opens where the entry point is: the main class or the whole program".tag(DesignDecision)) {
     val single = ProgrammingStateJavaStructured.fromRaw("class A { void f() {} }")
-    assertEquals(initial(single, Mode.Function), Position(Mode.Class, JavaUmlDiagram(single).key(BeEntityName.fromCodeString("A"))))
+    assertEquals(initial(single, Mode.Function), Position(Mode.Class, ProgrammingStateConverter.umlDiagram(single).key(BeEntityName.fromCodeString("A"))))
     assertEquals(initial(ProgrammingStateJavaStructured.empty, Mode.Function), Position(Mode.Program, None))
     val script = ProgrammingStatePythonStructured.fromRaw("def helper():\n    return 2\nprint(helper())\n")
     assertEquals(Position.initial(python.entryPoint(script), Mode.Function, python.diagram(script).editable).mode, Mode.Program)

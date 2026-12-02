@@ -1,10 +1,9 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.parsing.source.{SourceParsing}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -189,7 +188,7 @@ object PromptTemplates {
 
   /** The submission's functions and methods in source order, from its syntax tree. */
   private def pythonFunctions(code: String): Vector[FunctionDeclaration] = {
-    val declarations = SourceParsing.parse(Option(code).getOrElse(""), SourceLanguage.Python).declarations
+    val declarations = ProgrammingStateConverter.source(Option(code).getOrElse(""), Python).declarations
     declarations.allFunctions.sortBy(_.span.start)
   }
 
