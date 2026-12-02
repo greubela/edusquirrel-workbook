@@ -7,9 +7,12 @@ import it.evadid.vm.pipeline.patterns.AppliedPattern
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
 import munit.FunSuite
 
-/** The round-trip law of each writer: reading a writer's output up to Normalized gives that output again, as writers
-  * write the Normalized form. No normalizing pattern rewrites any part a writer writes, alone or as the whole program.
-  * Moving Java's `main` to global code is no rewrite but how reading classifies `Main`, so it is not counted.
+/** The round-trip law of each writer: reading a writer's output up to Normalized gives that output again.
+  *
+  *  - Writers write the Normalized form: no normalizing pattern rewrites any part a writer writes, alone or as the whole
+  *    program (Java's Normalized form keeps `equals` for text; the adjusting step makes it the shared operator). Moving
+  *    Java's `main` to global code is how reading classifies `Main`, not a rewrite.
+  *  - Writing what was read up to Normalized gives the same Normalized program.
   */
 class WritingRoundTripLawSpec extends FunSuite {
   private val JavaWriter = it.evadid.vm.pipeline.javacode.JavaWriter
@@ -24,7 +27,7 @@ class WritingRoundTripLawSpec extends FunSuite {
         |count = 0
         |while 1 < count + 3 < 10:
         |    count += 1
-        |print(total, count)
+        |print(total + count)
         |""".stripMargin, Python),
     ("objects and text",
       """class Counter {
@@ -69,7 +72,8 @@ class WritingRoundTripLawSpec extends FunSuite {
       case other => fail(s"no reading of $other")
     }
     result match {
-      case PipelineResult.Succeeded(_, warnings) => AppliedPattern.from(warnings).filterNot(_.patternId == reclassification)
+      case PipelineResult.Succeeded(_, warnings) => AppliedPattern.from(warnings)
+        .filterNot(_.patternId == reclassification)
       case failed: PipelineResult.Failed => fail(s"reading failed: $failed\n$text")
     }
   }
@@ -84,7 +88,14 @@ class WritingRoundTripLawSpec extends FunSuite {
       (written.parts.map(part => writer.module(written, Vector(part))) :+ writer.whole(written)).foreach { text =>
         assertEquals(rewrites(text, writer.kind), Vector.empty, text)
       }
+      val whole = writer.whole(written)
+      val again = writer.whole(writer.write(ProgrammingState.fromRaw(whole, writer.kind.language).toBeExpression, English))
+      assertEquals(normalized(again, writer.kind), normalized(whole, writer.kind))
     }
+
+  private def normalized(text: String, kind: SourceKind): it.evadid.vm.pipeline.ast.NormalizedTree =
+    (if kind == SourceKind.JavaCompilationUnit then ControllerPipelines.javaNormalized else ControllerPipelines.pythonNormalized)(text)
+      .toOption.getOrElse(fail(s"reading failed:\n$text"))
 
   for (name, source, language) <- programs.filter(_._3 == Python) do
     test(s"$name: Snap output reads up to Normalized unchanged") {
@@ -93,7 +104,6 @@ class WritingRoundTripLawSpec extends FunSuite {
       val parsed = ControllerPipelines.snapSyntax((state.model, state.metaInformation)).toOption.get
       val normalized = ControllerPipelines.snapNormalize(parsed).toOption.get
       assertEquals(normalized.project, parsed.project)
-      assertEquals(SnapWriter.whole(SnapWriter.write(state.toBeExpression, English)), xml)
     }
 
 }

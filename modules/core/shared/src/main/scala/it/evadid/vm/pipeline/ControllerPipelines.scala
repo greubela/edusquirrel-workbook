@@ -134,22 +134,26 @@ object ControllerPipelines {
       case failed: StepResult.Failed => failed
     })
 
-  /** Module 4: Java's own text comparisons that have a shared meaning become it. */
+  /** Java's text comparisons (`equals`, `isEmpty`) become the shared operators, as the adjusting step's first part: the
+    * Normalized layer keeps Java's own spelling, which Java's writer writes.
+    */
   val javaPatterns: SyncPipeline[JavaRead[Normalized], JavaRead[Normalized]] = onJavaProgram(TextComparisonsToOperators)
 
-  /** The Normalized layer: a read Java program in the shared forms Java has (shorthand expanded, main methods moved,
-    * Java's patterns applied); the normalized program and the adjusting step both start from it.
+  /** The Normalized layer: a read Java program in the shared forms Java has (shorthand expanded, main methods moved);
+    * the normalized program and the adjusting step both start from it.
     */
-  lazy val javaPatterned: SyncPipeline[JavaRead[Parsed], JavaRead[Normalized]] = javaNormalize.andThen(javaGlobalCode).andThen(javaPatterns)
+  lazy val javaPatterned: SyncPipeline[JavaRead[Parsed], JavaRead[Normalized]] = javaNormalize.andThen(javaGlobalCode)
 
   /** A pattern on a Normalized Java program as a step. */
   private def onJavaProgram(replacement: SameTypePattern[Program[JavaCompilationUnit[Normalized]]]): SyncPipeline[JavaRead[Normalized], JavaRead[Normalized]] =
     patternOn[JavaRead[Normalized], Program[JavaCompilationUnit[Normalized]]](replacement)(_.program, (read, program) => read.copy(program = program))
 
-  /** The adjusting step: Java without a shared form becomes unsupported parts with their reasons
-    * ([[it.evadid.vm.pipeline.javacode.AdjustJavaUnsupported]]); the lowering reads the rest.
+  /** The adjusting step: text comparisons become the shared operators ([[javaPatterns]]), then Java without a shared
+    * form becomes unsupported parts with their reasons ([[it.evadid.vm.pipeline.javacode.AdjustJavaUnsupported]]); the
+    * lowering reads the rest.
     */
-  val javaAdjust: SyncPipeline[JavaRead[Normalized], JavaRead[Adjusted]] = javaPhase(it.evadid.vm.pipeline.javacode.AdjustJavaUnsupported)
+  val javaAdjust: SyncPipeline[JavaRead[Normalized], JavaRead[Adjusted]] =
+    javaPatterns.andThen(javaPhase(it.evadid.vm.pipeline.javacode.AdjustJavaUnsupported))
 
   /** Java's lowering to the neutral layer, from the Adjusted layer. */
   val javaLowering: SyncPipeline[JavaRead[Adjusted], NeutralProgram] = step("java-lowering", "Translate Java to the shared form",

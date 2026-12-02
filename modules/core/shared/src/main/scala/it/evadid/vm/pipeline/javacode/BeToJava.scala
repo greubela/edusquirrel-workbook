@@ -212,7 +212,7 @@ object BeToJava {
       case BeRepeatNr(amount, body) =>
         val inner = scope.copy(repeatDepth = scope.repeatDepth + 1)
         val counter = (Iterator("i", "j", "k", "m", "n") ++ Iterator.from(1).map("i" + _)).filterNot(usedNames).drop(inner.repeatDepth - 1).next()
-        val (text, after) = block(s"for (int $counter = 0; $counter < ${value(amount, scope)}; $counter++) {", body, inner)
+        val (text, after) = block(s"for (int $counter = 0; $counter < ${value(amount, scope)}; $counter = $counter + 1) {", body, inner)
         text -> after.copy(repeatDepth = scope.repeatDepth)
       case loop: BeFor => countingLoop(loop, scope)
       case loop: BeForEach => forEach(loop, scope)
@@ -327,8 +327,8 @@ object BeToJava {
       val end = value(loop.end, scope).replaceAll("\n", "").trim
       val down = countsDown(start, end, loop.direction)
       def range(counterType: String, counter: String, body: BeSequence): (String, JavaScope) = {
-        val header = if down then s"for ($counterType $counter = $start; $counter >= $end; $counter--) {"
-          else s"for ($counterType $counter = $start; $counter <= $end; $counter++) {"
+        val header = if down then s"for ($counterType $counter = $start; $counter >= $end; $counter = $counter - 1) {"
+          else s"for ($counterType $counter = $start; $counter <= $end; $counter = $counter + 1) {"
         block(header, body, scope)
       }
       if !scope.declared(name) then {
