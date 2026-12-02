@@ -149,8 +149,10 @@ object ProgrammingStateConverter {
 
 Status: reading and views done in `ProgrammingStateConverter`: `toBeExpression` / `toBeExpressionAsync` (kept per
 program and environment), `comparable`, `declarations` (as written, from Parsed; programs of Java or of Python modules)
-and `diagnostics`. Not yet: callers still use `Pipelines` and the per-source readers
-(`SourceParsing`); the layers are not yet `private[conversion]` (B.6).
+and `diagnostics`; `fragment`, `written`, `toSnapDocument` and `readSnap` for the states, renderers and the client.
+Callers outside `vm` use only this object; `Pipelines` (formerly `ControllerPipelines`) is `private[vm]`, as the
+per-source readers (`SourceParsing`), editing and analysis read layers within `vm`. Not yet: the layers are not yet
+`private[conversion]` (B.6).
 
 The hard conversion rule becomes: bytes ↔ Raw — one language-independent codec; Raw → Be — one frontend per
 language, merged at the language-independent layer; Be → Raw — one writer per language. States hold a `RawProgram`
