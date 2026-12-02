@@ -141,7 +141,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     val pythonText = converted(python, Python).toString
     assertEquals(converted(converted(python, Java), Python).toString, pythonText)
     val viaJava = converted(python, Java).toString
-    assert(viaJava.contains("int j = 0;\n        for (int j2 = 0; j2 <= n - 1; j2++) {\n            j = j2;"), viaJava)
+    assert(viaJava.contains("int j = 0;\n        for (int j2 = 0; j2 <= n - 1; j2 = j2 + 1) {\n            j = j2;"), viaJava)
     // A loop from Snap without meta information counts with a double, a program variable as all project variables are.
     val untyped = converted(ProgrammingState.fromRaw("for i in range(1, 4):\n    forward(i)\n", Python), SnapLanguage).toSnapXml
       .replaceAll("<metaInformation>.*?</metaInformation>", "")
