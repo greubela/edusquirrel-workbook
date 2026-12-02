@@ -66,13 +66,20 @@ class JavaGlobalCodeSpec extends FunSuite {
     assertEquals(drawing(ProgrammingState.fromRaw("class Main {\n    static int n = 7;\n    static void draw(int size) {\n" +
       "        Turtle.forward(Main.n + size);\n    }\n\n    public static void main(String[] args) {\n        Main.draw(1);\n    }\n}", Java)), List(8.0))
     val hidden = SourceParsing.parse("class Main {\n    static int n = 7;\n    static void draw(int n) {\n        Turtle.forward(Main.n + n);\n    }\n\n" +
-      "    public static void main(String[] args) {\n        draw(1);\n    }\n}", SourceLanguage.Java).parsed()
-    assert(hidden.left.exists(_.getMessage.contains("hides a global variable")), hidden.toString)
+      "    public static void main(String[] args) {\n        draw(1);\n    }\n}", SourceLanguage.Java).parsed().fold(error => throw error, _.expression.expression)
+    assert(hidden.subtree.exists {
+      case part: it.evadid.vm.code.errors.BeExpressionUnsupported => part.originalSource == "Main.n" && part.reason.contains("hides a module field")
+      case _ => false
+    }, hidden.toString)
   }
 
-  test("instance members stay a class; an empty start is the empty program") {
+  test("instance members beside the start are unsupported members of the module; an empty start is the empty program") {
     val mixed = parsed("class Main {\n    double size = 1;\n    public static void main(String[] args) {\n        Turtle.forward(1);\n    }\n}")
-    assert(mixed.subtree.exists { case owner: BeDefineClass => owner.attributes.nonEmpty; case _ => false }, mixed.toString)
+    assert(!mixed.subtree.exists(_.isInstanceOf[BeDefineClass]), mixed.toString)
+    assert(mixed.subtree.exists {
+      case part: it.evadid.vm.code.errors.BeExpressionUnsupported => part.originalSource == "double size = 1;"
+      case _ => false
+    }, mixed.toString)
     assertEquals(parsed("class Main {\n    public static void main(String[] args) {\n    }\n}\n"), parsed(""))
   }
 

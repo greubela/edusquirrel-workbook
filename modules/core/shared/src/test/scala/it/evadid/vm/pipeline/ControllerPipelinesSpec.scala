@@ -17,12 +17,15 @@ class ControllerPipelinesSpec extends FunSuite {
     assertEquals(state.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(1.0, 2.0))
   }
 
-  test("a step's conversion failure keeps its kind and position") {
-    val failing = ControllerPipelines.javaToNeutral("class Main {\n    public static void main(String[] args) {\n        System.out.println(args);\n    }\n}")
+  test("a step's conversion failure keeps its kind, position and step") {
+    // Readable code never fails a reading (its parts without a shared form are unsupported); a failing step still reports so.
+    val failingStep = Pipeline.syncFromFunction[String, String](PipelineStepInfo("failing-step", "Fail", "Scheitern"))(_ =>
+      throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported("No shared form.", line = Some(3)))
+    val failing = ControllerPipelines.pythonLibraryCode.andThen(failingStep)("print(1)")
     val error = ControllerPipelines.outcome(failing).swap.toOption.get
-    assertEquals(error.error.line, Some(1))
+    assertEquals(error.error.line, Some(3))
     assertEquals(error.error.kind, it.evadid.vm.code.errors.ProgrammingConversionKind.UnsupportedConstruct)
-    assertEquals(failing.asInstanceOf[PipelineResult.Failed].step.value, "java-lowering")
+    assertEquals(failing.asInstanceOf[PipelineResult.Failed].step.value, "failing-step")
   }
 
   test("every reading of a text is a pipeline step: tokens, structure, syntax and Snap's document") {

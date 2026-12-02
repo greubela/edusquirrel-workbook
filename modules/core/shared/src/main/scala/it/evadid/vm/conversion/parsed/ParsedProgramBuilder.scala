@@ -165,8 +165,9 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
           item <- ParseStep(_.localVariable(variable, itemType))
           repeated <- body(loopBody)
         } yield BeForEach(item, items, repeated)
-        // Snap's `for each` iterates lists only, as its list blocks make lists whatever type is known for the value.
-        case None if language == SnapLanguage => for {
+        // Snap's `for each` iterates lists only, as its list blocks make lists whatever type is known for the value; a loop
+        // over a value without a shared form keeps its body, only the value is unsupported.
+        case None if language == SnapLanguage || items.isInstanceOf[BeExpressionUnsupported] => for {
           item <- ParseStep(_.localVariable(variable, BeDataType.AnyType))
           repeated <- body(loopBody)
         } yield BeForEach(item, items, repeated)
@@ -477,6 +478,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case E.Literal(raw) => raw
     case E.Self => selfKeyword
     case E.Member(receiver, name) => s"${describe(receiver)}.$name"
+    case E.Unsupported(source, _, _) => source
     case other => other.toString
   }
 

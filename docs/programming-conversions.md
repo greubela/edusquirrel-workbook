@@ -258,6 +258,9 @@ before the unparsable fallback, so broken text stays unparsable. `JavaUnsupporte
 their own: `x op= y` is read as its canonical form `x = x op y` (bitwise and shift operators
 included; Java's unsigned `>>>` is unsupported). Nested functions, overloaded methods and Java object-method
 overrides remain placeholders: the shared model does not provide their scope or dispatch semantics.
+Readable code never fails reading: what the lowering or the binder cannot represent (a local hiding a module field,
+program arguments, further `main` methods, instance members beside a start, types such as `char`, calls that do not
+bind) becomes an unsupported part at the smallest statement or expression (`UnsupportedPartsSpec`).
 Cross-language conversion rejects the first such construct with its category and
 available source location, rather than returning a partial program. Malformed XML
 fails syntax validation. Drawing stops at placeholders. `IncompleteSourceConversionSpec`
