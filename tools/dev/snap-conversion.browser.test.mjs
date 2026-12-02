@@ -27,6 +27,10 @@ const cases = [
   {name:'unsupported native visibility block', xml:project(forward(literal(3)) + block('hide')), unsupported:true}
 ];
 
+for (const name of ['py-text-intrinsics', 'py-list-intrinsics', 'py-math-intrinsics']) {
+  cases.push({name, xml:await readFile(path.join(root, 'modules/core/jvm/src/test/resources/snap-native', name + '.xml'), 'utf8')});
+}
+
 function result(reply) {
   function find(value) {
     if (!value || typeof value !== 'object') return;
@@ -92,9 +96,13 @@ test('native Snap exports retain execution behavior through shared parsing and P
           };
           const [project] = find(reply.response?.result) ?? [];
           if (!project) throw new Error(`Snap XML did not parse: ${JSON.stringify(reply)}`);
-          return {$type:'SnapModel',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]},usesDependencies:[]}};
+          const header = new DOMParser().parseFromString(xml, 'application/xml').querySelector('headers > metaInformation');
+          const metaInformation = header ? JSON.parse(header.textContent) :
+            {$type:'SnapStateMetaInformation',availableDependencies:[],variables:{},functions:{}};
+          return {$type:'SnapModel',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]},metaInformation}};
         };
-        window.pythonState = code => ({$type:'PythonStructured',value:{$type:'ProgrammingStatePythonStructured',definedClasses:[],mainScript:code,usesDependencies:[]}});
+        window.pythonState = code => ({$type:'PythonStructured',value:{$type:'ProgrammingStatePythonStructured',definedClasses:[],mainScript:code,
+          metaInformation:{$type:'PythonStateMetaInformation',availableDependencies:[]}}});
       });
       const native = await page.evaluate(async ({name, xml}) => {
         const world = new WorldMorph(document.getElementById('world'), false);

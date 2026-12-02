@@ -29,7 +29,7 @@ class ControlStructuresPackageSpec extends FunSuite {
 
   test("BeSequence infers its last value, supports empty bodies and generates extension points") {
     assertEquals(body.allPossibleBodies, body.body)
-    assertEquals(body.staticInformationExpression.staticType, BeDataType.Numeric)
+    assertEquals(body.staticInformationExpression.staticType, BeDataType.Int)
     assertEquals(body.staticInformationExpression.staticValue, Some(BeDataValueLiteral("1")))
     assertEquals(BeSequence.optionalBody(Nil).staticInformationExpression.staticType, BeDataType.Error)
     assertEquals(BeSequence.optionalBody(Nil).staticInformationExpression.staticValue, None)

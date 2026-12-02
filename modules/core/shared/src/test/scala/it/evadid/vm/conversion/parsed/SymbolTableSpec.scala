@@ -98,7 +98,7 @@ class SymbolTableSpec extends FunSuite {
   test("operators choose the best-typed candidate and create untyped operators for unknown symbols") {
     val ctx = ParseContext.initial(CurrentlyKnownStructures.fromKnown(SymbolTable.defaultKnownStructures), it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all)
     val (numeric, _) = ctx.resolveOperator("+", 2, List(literal("1"), literal("2")))
-    assertEquals(numeric.outputs.map(_.variableType), Some(BeDataType.Numeric))
+    assertEquals(numeric.outputs.map(_.variableType), Some(BeDataType.Int))
     val (text, _) = ctx.resolveOperator("+", 2, List(literal("\"a\""), literal("\"b\"")))
     assertEquals(text.outputs.map(_.variableType), Some(BeDataType.String))
 

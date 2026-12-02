@@ -43,7 +43,7 @@ class SetDictExecutionSpec extends FunSuite {
         field.setAccessible(true)
         field.get(null).toString
       })
-      assertEquals(values, Seq("2", "true", "27.0", "true", "true", "2"))
+      assertEquals(values, Seq("2", "true", "27", "true", "true", "2"))
     }
   }
 
@@ -129,7 +129,7 @@ class SetDictExecutionSpec extends FunSuite {
         field.setAccessible(true)
         field.get(null).toString
       }
-      assertEquals(values, Seq("17.0", "2", "56.0", "2", "7.0"))
+      assertEquals(values, Seq("17", "2", "56", "2", "7"))
     }
     assume(CPythonRuntime.available, "python3 is not installed")
     assertEquals(cpython(loops.toPythonCode + loopNames.map(name => s"print($name)").mkString("\n", "\n", "\n")), "17\n2\n56\n2\n7\n")

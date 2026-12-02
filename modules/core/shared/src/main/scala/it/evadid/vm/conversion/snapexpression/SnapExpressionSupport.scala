@@ -34,7 +34,8 @@ object SnapExpressionSupport {
       // `say/think … for … secs` print like `say/think`; `join` joins text.
       "doSayFor" + "doThinkFor" + "reportJoinWords" +
       // `sqrt of` and `pick random 0 to 0.99…` (see SnapControlFlow.RandomUpperBound); other options stop the conversion.
-      "reportMonadic" + "reportRandom" +
+      "reportMonadic" + "reportRandom" + "reportRound" + "reportTextAttribute" + "reportLetter" + "reportTextSplit" +
+      "reportListContainsItem" + "reportListIndex" + "doDeleteFromList" + "doInsertInList" +
       // Lists: new list, reshape (a list of n copies), item of, replace item, add and length of.
       "reportNewList" + "reportReshape" + "reportListItem" + "doReplaceInList" + "doAddToList" + "reportListAttribute" +
       // `for each item in list`.
@@ -99,12 +100,13 @@ object SnapExpressionSupport {
   /** Primitive blocks outside the supported set, and custom blocks Python cannot express. */
   def unsupportedSnapSelectors(document: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document,
       project: TurtleStitchProgramModel.Project): List[String] = {
-    val fromBlocks = project.allBlocks.toList.collect {
+    val semanticProject = it.evadid.vm.pipeline.snapcode.SnapToNeutral.withoutIntrinsicHelpers(project)
+    val fromBlocks = semanticProject.allBlocks.toList.collect {
       case TurtleStitchProgramModel.PrimitiveBlock(Some("doStopThis"), _, inputs, _)
           if inputs != Vector(TurtleStitchProgramModel.Literal("this block")) =>
         "stop: only 'this block' has a function-return representation"
       case TurtleStitchProgramModel.PrimitiveBlock(Some(selector), _, _, _) if !AllowedSnapSelectors.contains(selector) => selector
-    } ++ project.unreadBlocks.map(block => s"'$block' outside a script")
+    } ++ semanticProject.unreadBlocks.map(block => s"'$block' outside a script")
     val definitionProblems = SnapCustomBlockRules.allDefinitions(document).flatMap(_.pythonIncompatibility)
     val undefinedCalls =
       SnapCustomBlockRules.obsoleteCalls(document, Nil).map(call => s"'${call.spec}' has no matching block definition")

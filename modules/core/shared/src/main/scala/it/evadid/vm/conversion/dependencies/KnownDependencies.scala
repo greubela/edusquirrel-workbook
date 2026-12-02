@@ -92,6 +92,28 @@ object KnownDependencies {
       |    }
       |}""".stripMargin))
 
+  val textSplit: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookText"), Map(Java ->
+    """class WorkbookText {
+      |    static java.util.List<String> split(String text, String separator) {
+      |        if (separator.isEmpty()) throw new IllegalArgumentException("The separator must not be empty.");
+      |        return new java.util.ArrayList<>(java.util.Arrays.asList(text.split(java.util.regex.Pattern.quote(separator), -1)));
+      |    }
+      |}""".stripMargin))
+  val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookRandom"), Map(
+    Python -> "from random import randint",
+    Java -> """class WorkbookRandom {
+      |    static int between(int start, int end) {
+      |        if (start > end) throw new IllegalArgumentException("The random interval must not be empty.");
+      |        return (int) java.util.concurrent.ThreadLocalRandom.current().nextLong(start, (long) end + 1);
+      |    }
+      |}""".stripMargin))
+  val listIndexOf: BeDependency = BeDependency(BeEntityName.fromLiteral("ListIndexOf"), Map(Python ->
+    """def index_of(items, value):
+      |    try:
+      |        return items.index(value)
+      |    except ValueError:
+      |        return -1""".stripMargin))
+
   /** One library: its persisted name (an explicit literal, not derived from code), the intrinsics that need it, the
     * Python modules that provide it (importing one in any form, `import turtle`, `from turtle import *`, means that
     * library, not user code), the static method Java calls for its function, and its APIs ([[LibraryStubs]]).
@@ -104,6 +126,13 @@ object KnownDependencies {
     Entry("Turtle", turtle, Seq(BeIntrinsic.Turtle), Seq("turtle"), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonTurtle, Some("turtle"))))),
     Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), javaFunction = Some(Seq("Web", "fetchText")),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text"))))),
+    Entry("TextSplit", textSplit, Seq(BeIntrinsic.TextSplit)),
+    Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
+      stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
+    Entry("ListIndexOf", listIndexOf, Seq(BeIntrinsic.ListIndexOf)),
+    // Python's `math` import, for `fmod`, `pi` and rounding half up.
+    Entry("SignedRemainder", signedRemainderImport, Seq(BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp),
+      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("System", system, Seq(BeIntrinsic.Print, BeIntrinsic.PrintErr), Seq("sys"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"))))),
     Entry("SquareRoot", squareRoot, Seq(BeIntrinsic.SquareRoot), Seq("math"),
@@ -111,9 +140,7 @@ object KnownDependencies {
     Entry("Random", random, Seq(BeIntrinsic.Random), Seq("random"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
     Entry("WorkbookMath", modulo),
-    Entry("IeeeDivide", ieeeDivide),
-    // Only the import the Python writer adds for `fmod`: no library definition of its own.
-    Entry("SignedRemainder", signedRemainderImport))
+    Entry("IeeeDivide", ieeeDivide))
 
   private def entry(dependency: BeDependency): Option[Entry] = entries.find(_.dependency eq dependency)
 
@@ -136,8 +163,8 @@ object KnownDependencies {
   lazy val javaFunctionNames: Map[Seq[String], String] =
     entries.flatMap(entry => entry.javaFunction.map(_ -> entry.dependency.structureName.universalInterpretation())).toMap
 
-  /** The libraries with definitions or APIs of their own, in registry order. */
-  val all: Seq[BeDependency] = entries.map(_.dependency).filterNot(_ eq signedRemainderImport)
+  /** Every library, in registry order. */
+  val all: Seq[BeDependency] = entries.map(_.dependency)
 
   /** The Python lines printed for libraries: their definitions and the error stream's import. */
   def pythonLibraryDefinitions: Seq[String] = all.flatMap(_.definition(Python)) :+ pythonErrorStreamImport

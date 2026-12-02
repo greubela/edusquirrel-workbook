@@ -74,21 +74,19 @@ Drawing and console execution are described in [analysis and execution](program-
 every language is drawn by the BeExpression interpreter and run (the editor's run button, unit tests) as the Python
 printed from its BeExpression; there is no separate Java runtime. Declared types keep their kind: Java `int`, `long`,
 `short` and Python `int` become `BeDataType.Int` and print as `int`, Java `double`/`float` and Python `float` become
-`Numeric` (`double`/`float`); inferred types of unannotated Python stay `Numeric`. Java's `char` and `byte` (also boxed or
+`Numeric` (`double`/`float`). Whole decimal literals within the Java `int` range infer `Int`; decimal literals stay
+`Numeric`. Integer-preserving arithmetic, `abs`/`min`/`max` and nonnegative literal powers keep `Int`; mixed operands
+widen to `Numeric`. Decimal slots explicitly widen whole values (`3.0`, `float(n)`), including parameters and list items. Java's `char` and `byte` (also boxed or
 as list items) are unsupported, as Python has neither type. `VariablePlacementRoundTripSpec` checks that variables of every
 supported type keep their place, type and initialization order on every route. Java keeps integer division and
 remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The
-shared numeric type has no fixed width, so `int` overflow is not preserved (conversions warn). Snap shows the truncation
+shared numeric type has no fixed width, so `int` overflow is not preserved (conversions warn). Java integer division
+requires known 32-bit operands and a proven constant divisor other than `0` or `-1`; other cases remain unsupported. Snap shows the truncation
 `int(x)` of a repeatable number as `sign of x × floor of (abs of x)` and reads that pattern back as `int(x)`, so
-whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types; its code-mapping headers,
-which Snap loads and saves unchanged and shows only with its hidden codification setting, keep them
-([`SnapTypeHeaders`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapTypeHeaders.scala)):
-every function and every variable keeps its type in the header of the scope that owns it. A function's type is its
-custom block's signature (`def koch(laenge: float, tiefe: int) -> int:`); a variable's is one `name: type` line, under
-that signature for the block's own variables (script variables and loop counters), and in the scene's `variables`
-header for the program's variables wherever startup first assigns them (also in branches, loops and detached
-scripts). A block variable declared `int` takes only whole numbers: assigning it a fractional value in Snap rejects
-the conversion. Missing or damaged entries are ignored, so projects from Snap's own editor read numbers as `float`.
+whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types: state meta information keeps variables' types and places and custom blocks' signatures. Exported
+XML stores it as one JSON entry in the scene's code-mapping headers, which native Snap preserves
+([`SnapMetaHeader`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapMetaHeader.scala)).
+An `int` variable takes only whole values; a fractional assignment rejects the conversion. Missing or damaged entries are ignored; values in native Snap projects supply the missing types.
 Variables start with their type's default (`0`, `False`, `""`) where Snap needs a value; the writer's guard around a
 one-way loop with computed bounds reads back as that loop. `NativeSnapFormatSpec` checks that the bundled
 editor keeps them. Names compare by their
@@ -236,7 +234,7 @@ provides the shared turtle status and commands used by drawing and grading.
 
 `ParsedTypeInference` combines call-site and usage evidence for unannotated parameters
 and return values. Explicit annotations survive; conflicting evidence remains `Any`
-(Java `Object`). Snap numeric types do not preserve Java's integer/double distinction.
+(Java `Object`). Compatible integer and decimal evidence widens to `Numeric`. Snap's type headers retain the distinction.
 A function only tests call (`sortiere(liste)`) has no call site to learn from, so its list parameters are annotated
 (`def sortiere(liste: list[int]):`); otherwise they are untyped and cannot be indexed.
 
@@ -258,7 +256,8 @@ recognizer rules (`JavaGrammar.unsupportedStatement`, `PythonGrammar.unsupported
 before the unparsable fallback, so broken text stays unparsable. `JavaUnsupportedSyntaxSpec` and
 `PythonUnsupportedSyntaxSpec` list the recognized constructs. Compound assignments have no node of
 their own: `x op= y` is read as its canonical form `x = x op y` (bitwise and shift operators
-included; Java's unsigned `>>>` is unsupported).
+included; Java's unsigned `>>>` is unsupported). Nested functions, overloaded methods and Java object-method
+overrides remain placeholders: the shared model does not provide their scope or dispatch semantics.
 Cross-language conversion rejects the first such construct with its category and
 available source location, rather than returning a partial program. Malformed XML
 fails syntax validation. Drawing stops at placeholders. `IncompleteSourceConversionSpec`
@@ -318,3 +317,18 @@ Reading reports what its patterns replaced: each pattern names the source spans 
 its step in `ControllerPipelines` returns them as step diagnostics. `ControllerPipelines.appliedPatterns` reads them
 back from a reading's diagnostics, and `ProgrammingStateDerivations.appliedPatterns` gives them for a state, located in
 its text; the `ProgramTransformations` annotation records them for editors. There is no second pass over the patterns.
+
+## Intrinsics and corpus checks
+
+`vm/pipeline/intrinsics` registers text, list and math meanings; the ordinary binder, writers and bounded interpreter
+implement them. Text positions and list positions count from zero, missing list searches return `-1`, splitting uses a
+nonempty literal separator and keeps empty pieces, random integer bounds are inclusive, and rounding uses
+`floor(x + 0.5)`. `None` is distinct from zero and empty text. Static analysis deliberately refuses random draws.
+Snap uses native blocks plus small reporters for trim, literal splitting, containment, π and a removed item's value;
+list deletion without a result remains a command. Invalid positions and empty separators are outside this shared subset.
+
+The Java/Python corpora in `vm/conversion/roundtrip` test normalized trees, writing fixpoints, interpreter behavior and
+preserved placeholder text. `ExternalExecutionSpec` also runs the exported programs with `javac` and `python3`, with
+bounded subprocesses. Java mains are module code; `print(a, b)` through Java becomes one joined text. Unsupported
+declarations carry their definition's name and kind so they keep their module position without writers parsing source.
+Native Snap fixtures and `tools/dev/snap-conversion.browser.test.mjs` check the bundled runtime too.

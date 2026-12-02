@@ -245,7 +245,7 @@ object SymbolTable {
     /** The operator overload whose parameters fit the arguments best; an untyped operator is made for unknown ones. */
     def resolveOperator(symbol: String, arity: Int, arguments: List[BeExpression]): (BeDefineFunction, ParseContext) =
       structures.operators.get(symbol -> arity).filter(_.nonEmpty) match {
-        case Some(candidates) => (bestCandidate(candidates, arguments), this)
+        case Some(candidates) => (it.evadid.vm.pipeline.intrinsics.CoreLibrary.specializedOperator(symbol, bestCandidate(candidates, arguments), arguments), this)
         case None =>
           val parameters = (0 until arity).map {
             case 0 => "left"

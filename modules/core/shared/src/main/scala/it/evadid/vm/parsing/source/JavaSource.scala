@@ -57,8 +57,8 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
 
   private val byReading = PerReading[ProgrammingEnvironment, Either[ProgrammingConversionException, JavaProgramParsed]](environment =>
     for {
-      tree <- readable
       program <- neutral
+      tree = syntax
       binding = ControllerPipelines.javaFromNeutral(environment)(program)
       bound <- ControllerPipelines.outcome(binding)
     } yield {

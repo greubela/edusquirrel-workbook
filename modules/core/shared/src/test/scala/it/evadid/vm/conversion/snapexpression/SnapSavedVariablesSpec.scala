@@ -23,7 +23,7 @@ class SnapSavedVariablesSpec extends FunSuite {
     val assignments = converted.subtree.collect {
       case BeAssignVariable(target, BeUseValue(BeDataValueLiteral(value), _)) => target.name.universalInterpretation() -> value
     }.toMap
-    assertEquals(assignments, Map("yes" -> "True", "no" -> "False", "number" -> "2.5", "text" -> "\"hello\"", "empty" -> "0"))
+    assertEquals(assignments, Map("yes" -> "True", "no" -> "False", "number" -> "2.5", "text" -> "\"hello\"", "empty" -> "0.0"))
   }
 
   test("an explicit startup assignment supersedes the saved variable initializer once") {
@@ -31,7 +31,7 @@ class SnapSavedVariablesSpec extends FunSuite {
       """<block s="doSetVar"><l>value</l><l>9</l></block>""")).expression
     val assigned = converted.subtree.collect { case value: BeAssignVariable => value }
     assertEquals(assigned.size, 1)
-    assertEquals(assigned.head.value, BeUseValue(BeDataValueLiteral("9"), None))
+    assertEquals(assigned.head.value, BeUseValue(BeDataValueLiteral("9.0"), None))
   }
 
   test("unsupported saved values fail with the variable name rather than replacing the value") {

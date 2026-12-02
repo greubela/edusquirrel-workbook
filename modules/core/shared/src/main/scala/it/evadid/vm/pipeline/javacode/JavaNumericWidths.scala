@@ -35,6 +35,7 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
     case JavaMethodCall(_, None, name, values, _) => returned(Seq(name), values, locals, owner)
     case JavaMethodCall(_, Some(receiver), name, values, _) =>
       JavaNumericWidths.path(receiver).map(path => returned(path :+ name, values, locals, owner)).getOrElse(Unknown)
+    case JavaBinary(_, left, JavaBinaryOperator.Divide, right) if Seq(of(left, locals, owner), of(right, locals, owner)).forall(_ == Int32) => Int32
     case JavaBinary(_, left, JavaBinaryOperator.Plus | JavaBinaryOperator.Minus | JavaBinaryOperator.Times | JavaBinaryOperator.Divide |
         JavaBinaryOperator.Remainder, right) => promoted(Seq(of(left, locals, owner), of(right, locals, owner)))
     case _ => Unknown

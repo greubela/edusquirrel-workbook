@@ -22,6 +22,7 @@ trait IntrinsicTheme {
     * environment lacks the library), so only the writers use its spellings.
     */
   def readByName: Boolean = false
+  def definitions: Seq[(String, it.evadid.vm.code.defining.BeDefineFunction)] = Seq.empty
 
   /** Operations a language writes as methods of a value of this theme's type, by name and number of arguments. Which
     * values have the type is known only when binding, so the binder reads these.
@@ -33,6 +34,14 @@ trait IntrinsicTheme {
 }
 
 private[intrinsics] object IntrinsicTheme {
+  def function(name: String, parameters: Seq[(String, it.evadid.vm.types.BeDataType)],
+      output: it.evadid.vm.types.BeDataType, intrinsic: BeIntrinsic): (String, it.evadid.vm.code.defining.BeDefineFunction) = {
+    import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+    import it.evadid.vm.naming.BeEntityName
+    name -> BeDefineFunction(parameters.map((name, kind) => BeDefineVariable(BeEntityName.fromLiteral(name), kind)).toList,
+      Some(BeDefineVariable(BeEntityName.fromLiteral("result"), output)), it.evadid.vm.code.abstractions.BeExpression.pass,
+      BeDefineFunction.functionInfo(BeEntityName.fromLiteral(name)), Some(intrinsic))
+  }
   def binary(operator: NeutralOperator): Seq[NeutralExpression] => Option[NeutralExpression] = {
     case Seq(left, right) => Some(E.Binary(operator, left, right))
     case _ => None

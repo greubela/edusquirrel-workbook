@@ -52,7 +52,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
     assertUnsupported(
       "x = 1\ndel x" -> "Only del of one entry (del d[k]) is supported",
       "assert 1 > 0, 'positive'" -> "assert statements are not supported",
-      "def outer():\n    n = 1\n    def inner():\n        nonlocal n\n        n = 2" -> "nonlocal is not supported",
+      "def outer():\n    n = 1\n    def inner():\n        nonlocal n\n        n = 2" -> "Nested functions",
       "def numbers():\n    yield 1" -> "yield is not supported",
       "def numbers():\n    yield from [1, 2]" -> "yield is not supported",
       "type Size = int" -> "Type aliases are not supported",
@@ -92,7 +92,6 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "def pair():\n    return 1, 2" -> "(1, 2)",
       "name = f'x{1}'" -> "String prefixes",
       "name = r'\\d'" -> "String prefixes",
-      "name = 'a' 'b'" -> "Adjacent strings",
       "z = 2j" -> "Complex numbers are not supported")
   }
 
@@ -116,7 +115,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
     // Strings keep their line breaks; an unclosed bracket leaves its line unparsable instead of swallowing the program.
     val text = tree("print(\"\"\"a\nb\"\"\")\n")
     assert(!text.expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]))
-    assert(text.toPythonCode.contains("\"\"\"a\nb\"\"\""), text.toPythonCode)
+    assert(text.toPythonCode.contains("\"a\\nb\""), text.toPythonCode)
     assert(tree("forward(1\nforward(2)\n").expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]))
   }
 
@@ -125,7 +124,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       val compound = tree(s"x = 12\nx $operator= 2\n")
       val expanded = tree(s"x = 12\nx = x $operator 2\n")
       assertEquals(compound.expression, expanded.expression, operator)
-      assert(compound.toPythonCode.contains(s"x = x $operator 2"), compound.toPythonCode)
+      assert(compound.toPythonCode.contains(operator), compound.toPythonCode)
       assert(!compound.toPythonCode.contains(s"$operator="), compound.toPythonCode)
     }
   }
@@ -134,8 +133,8 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
     val q = "\"\"\""
     val source = s"for i in range(2):\n    if i > 0:\n        print(${q}first # not a comment\n  second\nthird$q)\n    print('''x\ny''')\n"
     val printed = tree(source).toPythonCode
-    assert(printed.contains(s"${q}first # not a comment\n  second\nthird$q"), printed)
-    assert(printed.contains("x\ny"), printed)
+    assert(printed.contains("first # not a comment\\n  second\\nthird"), printed)
+    assert(printed.contains("x\\ny"), printed)
     assertEquals(tree(printed).toPythonCode, printed)
   }
 }

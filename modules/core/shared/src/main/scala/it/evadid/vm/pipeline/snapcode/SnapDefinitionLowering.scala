@@ -111,7 +111,14 @@ object SnapDefinitionLowering {
           (name, dataType, false)
         case Some(loop: S.ForEach) if key(loop.variable) == key(name) && !SnapScopes.reads(loop.collection, key(name)) => (name, dataType, false)
         case Some(S.Assign(target, _, value)) if key(target) == key(name) && !SnapScopes.reads(value, key(name)) =>
-          (name, if headerTypes.contains(name) then dataType else scope.withVariables(declaredTypes).reported(value), false)
+          val localScope = scope.withVariables(declaredTypes)
+          val assignedTypes = first.flatMap(_.subtree.collect {
+            case S.Assign(target, _, assigned) if key(target) == key(name) => localScope.reported(assigned)
+          }).distinct
+          val inferred = if assignedTypes.nonEmpty && assignedTypes.forall(Set(BeDataType.Int, BeDataType.Numeric)) then
+            (if assignedTypes.contains(BeDataType.Numeric) then BeDataType.Numeric else BeDataType.Int)
+          else localScope.reported(value)
+          (name, if headerTypes.contains(name) then dataType else inferred, false)
         case _ => (name, dataType, true)
       }
     }
@@ -145,7 +152,7 @@ object SnapDefinitionLowering {
       case S.Assign(target, _, value) if declaredIntegers(key(target)) && !scope.isWholeNumber(value, counters) =>
         throw ProgrammingConversionException.unsupported(s"The script variable '${key(target)}' needs a whole-number value.")
       case S.Assign(target, _, value) if localKeys(key(target)) && !headerTypes.contains(target) &&
-          (scope.variable(target) == BeDataType.AnyType || scope.variable(target) != scope.reported(value)) =>
+          (scope.variable(target) == BeDataType.AnyType || !scope.variable(target).canTakeValuesFrom(scope.reported(value)).possibleWithoutSyntaxErrors) =>
         throw ProgrammingConversionException.unsupported(s"The script variable '${key(target)}' has no single supported type.")
       case _ => ()
     }

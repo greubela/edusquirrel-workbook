@@ -13,6 +13,18 @@ import munit.FunSuite
 class LibraryStubSpec extends FunSuite {
   private val spellings = IntrinsicSpellings.themes.flatMap(_.spellings)
 
+  test("pi, rounding and integer random draws show the real library APIs") {
+    val math = it.evadid.vm.pipeline.uml.LibraryUmlClasses(Python, KnownDependencies.signedRemainderImport)
+    assertEquals(math.map(_.name), Vector("math"))
+    assert(math.head.attributes.exists(_.name == "pi"))
+    assert(math.head.functions.exists(_.name == "floor"))
+    val random = it.evadid.vm.pipeline.uml.LibraryUmlClasses(Python, KnownDependencies.randomInteger)
+    assertEquals(random.map(_.name), Vector("random"))
+    assert(random.head.functions.exists(_.name == "randint"))
+    val javaMath = it.evadid.vm.pipeline.uml.LibraryUmlClasses(Java, KnownDependencies.signedRemainderImport)
+    assert(javaMath.head.attributes.exists(_.name == "PI"))
+  }
+
   test("every Java call the table writes into a library class exists in its stub") {
     val classes = KnownDependencies.all.flatMap(KnownDependencies.api(_, Java)).flatMap(stub =>
       SourceParsing.parse(stub.text, SourceLanguage.Java).declarations.classes).map(owner => owner.name -> owner).toMap

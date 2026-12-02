@@ -585,11 +585,12 @@ private[javacode] final class JavaGrammar(source: String) {
   private type LiteralRead = Either[String, (JavaLiteralKind, String)]
 
   private def literal[$: P]: P[JavaExpression] = captured(P(
-    TEXT_BLOCK.map(_ => Left("Text blocks are not supported."): LiteralRead) |
+    TEXT_BLOCK.map { raw =>
+      val content = raw.substring(3, raw.length - 3).stripPrefix("\r\n").stripPrefix("\n")
+      Right(JavaLiteralKind.Text -> it.evadid.vm.types.StringLiteral.quote(it.evadid.vm.parsing.source.SourceText.dedent(content))): LiteralRead
+    } |
       STRING_LITERAL.map(raw => Right((if raw.startsWith("'") then JavaLiteralKind.Character else JavaLiteralKind.Text) -> raw): LiteralRead) |
-      NUMBER_LITERAL.map(raw =>
-        if !isPlainNumber(raw) then Left(s"The number literal $raw is not supported; write it as a plain decimal."): LiteralRead
-        else Right((if raw.contains('.') then JavaLiteralKind.Decimal else JavaLiteralKind.Integer) -> raw): LiteralRead) |
+      NUMBER_LITERAL.map(JavaNumberLiteral.read) |
       P(keyword("true").!.map(_ => "true") | keyword("false").!.map(_ => "false")).map(raw => Right(JavaLiteralKind.Boolean -> raw): LiteralRead) |
       keyword("null").map(_ => Right(JavaLiteralKind.Null -> "null"): LiteralRead)
   )).map {

@@ -20,7 +20,7 @@ class SnapNamesSpec extends FunSuite {
 
   test("other languages write a Snap name in their naming style") {
     val read = ProgrammingState.fromRaw(spaced, SnapLanguage).toBeExpression
-    assert(read.toPythonCode.contains("my_var: float = 3"), read.toPythonCode)
+    assert(read.toPythonCode.contains("my_var: int = 3"), read.toPythonCode)
     assert(read.toJavaCode.contains("myVar"), read.toJavaCode)
   }
 

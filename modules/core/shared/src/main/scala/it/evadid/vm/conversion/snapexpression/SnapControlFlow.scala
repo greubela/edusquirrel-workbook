@@ -68,6 +68,7 @@ object SnapControlFlow {
 
   def passiveOperand(value: BeExpression): Boolean = value match {
     case BeUseValue(_: BeDataValueLiteral | _: BeUseValueReference, _) => true
+    case call: BeFunctionCall if isNumberWidening(call) => passiveOperand(call.arguments.head)
     case call: BeFunctionCall if call.isOperator && OperatorToSnapReporter.contains(operatorSymbol(call)) =>
       call.arguments.forall(passiveOperand)
     case _ => false
@@ -214,7 +215,8 @@ object SnapControlFlow {
             supportedOperator(call) &&
               call.arguments.forall(arg => isSupportedCondition(arg, userFunctions) || isSupportedValue(arg, userFunctions))
           case _ =>
-            isUserReporterCall(call, userFunctions) || ListFunctionality.isListOperation(call.funcDef) && isSupportedValue(call, userFunctions)
+            isUserReporterCall(call, userFunctions) ||
+              (ListFunctionality.isListOperation(call.funcDef) || it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains)) && isSupportedValue(call, userFunctions)
       case _ => false
 
   /** @param userFunctions the program's own functions (name -> arity); those returning a value are Snap reporters */
@@ -228,9 +230,9 @@ object SnapControlFlow {
             supportedOperator(call) &&
               call.arguments.forall(isSupportedValue(_, userFunctions))
           // Library reporters such as `url` produce a value in Snap as well.
-          case _ if isToText(call) || isMathReporter(call) => call.arguments.forall(isSupportedValue(_, userFunctions))
+          case _ if isToText(call) || isNumberWidening(call) || isMathReporter(call) || it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) => call.arguments.forall(isSupportedValue(_, userFunctions))
           case _ if ListFunctionality.isListOperation(call.funcDef) =>
-            !call.funcDef.intrinsic.exists(listCommands) && !call.funcDef.intrinsic.exists(listsWithoutBlocks) &&
+            (!call.funcDef.intrinsic.exists(listCommands) || call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && !call.funcDef.intrinsic.exists(listsWithoutBlocks) &&
               listInputs(call).forall(isSupportedValue(_, userFunctions))
           case _ =>
             isUserReporterCall(call, userFunctions) || call.funcDef.outputs.nonEmpty &&
@@ -363,7 +365,7 @@ object SnapControlFlow {
     * `sign of x × floor of (abs of x)`, which [[it.evadid.vm.pipeline.snapcode.SnapBlockLowering]] reads back.
     */
   def isMathReporter(call: BeFunctionCall): Boolean =
-    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random)) || isTruncation(call)
+    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random, BeIntrinsic.RandomInteger, BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp)) || isTruncation(call)
 
   def isTruncation(call: BeFunctionCall): Boolean =
     call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&
@@ -372,8 +374,13 @@ object SnapControlFlow {
   /** `str(value)`; Snap's `join` converts on its own. */
   def isToText(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.contains(BeIntrinsic.ToText)
 
+  /** Snap numbers already include whole values; widening needs no visible block. */
+  def isNumberWidening(call: BeFunctionCall): Boolean =
+    call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) && call.arguments.size == 1 &&
+      Set(BeDataType.Int, BeDataType.Numeric)(call.arguments.head.staticInformationExpression.staticType)
+
   /** List operations that are Snap commands (`replace item`, `add`); the others are reporters. */
-  private val listCommands: Set[BeIntrinsic] = Set(BeIntrinsic.ListSet, BeIntrinsic.ListAppend)
+  private val listCommands: Set[BeIntrinsic] = Set(BeIntrinsic.ListSet, BeIntrinsic.ListAppend, BeIntrinsic.ListRemoveAt, BeIntrinsic.ListInsert)
 
   /** List operations Snap has no block for: copying a computed list or set into a new list. */
   private val listsWithoutBlocks: Set[BeIntrinsic] = Set(BeIntrinsic.ListFrom)

@@ -68,7 +68,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
       val converted = state.convertToLanguage(language).finalState.getOrElse(fail(s"no $language form"))
       assertEquals(drawing(converted), List(2.0, 5.0), language.toString)
     }
-    assert(state.toPythonCode.contains("    k2: float = 2"), state.toPythonCode)
+    assert(state.toPythonCode.contains("    k2: int = 2"), state.toPythonCode)
   }
 
   test("Snap: an edit is read with the answer's meta information; new project variables are the program's") {

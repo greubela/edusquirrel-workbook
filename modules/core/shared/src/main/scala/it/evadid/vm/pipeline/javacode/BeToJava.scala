@@ -62,7 +62,7 @@ object BeToJava {
     * (which hide those members), and how deeply repetitions nest.
     */
   private final case class Scope(declared: Set[String], insideMain: Boolean, ownClass: Option[BeEntityName], localNames: Set[String],
-      repeatDepth: Int, entryClass: Option[BeDefineClass]) {
+      repeatDepth: Int, entryClass: Option[BeDefineClass], returnType: Option[BeDataType] = None) {
     def declaring(name: String): Scope = copy(declared = declared + name)
   }
 
@@ -102,7 +102,7 @@ object BeToJava {
     private def entityName(name: BeEntityName): String = SourceNames.identifier(name.getNameIn(humanLanguage, NamingStyle.CamelCase), Java)
     private def javaName(variable: BeDefineVariable): String = entityName(variable.name)
     private def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Java)
-    private def javaType(variable: BeDefineVariable): String = typeName(variable.variableType)
+    private def javaType(variable: BeDefineVariable): String = if variable.variableType == BeDataType.Unit then "Void" else typeName(variable.variableType)
     private def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
 
     private def isOwnStatic(scope: Scope, owner: BeEntityName, member: BeDefineVariable): Boolean =
@@ -151,6 +151,7 @@ object BeToJava {
         case ((done, comments), (text, _: BeSingleLineComment)) => (done, comments :+ text)
         case ((done, comments), (text, item)) =>
           val name = item match {
+            case source: BeExpressionUnsupported if source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class) => source.definition.get.name
             case owner: BeDefineClass => BeEntityName.fromCodeString(className(owner.name))
             case _ => BeEntityName.fromCodeString("Main")
           }
@@ -173,9 +174,10 @@ object BeToJava {
       val layout = ModuleLayout.of(program)
       // Classes alone (and no start) need no module class: their text is the program.
       if entryBody.isEmpty && layout.main.isEmpty && layout.module.forall {
+        case source: BeExpressionUnsupported if source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class) => true
         case _: BeDefineClass | _: BeSingleLineComment => true
         case _ => false
-      } && layout.module.exists(_.isInstanceOf[BeDefineClass]) then classesOnly(whole, initialScope, withEntryCall = true)
+      } && layout.module.exists { case _: BeDefineClass => true; case source: BeExpressionUnsupported => source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class); case _ => false } then classesOnly(whole, initialScope, withEntryCall = true)
       else {
         if layout.module.exists {
           case owner: BeDefineClass => className(owner.name) == "Main"
@@ -192,6 +194,8 @@ object BeToJava {
         // Comments stay with the item that follows them.
         val parts = layout.module.foldLeft(Parts()) {
           case (parts, comment: BeSingleLineComment) => parts.copy(comments = parts.comments :+ node(comment, scope)._1)
+          case (parts, source: BeExpressionUnsupported) if source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class) =>
+            parts.copy(classes = parts.classes :+ (source.definition.get.name -> parts.withComments(source.sourceFor(Java))), comments = Vector.empty)
           case (parts, definition: BeDefineClass) =>
             parts.copy(classes = parts.classes :+ (BeEntityName.fromCodeString(className(definition.name)) ->
               parts.withComments(node(definition, scope.copy(insideMain = false))._1)), comments = Vector.empty)
@@ -234,7 +238,8 @@ object BeToJava {
       case owner: BeDefineClass => defineClass(owner, scope) -> scope
       case variable: BeDefineVariable => variableLine(variable, scope) -> scope.declaring(javaName(variable))
       case BeAssignVariable(target, value) => assignment(target, value, scope)
-      case BeReturn(value) => value.fold("return;")(result => s"return ${this.value(result, scope)};") -> scope
+      case BeReturn(value) => value.fold("return;")(result =>
+        s"return ${if scope.returnType.contains(BeDataType.Int) && result.staticInformationExpression.staticType != BeDataType.Int then s"(int) ${operand(result, scope)}" else scope.returnType.filter(_ == BeDataType.Numeric).fold(this.value(result, scope))(asNumber(result, _, scope))};") -> scope
       case other => value(other, scope) -> scope
     }
 
@@ -242,6 +247,7 @@ object BeToJava {
     private def statement(expression: BeExpression, scope: Scope): (String, Scope) = {
       val (text, after) = node(expression, scope)
       val terminated = expression match {
+        case source: BeExpressionUnsupported if !text.trim.endsWith(";") && !text.contains("{") && !text.trim.endsWith("}") => text + ";"
         case _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeReturn | _: BeDefineClass |
              _: BeDefineFunction | _: BeDependency | _: BeSingleLineComment | _: BeExpressionUnsupported | _: BeExpressionUnparsable | _: BeStartProgram => text
         case _ => text + ";"
@@ -260,6 +266,11 @@ object BeToJava {
       */
     private def sequence(sequence: BeSequence, scope: Scope): (String, Scope) = {
       def usedAfter(loopVariable: BeDefineVariable, index: Int) = !scope.declared(javaName(loopVariable)) &&
+        !sequence.body.take(index).exists {
+          case BeAssignVariable(variable, _) => javaName(variable) == javaName(loopVariable)
+          case variable: BeDefineVariable => javaName(variable) == javaName(loopVariable)
+          case _ => false
+        } &&
         sequence.body.drop(index + 1).exists(_.subtree.exists {
           case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == javaName(loopVariable)
           case BeAssignVariable(variable, _) => javaName(variable) == javaName(loopVariable)
@@ -373,13 +384,13 @@ object BeToJava {
     // Definitions
 
     private def variableLine(variable: BeDefineVariable, scope: Scope): String =
-      variable.initValue.fold(s"${javaType(variable)} ${javaName(variable)}")(initial => s"${javaType(variable)} ${javaName(variable)} = ${value(initial, scope)}")
+      variable.initValue.fold(s"${javaType(variable)} ${javaName(variable)}")(initial => s"${javaType(variable)} ${javaName(variable)} = ${asNumber(initial, variable.variableType, scope)}")
 
     private def function(function: BeDefineFunction, scope: Scope): String = {
       val info = function.functionTypeInfo
       if info.isNamed.isEmpty && info.funcType != BeDefineFunction.Constructor then
         throw UnsupportedOperationException("Anonymous function declarations have no Java form.")
-      val inner = scope.copy(declared = scope.declared ++ function.inputs.map(javaName),
+      val inner = scope.copy(returnType = function.outputs.headOption.map(_.variableType), declared = scope.declared ++ function.inputs.map(javaName),
         localNames = (function.inputs ++ function.body.subtree.collect { case variable: BeDefineVariable => variable } ++
           ModuleLayout.assigned(function.body)).map(javaName).toSet)
       val parameters = function.inputs.map(input => variableLine(input, inner).replace("\n", "")).mkString("(", ", ", ")")
@@ -412,7 +423,7 @@ object BeToJava {
       val name = javaName(target)
       val targetType = javaType(target)
       val written = if targetType == "int" && !isJavaInt(assigned) && isJavaInt(assigned, wholeRemainder = true) then s"(int) ${operand(assigned, scope)}"
-        else value(assigned, scope)
+        else asNumber(assigned, target.variableType, scope)
       (if scope.declared(name) then s"$name = $written" else s"$targetType $name = $written") -> scope.declaring(name)
     }
 
@@ -441,7 +452,7 @@ object BeToJava {
       case BeUseValue(BeUseValueReference(variable), _) => javaName(variable)
       case BeUseValue(BeDataValueLiteral(raw @ ("True" | "False")), _) => raw.toLowerCase
       // Java strings are double-quoted: Python's '…' literals keep their text.
-      case BeUseValue(BeDataValueLiteral(raw), _) if raw.startsWith("'") && StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
+      case BeUseValue(BeDataValueLiteral(raw), _) if StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
       case BeUseValue(BeDataValueLiteral(raw), _) => raw
       case call: BeFunctionCall => this.call(call, scope)
       case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeDefineFunction |
@@ -450,11 +461,18 @@ object BeToJava {
     }
 
     private def call(call: BeFunctionCall, scope: Scope): String = call.funcDef.intrinsic match {
+      case Some(intrinsic) if it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
+      case Some(BeIntrinsic.Pi) => "Math.PI"
+      case Some(BeIntrinsic.RoundHalfUp) => s"(int) Math.round(${value(call.arguments.head, scope)})"
+      case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
       case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
       case _ if SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) => setOrDictOperation(call, scope)
-      case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.size != 1 =>
-        // Like Python's `print(a, b)`, several values print on one line separated by spaces.
-        s"${printer(call)}(${call.arguments.map(operand(_, scope)).mkString(" + \" \" + ")})"
+      case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.isEmpty => s"${printer(call)}(\"\")"
+      case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.size > 1 =>
+        // Joining is left-associative, just like the shared text + operator read from this source.
+        val terms = call.arguments.map(operand(_, scope)).flatMap(argument => Seq("\" \"", argument)).drop(1)
+        val joined = terms.reduceLeft((left, right) => s"($left + $right)")
+        s"${printer(call)}(${joined.drop(1).dropRight(1)})"
       case Some(intrinsic) if builtins(intrinsic) => builtin(call, scope)
       case _ if call.isOperator => operator(call, scope)
       case _ =>
@@ -463,13 +481,28 @@ object BeToJava {
         s"${callName(call, scope)}(${call.funcDef.inputs.map(input => value(call.parameterValueMap(input), scope)).mkString(", ")})"
     }
 
+    private def textOperation(call: BeFunctionCall, scope: Scope): String = {
+      val receiver = operand(call.arguments.head, scope)
+      val arguments = call.arguments.tail.map(value(_, scope))
+      call.funcDef.intrinsic.get match {
+        case BeIntrinsic.TextLength => s"$receiver.length()"
+        case BeIntrinsic.TextLetter => s"String.valueOf($receiver.charAt(${asNumber(call.arguments(1), BeDataType.Int, scope)}))"
+        case BeIntrinsic.TextUpper => s"$receiver.toUpperCase()"
+        case BeIntrinsic.TextLower => s"$receiver.toLowerCase()"
+        case BeIntrinsic.TextTrim => s"$receiver.trim()"
+        case BeIntrinsic.TextContains => s"$receiver.contains(${arguments.head})"
+        case BeIntrinsic.TextSplit => s"WorkbookText.split(${value(call.arguments.head, scope)}, ${arguments.head})"
+        case other => throw IllegalArgumentException(s"$other is not a text operation")
+      }
+    }
+
     private def isText(expression: BeExpression): Boolean = expression.staticInformationExpression.staticType == BeDataType.String
 
     /** Java conditions and logical operands must be booleans: numbers compare with zero and text with the empty string,
       * as Python and Snap treat them as truth values. `written` is the operand form.
       */
     private def truthValue(expression: BeExpression, written: String): String = expression.staticInformationExpression.staticType match {
-      case BeDataType.Numeric => s"$written != 0"
+      case BeDataType.Int | BeDataType.Numeric => s"$written != 0"
       case BeDataType.String => s"!$written.isEmpty()"
       case _ => written
     }
@@ -493,7 +526,7 @@ object BeToJava {
         case (BeIntrinsic.ToNumber, Seq(argument)) if !isText(argument) => s"(double) ${operand(argument, scope)}"
         case (BeIntrinsic.ToBoolean, Seq(argument)) => argument.staticInformationExpression.staticType match {
           case BeDataType.Boolean => value(argument, scope)
-          case BeDataType.Numeric => s"(${operand(argument, scope)} != 0)"
+          case BeDataType.Int | BeDataType.Numeric => s"${operand(argument, scope)} != 0"
           case _ => throw ProgrammingConversionException.unsupported(
             "Java has no truth value for this bool(...) argument. Compare it explicitly, for example with != 0.")
         }
@@ -552,6 +585,15 @@ object BeToJava {
           case (expression, _) => operand(expression, scope)
         }
       (symbol, values) match {
+        case ("fmod", Seq(_, _)) if values.forall(isJavaInt(_, wholeRemainder = true)) => s"${arguments.head} % ${arguments(1)}"
+        case ("==" | "!=", Seq(_, _)) if values.exists {
+          case BeUseValue(BeDataValueUnit(), _) => true
+          case _ => false
+        } => arguments.mkString(s" $symbol ")
+        case ("//", Seq(_, _)) if call.staticInformationExpression.staticType == BeDataType.Int =>
+          s"Math.floorDiv(${arguments.mkString(", ")})"
+        case ("%", Seq(_, _)) if call.staticInformationExpression.staticType == BeDataType.Int =>
+          s"Math.floorMod(${arguments.mkString(", ")})"
         case (_, Seq(_, _)) if OperatorIntrinsics.javaArithmeticHelper(call).nonEmpty =>
           s"${OperatorIntrinsics.javaArithmeticClass}.${OperatorIntrinsics.javaArithmeticHelper(call).get}(${arguments.mkString(", ")})"
         case ("quotient", Seq(_, _)) => s"(double) ${arguments.head} / ${arguments(1)}"
@@ -562,7 +604,13 @@ object BeToJava {
           else if divisor.matches("[0-9]+") then s"${arguments.head} / $divisor.0"
           else if values.forall(_.staticInformationExpression.staticType == BeDataType.Int) then s"(double) ${arguments.head} / $divisor"
           else s"${arguments.head} / $divisor"
-        case ("**", Seq(_, _)) => s"Math.pow(${arguments.head}, ${arguments(1)})"
+        case ("*", Seq(left, right)) if isText(left) => s"${operand(left, scope)}.repeat(Math.max(0, ${asNumber(right, BeDataType.Int, scope)}))"
+        case ("*", Seq(left, right)) if isText(right) => s"${operand(right, scope)}.repeat(Math.max(0, ${asNumber(left, BeDataType.Int, scope)}))"
+        case ("<" | "<=" | ">" | ">=", Seq(left, right)) if isText(left) && isText(right) =>
+          s"${arguments.head}.compareTo(${arguments(1)}) $symbol 0"
+        case ("**", Seq(_, _)) =>
+          val power = s"Math.pow(${arguments.head}, ${arguments(1)})"
+          if call.staticInformationExpression.staticType == BeDataType.Int then s"(int) $power" else power
         case ("==" | "!=", Seq(left, right)) if isText(left) || isText(right) =>
           val (receiver, other) = if isText(left) then (arguments.head, arguments(1)) else (arguments(1), arguments.head)
           (if symbol == "!=" then "!" else "") + s"$receiver.equals($other)"
@@ -594,6 +642,9 @@ object BeToJava {
         case (BeIntrinsic.ListGet, Seq(position)) => s"$list.get(${index(position)})"
         case (BeIntrinsic.ListSet, Seq(position, assigned)) => s"$list.set(${index(position)}, ${item(assigned)})"
         case (BeIntrinsic.ListAppend, Seq(appended)) => s"$list.add(${item(appended)})"
+        case (BeIntrinsic.ListIndexOf, Seq(searched)) => s"$list.indexOf(${item(searched)})"
+        case (BeIntrinsic.ListRemoveAt, Seq(position)) => s"$list.remove(${index(position)})"
+        case (BeIntrinsic.ListInsert, Seq(position, inserted)) => s"$list.add(${index(position)}, ${item(inserted)})"
         case (BeIntrinsic.ListLength, Nil) => s"$list.size()"
         case (BeIntrinsic.ListContains, Seq(searched)) => s"$list.contains(${item(searched)})"
         case (BeIntrinsic.ListFrom, Seq(collection)) => s"new ArrayList<>(${value(collection, scope)})"

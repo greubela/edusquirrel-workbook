@@ -3,6 +3,7 @@ package it.evadid.vm.pipeline.snapcode
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapInputCodec}
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
+import it.evadid.vm.pipeline.neutral.NeutralCollectionOperation
 import it.evadid.vm.pipeline.neutral.{NeutralCountDirection, NeutralExpression, NeutralListOperation, NeutralOperator, NeutralStatement}
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 import it.evadid.vm.pipeline.neutral.NeutralStatement as S
@@ -100,9 +101,37 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case "reportRandom" => block.inputs.toList match {
         case List(Literal(low), Literal(high)) if low.trim.toDoubleOption.contains(0.0) && high.trim == SnapControlFlow.RandomUpperBound =>
           Right(E.Call(Seq("random"), Nil))
-        case _ => throw ProgrammingConversionException.unsupported(
-          s"Snap's 'pick random' translates only as random(), from 0 to ${SnapControlFlow.RandomUpperBound}.")
+        case List(start, end) => Right(E.Call(Seq("randint"), Seq(input(start, numeric = true), input(end, numeric = true))))
+        case _ => throw ProgrammingConversionException.unsupported("Snap random needs two bounds.")
       }
+      case "reportRound" => Right(E.Call(Seq("round_half_up"), expanded(block.inputs.toList)))
+      case "reportTextAttribute" => block.inputs.toList match {
+        case Literal(attribute) :: receiver :: Nil =>
+          val name = attribute.trim match {
+            case "length" => "text_length"
+            case "upper case" => "text_upper"
+            case "lower case" => "text_lower"
+            case other => throw ProgrammingConversionException.unsupported(s"Text attribute $other has no shared form.")
+          }
+          Right(E.Call(Seq(name), Seq(input(receiver, numeric = false))))
+        case _ => throw ProgrammingConversionException.unsupported("A text attribute needs a name and a text.")
+      }
+      case "reportLetter" =>
+        val arguments = expanded(block.inputs.toList)
+        Right(E.Call(Seq("text_letter"), Seq(arguments(1), E.Binary(NeutralOperator.Minus, arguments.head, E.Literal("1")))))
+      case "reportTextSplit" => Right(E.Call(Seq("text_split"), expanded(block.inputs.toList)))
+      case "reportListContainsItem" =>
+        val arguments = expanded(block.inputs.toList)
+        Right(E.CollectionOperation(NeutralCollectionOperation.Contains, arguments.head, arguments.tail))
+      case "reportListIndex" =>
+        val arguments = expanded(block.inputs.toList)
+        Right(E.Binary(NeutralOperator.Plus, E.ListOperation(NeutralListOperation.IndexOf, arguments(1), Seq(arguments.head)), E.Literal("1")))
+      case "doDeleteFromList" =>
+        val arguments = expanded(block.inputs.toList)
+        Left(S.Evaluate(E.ListOperation(NeutralListOperation.RemoveAt, arguments(1), Seq(E.Binary(NeutralOperator.Minus, arguments.head, E.Literal("1"))))))
+      case "doInsertInList" =>
+        val arguments = expanded(block.inputs.toList)
+        Left(S.Evaluate(E.ListOperation(NeutralListOperation.Insert, arguments(2), Seq(E.Binary(NeutralOperator.Minus, arguments(1), E.Literal("1")), arguments.head))))
       case "reportJoinWords" => Right(joined(expanded(block.inputs.toList)))
       case selector if ListBlocks(selector) => listBlock(selector, expanded(block.inputs.toList))
       case selector if ValueReporters(selector) => Right(reporter(selector, expanded(block.inputs.toList)))
@@ -128,7 +157,8 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     val signature = signatures.getOrElse((name, block.inputs.size), SnapBlockSignature(Seq(name), block.inputs.map(_ => false)))
     // A missing input is an empty slot; extra inputs have no parameter.
     val arguments = signature.numericSlots.zipWithIndex.map { (numeric, index) => input(block.inputs.lift(index).getOrElse(Literal("")), numeric) }
-    Right(E.Call(signature.path, arguments))
+    if name == "list_remove_at" && arguments.size == 2 then Right(E.ListOperation(NeutralListOperation.RemoveAt, arguments.head, arguments.tail))
+    else Right(E.Call(signature.path, arguments))
   }
 
   /** A block's input as a value: slot text is text, unless it is a number or an empty number slot (0). */

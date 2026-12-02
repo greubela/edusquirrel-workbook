@@ -21,7 +21,6 @@ class TurtleStitchInputValidationSpec extends FunSuite {
       """<block s="doStopThis"><l>all</l></block>""" -> "stop this block",
       """<block s="reportMonadic"><l>sin</l><l>30</l></block>""" -> "only 'sqrt of'",
       """<block s="reportMonadic"/>""" -> "chosen function",
-      """<block s="reportRandom"><l>1</l><l>6</l></block>""" -> "pick random",
       """<block s="doDeclareVariables"><list><l>local</l></list></block>""" -> "start of a custom block")
     cases.foreach { (block, message) =>
       val error = intercept[ProgrammingConversionException](parse(project(block)))

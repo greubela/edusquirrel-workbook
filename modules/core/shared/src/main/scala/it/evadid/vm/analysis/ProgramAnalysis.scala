@@ -31,9 +31,12 @@ final case class ProgramAnalysis(
     turtle.flatMap(run => Either.cond(run.status == TurtleExecutionStatus.Completed, run.commands,
       s"Turtle execution did not complete: ${run.status}."))
 
-  /** The program's drawing, refused with the unrepresentable source when there is any. */
-  def drawing: Either[String, Seq[TurtleCommand[Double]]] =
-    if unsupportedSource.nonEmpty then Left(s"Unsupported source: ${unsupportedSource.mkString(", ")}") else completedCommands
+  /** A preview may replay an early stop, but cannot represent unsupported or unfinished source. */
+  def drawingRun: Either[String, ProgramAnalysis.TurtleRun] =
+    if unsupportedSource.nonEmpty then Left(s"Unsupported source: ${unsupportedSource.mkString(", ")}") else turtle
+
+  /** The program's completed drawing, refused with the unrepresentable source when there is any. */
+  def drawing: Either[String, Seq[TurtleCommand[Double]]] = drawingRun.flatMap(_ => completedCommands)
 }
 
 object ProgramAnalysis {

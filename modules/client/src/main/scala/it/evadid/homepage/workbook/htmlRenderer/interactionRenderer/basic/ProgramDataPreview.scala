@@ -23,7 +23,12 @@ final class ProgramDataPreview(state: Var[ProgrammingState], view: ExerciseDataV
   private given ExecutionContext = ExecutionContext.global
 
   private def run(value: ProgrammingState): Either[String, ProgramExecution] =
-    try Right(value.toBeExpression.execute(view.call))
+    try {
+      val program = value.toBeExpression
+      if program.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSourcePlaceholder]) then
+        Left("The program contains unsupported or unfinished source.")
+      else Right(program.execute(view.call))
+    }
     catch { case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName)) }
 
   private val executions: Signal[Option[Either[String, ProgramExecution]]] =

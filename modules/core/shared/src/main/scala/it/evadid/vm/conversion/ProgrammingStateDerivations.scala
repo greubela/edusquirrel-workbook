@@ -151,7 +151,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     expression.expression.subtree.collectFirst {
       case value @ BeExpressionUnparsable(fragment, reason, Some(origin)) if origin != target =>
         (value, ProgrammingConversionKind.Unparsable, s"$reason: ${firstLine(fragment)}")
-      case value @ BeExpressionUnsupported(fragment, Some(origin), reason) if origin != target =>
+      case value @ BeExpressionUnsupported(fragment, Some(origin), reason, _) if origin != target =>
         (value, ProgrammingConversionKind.UnsupportedConstruct,
           if reason.nonEmpty then s"$reason: ${firstLine(fragment)}" else s"${firstLine(fragment)} has no form in $target.")
     }.foreach { (value, kind, message) =>
