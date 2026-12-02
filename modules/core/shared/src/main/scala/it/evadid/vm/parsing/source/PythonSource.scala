@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.pipeline.ControllerPipelines
+import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.pipeline.neutral.NeutralProgram
 import it.evadid.vm.pipeline.pythoncode.{PythonFunctionDef, PythonModule, PythonProgramParser, PythonUnparsable}
 
@@ -17,13 +18,13 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
     * ([[it.evadid.vm.pipeline.pythoncode.PythonLibraryCode]]). Every text is read; what the grammar cannot read stays as [[PythonUnparsable]] statements.
     * Spans refer to the source as written.
     */
-  lazy val syntax: PythonModule = read.program.globalCode.head
+  lazy val syntax: PythonModule[Parsed] = read.program.globalCode.head
 
-  private lazy val read: ControllerPipelines.PythonRead = ControllerPipelines.pythonSyntax(source).toOption
+  private lazy val read: ControllerPipelines.PythonRead[it.evadid.vm.pipeline.layer.Phase.Parsed] = ControllerPipelines.pythonSyntax(source).toOption
     .getOrElse(throw IllegalStateException("Reading Python failed."))
 
   /** The lines the grammar could not read, in source order. */
-  lazy val unreadable: Vector[PythonUnparsable] = syntax.subtree.collect { case node: PythonUnparsable => node }.toVector
+  lazy val unreadable: Vector[PythonUnparsable[Parsed]] = syntax.subtree.collect { case node: PythonUnparsable[Parsed] @unchecked => node }.toVector
 
   /** The classes, methods and functions the structure editors work with. */
   lazy val declarations: PythonDeclarations = ControllerPipelines.pythonDeclarations(read).toOption.map(_.declarations)
@@ -40,7 +41,7 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
     */
   lazy val neutral: NeutralProgram = ControllerPipelines.outcome(reading).fold(error => throw error, identity)
   /** Reading up to the neutral layer, with its steps' diagnostics (the Python patterns it applied). */
-  private lazy val reading = ControllerPipelines.pythonPatterns.andThen(ControllerPipelines.pythonAdjust).andThen(ControllerPipelines.pythonLowering)(read)
+  private lazy val reading = ControllerPipelines.pythonPatterned.andThen(ControllerPipelines.pythonAdjust).andThen(ControllerPipelines.pythonLowering)(read)
 
   /** The program in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PythonProgramParsed = byEnvironment(environment)
@@ -48,7 +49,7 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   private val byEnvironment = PerReading[ProgrammingEnvironment, PythonProgramParsed] { environment =>
     val binding = ControllerPipelines.pythonFromNeutral(environment)(neutral)
     val (program, details) = ControllerPipelines.outcome(binding).fold(error => throw error, identity)
-    PythonProgramParsed(syntax, neutral, program, details, syntax.subtree.collect { case function: PythonFunctionDef =>
+    PythonProgramParsed(syntax, neutral, program, details, syntax.subtree.collect { case function: PythonFunctionDef[Parsed] @unchecked =>
       PythonFunctionParsed(function, details.sourceFunctions.get(function.span)) }.toVector,
       it.evadid.vm.pipeline.patterns.AppliedPattern.from(reading.warnings ++ binding.warnings))
   }

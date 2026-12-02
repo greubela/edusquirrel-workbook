@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.parsing.source.{SourceParsing, SourceSpan}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.pipeline.javacode.{JavaClassDef, JavaCompilationUnit, JavaMethodDef}
+import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.pipeline.parsed.ParsedAstElement
 import it.evadid.vm.pipeline.pythoncode.{PythonClassDef, PythonFunctionDef, PythonModule}
 
@@ -31,12 +32,12 @@ object OwnerSources {
     case unit: JavaCompilationUnit[?] => unit.statements.collectFirst { case owner: JavaClassDef[?] => owner.body.statements.collect {
       case method: JavaMethodDef[?] => (method.name + method.parameters.map(_.javaType).mkString("(", ",", ")"), method.span)
     } }
-    case module: PythonModule =>
-      val owner = module.statements.collect { case owner: PythonClassDef => owner } match {
+    case module: PythonModule[Parsed] @unchecked =>
+      val owner = module.statements.collect { case owner: PythonClassDef[Parsed] => owner } match {
         case Vector(only) => only.body.statements
         case _ => module.statements
       }
-      Some(owner.collect { case function: PythonFunctionDef => (function.name, function.span) })
+      Some(owner.collect { case function: PythonFunctionDef[Parsed] => (function.name, function.span) })
     case _ => None
   }
 }

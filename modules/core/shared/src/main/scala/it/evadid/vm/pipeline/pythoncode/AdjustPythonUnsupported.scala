@@ -2,50 +2,97 @@ package it.evadid.vm.pipeline.pythoncode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.pipeline.PipelineMessage
+import it.evadid.vm.pipeline.{PipelineMessage, StepResult}
 import it.evadid.vm.pipeline.ast.Program
-import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
+import it.evadid.vm.pipeline.layer.PhaseRewrite
+import it.evadid.vm.pipeline.layer.Phase.{Adjusted, Normalized}
+import it.evadid.vm.pipeline.patterns.AppliedPattern
 
-/** The adjusting step for Python: every statement and expression without a shared form ([[PythonUnsupported]]) becomes
-  * [[PythonUnsupportedStatement]] or [[PythonUnsupportedExpression]] with its reason, so the lowering reads only what the
-  * shared tree can represent. It runs after the normalizing patterns; the syntax tree before it holds the program as
-  * written. Unpacking is decided where it stands: an argument (`f(*args)`), an item (`[*rest]`), several loop
-  * variables (`for i, x in …`).
+/** The adjusting step for Python: a Normalized tree with every statement and expression without a shared form
+  * ([[PythonUnsupported]]) replaced by [[PythonUnsupportedStatement]] or [[PythonUnsupportedExpression]] with its reason,
+  * top-down, so the lowering reads only what the shared tree can represent. The nodes that exist up to Normalized cannot
+  * reach the Adjusted tree: each of them has a reason. Unpacking is decided where it stands: an argument (`f(*args)`),
+  * an item (`[*rest]`), several loop variables (`for i, x in …`).
   */
-object AdjustPythonUnsupported extends SameTypePattern[Program[PythonModule]] {
+object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Normalized], PythonModule[Adjusted]] {
   override val id = "python-adjust-unsupported"
 
-  override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
+  override val description: LanguageMap[HumanLanguage] = PipelineMessage(
     "Python without a shared form becomes an unsupported part with its reason.",
     "Python ohne gemeinsame Form wird ein nicht unterstützter Teil mit seinem Grund.")
 
-  override def matchesPattern(ast: Program[PythonModule]): Boolean = ast.modules.exists((_, module) => adjusted(module) != module)
-
-  override protected def astWithReplacement(in: Program[PythonModule]): Program[PythonModule] = in.map(adjusted)
-
-  /** What has no shared form is not restored. */
-  override val inverter: Option[ReplacementPattern[Program[PythonModule], Program[PythonModule]]] = None
-
-  private def unsupported(expression: PythonExpression, reason: String): PythonExpression =
-    PythonUnsupportedExpression(expression.span, reason, expression)
-
-  /** Unpacked items of a display or call, each an unsupported part. */
-  private def items(values: Vector[PythonExpression], reason: String): Vector[PythonExpression] = values.map {
-    case starred: PythonStarred => unsupported(starred, reason)
-    case other => other
+  override def rewrite(program: Program[PythonModule[Normalized]]): StepResult[Program[PythonModule[Adjusted]]] = {
+    val adjusted = program.map(module)
+    StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {
+      case node: PythonUnsupportedStatement => AppliedPattern.diagnostic(description, node.span)
+      case node: PythonUnsupportedExpression => AppliedPattern.diagnostic(description, node.span)
+    })
   }
 
-  /** `module` with its parts without a shared form replaced, inner ones first (bottom-up). */
-  def adjusted(module: PythonModule): PythonModule = PythonAstRewrite(module) {
-    case call: PythonCall if call.arguments.exists(_.isInstanceOf[PythonStarred]) =>
-      call.copy(arguments = items(call.arguments, PythonUnsupported.unpackingArguments))
-    case list: PythonList if list.items.exists(_.isInstanceOf[PythonStarred]) => list.copy(items = items(list.items, PythonUnsupported.unpackingItems))
-    case tuple: PythonTuple if tuple.items.exists(_.isInstanceOf[PythonStarred]) => tuple.copy(items = items(tuple.items, PythonUnsupported.unpackingItems))
-    case set: PythonSet if set.items.exists(_.isInstanceOf[PythonStarred]) => set.copy(items = items(set.items, PythonUnsupported.unpackingItems))
-    case loop: PythonFor if loop.target.isInstanceOf[PythonTuple] => loop.copy(target = unsupported(loop.target, PythonUnsupported.severalLoopVariables))
-    case statement: PythonStatement if PythonUnsupported.statement(statement).nonEmpty =>
-      PythonUnsupportedStatement(statement.span, PythonUnsupported.statement(statement).get, statement)
-    case expression: PythonExpression if PythonUnsupported.expression(expression).nonEmpty =>
-      unsupported(expression, PythonUnsupported.expression(expression).get)
+  def module(value: PythonModule[Normalized]): PythonModule[Adjusted] = PythonModule(value.span, value.statements.map(statement))
+
+  private def block(value: PythonBlock[Normalized]): PythonBlock[Adjusted] = PythonBlock(value.span, value.statements.map(statement))
+
+  private def parameter(value: PythonParameter[Normalized]): PythonParameter[Adjusted] =
+    PythonParameter(value.span, value.name, value.typeHint, value.default.map(expression), value.kind)
+
+  private def unsupported(value: PythonExpression[Normalized], reason: String): PythonExpression[Adjusted] =
+    PythonUnsupportedExpression(value.span, reason, value)
+
+  /** Items of a call or display, each unpacked one an unsupported part. */
+  private def items(values: Vector[PythonExpression[Normalized]], reason: String): Vector[PythonExpression[Adjusted]] = values.map {
+    case starred: PythonStarred[Normalized] => unsupported(starred, reason)
+    case other => expression(other)
+  }
+
+  def statement(value: PythonStatement[Normalized]): PythonStatement[Adjusted] = PythonUnsupported.statement(value) match {
+    case Some(reason) => PythonUnsupportedStatement(value.span, reason, value)
+    case None => value match {
+      case PythonComment(span, text) => PythonComment(span, text)
+      case PythonUnparsable(span, reason) => PythonUnparsable(span, reason)
+      case PythonPass(span) => PythonPass(span)
+      case PythonDelete(span, target) => PythonDelete(span, expression(target))
+      case PythonGlobal(span, names) => PythonGlobal(span, names)
+      case PythonImport(span, module, alias, others) => PythonImport(span, module, alias, others)
+      case PythonImportFrom(span, module, names, importAll, level, aliases) => PythonImportFrom(span, module, names, importAll, level, aliases)
+      case PythonReturn(span, result) => PythonReturn(span, result.map(expression))
+      case PythonIf(span, condition, thenBlock, elseBlock) => PythonIf(span, expression(condition), block(thenBlock), elseBlock.map(block))
+      case PythonWhile(span, condition, body, elseBlock) => PythonWhile(span, expression(condition), block(body), elseBlock.map(block))
+      case PythonFor(span, target, iterable, body, elseBlock, isAsync) => PythonFor(span, target match {
+        case several: PythonTuple[Normalized] => unsupported(several, PythonUnsupported.severalLoopVariables)
+        case one => expression(one)
+      }, expression(iterable), block(body), elseBlock.map(block), isAsync)
+      case PythonFunctionDef(span, name, parameters, returnType, body, isAsync, decorators) =>
+        PythonFunctionDef(span, name, parameters.map(parameter), returnType, block(body), isAsync, decorators)
+      case PythonClassDef(span, name, bases, body, isAsync, decorators) => PythonClassDef(span, name, bases.map(expression), block(body), isAsync, decorators)
+      case PythonAssignment(span, target, hint, assigned) => PythonAssignment(span, expression(target), hint, assigned.map(expression))
+      case PythonExpressionStatement(span, evaluated) => PythonExpressionStatement(span, expression(evaluated))
+      // Constructs that never have a shared form; PythonUnsupported gives each a reason, so these are not reached.
+      case other @ (_: PythonWith[?] | _: PythonMatch[?] | _: PythonAssert[?] | _: PythonNonlocal[?] | _: PythonTypeAlias[?] |
+          _: PythonChainedAssignment[?] | _: PythonBreak[?] | _: PythonContinue[?] | _: PythonRaise[?] | _: PythonTry[?]) =>
+        PythonUnsupportedStatement(other.span, "This statement has no shared form.", other)
+    }
+  }
+
+  def expression(value: PythonExpression[Normalized]): PythonExpression[Adjusted] = PythonUnsupported.expression(value) match {
+    case Some(reason) => unsupported(value, reason)
+    case None => value match {
+      case PythonLiteral(span, kind, raw) => PythonLiteral(span, kind, raw)
+      case PythonName(span, name) => PythonName(span, name)
+      case PythonList(span, values) => PythonList(span, items(values, PythonUnsupported.unpackingItems))
+      case PythonTuple(span, values) => PythonTuple(span, items(values, PythonUnsupported.unpackingItems))
+      case PythonSet(span, values) => PythonSet(span, items(values, PythonUnsupported.unpackingItems))
+      case PythonDict(span, entries, unpacked) => PythonDict(span, entries.map((key, item) => (expression(key), expression(item))), unpacked.map(expression))
+      case PythonAttribute(span, receiver, name) => PythonAttribute(span, expression(receiver), name)
+      case PythonSubscript(span, receiver, indices) => PythonSubscript(span, expression(receiver), indices.map(expression))
+      case PythonCall(span, callee, arguments) => PythonCall(span, expression(callee), items(arguments, PythonUnsupported.unpackingArguments))
+      case PythonKeywordArgument(span, name, argument) => PythonKeywordArgument(span, name, expression(argument))
+      case PythonBinary(span, left, operator, right) => PythonBinary(span, expression(left), operator, expression(right))
+      case PythonUnary(span, operator, operand) => PythonUnary(span, operator, expression(operand))
+      // Constructs that never have a shared form; PythonUnsupported gives each a reason, so these are not reached.
+      case other @ (_: PythonStarred[?] | _: PythonConditional[?] | _: PythonComprehension[?] | _: PythonLambda[?] | _: PythonAwait[?] |
+          _: PythonYield[?] | _: PythonSlice[?] | _: PythonAdjacentStrings[?] | _: PythonNamedExpression[?]) =>
+        unsupported(other, "This expression has no shared form.")
+    }
   }
 }

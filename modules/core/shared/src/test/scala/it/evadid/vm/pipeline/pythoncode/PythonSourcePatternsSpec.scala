@@ -10,7 +10,11 @@ class PythonSourcePatternsSpec extends FunSuite {
 
   /** The module's statements after `pattern`, without positions. */
   private def applied(pattern: PythonTreePattern, source: String): String =
-    pattern.applyTo(program(source))._1.globalCode.head.statements.map(shape).mkString("; ")
+    pattern.applyTo(program(source).map(NormalizePython.module))._1.globalCode.head.statements.map(shape).mkString("; ")
+
+  /** The module's statements after normalizing, without positions. */
+  private def normalized(source: String): String =
+    NormalizePython.module(program(source).globalCode.head).statements.map(shape).mkString("; ")
 
   private def shape(value: Any): String = value match {
     case product: Product if product.productArity == 0 => product.productPrefix
@@ -27,14 +31,14 @@ class PythonSourcePatternsSpec extends FunSuite {
     assert(applied(RemoveMainGuard, "if __name__ == '__main__':\n    main()\nelse:\n    pass\n").startsWith("PythonIf"))
   }
 
-  test("augmented assignments expand, also on subscripts") {
-    assertEquals(applied(ExpandAugmentedAssignments, "xs[0] += 1\n"),
+  test("normalizing expands augmented assignments, also on subscripts") {
+    assertEquals(normalized("xs[0] += 1\n"),
       "PythonAssignment(PythonSubscript(PythonName(xs) [PythonLiteral(Integer 0)]) None " +
         "Some(PythonBinary(PythonSubscript(PythonName(xs) [PythonLiteral(Integer 0)]) Plus PythonLiteral(Integer 1))))")
   }
 
-  test("chained comparisons become conjunctions") {
-    assertEquals(applied(ExpandChainedComparisons, "b = 0 < x < 9\n"),
+  test("normalizing makes chained comparisons conjunctions") {
+    assertEquals(normalized("b = 0 < x < 9\n"),
       "PythonAssignment(PythonName(b) None Some(PythonBinary(PythonBinary(PythonLiteral(Integer 0) Less PythonName(x)) And " +
         "PythonBinary(PythonName(x) Less PythonLiteral(Integer 9)))))")
   }

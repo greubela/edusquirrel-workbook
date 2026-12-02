@@ -1,6 +1,7 @@
 package it.evadid.vm.parsing.source
 
 import it.evadid.vm.pipeline.javacode.JavaComment
+import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.pipeline.parsed.ParsedAstElement
 import it.evadid.vm.pipeline.pythoncode.PythonComment
 
@@ -14,7 +15,7 @@ private[source] object SyntaxTrivia {
     val pieces = (start +: spans.sortBy(_.start).flatMap(span => Seq(span.start, span.end)) :+ end).grouped(2)
       .collect { case Seq(from, to) if from < to => (from, to) }.toVector
     !root.subtree.drop(1).exists {
-      case _: JavaComment[?] | _: PythonComment => false
+      case _: JavaComment[?] | _: PythonComment[?] => false
       case node: ParsedAstElement => pieces.exists((from, to) =>
         from <= node.span.start && node.span.start < to || from < node.span.end && node.span.end <= to)
       case _ => false
