@@ -1,10 +1,11 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.text
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.*
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
 /** Source ranges for Python's module, classes and functions, on the declarations of its syntax tree
@@ -28,12 +29,12 @@ object PythonMethodEditing {
   /** The key of `owner`'s source once it is `code`: a class is stored under the name it declares. */
   def ownerAfter(owner: BeEntityName, code: String): BeEntityName =
     if owner == module then owner
-    else SourceParsing.parse(code, SourceLanguage.Python).declarations.topLevelClasses.headOption
+    else ProgrammingStateConverter.source(code, AppLanguage.Python).declarations.topLevelClasses.headOption
       .map(clazz => BeEntityName.fromCodeString(clazz.name)).getOrElse(owner)
 
   /** The module's functions, or the methods of the classes in a class's source. */
   def functions(code: String, moduleScope: Boolean): Vector[FunctionDeclaration] = {
-    val declarations = SourceParsing.parse(code, SourceLanguage.Python).declarations
+    val declarations = ProgrammingStateConverter.source(code, AppLanguage.Python).declarations
     if moduleScope then declarations.functions else declarations.topLevelClasses.flatMap(_.functions)
   }
 
@@ -46,7 +47,7 @@ object PythonMethodEditing {
 
   /** Whether the grammar reads all of `code` and its classes, functions and parameters have valid names. */
   def valid(code: String): Boolean = {
-    val parsed = SourceParsing.parse(code, SourceLanguage.Python)
+    val parsed = ProgrammingStateConverter.source(code, AppLanguage.Python)
     parsed.unreadable.isEmpty && parsed.declarations.classes.forall(owner => validName(owner.name)) &&
       parsed.declarations.allFunctions.forall(function => validName(function.name) &&
         function.parameters.filterNot(_.isMarker).forall(parameter => validName(parameter.name)))
@@ -55,7 +56,7 @@ object PythonMethodEditing {
   def insert(code: String, declaration: String, moduleScope: Boolean): String = {
     val body = if moduleScope then declaration else SourceText.indent(declaration)
     // A class holding only `pass` loses it.
-    val parsed = SourceParsing.parse(code, SourceLanguage.Python)
+    val parsed = ProgrammingStateConverter.source(code, AppLanguage.Python)
     val placeholder = Option.when(!moduleScope)(parsed.declarations.topLevelClasses).collect {
       case Vector(owner) if parsed.onlyTriviaAround(0, code.length, Seq(owner.span)) => owner.members
     }.collect { case Vector(statement: OtherMemberDeclaration) if statement.kind == SourceMemberKind.EmptyBody => statement }

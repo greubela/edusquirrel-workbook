@@ -1,4 +1,4 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.commits
 
 /** How big a change of a program's source is, for committing an editor's view to the answer: `Easy` changes commit
   * after a pause in typing, `Unreadable` ones when the student switches language, runs or leaves, `Impossible` ones

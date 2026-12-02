@@ -1,7 +1,7 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.tree
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.project.SourceKind
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
@@ -22,7 +22,7 @@ object BeBlockLibrary {
     .getOrElse(throw IllegalArgumentException(s"Expected one statement in '$source'."))
 
   private def statementsFromPython(source: String): Seq[BeExpression] =
-    SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram match {
+    ProgrammingStateConverter.toBeExpression(ProgrammingStateConverter.readText(source, SourceKind.PythonModule)).orThrow.expression match {
       case BeStartProgram(Some(BeSequence(statements, _))) => statements
       case _ => Nil
     }

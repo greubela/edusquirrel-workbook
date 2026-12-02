@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.basic.PageScrollLock
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
-import it.evadid.vm.editing.PythonMethodEditing
+import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured

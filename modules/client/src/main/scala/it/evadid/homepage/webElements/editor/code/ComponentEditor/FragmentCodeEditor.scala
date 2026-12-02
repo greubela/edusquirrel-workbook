@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
-import it.evadid.vm.editing.UncommittedChanges
+import it.evadid.vm.editing.commits.UncommittedChanges
 import it.evadid.vm.parsing.source.SourceSpan
 
 import scala.concurrent.Future
@@ -35,7 +35,7 @@ abstract class FragmentCodeEditor[S, I](
   /** The fragment text shown in the editor. */
   val local: Var[String] = Var("")
 
-  /** The program's uncommitted changes, in its program text ([[it.evadid.vm.editing.UncommittedChanges]]); the editor
+  /** The program's uncommitted changes, in its program text ([[it.evadid.vm.editing.commits.UncommittedChanges]]); the editor
     * marks those within its fragment.
     */
   val uncommitted: Var[UncommittedChanges] = Var(UncommittedChanges.none)

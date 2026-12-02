@@ -31,12 +31,12 @@ Every edit replaces the program in that Var. Other tabs convert from the same
 | `BlockWorkspace` | The mounted drawing and client/drawing/workspace coordinates. |
 | `BlockDrawing` | Laid-out drawings and their decorated SVG images. |
 
-## Editing (core, `vm.editing`)
+## Editing (core, `vm.editing.tree`)
 
 | Type | Responsibility |
 | --- | --- |
 | `BeProgramEditing` | Pure edits addressed by `BeNodePath` (child roles from the root): slots, `insert`, `move`, `remove`, `replace`. Slots enforce sequence capacity and required types; a statement cannot move into itself. |
-| `BeValueInput` | Parameter, repeat-count and assigned values. Typed positions accept literals (`true`, `2024-05-01`); otherwise the text is parsed with `SourceParsing`, calls are bound to the program's own functions, and `BeProgramInterpreter.foldConstants` computes operators on literals (`3+5` → `8`, `add(3+5, 3)` → `add(8, 3)`). The result must fit the expected type; unknown variables are rejected. |
+| `BeValueInput` | Parameter, repeat-count and assigned values. Typed positions accept literals (`true`, `2024-05-01`); otherwise the text is parsed through `ProgrammingStateConverter`, calls are bound to the program's own functions, and `BeProgramInterpreter.foldConstants` computes operators on literals (`3+5` → `8`, `add(3+5, 3)` → `add(8, 3)`). The result must fit the expected type; unknown variables are rejected. |
 | `BeBlockLibrary` | Templates parsed from Python, so inserted blocks convert and execute like typed code: `turtle` (motion, pen, loops, branches) and `values` (a list `items` with for-each, `append` and its length, shown printed). The Eva tab offers `standard`, both. Further templates join once every writer, Snap's included, has their built-ins. |
 | `BeFreeScripts` | Free scripts as `unused_code` functions: `detach`, `add`, `tidy` (drop empty ones, renumber). |
 | `BeProgramStructure` | Functions and methods of the main sequence; `BeFocus` (main or a function body); known variables; new variables; type defaults (`0`, `0.0`, `False`, `""`). |
@@ -90,7 +90,7 @@ inserts at the nearest accepted slot within `detachReach` pixels (default 100,
 `BlockProgramEditor` parameter); farther from every slot and from where the
 statement was pressed, the drop detaches it, shown by muting only the dragged
 statement. Detached statements become **free scripts** (`BeFreeScripts`, core
-`vm.editing`): uncalled `unused_code`, `unused_code_2`, … functions in the main
+`vm.editing.tree`): uncalled `unused_code`, `unused_code_2`, … functions in the main
 sequence, as Snap! scripts without a startup hat are converted, so every language
 keeps them. They are drawn stacked to the right of the main program without control
 flow and are arranged automatically (no positions are stored); empty ones disappear

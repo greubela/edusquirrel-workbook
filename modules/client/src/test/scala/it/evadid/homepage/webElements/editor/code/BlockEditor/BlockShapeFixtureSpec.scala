@@ -15,7 +15,7 @@ import it.evadid.core.datastructures.vectorShapes.renderer.PythonFlowchartGutter
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.editing.{BeNodePath, BeProgramEditing}
+import it.evadid.vm.editing.tree.{BeNodePath, BeProgramEditing}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence}
 import org.scalajs.dom
 

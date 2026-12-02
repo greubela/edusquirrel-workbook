@@ -1,4 +1,4 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.tree
 
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage

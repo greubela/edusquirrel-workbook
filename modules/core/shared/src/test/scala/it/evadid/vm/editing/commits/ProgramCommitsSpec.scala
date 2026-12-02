@@ -1,5 +1,6 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.commits
 
+import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.history.InteractionState.{DesignatedInteractionState, InteractionStateChange}

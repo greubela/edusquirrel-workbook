@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.vm.editing.JavaMethodEditing
+import it.evadid.vm.editing.text.JavaMethodEditing
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentRange}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import com.raquo.laminar.api.L.*

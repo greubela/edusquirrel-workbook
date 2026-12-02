@@ -15,7 +15,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.tree.{BeExpressionReference, BeExtensionPoint}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
-import it.evadid.vm.editing.{BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeSequenceSlot}
+import it.evadid.vm.editing.tree.{BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeSequenceSlot}
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import it.evadid.vm.types.BeScope.GlobalScope

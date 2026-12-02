@@ -2,7 +2,8 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.vm.editing.{CommitSize, PythonMethodEditing}
+import it.evadid.vm.editing.commits.CommitSize
+import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}

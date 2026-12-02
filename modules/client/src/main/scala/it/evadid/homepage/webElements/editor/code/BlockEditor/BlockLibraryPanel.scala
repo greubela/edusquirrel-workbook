@@ -9,7 +9,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.vm.code.defining.BeDefineVariable
-import it.evadid.vm.editing.{BeBlockLibrary, BeFocus, BeProgramStructure}
+import it.evadid.vm.editing.tree.{BeBlockLibrary, BeFocus, BeProgramStructure}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 

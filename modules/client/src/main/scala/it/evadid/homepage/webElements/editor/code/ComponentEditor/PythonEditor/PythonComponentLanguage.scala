@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeE
 import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.util.logging.Logger
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
-import it.evadid.vm.editing.{ProgramEntryPoint, PythonMethodEditing}
+import it.evadid.vm.editing.text.{ProgramEntryPoint, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 

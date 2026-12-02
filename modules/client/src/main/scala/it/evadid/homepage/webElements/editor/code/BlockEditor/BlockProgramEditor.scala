@@ -13,13 +13,13 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
-import it.evadid.vm.editing.{BeBlockLibrary, BeFocus, BeProgramStructure}
+import it.evadid.vm.editing.tree.{BeBlockLibrary, BeFocus, BeProgramStructure}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** Drag-and-drop block editor bound directly to a program; every edit replaces the program in `program`.
   * It edits one body at a time, `main` or the function or method chosen above the workspace, with the program's free
   * scripts beside it. Statements dropped farther than `detachReach` pixels from
-  * every slot and from where they were pressed lie freely in the workspace (see [[it.evadid.vm.editing.BeFreeScripts]]).
+  * every slot and from where they were pressed lie freely in the workspace (see [[it.evadid.vm.editing.tree.BeFreeScripts]]).
   *
   * It composes the parts with one concern each: [[BlockViewToolbar]] (drawing options), [[BlockLibraryPanel]]
   * (templates and variable blocks), [[BlockDragController]] (pointer presses, drags and drops, decided by

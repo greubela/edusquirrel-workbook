@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
 import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.vm.conversion.ConversionResult
-import it.evadid.vm.editing.CommitSize
+import it.evadid.vm.editing.commits.CommitSize
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 

@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.vm.editing.{SourceDiff, UncommittedChanges}
+import it.evadid.vm.editing.commits.{SourceDiff, UncommittedChanges}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.ProgramTransformations
 

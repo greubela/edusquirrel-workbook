@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.basic.HtmlTabbedElement
 import it.evadid.homepage.webElements.editor.code.SnapEditor.{SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorDisplay
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.editing.ProgramEntryPoint
+import it.evadid.vm.editing.text.ProgramEntryPoint
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
 
 import scala.concurrent.Future

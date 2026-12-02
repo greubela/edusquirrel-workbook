@@ -1,4 +1,4 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.text
 
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*

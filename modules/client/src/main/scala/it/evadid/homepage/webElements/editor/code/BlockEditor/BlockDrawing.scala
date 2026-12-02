@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.vectorShapes.blocks.*
 import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
-import it.evadid.vm.editing.BeFocus
+import it.evadid.vm.editing.tree.BeFocus
 import it.evadid.vm.code.abstractions.BeExpression
 import org.scalajs.dom.SVGSVGElement
 

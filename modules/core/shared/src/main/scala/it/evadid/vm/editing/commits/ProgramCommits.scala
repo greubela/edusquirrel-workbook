@@ -1,5 +1,6 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.commits
 
+import it.evadid.vm.editing.text.OwnerSources
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.SourceSpan

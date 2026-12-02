@@ -140,11 +140,11 @@ object CodeMirrorEditor {
     error.line.toSeq.map(line => Diagnostic(line, fromCh = error.column.map(_ - 1), toCh = error.column, message = message, severity = "error"))
 
   /** An uncommitted change `[from, to)` of the document; a removal is empty. */
-  final case class ChangeMark(from: Int, to: Int, kind: it.evadid.vm.editing.SourceDiff.Kind) {
+  final case class ChangeMark(from: Int, to: Int, kind: it.evadid.vm.editing.commits.SourceDiff.Kind) {
     def toJs: js.Object = js.Dynamic.literal(from = from, to = to, kind = kind match {
-      case it.evadid.vm.editing.SourceDiff.Kind.Added => "added"
-      case it.evadid.vm.editing.SourceDiff.Kind.Removed => "removed"
-      case it.evadid.vm.editing.SourceDiff.Kind.Changed => "changed"
+      case it.evadid.vm.editing.commits.SourceDiff.Kind.Added => "added"
+      case it.evadid.vm.editing.commits.SourceDiff.Kind.Removed => "removed"
+      case it.evadid.vm.editing.commits.SourceDiff.Kind.Changed => "changed"
     }).asInstanceOf[js.Object]
   }
 

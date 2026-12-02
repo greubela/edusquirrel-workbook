@@ -4,8 +4,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.vm.BeProgram
-import it.evadid.vm.editing.{BeNodePath, BeValueInput}
-import it.evadid.vm.editing.BeValueInput.Kind
+import it.evadid.vm.editing.tree.{BeNodePath, BeValueInput}
+import it.evadid.vm.editing.tree.BeValueInput.Kind
 
 /** The popup editing one value of the program (parameter, repeat count or assigned value).
   *

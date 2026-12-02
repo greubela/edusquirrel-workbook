@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.defining.BeDefineVariable
-import it.evadid.vm.editing.{BeFocus, BeNodePath, BeProgramStructure}
+import it.evadid.vm.editing.tree.{BeFocus, BeNodePath, BeProgramStructure}
 
 /** The popup completing a variable block: a dropped "new variable" asks for name and type and starts with the
   * type's default value; a dropped "set variable" and a clicked assignment target choose among the variables the

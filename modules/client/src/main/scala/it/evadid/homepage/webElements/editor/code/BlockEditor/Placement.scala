@@ -2,7 +2,7 @@ package it.evadid.homepage.webElements.editor.code.BlockEditor
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.editing.{BeFreeScripts, BeProgramEditing, BeSequenceSlot}
+import it.evadid.vm.editing.tree.{BeFreeScripts, BeProgramEditing, BeSequenceSlot}
 
 /** Where a statement completed after its drop goes: into a slot, or into a new free script. */
 enum Placement {

@@ -1,9 +1,10 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.text
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.vm.parsing.source.{SourceLines, SourceParsing}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.parsing.source.SourceLines
 
 
 /** Editing one method of a Java class source at a time, on the declarations of its syntax tree
@@ -26,11 +27,11 @@ object JavaMethodEditing {
     range.filter(_.isWithin(source)).fold(1)(current => SourceLines(source).line(current.start))
 
   /** Whether `code` is a complete program: the grammar reads all of it, so every bracket, string and comment is closed. */
-  def parses(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Java).unreadable.isEmpty
+  def parses(code: String): Boolean = ProgrammingStateConverter.source(code, AppLanguage.Java).unreadable.isEmpty
 
   /** The `static void main(String[] args)` entry point, if it is the only `main` (of class `Main`, if present). */
   def initialMethod(source: String, requirePublicMain: Boolean = true): Option[FunctionDeclaration] =
-    Option.when(SourceParsing.parse(source, SourceLanguage.Java).balanced)(discover(source)).flatMap { classes =>
+    Option.when(ProgrammingStateConverter.source(source, AppLanguage.Java).balanced)(discover(source)).flatMap { classes =>
       val entryClasses = if !requirePublicMain && classes.exists(_.name == "Main") then classes.filter(_.name == "Main") else classes
       entryClasses.flatMap(_.functions).filter(_.name == "main") match
         case Vector(function) if function.returnType.contains("void") && function.modifiers.isStatic &&
@@ -42,7 +43,7 @@ object JavaMethodEditing {
 
   /** The program's classes, each with its methods that have a body. */
   def discover(source: String): Vector[ClassDeclaration] =
-    SourceParsing.parse(source, SourceLanguage.Java).declarations.programClasses
+    ProgrammingStateConverter.source(source, AppLanguage.Java).declarations.programClasses
       .map(owner => owner.copy(members = owner.members.filter {
         case function: FunctionDeclaration => function.hasBody
         case _ => true
@@ -60,7 +61,7 @@ object JavaMethodEditing {
   ): Option[FunctionDeclaration] =
     if !range.isWithin(source) then None
     else {
-      val parsed = SourceParsing.parse(source, SourceLanguage.Java)
+      val parsed = ProgrammingStateConverter.source(source, AppLanguage.Java)
       def framed(first: FunctionDeclaration, last: FunctionDeclaration) =
         parsed.onlyTriviaAround(range.start, first.span.start, Nil) && parsed.onlyTriviaAround(last.span.end, range.end, Nil)
       currentClasses.filter(_.name == previous.owner.getOrElse("")) match

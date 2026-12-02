@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.core.datastructures.vectorShapes.blocks.BlockRole
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.editing.{BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeSequenceSlot}
+import it.evadid.vm.editing.tree.{BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeSequenceSlot}
 
 /** Hit testing and drop decisions; pure functions of the program and its laid-out roles. */
 object BlockDragging {

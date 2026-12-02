@@ -1,6 +1,6 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.commits
 
-import it.evadid.vm.editing.SourceDiff.{Kind, Position, Region, Span}
+import it.evadid.vm.editing.commits.SourceDiff.{Kind, Position, Region, Span}
 import munit.FunSuite
 
 class SourceDiffSpec extends FunSuite {

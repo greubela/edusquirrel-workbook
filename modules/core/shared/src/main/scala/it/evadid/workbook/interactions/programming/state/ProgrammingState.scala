@@ -131,12 +131,12 @@ object ProgrammingState {
     */
   def withShownEditsCommitted(state: ProgrammingState): Option[(ProgrammingState, it.evadid.workbook.sync.UpdateImportance)] =
     Option.when(hasUncommitted(state)) {
-      val result = committed(state, it.evadid.vm.editing.CommitSize.Unreadable)
+      val result = committed(state, it.evadid.vm.editing.commits.CommitSize.Unreadable)
       result -> (if hasUncommitted(result) then it.evadid.workbook.sync.UpdateImportance.MINOR else it.evadid.workbook.sync.UpdateImportance.MAJOR)
     }
 
   /** `state` with its uncommitted changes up to `upTo` committed; other states have none. */
-  def committed(state: ProgrammingState, upTo: it.evadid.vm.editing.CommitSize): ProgrammingState = state match {
+  def committed(state: ProgrammingState, upTo: it.evadid.vm.editing.commits.CommitSize): ProgrammingState = state match {
     case java: ProgrammingStateJavaStructured => java.committed(upTo)
     case python: ProgrammingStatePythonStructured => python.committed(upTo)
     case other => other
@@ -380,15 +380,15 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
     view.copy(definedClasses = definedClasses, uncommitted = Option.when(classes.toSeq != definedClasses.toSeq)(classes))
   }
 
-  /** This answer with its uncommitted changes up to `upTo` committed ([[it.evadid.vm.editing.ProgramCommits]]). */
-  def committed(upTo: it.evadid.vm.editing.CommitSize): ProgrammingStateJavaStructured = uncommitted.fold(this) { classes =>
-    val result = it.evadid.vm.editing.ProgramCommits.committed(Java, definedClasses.toSeq, classes.toSeq, upTo)
+  /** This answer with its uncommitted changes up to `upTo` committed ([[it.evadid.vm.editing.commits.ProgramCommits]]). */
+  def committed(upTo: it.evadid.vm.editing.commits.CommitSize): ProgrammingStateJavaStructured = uncommitted.fold(this) { classes =>
+    val result = it.evadid.vm.editing.commits.ProgramCommits.committed(Java, definedClasses.toSeq, classes.toSeq, upTo)
     copy(definedClasses = scala.collection.immutable.VectorMap.from(result), uncommitted = Option.when(result != classes.toSeq)(classes))
   }
   /** The whole program replaced by edited `source`, read as raw Java keeping this state's libraries. */
   def withSource(source: String): ProgrammingStateJavaStructured = ProgrammingStateJavaStructured.fromRaw(source, availableDependencies)
   /** This program with `fullFunctionDefinition`, a method's whole source, as the method `functionName` of the class that
-    * holds the program's start ([[it.evadid.vm.editing.ProgramEntryPoint]], `Main` without one): it replaces the method
+    * holds the program's start ([[it.evadid.vm.editing.text.ProgramEntryPoint]], `Main` without one): it replaces the method
     * of that name and parameter list, or the only one of that name (other than `main`), else it is added at the class's
     * end.
     * @throws IllegalArgumentException when `fullFunctionDefinition` is no method named `functionName`
@@ -401,16 +401,16 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
       case _ => throw IllegalArgumentException(s"The definition is not one method $functionName.")
     }
     val main = BeEntityName.fromCodeString("Main")
-    val ownerName = it.evadid.vm.editing.ProgramEntryPoint.java(this) match {
-      case it.evadid.vm.editing.ProgramEntryPoint.Java.Method(name, _) => name
-      case it.evadid.vm.editing.ProgramEntryPoint.Java.Class(name) => name
-      case it.evadid.vm.editing.ProgramEntryPoint.Java.Whole => main
+    val ownerName = it.evadid.vm.editing.text.ProgramEntryPoint.java(this) match {
+      case it.evadid.vm.editing.text.ProgramEntryPoint.Java.Method(name, _) => name
+      case it.evadid.vm.editing.text.ProgramEntryPoint.Java.Class(name) => name
+      case it.evadid.vm.editing.text.ProgramEntryPoint.Java.Whole => main
     }
     val source = definedClasses.getOrElse(ownerName, "class Main {\n}")
-    val owner = it.evadid.vm.editing.JavaMethodEditing.discover(source).headOption
+    val owner = it.evadid.vm.editing.text.JavaMethodEditing.discover(source).headOption
       .getOrElse(throw IllegalArgumentException(s"The class ${ownerName.spelling(it.evadid.core.datastructures.language.AppLanguage.English)} is unfinished."))
     val named = owner.functions.filter(_.name == functionName)
-    val replaced = named.find(it.evadid.vm.editing.JavaMethodEditing.sameParameters(_, incoming))
+    val replaced = named.find(it.evadid.vm.editing.text.JavaMethodEditing.sameParameters(_, incoming))
       .orElse(named match {
         case Vector(only) if functionName != "main" => Some(only)
         case _ => None
@@ -489,9 +489,9 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
       uncommitted = Option.when(sources.owners != Sources.of(this).owners)(sources))
   }
 
-  /** This answer with its uncommitted changes up to `upTo` committed ([[it.evadid.vm.editing.ProgramCommits]]). */
-  def committed(upTo: it.evadid.vm.editing.CommitSize): ProgrammingStatePythonStructured = uncommitted.fold(this) { sources =>
-    val result = Sources.from(it.evadid.vm.editing.ProgramCommits.committed(Python, Sources.of(this).owners, sources.owners, upTo))
+  /** This answer with its uncommitted changes up to `upTo` committed ([[it.evadid.vm.editing.commits.ProgramCommits]]). */
+  def committed(upTo: it.evadid.vm.editing.commits.CommitSize): ProgrammingStatePythonStructured = uncommitted.fold(this) { sources =>
+    val result = Sources.from(it.evadid.vm.editing.commits.ProgramCommits.committed(Python, Sources.of(this).owners, sources.owners, upTo))
     copy(definedClasses = result.definedClasses, mainScript = result.mainScript, uncommitted = Option.when(result != sources)(sources))
   }
 
@@ -508,9 +508,9 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
   def mergeInto(functionName: String, fullFunctionDefinition: String): ProgrammingStatePythonStructured = {
     import it.evadid.vm.parsing.source.SourceText
     val draft = SourceText.dedent(fullFunctionDefinition)
-    require(it.evadid.vm.editing.PythonMethodEditing.functions(draft, moduleScope = true).map(_.name) == Vector(functionName),
+    require(it.evadid.vm.editing.text.PythonMethodEditing.functions(draft, moduleScope = true).map(_.name) == Vector(functionName),
       s"The definition is not one function $functionName.")
-    val script = it.evadid.vm.editing.PythonMethodEditing.functions(mainScript, moduleScope = true).find(_.name == functionName) match {
+    val script = it.evadid.vm.editing.text.PythonMethodEditing.functions(mainScript, moduleScope = true).find(_.name == functionName) match {
       case Some(function) =>
         // The function's span ends with its last line's break, which stays.
         val replaced = mainScript.substring(function.span.start, function.span.end)
@@ -555,8 +555,8 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
 object ProgrammingStatePythonStructured {
   /** A program's Python sources: its classes and its module. */
   final case class Sources(definedClasses: Map[BeEntityName, String], mainScript: String) derives ReadWriter {
-    /** The classes, then the module ([[it.evadid.vm.editing.PythonMethodEditing.module]]). */
-    def owners: Seq[(BeEntityName, String)] = definedClasses.toSeq :+ (it.evadid.vm.editing.PythonMethodEditing.module -> mainScript)
+    /** The classes, then the module ([[it.evadid.vm.editing.text.PythonMethodEditing.module]]). */
+    def owners: Seq[(BeEntityName, String)] = definedClasses.toSeq :+ (it.evadid.vm.editing.text.PythonMethodEditing.module -> mainScript)
   }
   object Sources {
     def of(state: ProgrammingStatePythonStructured): Sources = Sources(state.definedClasses, state.mainScript)
