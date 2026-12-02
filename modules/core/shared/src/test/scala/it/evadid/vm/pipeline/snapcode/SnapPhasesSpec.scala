@@ -29,11 +29,22 @@ class SnapPhasesSpec extends FunSuite {
   test("malformed supported reporters fail during adjustment instead of throwing in lowering") {
     for block <- Seq("<block s=\"reportLetter\"><l>1</l></block>",
       "<block s=\"reportMonadic\"><l>sin</l><l>2</l></block>",
+      "<block s=\"reportRandom\"><list><l>1</l><l>2</l></list></block>",
       "<block s=\"reportListAttribute\"><l>rank</l><list/></block>") do {
       ControllerPipelines.snapReading(ProgrammingEnvironment.all)((source(block).model, source(block).metaInformation)) match {
         case PipelineResult.Failed(step, _, _) => assertEquals(step.value, "snap-adjust-unsupported")
         case other => fail(s"Expected adjustment failure, got $other")
       }
+    }
+  }
+
+  test("attribute and monadic menu names retain their whitespace-tolerant reading") {
+    for block <- Seq("<block s=\"reportMonadic\"><l> sqrt </l><l>4</l></block>",
+      "<block s=\"reportTextAttribute\"><l> length </l><l>text</l></block>",
+      "<block s=\"reportListAttribute\"><l> length </l><list><l>1</l></list></block>") do {
+      val state = source(block)
+      val read = ControllerPipelines.snapSyntax((state.model, state.metaInformation)).toOption.get
+      assert(ControllerPipelines.snapNormalize.andThen(ControllerPipelines.snapAdjust)(read).toOption.nonEmpty)
     }
   }
 

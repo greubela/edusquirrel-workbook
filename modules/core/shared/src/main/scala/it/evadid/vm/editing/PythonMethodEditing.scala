@@ -59,9 +59,10 @@ object PythonMethodEditing {
     val placeholder = Option.when(!moduleScope)(parsed.declarations.topLevelClasses).collect {
       case Vector(owner) if parsed.onlyTriviaAround(0, code.length, Seq(owner.span)) => owner.members
     }.collect { case Vector(statement: OtherMemberDeclaration) if statement.kind == SourceMemberKind.EmptyBody => statement }
-    val base = placeholder.fold(code)(statement => code.take(SourceText.indentationStart(code, statement.span.start)) + code.drop(statement.span.end))
+    val inserted = placeholder.fold(code.stripTrailing() + "\n\n" + body + "\n")(statement =>
+      code.take(SourceText.indentationStart(code, statement.span.start)) + body + code.drop(statement.span.end))
     val main = Option.when(moduleScope)(functions(code, true).find(_.name == "main")).flatten
-    main.fold(base.stripTrailing() + "\n\n" + body + "\n")(function =>
+    main.fold(inserted)(function =>
       code.take(function.span.start) + body + "\n\n" + code.drop(function.span.start))
   }
 }

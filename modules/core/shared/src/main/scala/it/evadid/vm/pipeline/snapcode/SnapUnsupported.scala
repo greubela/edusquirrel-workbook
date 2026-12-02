@@ -82,15 +82,15 @@ object SnapUnsupported {
           case Some("doDeclareVariables") => reject("Script variables can be converted at the start of a custom block.")
           case Some("doStopThis") if primitive.inputs != Vector(Literal("this block")) => reject("Only stop this block can be converted to a function return.")
           case Some("reportMonadic") => primitive.inputs match {
-            case Vector(Literal("sqrt"), _) => ()
+            case Vector(Literal(function), _) if function.trim == "sqrt" => ()
             case _ => reject("Snap's function reporter needs a chosen function; only 'sqrt of' has a translation.")
           }
           case Some("reportTextAttribute") => primitive.inputs match {
-            case Vector(Literal("length" | "upper case" | "lower case"), _) => ()
+            case Vector(Literal(attribute), _) if Set("length", "upper case", "lower case")(attribute.trim) => ()
             case _ => reject("A text attribute needs a supported name and a text.")
           }
           case Some("reportListAttribute") => arguments match {
-            case Vector(Literal("length"), _) => ()
+            case Vector(Literal(attribute), _) if attribute.trim == "length" => ()
             case _ => reject("Of Snap's list attributes only 'length' has a translation.")
           }
           case Some("reportListItem" | "doReplaceInList") =>
@@ -99,6 +99,7 @@ object SnapUnsupported {
               case Literal(value) if value.nonEmpty && value.trim.toIntOption.isEmpty => reject(s"Snap's list position '${value.trim}' has no translation; only numbers have.")
               case _ => ()
             }
+          case Some("reportRandom") if primitive.inputs.size != 2 => reject("Snap random needs two bounds.")
           case Some("reportReshape" | "doAddToList" | "reportRandom" | "reportLetter" | "reportTextSplit" | "reportListContainsItem" | "reportListIndex" | "doDeleteFromList") => arity(2)
           case Some("doInsertInList") => arity(3)
           case Some("reportRound") => arity(1)
