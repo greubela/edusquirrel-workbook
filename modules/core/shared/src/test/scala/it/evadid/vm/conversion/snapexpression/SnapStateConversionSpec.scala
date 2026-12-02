@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.vm.pipeline.pythoncode.BeToPython
+import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.core.datastructures.language.AppLanguage.English
 import munit.FunSuite
 

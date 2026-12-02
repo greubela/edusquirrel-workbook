@@ -4,14 +4,14 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.pipeline.ControllerPipelines
+import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.types.BeDataValueLiteral
 import munit.FunSuite
 
 class SnapSavedVariablesSpec extends FunSuite {
   private def read(project: it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.Project) =
-    ControllerPipelines.outcome(ControllerPipelines.snapFromProject(ProgrammingEnvironment.all)(project)).toTry.get
+    Pipelines.snapFromProject(ProgrammingEnvironment.all)(project).toEither.toTry.get
 
   private def project(variables: String, commands: String = "") =
     SourceParsing.parse(s"""<project><scenes select="1"><scene><variables>$variables</variables><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"/>$commands</script></scripts></sprite></sprites></stage></scene></scenes></project>""",

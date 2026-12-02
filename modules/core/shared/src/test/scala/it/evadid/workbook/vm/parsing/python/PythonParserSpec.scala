@@ -4,9 +4,9 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Python}
-import it.evadid.vm.pipeline.javacode.BeToJava
-import it.evadid.vm.conversion.parsed.SymbolTable
-import it.evadid.vm.conversion.parsed.SymbolTable.KnownStructure
+import it.evadid.vm.conversion.javacode.BeToJava
+import it.evadid.vm.conversion.binding.SymbolTable
+import it.evadid.vm.conversion.binding.SymbolTable.KnownStructure
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeIfElse, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
@@ -14,10 +14,10 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
-import it.evadid.vm.conversion.pythonexpression.PythonToExpression
-import it.evadid.vm.pipeline.pythoncode.BeToPython
-import it.evadid.vm.pipeline.pythoncode.PythonSourceText
-import it.evadid.vm.pipeline.intrinsics.CoreLibrary
+import it.evadid.vm.conversion.binding.PythonToExpression
+import it.evadid.vm.conversion.pythoncode.BeToPython
+import it.evadid.vm.conversion.pythoncode.PythonSourceText
+import it.evadid.vm.conversion.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import munit.FunSuite
 

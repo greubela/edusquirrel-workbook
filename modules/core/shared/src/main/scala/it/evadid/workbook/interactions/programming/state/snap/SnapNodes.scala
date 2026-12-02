@@ -6,7 +6,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{At
 /** Builds Snap documents node by node, as the parser reads them, so writers never read XML text again. */
 object SnapNodes {
   /** An element as the parser reads `<tag a="v">children</tag>`: attribute values given unescaped, typed by its tag.
-    * Writers build documents with it ([[it.evadid.vm.pipeline.snapcode.BeToSnap]]), so no XML text is read again.
+    * Writers build documents with it ([[it.evadid.vm.conversion.snapcode.BeToSnap]]), so no XML text is read again.
     */
   def element(tag: String, attributes: (String, String)*)(children: Node*): SnapElement =
     SnapScalaModel.classify(Element(tag, attributes.map((name, value) => Attribute(name, SnapXmlText.escape(value))).toVector, children.toVector, closing = s"</$tag>"))

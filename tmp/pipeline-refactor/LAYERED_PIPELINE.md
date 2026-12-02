@@ -147,6 +147,13 @@ object ProgrammingStateConverter {
 - Caching lives behind the API: one `AsyncDataCache` per layer with the keys of B.3, so editing one class re-reads
   only that module.
 
+Status: reading and views done in `ProgrammingStateConverter`: `toBeExpression` / `toBeExpressionAsync` (kept per
+program and environment), `comparable`, `declarations` (as written, from Parsed; programs of Java or of Python modules)
+and `diagnostics`; `fragment`, `written`, `toSnapDocument` and `readSnap` for the states, renderers and the client.
+Callers outside `vm` use only this object; `Pipelines` (formerly `ControllerPipelines`) is `private[vm]`, as the
+per-source readers (`SourceParsing`), editing and analysis read layers within `vm`. Not yet: the layers are not yet
+`private[conversion]` (B.6).
+
 The hard conversion rule becomes: bytes ↔ Raw — one language-independent codec; Raw → Be — one frontend per
 language, merged at the language-independent layer; Be → Raw — one writer per language. States hold a `RawProgram`
 plus derivations. `Program.associatedLanguage` goes away: modules carry their language, nodes their language family.
@@ -258,6 +265,16 @@ private[conversion] object Pipelines {
 `Step[I, O]` is the existing `SyncPipeline` / `AsyncPipeline` (same `PipelineStepInfo`, diagnostics and caching).
 The order is fixed once here; frontends supply steps but do not assemble them, and out-of-order chains do not compile.
 
+Status: done in `Pipelines` (`afterParsing`, `TextReading`, `rawToNeutral`, `rawToBe`); frontends declare
+their `kinds` and read modules (`Vector[RawModule]`), and lowerings look a node's text up by its `Origin` module.
+Deviations: a language's modules are read together up to the neutral layer (the lowerings use program-wide facts
+within a language, e.g. a class's static members), cached by their texts; `adjust` takes no environment
+(intrinsics are read at the end of `lower`, see Decisions). The merged program keeps each language's part (`NeutralRead.parts`):
+binding keeps per-language semantics (unsupported parts' spelling, method names resolved by the receiver's type), so a
+program of several languages is bound part by part in one context (`ParsedProgramBuilder.bindParts`), all parts'
+classes and functions known to every part. `.jsh` (`JavaStatements`) modules are read like compilation units, whose loose
+statements are startup code. `Program` has no language, and the part-based `ast/RawProgram` route is gone.
+
 ### B.4 Writing (BeExpression → Raw)
 
 1. The layout splits the `BeProgram` into `BeModule`s by the format: per class or per part (`Archive`), or one
@@ -306,6 +323,13 @@ vm/conversion/
   Pipelines.scala                   registry and assembly (B.3)
 ```
 
+Status: done, with two deviations. The language packages keep their names `javacode`, `pythoncode`, `snapcode`: a
+package `java` inside `vm.conversion` would shadow the root `java` package for every `java.util…` reference below it.
+Built-in spellings are `intrinsics/`, and project writing is `writing/` (`LanguageWriter`, `ProjectLayout`). Visibility:
+`Pipelines` is `private[vm]`; the node families and layer steps stay public within `vm`'s readers, because the
+editors' per-source readers (`parsing.source`), editing, analysis and the flowchart gutters read Parsed trees.
+Callers outside `vm` use `ProgrammingStateConverter`.
+
 Everything except the API object and `project/` is `private[conversion]`. `docs/programming-conversions.md` keeps
 the B.1 table, the "not at a layer" list, the conversion rule (A.3) and links to the sources; each language package's
 scaladoc lists its Parsed-only and Adjusted-only nodes and its patterns per layer.
@@ -324,7 +348,7 @@ scaladoc lists its Parsed-only and Adjusted-only nodes and its patterns per laye
 | `neutralReading` (`UnifyNames`, `NeutralPatterns`), `*Binding` | `Pipelines.toBe` after the merge |
 | `javaUmlDiagram` from Parsed | `declarations` from Adjusted |
 | `BeToJava`, `BeToPython`, `BeToSnap`, `conversion.printing` layout | `LanguageWriter` + layout (B.4) |
-| `ControllerPipelines` (public routes) | `Pipelines` (private) behind `ProgrammingStateConverter` |
+| `Pipelines` (public routes) | `Pipelines` (private) behind `ProgrammingStateConverter` |
 | `PipelineLocation(module: String)` | `PipelineLocation(module: ModuleId)`, `Origin` on nodes |
 
 ## Decisions
@@ -338,3 +362,19 @@ scaladoc lists its Parsed-only and Adjusted-only nodes and its patterns per laye
   `BeEntityName`.
 - Java's Normalized form keeps `.equals` / `.isEmpty` for text (Java's `==` compares references); the adjusting step
   makes them the shared operators. Java's writer writes counting loops as `i = i + 1` / `i = i - 1`, the Normalized form.
+
+Decisions taken while implementing (proposed; they record where the implementation differs from the sketches above):
+
+- Built-in spellings have one implementation on the neutral node family (`ReadIntrinsicCalls`), applied as the last
+  part of each frontend's `lower`, so the language-independent layer holds no language spelling. Method spellings
+  depend on the receiver's type, which only binding knows, so the binder resolves them. There is therefore no
+  `Intrinsic` node at Adjusted, and `adjust` takes no environment, as no adjusting decision depends on one.
+- Declarations (`ProgrammingStateConverter.declarations`, editors, UML) are read from Parsed, as written. Normalizing
+  moves `main` out of its class, and adjusting wraps unsupported declarations, so Adjusted no longer shows what an
+  editor edits.
+- Visibility: callers outside `vm` use `ProgrammingStateConverter`, and `Pipelines` is `private[vm]`. Two exceptions
+  keep the language packages public. The state converters (`ProgrammingStateJavaStructured.of`, …, placed in the
+  state classes by the conversion rule) use the writers. The renderers' flowchart gutters read Parsed trees.
+- The language packages are `javacode`, `pythoncode` and `snapcode`. A package `java` inside `vm.conversion` would
+  shadow the root `java` package.
+

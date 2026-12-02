@@ -1,8 +1,8 @@
 package it.evadid.vm.conversion.dependencies
 
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
-import it.evadid.vm.conversion.parsed.SymbolTable
-import it.evadid.vm.conversion.parsed.SymbolTable.KnownStructure
+import it.evadid.vm.conversion.binding.SymbolTable
+import it.evadid.vm.conversion.binding.SymbolTable.KnownStructure
 import upickle.default.ReadWriter
 
 /** A library programs can call without defining it, named stably for exercise content. */

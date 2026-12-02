@@ -10,7 +10,7 @@ import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
 
-/** A Java class with a start holds global code ([[it.evadid.vm.pipeline.javacode.MoveMainMethodsToGlobalCode]]): its
+/** A Java class with a start holds global code ([[it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode]]): its
   * static members are the program's variables and functions, its `main` the entry function.
   */
 class JavaGlobalCodeSpec extends FunSuite {
@@ -99,16 +99,16 @@ class JavaGlobalCodeSpec extends FunSuite {
   }
 
   test("the pattern's inverter gives back a program whose start is in Main") {
-    import it.evadid.vm.pipeline.ast.{Program, ProgramPart}
-    import it.evadid.vm.pipeline.javacode.{JavaProgramParser, MoveMainMethodsToGlobalCode}
-    val original = Program(Java, classDefinitions = Vector(JavaProgramParser.parseModule(ProgramPart.ClassDefinition, classText)))
-    val pattern = MoveMainMethodsToGlobalCode[it.evadid.vm.pipeline.layer.Phase.Parsed](Vector(classText))
+    import it.evadid.vm.conversion.layer.Program
+    import it.evadid.vm.conversion.javacode.{JavaProgramParser, MoveMainMethodsToGlobalCode}
+    val original = Program(classDefinitions = Vector(JavaProgramParser.parseModule(it.evadid.vm.conversion.javacode.JavaFrontend.module, classText)))
+    val pattern = MoveMainMethodsToGlobalCode[it.evadid.vm.conversion.layer.Phase.Parsed](Map(it.evadid.vm.conversion.javacode.JavaFrontend.module -> classText))
     val (moved, info) = pattern.applyTo(original)
     assert(info.nonEmpty)
     assertEquals(moved.globalCode.size, 1)
     val restored = pattern.inverter.get.applyTo(moved)._1
-    def classes(program: Program[it.evadid.vm.pipeline.javacode.JavaCompilationUnit[?]]) =
-      program.classDefinitions.flatMap(_.statements).collect { case owner: it.evadid.vm.pipeline.javacode.JavaClassDef[?] => owner.name -> owner.members.size }
+    def classes(program: Program[it.evadid.vm.conversion.javacode.JavaCompilationUnit[?]]) =
+      program.classDefinitions.flatMap(_.statements).collect { case owner: it.evadid.vm.conversion.javacode.JavaClassDef[?] => owner.name -> owner.members.size }
     assertEquals(classes(restored), classes(original))
   }
 

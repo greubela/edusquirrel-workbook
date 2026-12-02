@@ -1,0 +1,62 @@
+package it.evadid.vm.conversion.writing
+
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.vm.conversion.project.{ModuleMeta, SourceKind}
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+
+/** What a written part of a program holds: one of its classes, keyed by the class's name in the program (the key of
+  * [[it.evadid.vm.conversion.project.ArchiveLayout.classOverrides]], whichever spelling is written), or its global code.
+  */
+enum PartRole {
+  case ClassDefinition(name: BeEntityName)
+  case GlobalCode
+}
+
+/** One part of a written program: its role, the name its text spells (states key their texts by it), the file stem a
+  * module of it alone takes, and its text without the imports the program shares.
+  */
+final case class WrittenPart(role: PartRole, spelled: BeEntityName, fileStem: String, text: String)
+
+/** A program as one writer writes it, its parts in program order; `meta` is what the text cannot hold. */
+final case class WrittenProgram(kind: SourceKind, imports: Option[String], parts: Vector[WrittenPart], meta: ModuleMeta = ModuleMeta.empty) {
+  def classes: Vector[WrittenPart] = parts.filter(_.role != PartRole.GlobalCode)
+  def globalCode: Option[WrittenPart] = parts.find(_.role == PartRole.GlobalCode)
+  def classNames: Vector[BeEntityName] = parts.collect { case WrittenPart(PartRole.ClassDefinition(name), _, _, _) => name }
+}
+
+/** Converter 3 for one source kind: one writer per kind, wrapping its language's printer (`BeToJava`, `BeToPython`,
+  * `BeToSnap`). It writes the Normalized form, which reading leaves as it is (the round-trip law of each writer's spec),
+  * and composes any selection of its parts into one module's text ([[module]]); [[ProjectLayout]] decides the
+  * selection.
+  */
+trait LanguageWriter {
+  def kind: SourceKind
+
+  /** Whether parts may be written into separate modules; a Snap project holds the whole program. */
+  def splittable: Boolean
+
+  def stepInfo: PipelineStepInfo
+
+  /** `program` as this writer's parts, names spelled in `humanLanguage`.
+    * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a form in this kind
+    */
+  def write(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram
+
+  /** The text of one module holding `parts` of `written` (with the imports they need). */
+  def module(written: WrittenProgram, parts: Vector[WrittenPart]): String
+
+  /** The whole program as one module. */
+  final def whole(written: WrittenProgram): String = module(written, written.parts)
+
+  final def step(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
+    Pipeline.syncFromFunction(stepInfo)(program => StepResult.Succeeded(write(program, humanLanguage)))
+}
+
+object LanguageWriter {
+  val all: Vector[LanguageWriter] = Vector(it.evadid.vm.conversion.javacode.JavaWriter, it.evadid.vm.conversion.pythoncode.PythonWriter,
+    it.evadid.vm.conversion.snapcode.SnapWriter)
+
+  def forKind(kind: SourceKind): Option[LanguageWriter] = all.find(_.kind == kind)
+}

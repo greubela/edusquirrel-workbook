@@ -1,0 +1,112 @@
+package it.evadid.vm.conversion
+
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
+import it.evadid.vm.conversion.project.*
+import it.evadid.vm.conversion.layer.PipelineResult
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
+import munit.FunSuite
+import scala.concurrent.ExecutionContext.Implicits.global
+
+/** Reading Layer 0 to the shared tree through the public API: each language's modules by its frontend, merged at the
+  * language-independent layer, then bound (each language's part by its builder).
+  */
+class RawReadingSpec extends FunSuite {
+  private val program: ProgrammingStateBeExpression = ProgrammingState.fromRaw(
+    """class Counter {
+      |    int value;
+      |
+      |    Counter(int initial) {
+      |        this.value = initial;
+      |    }
+      |
+      |    int next() {
+      |        this.value = this.value + 1;
+      |        return this.value;
+      |    }
+      |}
+      |
+      |class Main {
+      |    public static void main(String[] args) {
+      |        Counter counter = new Counter(3);
+      |        System.out.println(counter.next());
+      |    }
+      |}""".stripMargin, Java).toBeExpression
+
+  private def source(kind: SourceKind) = ModuleFormat(kind, ModuleEncoding.Source)
+  private def single(kind: SourceKind) = ProgrammingProjectFormat.SingleFile(source(kind))
+  private def perClass(kind: SourceKind) =
+    ProgrammingProjectFormat.Archive(ArchiveLayout(source(kind), Map.empty, source(kind), None, ModuleSplitting.OneModulePerClass))
+
+  private def output[A](result: PipelineResult[A]): A = result match {
+    case PipelineResult.Succeeded(value, _) => value
+    case failed: PipelineResult.Failed => fail(s"${failed.step.value}: ${failed.error.message.getInLanguage(English)}")
+  }
+
+  private def written(format: ProgrammingProjectFormat, of: ProgrammingStateBeExpression = program): RawProgram =
+    output(ProgrammingStateConverter.toRaw(of, format))
+
+  /** `raw` read and written again as one file of `kind`, as a layout-free program. */
+  private def readAgain(raw: RawProgram, kind: SourceKind) =
+    output(ProgrammingStateConverter.comparable(written(single(kind), output(ProgrammingStateConverter.toBeExpression(raw)))))
+
+  for kind <- Seq(SourceKind.JavaCompilationUnit, SourceKind.PythonModule) do
+    test(s"a ${kind.persistedName} archive with a module per class reads as the program it was written from") {
+      val archive = written(perClass(kind))
+      assert(archive.modules.size > 1, archive.modules.map(_.id.path))
+      assertEquals(readAgain(archive, kind), output(ProgrammingStateConverter.comparable(written(single(kind)))))
+    }
+
+  test("a Snap project module reads as its state does") {
+    val script = ProgrammingState.fromRaw("total = 0\nfor i in range(3):\n    total = total + i\nprint(total)\n", it.evadid.core.datastructures.language.AppLanguage.Python)
+      .toBeExpression
+    val project = written(single(SourceKind.SnapProject), script)
+    val state = it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel.fromRaw(project.modules.head.text).toBeExpression
+    assertEquals(readAgain(project, SourceKind.PythonModule), output(ProgrammingStateConverter.comparable(written(single(SourceKind.PythonModule), state))))
+  }
+
+  test("reading is kept per program; the asynchronous form shares it") {
+    val raw = written(single(SourceKind.PythonModule))
+    val first = output(ProgrammingStateConverter.toBeExpression(raw))
+    assert(output(ProgrammingStateConverter.toBeExpression(raw)) eq first)
+    ProgrammingStateConverter.toBeExpressionAsync(raw).map(result => assert(output(result) eq first))
+  }
+
+  test("declarations are each module's, in module order") {
+    val declarations = output(ProgrammingStateConverter.declarations(written(perClass(SourceKind.JavaCompilationUnit))))
+    assertEquals(declarations.classes.map(_.name).sorted, Vector("Counter", "Main"))
+  }
+
+  test("modules of several languages are bound part by part in one context") {
+    val helper = RawModule(ModuleId("helper.py"), source(SourceKind.PythonModule), "def twice(x: int) -> int:\n    return 2 * x\n")
+    val start = RawModule(ModuleId("main.jsh"), source(SourceKind.JavaStatements), "System.out.println(twice(3));\n")
+    val mixed = RawProgram(Vector(helper, start))
+    val program = output(ProgrammingStateConverter.toBeExpression(mixed))
+    assertEquals(program.programExecution.stdout.trim, "6")
+    val python = written(single(SourceKind.PythonModule), program).modules.head.text
+    assert(python.contains("def twice(x: int) -> int:") && python.contains("print(twice(3))"), python)
+    assertEquals(ProgrammingStateConverter.diagnostics(mixed).flatMap(_.diagnostics).filter(_.kind == it.evadid.vm.conversion.layer.PipelineDiagnosticKind.Message), Vector.empty)
+  }
+
+  test("loose Java statements (.jsh) read as global code") {
+    val statements = RawProgram(Vector(RawModule(ModuleId("main.jsh"), source(SourceKind.JavaStatements), "int x = 1;\nSystem.out.println(x + 1);\n")))
+    val python = written(single(SourceKind.PythonModule), output(ProgrammingStateConverter.toBeExpression(statements))).modules.head.text
+    assert(python.contains("print(x + 1)"), python)
+  }
+
+  test("visibilities the text cannot show are read from the modules' meta information") {
+    val visible = ProgrammingState.fromRaw(
+      """class Box {
+        |    int size = 3;
+        |}
+        |
+        |class Main {
+        |    public static void main(String[] args) {
+        |        System.out.println(new Box().size);
+        |    }
+        |}""".stripMargin, Java).toBeExpression
+    val annotated = written(ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Annotated)), visible)
+    assertNotEquals(annotated.modules.head.meta, ModuleMeta.empty)
+    def visibilities(program: ProgrammingStateBeExpression) = it.evadid.vm.code.defining.BeVisibility.ofMembers(program.expression)
+    assertEquals(visibilities(output(ProgrammingStateConverter.toBeExpression(annotated))), visibilities(visible))
+  }
+}

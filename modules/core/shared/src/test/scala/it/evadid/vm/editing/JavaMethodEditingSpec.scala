@@ -1,15 +1,15 @@
 package it.evadid.vm.editing
 
-import it.evadid.vm.pipeline.layer.*
+import it.evadid.vm.conversion.layer.*
 
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.layer.FunctionDeclaration
-import it.evadid.vm.pipeline.layer.ParameterDeclaration as Parameter
+import it.evadid.vm.conversion.layer.FunctionDeclaration
+import it.evadid.vm.conversion.layer.ParameterDeclaration as Parameter
 import munit.FunSuite
-import it.evadid.vm.pipeline.javacode.{JavaClassDef, JavaMethodDef, JavaModifier}
+import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaMethodDef, JavaModifier}
 
 class JavaMethodEditingSpec extends FunSuite {
   import JavaMethodEditing.*

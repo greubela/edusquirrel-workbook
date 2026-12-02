@@ -7,14 +7,14 @@ Instructions for agents. Base every branch on `origin/andre-dev` and open a PR i
 
 - **Golden rule: one way to do a job, the `andre-dev` way.** Reading is `vm/pipeline` (`JavaProgramParser`,
   `PythonProgramParser`, `SnapToNeutral` → `NeutralProgram` → `ParsedProgramBuilder` → `BeExpression`). Writing is
-  `BeToJava` / `BeToPython` / `BeToSnap` behind the `ControllerPipelines` routes. Built-ins live in the intrinsic
-  registry (`vm/pipeline/intrinsics`, `IntrinsicSpellings`).
+  `BeToJava` / `BeToPython` / `BeToSnap` behind the `Pipelines` routes. Built-ins live in the intrinsic
+  registry (`vm/conversion/intrinsics`, `IntrinsicSpellings`).
 - **Do not merge `claude/intelligent-einstein-vj03b3`**, and do not cherry-pick its conversion code. It still uses the
   old readers and printers that `andre-dev` deleted, including `JavaParser`, `PythonAstParserSimple`,
   `BeExpressionToJavaStr`, `BeExpressionToPythonString`, `GenericJavaLikeStringPrinter`, `JavaSpelling`,
   `SourceLiterals`, `DecimalPlaces`, `WholeTruncation` and `JavaOperandWidths`. It is a reference for behaviour and tests
   only. Port behaviour by re-implementing it in the pipeline.
-- **Class diagrams built from the parsers win** (`vm/pipeline/uml`, `JavaUmlDiagram`/`PythonUmlDiagram`, `JavaDeclarations`).
+- **Class diagrams built from the parsers win** (`vm/conversion/views`, `JavaUmlDiagram`/`PythonUmlDiagram`, `JavaDeclarations`).
   Do not port these from the reference branch:
   - the expression-based diagram (`BeUmlDiagram`);
   - its edits (`BeStructure`, the `editor/code/uml` package);

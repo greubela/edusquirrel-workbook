@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai
 
-import it.evadid.vm.pipeline.layer.*
+import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.parsing.source.{SourceParsing}

@@ -9,7 +9,7 @@ import it.evadid.vm.naming.BeEntityName
 /** Snap has no classes, but keeps a class of static members only (Java's `Main` read as a class): each static field
   * is a project variable and each static method a custom block, named `Owner.member` (`Main.count`, `Main.main`).
   * The writer flattens such classes into these program variables and functions ([[flattened]]); the reader restores
-  * the classes from the names ([[it.evadid.vm.pipeline.snapcode.SnapStaticClasses]]). A class with instance members has
+  * the classes from the names ([[it.evadid.vm.conversion.snapcode.SnapStaticClasses]]). A class with instance members has
   * no Snap form.
   */
 object SnapStaticMembers {

@@ -2,9 +2,9 @@ package it.evadid.core.datastructures.vectorShapes.renderer
 
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.layer.{Children, Declarations}
-import it.evadid.vm.pipeline.layer.Phase.Parsed
-import it.evadid.vm.pipeline.javacode.*
+import it.evadid.vm.conversion.layer.{Children, Declarations}
+import it.evadid.vm.conversion.layer.Phase.Parsed
+import it.evadid.vm.conversion.javacode.*
 
 import scala.util.control.NonFatal
 

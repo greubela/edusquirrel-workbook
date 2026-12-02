@@ -1,11 +1,11 @@
 package it.evadid.core.datastructures.vectorShapes.renderer
 
-import it.evadid.vm.pipeline.layer.Phase.Parsed
+import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.parsing.source.{PythonLineStructured, SourceParsing}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.pythoncode.*
-import it.evadid.vm.pipeline.layer.Children
+import it.evadid.vm.conversion.pythoncode.*
+import it.evadid.vm.conversion.layer.Children
 
 import scala.util.control.NonFatal
 

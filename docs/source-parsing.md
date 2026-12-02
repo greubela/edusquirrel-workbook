@@ -10,9 +10,9 @@ Editors and analyses read these stages instead of invoking grammars themselves.
 | Stage | Java / Python | Snap |
 | --- | --- | --- |
 | `structured` | Tolerant FastParse tokens and declarations with source spans; read only by raw-text splitting (`StructuredProgramConversions`), Python's flowchart rows and Java's integer-width warning | Tolerant FastParse XML tokens with spans and completion flags |
-| `syntax` | The language's sealed syntax tree of any text (`pipeline.javacode`, `pipeline.pythoncode`); unreadable parts stay as unparsable nodes | FastParse XML grammar: a lossless `SnapScalaModel.Document`, or a located `SyntaxFailure` |
+| `syntax` | The language's sealed syntax tree of any text (`conversion.javacode`, `conversion.pythoncode`); unreadable parts stay as unparsable nodes | FastParse XML grammar: a lossless `SnapScalaModel.Document`, or a located `SyntaxFailure` |
 | `declarations`, `balanced`, `onlyTriviaAround` | Read from `syntax`: classes, members and functions with spans (`ProgramDeclarations`), whether the unreadable parts close their brackets, strings and comments, and whether a range holds only comments and whitespace (`SyntaxTrivia`) | — |
-| Conversion | `neutral` lowers the tree to `NeutralProgram`; `parsed(environment)` binds it to `BeExpression` (routes in `ControllerPipelines`) | `project`, `unsupportedSelectors` and `parsed` (lowered to the neutral layer and bound like Java and Python, with the canvas layout), each an `Either` with a located conversion error |
+| Conversion | `neutral` lowers the tree to `NeutralProgram`; `parsed(environment)` binds it to `BeExpression` (routes in `Pipelines`) | `project`, `unsupportedSelectors` and `parsed` (lowered to the neutral layer and bound like Java and Python, with the canvas layout), each an `Either` with a located conversion error |
 
 Unfinished or invalid text remains inspectable in `structured`. Later stages may fail
 or preserve unreadable statements as explicit source placeholders; they must not
@@ -35,8 +35,8 @@ class/function signatures before binding bodies. User declarations and local nam
 shadow built-in aliases. `TurtleCommand` and `KnownBeEntityNames` own canonical
 library names; printers choose language-specific spellings independently of identity.
 
-`pipeline.layer.Declarations[T]` extracts one shared `ProgramDeclarations` view from each language's Parsed tree;
-only the instances in `pipeline.views` inspect declaration AST nodes. Editors and UML consume those records.
+`conversion.layer.Declarations[T]` extracts one shared `ProgramDeclarations` view from each language's Parsed tree;
+only the instances in `conversion.views` inspect declaration AST nodes. Editors and UML consume those records.
 `functions` means module functions; `allFunctions` also includes class methods and nested functions.
 `Children[T]` traverses a Parsed node family without consumer downcasts. Flowcharts still inspect language-specific
 control-flow nodes. Raw-text splitting deliberately uses tolerant `structured` ranges so unfinished code survives.

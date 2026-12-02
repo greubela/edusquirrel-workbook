@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.printing.ModuleLayout
 import it.evadid.vm.conversion.structured.PreparedProgramSource
 import it.evadid.vm.parsing.source.{JavaSource, PythonSource, SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.ControllerPipelines
+import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.workbook.interactions.programming.state.*
 
@@ -35,14 +35,14 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
       ProgrammingStateBeExpression.of(javaSource.parsed(environment).fold(error => throw error, _.expression.expression), source.availableDependencies)
     // Package-private members and classes' visibility, which Python cannot show, come from the meta information.
     case value: ProgrammingStatePythonStructured if value.metaInformation.visibilities.nonEmpty =>
-      val neutral = it.evadid.vm.pipeline.neutral.NeutralTree.withVisibility(pythonSource.neutral)(
+      val neutral = it.evadid.vm.conversion.neutral.NeutralTree.withVisibility(pythonSource.neutral)(
         it.evadid.vm.code.defining.BeVisibility.lookup(value.metaInformation.visibilities))
-      ProgrammingStateBeExpression.of(ControllerPipelines.outcome(ControllerPipelines.pythonFromNeutral(environment)(neutral))
+      ProgrammingStateBeExpression.of(Pipelines.pythonFromNeutral(environment)(neutral).toEither
         .fold(error => throw error, _._1.fullProgram), source.availableDependencies)
     case _: ProgrammingStatePythonStructured =>
       ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.availableDependencies)
     case value: ProgrammingStateSnapScalaModel =>
-      ProgrammingStateBeExpression.of(ControllerPipelines.outcome(ControllerPipelines.snapReading(environment)(value.model -> value.metaInformation))
+      ProgrammingStateBeExpression.of(Pipelines.snapReading(environment)(value.model -> value.metaInformation).toEither
         .fold(error => throw error, _.expression), value.availableDependencies)
   })
 
@@ -65,11 +65,11 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   /** The patterns converter 2 applies while reading this state's text (`toString`), each located in that text: what
     * switching to another editor or language changes. Empty for other states and for text that does not convert.
     */
-  lazy val appliedPatterns: Vector[it.evadid.vm.pipeline.patterns.AppliedPattern] = source match {
+  lazy val appliedPatterns: Vector[it.evadid.vm.conversion.layer.AppliedPattern] = source match {
     case _: ProgrammingStateJavaStructured => javaSource.parsed(environment).toOption.toVector.flatMap(_.appliedPatterns)
     case value: ProgrammingStatePythonStructured => scala.util.Try(pythonSource.parsed(environment)).toOption.toVector
       .flatMap(_.appliedPatterns).flatMap(applied => preparedSource.origins.flatMap(_.originalSpan(applied.span, value.toString))
-        .map(span => applied.copy(span = span)))
+        .map(span => applied.copy(location = applied.location.copy(span = span))))
     case _ => Vector.empty
   }
 
@@ -135,7 +135,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     * syntax tree; the counters of `for` loops do not count.
     */
   private def declaresIntegers: Boolean = {
-    import it.evadid.vm.pipeline.javacode.{JavaFor, JavaType, JavaVariableDeclaration}
+    import it.evadid.vm.conversion.javacode.{JavaFor, JavaType, JavaVariableDeclaration}
     val integral: Set[JavaType] = Set(JavaType.Primitive.Byte, JavaType.Primitive.Short, JavaType.Primitive.Int, JavaType.Primitive.Long)
     val counters = javaSource.syntax.subtree.collect { case loop: JavaFor[?] => loop.init }.flatten.toSet
     javaSource.syntax.subtree.exists {

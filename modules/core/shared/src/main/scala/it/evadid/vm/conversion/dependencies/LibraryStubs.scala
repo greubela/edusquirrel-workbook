@@ -4,7 +4,7 @@ package it.evadid.vm.conversion.dependencies
   * `PrintStream` and `Math` from `java.lang`, Python's `turtle`, `math` and `random` modules and its built-in `print`.
   * They follow the real signatures, members a program does not call included, so class diagrams show the API a student
   * finds in the language's documentation. Every call the intrinsic table writes exists here
-  * ([[it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings]], `LibraryStubSpec`).
+  * ([[it.evadid.vm.conversion.intrinsics.IntrinsicSpellings]], `LibraryStubSpec`).
   */
 object LibraryStubs {
   val javaSystem: String =

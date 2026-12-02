@@ -1,6 +1,6 @@
 package it.evadid.vm.editing
 
-import it.evadid.vm.pipeline.layer.*
+import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.{SourceText}

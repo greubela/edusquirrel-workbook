@@ -1,13 +1,13 @@
 package it.evadid.vm.editing
 
-import it.evadid.vm.pipeline.layer.*
+import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.parsing.source.{SourceLines, SourceParsing}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
 
 /** Editing one method of a Java class source at a time, on the declarations of its syntax tree
-  * ([[it.evadid.vm.pipeline.layer.ProgramDeclarations]]). Offsets are relative to the class source; library classes such
+  * ([[it.evadid.vm.conversion.layer.ProgramDeclarations]]). Offsets are relative to the class source; library classes such
   * as the generated `Turtle` belong to the runtime and are not listed.
   */
 object JavaMethodEditing {

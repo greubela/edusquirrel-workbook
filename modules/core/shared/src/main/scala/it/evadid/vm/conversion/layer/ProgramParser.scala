@@ -1,0 +1,23 @@
+package it.evadid.vm.conversion.layer
+
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.conversion.project.ModuleId
+
+/** Layer 1: reads a language's modules into its sealed syntax tree `T`. Every text is read (unfinished code
+  * included): what the grammar cannot read stays as [[UnparsableAstElement]]s. A module is read independently of the
+  * others, so a program with one changed class reads only that class again ([[parseModuleStep]] is cached by text).
+  */
+trait ProgramParser[T <: ParsedAstElement] {
+  def language: ProgrammingLanguage
+
+  /** The tree of the module `module` with the text `text`; its nodes' origins name the module. */
+  def parseModule(module: ModuleId, text: String): T
+
+  protected def moduleStepInfo: PipelineStepInfo
+  protected def moduleCacheCapacity: Int = 256
+
+  /** One module's tree, cached by its module and text. */
+  lazy val parseModuleStep: SyncPipeline[(ModuleId, String), T] =
+    Pipeline.syncFromFunction[(ModuleId, String), T](moduleStepInfo)((module, text) => StepResult.Succeeded(parseModule(module, text)))
+      .cached(Some(moduleCacheCapacity))
+}

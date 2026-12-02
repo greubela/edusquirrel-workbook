@@ -1,8 +1,8 @@
 package it.evadid.vm.parsing.source
 
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.ast.GenericAstElement
-import it.evadid.vm.pipeline.javacode.*
+import it.evadid.vm.conversion.layer.GenericAstElement
+import it.evadid.vm.conversion.javacode.*
 import munit.FunSuite
 
 class JavaParserBoundarySpec extends FunSuite {

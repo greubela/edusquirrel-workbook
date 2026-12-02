@@ -1,13 +1,24 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.project.*
-import it.evadid.vm.pipeline.{Pipeline, PipelineResult, PipelineStepInfo, StepResult}
-import it.evadid.vm.pipeline.writing.ProjectLayout
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineMessage, PipelineResult, PipelineStepId, PipelineStepInfo, StepDiagnostics, StepResult}
+import it.evadid.vm.conversion.layer.ProgramDeclarations
+import it.evadid.vm.conversion.views.LayoutFreeProgram
+import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
+import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import scala.concurrent.{ExecutionContext, Future}
 
-/** Public Layer 0 I/O and writing; reading derivations remain in the language pipelines. */
+/** The public entry point of conversions: Layer 0 I/O, reading a program's modules to the shared tree, writing it back,
+  * and read-only views of fixed layers. Reading is cached per program (and environment) behind it.
+  */
 object ProgrammingStateConverter {
   def readProject(bytes: Array[Byte], format: ProgrammingProjectFormat)(using ExecutionContext): Future[Either[ProjectError, RawProgram]] =
     ProjectCodec.readProject(bytes, format)
@@ -26,4 +37,59 @@ object ProgrammingStateConverter {
       : PipelineResult[Array[Byte]] =
     ProjectLayout.writing(format, humanLanguage).andThen(Pipeline.syncFromFunction(PipelineStepInfo("write-project-bytes",
       "Pack the project", "Das Projekt packen"))((raw: RawProgram) => StepResult.Succeeded(writeProject(raw, format))))(program)
+
+  /** `raw` in `environment` as the shared tree: each language's modules read by its frontend, merged at the
+    * language-independent layer and bound ([[Pipelines.rawToBe]]); kept per program and environment.
+    */
+  def toBeExpression(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[ProgrammingStateBeExpression] =
+    Pipelines.rawToBeIn((raw, environment))
+
+  /** [[toBeExpression]] in a `Future`, sharing its cache. */
+  def toBeExpressionAsync(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all)(using ExecutionContext)
+      : Future[PipelineResult[ProgrammingStateBeExpression]] =
+    Pipelines.rawToBeIn.toAsync.apply((raw, environment))
+
+  /** The program at the Normalized layer without positions: two programs are the same when these are equal. Programs
+    * of Java or of Python modules only.
+    */
+  def comparable(raw: RawProgram): PipelineResult[LayoutFreeProgram] = Pipelines.rawComparable(raw)
+
+  /** The classes, functions and attributes the program declares as written. Programs of Java or of Python modules only. */
+  def declarations(raw: RawProgram): PipelineResult[ProgramDeclarations] = Pipelines.rawDeclarations(raw)
+
+  /** What reading `raw` in `environment` reported, step by step: applied patterns, warnings and, last, a failure. */
+  def diagnostics(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): Vector[StepDiagnostics] =
+    toBeExpression(raw, environment) match {
+      case PipelineResult.Succeeded(_, warnings) => warnings
+      case PipelineResult.Failed(step, error, warnings) => warnings :+ StepDiagnostics(step, Vector(error))
+    }
+
+  /** One statement or value written in `language` (Java or Python), e.g. a block's or a flowchart node's label;
+    * `withoutUnparsable` leaves unparsable source out.
+    * @throws it.evadid.vm.code.errors.ProgrammingConversionException for a language without fragments
+    */
+  def fragment(expression: BeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English,
+      withoutUnparsable: Boolean = false): String = language match {
+    case AppLanguage.Java => Pipelines.javaFragment(humanLanguage)(expression).orThrow
+    case AppLanguage.Python => Pipelines.pythonFragment(humanLanguage, withoutUnparsable)(expression).orThrow
+    case other => throw ProgrammingConversionException.unsupported(s"$other has no fragments.")
+  }
+
+  /** `program` as the parts the writer of `kind` writes, its classes apart from its global code, names spelled in
+    * `humanLanguage`: what the language's structured state holds.
+    */
+  def written(program: ProgrammingStateBeExpression, kind: SourceKind, humanLanguage: HumanLanguage = English): PipelineResult[WrittenProgram] =
+    LanguageWriter.forKind(kind).fold[PipelineResult[WrittenProgram]](PipelineResult.Failed(PipelineStepId("write-parts"),
+      PipelineDiagnostic(PipelineMessage(s"No writer writes ${kind.persistedName}.", s"Kein Schreiber schreibt ${kind.persistedName}."))))(
+      writer => writer.step(humanLanguage)(program))
+
+  /** `program` as a Snap document with the meta information its structure implies, names spelled in `humanLanguage`. */
+  def toSnapDocument(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage = English)
+      : PipelineResult[(SnapScalaModel.Document, SnapStateMetaInformation)] =
+    Pipelines.snapWriting(humanLanguage)(program)
+
+  /** A Snap document with its meta information read to the shared tree in `environment`. */
+  def readSnap(document: SnapScalaModel.Document, meta: SnapStateMetaInformation,
+      environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[BeStartProgram] =
+    Pipelines.snapReading(environment)(document -> meta).map(_.expression)
 }

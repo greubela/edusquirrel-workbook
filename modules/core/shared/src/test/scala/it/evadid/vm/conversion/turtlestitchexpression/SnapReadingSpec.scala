@@ -3,28 +3,28 @@ package it.evadid.vm.conversion.turtlestitchexpression
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
-import it.evadid.vm.pipeline.pythoncode.BeToPython
+import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.vm.pipeline.snapcode.BeToSnap
+import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.pipeline.snapcode.SnapTestReading
+import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
 
 class SnapReadingSpec extends FunSuite {
 
-  private def parse(xml: String): it.evadid.vm.pipeline.ControllerPipelines.SnapRead =
+  private def parse(xml: String): it.evadid.vm.conversion.Pipelines.SnapRead =
     SnapTestReading.read(xml)
 
-  private def printed(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): String = BeToPython.script(project.expression, English)
+  private def printed(project: it.evadid.vm.conversion.Pipelines.SnapRead): String = BeToPython.script(project.expression, English)
 
-  private def written(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead, name: String): String =
+  private def written(project: it.evadid.vm.conversion.Pipelines.SnapRead, name: String): String =
     BeToSnap.project(project.expression, name, project.canvasLayout).toXml
 
-  private def assertSupported(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): Unit =
+  private def assertSupported(project: it.evadid.vm.conversion.Pipelines.SnapRead): Unit =
     assert(SnapExpressionSupport.hasSupportedStatements(project.expression), clue = project.expression)
 
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */

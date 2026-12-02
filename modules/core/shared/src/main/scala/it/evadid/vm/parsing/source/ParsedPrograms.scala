@@ -1,16 +1,16 @@
 package it.evadid.vm.parsing.source
 
-import it.evadid.vm.pipeline.layer.*
+import it.evadid.vm.conversion.layer.*
 
-import it.evadid.vm.pipeline.layer.Phase.Parsed
+import it.evadid.vm.conversion.layer.Phase.Parsed
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction
-import it.evadid.vm.pipeline.neutral.NeutralProgram
-import it.evadid.vm.conversion.pythonexpression.PythonToExpression
-import it.evadid.vm.pipeline.javacode.{JavaCompilationUnit, JavaMethodDef}
-import it.evadid.vm.pipeline.pythoncode.{PythonFunctionDef, PythonModule}
+import it.evadid.vm.conversion.neutral.NeutralProgram
+import it.evadid.vm.conversion.binding.PythonToExpression
+import it.evadid.vm.conversion.javacode.{JavaCompilationUnit, JavaMethodDef}
+import it.evadid.vm.conversion.pythoncode.{PythonFunctionDef, PythonModule}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** Step 3 for Java ([[SourceParsing]]): the language-neutral program ([[NeutralProgram]]), the shared expression tree
@@ -19,7 +19,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
 final case class JavaProgramParsed(syntax: JavaCompilationUnit[Parsed], neutral: NeutralProgram,
     expression: ProgrammingStateBeExpression, functions: Vector[JavaFunctionParsed], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
     /** The patterns reading applied, located in the source text. */
-    appliedPatterns: Vector[it.evadid.vm.pipeline.patterns.AppliedPattern])
+    appliedPatterns: Vector[it.evadid.vm.conversion.layer.AppliedPattern])
 
 final case class JavaFunctionParsed(declaration: FunctionDeclaration, syntax: JavaMethodDef[Parsed], definition: Option[BeDefineFunction])
 
@@ -29,6 +29,6 @@ final case class JavaFunctionParsed(declaration: FunctionDeclaration, syntax: Ja
 final case class PythonProgramParsed(syntax: PythonModule[Parsed], neutral: NeutralProgram,
     program: BeProgram, details: PythonToExpression.Details, functions: Vector[PythonFunctionParsed],
     /** The patterns reading applied, located in the source text. */
-    appliedPatterns: Vector[it.evadid.vm.pipeline.patterns.AppliedPattern])
+    appliedPatterns: Vector[it.evadid.vm.conversion.layer.AppliedPattern])
 
 final case class PythonFunctionParsed(syntax: PythonFunctionDef[Parsed], definition: Option[BeDefineFunction])

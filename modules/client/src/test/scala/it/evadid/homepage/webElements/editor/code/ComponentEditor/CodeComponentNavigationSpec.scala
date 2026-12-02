@@ -7,7 +7,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentN
 import it.evadid.homepage.webElements.editor.config.FractionalEditorMode as Mode
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.pipeline.uml.JavaUmlDiagram
+import it.evadid.vm.conversion.views.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 import it.evadid.homepage.support.DesignDecision
 import com.raquo.laminar.api.L.Val

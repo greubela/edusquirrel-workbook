@@ -1,9 +1,9 @@
 package it.evadid.vm.parsing.source
 
-import it.evadid.vm.pipeline.javacode.JavaComment
-import it.evadid.vm.pipeline.layer.Phase.Parsed
-import it.evadid.vm.pipeline.parsed.ParsedAstElement
-import it.evadid.vm.pipeline.pythoncode.PythonComment
+import it.evadid.vm.conversion.javacode.JavaComment
+import it.evadid.vm.conversion.layer.Phase.Parsed
+import it.evadid.vm.conversion.layer.ParsedAstElement
+import it.evadid.vm.conversion.pythoncode.PythonComment
 
 /** What a syntax tree tells about the text between and around its nodes, for Java and Python alike. */
 private[source] object SyntaxTrivia {
@@ -28,7 +28,7 @@ private[source] object SyntaxTrivia {
   def balanced(source: String, unreadable: Seq[ParsedAstElement], python: Boolean): Boolean =
     {
       val text = unreadable.map(_.span.text(source)).mkString("\n")
-      val tokens = if python then it.evadid.vm.pipeline.ControllerPipelines.pythonTokens(text) else it.evadid.vm.pipeline.ControllerPipelines.javaTokens(text)
+      val tokens = if python then it.evadid.vm.conversion.Pipelines.pythonTokens(text) else it.evadid.vm.conversion.Pipelines.javaTokens(text)
       tokens.toOption.forall(read => SourceTokens.balanced(read.tokens))
     }
 }

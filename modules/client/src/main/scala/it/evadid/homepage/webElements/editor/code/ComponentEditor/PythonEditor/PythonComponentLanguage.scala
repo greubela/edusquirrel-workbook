@@ -13,7 +13,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.editing.{ProgramEntryPoint, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.pipeline.uml.PythonUmlDiagram
+import it.evadid.vm.conversion.views.PythonUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
 /** Python in a [[CodeComponentEditor]]: its module (`__main__`) and classes, functions edited in a
