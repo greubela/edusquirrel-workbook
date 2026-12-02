@@ -24,9 +24,9 @@ final case class JavaFunctionParsed(declaration: JavaMethodDeclaration, syntax: 
 /** Step 3 for Python ([[SourceParsing]]): the program, the bound definitions and each function node with its
   * definition. Lines the grammar cannot read are unparsable statements.
   */
-final case class PythonProgramParsed(syntax: PythonModule, neutral: NeutralProgram,
+final case class PythonProgramParsed(syntax: PythonModule[Parsed], neutral: NeutralProgram,
     program: BeProgram, details: PythonToExpression.Details, functions: Vector[PythonFunctionParsed],
     /** The patterns reading applied, located in the source text. */
     appliedPatterns: Vector[it.evadid.vm.pipeline.patterns.AppliedPattern])
 
-final case class PythonFunctionParsed(syntax: PythonFunctionDef, definition: Option[BeDefineFunction])
+final case class PythonFunctionParsed(syntax: PythonFunctionDef[Parsed], definition: Option[BeDefineFunction])

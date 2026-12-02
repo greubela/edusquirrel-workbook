@@ -1,5 +1,6 @@
 package it.evadid.vm.parsing.source
 
+import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.pipeline.pythoncode.{PythonAssignment, PythonAstElement, PythonAttribute, PythonClassDef, PythonExpression, PythonFunctionDef,
   PythonModule, PythonName, PythonStatement, PythonSubscript}
 
@@ -32,7 +33,7 @@ final case class PythonFunctionDeclaration(name: String, owner: Option[String], 
 final case class PythonParameterDeclaration(name: String, text: String)
 
 object PythonDeclarations {
-  def apply(source: String, syntax: PythonModule): PythonDeclarations = {
+  def apply(source: String, syntax: PythonModule[Parsed]): PythonDeclarations = {
     val lines = SourceLines(source)
     def wholeLines(span: SourceSpan): SourceSpan = {
       val lineBreak = source.indexOf('\n', span.end)
@@ -43,34 +44,34 @@ object PythonDeclarations {
       val whole = wholeLines(span)
       PythonFunctionDeclaration(name, owner, decorators.map("@" + _), parameters, returnType, whole, SourceText.dedent(whole.text(source)))
     }
-    def functionsIn(statements: Vector[PythonStatement], owner: Option[String]): Vector[PythonFunctionDeclaration] = statements.collect {
-      case definition: PythonFunctionDef => function(owner, definition.name, definition.decorators, definition.parameters.map(parameter =>
+    def functionsIn(statements: Vector[PythonStatement[Parsed]], owner: Option[String]): Vector[PythonFunctionDeclaration] = statements.collect {
+      case definition: PythonFunctionDef[Parsed] => function(owner, definition.name, definition.decorators, definition.parameters.map(parameter =>
         PythonParameterDeclaration(parameter.name, parameter.span.text(source))), definition.returnType.map(_.spelling), definition.span)
     }
     /** The attribute an assignment defines: a plain name in a class body or the module, `self.name` anywhere. */
-    def attribute(target: PythonExpression, classBody: Boolean): Option[(String, Boolean)] = target match {
+    def attribute(target: PythonExpression[Parsed], classBody: Boolean): Option[(String, Boolean)] = target match {
       case PythonName(_, name) if classBody => Some(name -> true)
       case PythonAttribute(_, PythonName(_, "self"), name) => Some(name -> false)
       case PythonSubscript(_, receiver, _) => attribute(receiver, classBody)
       case _ => None
     }
-    def attributesIn(node: PythonAstElement, owner: Option[String], classBody: Boolean): Vector[PythonAttributeDeclaration] = node match {
-      case assignment: PythonAssignment if attribute(assignment.target, classBody).nonEmpty =>
+    def attributesIn(node: PythonAstElement[Parsed], owner: Option[String], classBody: Boolean): Vector[PythonAttributeDeclaration] = node match {
+      case assignment: PythonAssignment[Parsed] if attribute(assignment.target, classBody).nonEmpty =>
         val (name, isClassAttribute) = attribute(assignment.target, classBody).get
         Vector(PythonAttributeDeclaration(name, owner, assignment.typeHint.map(_.spelling), isClassAttribute, assignment.span,
           assignment.span.text(source).trim))
-      case _: PythonClassDef => Vector.empty
-      case function: PythonFunctionDef if function.name == "__init__" && owner.nonEmpty =>
+      case _: PythonClassDef[Parsed] => Vector.empty
+      case function: PythonFunctionDef[Parsed] if function.name == "__init__" && owner.nonEmpty =>
         function.body.statements.flatMap(attributesIn(_, owner, classBody = false))
-      case _: PythonFunctionDef => Vector.empty
-      case other => other.children.toVector.collect { case child: PythonAstElement => child }.flatMap(attributesIn(_, owner, classBody))
+      case _: PythonFunctionDef[Parsed] => Vector.empty
+      case other => other.children.toVector.collect { case child: PythonAstElement[Parsed] @unchecked => child }.flatMap(attributesIn(_, owner, classBody))
     }
-    def baseName(base: PythonExpression): Option[String] = base match {
+    def baseName(base: PythonExpression[Parsed]): Option[String] = base match {
       case PythonName(_, name) => Some(name)
       case PythonAttribute(_, _, name) => Some(name)
       case _ => None
     }
-    PythonDeclarations(syntax.statements.collect { case owner: PythonClassDef =>
+    PythonDeclarations(syntax.statements.collect { case owner: PythonClassDef[Parsed] =>
       PythonClassDeclaration(owner.name, wholeLines(owner.span), functionsIn(owner.members, Some(owner.name)),
         owner.members.flatMap(attributesIn(_, Some(owner.name), classBody = true)).distinctBy(_.name), owner.bases.flatMap(baseName))
     }, functionsIn(syntax.statements, None), syntax.statements.flatMap(attributesIn(_, None, classBody = true)).distinctBy(_.name))

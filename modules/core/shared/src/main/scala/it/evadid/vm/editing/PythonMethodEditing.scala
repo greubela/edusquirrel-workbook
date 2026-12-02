@@ -3,6 +3,7 @@ package it.evadid.vm.editing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.*
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.pipeline.pythoncode.{PythonClassDef, PythonComment, PythonFunctionDef, PythonPass}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
@@ -47,8 +48,8 @@ object PythonMethodEditing {
   def valid(code: String): Boolean = {
     val parsed = SourceParsing.parse(code, SourceLanguage.Python)
     parsed.unreadable.isEmpty && parsed.syntax.subtree.forall {
-      case owner: PythonClassDef => validName(owner.name)
-      case function: PythonFunctionDef => validName(function.name) && function.parameters.forall(parameter => validName(parameter.name))
+      case owner: PythonClassDef[Parsed] @unchecked => validName(owner.name)
+      case function: PythonFunctionDef[Parsed] @unchecked => validName(function.name) && function.parameters.forall(parameter => validName(parameter.name))
       case _ => true
     }
   }
@@ -57,8 +58,8 @@ object PythonMethodEditing {
     val body = if moduleScope then declaration else SourceText.indent(declaration)
     // A class holding only `pass` loses it.
     val placeholder = Option.when(!moduleScope)(SourceParsing.parse(code, SourceLanguage.Python).syntax.statements).collect {
-      case Vector(owner: PythonClassDef) => owner.members.filterNot(_.isInstanceOf[PythonComment])
-    }.collect { case Vector(placeholder: PythonPass) => placeholder }
+      case Vector(owner: PythonClassDef[Parsed]) => owner.members.filterNot(_.isInstanceOf[PythonComment[Parsed]])
+    }.collect { case Vector(placeholder: PythonPass[Parsed]) => placeholder }
     val base = placeholder.fold(code)(statement => code.take(SourceText.indentationStart(code, statement.span.start)))
     val main = Option.when(moduleScope)(functions(code, true).find(_.name == "main")).flatten
     main.fold(base.stripTrailing() + "\n\n" + body + "\n")(function =>

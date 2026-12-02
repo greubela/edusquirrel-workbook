@@ -1,21 +1,22 @@
 package it.evadid.vm.analysis
 
 import it.evadid.vm.parsing.source.PythonSource
+import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.pipeline.pythoncode.{PythonAssignment, PythonAstElement, PythonAttribute, PythonCall, PythonExpression, PythonName}
 
 object PythonSourceWarnings {
   def of(source: PythonSource, paths: Set[Seq[String]]): Seq[SourceWarning] = {
-    def children(node: PythonAstElement) = node.children.collect { case child: PythonAstElement => child }
-    def path(node: PythonAstElement): Option[Seq[String]] = node match {
+    def children(node: PythonAstElement[Parsed]) = node.children.collect { case child: PythonAstElement[Parsed] @unchecked => child }
+    def path(node: PythonAstElement[Parsed]): Option[Seq[String]] = node match {
       case PythonName(_, name) => Some(Seq(name))
       case PythonAttribute(_, receiver, name) => path(receiver).map(_ :+ name)
       case _ => None
     }
-    def visit(node: PythonAstElement): Seq[SourceWarning] = {
-      val use: Option[(PythonExpression, Seq[PythonAstElement])] = node match {
+    def visit(node: PythonAstElement[Parsed]): Seq[SourceWarning] = {
+      val use: Option[(PythonExpression[Parsed], Seq[PythonAstElement[Parsed]])] = node match {
         case PythonCall(_, callee, arguments) => Some((callee, arguments))
         case PythonAssignment(_, target, _, value) => Some((target, value.toSeq))
-        case access: PythonAttribute => Some((access, Seq.empty))
+        case access: PythonAttribute[Parsed] => Some((access, Seq.empty))
         case _ => None
       }
       val unknown = for {

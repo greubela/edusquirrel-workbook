@@ -6,12 +6,13 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.parsing.source.SourceLines
 import it.evadid.vm.pipeline.PipelineStepInfo
 import it.evadid.vm.pipeline.ast.ProgramPart
+import it.evadid.vm.pipeline.layer.Phase
 import it.evadid.vm.pipeline.parsed.ProgramParser
 
 /** Module 2: reads Python modules ([[PythonGrammar]] over the normalized text, [[PythonSourceText]]); spans refer to
   * the text as written. A text the grammar cannot read as a whole is one unparsable statement.
   */
-object PythonProgramParser extends ProgramParser[PythonModule] {
+object PythonProgramParser extends ProgramParser[PythonModule[Phase.Parsed]] {
   /** The reason of lines the grammar cannot read, unless a common mistake explains them. */
   val unreadableLine = "Python source cannot be read"
 
@@ -22,7 +23,7 @@ object PythonProgramParser extends ProgramParser[PythonModule] {
   override protected val programStepInfo: PipelineStepInfo =
     PipelineStepInfo("python-parse-program", "Read a Python program", "Python-Programm lesen")
 
-  override def parseModule(part: ProgramPart, text: String): PythonModule = {
+  override def parseModule(part: ProgramPart, text: String): PythonModule[Phase.Parsed] = {
     val whole = SourceLines(text).span(0, text.length)
     val input = PythonSourceText(text)
     fastparse.parse(input.text, context => PythonGrammar(text, input).module(using context)) match {

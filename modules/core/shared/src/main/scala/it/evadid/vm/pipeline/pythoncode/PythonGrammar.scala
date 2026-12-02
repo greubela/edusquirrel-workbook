@@ -4,6 +4,7 @@ import fastparse.*
 import fastparse.NoWhitespace.*
 import it.evadid.vm.parsing.generic.CodeLexer.*
 import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
+import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.pipeline.pythoncode.PythonTypeHint.*
 
 /** Module 2: the Python grammar. It reads the normalized text ([[PythonSourceText]]) and gives every node the span of
@@ -23,11 +24,11 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   private def captured[A, $: P](rule: => P[A]): P[(SourceSpan, A)] =
     P(Index ~~ rule ~~ Index).map((start, value, end) => (span(start, end), value))
 
-  private def blockOf(range: SourceSpan, statements: Seq[PythonStatement]): PythonBlock =
-    PythonBlock(if statements.isEmpty then range else lines.span(statements.head.span.start, statements.last.span.end), statements.toVector)
+  private def blockOf(range: SourceSpan, statements: Seq[PythonStatement[Parsed]]): PythonBlock[Parsed] =
+    PythonBlock[Parsed](if statements.isEmpty then range else lines.span(statements.head.span.start, statements.last.span.end), statements.toVector)
 
   /** A dotted name such as `turtle.forward` of a target, without its subscript. */
-  private def dottedName(target: PythonExpression): String = target match {
+  private def dottedName(target: PythonExpression[Parsed]): String = target match {
     case PythonName(_, name) => name
     case PythonAttribute(_, receiver, name) => s"${dottedName(receiver)}.$name"
     case PythonSubscript(_, receiver, _) => dottedName(receiver)
@@ -35,7 +36,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   }
 
   /** The last name of a target: `size` of `self.size`. */
-  private def lastName(target: PythonExpression): String = target match {
+  private def lastName(target: PythonExpression[Parsed]): String = target match {
     case PythonAttribute(_, _, name) => name
     case PythonSubscript(_, receiver, _) => lastName(receiver)
     case other => dottedName(other)
@@ -58,7 +59,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   private def INLINE_WS[$: P]: P[Unit] = P(CharsWhileIn(" \t", 0))
 
   /** A block is indented like its first line that is neither blank nor only a comment. */
-  private def nextExecutionBlock[$: P](level: Int): P[PythonBlock] = {
+  private def nextExecutionBlock[$: P](level: Int): P[PythonBlock[Parsed]] = {
     val text = summon[P[Any]].input
     P(Index).flatMapX { start =>
       blockIndent(text.slice(start, text.length)) match {
@@ -69,7 +70,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   }
 
   /** The block after a header's `:`: indented lines, or simple statements on the header's own line (`if x: y = 1`). */
-  private def suite[$: P](level: Int): P[PythonBlock] =
+  private def suite[$: P](level: Int): P[PythonBlock[Parsed]] =
     P(SPACES.? ~~ NEWLINE ~~ nextExecutionBlock(level)) |
       P(INLINE_WS ~~ captured(simpleLine(level)) ~~ NEWLINE).map(blockOf(_, _))
 
@@ -81,45 +82,45 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   // 2. PROGRAM
   // ==========================================
 
-  def module[$: P]: P[Vector[PythonStatement]] = P(NEWLINE.rep ~~ statement(0).rep ~~ End).map(_.flatten.toVector)
+  def module[$: P]: P[Vector[PythonStatement[Parsed]]] = P(NEWLINE.rep ~~ statement(0).rep ~~ End).map(_.flatten.toVector)
 
   // ==========================================
   // 3. SEQUENCES OF STATEMENTS OR EXPRESSIONS
   // ==========================================
 
-  private def executionBlock[$: P](indent: Int): P[PythonBlock] =
+  private def executionBlock[$: P](indent: Int): P[PythonBlock[Parsed]] =
     P(captured(indentedStatement(indent).rep(1))).map((range, statements) => blockOf(range, statements.flatten))
 
-  private def parameters[$: P]: P[Seq[PythonParameter]] = P(parameter.rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)))
+  private def parameters[$: P]: P[Seq[PythonParameter[Parsed]]] = P(parameter.rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)))
 
   private def hint[$: P]: P[PythonTypeHint] = P(SPACES.? ~~ COLON ~~ SPACES.? ~~ typeHint)
 
   /** A parameter of any kind; `withHints` is false in lambdas, whose `:` ends the parameters. */
-  private def parameterOf[$: P](withHints: Boolean): P[PythonParameter] = {
+  private def parameterOf[$: P](withHints: Boolean): P[PythonParameter[Parsed]] = {
     def annotation = if withHints then hint.? else P(Pass).map(_ => Option.empty[PythonTypeHint])
     P(captured("**" ~~ SPACES.? ~~ NAME ~~ annotation).map { case (range, (name, typeHint)) =>
-      PythonParameter(range, name, typeHint, None, PythonParameterKind.VariableKeyword) }
+      PythonParameter[Parsed](range, name, typeHint, None, PythonParameterKind.VariableKeyword) }
       | captured("*" ~~ SPACES.? ~~ NAME ~~ annotation).map { case (range, (name, typeHint)) =>
-        PythonParameter(range, name, typeHint, None, PythonParameterKind.VariablePositional) }
-      | captured("*").map((range, _) => PythonParameter(range, "", None, None, PythonParameterKind.KeywordOnlyMarker))
-      | captured("/").map((range, _) => PythonParameter(range, "", None, None, PythonParameterKind.PositionalOnlyMarker))
+        PythonParameter[Parsed](range, name, typeHint, None, PythonParameterKind.VariablePositional) }
+      | captured("*").map((range, _) => PythonParameter[Parsed](range, "", None, None, PythonParameterKind.KeywordOnlyMarker))
+      | captured("/").map((range, _) => PythonParameter[Parsed](range, "", None, None, PythonParameterKind.PositionalOnlyMarker))
       | captured(NAME ~~ annotation ~~ (SPACES.? ~~ ASSIGN ~~ SPACES.? ~~ expression).?).map { case (range, (name, typeHint, value)) =>
-        PythonParameter(range, name, typeHint, value) })
+        PythonParameter[Parsed](range, name, typeHint, value) })
   }
 
-  private def parameter[$: P]: P[PythonParameter] = parameterOf(withHints = true)
+  private def parameter[$: P]: P[PythonParameter[Parsed]] = parameterOf(withHints = true)
 
-  private def argumentExpressions[$: P]: P[Seq[PythonExpression]] = P(argument.rep(sep = P(SPACES.? ~ COMMA ~ SPACES.?)))
+  private def argumentExpressions[$: P]: P[Seq[PythonExpression[Parsed]]] = P(argument.rep(sep = P(SPACES.? ~ COMMA ~ SPACES.?)))
 
   /** A positional argument, a keyword argument such as `file=sys.stderr` (not `a == b`), an unpacked one (`*args`,
     * `**options`) or a generator expression.
     */
-  private def argument[$: P]: P[PythonExpression] =
-    P(captured(NAME ~~ SPACES.? ~~ "=" ~~ !"=" ~~ SPACES.? ~~ expression).map { case (range, (name, value)) => PythonKeywordArgument(range, name, value) }
-      | captured(("**".! | "*".!) ~~ SPACES.? ~~ expression).map { case (range, (stars, value)) => PythonStarred(range, value, stars == "**") }
+  private def argument[$: P]: P[PythonExpression[Parsed]] =
+    P(captured(NAME ~~ SPACES.? ~~ "=" ~~ !"=" ~~ SPACES.? ~~ expression).map { case (range, (name, value)) => PythonKeywordArgument[Parsed](range, name, value) }
+      | captured(("**".! | "*".!) ~~ SPACES.? ~~ expression).map { case (range, (stars, value)) => PythonStarred[Parsed](range, value, stars == "**") }
       | captured(expression ~~ comprehensionClauses.?).map {
         case (_, (value, None)) => value
-        case (range, (element, Some(clauses))) => PythonComprehension(range, PythonComprehensionKind.Generator, element, None, clauses)
+        case (range, (element, Some(clauses))) => PythonComprehension[Parsed](range, PythonComprehensionKind.Generator, element, None, clauses)
       })
 
   // ==========================================
@@ -128,69 +129,69 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
 
   private def emptyLine[$: P]: P[Unit] = P(INLINE_WS ~~ NEWLINE)
 
-  private def indentedStatement[$: P](level: Int): P[Seq[PythonStatement]] =
+  private def indentedStatement[$: P](level: Int): P[Seq[PythonStatement[Parsed]]] =
     P(" ".rep(level) ~~ commentLine).map(Seq(_))
       | P(checkIndent(level) ~~ statement(level))
       | emptyLine.map(_ => Nil)
       | P(" ".rep(exactly = level) ~~ captured(" ".rep(1) ~~ ANYLINE) ~~ NEWLINE).map((range, _) =>
-        Seq(PythonUnparsable(range, "Unexpected indentation.")))
+        Seq(PythonUnparsable[Parsed](range, "Unexpected indentation.")))
 
-  private def comment[$: P]: P[PythonComment] =
-    P(captured("#" ~~ CharsWhile(_ != '\n', 0).!)).map((range, text) => PythonComment(range, text.trim))
+  private def comment[$: P]: P[PythonComment[Parsed]] =
+    P(captured("#" ~~ CharsWhile(_ != '\n', 0).!)).map((range, text) => PythonComment[Parsed](range, text.trim))
 
-  private def commentLine[$: P]: P[PythonComment] = P(INLINE_WS ~~ comment ~~ NEWLINE)
+  private def commentLine[$: P]: P[PythonComment[Parsed]] = P(INLINE_WS ~~ comment ~~ NEWLINE)
 
-  private def trailingComment[$: P]: P[Option[PythonComment]] = P(INLINE_WS ~~ comment.? ~~ INLINE_WS)
+  private def trailingComment[$: P]: P[Option[PythonComment[Parsed]]] = P(INLINE_WS ~~ comment.? ~~ INLINE_WS)
 
   /** Simple statements separated by `;`, with a trailing comment. */
-  private def simpleLine[$: P](level: Int): P[Seq[PythonStatement]] =
+  private def simpleLine[$: P](level: Int): P[Seq[PythonStatement[Parsed]]] =
     P(simpleStatement(level).rep(1, sep = P(SPACES ~~ SEMI ~~ SPACES)) ~~ (SPACES ~~ SEMI).? ~~ trailingComment)
       .map((statements, comment) => statements.flatten ++ comment)
 
-  private def statement[$: P](level: Int): P[Seq[PythonStatement]] = P(
+  private def statement[$: P](level: Int): P[Seq[PythonStatement[Parsed]]] = P(
     commentLine.map(Seq(_))
       | (simpleLine(level) ~~ NEWLINE)
       | compoundStatement(level).map(Seq(_))
       | emptyLine.map(_ => Nil)
-      | P(captured(INLINE_WS ~~ ANYLINE) ~~ NEWLINE).map((range, text) => Seq(PythonUnparsable(range, unreadable(text.trim))))
+      | P(captured(INLINE_WS ~~ ANYLINE) ~~ NEWLINE).map((range, text) => Seq(PythonUnparsable[Parsed](range, unreadable(text.trim))))
   )
 
-  private def compoundStatement[$: P](level: Int): P[PythonStatement] =
+  private def compoundStatement[$: P](level: Int): P[PythonStatement[Parsed]] =
     P(ifStatement(level) | whileStatement(level) | forStatement(level) | tryStatement(level) | classDef(level) | functionDef(level) |
       withStatement(level) | matchStatement(level))
 
   /** A simple statement; a blank rest of the line is none. */
-  private def simpleStatement[$: P](level: Int): P[Option[PythonStatement]] = P(
+  private def simpleStatement[$: P](level: Int): P[Option[PythonStatement[Parsed]]] = P(
     P(importStatement | typeAlias | assignment).map(Some(_)) | emptyLine.map(_ => None)
-      | P(captured(PASS).map((range, _) => PythonPass(range))
-        | captured(BREAK).map((range, _) => PythonBreak(range))
-        | captured(CONTINUE).map((range, _) => PythonContinue(range))
-        | captured(DEL ~~ SPACES ~~ tupleOrExpression).map(PythonDelete(_, _))
+      | P(captured(PASS).map((range, _) => PythonPass[Parsed](range))
+        | captured(BREAK).map((range, _) => PythonBreak[Parsed](range))
+        | captured(CONTINUE).map((range, _) => PythonContinue[Parsed](range))
+        | captured(DEL ~~ SPACES ~~ tupleOrExpression).map(PythonDelete[Parsed](_, _))
         | captured(ASSERT ~~ SPACES ~~ expression ~~ (SPACES.? ~~ COMMA ~~ SPACES.? ~~ expression).?).map { case (range, (condition, message)) =>
-          PythonAssert(range, condition, message)
+          PythonAssert[Parsed](range, condition, message)
         }
-        | captured(NONLOCAL ~~ SPACES ~~ NAME.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?))).map((range, names) => PythonNonlocal(range, names.toVector))
-        | captured(yieldExpression).map(PythonExpressionStatement(_, _))
-        | captured(RETURN ~~ (SPACES ~~ tupleOrExpression).?).map(PythonReturn(_, _))
+        | captured(NONLOCAL ~~ SPACES ~~ NAME.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?))).map((range, names) => PythonNonlocal[Parsed](range, names.toVector))
+        | captured(yieldExpression).map(PythonExpressionStatement[Parsed](_, _))
+        | captured(RETURN ~~ (SPACES ~~ tupleOrExpression).?).map(PythonReturn[Parsed](_, _))
         | captured(RAISE ~~ (SPACES ~~ expression).? ~~ (SPACES ~~ FROM ~~ SPACES ~~ expression).?).map { case (range, (value, cause)) =>
-          PythonRaise(range, value, cause)
+          PythonRaise[Parsed](range, value, cause)
         }
-        | captured(GLOBAL ~~ SPACES ~~ NAME.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?))).map((range, names) => PythonGlobal(range, names.toVector))
-        | captured(tupleOrExpression).map(PythonExpressionStatement(_, _))).map(Some(_))
+        | captured(GLOBAL ~~ SPACES ~~ NAME.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?))).map((range, names) => PythonGlobal[Parsed](range, names.toVector))
+        | captured(tupleOrExpression).map(PythonExpressionStatement[Parsed](_, _))).map(Some(_))
   )
 
   /** `import a`, `import a as b, c`, `from m import x`, `from m import (x as y)`, `from . import x`, `from m import *`. */
-  private def importStatement[$: P]: P[PythonStatement] =
+  private def importStatement[$: P]: P[PythonStatement[Parsed]] =
     P(captured(FROM ~~ SPACES.? ~~ importSource ~~ SPACES ~~ IMPORT ~~ SPACES.? ~~ STAR).map { case (range, (level, module)) =>
-        PythonImportFrom(range, module, Vector.empty, true, level)
+        PythonImportFrom[Parsed](range, module, Vector.empty, true, level)
       }
       | captured(FROM ~~ SPACES.? ~~ importSource ~~ SPACES ~~ IMPORT ~~ SPACES.? ~~ (P(LPAR ~~ SPACES.? ~~ importedNames ~~ SPACES.? ~~ RPAR) |
         importedNames)).map { case (range, (level, module, names)) =>
-        PythonImportFrom(range, module, names.map(_._1).toVector, false, level,
+        PythonImportFrom[Parsed](range, module, names.map(_._1).toVector, false, level,
           if names.exists(_._2.nonEmpty) then names.map(_._2).toVector else Vector.empty)
       }
       | captured(IMPORT ~~ SPACES ~~ importedModule.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?))).map { (range, modules) =>
-        PythonImport(range, modules.head._1, modules.head._2, modules.tail.toVector)
+        PythonImport[Parsed](range, modules.head._1, modules.head._2, modules.tail.toVector)
       })
 
   /** A module and its `as` name. */
@@ -205,9 +206,9 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     P(P(NAME ~~ (SPACES ~~ AS ~~ SPACES ~~ NAME).?).rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).?)
 
   /** `type Pair[T] = tuple[T, T]` */
-  private def typeAlias[$: P]: P[PythonStatement] =
+  private def typeAlias[$: P]: P[PythonStatement[Parsed]] =
     P(captured(NAME_OR_TYPE ~~ SPACES ~~ NAME ~~ (SPACES.? ~~ typeParameterList).? ~~ SPACES.? ~~ ASSIGN ~~ SPACES.? ~~ expression)).map {
-      case (range, (name, parameters, value)) => PythonTypeAlias(range, name, parameters.getOrElse(Vector.empty), value)
+      case (range, (name, parameters, value)) => PythonTypeAlias[Parsed](range, name, parameters.getOrElse(Vector.empty), value)
     }
 
   private def typeParameterList[$: P]: P[Vector[String]] = P(LSQB ~~ SPACES.? ~~ P("*".rep(max = 2) ~~ NAME ~~ (SPACES.? ~~ COLON ~~ SPACES.? ~~
@@ -221,93 +222,93 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   // ==========================================
 
   /** `if … elif … else …`; an `elif` is an else block holding the nested `if`. */
-  private def ifStatement[$: P](level: Int): P[PythonStatement] =
+  private def ifStatement[$: P](level: Int): P[PythonStatement[Parsed]] =
     P(captured(IF ~~ SPACES ~~ expression ~~ SPACES.? ~~ COLON ~~ suite(level) ~~ P(elifBranch(level) | elseBranch(level)).?)).map {
-      case (range, (condition, body, otherwise)) => PythonIf(range, condition, body, otherwise)
+      case (range, (condition, body, otherwise)) => PythonIf[Parsed](range, condition, body, otherwise)
     }
 
-  private def elifBranch[$: P](level: Int): P[PythonBlock] =
+  private def elifBranch[$: P](level: Int): P[PythonBlock[Parsed]] =
     P(checkIndent(level) ~~ captured(ELIF ~~ SPACES ~~ expression ~~ SPACES.? ~~ COLON ~~ suite(level) ~~ P(elifBranch(level) | elseBranch(level)).?))
-      .map { case (range, (condition, body, otherwise)) => PythonBlock(range, Vector(PythonIf(range, condition, body, otherwise))) }
+      .map { case (range, (condition, body, otherwise)) => PythonBlock[Parsed](range, Vector(PythonIf[Parsed](range, condition, body, otherwise))) }
 
-  private def elseBranch[$: P](level: Int): P[PythonBlock] = P(checkIndent(level) ~~ ELSE ~~ SPACES.? ~~ COLON ~~ suite(level))
+  private def elseBranch[$: P](level: Int): P[PythonBlock[Parsed]] = P(checkIndent(level) ~~ ELSE ~~ SPACES.? ~~ COLON ~~ suite(level))
 
-  private def whileStatement[$: P](level: Int): P[PythonStatement] =
+  private def whileStatement[$: P](level: Int): P[PythonStatement[Parsed]] =
     P(captured(WHILE ~~ SPACES ~~ expression ~~ SPACES.? ~~ COLON ~~ suite(level) ~~ elseBranch(level).?)).map {
-      case (range, (condition, body, otherwise)) => PythonWhile(range, condition, body, otherwise)
+      case (range, (condition, body, otherwise)) => PythonWhile[Parsed](range, condition, body, otherwise)
     }
 
-  private def forStatement[$: P](level: Int): P[PythonStatement] =
+  private def forStatement[$: P](level: Int): P[PythonStatement[Parsed]] =
     P(captured((ASYNC ~~ SPACES.?).? ~~ FOR ~~ SPACES ~~ loopTargets ~~ SPACES ~~ IN ~~ SPACES ~~ expression ~~ SPACES.? ~~ COLON ~~ suite(level) ~~
       elseBranch(level).?)).map { case (range, (async, element, iterable, body, otherwise)) =>
-      PythonFor(range, element, iterable, body, otherwise, async.nonEmpty)
+      PythonFor[Parsed](range, element, iterable, body, otherwise, async.nonEmpty)
     }
 
   /** A loop variable; a full expression would read `x in range(3)` as a membership test. */
-  private def loopTarget[$: P]: P[PythonExpression] = P(captured(("_" ~~ !ID_CONTINUE).!).map(PythonName(_, _)) | targetAtom)
+  private def loopTarget[$: P]: P[PythonExpression[Parsed]] = P(captured(("_" ~~ !ID_CONTINUE).!).map(PythonName[Parsed](_, _)) | targetAtom)
 
   /** One loop variable, or several (`for i, x in …`), a tuple. */
-  private def loopTargets[$: P]: P[PythonExpression] =
+  private def loopTargets[$: P]: P[PythonExpression[Parsed]] =
     P(captured(loopTarget ~~ (SPACES.? ~~ COMMA ~~ SPACES.? ~~ loopTarget).rep ~~ (SPACES.? ~~ COMMA).!.?)).map {
       case (_, (single, Seq(), None)) => single
-      case (range, (first, rest, _)) => PythonTuple(range, (first +: rest).toVector)
+      case (range, (first, rest, _)) => PythonTuple[Parsed](range, (first +: rest).toVector)
     }
 
-  private def tryStatement[$: P](level: Int): P[PythonStatement] =
+  private def tryStatement[$: P](level: Int): P[PythonStatement[Parsed]] =
     P(captured(TRY ~~ SPACES.? ~~ COLON ~~ suite(level) ~~ exceptHandler(level).rep ~~ NEWLINE.? ~~ elseBranch(level).? ~~ finallyBlock(level).?)).map {
-      case (range, (body, handlers, otherwise, finalBody)) => PythonTry(range, body, handlers.toVector, otherwise, finalBody)
+      case (range, (body, handlers, otherwise, finalBody)) => PythonTry[Parsed](range, body, handlers.toVector, otherwise, finalBody)
     }
 
-  private def finallyBlock[$: P](level: Int): P[PythonBlock] = P(checkIndent(level) ~~ FINALLY ~~ SPACES ~~ COLON ~~ suite(level))
+  private def finallyBlock[$: P](level: Int): P[PythonBlock[Parsed]] = P(checkIndent(level) ~~ FINALLY ~~ SPACES ~~ COLON ~~ suite(level))
 
-  private def exceptHandler[$: P](level: Int): P[PythonExceptHandler] =
+  private def exceptHandler[$: P](level: Int): P[PythonExceptHandler[Parsed]] =
     P(checkIndent(level) ~~ captured(EXCEPT ~~ SPACES ~~ STAR ~~ SPACES ~~ expression ~~ (SPACES ~~ AS ~~ SPACES ~~ NAME).? ~~ SPACES.? ~~ COLON ~~
-      suite(level))).map { case (range, (exception, name, body)) => PythonExceptHandler(range, Some(exception), name, true, body) }
+      suite(level))).map { case (range, (exception, name, body)) => PythonExceptHandler[Parsed](range, Some(exception), name, true, body) }
       | P(checkIndent(level) ~~ captured(EXCEPT ~~ SPACES ~~ expression.? ~~ (SPACES ~~ AS ~~ SPACES ~~ NAME).? ~~ SPACES.? ~~ COLON ~~
-        suite(level))).map { case (range, (exception, name, body)) => PythonExceptHandler(range, exception, name, false, body) }
+        suite(level))).map { case (range, (exception, name, body)) => PythonExceptHandler[Parsed](range, exception, name, false, body) }
 
   // Assignments
 
   /** Assignments of any form: `x = 1`, `x: int = 1`, `x: int`, `a = b = 1`, `a, b = pair`, `total += 1`. */
-  private def assignment[$: P]: P[PythonStatement] = P(annotatedAssignment | chainedAssignment | augmentedAssignment)
+  private def assignment[$: P]: P[PythonStatement[Parsed]] = P(annotatedAssignment | chainedAssignment | augmentedAssignment)
 
   /** A value assigned: `yield …` or an expression or tuple. */
-  private def assignedValue[$: P]: P[PythonExpression] = P(yieldExpression | tupleOrExpression)
+  private def assignedValue[$: P]: P[PythonExpression[Parsed]] = P(yieldExpression | tupleOrExpression)
 
   /** What Python can assign to: a name, an attribute, a subscript, or a tuple or list of targets (not a call). */
-  private def assignable(target: PythonExpression): Boolean = target match {
-    case _: PythonName | _: PythonAttribute | _: PythonSubscript => true
+  private def assignable(target: PythonExpression[Parsed]): Boolean = target match {
+    case _: PythonName[Parsed] | _: PythonAttribute[Parsed] | _: PythonSubscript[Parsed] => true
     case PythonTuple(_, items) => items.nonEmpty && items.forall(assignable)
     case PythonList(_, items) => items.forall(assignable)
     case PythonStarred(_, value, false) => assignable(value)
     case _ => false
   }
 
-  private def targetPrimary[$: P]: P[PythonExpression] = P(primary.filter(assignable))
+  private def targetPrimary[$: P]: P[PythonExpression[Parsed]] = P(primary.filter(assignable))
 
   /** An assignment target, or `*rest` that unpacks. */
-  private def assignTargetItem[$: P]: P[PythonExpression] =
-    P(captured("*" ~~ SPACES.? ~~ targetPrimary).map((range, value) => PythonStarred(range, value, double = false)) | targetPrimary)
+  private def assignTargetItem[$: P]: P[PythonExpression[Parsed]] =
+    P(captured("*" ~~ SPACES.? ~~ targetPrimary).map((range, value) => PythonStarred[Parsed](range, value, double = false)) | targetPrimary)
 
   /** One target, or several separated by commas (a tuple). */
-  private def assignTargets[$: P]: P[PythonExpression] =
+  private def assignTargets[$: P]: P[PythonExpression[Parsed]] =
     P(captured(assignTargetItem ~~ (SPACES.? ~~ COMMA ~~ SPACES.? ~~ assignTargetItem).rep ~~ (SPACES.? ~~ COMMA).!.?)).map {
       case (_, (single, Seq(), None)) => single
-      case (range, (first, rest, _)) => PythonTuple(range, (first +: rest).toVector)
+      case (range, (first, rest, _)) => PythonTuple[Parsed](range, (first +: rest).toVector)
     }
 
-  private def annotatedAssignment[$: P]: P[PythonStatement] =
+  private def annotatedAssignment[$: P]: P[PythonStatement[Parsed]] =
     P(captured(targetPrimary ~~ hint ~~ (SPACES.? ~~ "=" ~~ !"=" ~~ SPACES.? ~~ assignedValue).?)).map { case (range, (target, typeHint, value)) =>
-      PythonAssignment(range, target, Some(typeHint), value)
+      PythonAssignment[Parsed](range, target, Some(typeHint), value)
     }
 
-  private def chainedAssignment[$: P]: P[PythonStatement] =
+  private def chainedAssignment[$: P]: P[PythonStatement[Parsed]] =
     P(captured((assignTargets ~~ SPACES.? ~~ "=" ~~ !"=" ~~ SPACES.?).rep(1) ~~ assignedValue)).map {
-      case (range, (Seq(target), value)) => PythonAssignment(range, target, None, Some(value))
-      case (range, (targets, value)) => PythonChainedAssignment(range, targets.toVector, value)
+      case (range, (Seq(target), value)) => PythonAssignment[Parsed](range, target, None, Some(value))
+      case (range, (targets, value)) => PythonChainedAssignment[Parsed](range, targets.toVector, value)
     }
 
-  private def augmentedAssignment[$: P]: P[PythonStatement] =
+  private def augmentedAssignment[$: P]: P[PythonStatement[Parsed]] =
     P(captured(targetPrimary ~~ SPACES.? ~~ AUGASSIGN ~~ SPACES.? ~~ assignedValue)).map { case (range, (target, operator, value)) =>
       PythonAugmentedAssignment(range, target, PythonBinaryOperator.bySymbol(operator.dropRight(1)), value)
     }
@@ -318,30 +319,30 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   private def decorators[$: P](level: Int): P[Vector[String]] =
     P("@" ~~ SPACES.? ~~ expression.! ~~ trailingComment ~~ NEWLINE ~~ checkIndent(level)).map((decorator, _) => decorator.trim).rep.map(_.toVector)
 
-  private def functionDef[$: P](level: Int): P[PythonStatement] = P(captured(decorators(level) ~~ (ASYNC ~~ SPACES).!.? ~~ DEF ~~ SPACES ~~ NAME ~~
+  private def functionDef[$: P](level: Int): P[PythonStatement[Parsed]] = P(captured(decorators(level) ~~ (ASYNC ~~ SPACES).!.? ~~ DEF ~~ SPACES ~~ NAME ~~
     SPACES.? ~~ LPAR ~~ SPACES.? ~~ parameters ~~ SPACES.? ~~ (COMMA ~~ SPACES.?).? ~~ RPAR ~~ (SPACES.? ~~ RARROW ~~ SPACES.? ~~ typeHint).? ~~
     SPACES.? ~~ COLON ~~ suite(level))).map { case (range, (decorators, async, name, parameterSeq, returnType, body)) =>
-    PythonFunctionDef(range, name, parameterSeq.toVector, returnType, body, async.nonEmpty, decorators)
+    PythonFunctionDef[Parsed](range, name, parameterSeq.toVector, returnType, body, async.nonEmpty, decorators)
   }
 
-  private def classDef[$: P](level: Int): P[PythonStatement] = P(captured(decorators(level) ~~ (ASYNC ~~ SPACES).!.? ~~ CLASS ~~ SPACES ~~ NAME ~~
+  private def classDef[$: P](level: Int): P[PythonStatement[Parsed]] = P(captured(decorators(level) ~~ (ASYNC ~~ SPACES).!.? ~~ CLASS ~~ SPACES ~~ NAME ~~
     (SPACES.? ~~ LPAR ~~ SPACES.? ~~ argumentExpressions ~~ (SPACES.? ~~ COMMA).? ~~ SPACES.? ~~ RPAR).? ~~ SPACES.? ~~ COLON ~~
     suite(level))).map { case (range, (decorators, async, name, bases, body)) =>
-    PythonClassDef(range, name, bases.toVector.flatten, body, async.nonEmpty, decorators)
+    PythonClassDef[Parsed](range, name, bases.toVector.flatten, body, async.nonEmpty, decorators)
   }
 
-  private def withItem[$: P]: P[PythonWithItem] =
-    P(captured(expression ~~ (SPACES ~~ AS ~~ SPACES ~~ primary).?)).map { case (range, (context, target)) => PythonWithItem(range, context, target) }
+  private def withItem[$: P]: P[PythonWithItem[Parsed]] =
+    P(captured(expression ~~ (SPACES ~~ AS ~~ SPACES ~~ primary).?)).map { case (range, (context, target)) => PythonWithItem[Parsed](range, context, target) }
 
-  private def withItems[$: P]: P[Seq[PythonWithItem]] = P(withItem.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).?)
+  private def withItems[$: P]: P[Seq[PythonWithItem[Parsed]]] = P(withItem.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).?)
 
-  private def withStatement[$: P](level: Int): P[PythonStatement] = P(captured((ASYNC ~~ SPACES).!.? ~~ WITH ~~ SPACES.? ~~
+  private def withStatement[$: P](level: Int): P[PythonStatement[Parsed]] = P(captured((ASYNC ~~ SPACES).!.? ~~ WITH ~~ SPACES.? ~~
     (P(LPAR ~~ SPACES.? ~~ withItems ~~ SPACES.? ~~ RPAR) | withItems) ~~ SPACES.? ~~ COLON ~~ suite(level))).map {
-    case (range, (async, items, body)) => PythonWith(range, items.toVector, body, async.nonEmpty)
+    case (range, (async, items, body)) => PythonWith[Parsed](range, items.toVector, body, async.nonEmpty)
   }
 
   /** `match subject:` and its `case` clauses, indented deeper. */
-  private def matchStatement[$: P](level: Int): P[PythonStatement] = {
+  private def matchStatement[$: P](level: Int): P[PythonStatement[Parsed]] = {
     val text = summon[P[Any]].input
     P(captured(NAME_OR_MATCH ~~ SPACES.? ~~ tupleOrExpression ~~ SPACES.? ~~ COLON ~~ trailingComment ~~ NEWLINE ~~ Index.flatMapX { start =>
       blockIndent(text.slice(start, text.length)) match {
@@ -350,198 +351,198 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
             .rep(1)).map(_.flatten.toVector).filter(_.nonEmpty)
         case _ => Fail
       }
-    })).map { case (range, (subject, _, cases)) => PythonMatch(range, subject, cases) }
+    })).map { case (range, (subject, _, cases)) => PythonMatch[Parsed](range, subject, cases) }
   }
 
-  private def matchCase[$: P](level: Int): P[PythonMatchCase] = P(captured("case" ~~ !ID_CONTINUE ~~ SPACES ~~ tupleOrExpression ~~
+  private def matchCase[$: P](level: Int): P[PythonMatchCase[Parsed]] = P(captured("case" ~~ !ID_CONTINUE ~~ SPACES ~~ tupleOrExpression ~~
     (SPACES ~~ AS ~~ SPACES ~~ NAME).? ~~ (SPACES ~~ IF ~~ SPACES ~~ expression).? ~~ SPACES.? ~~ COLON ~~ suite(level))).map {
-    case (range, (pattern, alias, guard, body)) => PythonMatchCase(range, pattern, alias, guard, body)
+    case (range, (pattern, alias, guard, body)) => PythonMatchCase[Parsed](range, pattern, alias, guard, body)
   }
 
   /** `yield`, `yield value` or `yield from values` */
-  private def yieldExpression[$: P]: P[PythonExpression] =
+  private def yieldExpression[$: P]: P[PythonExpression[Parsed]] =
     P(captured(YIELD ~~ (SPACES ~~ (P(FROM ~~ SPACES ~~ expression).map(value => (true, value)) |
       tupleOrExpression.map(value => (false, value)))).?)).map {
-      case (range, None) => PythonYield(range, None, from = false)
-      case (range, Some((from, value))) => PythonYield(range, Some(value), from)
+      case (range, None) => PythonYield[Parsed](range, None, from = false)
+      case (range, Some((from, value))) => PythonYield[Parsed](range, Some(value), from)
     }
 
   // ==========================================
   // 7. EXPRESSION TYPES
   // ==========================================
 
-  private def expression[$: P]: P[PythonExpression] = P(lambdaExpression | namedExpression | conditionalExpression)
+  private def expression[$: P]: P[PythonExpression[Parsed]] = P(lambdaExpression | namedExpression | conditionalExpression)
 
   /** `a if c else b` */
-  private def conditionalExpression[$: P]: P[PythonExpression] =
+  private def conditionalExpression[$: P]: P[PythonExpression[Parsed]] =
     P(captured(disjunction ~~ (SPACES.? ~~ IF ~~ SPACES ~~ disjunction ~~ SPACES ~~ ELSE ~~ SPACES ~~ expression).?)).map {
       case (_, (value, None)) => value
-      case (range, (whenTrue, Some((condition, whenFalse)))) => PythonConditional(range, condition, whenTrue, whenFalse)
+      case (range, (whenTrue, Some((condition, whenFalse)))) => PythonConditional[Parsed](range, condition, whenTrue, whenFalse)
     }
 
   /** An expression, or a tuple without parentheses such as `a, b` in `return a, b`. */
-  private def tupleOrExpression[$: P]: P[PythonExpression] =
+  private def tupleOrExpression[$: P]: P[PythonExpression[Parsed]] =
     P(captured(listItem ~~ (SPACES.? ~~ COMMA ~~ SPACES.? ~~ listItems).?)).map {
       case (_, (single, None)) => single
-      case (range, (head, Some(rest))) => PythonTuple(range, (head +: rest).toVector)
+      case (range, (head, Some(rest))) => PythonTuple[Parsed](range, (head +: rest).toVector)
     }
 
   /** An item of a display or tuple; `*rest` unpacks. */
-  private def listItem[$: P]: P[PythonExpression] =
-    P(captured("*" ~~ !"*" ~~ SPACES.? ~~ bitwiseOr).map((range, value) => PythonStarred(range, value, double = false))
+  private def listItem[$: P]: P[PythonExpression[Parsed]] =
+    P(captured("*" ~~ !"*" ~~ SPACES.? ~~ bitwiseOr).map((range, value) => PythonStarred[Parsed](range, value, double = false))
       | expression)
 
   /** Items after a first one, with an optional trailing comma. */
-  private def listItems[$: P]: P[Seq[PythonExpression]] =
+  private def listItems[$: P]: P[Seq[PythonExpression[Parsed]]] =
     P(listItem.rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).?)
 
   /** The `for … in … if …` clauses of a comprehension. */
-  private def comprehensionClauses[$: P]: P[Vector[PythonComprehensionClause]] =
+  private def comprehensionClauses[$: P]: P[Vector[PythonComprehensionClause[Parsed]]] =
     P((SPACES.? ~~ captured((ASYNC ~~ SPACES).!.? ~~ FOR ~~ SPACES ~~ captured(primary.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~
       (SPACES.? ~~ COMMA).!.?) ~~ SPACES ~~ IN ~~ SPACES ~~ disjunction ~~ (SPACES.? ~~ IF ~~ SPACES ~~ disjunction).rep)).rep(1)).map(_.map {
       case (range, (async, (targetRange, (targets, comma)), iterable, conditions)) =>
-        val target = if targets.size == 1 && comma.isEmpty then targets.head else PythonTuple(targetRange, targets.toVector)
-        PythonComprehensionClause(range, target, iterable, conditions.toVector, async.nonEmpty)
+        val target = if targets.size == 1 && comma.isEmpty then targets.head else PythonTuple[Parsed](targetRange, targets.toVector)
+        PythonComprehensionClause[Parsed](range, target, iterable, conditions.toVector, async.nonEmpty)
     }.toVector)
 
   /** `lambda x, y=1: body` */
-  private def lambdaExpression[$: P]: P[PythonExpression] =
+  private def lambdaExpression[$: P]: P[PythonExpression[Parsed]] =
     P(captured("lambda" ~~ !ID_CONTINUE ~~ SPACES.? ~~ parameterOf(withHints = false).rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~
       (SPACES.? ~~ COMMA).? ~~ SPACES.? ~~ ":" ~~ SPACES.? ~~ expression)).map { case (range, (parameters, body)) =>
-      PythonLambda(range, parameters.toVector, body)
+      PythonLambda[Parsed](range, parameters.toVector, body)
     }
 
-  private def namedExpression[$: P]: P[PythonExpression] =
+  private def namedExpression[$: P]: P[PythonExpression[Parsed]] =
     P(captured(target ~~ SPACES.? ~~ COLONEQUAL ~~ SPACES.? ~~ expression)).map { case (range, (Target(name, _), value)) =>
-      PythonNamedExpression(range, dottedName(name), value)
+      PythonNamedExpression[Parsed](range, dottedName(name), value)
     }
 
   // ==========================================
   // 8. INDIVIDUAL EXPRESSIONS
   // ==========================================
 
-  private def binaryLeft[$: P](next: => P[PythonExpression], operator: => P[PythonBinaryOperator]): P[PythonExpression] =
+  private def binaryLeft[$: P](next: => P[PythonExpression[Parsed]], operator: => P[PythonBinaryOperator]): P[PythonExpression[Parsed]] =
     P(Index ~~ next ~~ (SPACES.? ~ operator ~ SPACES.? ~ next ~~ Index).rep).map { (start, first, rest) =>
-      rest.foldLeft(first) { case (left, (symbol, right, end)) => PythonBinary(span(start, end), left, symbol, right) }
+      rest.foldLeft(first) { case (left, (symbol, right, end)) => PythonBinary[Parsed](span(start, end), left, symbol, right) }
     }
 
   private def operator[$: P](rule: => P[Unit], value: PythonBinaryOperator): P[PythonBinaryOperator] = P(rule).map(_ => value)
 
-  private def disjunction[$: P]: P[PythonExpression] = binaryLeft(conjunction, operator(OR, PythonBinaryOperator.Or))
+  private def disjunction[$: P]: P[PythonExpression[Parsed]] = binaryLeft(conjunction, operator(OR, PythonBinaryOperator.Or))
 
-  private def conjunction[$: P]: P[PythonExpression] = binaryLeft(inversion, operator(AND, PythonBinaryOperator.And))
+  private def conjunction[$: P]: P[PythonExpression[Parsed]] = binaryLeft(inversion, operator(AND, PythonBinaryOperator.And))
 
-  private def inversion[$: P]: P[PythonExpression] = comparison |
-    P(captured(NOT ~ SPACES.? ~ inversion)).map((range, operand) => PythonUnary(range, PythonUnaryOperator.Not, operand))
+  private def inversion[$: P]: P[PythonExpression[Parsed]] = comparison |
+    P(captured(NOT ~ SPACES.? ~ inversion)).map((range, operand) => PythonUnary[Parsed](range, PythonUnaryOperator.Not, operand))
 
   /** Python chains comparisons: `a < b < c` means `a < b and b < c`. */
-  private def comparison[$: P]: P[PythonExpression] =
+  private def comparison[$: P]: P[PythonExpression[Parsed]] =
     P(Index ~~ bitwiseOr ~~ (SPACES.? ~ COMPAREOP ~ SPACES.? ~ bitwiseOr ~~ Index).rep).map { (start, first, rest) =>
       rest match {
         case Seq() => first
-        case Seq((symbol, right, end)) => PythonBinary(span(start, end), first, PythonBinaryOperator.bySymbol(symbol), right)
+        case Seq((symbol, right, end)) => PythonBinary[Parsed](span(start, end), first, PythonBinaryOperator.bySymbol(symbol), right)
         case chain => PythonComparison(span(start, chain.last._3), first,
           chain.map((symbol, right, _) => PythonBinaryOperator.bySymbol(symbol) -> right).toVector)
       }
     }
 
-  private def bitwiseOr[$: P]: P[PythonExpression] = binaryLeft(bitwiseXor, operator(VBAR, PythonBinaryOperator.BitOr))
+  private def bitwiseOr[$: P]: P[PythonExpression[Parsed]] = binaryLeft(bitwiseXor, operator(VBAR, PythonBinaryOperator.BitOr))
 
-  private def bitwiseXor[$: P]: P[PythonExpression] = binaryLeft(bitwiseAnd, operator(CIRCUMFLEX, PythonBinaryOperator.BitXor))
+  private def bitwiseXor[$: P]: P[PythonExpression[Parsed]] = binaryLeft(bitwiseAnd, operator(CIRCUMFLEX, PythonBinaryOperator.BitXor))
 
-  private def bitwiseAnd[$: P]: P[PythonExpression] = binaryLeft(shift, operator(AMPER, PythonBinaryOperator.BitAnd))
+  private def bitwiseAnd[$: P]: P[PythonExpression[Parsed]] = binaryLeft(shift, operator(AMPER, PythonBinaryOperator.BitAnd))
 
-  private def shift[$: P]: P[PythonExpression] = binaryLeft(sum, SHIFTOP.map(PythonBinaryOperator.bySymbol))
+  private def shift[$: P]: P[PythonExpression[Parsed]] = binaryLeft(sum, SHIFTOP.map(PythonBinaryOperator.bySymbol))
 
-  private def sum[$: P]: P[PythonExpression] =
+  private def sum[$: P]: P[PythonExpression[Parsed]] =
     binaryLeft(term, operator(PLUS, PythonBinaryOperator.Plus) | operator(MINUS, PythonBinaryOperator.Minus))
 
-  private def term[$: P]: P[PythonExpression] = binaryLeft(factor, MULTLIKEOP.map(PythonBinaryOperator.bySymbol))
+  private def term[$: P]: P[PythonExpression[Parsed]] = binaryLeft(factor, MULTLIKEOP.map(PythonBinaryOperator.bySymbol))
 
-  private def factor[$: P]: P[PythonExpression] =
+  private def factor[$: P]: P[PythonExpression[Parsed]] =
     P(captured(UNARYPREFIX ~ SPACES.? ~ factor)).map { case (range, (symbol, operand)) =>
-      PythonUnary(range, PythonUnaryOperator.bySymbol(symbol), operand)
+      PythonUnary[Parsed](range, PythonUnaryOperator.bySymbol(symbol), operand)
     } | power
 
-  private def power[$: P]: P[PythonExpression] =
+  private def power[$: P]: P[PythonExpression[Parsed]] =
     P(Index ~~ (awaitExpression | primary) ~~ (SPACES.? ~ DOUBLESTAR ~ SPACES.? ~ factor ~~ Index).?).map {
-      case (start, base, Some((exponent, end))) => PythonBinary(span(start, end), base, PythonBinaryOperator.Power, exponent)
+      case (start, base, Some((exponent, end))) => PythonBinary[Parsed](span(start, end), base, PythonBinaryOperator.Power, exponent)
       case (_, base, None) => base
     }
 
-  private def awaitExpression[$: P]: P[PythonExpression] =
-    P(captured(AWAIT ~~ SPACES ~~ primary)).map(PythonAwait(_, _))
+  private def awaitExpression[$: P]: P[PythonExpression[Parsed]] =
+    P(captured(AWAIT ~~ SPACES ~~ primary)).map(PythonAwait[Parsed](_, _))
 
   /** `(yield value)` */
-  private def parenthesizedYield[$: P]: P[PythonExpression] = P(LPAR ~~ SPACES.? ~~ yieldExpression ~~ SPACES.? ~~ RPAR)
+  private def parenthesizedYield[$: P]: P[PythonExpression[Parsed]] = P(LPAR ~~ SPACES.? ~~ yieldExpression ~~ SPACES.? ~~ RPAR)
 
   /** `(a)`, a tuple `(a, b)` or `()`, or a generator expression `(x for x in xs)`. */
-  private def parenthesizedOrTuple[$: P]: P[PythonExpression] =
+  private def parenthesizedOrTuple[$: P]: P[PythonExpression[Parsed]] =
     P(captured(LPAR ~~ SPACES.? ~~ (listItem ~~ SPACES.? ~~ (comprehensionClauses.map(Left(_)) |
       (COMMA ~~ SPACES.? ~~ listItems).?.map(Right(_)))).? ~~ SPACES.? ~~ RPAR)).map {
-        case (range, None) => PythonTuple(range, Vector.empty)
-        case (range, Some((element, Left(clauses)))) => PythonComprehension(range, PythonComprehensionKind.Generator, element, None, clauses)
+        case (range, None) => PythonTuple[Parsed](range, Vector.empty)
+        case (range, Some((element, Left(clauses)))) => PythonComprehension[Parsed](range, PythonComprehensionKind.Generator, element, None, clauses)
         case (_, Some((head, Right(None)))) => head
-        case (range, Some((head, Right(Some(rest))))) => PythonTuple(range, (head +: rest).toVector)
+        case (range, Some((head, Right(Some(rest))))) => PythonTuple[Parsed](range, (head +: rest).toVector)
       }
 
   // ==========================================
   // 9. ATOMIC SEQUENCES
   // ==========================================
 
-  private def primary[$: P]: P[PythonExpression] = P(Index ~~ atom ~~ (trailer ~~ Index).rep).map { (start, base, trailers) =>
+  private def primary[$: P]: P[PythonExpression[Parsed]] = P(Index ~~ atom ~~ (trailer ~~ Index).rep).map { (start, base, trailers) =>
     trailers.foldLeft(base) { case (receiver, (make, end)) => make(receiver, span(start, end)) }
   }
 
-  private def atom[$: P]: P[PythonExpression] = P(listDisplay | braceDisplay | parenthesizedYield | parenthesizedOrTuple | ellipsis | literal | targetAtom)
+  private def atom[$: P]: P[PythonExpression[Parsed]] = P(listDisplay | braceDisplay | parenthesizedYield | parenthesizedOrTuple | ellipsis | literal | targetAtom)
 
-  private def ellipsis[$: P]: P[PythonExpression] = P(captured(ELLIPSIS)).map((range, _) => PythonLiteral(range, PythonLiteralKind.Ellipsis, "..."))
+  private def ellipsis[$: P]: P[PythonExpression[Parsed]] = P(captured(ELLIPSIS)).map((range, _) => PythonLiteral[Parsed](range, PythonLiteralKind.Ellipsis, "..."))
 
-  private type Trailer = (PythonExpression, SourceSpan) => PythonExpression
+  private type Trailer = (PythonExpression[Parsed], SourceSpan) => PythonExpression[Parsed]
 
   private def trailer[$: P]: P[Trailer] = P(attributeTrailer | callTrailer | subscriptTrailer)
 
   private def attributeTrailer[$: P]: P[Trailer] =
-    P(SPACES.? ~~ DOT ~~ SPACES.? ~~ NAME).map(name => (receiver, range) => PythonAttribute(range, receiver, name))
+    P(SPACES.? ~~ DOT ~~ SPACES.? ~~ NAME).map(name => (receiver, range) => PythonAttribute[Parsed](range, receiver, name))
 
   private def callTrailer[$: P]: P[Trailer] =
     P(SPACES.? ~~ LPAR ~~ SPACES.? ~~ argumentExpressions.? ~~ SPACES.? ~~ RPAR).map { arguments => (receiver, range) =>
-      PythonCall(range, receiver, arguments.getOrElse(Nil).toVector)
+      PythonCall[Parsed](range, receiver, arguments.getOrElse(Nil).toVector)
     }
 
   /** `xs[i]`, `m[i, j]`, or a slice `xs[a:b:c]`. */
   private def subscriptTrailer[$: P]: P[Trailer] =
     P(SPACES.? ~~ LSQB ~~ SPACES.? ~~ subscriptItem.rep(1, sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).? ~~
-      SPACES.? ~~ RSQB).map(items => (receiver, range) => PythonSubscript(range, receiver, items.toVector))
+      SPACES.? ~~ RSQB).map(items => (receiver, range) => PythonSubscript[Parsed](range, receiver, items.toVector))
 
   /** An index, or a slice with its optional parts. */
-  private def subscriptItem[$: P]: P[PythonExpression] =
+  private def subscriptItem[$: P]: P[PythonExpression[Parsed]] =
     P(captured(expression.? ~~ (SPACES.? ~~ COLON ~~ SPACES.? ~~ expression.? ~~ (SPACES.? ~~ COLON ~~ SPACES.? ~~ expression.?).?).?)
       .filter { case (_, (index, slice)) => index.nonEmpty || slice.nonEmpty }).map {
       case (_, (Some(index), None)) => index
-      case (range, (lower, Some((upper, step)))) => PythonSlice(range, lower, upper, step.flatten)
-      case (range, (None, None)) => PythonSlice(range, None, None, None)
+      case (range, (lower, Some((upper, step)))) => PythonSlice[Parsed](range, lower, upper, step.flatten)
+      case (range, (None, None)) => PythonSlice[Parsed](range, None, None, None)
     }
 
-  private def targetAtom[$: P]: P[PythonExpression] = P(captured(NAME)).map(PythonName(_, _))
+  private def targetAtom[$: P]: P[PythonExpression[Parsed]] = P(captured(NAME)).map(PythonName[Parsed](_, _))
 
   /** An assignment target with its type hint: a dotted name, or one subscript of it (`items[0]`). */
-  private final case class Target(name: PythonExpression, hint: Option[PythonTypeHint])
+  private final case class Target(name: PythonExpression[Parsed], hint: Option[PythonTypeHint])
 
   private def target[$: P]: P[Target] =
     P(identifierWithSubscript ~~ SPACES.? ~~ COLON ~~ SPACES.? ~~ typeHint).map((name, hint) => Target(name, Some(hint))) |
       identifierWithSubscript.map(Target(_, None))
 
-  private def identifierWithSubscript[$: P]: P[PythonExpression] =
+  private def identifierWithSubscript[$: P]: P[PythonExpression[Parsed]] =
     P(captured(identifier ~~ SPACES.? ~~ LSQB ~~ SPACES.? ~~ expression ~~ SPACES.? ~~ RSQB)).map { case (range, (receiver, index)) =>
-      PythonSubscript(range, receiver, Vector(index))
+      PythonSubscript[Parsed](range, receiver, Vector(index))
     } | identifier
 
   /** A dotted name such as `self.size`. */
-  private def identifier[$: P]: P[PythonExpression] =
+  private def identifier[$: P]: P[PythonExpression[Parsed]] =
     P(Index ~~ NAME ~~ Index ~~ (SPACES.? ~~ DOT ~~ SPACES.? ~~ NAME ~~ Index).rep).map { (start, first, firstEnd, rest) =>
-      rest.foldLeft[PythonExpression](PythonName(span(start, firstEnd), first)) { case (receiver, (name, end)) =>
-        PythonAttribute(span(start, end), receiver, name)
+      rest.foldLeft[PythonExpression[Parsed]](PythonName[Parsed](span(start, firstEnd), first)) { case (receiver, (name, end)) =>
+        PythonAttribute[Parsed](span(start, end), receiver, name)
       }
     }
 
@@ -550,25 +551,25 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   // ==========================================
 
   /** `[a, b]`, or a list comprehension. */
-  private def listDisplay[$: P]: P[PythonExpression] =
+  private def listDisplay[$: P]: P[PythonExpression[Parsed]] =
     P(captured(LSQB ~~ SPACES.? ~~ (listItem ~~ (comprehensionClauses.map(Left(_)) |
       (SPACES.? ~~ COMMA ~~ SPACES.? ~~ listItems).?.map(rest => Right(rest.getOrElse(Nil))))).? ~~ SPACES.? ~~ RSQB)).map {
-        case (range, None) => PythonList(range, Vector.empty)
-        case (range, Some((element, Left(clauses)))) => PythonComprehension(range, PythonComprehensionKind.List, element, None, clauses)
-        case (range, Some((head, Right(rest)))) => PythonList(range, (head +: rest).toVector)
+        case (range, None) => PythonList[Parsed](range, Vector.empty)
+        case (range, Some((element, Left(clauses)))) => PythonComprehension[Parsed](range, PythonComprehensionKind.List, element, None, clauses)
+        case (range, Some((head, Right(rest)))) => PythonList[Parsed](range, (head +: rest).toVector)
       }
 
   /** A dict `{k: v, **defaults}` or set `{a}`, or a dict or set comprehension. Mixing entries and items is no Python. */
-  private def braceDisplay[$: P]: P[PythonExpression] =
+  private def braceDisplay[$: P]: P[PythonExpression[Parsed]] =
     P(captured(LBRACE ~~ SPACES.? ~~ (braceItem ~~ (comprehensionClauses.map(Left(_)) |
       (SPACES.? ~~ COMMA ~~ SPACES.? ~~ braceItem.rep(sep = P(SPACES.? ~~ COMMA ~~ SPACES.?)) ~~ (SPACES.? ~~ COMMA).?).?
         .map(rest => Right(rest.getOrElse(Nil))))).? ~~ SPACES.? ~~ RBRACE))
       .map {
-        case (range, None) => Some(PythonDict(range, Vector.empty))
+        case (range, None) => Some(PythonDict[Parsed](range, Vector.empty, Vector.empty))
         case (range, Some((BraceItem.Entry(key, value), Left(clauses)))) =>
-          Some(PythonComprehension(range, PythonComprehensionKind.Dict, key, Some(value), clauses))
+          Some(PythonComprehension[Parsed](range, PythonComprehensionKind.Dict, key, Some(value), clauses))
         case (range, Some((BraceItem.Value(element), Left(clauses)))) =>
-          Some(PythonComprehension(range, PythonComprehensionKind.Set, element, None, clauses))
+          Some(PythonComprehension[Parsed](range, PythonComprehensionKind.Set, element, None, clauses))
         case (_, Some((_: BraceItem.Unpacked, Left(_)))) => None
         case (range, Some((head, Right(rest)))) =>
           val items = head +: rest
@@ -576,26 +577,26 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
           val values = items.collect { case BraceItem.Value(value) => value }.toVector
           val unpacked = items.collect { case BraceItem.Unpacked(mapping) => mapping }.toVector
           if values.nonEmpty && (entries.nonEmpty || unpacked.nonEmpty) then None
-          else if values.nonEmpty then Some(PythonSet(range, values))
-          else Some(PythonDict(range, entries, unpacked))
+          else if values.nonEmpty then Some(PythonSet[Parsed](range, values))
+          else Some(PythonDict[Parsed](range, entries, unpacked))
       }.filter(_.nonEmpty).map(_.get)
 
   private enum BraceItem {
-    case Entry(key: PythonExpression, value: PythonExpression)
-    case Value(value: PythonExpression)
-    case Unpacked(mapping: PythonStarred)
+    case Entry(key: PythonExpression[Parsed], value: PythonExpression[Parsed])
+    case Value(value: PythonExpression[Parsed])
+    case Unpacked(mapping: PythonStarred[Parsed])
   }
 
   private def braceItem[$: P]: P[BraceItem] =
-    P(captured("**" ~~ SPACES.? ~~ bitwiseOr).map((range, value) => BraceItem.Unpacked(PythonStarred(range, value, double = true))) |
+    P(captured("**" ~~ SPACES.? ~~ bitwiseOr).map((range, value) => BraceItem.Unpacked(PythonStarred[Parsed](range, value, double = true))) |
       P(expression ~~ (SPACES.? ~~ COLON ~~ SPACES.? ~~ expression).?).map {
         case (key, Some(value)) => BraceItem.Entry(key, value)
         case (value, None) => BraceItem.Value(value)
       } | listItem.map(BraceItem.Value(_)))
 
-  private def literalOf[$: P](kind: PythonLiteralKind, rule: => P[Unit]): P[PythonExpression] =
+  private def literalOf[$: P](kind: PythonLiteralKind, rule: => P[Unit]): P[PythonExpression[Parsed]] =
     P(captured(rule.!)).map { (range, raw) =>
-      PythonLiteral(range, kind, raw)
+      PythonLiteral[Parsed](range, kind, raw)
     }
 
   private def decimalInteger[$: P]: P[Unit] = P(nonzero_digit ~~ (P("_").? ~~ digit).rep | P("0").rep(1, sep = P("_").?))
@@ -606,7 +607,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
 
   private def hexInteger[$: P]: P[Unit] = P("0" ~~ CharIn("xX") ~~ (P("_").? ~~ hexdigit).rep(1))
 
-  private def integer[$: P]: P[PythonExpression] = P(literalOf(PythonLiteralKind.HexInteger, hexInteger) |
+  private def integer[$: P]: P[PythonExpression[Parsed]] = P(literalOf(PythonLiteralKind.HexInteger, hexInteger) |
     literalOf(PythonLiteralKind.OctalInteger, octalInteger) | literalOf(PythonLiteralKind.BinaryInteger, binaryInteger) |
     literalOf(PythonLiteralKind.Integer, decimalInteger))
 
@@ -614,25 +615,25 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
 
   private def exponentFloat[$: P]: P[Unit] = P((pointFloat | digitpart) ~~ exponent)
 
-  private def number[$: P]: P[PythonExpression] = P(literalOf(PythonLiteralKind.Float, exponentFloat | pointFloat) | integer)
+  private def number[$: P]: P[PythonExpression[Parsed]] = P(literalOf(PythonLiteralKind.Float, exponentFloat | pointFloat) | integer)
 
-  private def literal[$: P]: P[PythonExpression] = P(complexNumber | number |
+  private def literal[$: P]: P[PythonExpression[Parsed]] = P(complexNumber | number |
     literalOf(PythonLiteralKind.Boolean, P(("True" | "False") ~~ !ID_CONTINUE)) | literalOf(PythonLiteralKind.NoneValue, NONE) | strings)
 
-  private def complexNumber[$: P]: P[PythonExpression] =
-    P(captured((number ~~ CharIn("jJ") ~~ !ID_CONTINUE).!)).map((range, raw) => PythonLiteral(range, PythonLiteralKind.Imaginary, raw))
+  private def complexNumber[$: P]: P[PythonExpression[Parsed]] =
+    P(captured((number ~~ CharIn("jJ") ~~ !ID_CONTINUE).!)).map((range, raw) => PythonLiteral[Parsed](range, PythonLiteralKind.Imaginary, raw))
 
   /** A string, with a prefix (`f"…"`, `r"…"`, `b"…"`) as written; adjacent plain strings are one string, adjacent strings
     * with a prefix stay apart.
     */
-  private def strings[$: P]: P[PythonExpression] =
+  private def strings[$: P]: P[PythonExpression[Parsed]] =
     P(captured(stringPiece ~~ (SPACES.? ~~ stringPiece).rep)).map {
-      case (range, (None, raw, _, Seq())) => PythonLiteral(range, PythonLiteralKind.Text, raw)
+      case (range, (None, raw, _, Seq())) => PythonLiteral[Parsed](range, PythonLiteralKind.Text, raw)
       case (range, (None, raw, _, rest)) if rest.forall(_._1.isEmpty) =>
-        PythonLiteral(range, PythonLiteralKind.Text, it.evadid.vm.types.StringLiteral.quote(
+        PythonLiteral[Parsed](range, PythonLiteralKind.Text, it.evadid.vm.types.StringLiteral.quote(
           (raw +: rest.map(_._2)).map(it.evadid.vm.types.StringLiteral.content).mkString))
-      case (range, (Some(_), _, whole, Seq())) => PythonLiteral(range, PythonLiteralKind.PrefixedText, whole)
-      case (range, (_, _, whole, rest)) => PythonAdjacentStrings(range, (whole +: rest.map(_._3)).toVector)
+      case (range, (Some(_), _, whole, Seq())) => PythonLiteral[Parsed](range, PythonLiteralKind.PrefixedText, whole)
+      case (range, (_, _, whole, rest)) => PythonAdjacentStrings[Parsed](range, (whole +: rest.map(_._3)).toVector)
     }
 
   /** A string's prefix, its quoted text and the whole piece as written. */
