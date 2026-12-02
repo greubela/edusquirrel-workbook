@@ -11,6 +11,7 @@ import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.layer.ProgramDeclarations
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineMessage, PipelineResult, PipelineStepId, PipelineStepInfo, StepDiagnostics, StepResult}
 import it.evadid.vm.conversion.printing.EntryFunction
+import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.views.LayoutFreeProgram
 import it.evadid.vm.conversion.views.{JavaUmlDiagram, PythonUmlDiagram}
@@ -101,7 +102,7 @@ object ProgrammingStateConverter {
   /** A Snap document with its meta information read to the shared tree in `environment`. */
   def readSnap(document: SnapScalaModel.Document, meta: SnapStateMetaInformation,
       environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[BeStartProgram] =
-    Pipelines.snapReading(environment)(document -> meta).map(_.expression)
+    SnapFrontend.parse.andThen(Pipelines.snapToBe(environment))(document -> meta)
 
   /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance.
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for another language

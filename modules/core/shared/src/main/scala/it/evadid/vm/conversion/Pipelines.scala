@@ -10,7 +10,6 @@ import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.binding.JavaToExpression
 import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.binding.PythonToExpression
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.conversion.project.{RawModule, RawProgram}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.javacode.{BeToJava, JavaCompilationUnit, JavaFrontend}
@@ -19,11 +18,11 @@ import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.UnifyNames
 import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram}
 import it.evadid.vm.conversion.pythoncode.{BeToPython, PythonFrontend, PythonModule}
-import it.evadid.vm.conversion.snapcode.{BeToSnap, SnapFrontend, SnapProgram, SnapToNeutral}
+import it.evadid.vm.conversion.snapcode.{BeToSnap, SnapFrontend, SnapProgram}
 import it.evadid.vm.conversion.views.{JavaUmlClasses, PythonUmlClasses}
 import it.evadid.vm.conversion.views.LayoutFreeProgram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
-import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 /** Module 7: the routes, assembled in one place from the language frontends' layer steps
   * ([[it.evadid.vm.conversion.layer.LanguageFrontend]]) and the language-independent steps after them. The layers'
@@ -40,6 +39,8 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout,
   * [[it.evadid.vm.parsing.source.SourceParsing]] each source's results.
   */
 private[vm] object Pipelines {
+  private val bindInfo = PipelineStepInfo("bind", "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden")
+
   /** A frontend's layers after reading, in their fixed order: Normalized, Adjusted, lowered. */
   def afterParsing(frontend: LanguageFrontend): SyncPipeline[frontend.Layer[Parsed], frontend.Lowered] =
     frontend.normalize.andThen(frontend.adjust).andThen(frontend.lower)
@@ -144,28 +145,13 @@ private[vm] object Pipelines {
   def neutralReading(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, NeutralProgram] =
     (pattern(UnifyNames(environment)) +: NeutralPatterns.all.map(pattern)).reduce(_.andThen(_))
 
-  /** A Snap program read into the shared tree, with the canvas layout of its scripts. */
-  final case class SnapRead(expression: BeStartProgram, canvasLayout: SnapCanvasLayout)
-
-  /** A read Snap program as its neutral program, with its canvas layout. */
-  val snapToNeutral: SyncPipeline[SnapProgram[Parsed], SnapToNeutral.Lowered] = afterParsing(SnapFrontend)
-
-  def snapBinding(environment: ProgrammingEnvironment): SyncPipeline[SnapToNeutral.Lowered, SnapRead] =
-    step("snap-binding", "Bind Snap to the shared tree", "Snap an den gemeinsamen Baum binden") { lowered =>
-      lowered.typeConstraints.foreach(_.validate())
-      SnapRead(BeStartProgram(ParsedProgramBuilder(AppLanguage.SnapLanguage, environment).build(lowered.program).expression), lowered.canvasLayout)
-    }
-
-  def snapFromNeutral(environment: ProgrammingEnvironment): SyncPipeline[SnapToNeutral.Lowered, SnapRead] =
-    SnapFrontend.onProgram(neutralReading(environment)).andThen(snapBinding(environment))
-
-  /** A Snap document with meta information to the shared tree. */
-  def snapReading(environment: ProgrammingEnvironment): SyncPipeline[(SnapScalaModel.Document, SnapStateMetaInformation), SnapRead] =
-    SnapFrontend.parse.andThen(snapToNeutral).andThen(snapFromNeutral(environment))
-
-  /** Reading an already read native project uses the same layers. */
-  def snapFromProject(environment: ProgrammingEnvironment): SyncPipeline[TurtleStitchProgramModel.Project, SnapRead] =
-    SnapFrontend.fromProject.andThen(snapToNeutral).andThen(snapFromNeutral(environment))
+  /** A read Snap program in `environment` bound to the shared tree: Snap's layers, the language-independent reading and
+    * binding, as [[rawToBe]] reads a program's Snap module.
+    */
+  def snapToBe(environment: ProgrammingEnvironment): SyncPipeline[SnapProgram[Parsed], BeStartProgram] =
+    afterParsing(SnapFrontend).andThen(neutralReading(environment)).andThen(
+      Pipeline.syncFromFunction(bindInfo)((program: NeutralProgram) =>
+        StepResult.Succeeded(BeStartProgram(ParsedProgramBuilder(AppLanguage.SnapLanguage, environment).build(program).expression))))
 
   /** One statement or value as Java ([[BeToJava.fragment]]). */
   def javaFragment(humanLanguage: HumanLanguage): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
@@ -187,7 +173,7 @@ private[vm] object Pipelines {
   private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[RawModule], NeutralProgram])] = Vector(
     JavaFrontend -> java.toNeutral,
     PythonFrontend -> python.toNeutral,
-    SnapFrontend -> SnapFrontend.fromModules.andThen(snapToNeutral).andThen(SnapFrontend.neutral))
+    SnapFrontend -> SnapFrontend.fromModules.andThen(afterParsing(SnapFrontend)))
 
   /** A program at the language-independent layer: each language's part, in the order the languages first appear, and
     * the program's dependencies. The parts share one node family; binding keeps each part's language.
@@ -232,8 +218,6 @@ private[vm] object Pipelines {
       }
     }
   }.cached(Some(16))
-
-  private val bindInfo = PipelineStepInfo("bind", "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden")
 
   /** Layer 5: a program in `environment`, read and merged ([[rawToNeutral]]), passed through the language-independent
     * reading ([[neutralReading]], each part, as it renames and rewrites node by node) and bound, with the program's

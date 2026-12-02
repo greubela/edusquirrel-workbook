@@ -32,7 +32,7 @@ class SnapPhasesSpec extends FunSuite {
       "<block s=\"reportMonadic\"><l>sin</l><l>2</l></block>",
       "<block s=\"reportRandom\"><list><l>1</l><l>2</l></list></block>",
       "<block s=\"reportListAttribute\"><l>rank</l><list/></block>") do {
-      Pipelines.snapReading(ProgrammingEnvironment.all)((source(block).model, source(block).metaInformation)) match {
+      SnapFrontend.parse.andThen(Pipelines.snapToBe(ProgrammingEnvironment.all))((source(block).model, source(block).metaInformation)) match {
         case PipelineResult.Failed(step, _, _) => assertEquals(step.value, "snap-adjust-unsupported")
         case other => fail(s"Expected adjustment failure, got $other")
       }
@@ -51,7 +51,7 @@ class SnapPhasesSpec extends FunSuite {
 
   test("a command in a value slot is rejected by adjustment") {
     val state = source("<block s=\"forward\"><block s=\"doSetVar\"><l>x</l><l>1</l></block></block>")
-    Pipelines.snapReading(ProgrammingEnvironment.all)((state.model, state.metaInformation)) match {
+    SnapFrontend.parse.andThen(Pipelines.snapToBe(ProgrammingEnvironment.all))((state.model, state.metaInformation)) match {
       case PipelineResult.Failed(step, _, _) => assertEquals(step.value, "snap-adjust-unsupported")
       case other => fail(s"Expected adjustment failure, got $other")
     }
@@ -65,21 +65,21 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("the reading route lists every frontend phase once") {
-    assertEquals(Pipelines.snapReading(ProgrammingEnvironment.all).steps.map(_.id.value).take(4),
+    assertEquals(SnapFrontend.parse.andThen(Pipelines.snapToBe(ProgrammingEnvironment.all)).steps.map(_.id.value).take(4),
       Vector("snap-syntax", "snap-normalize", "snap-adjust-unsupported", "snap-lowering"))
   }
 
-  test("local type constraints belong to binding, after lowering has inferred types") {
+  test("local type constraints are checked once lowering has inferred types") {
     val java = it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw(
       "class Main { static void main(String[] args) { draw(); } static void draw() { int remaining = 2; Turtle.forward(remaining); } }",
       it.evadid.core.datastructures.language.AppLanguage.Java)
     val edited = java.toSnapXml.replace("<l>remaining</l><l>2</l>", "<l>remaining</l><l>1.5</l>")
     val state = ProgrammingStateSnapScalaModel.fromRaw(edited)
-    Pipelines.snapReading(ProgrammingEnvironment.all)((state.model, state.metaInformation)) match {
+    SnapFrontend.parse.andThen(Pipelines.snapToBe(ProgrammingEnvironment.all))((state.model, state.metaInformation)) match {
       case PipelineResult.Failed(step, error, _) =>
-        assertEquals(step.value, "snap-binding")
+        assertEquals(step.value, "snap-lowering")
         assert(error.toConversionException.getMessage.contains("whole-number value"))
-      case other => fail(s"Expected binding type failure, got $other")
+      case other => fail(s"Expected lowering type failure, got $other")
     }
   }
 }
