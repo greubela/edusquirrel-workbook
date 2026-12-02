@@ -1,4 +1,4 @@
-package it.evadid.vm.structure
+package it.evadid.vm.pipeline.uml
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.uml.*
@@ -6,7 +6,6 @@ import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.pipeline.ControllerPipelines
-import it.evadid.vm.pipeline.uml.LibraryUmlClasses
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 
 /** Java classes in the language-independent UML model, from the syntax tree ([[ControllerPipelines.javaUmlDiagram]]). */

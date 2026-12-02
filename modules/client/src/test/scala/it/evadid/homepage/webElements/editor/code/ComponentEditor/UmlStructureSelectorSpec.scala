@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
-import it.evadid.vm.structure.JavaUmlDiagram
+import it.evadid.vm.pipeline.uml.JavaUmlDiagram
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite

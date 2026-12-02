@@ -1,4 +1,4 @@
-package it.evadid.vm.structure
+package it.evadid.vm.pipeline.uml
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.*
@@ -6,7 +6,6 @@ import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.editing.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.pipeline.ControllerPipelines
-import it.evadid.vm.pipeline.uml.{LibraryUmlClasses, PythonUmlClasses}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
 /** Python declarations in the same UML model as Java, from the syntax tree ([[ControllerPipelines.pythonUmlDiagram]]);

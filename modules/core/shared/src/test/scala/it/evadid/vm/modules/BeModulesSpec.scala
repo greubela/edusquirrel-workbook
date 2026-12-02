@@ -17,13 +17,13 @@ class BeModulesSpec extends FunSuite {
       assert(module.library.methods.forall(method => BeModules.of(method).contains(module)), module.name)
       assertEquals(BeModules.all.count(other => module.library.methods.exists(other.owns)), 1, module.name)
     }
-    assertEquals(BeModules.Turtle.library, TurtleCommand.turtleClass)
+    assertEquals(BeModules.Turtle.library, TurtleFunctionality.turtleClass)
     assert(BeModules.Turtle.dependency.nonEmpty)
   }
 
   test("the turtle keeps its own spellings") {
-    assertEquals(BeModules.qualifiedName(TurtleCommand.turtleClass.methods.head), None)
-    assertEquals(BeModules.of(TurtleCommand.turtleClass.methods.head), Some(BeModules.Turtle))
+    assertEquals(BeModules.qualifiedName(TurtleFunctionality.turtleClass.methods.head), None)
+    assertEquals(BeModules.of(TurtleFunctionality.turtleClass.methods.head), Some(BeModules.Turtle))
   }
 
   test("an expression lists the calls of one module's functions in source order") {

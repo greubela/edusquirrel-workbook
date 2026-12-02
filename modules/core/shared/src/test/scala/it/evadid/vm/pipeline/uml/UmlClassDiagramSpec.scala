@@ -1,4 +1,4 @@
-package it.evadid.vm.structure
+package it.evadid.vm.pipeline.uml
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.workbook.interactions.programming.state.ProgrammingState

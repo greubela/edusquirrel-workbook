@@ -3,7 +3,6 @@ package it.evadid.vm.pipeline.uml
 import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.pipeline.{ControllerPipelines, PipelineResult, PipelineStepId}
-import it.evadid.vm.structure.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 import munit.FunSuite
 

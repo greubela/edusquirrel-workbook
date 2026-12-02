@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.parsed
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.types.BeDataType.AnyType
 
@@ -12,7 +13,6 @@ import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.modules.SystemFunctionality
 import it.evadid.vm.parsing.source.{SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.{BeEntityName, KnownBeEntityNames}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
 
 object SymbolTable {
@@ -208,14 +208,14 @@ object SymbolTable {
 
     private def newFunction(name: String, arity: Int): BeDefineFunction = {
       val sourceBinding = hasSourceBinding(name)
-      (if sourceBinding then None else TurtleCommand.resolveTurtleMethod(name).filter(environment.provides)).map { method =>
+      (if sourceBinding then None else TurtleFunctionality.resolveTurtleMethod(name).filter(environment.provides)).map { method =>
         // Preserve the class signature while binding only the arguments supplied by this call.
         if arity < method.inputs.size then method.copy(inputs = method.inputs.take(arity)) else method
       }.getOrElse {
         // A canonical name of a library the environment does not provide stays the written, undefined name.
         val canonical = (if sourceBinding then None else KnownBeEntityNames.resolveCanonicalNames(name))
           .filter(canonical => ParseContext.consoleOutput.get(canonical).forall(environment.provides) &&
-            TurtleCommand.resolveTurtleMethod(canonical).forall(environment.provides))
+            TurtleFunctionality.resolveTurtleMethod(canonical).forall(environment.provides))
         BeDefineFunction(positionalParameters(0, arity), None, BeSequence.optionalBody(Nil),
           BeDefineFunction.functionInfo(canonical.getOrElse(environment.entityName(name))), canonical.flatMap(ParseContext.consoleOutput.get))
       }

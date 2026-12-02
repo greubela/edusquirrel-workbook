@@ -1,9 +1,9 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.simulation.turtle.TurtleProgramAnalysis
@@ -84,7 +84,7 @@ case class ProgramStructureGrader(
     }
     requirement match {
       case ProgramStructureRequirement.OnlyCommands(commands) =>
-        val allowed = commands.map(name => TurtleCommand.resolveCanonicalNames(name)
+        val allowed = commands.map(name => TurtleFunctionality.resolveCanonicalNames(name)
           .getOrElse(throw IllegalArgumentException(s"Unknown turtle command: $name"))).toSet
         TurtleProgramAnalysis.commandSites(expression).forall(site => allowed(site.name))
       case ProgramStructureRequirement.UsesLoop => containsLoop(nodes)

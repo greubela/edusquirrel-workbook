@@ -1,16 +1,15 @@
 package it.evadid.vm.conversion.dependencies
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDependency, BeIntrinsic}
-import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
-import it.evadid.vm.types.BeDataValueLiteral
+import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.conversion.parsed.SymbolTable.{CurrentlyKnownStructures, ParseContext}
 import it.evadid.vm.modules.SystemFunctionality
 import it.evadid.vm.parsing.source.{SourceCalls, SourceText}
-import it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings
+import it.evadid.vm.pipeline.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
 
 /** The libraries printed programs may need, and how printers and parsers treat their definitions.
   *
@@ -21,7 +20,7 @@ import it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings
 object KnownDependencies {
   /** Python's `turtle` module; Java gets a generated class with the same static methods. */
   val turtle: BeDependency = BeDependency(BeEntityName.fromCodeString("Turtle"),
-    Map(Python -> "import turtle", Java -> JavaTurtleLibrary.source), definedClasses = List(TurtleCommand.turtleClass))
+    Map(Python -> "import turtle", Java -> JavaTurtleLibrary.source), definedClasses = List(TurtleFunctionality.turtleClass))
 
   /** Reading the text behind a URL; Snap's `url` reporter provides it natively. */
   val fetchText: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("fetch_text"), Map(
@@ -55,15 +54,6 @@ object KnownDependencies {
   val squareRoot: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("sqrt"), Map(Python -> "from math import sqrt"))
   val random: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("random"), Map(Python -> "from random import random"))
 
-  val arithmeticMethods: Map[String, String] = Map("modulo" -> "%", "signedRemainder" -> "fmod", "divide" -> "/", "floorDivide" -> "//")
-  def javaArithmeticMethod(call: BeFunctionCall): Option[String] = {
-    val symbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
-    val hasNonzeroLiteral = call.arguments.lift(1).exists {
-      case BeUseValue(BeDataValueLiteral(raw), _) => raw.toDoubleOption.exists(value => value.isFinite && value != 0)
-      case _ => false
-    }
-    Option.unless(symbol == "/" && hasNonzeroLiteral)(arithmeticMethods.collectFirst { case (method, `symbol`) => method }).flatten
-  }
   val ieeeDivide: BeDependency = BeDependency(BeEntityName.fromCodeString("ieeeDivide"), Map(Python ->
     """def ieee_divide(value, divisor):
       |    import math
@@ -75,6 +65,7 @@ object KnownDependencies {
 
   val signedRemainderImport: BeDependency = BeDependency(BeEntityName.fromCodeString("math"), Map(Python -> "import math"))
 
+  /** Java's arithmetic helper class ([[OperatorIntrinsics.javaArithmeticHelper]]). */
   val modulo: BeDependency = BeDependency(BeEntityName.fromCodeString("WorkbookMath"), Map(Java ->
     """class WorkbookMath {
       |    static double divide(double value, double divisor) {
@@ -157,7 +148,7 @@ object KnownDependencies {
     val used = calls.flatMap(_.funcDef.intrinsic).toSet
     val operators = calls.filter(_.isOperator).map(_.funcDef.functionTypeInfo.displayName.universalInterpretation()).toSet
     entries.filter(_.intrinsics.exists(used)).map(_.dependency) ++
-      Option.when(calls.exists(call => call.isOperator && javaArithmeticMethod(call).isDefined))(modulo) ++ Option.when(operators("fmod"))(signedRemainderImport) ++
+      Option.when(calls.exists(call => call.isOperator && OperatorIntrinsics.javaArithmeticHelper(call).isDefined))(modulo) ++ Option.when(operators("fmod"))(signedRemainderImport) ++
       Option.when(operators("quotient"))(ieeeDivide)
   }
 

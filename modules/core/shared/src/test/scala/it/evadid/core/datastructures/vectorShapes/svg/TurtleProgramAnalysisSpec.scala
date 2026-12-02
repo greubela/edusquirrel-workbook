@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.color.RGBColor
@@ -72,8 +73,8 @@ class TurtleProgramAnalysisSpec extends FunSuite {
     val program = parse("jump_stitch(True)\ncross_stitch(8, 13, False)")
     val result = TurtleProgramAnalysis(program.fullProgram)
     intercept[IllegalArgumentException](result.completedCommands)
-    assertEquals(TurtleCommand.resolveTurtleMethod("jump_stitch"), None)
-    assertEquals(TurtleCommand.resolveTurtleMethod("cross_stitch"), None)
+    assertEquals(TurtleFunctionality.resolveTurtleMethod("jump_stitch"), None)
+    assertEquals(TurtleFunctionality.resolveTurtleMethod("cross_stitch"), None)
   }
 
   test("color, pen width, and arithmetic for-loop produce a path") {
