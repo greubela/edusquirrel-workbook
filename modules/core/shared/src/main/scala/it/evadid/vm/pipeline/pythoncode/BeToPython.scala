@@ -163,7 +163,7 @@ object BeToPython {
         // A static attribute is annotated ClassVar[T], so it reads back as the class's own, not an instance default.
         val typeText = typeName(variable.variableType)
         val annotation = if scope.classVariables(variable) then s"ClassVar[$typeText]" else typeText
-        val name = entityName(variable.name)
+        val name = memberName(variable.name, variable.visibility)
         variable.initValue.fold(s"$name: $annotation")(initial => s"$name: $annotation = ${typedValue(initial, variable.variableType, scope)}") -> scope.declaring(name)
       case BeAssignVariable(target, assigned) =>
         val name = entityName(target.name)
@@ -264,8 +264,9 @@ object BeToPython {
       val withSelf = if info.funcType == BeDefineFunction.Method || info.funcType == BeDefineFunction.Constructor then "self" +: explicit else explicit
       val parameterList = withSelf.mkString("(", ", ", ")")
       val outputType = typeName(function.outputs.map(_.variableType).getOrElse(BeDataType.Unit))
-      val plain = if outputType == typeName(BeDataType.Unit) then s"def ${entityName(info.displayName)}$parameterList:"
-        else s"def ${entityName(info.displayName)}$parameterList -> $outputType:"
+      val defined = memberName(info.displayName, function.visibility)
+      val plain = if outputType == typeName(BeDataType.Unit) then s"def $defined$parameterList:"
+        else s"def $defined$parameterList -> $outputType:"
       val header = info.funcType match {
         case BeDefineFunction.Constructor => s"def __init__$parameterList:"
         case BeDefineFunction.StaticMethod => "@staticmethod\n" + plain

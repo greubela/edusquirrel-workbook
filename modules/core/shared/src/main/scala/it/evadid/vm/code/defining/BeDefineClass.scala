@@ -14,13 +14,15 @@ import upickle.default.*
 /** A class: instance `attributes` (one per object), `methods` (instance methods, static methods and the constructor) and
   * `staticAttributes`, one variable each for the whole class (Java `static int count = 3;`, a Python class attribute that
   * no method assigns through `self`). Code reads and assigns a static attribute through the class, as
-  * `BeMemberAccess(BeClassReference(owner), attribute)`, also inside the class.
+  * `BeMemberAccess(BeClassReference(owner), attribute)`, also inside the class. A class is package-visible unless
+  * declared otherwise (Java's `public class`).
   */
 case class BeDefineClass(
                           name: BeEntityName,
                           attributes: List[BeDefineVariable],
                           methods: List[BeDefineFunction],
-                          staticAttributes: List[BeDefineVariable] = Nil
+                          staticAttributes: List[BeDefineVariable] = Nil,
+                          visibility: BeVisibility = BeVisibility.Package
                         )
   extends BeDefineStructure derives upickle.default.ReadWriter {
 

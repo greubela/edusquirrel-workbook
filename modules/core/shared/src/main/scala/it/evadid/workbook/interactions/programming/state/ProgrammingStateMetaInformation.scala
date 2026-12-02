@@ -33,19 +33,26 @@ final case class JavaStateMetaInformation(availableDependencies: Set[BeDependenc
   def forLanguage: ProgrammingLanguage = Java
 }
 
-/** Python shows module variables, functions, classes and the entry function itself; only the libraries are kept. */
+/** Python shows module variables, functions, classes and the entry function itself, and a member's visibility in its name
+  * (`_name`, `__name`). It cannot show package-private members or a class's visibility: `visibilities` keeps those, by
+  * [[it.evadid.vm.code.defining.BeVisibility.memberKey]] and `classKey`.
+  */
 @upickle.implicits.key("PythonStateMetaInformation")
-final case class PythonStateMetaInformation(availableDependencies: Set[BeDependency])
+final case class PythonStateMetaInformation(availableDependencies: Set[BeDependency],
+    visibilities: Map[String, it.evadid.vm.code.defining.BeVisibility] = Map.empty)
     extends ProgrammingStateMetaInformation derives ReadWriter {
   def forLanguage: ProgrammingLanguage = Python
 }
 
-/** Snap keeps every variable as a project variable and has no types; this keeps each variable's place and type, and
-  * each custom block's types, by Snap name. A project's header holds it, the single source of truth.
+/** Snap keeps every variable as a project variable and has no types or visibility; this keeps each variable's place and
+  * type, and each custom block's types, by Snap name, and the visibility of classes other than package-private and of
+  * members other than public, by [[it.evadid.vm.code.defining.BeVisibility.memberKey]] and `classKey`. A project's
+  * header holds it, the single source of truth.
   */
 @upickle.implicits.key("SnapStateMetaInformation")
 final case class SnapStateMetaInformation(availableDependencies: Set[BeDependency],
-    variables: Map[String, VariableConfig] = Map.empty, functions: Map[String, FunctionConfig] = Map.empty)
+    variables: Map[String, VariableConfig] = Map.empty, functions: Map[String, FunctionConfig] = Map.empty,
+    visibilities: Map[String, it.evadid.vm.code.defining.BeVisibility] = Map.empty)
     extends ProgrammingStateMetaInformation derives ReadWriter {
   def forLanguage: ProgrammingLanguage = SnapLanguage
 }

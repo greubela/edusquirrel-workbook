@@ -2,6 +2,7 @@ package it.evadid.vm.pipeline.neutral
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.pipeline.ast.GenericAstElement
 
@@ -65,16 +66,20 @@ sealed trait NeutralStatement extends NeutralElement
 
 object NeutralStatement {
   /** `source` is retained so that unsupported classes can be reported with their text. */
-  final case class ClassDef(name: String, fields: Seq[Field], methods: Seq[FunctionDef], source: String) extends NeutralStatement
+  final case class ClassDef(name: String, fields: Seq[Field], methods: Seq[FunctionDef], source: String,
+      visibility: BeVisibility = BeVisibility.Package) extends NeutralStatement
 
   /** A class attribute. A class-level default has `initial`; an instance field assigned in a method
     * keeps that `assigned` value with the method's parameters, which only determine the field type.
     */
   final case class Field(name: String, typeHint: Option[NeutralType], initial: Option[NeutralExpression],
-      assigned: Option[(NeutralExpression, Seq[NeutralParameter])] = None, isStatic: Boolean = false)
+      assigned: Option[(NeutralExpression, Seq[NeutralParameter])] = None, isStatic: Boolean = false,
+      visibility: BeVisibility = BeVisibility.Public)
 
+  /** `visibility` applies to methods and constructors. */
   final case class FunctionDef(name: String, parameters: Seq[NeutralParameter], returnType: Option[NeutralType],
-      body: Seq[NeutralStatement], kind: NeutralFunctionKind, origin: Option[SourceSpan] = None) extends NeutralStatement
+      body: Seq[NeutralStatement], kind: NeutralFunctionKind, origin: Option[SourceSpan] = None,
+      visibility: BeVisibility = BeVisibility.Public) extends NeutralStatement
 
   /** Python `global a, b`: the enclosing function assigns these module variables. */
   final case class Global(names: Seq[String]) extends NeutralStatement
