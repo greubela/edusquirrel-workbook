@@ -2,18 +2,23 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
+import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.conversion.project.*
+import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.conversion.Pipelines
-import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineMessage, PipelineResult, PipelineStepId, PipelineStepInfo, StepDiagnostics, StepResult}
 import it.evadid.vm.conversion.layer.ProgramDeclarations
+import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineMessage, PipelineResult, PipelineStepId, PipelineStepInfo, StepDiagnostics, StepResult}
+import it.evadid.vm.conversion.printing.EntryFunction
+import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.views.LayoutFreeProgram
+import it.evadid.vm.conversion.views.{JavaUmlDiagram, PythonUmlDiagram}
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
+import it.evadid.vm.parsing.source.SourceParsing
+import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured, SnapStateMetaInformation}
 import scala.concurrent.{ExecutionContext, Future}
 
 /** The public entry point of conversions: Layer 0 I/O, reading a program's modules to the shared tree, writing it back,
@@ -92,4 +97,36 @@ object ProgrammingStateConverter {
   def readSnap(document: SnapScalaModel.Document, meta: SnapStateMetaInformation,
       environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[BeStartProgram] =
     Pipelines.snapReading(environment)(document -> meta).map(_.expression)
+
+  /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance.
+    * @throws it.evadid.vm.code.errors.ProgrammingConversionException for another language
+    */
+  def source(text: String, language: ProgrammingLanguage): SourceView = language match {
+    case AppLanguage.Java => SourceView(SourceParsing.parse(text, SourceLanguage.Java))
+    case AppLanguage.Python => SourceView(SourceParsing.parse(text, SourceLanguage.Python))
+    case other => throw ProgrammingConversionException.unsupported(s"$other texts have no source view.")
+  }
+
+  /** The classes of a Java state as a UML class diagram, each box keyed by the entry that stores its class. */
+  def umlDiagram(state: ProgrammingStateJavaStructured): UmlClassDiagram = JavaUmlDiagram(state)
+
+  /** The module code and classes of a Python state as a UML class diagram, keyed by the entries that store them. */
+  def umlDiagram(state: ProgrammingStatePythonStructured): UmlClassDiagram = PythonUmlDiagram(state)
+
+  /** Read-only boxes of what a program in `language` (Java or Python) uses without defining it: its libraries' classes
+    * or modules, as the language calls them, and its unknown dependency.
+    */
+  def externalUmlDiagram(language: ProgrammingLanguage, libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
+    if language == AppLanguage.Java then JavaUmlDiagram.external(libraries, unknown) else PythonUmlDiagram.external(libraries, unknown)
+
+  /** `program` with its entry function's body run by startup in place of the call, as Snap and the block editor show a
+    * program ([[it.evadid.vm.conversion.printing.EntryFunction.lowered]]).
+    */
+  def withoutEntryFunction(program: BeStartProgram): BeStartProgram = EntryFunction.lowered(program)
+
+  /** `edited`, an edit of `original` [[withoutEntryFunction]], with `original`'s entry function again while the edit
+    * keeps what ran before it ([[it.evadid.vm.conversion.printing.EntryFunction.raised]]).
+    */
+  def withEntryFunction(original: BeStartProgram, edited: BeStartProgram): BeStartProgram = EntryFunction.raised(original, edited)
 }
+

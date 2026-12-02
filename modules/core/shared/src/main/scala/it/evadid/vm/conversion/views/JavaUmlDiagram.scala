@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.Pipelines
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 
 /** Java classes in the language-independent UML model, from the syntax tree ([[Pipelines.javaUmlDiagram]]). */
-object JavaUmlDiagram {
+private[vm] object JavaUmlDiagram {
   /** The classes of `state`, each box keyed by the entry that stores its class. A class whose text holds no readable
     * class is a box of its text without members. A verbatim library definition (the generated `Turtle`) is a
     * read-only library box; an edited copy is the program's own class.

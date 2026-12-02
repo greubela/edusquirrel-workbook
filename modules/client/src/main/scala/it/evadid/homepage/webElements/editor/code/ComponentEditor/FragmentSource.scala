@@ -1,10 +1,10 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.editing.{CommitSize, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{SourceParsing, SourceSpan}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 
 import scala.collection.immutable.VectorMap
@@ -54,8 +54,8 @@ object FragmentSource {
       (state.withClasses(VectorMap.from(state.definedClasses.map((name, value) => if name == owner then key -> code else name -> value))), key)
     }
     def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
-      SourceParsing.parse(code, SourceLanguage.Java).onlyTriviaAround(start, end, spans)
-    def balanced(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Java).balanced
+      ProgrammingStateConverter.source(code, Java).onlyTriviaAround(start, end, spans)
+    def balanced(code: String): Boolean = ProgrammingStateConverter.source(code, Java).balanced
     def edited(state: ProgrammingStateJavaStructured): ProgrammingStateJavaStructured = state.edited
     def withEdited(answer: ProgrammingStateJavaStructured, view: ProgrammingStateJavaStructured): ProgrammingStateJavaStructured =
       answer.withEdited(view)
@@ -71,8 +71,8 @@ object FragmentSource {
     def updated(state: ProgrammingStatePythonStructured, owner: BeEntityName, code: String): (ProgrammingStatePythonStructured, BeEntityName) =
       (PythonMethodEditing.updated(state, owner, code), PythonMethodEditing.ownerAfter(owner, code))
     def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
-      SourceParsing.parse(code, SourceLanguage.Python).onlyTriviaAround(start, end, spans)
-    def balanced(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Python).balanced
+      ProgrammingStateConverter.source(code, Python).onlyTriviaAround(start, end, spans)
+    def balanced(code: String): Boolean = ProgrammingStateConverter.source(code, Python).balanced
     def edited(state: ProgrammingStatePythonStructured): ProgrammingStatePythonStructured = state.edited
     def withEdited(answer: ProgrammingStatePythonStructured, view: ProgrammingStatePythonStructured): ProgrammingStatePythonStructured =
       answer.withEdited(view)
@@ -81,7 +81,7 @@ object FragmentSource {
 
   /** The name of the first Java class declared in `source`. */
   def declaredJavaClass(source: String): Option[BeEntityName] =
-    SourceParsing.parse(source, SourceLanguage.Java).declarations.classes.headOption.map(owner => BeEntityName.fromCodeString(owner.name))
+    ProgrammingStateConverter.source(source, Java).declarations.classes.headOption.map(owner => BeEntityName.fromCodeString(owner.name))
 
   def sameName(left: BeEntityName, right: BeEntityName): Boolean =
     left.universalInterpretation() == right.universalInterpretation()
