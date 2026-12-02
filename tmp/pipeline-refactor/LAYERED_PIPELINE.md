@@ -268,8 +268,8 @@ The order is fixed once here; frontends supply steps but do not assemble them, a
 Status: done in `Pipelines` (`afterParsing`, `TextReading`, `rawToNeutral`, `rawToBe`); frontends declare
 their `kinds` and read modules (`Vector[RawModule]`), and lowerings look a node's text up by its `Origin` module.
 Deviations: a language's modules are read together up to the neutral layer (the lowerings use program-wide facts
-within a language, e.g. a class's static members), cached by their texts; `adjust` takes no environment yet
-(intrinsics are read at the end of `lower`). The merged program keeps each language's part (`NeutralRead.parts`):
+within a language, e.g. a class's static members), cached by their texts; `adjust` takes no environment
+(intrinsics are read at the end of `lower`, see Decisions). The merged program keeps each language's part (`NeutralRead.parts`):
 binding keeps per-language semantics (unsupported parts' spelling, method names resolved by the receiver's type), so a
 program of several languages is bound part by part in one context (`ParsedProgramBuilder.bindParts`), all parts'
 classes and functions known to every part. `.jsh` (`JavaStatements`) modules are read like compilation units, whose loose
@@ -362,3 +362,19 @@ scaladoc lists its Parsed-only and Adjusted-only nodes and its patterns per laye
   `BeEntityName`.
 - Java's Normalized form keeps `.equals` / `.isEmpty` for text (Java's `==` compares references); the adjusting step
   makes them the shared operators. Java's writer writes counting loops as `i = i + 1` / `i = i - 1`, the Normalized form.
+
+Decisions taken while implementing (proposed; they record where the implementation differs from the sketches above):
+
+- Built-in spellings have one implementation on the neutral node family (`ReadIntrinsicCalls`), applied as the last
+  part of each frontend's `lower`, so the language-independent layer holds no language spelling. Method spellings
+  depend on the receiver's type, which only binding knows, so the binder resolves them. There is therefore no
+  `Intrinsic` node at Adjusted, and `adjust` takes no environment, as no adjusting decision depends on one.
+- Declarations (`ProgrammingStateConverter.declarations`, editors, UML) are read from Parsed, as written. Normalizing
+  moves `main` out of its class, and adjusting wraps unsupported declarations, so Adjusted no longer shows what an
+  editor edits.
+- Visibility: callers outside `vm` use `ProgrammingStateConverter`, and `Pipelines` is `private[vm]`. Two exceptions
+  keep the language packages public. The state converters (`ProgrammingStateJavaStructured.of`, …, placed in the
+  state classes by the conversion rule) use the writers. The renderers' flowchart gutters read Parsed trees.
+- The language packages are `javacode`, `pythoncode` and `snapcode`. A package `java` inside `vm.conversion` would
+  shadow the root `java` package.
+
