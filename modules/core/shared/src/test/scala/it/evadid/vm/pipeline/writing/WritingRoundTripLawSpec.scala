@@ -12,6 +12,10 @@ import munit.FunSuite
   * Moving Java's `main` to global code is no rewrite but how reading classifies `Main`, so it is not counted.
   */
 class WritingRoundTripLawSpec extends FunSuite {
+  private val JavaWriter = it.evadid.vm.pipeline.javacode.JavaWriter
+  private val PythonWriter = it.evadid.vm.pipeline.pythoncode.PythonWriter
+  private val SnapWriter = it.evadid.vm.pipeline.snapcode.SnapWriter
+
   private val programs: Seq[(String, String, ProgrammingLanguage)] = Seq(
     ("shorthand updates and loops",
       """total = 0
@@ -92,7 +96,4 @@ class WritingRoundTripLawSpec extends FunSuite {
       assertEquals(SnapWriter.whole(SnapWriter.write(state.toBeExpression, English)), xml)
     }
 
-  private val JavaWriter = it.evadid.vm.pipeline.javacode.JavaWriter
-  private val PythonWriter = it.evadid.vm.pipeline.pythoncode.PythonWriter
-  private val SnapWriter = it.evadid.vm.pipeline.snapcode.SnapWriter
 }

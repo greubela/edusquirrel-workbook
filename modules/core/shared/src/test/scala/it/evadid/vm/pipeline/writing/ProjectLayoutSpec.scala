@@ -48,7 +48,7 @@ class ProjectLayoutSpec extends FunSuite {
       case failed: PipelineResult.Failed => fail(failed.error.message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English))
     }
 
-  private def failure(format: ProgrammingProjectFormat): String = ProgrammingStateConverter.toRaw(program, format) match {
+  private def failure(format: ProgrammingProjectFormat, of: ProgrammingStateBeExpression = program): String = ProgrammingStateConverter.toRaw(of, format) match {
     case failed: PipelineResult.Failed => failed.error.message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English)
     case PipelineResult.Succeeded(output, _) => fail(s"expected a failure, got $output")
   }
@@ -86,7 +86,7 @@ class ProjectLayoutSpec extends FunSuite {
     val turtle = ProgrammingState.fromRaw("for i in range(4):\n    print(i)\n", Python).toBeExpression
     assertEquals(raw(archive(snap, snap), turtle).modules.map(_.id.path), Vector("project.xml"))
     assertEquals(raw(archive(snap, snap), turtle).languages, Set[ProgrammingLanguage](SnapLanguage))
-    assert(failure(archive(java, snap)).contains("holds the whole program"))
+    assert(failure(archive(java, snap), turtle).contains("holds the whole program"))
   }
 
   test("Java loose code is not written yet") {
