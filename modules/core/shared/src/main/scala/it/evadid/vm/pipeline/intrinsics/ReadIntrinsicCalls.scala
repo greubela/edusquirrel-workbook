@@ -1,6 +1,6 @@
 package it.evadid.vm.pipeline.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.pipeline.PipelineMessage
 import it.evadid.vm.pipeline.neutral.{NeutralExpression, NeutralProgram, NeutralTree}
@@ -31,9 +31,9 @@ final case class ReadIntrinsicCalls(language: ProgrammingLanguage) extends SameT
       case definition: S.ClassDef => definition.name
     }.toSet
     NeutralTree.rewriteExpressions(program) {
-      case E.Member(E.Name("Math"), "PI") if language.name == "Java" && !defined("Math") => E.Call(Seq("pi"), Nil)
-      case E.Member(E.Name("math"), "pi") if language.name == "Python" && !defined("math") => E.Call(Seq("pi"), Nil)
-      case E.Name("pi") if language.name == "Python" && !defined("pi") => E.Call(Seq("pi"), Nil)
+      case E.Member(E.Name("Math"), "PI") if language == Java && !defined("Math") => E.Call(Seq("pi"), Nil)
+      case E.Member(E.Name("math"), "pi") if language == Python && !defined("math") => E.Call(Seq("pi"), Nil)
+      case E.Name("pi") if language == Python && !defined("pi") => E.Call(Seq("pi"), Nil)
       case call @ E.Call(path, arguments) if IntrinsicSpellings.meaning(language, path, arguments, defined).nonEmpty =>
         IntrinsicSpellings.meaning(language, path, arguments, defined).get
     }
