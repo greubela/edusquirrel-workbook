@@ -96,9 +96,13 @@ test('native Snap exports retain execution behavior through shared parsing and P
           };
           const [project] = find(reply.response?.result) ?? [];
           if (!project) throw new Error(`Snap XML did not parse: ${JSON.stringify(reply)}`);
-          return {$type:'SnapModel',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]},usesDependencies:[]}};
+          const header = new DOMParser().parseFromString(xml, 'application/xml').querySelector('headers > metaInformation');
+          const metaInformation = header ? JSON.parse(header.textContent) :
+            {$type:'SnapStateMetaInformation',availableDependencies:[],variables:{},functions:{}};
+          return {$type:'SnapModel',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]},metaInformation}};
         };
-        window.pythonState = code => ({$type:'PythonStructured',value:{$type:'ProgrammingStatePythonStructured',definedClasses:[],mainScript:code,usesDependencies:[]}});
+        window.pythonState = code => ({$type:'PythonStructured',value:{$type:'ProgrammingStatePythonStructured',definedClasses:[],mainScript:code,
+          metaInformation:{$type:'PythonStateMetaInformation',availableDependencies:[]}}});
       });
       const native = await page.evaluate(async ({name, xml}) => {
         const world = new WorldMorph(document.getElementById('world'), false);

@@ -61,11 +61,9 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     assertEquals(CodeMirrorFlowchartGutter.render(FlowchartGutter.empty, Nil).rows, Map.empty)
   }
 
-  test("a nested function's graph is drawn beside its outer function's") {
+  test("nested functions without shared scope bindings have no executable flowchart") {
     val rendered = python("def outer():\n    x = 1\n    def inner():\n        print(x)\n    inner()\nouter()")
-    val slices = rendered.rows(4).slices.sortBy(_.x)
-    assertEquals(slices.map(_.x), List(0.0, slices.head.width))
-    assertEquals(rendered.rows(1).slices.map(_.x), List(0.0))
+    assertEquals(rendered.rows, Map.empty)
   }
 
   test("a start sharing the first line with a statement moves onto the header line and leaves room to draw larger") {

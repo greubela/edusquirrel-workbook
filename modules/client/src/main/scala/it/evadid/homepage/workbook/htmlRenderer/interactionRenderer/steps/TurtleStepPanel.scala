@@ -33,7 +33,7 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
 
   // The shared analysis worker runs the program once the answer has rested; step navigation stays immediate.
   private val rendering = new DeferredRendering[ProgrammingState, Either[String, ProgramAnalysis.TurtleRun]](
-    source, value => analyzer.analyse(value, environment).map(_.turtle), delay)
+    source, value => analyzer.analyse(value, environment).map(_.drawingRun), delay)
 
   private val executions: Signal[Option[Either[String, ProgramAnalysis.TurtleRun]]] =
     rendering.result.map(_.map(_.toEither.left.map(error => Option(error.getMessage).getOrElse(error.getClass.getSimpleName)).flatten))
