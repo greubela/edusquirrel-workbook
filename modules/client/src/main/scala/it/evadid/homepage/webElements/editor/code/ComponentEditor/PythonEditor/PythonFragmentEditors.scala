@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeE
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
-import it.evadid.vm.editing.PythonMethodEditing
+import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.SourceText
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured

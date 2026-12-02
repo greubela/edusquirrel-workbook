@@ -1,4 +1,4 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.tree
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression

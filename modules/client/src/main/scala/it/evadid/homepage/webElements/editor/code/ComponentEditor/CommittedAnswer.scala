@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.vm.editing.CommitSize
+import it.evadid.vm.editing.commits.CommitSize
 import org.scalajs.dom
 
 import scala.concurrent.Future

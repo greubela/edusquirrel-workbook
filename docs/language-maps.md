@@ -102,7 +102,7 @@ a selection field, a key type and its `LanguageKey`.
   light CodeMirror; `CodeView.selectedProgram` converts an exercise's answer
   asynchronously to the chosen language if the exercise offers it, else to its
   first language.
-- Large programs are never previewed whole. [ProgramEntryPoint](../modules/core/shared/src/main/scala/it/evadid/vm/editing/ProgramEntryPoint.scala)
+- Large programs are never previewed whole. [ProgramEntryPoint](../modules/core/shared/src/main/scala/it/evadid/vm/editing/text/ProgramEntryPoint.scala)
   decides per language where a program starts: Java's `main` method, else its
   main class; Python's `main` function, else the module code; Snap!'s
   green-flag scripts. Previews show that part, and the Java and Python editors

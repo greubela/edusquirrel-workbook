@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
-import it.evadid.vm.editing.ProgramEntryPoint
+import it.evadid.vm.editing.text.ProgramEntryPoint
 
 import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*

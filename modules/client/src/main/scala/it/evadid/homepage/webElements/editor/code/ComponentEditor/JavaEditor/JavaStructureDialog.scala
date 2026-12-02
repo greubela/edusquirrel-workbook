@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.vm.editing.JavaMethodEditing
+import it.evadid.vm.editing.text.JavaMethodEditing
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.basic.PageScrollLock

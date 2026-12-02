@@ -1,4 +1,4 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.commits
 
 /** The uncommitted changes of a source: the regions where the text an editor shows (`shown`) differs from the committed
   * text the changes refer to (`committed`). Lines are compared first; within each run of differing lines, the common

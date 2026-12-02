@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.vectorShapes.FlowchartTestPlatform
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
 import it.evadid.core.datastructures.vectorShapes.atomar.AppShapeDrawingRoutineElement
 import it.evadid.vm.BeProgram
-import it.evadid.vm.editing.{BeBlockLibrary, BeNodePath, BeProgramEditing}
+import it.evadid.vm.editing.tree.{BeBlockLibrary, BeNodePath, BeProgramEditing}
 import munit.FunSuite
 
 class BeExpressionBlocksSpec extends FunSuite {

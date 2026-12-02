@@ -12,7 +12,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import scala.concurrent.ExecutionContext
 
 /** How Eva's program output tab runs the program: `run` commits what the editor shows (up to unreadable statements,
-  * [[it.evadid.vm.editing.CommitSize]]) and requests a new trace annotation of the exercise's current answer, `stop` stops it, and
+  * [[it.evadid.vm.editing.commits.CommitSize]]) and requests a new trace annotation of the exercise's current answer, `stop` stops it, and
   * `annotation` is that answer's trace, running or recorded. The feedback control owns the run; the tab only shows it.
   */
 final case class ProgramTraceSource(annotation: Signal[Option[AnnotationState[ProgramTrace]]], run: () => Unit, stop: () => Unit)

@@ -45,7 +45,7 @@ control-flow nodes. Raw-text splitting deliberately uses tolerant `structured` r
 
 The structure editors read the syntax tree only: declarations the grammar reads, or unsupported declarations through
 their outline (`JavaDeclarationOutline`, `PythonFunctionOutline`); text the grammar cannot read declares nothing.
-[`JavaMethodEditing`](../modules/core/shared/src/main/scala/it/evadid/vm/editing/JavaMethodEditing.scala) and
+[`JavaMethodEditing`](../modules/core/shared/src/main/scala/it/evadid/vm/editing/text/JavaMethodEditing.scala) and
 `PythonMethodEditing` locate and replace members on these declarations. Functions retain an exact `syntaxSpan` for
 structural comparisons and a `span` for editor replacements; Python's replacement spans cover whole lines.
 

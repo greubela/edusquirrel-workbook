@@ -33,7 +33,7 @@ External answer changes replace pending local text.
 
 Java and Python answers keep the committed sources apart from the sources as the editor shows them (`uncommitted`,
 `edited`/`withEdited`). `CodeComponentEditor` edits the shown sources and commits them by size
-(`vm/editing/ProgramCommits`, `CommitSize`): whole methods, owners or the program, never less. What reads completely
+(`vm/editing/commits`: `ProgramCommits`, `CommitSize`): whole methods, owners or the program, never less. What reads completely
 commits about a second after the last change; everything up to unreadable statements commits on unmount, page hiding,
 a language switch and before running. A method whose new text alone changes how the rest of its class reads stays
 uncommitted. Conversion, grading and analyses read only committed sources, and the importance of an answer change

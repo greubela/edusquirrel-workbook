@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.BeRepeatNr
-import it.evadid.vm.editing.{BeBlockLibrary, BeNodePath, BeProgramEditing, BeSequenceSlot}
+import it.evadid.vm.editing.tree.{BeBlockLibrary, BeNodePath, BeProgramEditing, BeSequenceSlot}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence, FunctionParameter}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
 import org.scalajs.dom
@@ -72,7 +72,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     assertEquals(BlockDragging.decide(placed, Set.empty, origin, Some(origin), reach), DropDecision.Stay)
 
     val detached = BlockDragging.apply(program, moving, DropDecision.Detach).toOption.get
-    val scripts = it.evadid.vm.editing.BeFreeScripts.of(detached)
+    val scripts = it.evadid.vm.editing.tree.BeFreeScripts.of(detached)
     assertEquals(scripts.map(_._2.functionTypeInfo.displayName.universalInterpretation()), Seq("unused_code"))
     val freeRoles = roles(detached).collect { case (BlockRole.Statement(path), bounds) if scripts.head._1.contains(path) => bounds }
     assertEquals(freeRoles.size, 1)
@@ -81,13 +81,13 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     val freeStatement = scripts.head._1 / BodySequence(0) / ExpressionInSequence(0)
     val back = BlockDragging.apply(detached, DragSource.Moving(freeStatement, BeProgramEditing.find(detached, freeStatement).get),
       DropDecision.Insert(BeSequenceSlot(main, 0))).toOption.get
-    assertEquals(it.evadid.vm.editing.BeFreeScripts.of(back), Seq.empty)
+    assertEquals(it.evadid.vm.editing.tree.BeFreeScripts.of(back), Seq.empty)
     assertEquals(BeProgramEditing.find(back, first), BeProgramEditing.find(program, first))
   }
 
   test("appending a template adds it to the end of the main program") {
     val template = BeBlockLibrary.turtle.templates.head.statement
-    val appended = BlockDragging.appended(program, template, it.evadid.vm.editing.BeFocus.Main).get
+    val appended = BlockDragging.appended(program, template, it.evadid.vm.editing.tree.BeFocus.Main).get
     assertEquals(BeProgramEditing.find(appended, main / ExpressionInSequence(2)), Some(template))
     assertEquals(BeProgramEditing.find(appended, main / ExpressionInSequence(1) / BodySequence(0) / ExpressionInSequence(1)), None)
   }
@@ -130,9 +130,9 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       keyDown(".block-editor__template:nth-last-child(2)", "Enter")
       typeInto(".block-editor__variable-name", "count")
       click(".block-editor__variable-popup .block-editor__popup-apply")
-      val body = it.evadid.vm.editing.BeProgramStructure.definitions(state.now()).find(_.name == "spin").get.function.body.body
+      val body = it.evadid.vm.editing.tree.BeProgramStructure.definitions(state.now()).find(_.name == "spin").get.function.body.body
       assertEquals(body.toList.collect { case it.evadid.vm.code.usage.BeAssignVariable(target, value) => target.name.spelling() -> value },
-        List("count" -> it.evadid.vm.editing.BeProgramStructure.defaultValue(it.evadid.vm.types.BeDataType.Int)))
+        List("count" -> it.evadid.vm.editing.tree.BeProgramStructure.defaultValue(it.evadid.vm.types.BeDataType.Int)))
     } finally unmount()
   }
 
@@ -145,11 +145,11 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       val (_, clicked) = BlockDragging.pressAt(assigned, roles(assigned), roles(assigned).collectFirst {
         case (BlockRole.Target(path), bounds) if path == target(2) => bounds.centerPoint }.get)
       assertEquals(clicked, Some(BlockRole.Target(target(2))))
-      val retargeted = it.evadid.vm.editing.BeProgramStructure.retarget(assigned, target(2),
-        it.evadid.vm.editing.BeProgramStructure.knownVariables(assigned, it.evadid.vm.editing.BeFocus.Main).find(_.name.spelling() == "flag").get).toOption.get
+      val retargeted = it.evadid.vm.editing.tree.BeProgramStructure.retarget(assigned, target(2),
+        it.evadid.vm.editing.tree.BeProgramStructure.knownVariables(assigned, it.evadid.vm.editing.tree.BeFocus.Main).find(_.name.spelling() == "flag").get).toOption.get
       // 5 is no boolean: the value becomes the default.
       assertEquals(BeProgramEditing.find(retargeted, target(2)).collect { case it.evadid.vm.code.usage.BeAssignVariable(variable, value) =>
-        variable.name.spelling() -> value }, Some("flag" -> it.evadid.vm.editing.BeProgramStructure.defaultValue(it.evadid.vm.types.BeDataType.Boolean)))
+        variable.name.spelling() -> value }, Some("flag" -> it.evadid.vm.editing.tree.BeProgramStructure.defaultValue(it.evadid.vm.types.BeDataType.Boolean)))
     } finally unmount()
   }
 

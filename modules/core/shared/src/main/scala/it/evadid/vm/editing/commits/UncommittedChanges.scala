@@ -1,8 +1,9 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.commits
 
+import it.evadid.vm.editing.text.OwnerSources
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.editing.ProgramCommits.Sources
-import it.evadid.vm.editing.SourceDiff.{Region, Span}
+import it.evadid.vm.editing.commits.ProgramCommits.Sources
+import it.evadid.vm.editing.commits.SourceDiff.{Region, Span}
 
 /** What an editor shows uncommitted: the changes of its program text against the committed one, and the parts of the
   * changed code the grammar cannot read. Positions are in the program text, the owners' sources joined by a blank line

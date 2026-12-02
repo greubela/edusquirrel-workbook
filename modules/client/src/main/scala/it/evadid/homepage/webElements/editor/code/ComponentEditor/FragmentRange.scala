@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.vm.editing.JavaMethodEditing
+import it.evadid.vm.editing.text.JavaMethodEditing
 import it.evadid.vm.naming.BeEntityName
 
 /** Characters `[start, end)` of the source stored under `owner` in a structured answer ([[FragmentSource]]). */

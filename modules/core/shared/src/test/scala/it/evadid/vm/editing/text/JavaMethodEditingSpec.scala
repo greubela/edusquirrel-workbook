@@ -1,4 +1,4 @@
-package it.evadid.vm.editing
+package it.evadid.vm.editing.text
 
 import it.evadid.vm.conversion.layer.*
 

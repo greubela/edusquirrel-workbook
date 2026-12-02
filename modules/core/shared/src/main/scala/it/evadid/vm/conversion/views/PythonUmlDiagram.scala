@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.views
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
-import it.evadid.vm.editing.PythonMethodEditing
+import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured

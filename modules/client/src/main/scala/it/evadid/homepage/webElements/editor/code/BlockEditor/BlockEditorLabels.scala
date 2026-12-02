@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.vectorShapes.blocks.ControlFlowDisplay
-import it.evadid.vm.editing.BeValueInput.Kind
+import it.evadid.vm.editing.tree.BeValueInput.Kind
 
 /** UI strings of the block editor; supply them with [[fromContent]] from a workbook renderer. */
 final case class BlockEditorLabels(

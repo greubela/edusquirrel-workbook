@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
-import it.evadid.vm.editing.BeSequenceSlot
+import it.evadid.vm.editing.tree.BeSequenceSlot
 
 /** What releasing a drag at the pointer does. */
 enum DropDecision {
