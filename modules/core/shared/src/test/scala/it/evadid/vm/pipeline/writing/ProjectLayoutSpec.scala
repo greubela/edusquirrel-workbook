@@ -1,6 +1,6 @@
 package it.evadid.vm.pipeline.writing
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.naming.BeEntityName
@@ -78,14 +78,14 @@ class ProjectLayoutSpec extends FunSuite {
     assertEquals(written.modules.map(_.id.path), Vector("Counter.py", "Main.java"))
     assert(written.modules.head.text.startsWith("class Counter"), written.modules.head.text)
     assert(written.modules.head.text.contains("def next(self)"), written.modules.head.text)
-    assertEquals(written.languages, Set(Java, Python))
+    assertEquals(written.languages, Set[ProgrammingLanguage](Java, Python))
   }
 
   test("a Snap project is one module and cannot share the program with other kinds") {
     val snap = source(SourceKind.SnapProject)
     val turtle = ProgrammingState.fromRaw("for i in range(4):\n    print(i)\n", Python).toBeExpression
     assertEquals(raw(archive(snap, snap), turtle).modules.map(_.id.path), Vector("project.xml"))
-    assertEquals(raw(archive(snap, snap), turtle).languages, Set(SnapLanguage))
+    assertEquals(raw(archive(snap, snap), turtle).languages, Set[ProgrammingLanguage](SnapLanguage))
     assert(failure(archive(java, snap)).contains("holds the whole program"))
   }
 
