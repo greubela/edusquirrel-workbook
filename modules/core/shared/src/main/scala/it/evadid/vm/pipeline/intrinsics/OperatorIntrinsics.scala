@@ -19,17 +19,25 @@ object OperatorIntrinsics extends IntrinsicTheme {
 
   import IntrinsicTheme.binary
 
+  /** These APIs always return a decimal value, even with whole arguments. */
+  private def decimalBinary(operator: NeutralOperator): Seq[E] => Option[E] = {
+    case Seq(left, right) => Some(E.Binary(operator, E.Call(Seq("float"), Seq(left)), right))
+    case _ => None
+  }
+
   override val spellings: Seq[IntrinsicSpelling] = Seq(
+    IntrinsicSpelling(Java, Seq("Math", "floorDiv"), Some(2), None, binary(NeutralOperator.FloorDivide)),
+    IntrinsicSpelling(Java, Seq("Math", "floorMod"), Some(2), None, binary(NeutralOperator.Remainder)),
     // The Java printer spells Python's floor division and power with java.lang.Math.
     IntrinsicSpelling(Java, Seq("Math", "floor"), Some(1), None, {
       case Seq(E.Binary(NeutralOperator.Divide, left, right)) => Some(E.Binary(NeutralOperator.FloorDivide, left, right))
       case Seq(truncated @ E.Call(Seq("int"), Seq(_))) => Some(truncated)
       case _ => None
     }),
-    IntrinsicSpelling(Java, Seq("Math", "pow"), Some(2), None, binary(NeutralOperator.Power)),
+    IntrinsicSpelling(Java, Seq("Math", "pow"), Some(2), Some("Math"), decimalBinary(NeutralOperator.Power)),
     IntrinsicSpelling(Python, Seq("pow"), Some(2), Some("pow"), binary(NeutralOperator.Power)),
-    IntrinsicSpelling(Python, Seq("math", "pow"), Some(2), None, binary(NeutralOperator.Power)),
-    IntrinsicSpelling(Python, Seq("math", "fmod"), Some(2), None, binary(NeutralOperator.Fmod)),
+    IntrinsicSpelling(Python, Seq("math", "pow"), Some(2), Some("math"), decimalBinary(NeutralOperator.Power)),
+    IntrinsicSpelling(Python, Seq("math", "fmod"), Some(2), Some("math"), decimalBinary(NeutralOperator.Fmod)),
     // The Python printer's helper for the floating-point quotient, a library definition.
     IntrinsicSpelling(Python, Seq("ieee_divide"), Some(2), Some("ieee_divide"), binary(NeutralOperator.Quotient))
   ) ++ KnownDependencies.arithmeticMethods.toSeq.map((method, symbol) =>

@@ -29,10 +29,15 @@ object SnapToNeutral {
         name -> VariableConfig(BeEntityName.fromCodeString(name), dataType,
           project.meta.variables.get(name).fold(VariablePosition.Program)(_.position))))), passes - 1)
     }
-    val (typedProject, lowered) = typed(project, TypingPasses)
+    val (typedProject, lowered) = typed(withoutIntrinsicHelpers(project), TypingPasses)
     val types = typedProject.variableTypes
     lowered.copy(program = SnapStaticClasses(lowered.program, name => types.getOrElse(name.trim, it.evadid.vm.types.BeDataType.AnyType)))
   }
+
+  /** Helper definitions are implementation details; their calls bind to the shared intrinsics. */
+  def withoutIntrinsicHelpers(project: Project): Project =
+    project.copy(scenes = project.scenes.map(scene => scene.copy(
+      customBlocks = scene.customBlocks.filterNot(block => SnapIntrinsicBlocks.owns(block.spec)))))
 
   private def once(project: Project): (Lowered, SnapValueTypes) = {
     val definitions = project.customDefinitions.toList

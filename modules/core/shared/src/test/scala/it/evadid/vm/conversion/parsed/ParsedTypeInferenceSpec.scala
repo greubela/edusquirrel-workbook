@@ -12,8 +12,8 @@ class ParsedTypeInferenceSpec extends FunSuite {
     line.startsWith("static") && line.contains("(") && !line.contains("main(")).toList
 
   test("a parameter used as a drawing argument or arithmetic operand is a number") {
-    assertEquals(signatures("def side(length):\n    forward(length)\n    left(120)\n\nside(10)\n"), List("static void side(double length) {"))
-    assertEquals(signatures("def scaled(x):\n    forward(x * 3)\n\nscaled(1)\n"), List("static void scaled(double x) {"))
+    assertEquals(signatures("def side(length):\n    forward(length)\n    left(120)\n\nside(10)\n"), List("static void side(int length) {"))
+    assertEquals(signatures("def scaled(x):\n    forward(x * 3)\n\nscaled(1)\n"), List("static void scaled(int x) {"))
   }
 
   test("arguments at call sites type a parameter: text, numbers and truth values") {
@@ -22,10 +22,10 @@ class ParsedTypeInferenceSpec extends FunSuite {
   }
 
   test("a function returning a value takes the type of what it returns, never void") {
-    assertEquals(signatures("def double(x):\n    return x * 2\n\nforward(double(5))\n"), List("static double double_(double x) {"))
-    assertEquals(signatures("def big(n):\n    return n > 10\n\nif big(20):\n    forward(1)\n"), List("static boolean big(double n) {"))
+    assertEquals(signatures("def double(x):\n    return x * 2\n\nforward(double(5))\n"), List("static int double_(int x) {"))
+    assertEquals(signatures("def big(n):\n    return n > 10\n\nif big(20):\n    forward(1)\n"), List("static boolean big(int n) {"))
     assertEquals(signatures("def first(a, b):\n    if a:\n        return 1\n    return \"no\"\n\nprint(first(True, 2))\n"),
-      List("static Object first(boolean a, double b) {"), "returns that disagree have no common type, but still a result")
+      List("static Object first(boolean a, int b) {"), "returns that disagree have no common type, but still a result")
   }
 
   test("conflicting evidence leaves a parameter untyped, and annotations are kept") {
@@ -35,7 +35,7 @@ class ParsedTypeInferenceSpec extends FunSuite {
 
   test("types flow through chains of helper functions") {
     assertEquals(signatures("def twice(v):\n    return inner(v) * 2\n\ndef inner(w):\n    return w + 1\n\nforward(twice(3))\n"),
-      List("static double twice(double v) {", "static double inner(double w) {"))
+      List("static int twice(int v) {", "static int inner(int w) {"))
   }
 
   test("inferred Java draws what the Python program draws") {

@@ -33,6 +33,7 @@ private[javacode] object JavaTypeLowering {
     case other if unsupported(other).nonEmpty => throw ProgrammingConversionException.unsupported(unsupported(other).get)
     case JavaType.Named(name) => name match {
       case "Object" => NeutralType.AnyValue
+      case "Void" | "java.lang.Void" => NeutralType.Unit
       // Boxed items of generic lists.
       case "Integer" | "Long" | "Short" => NeutralType.Integer
       case "Double" | "Float" => NeutralType.Numeric

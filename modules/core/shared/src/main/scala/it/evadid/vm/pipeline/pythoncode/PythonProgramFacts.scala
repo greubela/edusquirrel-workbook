@@ -7,7 +7,7 @@ private[pythoncode] object PythonProgramFacts {
   /** Names the program reads outside the `for` loops that count with them (`names`), the names its module code assigns
     * (`moduleAssigned`) and the classes it defines.
     */
-  final case class ProgramNames(names: Set[String], moduleAssigned: Set[String] = Set.empty, classes: Set[String] = Set.empty)
+  final case class ProgramNames(names: Set[String], moduleAssigned: Set[String] = Set.empty, classes: Set[String] = Set.empty, insideFunction: Boolean = false)
 
   private def children(node: PythonAstElement): Seq[PythonAstElement] = node.children.collect { case child: PythonAstElement => child }
 

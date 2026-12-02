@@ -36,9 +36,11 @@ object BeToPython {
       case start: BeStartProgram => entryPoint(start)
     }
     val writer = Writer(module, humanLanguage, withoutUnparsable = false)
-    val (classes, rest) = module.startSequence.toSeq.flatMap(_.body).partition(_.isInstanceOf[BeDefineClass])
+    val (classes, rest) = module.startSequence.toSeq.flatMap(_.body).partition { case _: BeDefineClass => true; case source: BeExpressionUnsupported => source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class); case _ => false }
     val scope = writer.initialScope
-    val written = VectorMap.from(classes.collect { case owner: BeDefineClass =>
+    val written = VectorMap.from(classes.collect {
+      case source: BeExpressionUnsupported if source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class) => source.definition.get.name -> source.sourceFor(Python)
+      case owner: BeDefineClass =>
       BeEntityName.fromCodeString(writer.className(owner.name)) -> writer.node(owner, scope)._1
     })
     val (lines, _) = writer.statements(rest, scope)
@@ -97,7 +99,7 @@ object BeToPython {
   /** What the writer knows where it writes: the names annotated so far in the current scope (a variable's type hint is
     * written once) and the static attributes of the class being written (annotated `ClassVar[T]`).
     */
-  private final case class Scope(declared: Set[String], classVariables: Set[BeDefineVariable]) {
+  private final case class Scope(declared: Set[String], classVariables: Set[BeDefineVariable], returnType: Option[BeDataType] = None) {
     def declaring(name: String): Scope = copy(declared = declared + name)
   }
 
@@ -170,13 +172,14 @@ object BeToPython {
         val typeText = typeName(variable.variableType)
         val annotation = if scope.classVariables(variable) then s"ClassVar[$typeText]" else typeText
         val name = entityName(variable.name)
-        variable.initValue.fold(s"$name: $annotation")(initial => s"$name: $annotation = ${value(initial, scope)}") -> scope.declaring(name)
+        variable.initValue.fold(s"$name: $annotation")(initial => s"$name: $annotation = ${typedValue(initial, variable.variableType, scope)}") -> scope.declaring(name)
       case BeAssignVariable(target, assigned) =>
         val name = entityName(target.name)
-        val written = value(assigned, scope)
+        val written = typedValue(assigned, target.variableType, scope)
         (if written.trim.startsWith("lambda ") || scope.declared(name) then s"$name = $written"
           else s"$name: ${typeName(target.variableType)} = $written") -> scope.declaring(name)
-      case BeReturn(result) => result.fold("return")(returned => s"return ${value(returned, scope)}") -> scope
+      case BeReturn(result) => result.fold("return")(returned =>
+        s"return ${scope.returnType.fold(value(returned, scope))(typedValue(returned, _, scope))}") -> scope
       case other => value(other, scope) -> scope
     }
 
@@ -264,7 +267,7 @@ object BeToPython {
       val globals = ModuleLayout.assigned(function.body).map(variable => entityName(variable.name)).distinct
         .filter(name => moduleVariables(name) && !parameters(name))
       // Parameters are annotated in the signature; names declared `global` cannot be annotated.
-      val inner = Scope(parameters ++ globals, scope.classVariables)
+      val inner = Scope(parameters ++ globals, scope.classVariables, function.outputs.headOption.map(_.variableType))
       val explicit = function.inputs.map(input => s"${entityName(input.name)}: ${typeName(input.variableType)}")
       val withSelf = if info.funcType == BeDefineFunction.Method || info.funcType == BeDefineFunction.Constructor then "self" +: explicit else explicit
       val parameterList = withSelf.mkString("(", ", ", ")")
@@ -312,9 +315,20 @@ object BeToPython {
 
     /** An operand: operator calls in parentheses. */
     /** Membership (`x in c`) binds looser than arithmetic, so as an operand it is parenthesized like an operator. */
+    private def typedValue(expression: BeExpression, wanted: BeDataType, scope: Scope): String = {
+      val raw = value(expression, scope)
+      (wanted, expression.staticInformationExpression.staticType) match {
+        case (BeDataType.Numeric, BeDataType.Int) if raw.matches("-?[0-9]+") => raw + ".0"
+        case (BeDataType.Numeric, BeDataType.Int) => s"float($raw)"
+        case (BeDataType.Int, BeDataType.Numeric) => s"int($raw)"
+        case _ => raw
+      }
+    }
+
     private def operand(expression: BeExpression, scope: Scope): String = {
       val written = value(expression, scope)
       expression match {
+        case _: BeExpressionUnsupported | _: BeExpressionUnparsable => s"($written)"
         case call: BeFunctionCall if call.isOperator => s"($written)"
         case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.ListContains, BeIntrinsic.SetContains, BeIntrinsic.DictContainsKey)) =>
           s"($written)"
@@ -333,7 +347,7 @@ object BeToPython {
       case BeUseValue(BeDataValueUnit(), _) => "None"
       case BeUseValue(BeUseValueReference(variable), _) => entityName(variable.name)
       // Strings are written double-quoted whatever their source spelling, so '…' and "…" convert alike.
-      case BeUseValue(BeDataValueLiteral(raw), _) if raw.startsWith("'") && StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
+      case BeUseValue(BeDataValueLiteral(raw), _) if StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
       case BeUseValue(BeDataValueLiteral(raw), _) => raw
       case call: BeFunctionCall => this.call(call, scope)
       case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeDefineFunction |
@@ -343,8 +357,14 @@ object BeToPython {
 
     private def call(call: BeFunctionCall, scope: Scope): String = {
       val definition = call.funcDef
-      if ListFunctionality.isListOperation(definition) then listOperation(call, scope)
+      if it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics.exists(definition.intrinsic.contains) then textOperation(call, scope)
+      else if definition.intrinsic.contains(BeIntrinsic.Pi) then "math.pi"
+      else if definition.intrinsic.contains(BeIntrinsic.RoundHalfUp) then s"math.floor(${value(call.arguments.head, scope)} + 0.5)"
+      else if definition.intrinsic.contains(BeIntrinsic.ToBoolean) && Set(BeDataType.Int, BeDataType.Numeric)(call.arguments.head.staticInformationExpression.staticType) then s"${operand(call.arguments.head, scope)} != 0"
+      else if definition.intrinsic.contains(BeIntrinsic.RandomInteger) then s"randint(${call.arguments.map(value(_, scope)).mkString(", ")})"
+      else if ListFunctionality.isListOperation(definition) then listOperation(call, scope)
       else if SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) then setOrDictOperation(call, scope)
+      else if definition.intrinsic.contains(BeIntrinsic.Print) && call.arguments.isEmpty then "print(\"\")"
       else if definition.intrinsic.contains(BeIntrinsic.PrintErr) then
         s"print(${(call.arguments.map(value(_, scope)) :+ "file=sys.stderr").mkString(", ")})"
       else if call.isOperator then operator(call, scope)
@@ -352,7 +372,22 @@ object BeToPython {
         if definition.functionTypeInfo.isNamed.isEmpty && !call.target.isInstanceOf[BeCallTarget.Constructor] then
           throw UnsupportedOperationException("Anonymous function calls have no Python form.")
         // Positional arguments, as Java's: Snap slot literals stay in place when read again.
-        s"${callName(call, scope)}(${definition.inputs.map(input => value(call.parameterValueMap(input), scope)).mkString(", ")})"
+        s"${callName(call, scope)}(${definition.inputs.map(input => if definition.intrinsic.nonEmpty then value(call.parameterValueMap(input), scope) else typedValue(call.parameterValueMap(input), input.variableType, scope)).mkString(", ")})"
+      }
+    }
+
+    private def textOperation(call: BeFunctionCall, scope: Scope): String = {
+      val receiver = operand(call.arguments.head, scope)
+      val arguments = call.arguments.tail.map(value(_, scope))
+      call.funcDef.intrinsic.get match {
+        case BeIntrinsic.TextLength => s"len(${value(call.arguments.head, scope)})"
+        case BeIntrinsic.TextLetter => s"$receiver[${arguments.head}]"
+        case BeIntrinsic.TextUpper => s"$receiver.upper()"
+        case BeIntrinsic.TextLower => s"$receiver.lower()"
+        case BeIntrinsic.TextTrim => s"$receiver.strip()"
+        case BeIntrinsic.TextContains => s"${operand(call.arguments(1), scope)} in $receiver"
+        case BeIntrinsic.TextSplit => s"$receiver.split(${arguments.head})"
+        case other => throw IllegalArgumentException(s"$other is not a text operation")
       }
     }
 
@@ -373,7 +408,7 @@ object BeToPython {
 
     /** Python lists: `[a, b]`, `[v] * n`, `xs[i]`, `xs[i] = v`, `xs.append(v)`, `len(xs)`, `x in xs` and `list(c)`. */
     private def listOperation(call: BeFunctionCall, scope: Scope): String = {
-      val arguments = call.arguments.map(value(_, scope))
+      val arguments = call.funcDef.inputs.map(input => typedValue(call.parameterValueMap(input), input.variableType, scope))
       def list = operand(call.target.receiver.get, scope)
       call.funcDef.intrinsic.get match {
         case BeIntrinsic.ListOf => arguments.mkString("[", ", ", "]")
@@ -381,6 +416,9 @@ object BeToPython {
         case BeIntrinsic.ListGet => s"$list[${arguments.head}]"
         case BeIntrinsic.ListSet => s"$list[${arguments.head}] = ${arguments(1)}"
         case BeIntrinsic.ListAppend => s"$list.append(${arguments.head})"
+        case BeIntrinsic.ListIndexOf => s"index_of($list, ${arguments.head})"
+        case BeIntrinsic.ListRemoveAt => s"$list.pop(${arguments.head})"
+        case BeIntrinsic.ListInsert => s"$list.insert(${arguments.mkString(", ")})"
         case BeIntrinsic.ListLength => s"len($list)"
         case BeIntrinsic.ListContains => s"${operand(call.arguments.head, scope)} in $list"
         case BeIntrinsic.ListFrom => s"list(${arguments.head})"
@@ -417,14 +455,19 @@ object BeToPython {
     }
 
     private def operator(call: BeFunctionCall, scope: Scope): String = {
-      val symbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+      val declaredSymbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+      val symbol = if Set("==", "!=")(declaredSymbol) && call.arguments.exists(_.staticInformationExpression.staticType == BeDataType.Unit) then
+        (if declaredSymbol == "==" then "is" else "is not") else declaredSymbol
       def isText(expression: BeExpression) = expression.staticInformationExpression.staticType == BeDataType.String
       // Python joins text only with text, so other values in a text `+` are converted with str().
       val joinsText = symbol == "+" && call.arguments.exists(isText)
       val arguments = call.arguments.map(argument => if joinsText && !isText(argument) then s"str(${value(argument, scope)})" else operand(argument, scope))
       symbol match {
         case "quotient" => s"ieee_divide(${arguments.mkString(", ")})"
-        case "fmod" => s"math.fmod(${arguments.mkString(", ")})"
+        case "fmod" =>
+          val remainder = s"math.fmod(${arguments.mkString(", ")})"
+          if call.staticInformationExpression.staticType == BeDataType.Int then s"int($remainder)" else remainder
+        case "**" if call.staticInformationExpression.staticType == BeDataType.Int => s"int(${arguments.mkString(" ** ")})"
         case "not" => s"not ${arguments.headOption.getOrElse("")}"
         case _ if arguments.size >= 2 => arguments.mkString(s" $symbol ")
         case _ if arguments.size == 1 => s"$symbol${arguments.head}"

@@ -131,6 +131,8 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     P(" ".rep(level) ~~ commentLine).map(Seq(_))
       | P(checkIndent(level) ~~ statement(level))
       | emptyLine.map(_ => Nil)
+      | P(" ".rep(exactly = level) ~~ captured(" ".rep(1) ~~ ANYLINE) ~~ NEWLINE).map((range, _) =>
+        Seq(PythonUnparsable(range, "Unexpected indentation.")))
 
   private def comment[$: P]: P[PythonComment] =
     P(captured("#" ~~ CharsWhile(_ != '\n', 0).!)).map((range, text) => PythonComment(range, text.trim))
@@ -150,7 +152,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       | compoundStatement(level).map(Seq(_))
       | emptyLine.map(_ => Nil)
       | unsupportedStatement(level).map(Seq(_))
-      | P(INLINE_WS ~~ captured(ANYLINE) ~~ NEWLINE).map((range, text) => Seq(PythonUnparsable(range, unreadable(text.trim))))
+      | P(captured(INLINE_WS ~~ ANYLINE) ~~ NEWLINE).map((range, text) => Seq(PythonUnparsable(range, unreadable(text.trim))))
   )
 
   private def compoundStatement[$: P](level: Int): P[PythonStatement] =
@@ -498,6 +500,10 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     P(captured(AWAIT ~~ SPACES ~~ primary)).map((range, _) => PythonUnsupportedExpression(range, "await is not supported."))
 
   /** `(a)`, a tuple `(a, b)` or `()`, or a generator expression `(x for x in xs)`, which has no shared form. */
+  private def parenthesizedYield[$: P]: P[PythonExpression] =
+    P(captured(LPAR ~~ SPACES.? ~~ yieldExpression ~~ SPACES.? ~~ RPAR)).map((range, _) =>
+      PythonUnsupportedExpression(range, "yield is not supported."))
+
   private def parenthesizedOrTuple[$: P]: P[PythonExpression] =
     P(captured(LPAR ~~ SPACES.? ~~ (listItem ~~ SPACES.? ~~ (comprehensionClauses.map(_ => None) |
       (COMMA ~~ SPACES.? ~~ listItems).?.map(Some(_)))).? ~~ SPACES.? ~~ RPAR)).map {
@@ -515,7 +521,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     trailers.foldLeft(base) { case (receiver, (make, end)) => make(receiver, span(start, end)) }
   }
 
-  private def atom[$: P]: P[PythonExpression] = P(listDisplay | braceDisplay | parenthesizedOrTuple | ellipsis | literal | targetAtom)
+  private def atom[$: P]: P[PythonExpression] = P(listDisplay | braceDisplay | parenthesizedYield | parenthesizedOrTuple | ellipsis | literal | targetAtom)
 
   private def ellipsis[$: P]: P[PythonExpression] =
     P(captured(ELLIPSIS)).map((range, _) => PythonUnsupportedExpression(range, "The ellipsis ... is not supported."))
@@ -616,7 +622,9 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       } | listItem.map(BraceItem.Value(_)))
 
   private def literalOf[$: P](kind: PythonLiteralKind, rule: => P[Unit]): P[PythonExpression] =
-    P(captured(rule.!)).map((range, raw) => PythonLiteral(range, kind, raw))
+    P(captured(rule.!)).map { (range, raw) =>
+      PythonLiteral(range, kind, raw)
+    }
 
   private def decimalInteger[$: P]: P[Unit] = P(nonzero_digit ~~ (P("_").? ~~ digit).rep | P("0").rep(1, sep = P("_").?))
 
@@ -646,6 +654,9 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   private def strings[$: P]: P[PythonExpression] =
     P(captured(stringPiece ~~ (SPACES.? ~~ stringPiece).rep)).map {
       case (range, (None, raw, Seq())) => PythonLiteral(range, PythonLiteralKind.Text, raw)
+      case (range, (None, raw, rest)) if rest.forall(_._1.isEmpty) =>
+        PythonLiteral(range, PythonLiteralKind.Text, it.evadid.vm.types.StringLiteral.quote(
+          (raw +: rest.map(_._2)).map(it.evadid.vm.types.StringLiteral.content).mkString))
       case (range, (Some(_), _, Seq())) => PythonUnsupportedExpression(range, "String prefixes such as f, r and b are not supported.")
       case (range, _) => PythonUnsupportedExpression(range, "Adjacent strings without + between them are not supported.")
     }

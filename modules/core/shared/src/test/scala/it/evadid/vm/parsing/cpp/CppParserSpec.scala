@@ -178,7 +178,7 @@ final class CppParserSpec extends FunSuite {
     sources.foreach { source =>
       val result = CppParser.parseCppWithDiagnostics(source)
       result.sequence.body match {
-        case Seq(BeExpressionUnsupported(original, Some(Cpp), _)) =>
+        case Seq(BeExpressionUnsupported(original, Some(Cpp), _, _)) =>
           assert(original.startsWith("for(") && original.endsWith("){...}"), original)
           assertEquals(result.unsupportedStatements, List(original))
         case other => fail(s"$source parsed as $other")

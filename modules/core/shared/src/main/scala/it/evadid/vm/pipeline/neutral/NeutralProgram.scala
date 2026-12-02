@@ -42,7 +42,7 @@ enum NeutralCountDirection {
 
 /** The operations on a value the source knows to be a list, whatever type is known for it (Snap's list blocks). */
 enum NeutralListOperation {
-  case Get, Set, Append, Length
+  case Get, Set, Append, Length, IndexOf, RemoveAt, Insert
 }
 
 /** Operations on a collection whose kind (list, set or dictionary) only the binder knows from the receiver's type. */
@@ -165,7 +165,8 @@ object NeutralStatement {
   case object Pass extends NeutralStatement
 
   /** Recognised syntax the shared tree cannot represent (`unparsable = false`) or broken syntax. */
-  final case class Unsupported(source: String, reason: String, unparsable: Boolean, origin: Option[SourceSpan] = None) extends NeutralStatement
+  final case class Unsupported(source: String, reason: String, unparsable: Boolean, origin: Option[SourceSpan] = None,
+      definition: Option[it.evadid.vm.pipeline.ast.StructureDefinition] = None) extends NeutralStatement
 }
 
 sealed trait NeutralExpression extends NeutralElement

@@ -102,7 +102,12 @@ case class ProgramDataTestGrader(
   /** Status plus an optional explanation; exposed for authoring checks. */
   def evaluate(state: ProgrammingState): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = {
     import ProgramDataTestGrader.text
-    val execution = try Right(state.inEnvironment(environment).expression.execute(ProgramEntry.Call(function, arguments), limits))
+    val execution = try {
+      val program = state.inEnvironment(environment).expression
+      if program.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSourcePlaceholder]) then
+        Left("The program contains unsupported or unfinished source.")
+      else Right(program.execute(ProgramEntry.Call(function, arguments), limits))
+    }
     catch {
       case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
     }

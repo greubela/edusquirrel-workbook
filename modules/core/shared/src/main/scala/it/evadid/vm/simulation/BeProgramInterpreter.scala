@@ -103,6 +103,7 @@ object BeProgramInterpreter {
         case Value.Num(number) if number.isNaN || number.isInfinite => folded
         case Value.Num(number) => BeUseValue(BeDataValueLiteral(text(Value.Num(number))), None)
         case value: Value.Text => literal(value)
+        case _ => folded
       }.getOrElse(folded)
     case other => other
   }
@@ -115,6 +116,7 @@ object BeProgramInterpreter {
     case Num(value: Double)
     case Text(value: String)
     case Ref(index: Int)
+    case Nothing
   }
 
   /** A collection's content. Sets and dictionaries keep insertion order; their items and keys are numbers or text. */
@@ -134,7 +136,7 @@ object BeProgramInterpreter {
   private val maxListItems = 1_000_000
 
   private def isCollectionOperation(definition: BeDefineFunction): Boolean =
-    ListFunctionality.isListOperation(definition) || SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition)
+    ListFunctionality.isListOperation(definition) || SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) || definition.intrinsic.contains(BeIntrinsic.TextSplit)
 
   private final case class State(
       env: Map[String, Value],
@@ -380,6 +382,19 @@ object BeProgramInterpreter {
         def changed(content: Stored): (Value, State) = (Value.Num(0.0), evaluated.copy(collections = evaluated.collections.updated(reference, content)))
         def grown(content: Stored): (Value, State) = if total >= maxListItems then limited else changed(content)
         val outcome = call.funcDef.intrinsic.get match {
+          case BeIntrinsic.TextSplit =>
+            val separator = text(arguments(1))
+            require(separator.nonEmpty, "The separator must not be empty.")
+            val limit = (maxListItems.toLong - total + 1).min(Int.MaxValue).max(1).toInt
+            created(Stored.ListItems(text(arguments.head).split(java.util.regex.Pattern.quote(separator), limit).toVector.map(Value.Text(_))))
+          case BeIntrinsic.ListIndexOf => (Value.Num(items.indexOf(arguments.head).toDouble), evaluated)
+          case BeIntrinsic.ListRemoveAt =>
+            val index = position(arguments.head)
+            (items(index), evaluated.copy(collections = evaluated.collections.updated(reference, Stored.ListItems(items.patch(index, Nil, 1)))))
+          case BeIntrinsic.ListInsert =>
+            val index = number(arguments.head)
+            require(index == math.rint(index) && index >= 0 && index <= items.size, "The insertion position is outside the list.")
+            grown(Stored.ListItems(items.patch(index.toInt, Vector(arguments(1)), 0)))
           case BeIntrinsic.ListOf => created(Stored.ListItems(arguments.toVector))
           case BeIntrinsic.ListFilled =>
             val length = number(arguments.head)
@@ -546,6 +561,7 @@ object BeProgramInterpreter {
   private val stringLiterals = Serializer.stringLiteralIO(parseEverything = true)
 
   private def literal(value: Value): BeExpression = value match
+    case Value.Nothing => BeUseValue(it.evadid.vm.types.BeDataValueUnit(), None)
     case Value.Num(number) => BeUseValue(BeDataValueLiteral(number.toString), None)
     case Value.Text(text) => BeUseValue(BeDataValueLiteral(stringLiterals.serialize(text)), None)
     case Value.Ref(index) => BeUseValue(BeDataValueLiteral(collectionMarker + index), None)
@@ -585,7 +601,7 @@ object BeProgramInterpreter {
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
       case BeUseValue(BeDataValueLiteral(value), _) => numericLiteral(value)
       case BeUseValue(BeUseValueReference(_), _) => Some(evalNumber(expression, state))
-      case call: BeFunctionCall if call.isOperator || call.funcDef.intrinsic.exists(numericIntrinsics) => Some(evalNumber(call, state))
+      case call: BeFunctionCall if call.isOperator || call.funcDef.intrinsic.exists(numericResults) => Some(evalNumber(call, state))
       case placeholder: BeSourcePlaceholder => cannotRun(placeholder)
       case _ => None
 
@@ -594,7 +610,7 @@ object BeProgramInterpreter {
       case BeUseValue(BeDataValueLiteral(value), _) if numericLiteral(value).isEmpty =>
         Some(if value.trim.startsWith("\"") then scala.util.Try(ujson.read(value).str)
           .getOrElse(stringLiterals.deserialize(value))
-        else stringLiterals.deserialize(value))
+        else it.evadid.vm.types.StringLiteral.content(value))
       case _ => None
 
   private def numericLiteral(value: String): Option[Double] =
@@ -605,6 +621,7 @@ object BeProgramInterpreter {
       case BeMemberAccess(BeClassReference(owner), member) => state.env.getOrElse(staticKey(owner, member), Value.Num(0.0))
       case _: BeObjectExpression => unsupportedObjectExecution()
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
+      case BeUseValue(it.evadid.vm.types.BeDataValueUnit(), _) => Value.Nothing
       case BeUseValue(BeDataValueLiteral(value), _) if value.startsWith(collectionMarker) => Value.Ref(value.stripPrefix(collectionMarker).toInt)
       case BeUseValue(BeDataValueLiteral(value), _) =>
         value.trim.toDoubleOption.map(Value.Num(_))
@@ -618,7 +635,23 @@ object BeProgramInterpreter {
         Value.Text(call.arguments.headOption.map(argument => display(eval(argument, state), state)).getOrElse(""))
       case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToBoolean) =>
         truth(call.arguments.headOption.exists(evalBool(_, state)))
-      case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.Random) =>
+      case call: BeFunctionCall if it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
+        val arguments = call.arguments.map(eval(_, state))
+        val receiver = text(arguments.head)
+        call.funcDef.intrinsic.get match {
+          case BeIntrinsic.TextLength => Value.Num(receiver.length.toDouble)
+          case BeIntrinsic.TextLetter =>
+            val index = number(arguments(1))
+            require(index == math.rint(index) && index >= 0 && index < receiver.length, "The text index is outside the text.")
+            Value.Text(receiver.charAt(index.toInt).toString)
+          case BeIntrinsic.TextUpper => Value.Text(receiver.toUpperCase)
+          case BeIntrinsic.TextLower => Value.Text(receiver.toLowerCase)
+          case BeIntrinsic.TextTrim => Value.Text(receiver.trim)
+          case BeIntrinsic.TextContains => truth(receiver.contains(text(arguments(1))))
+          case other => throw IllegalArgumentException(s"Unresolved text operation: $other")
+        }
+      case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) => Value.Num(math.Pi)
+      case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.Random, BeIntrinsic.RandomInteger)) =>
         throw IllegalArgumentException("A random number cannot be computed in advance.")
       case call: BeFunctionCall if call.funcDef.intrinsic.exists(numericIntrinsics) =>
         val values = call.arguments.map(evalNumber(_, state))
@@ -629,6 +662,7 @@ object BeProgramInterpreter {
           case BeIntrinsic.Maximum => values.max
           case BeIntrinsic.Minimum => values.min
           case BeIntrinsic.SquareRoot => math.sqrt(value)
+          case BeIntrinsic.RoundHalfUp => math.floor(value + 0.5)
           case _ => value)
       case _ => Value.Num(0.0)
 
@@ -637,26 +671,42 @@ object BeProgramInterpreter {
     case Value.Num(number) => number
     case Value.Text(text) => text.trim.toDoubleOption.getOrElse(throw IllegalArgumentException(s"The text \"$text\" is not a number."))
     case Value.Ref(_) => throw IllegalArgumentException("A list, set or dictionary is not a number.")
+    case Value.Nothing => throw IllegalArgumentException("None is not a number.")
 
   private def text(value: Value): String = value match
     case Value.Text(text) => text
     case Value.Num(number) => if number == math.rint(number) && !number.isInfinite then number.toLong.toString else number.toString
     case Value.Ref(_) => "collection"
+    case Value.Nothing => "None"
 
   private def evalNumber(expression: BeExpression, state: State): Double = number(eval(expression, state))
 
   /** Built-ins whose numeric result the interpreter computes; `int` truncates towards zero. */
   private val numericIntrinsics: Set[BeIntrinsic] =
-    Set(BeIntrinsic.ToInteger, BeIntrinsic.ToNumber, BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum, BeIntrinsic.SquareRoot)
+    Set(BeIntrinsic.ToInteger, BeIntrinsic.ToNumber, BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum, BeIntrinsic.SquareRoot, BeIntrinsic.RoundHalfUp)
+
+  private val numericResults: Set[BeIntrinsic] = numericIntrinsics ++
+    Set(BeIntrinsic.TextLength, BeIntrinsic.Pi, BeIntrinsic.Random, BeIntrinsic.RandomInteger)
 
   private def evalOperator(call: BeFunctionCall, state: State): Value = {
     val op = SnapControlFlow.operatorSymbol(call)
     val values = call.arguments.map(eval(_, state))
     def isText = values.exists(_.isInstanceOf[Value.Text])
     op match
+      case "*" if isText =>
+        val (content, count) = if values.head.isInstanceOf[Value.Text] then (text(values.head), number(values(1))) else (text(values(1)), number(values.head))
+        require(count == math.rint(count), "Text repetition needs a whole count.")
+        require(content.length.toDouble * count.max(0) <= maxListItems, "The repeated text is too large.")
+        Value.Text(content * count.toInt.max(0))
+      case "<" if isText => truth(chained(values.map(text))(_ < _))
+      case "<=" if isText => truth(chained(values.map(text))(_ <= _))
+      case ">" if isText => truth(chained(values.map(text))(_ > _))
+      case ">=" if isText => truth(chained(values.map(text))(_ >= _))
       case "+" if isText => Value.Text(values.map(display(_, state)).mkString)
-      case "==" if isText => truth(chained(values)(_ == _))
-      case "!=" if isText => truth(values.size >= 2 && values.head != values(1))
+      case "is" => truth(values.head == values(1))
+      case "is not" => truth(values.head != values(1))
+      case "==" if isText || values.contains(Value.Nothing) => truth(chained(values)(_ == _))
+      case "!=" if isText || values.contains(Value.Nothing) => truth(values.size >= 2 && values.head != values(1))
       case "and" => truth(values.forall(truthy))
       case "or" => truth(values.exists(truthy))
       case "not" => truth(!values.headOption.exists(truthy))
@@ -672,6 +722,7 @@ object BeProgramInterpreter {
     case Value.Num(number) => number != 0
     case Value.Text(text) => text.nonEmpty
     case Value.Ref(_) => true
+    case Value.Nothing => false
 
   private def arithmetic(op: String, args: List[Double]): Double =
     op match

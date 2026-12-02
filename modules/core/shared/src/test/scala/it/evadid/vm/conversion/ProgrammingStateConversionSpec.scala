@@ -429,7 +429,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assert(!source.contains("EvaEntityName") && !source.contains("EvaParsingHint"), clue = source)
     assert(!source.contains("class Turtle"), "the library is a dependency, not part of the program: " + source)
     assert(state.availableDependencies.contains(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle), clue = source)
-    assert(source.contains("static void draw(double distance) {"), "the parameter's type follows its use as a distance: " + source)
+    assert(source.contains("static void draw(int distance) {"), "the parameter's type follows its use as a distance: " + source)
     assert(source.contains("public static void main(String[] unusableArgs) {"), clue = source)
     assertEquals(commands(state).flatMap(_.args), List(12.0))
     assert(state.toSnapXml.contains("custom-block"), clue = source)
@@ -542,7 +542,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val java = ProgrammingState.fromRaw("double steps = 12; forward(steps);", Java)
     val converted = java.toPythonStructured
     // Loose Java code is a snippet of `main`, so the declaration is a typed local of `main`.
-    assert(converted.toPythonCode.contains("    steps: float = 12\n"), clue = converted.toPythonCode)
+    assert(converted.toPythonCode.contains("    steps: float = 12.0\n"), clue = converted.toPythonCode)
     assertEquals(normalized(converted.toBeExpression), converted.toPythonCode.trim)
   }
 
@@ -583,7 +583,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
   test("unannotated parameters take the type their uses agree on and round trip to Snap") {
     val converted = ProgrammingState.fromRaw("def line(length):\n    forward(length)\nline(10)", Python).toBeExpression.toPythonStructured
-    assert(converted.toPythonCode.contains("def line(length: float):"), clue = converted.toPythonCode)
+    assert(converted.toPythonCode.contains("def line(length: int):"), clue = converted.toPythonCode)
     assert(snapOf(converted.toPythonCode).isRight, clue = converted.toPythonCode)
     assertEquals(normalized(converted.toBeExpression), converted.toPythonCode.trim)
   }

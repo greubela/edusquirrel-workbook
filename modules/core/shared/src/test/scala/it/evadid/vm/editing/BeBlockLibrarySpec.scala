@@ -20,7 +20,10 @@ class BeBlockLibrarySpec extends FunSuite {
     templates.foreach(template => assert(!template.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), template.toString))
     assert(templates.exists(_.isInstanceOf[BeForEach]))
     val used = templates.flatMap(intrinsics).toSet
-    for intrinsic <- Seq(BeIntrinsic.ListOf, BeIntrinsic.ListAppend, BeIntrinsic.ListLength) do
+    for intrinsic <- Seq(BeIntrinsic.ListOf, BeIntrinsic.ListAppend, BeIntrinsic.ListLength, BeIntrinsic.ListInsert, BeIntrinsic.ListRemoveAt,
+      BeIntrinsic.ListContains, BeIntrinsic.ListIndexOf, BeIntrinsic.TextLength, BeIntrinsic.TextLetter, BeIntrinsic.TextUpper,
+      BeIntrinsic.TextLower, BeIntrinsic.TextTrim, BeIntrinsic.TextContains, BeIntrinsic.TextSplit, BeIntrinsic.Pi,
+      BeIntrinsic.RoundHalfUp, BeIntrinsic.RandomInteger) do
       assert(used.contains(intrinsic), s"$intrinsic in $used")
     assertEquals(BeBlockLibrary.standard.templates, BeBlockLibrary.turtle.templates ++ BeBlockLibrary.values.templates)
   }
@@ -28,9 +31,10 @@ class BeBlockLibrarySpec extends FunSuite {
   test("a program of all value templates runs and converts to every language") {
     def of(templates: Seq[BeBlockTemplate]) = ProgrammingStateBeExpression.of(BeStartProgram(Some(BeSequence.optionalBody(templates.map(_.statement).toList))))
     val program = of(BeBlockLibrary.values.templates)
-    val execution = program.programExecution
+    val deterministic = of(BeBlockLibrary.values.templates.filterNot(template => intrinsics(template.statement)(BeIntrinsic.RandomInteger)))
+    val execution = deterministic.programExecution
     assert(execution.completed, execution.status.toString)
-    assertEquals(execution.stdout.linesIterator.toList, List("3", "1", "2", "4"))
+    assertEquals(execution.stdout.linesIterator.toList, List("3", "1", "2", "4", "1", "3", "5", "H", "HELLO", "hello", "Hello", "1", "2", math.Pi.toString, "3"))
     for language <- Seq(Python, Java, SnapLanguage) do {
       val converted = program.convertToLanguage(language)
       assert(converted.finalState.nonEmpty && !converted.hasLostFunctionality, s"$language: ${converted.conversionInfo}")

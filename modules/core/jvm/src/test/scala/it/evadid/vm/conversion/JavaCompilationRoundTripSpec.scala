@@ -205,7 +205,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     val python = ProgrammingState.fromRaw(
       "x = int(-3.7)\nt = str(x)\nn = int(\"42\") + float(\"0.5\")\na = abs(x)\nb = bool(a)\nif b:\n    forward(a + n)\n", Python)
     val code = python.convertToLanguage(Java).finalState.get.toString
-    Seq("(int) (-3.7)", "String.valueOf(x)", "Integer.parseInt(\"42\")", "Double.parseDouble(\"0.5\")", "Math.abs(x)", "(a != 0)")
+    Seq("(int) (-3.7)", "String.valueOf(x)", "Integer.parseInt(\"42\")", "Double.parseDouble(\"0.5\")", "Math.abs(x)", "a != 0")
       .foreach(spelling => assert(code.contains(spelling), s"$spelling\n$code"))
     compileAndRun(code) { loader =>
       assertEquals(JavaTestRuntime.turtleSegments(loader), Vector(Vector(0.0, 0.0, 45.5, 0.0)), "int truncates towards zero: abs(-3) + 42.5")

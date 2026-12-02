@@ -85,6 +85,9 @@ object TextComparisonsToOperators extends JavaTreePattern("java-text-comparisons
   // The rewrite runs bottom-up: a negation sees its comparison already rewritten. Source cannot negate an unparenthesized
   // comparison (`!a == b` negates `a`), so a negated comparison here was a negated method call.
   override protected val rewrite: PartialFunction[JavaAstElement, JavaAstElement] = {
+    case JavaBinary(span, JavaMethodCall(_, Some(left), "compareTo", Vector(right), _), operator,
+        JavaLiteral(_, JavaLiteralKind.Integer, "0")) if Set(JavaBinaryOperator.Less, JavaBinaryOperator.LessEqual,
+          JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)(operator) => JavaBinary(span, left, operator, right)
     case JavaUnary(span, JavaUnaryOperator.Not, JavaBinary(_, left, JavaBinaryOperator.Equal, right)) =>
       JavaBinary(span, left, JavaBinaryOperator.NotEqual, right)
     case call: JavaMethodCall if comparison(call).nonEmpty =>

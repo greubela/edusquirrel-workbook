@@ -38,7 +38,8 @@ object ListFunctionality {
   /** The methods called on a list, by intrinsic, with their shared names. */
   private val methodNames: Map[BeIntrinsic, String] = Map(
     BeIntrinsic.ListGet -> "get", BeIntrinsic.ListSet -> "set", BeIntrinsic.ListAppend -> "append", BeIntrinsic.ListLength -> "length",
-    BeIntrinsic.ListContains -> "contains")
+    BeIntrinsic.ListContains -> "contains", BeIntrinsic.ListIndexOf -> "index_of",
+    BeIntrinsic.ListRemoveAt -> "remove_at", BeIntrinsic.ListInsert -> "insert")
 
   val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.ListOf + BeIntrinsic.ListFilled + BeIntrinsic.ListFrom
 
@@ -53,6 +54,9 @@ object ListFunctionality {
       case BeIntrinsic.ListAppend => (List(variable("value", element)), None)
       case BeIntrinsic.ListLength => (Nil, Some(BeDataType.Int))
       case BeIntrinsic.ListContains => (List(variable("value", element)), Some(BeDataType.Boolean))
+      case BeIntrinsic.ListIndexOf => (List(variable("value", element)), Some(BeDataType.Int))
+      case BeIntrinsic.ListRemoveAt => (List(index), Some(element))
+      case BeIntrinsic.ListInsert => (List(index, variable("value", element)), None)
       case other => throw IllegalArgumentException(s"$other is not a list method")
     }
     BeDefineFunction(inputs, output.map(variable("result", _)), BeExpression.pass,

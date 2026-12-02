@@ -120,7 +120,7 @@ class BeProgramEditingSpec extends FunSuite {
     val defined = edited.fullProgram.subtree.collect { case d: it.evadid.vm.code.defining.BeDefineFunction
       if d.functionTypeInfo.displayName.universalInterpretation() == "add" => d }.head
     assertEquals(valueAt(edited, distance).collect { case call: BeFunctionCall => call.funcDef }, Some(defined))
-    assertEquals(BeValueInput.textAt(edited, distance), Some("add(1, 6)"))
+    assertEquals(BeValueInput.textAt(edited, distance), Some("add(1.0, 6.0)"))
     assertEquals(BeValueInput.update(program, distance, "undefinedName + 1").left.map(_.expected), Left(BeValueInput.Kind.Number))
     assert(forwardPath.roles.nonEmpty)
   }
