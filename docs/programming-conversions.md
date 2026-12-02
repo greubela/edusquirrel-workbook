@@ -80,17 +80,13 @@ widen to `Numeric`. Decimal slots explicitly widen whole values (`3.0`, `float(n
 as list items) are unsupported, as Python has neither type. `VariablePlacementRoundTripSpec` checks that variables of every
 supported type keep their place, type and initialization order on every route. Java keeps integer division and
 remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The
-shared numeric type has no fixed width, so `int` overflow is not preserved (conversions warn). Snap shows the truncation
+shared numeric type has no fixed width, so `int` overflow is not preserved (conversions warn). Java integer division
+requires known 32-bit operands and a proven constant divisor other than `0` or `-1`; other cases remain unsupported. Snap shows the truncation
 `int(x)` of a repeatable number as `sign of x × floor of (abs of x)` and reads that pattern back as `int(x)`, so
-whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types; its code-mapping headers,
-which Snap loads and saves unchanged and shows only with its hidden codification setting, keep them
-([`SnapTypeHeaders`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapTypeHeaders.scala)):
-every function and every variable keeps its type in the header of the scope that owns it. A function's type is its
-custom block's signature (`def koch(laenge: float, tiefe: int) -> int:`); a variable's is one `name: type` line, under
-that signature for the block's own variables (script variables and loop counters), and in the scene's `variables`
-header for the program's variables wherever startup first assigns them (also in branches, loops and detached
-scripts). A block variable declared `int` takes only whole numbers: assigning it a fractional value in Snap rejects
-the conversion. Missing or damaged entries are ignored; values in native Snap projects supply the missing types.
+whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types: state meta information keeps variables' types and places and custom blocks' signatures. Exported
+XML stores it as one JSON entry in the scene's code-mapping headers, which native Snap preserves
+([`SnapMetaHeader`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapMetaHeader.scala)).
+An `int` variable takes only whole values; a fractional assignment rejects the conversion. Missing or damaged entries are ignored; values in native Snap projects supply the missing types.
 Variables start with their type's default (`0`, `False`, `""`) where Snap needs a value; the writer's guard around a
 one-way loop with computed bounds reads back as that loop. `NativeSnapFormatSpec` checks that the bundled
 editor keeps them. Names compare by their
@@ -260,7 +256,8 @@ recognizer rules (`JavaGrammar.unsupportedStatement`, `PythonGrammar.unsupported
 before the unparsable fallback, so broken text stays unparsable. `JavaUnsupportedSyntaxSpec` and
 `PythonUnsupportedSyntaxSpec` list the recognized constructs. Compound assignments have no node of
 their own: `x op= y` is read as its canonical form `x = x op y` (bitwise and shift operators
-included; Java's unsigned `>>>` is unsupported).
+included; Java's unsigned `>>>` is unsupported). Nested functions, overloaded methods and Java object-method
+overrides remain placeholders: the shared model does not provide their scope or dispatch semantics.
 Cross-language conversion rejects the first such construct with its category and
 available source location, rather than returning a partial program. Malformed XML
 fails syntax validation. Drawing stops at placeholders. `IncompleteSourceConversionSpec`
