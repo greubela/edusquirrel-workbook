@@ -57,7 +57,7 @@ enum ProgrammingProjectFormat {
 
 final case class ArchiveLayout(
     classes: ModuleFormat,                     // default format of a class module
-    classOverrides: Map[String, ModuleFormat], // per class, e.g. "Turtle" as .py and the rest as .java
+    classOverrides: Map[BeEntityName, ModuleFormat], // per class, e.g. Turtle as .py and the rest as .java
     globalCode: ModuleFormat,
     unusedCode: Option[ModuleFormat],          // None: unused code is not written
     splitting: ModuleSplitting
@@ -324,7 +324,6 @@ scaladoc lists its Parsed-only and Adjusted-only nodes and its patterns per laye
   manifest stay unambiguous.
 - Editors focus on one language for now. Mixed-language programs are supported by the formats and the pipeline
   (reading, merging, writing), not by editor states.
-
-## Open points
-
-- `classOverrides` keyed by class name or by canonical `BeEntityName` (stable across human languages).
+- `ArchiveLayout.classOverrides` is keyed by the canonical `BeEntityName`, so an override matches its class whichever
+  human-language spelling is written (`Turtle` / `Schildkröte`); names without a dictionary entry are their own
+  `BeEntityName`.
