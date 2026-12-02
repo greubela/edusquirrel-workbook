@@ -10,6 +10,8 @@ import scala.scalajs.js
 private[evadid] final class CodeMirrorLineNotes {
   import CodeMirrorApi.*
 
+  import CodeMirrorLineNotes.Note
+
   val effect: EffectType[js.Array[js.Object]] = Libraries.StateEffect.define[js.Array[js.Object]]()
 
   /** The notes by line, as messages joined by line breaks. */
@@ -35,7 +37,14 @@ private[evadid] final class CodeMirrorLineNotes {
     }): js.Function2[View, js.Dynamic, GutterMarker],
     lineMarkerChange = ((event: ViewUpdate) => event.transactions.exists(_.effects.exists(_.is(effect)))): js.Function1[ViewUpdate, Boolean]
   ))).asInstanceOf[Extension]
+}
 
+private object CodeMirrorLineNotes {
+  import CodeMirrorApi.*
+
+  /** Defined statically: a JS class nested in a class captures its instance, which the Scala.js optimizer rejects
+    * here ("Mismatched size for class captures").
+    */
   private class Note(val message: String) extends GutterMarker {
     // Compared by property: a type test on this class can fail before CodeMirror's base class is available.
     override def eq(other: GutterMarker): Boolean = (other.asInstanceOf[js.Dynamic].selectDynamic("message"): Any) match {
