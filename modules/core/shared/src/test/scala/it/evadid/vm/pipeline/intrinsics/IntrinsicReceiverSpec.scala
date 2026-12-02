@@ -74,4 +74,32 @@ class IntrinsicReceiverSpec extends FunSuite {
         |""".stripMargin, Python)
     assertEquals(bound.count(_._2.contains(BeIntrinsic.ListAppend)), 1, bound.toString)
   }
+
+  test("Java: a class's own get stays its method, get on a list field is the list operation") {
+    val gets = ProgrammingState.fromRaw(
+      """import java.util.ArrayList;
+        |import java.util.List;
+        |
+        |class MyClass {
+        |    static List<Integer> myList = new ArrayList<>();
+        |    static MyClass myClass = new MyClass();
+        |
+        |    public MyClass() {
+        |    }
+        |
+        |    public String get() {
+        |        return "something";
+        |    }
+        |
+        |    public static void doStuff() {
+        |        myList.get(0);
+        |        myClass.get();
+        |    }
+        |}""".stripMargin, Java).toBeExpression.expression.subtree.collect {
+      case call: BeFunctionCall if call.funcDef.functionTypeInfo.displayName.universalInterpretation() == "get" =>
+        call.funcDef.intrinsic -> call.target.getClass.getSimpleName
+    }.toSeq
+    // myList.get(0) is the list intrinsic; myClass.get() calls the class's own instance method.
+    assertEquals(gets, Seq[(Option[BeIntrinsic], String)](Some(BeIntrinsic.ListGet) -> "InstanceMethod", None -> "InstanceMethod"), gets.toString)
+  }
 }
