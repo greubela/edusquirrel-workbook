@@ -4,7 +4,10 @@ sealed trait WebColor extends AppColor{
 
   def webStyleRgbString: String = {
     val rgb = toRGB
-    "rgb(" + rgb.red + ", " + rgb.green + ", " + rgb.blue + ", " + (rgb.alpha / 255.0) + ")"
+    val alpha = rgb.alpha / 255.0
+    // Whole numbers without a fraction, as Scala.js prints them, so JVM and browser write the same text.
+    val alphaText = if (alpha.isWhole) alpha.toLong.toString else alpha.toString
+    "rgb(" + rgb.red + ", " + rgb.green + ", " + rgb.blue + ", " + alphaText + ")"
   }
 
   def webStyleHexString: String

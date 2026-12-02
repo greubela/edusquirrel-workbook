@@ -1,4 +1,4 @@
-package datastructures.tree.nodeImpl
+package it.evadid.core.datastructures.tree.nodeImpl
 
 import it.evadid.core.datastructures.tree.Tree
 import it.evadid.core.datastructures.tree.nodeImpl.{NodeBasedTreeImpl, NodeBasedTreeNode, NodeBasedTreePosition}
