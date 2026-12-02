@@ -7,8 +7,12 @@ import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
+import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
+import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.conversion.Pipelines
+import scala.concurrent.ExecutionContext
+import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter}
+import it.evadid.vm.conversion.project.RawProgram
 import it.evadid.vm.conversion.javacode.{JavaCompilationUnit, JavaFrontend, JavaMethodDef, JavaProgramParser, JavaUnparsable, MoveMainMethodsToGlobalCode}
 import it.evadid.vm.conversion.neutral.NeutralProgram
 
@@ -56,25 +60,22 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   /** Reading up to the neutral layer, with its steps' diagnostics (the Java patterns it applied). */
   private lazy val reading = Pipelines.java.fromParsed(read)
 
-  /** The expression tree in `environment`. */
+  /** The expression tree in `environment`: the text as its one module, read through the conversion API
+    * ([[ProgrammingStateConverter.read]], kept per text and environment), each method with the function it became.
+    */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): Either[ProgrammingConversionException, JavaProgramParsed] =
-    byReading(environment)
+    byEnvironment.tryLoadingSync(environment)(using ExecutionContext.global).get
 
-  private val byReading = PerReading[ProgrammingEnvironment, Either[ProgrammingConversionException, JavaProgramParsed]](environment =>
-    for {
-      program <- neutral
-      tree = syntax
-      binding = Pipelines.javaFromNeutral(environment)(program)
-      bound <- binding.toEither
-    } yield {
-      val methods = tree.subtree.collect { case method: JavaMethodDef[Parsed] @unchecked => method }.toVector
+  private val byEnvironment = AsyncDataCache[ProgrammingEnvironment, Either[ProgrammingConversionException, JavaProgramParsed]](
+    ConsoleLogger("JavaSource"), SyncCacheFunction(environment =>
+    ProgrammingStateConverter.read(RawProgram(JavaFrontend.single(source)), environment).toEither.map { read =>
+      val methods = syntax.subtree.collect { case method: JavaMethodDef[Parsed] @unchecked => method }.toVector
       val functions = declarations.programClasses.flatMap(_.functions).flatMap(function =>
         methods.find(method => function.span.contains(method.span.start) && method.name == function.name).map { method =>
-          JavaFunctionParsed(function, method, bound._2.sourceFunctions.get(SourceLines(source).span(method.span.start, method.span.end)))
+          JavaFunctionParsed(function, method, read.sourceFunctions.get(SourceLines(source).span(method.span.start, method.span.end)))
         })
-      JavaProgramParsed(tree, program, bound._1, functions, bound._2.sourceOrigins,
-        it.evadid.vm.conversion.layer.AppliedPattern.from(reading.warnings ++ binding.warnings))
-    })
+      JavaProgramParsed(syntax, read.program, functions, read.sourceOrigins, read.appliedPatterns)
+    }))
 }
 
 object JavaSource {

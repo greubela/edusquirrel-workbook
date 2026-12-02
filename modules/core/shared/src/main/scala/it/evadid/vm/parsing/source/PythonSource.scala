@@ -4,8 +4,13 @@ import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.BeProgram
+import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
+import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.conversion.Pipelines
+import scala.concurrent.ExecutionContext
+import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter}
+import it.evadid.vm.conversion.project.RawProgram
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.neutral.NeutralProgram
 import it.evadid.vm.conversion.pythoncode.{PythonFrontend, PythonFunctionDef, PythonModule, PythonProgramParser, PythonUnparsable}
@@ -45,14 +50,16 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   /** Reading up to the neutral layer, with its steps' diagnostics (the Python patterns it applied). */
   private lazy val reading = Pipelines.python.fromParsed(read)
 
-  /** The program in `environment`. */
-  def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PythonProgramParsed = byEnvironment(environment)
+  /** The program in `environment`: the text as its one module, read through the conversion API
+    * ([[ProgrammingStateConverter.read]], kept per text and environment), each function with the definition it became.
+    * A program without a shared form throws its conversion error.
+    */
+  def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PythonProgramParsed =
+    byEnvironment.tryLoadingSync(environment)(using ExecutionContext.global).get
 
-  private val byEnvironment = PerReading[ProgrammingEnvironment, PythonProgramParsed] { environment =>
-    val binding = Pipelines.pythonFromNeutral(environment)(neutral)
-    val (program, details) = binding.orThrow
-    PythonProgramParsed(syntax, neutral, program, details, syntax.subtree.collect { case function: PythonFunctionDef[Parsed] @unchecked =>
-      PythonFunctionParsed(function, details.sourceFunctions.get(function.span)) }.toVector,
-      it.evadid.vm.conversion.layer.AppliedPattern.from(reading.warnings ++ binding.warnings))
-  }
+  private val byEnvironment = AsyncDataCache[ProgrammingEnvironment, PythonProgramParsed](ConsoleLogger("PythonSource"), SyncCacheFunction { environment =>
+    val read = ProgrammingStateConverter.read(RawProgram(PythonFrontend.single(source)), environment).orThrow
+    PythonProgramParsed(syntax, BeProgram(read.program.expression), syntax.subtree.collect { case function: PythonFunctionDef[Parsed] @unchecked =>
+      PythonFunctionParsed(function, read.sourceFunctions.get(function.span)) }.toVector, read.sourceOrigins, read.appliedPatterns)
+  })
 }

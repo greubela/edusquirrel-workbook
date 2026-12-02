@@ -30,7 +30,7 @@ final class FeedbackPresentationSpec extends FunSuite:
         AppLanguage.English -> "Return the maximum value in the list.",
         AppLanguage.German -> "Gib den größten Wert der Liste zurück."
       )),
-      studentCodePython = BeStartProgram(SourceParsing.parse(maximumSource, SourceLanguage.Python).parsed().details.codeExpression),
+      studentCodePython = SourceParsing.parse(maximumSource, SourceLanguage.Python).parsed().program.fullProgram,
       pythonSourceOverride = Some(maximumSource),
       submissionNr = 1,
       config = BlockFeedbackConfig(enableUnitTests = true),
@@ -64,7 +64,7 @@ final class FeedbackPresentationSpec extends FunSuite:
 
   test("native block programs keep their block-model warnings") {
     val nativeRequest = request().copy(
-      studentCodePython = BeStartProgram(SourceParsing.parse("print(1)", SourceLanguage.Python).parsed().details.codeExpression),
+      studentCodePython = SourceParsing.parse("print(1)", SourceLanguage.Python).parsed().program.fullProgram,
       pythonSourceOverride = None
     )
     val warning = vmWarnings.head
