@@ -4,7 +4,8 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.pipeline.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.vm.pipeline.PipelineSteps.{onProgram, pattern, phase, step}
-import it.evadid.vm.pipeline.ast.{Program, ProgramPart}
+import it.evadid.vm.conversion.project.{ModuleId, SourceKind}
+import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.pipeline.layer.{SourceProgram, TextFrontend}
 import it.evadid.vm.pipeline.layer.Phase.{Adjusted, Normalized, Parsed}
@@ -24,9 +25,12 @@ object JavaFrontend extends TextFrontend {
 
   override val language: ProgrammingLanguage = AppLanguage.Java
 
+  /** The module a text is read as: one compilation unit. */
+  val module: ModuleId = ModuleId.forKind(SourceKind.JavaCompilationUnit)
+
   /** Every text is read; unreadable statements stay as nodes. */
   override val parse: SyncPipeline[String, SourceProgram[JavaCompilationUnit[Parsed]]] = step("java-syntax", "Read Java", "Java lesen") { text =>
-    SourceProgram(text, Program(AppLanguage.Java, classDefinitions = Vector(JavaProgramParser.parseModuleStep((ProgramPart.ClassDefinition, text))
+    SourceProgram(text, Program(AppLanguage.Java, classDefinitions = Vector(JavaProgramParser.parseModuleStep((module, text))
       .toOption.getOrElse(throw IllegalStateException("Reading Java failed.")))))
   }
 

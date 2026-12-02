@@ -2,7 +2,7 @@ package it.evadid.vm.pipeline.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.pipeline.{PipelineMessage, StepResult}
+import it.evadid.vm.pipeline.{PipelineLocation, PipelineMessage, PipelineStepId, StepResult}
 import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.layer.PhaseRewrite
 import it.evadid.vm.pipeline.layer.Phase.{Adjusted, Normalized}
@@ -17,6 +17,8 @@ import it.evadid.vm.pipeline.patterns.AppliedPattern
   * decides for it.
   */
 object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] {
+  private val step = PipelineStepId("java-adjust-unsupported")
+
   override val id = "java-adjust-unsupported"
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
@@ -26,24 +28,24 @@ object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized
   override def rewrite(program: Program[JavaCompilationUnit[Normalized]]): StepResult[Program[JavaCompilationUnit[Adjusted]]] = {
     val adjusted = program.map(unit)
     StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {
-      case node: JavaUnsupportedStatement => AppliedPattern.diagnostic(description, node.span)
-      case node: JavaUnsupportedExpression => AppliedPattern.diagnostic(description, node.span)
+      case node: JavaUnsupportedStatement => AppliedPattern.diagnostic(description, PipelineLocation.of(node.origin))
+      case node: JavaUnsupportedExpression => AppliedPattern.diagnostic(description, PipelineLocation.of(node.origin))
     })
   }
 
-  def unit(value: JavaCompilationUnit[Normalized]): JavaCompilationUnit[Adjusted] = JavaCompilationUnit(value.span, value.statements.map(statement))
+  def unit(value: JavaCompilationUnit[Normalized]): JavaCompilationUnit[Adjusted] = JavaCompilationUnit(value.origin, value.statements.map(statement))
 
-  private def block(value: JavaBlock[Normalized]): JavaBlock[Adjusted] = JavaBlock(value.span, value.statements.map(statement))
+  private def block(value: JavaBlock[Normalized]): JavaBlock[Adjusted] = JavaBlock(value.origin, value.statements.map(statement))
 
-  private def annotation(value: JavaAnnotation[Normalized]): JavaAnnotation[Adjusted] = JavaAnnotation(value.span, value.name, value.arguments.map(expression))
+  private def annotation(value: JavaAnnotation[Normalized]): JavaAnnotation[Adjusted] = JavaAnnotation(value.origin, value.name, value.arguments.map(expression))
 
   /** A declaration in a typed place, rebuilt as it is. */
   private def variable(value: JavaVariableDeclaration[Normalized]): JavaVariableDeclaration[Adjusted] =
-    JavaVariableDeclaration(value.span, value.name, value.javaType, value.value.map(expression), value.modifiers, value.annotations.map(annotation),
+    JavaVariableDeclaration(value.origin, value.name, value.javaType, value.value.map(expression), value.modifiers, value.annotations.map(annotation),
       value.varargs, value.bracketsAfterName)
 
   def statement(value: JavaStatement[Normalized]): JavaStatement[Adjusted] = JavaUnsupported.statement(value) match {
-    case Some(reason) => JavaUnsupportedStatement(value.span, reason, value)
+    case Some(reason) => JavaUnsupportedStatement(value.origin.replacedBy(step), reason, value)
     case None => value match {
       case JavaComment(span, text) => JavaComment(span, text)
       case JavaUnparsable(span, reason) => JavaUnparsable(span, reason)
@@ -55,11 +57,11 @@ object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized
       case JavaWhile(span, condition, body) => JavaWhile(span, expression(condition), block(body))
       case JavaFor(span, init, condition, update, body) => JavaFor(span, init.map(statement), condition.map(expression), update.map(expression), block(body))
       case JavaForEach(span, item, iterable, body) => JavaForEach(span, variable(item), expression(iterable), block(body))
-      case definition: JavaClassDef[Normalized] => JavaClassDef(definition.span, definition.name, definition.modifiers, definition.extendsTypes,
+      case definition: JavaClassDef[Normalized] => JavaClassDef(definition.origin, definition.name, definition.modifiers, definition.extendsTypes,
         definition.implementsTypes, block(definition.body), definition.kind, definition.typeParameters, definition.permits,
-        definition.components.map(variable), definition.constants.map(constant => JavaEnumConstant(constant.span, constant.name,
+        definition.components.map(variable), definition.constants.map(constant => JavaEnumConstant(constant.origin, constant.name,
           constant.arguments.map(expression), constant.body.map(block), constant.annotations.map(annotation))), definition.annotations.map(annotation))
-      case method: JavaMethodDef[Normalized] => JavaMethodDef(method.span, method.name, method.modifiers, method.returnType,
+      case method: JavaMethodDef[Normalized] => JavaMethodDef(method.origin, method.name, method.modifiers, method.returnType,
         method.parameters.map(variable), method.body.map(block), method.typeParameters, method.throws, method.annotations.map(annotation),
         method.bracketsAfterName, method.defaultValue.map(expression), method.compact)
       case declaration: JavaVariableDeclaration[Normalized] => variable(declaration)
@@ -68,12 +70,12 @@ object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized
       // Constructs that never have a shared form; JavaUnsupported gives each a reason, so these are not reached.
       case other @ (_: JavaThrow[?] | _: JavaYield[?] | _: JavaBreak[?] | _: JavaContinue[?] | _: JavaLabeled[?] | _: JavaAssert[?] |
           _: JavaSynchronized[?] | _: JavaBlockStatement[?] | _: JavaVariableDeclarations[?] | _: JavaDoWhile[?] | _: JavaSwitch[?] | _: JavaTry[?]) =>
-        JavaUnsupportedStatement(other.span, "This statement has no shared form.", other)
+        JavaUnsupportedStatement(other.origin.replacedBy(step), "This statement has no shared form.", other)
     }
   }
 
   def expression(value: JavaExpression[Normalized]): JavaExpression[Adjusted] = JavaUnsupported.expression(value) match {
-    case Some(reason) => JavaUnsupportedExpression(value.span, reason, value)
+    case Some(reason) => JavaUnsupportedExpression(value.origin.replacedBy(step), reason, value)
     case None => value match {
       case JavaLiteral(span, kind, raw) => JavaLiteral(span, kind, raw)
       case JavaName(span, name) => JavaName(span, name)
@@ -84,7 +86,7 @@ object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized
       case JavaSubscript(span, receiver, index) => JavaSubscript(span, expression(receiver), expression(index))
       case JavaNew(span, javaType, arguments, body) => JavaNew(span, javaType, arguments.map(expression), body.map(block))
       case JavaArrayCreation(span, elementType, dimensions, initializer) => JavaArrayCreation(span, elementType, dimensions.map(expression),
-        initializer.map(values => JavaArrayInitializer(values.span, values.values.map(expression))))
+        initializer.map(values => JavaArrayInitializer(values.origin, values.values.map(expression))))
       case JavaArrayInitializer(span, values) => JavaArrayInitializer(span, values.map(expression))
       case JavaAssignmentExpression(span, target, assigned) => JavaAssignmentExpression(span, expression(target), expression(assigned))
       case JavaNarrowed(span, narrowed) => JavaNarrowed(span, expression(narrowed))
@@ -96,7 +98,7 @@ object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized
       case other @ (_: JavaCallOnValue[?] | _: JavaSuper[?] | _: JavaConstructorCall[?] | _: JavaClassLiteral[?] | _: JavaQualifiedThis[?] |
           _: JavaInstanceOf[?] | _: JavaPatternLabel[?] | _: JavaLambda[?] | _: JavaSwitchExpression[?] | _: JavaMethodReference[?] |
           _: JavaConditional[?] | _: JavaUpdate[?]) =>
-        JavaUnsupportedExpression(other.span, "This expression has no shared form.", other)
+        JavaUnsupportedExpression(other.origin.replacedBy(step), "This expression has no shared form.", other)
     }
   }
 }

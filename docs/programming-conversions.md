@@ -331,10 +331,14 @@ as that file, others as a ZIP (`ZipArchive`). `InfoUtil.downloadName` names ever
 
 ## Applied patterns
 
-Reading reports what its patterns replaced: each pattern names the source spans it replaces (`replacedSpans`), and
-its step in `ControllerPipelines` returns them as step diagnostics. `ControllerPipelines.appliedPatterns` reads them
-back from a reading's diagnostics, and `ProgrammingStateDerivations.appliedPatterns` gives them for a state, located in
-its text; the `ProgramTransformations` annotation records them for editors. There is no second pass over the patterns.
+Every Java and Python syntax node has an [`Origin`](../modules/core/shared/src/main/scala/it/evadid/vm/pipeline/layer/Origin.scala):
+`Source(module, span)` when read (the parsers take the `ModuleId`), or `Replaced(step, of)` when a step creates it in
+place of another node, so its `span` still points at the source. Reading reports what its patterns replaced: each
+pattern names the locations it replaces (`replacedLocations`), and its step returns them as diagnostics of kind
+`AppliedPattern`; `AppliedPattern.from` reads them back from a reading's diagnostics, and
+`ProgrammingStateDerivations.appliedPatterns` gives them for a state, located in its text; the `ProgramTransformations`
+annotation records them for editors. There is no second pass over the patterns. The neutral layer and the binder keep
+only spans, so their locations have no module. Layout-free comparison (`views/LayoutFreeProgram`) ignores origins.
 
 ## Intrinsics and corpus checks
 

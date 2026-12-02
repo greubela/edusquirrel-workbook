@@ -2,10 +2,9 @@ package it.evadid.vm.pipeline.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.pipeline.{PipelineMessage, StepResult}
+import it.evadid.vm.pipeline.{PipelineLocation, PipelineMessage, PipelineStepId, StepResult}
 import it.evadid.vm.pipeline.ast.Program
-import it.evadid.vm.pipeline.layer.{Phase, PhaseRewrite}
+import it.evadid.vm.pipeline.layer.{Origin, Phase, PhaseRewrite}
 import it.evadid.vm.pipeline.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.pipeline.patterns.AppliedPattern
 
@@ -17,6 +16,7 @@ import it.evadid.vm.pipeline.patterns.AppliedPattern
   */
 object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] {
   override val id = "java-normalize"
+  private val step = PipelineStepId(id)
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
     "Java's shorthand assignments become plain assignments.", "Javas Kurzformen von Zuweisungen werden einfache Zuweisungen.")
@@ -26,15 +26,16 @@ object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompi
 
   override def rewrite(program: Program[JavaCompilationUnit[Parsed]]): StepResult[Program[JavaCompilationUnit[Normalized]]] =
     StepResult.Succeeded(program.map(unit), program.subtree.toVector.flatMap {
-      case node: JavaCompoundAssignment => Some(AppliedPattern.diagnostic(compoundDescription, node.span))
-      case node: JavaCompoundAssignmentExpression => Some(AppliedPattern.diagnostic(compoundDescription, node.span))
-      case JavaExpressionStatement(span, update: JavaUpdate[?]) if assignable(update.operand) => Some(AppliedPattern.diagnostic(incrementDescription, span))
+      case node: JavaCompoundAssignment => Some(AppliedPattern.diagnostic(compoundDescription, PipelineLocation.of(node.origin)))
+      case node: JavaCompoundAssignmentExpression => Some(AppliedPattern.diagnostic(compoundDescription, PipelineLocation.of(node.origin)))
+      case statement @ JavaExpressionStatement(_, update: JavaUpdate[?]) if assignable(update.operand) =>
+        Some(AppliedPattern.diagnostic(incrementDescription, PipelineLocation.of(statement.origin)))
       case loop: JavaFor[?] => loop.update.collect { case update: JavaUpdate[?] if assignable(update.operand) =>
-        AppliedPattern.diagnostic(incrementDescription, update.span) }
+        AppliedPattern.diagnostic(incrementDescription, PipelineLocation.of(update.origin)) }
       case _ => None
     })
 
-  def unit(value: JavaCompilationUnit[Parsed]): JavaCompilationUnit[Normalized] = JavaCompilationUnit(value.span, value.statements.map(statement))
+  def unit(value: JavaCompilationUnit[Parsed]): JavaCompilationUnit[Normalized] = JavaCompilationUnit(value.origin, value.statements.map(statement))
 
   /** A target `i++` can assign to. */
   private def assignable(target: JavaExpression[?]): Boolean = target match {
@@ -43,26 +44,26 @@ object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompi
   }
 
   /** `target op value`, narrowed to the target's type for `/` and `%`. */
-  private def compound(span: SourceSpan, target: JavaExpression[Parsed], operator: JavaBinaryOperator, value: JavaExpression[Parsed]): JavaExpression[Normalized] = {
-    val binary = JavaBinary[Normalized](span, expression(target), operator, expression(value))
-    if operator == JavaBinaryOperator.Divide || operator == JavaBinaryOperator.Remainder then JavaNarrowed(span, binary) else binary
+  private def compound(origin: Origin, target: JavaExpression[Parsed], operator: JavaBinaryOperator, value: JavaExpression[Parsed]): JavaExpression[Normalized] = {
+    val binary = JavaBinary[Normalized](origin.replacedBy(step), expression(target), operator, expression(value))
+    if operator == JavaBinaryOperator.Divide || operator == JavaBinaryOperator.Remainder then JavaNarrowed(origin.replacedBy(step), binary) else binary
   }
 
   /** `operand ± 1` */
   private def changed(update: JavaUpdate[Parsed]): JavaExpression[Normalized] =
-    JavaBinary(update.span, expression(update.operand), if update.increment then JavaBinaryOperator.Plus else JavaBinaryOperator.Minus,
-      JavaLiteral(update.span, JavaLiteralKind.Integer, "1"))
+    JavaBinary(update.origin.replacedBy(step), expression(update.operand), if update.increment then JavaBinaryOperator.Plus else JavaBinaryOperator.Minus,
+      JavaLiteral(update.origin.replacedBy(step), JavaLiteralKind.Integer, "1"))
 
-  private def block(value: JavaBlock[Parsed]): JavaBlock[Normalized] = JavaBlock(value.span, value.statements.map(statement))
+  private def block(value: JavaBlock[Parsed]): JavaBlock[Normalized] = JavaBlock(value.origin, value.statements.map(statement))
 
-  private def annotation(value: JavaAnnotation[Parsed]): JavaAnnotation[Normalized] = JavaAnnotation(value.span, value.name, value.arguments.map(expression))
+  private def annotation(value: JavaAnnotation[Parsed]): JavaAnnotation[Normalized] = JavaAnnotation(value.origin, value.name, value.arguments.map(expression))
 
   def variable(value: JavaVariableDeclaration[Parsed]): JavaVariableDeclaration[Normalized] =
-    JavaVariableDeclaration(value.span, value.name, value.javaType, value.value.map(expression), value.modifiers, value.annotations.map(annotation),
+    JavaVariableDeclaration(value.origin, value.name, value.javaType, value.value.map(expression), value.modifiers, value.annotations.map(annotation),
       value.varargs, value.bracketsAfterName)
 
   private def switchCase(value: JavaSwitchCase[Parsed]): JavaSwitchCase[Normalized] =
-    JavaSwitchCase(value.span, value.labels.map(expression), block(value.body))
+    JavaSwitchCase(value.origin, value.labels.map(expression), block(value.body))
 
   private def pattern(value: JavaPattern[Parsed]): JavaPattern[Normalized] = value match {
     case JavaTypePattern(span, javaType, name) => JavaTypePattern(span, javaType, name)
@@ -90,25 +91,26 @@ object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompi
     case JavaDoWhile(span, body, condition) => JavaDoWhile(span, block(body), expression(condition))
     case JavaFor(span, init, condition, update, body) => JavaFor(span, init.map(statement), condition.map(expression), update.map {
       case increment: JavaUpdate[Parsed] if assignable(increment.operand) =>
-        JavaAssignmentExpression(increment.span, expression(increment.operand), changed(increment))
+        JavaAssignmentExpression(increment.origin.replacedBy(step), expression(increment.operand), changed(increment))
       case other => expression(other)
     }, block(body))
     case JavaForEach(span, item, iterable, body) => JavaForEach(span, variable(item), expression(iterable), block(body))
     case JavaSwitch(span, selector, cases) => JavaSwitch(span, expression(selector), cases.map(switchCase))
     case JavaTry(span, body, catches, finallyBlock, resources) => JavaTry(span, block(body), catches.map(clause =>
-      JavaCatchClause(clause.span, variable(clause.parameter), block(clause.body), clause.otherTypes)), finallyBlock.map(block), resources.map(statement))
-    case definition: JavaClassDef[Parsed] => JavaClassDef(definition.span, definition.name, definition.modifiers, definition.extendsTypes,
+      JavaCatchClause(clause.origin, variable(clause.parameter), block(clause.body), clause.otherTypes)), finallyBlock.map(block), resources.map(statement))
+    case definition: JavaClassDef[Parsed] => JavaClassDef(definition.origin, definition.name, definition.modifiers, definition.extendsTypes,
       definition.implementsTypes, block(definition.body), definition.kind, definition.typeParameters, definition.permits,
-      definition.components.map(variable), definition.constants.map(constant => JavaEnumConstant(constant.span, constant.name,
+      definition.components.map(variable), definition.constants.map(constant => JavaEnumConstant(constant.origin, constant.name,
         constant.arguments.map(expression), constant.body.map(block), constant.annotations.map(annotation))), definition.annotations.map(annotation))
-    case method: JavaMethodDef[Parsed] => JavaMethodDef(method.span, method.name, method.modifiers, method.returnType, method.parameters.map(variable),
+    case method: JavaMethodDef[Parsed] => JavaMethodDef(method.origin, method.name, method.modifiers, method.returnType, method.parameters.map(variable),
       method.body.map(block), method.typeParameters, method.throws, method.annotations.map(annotation), method.bracketsAfterName,
       method.defaultValue.map(expression), method.compact)
     case declaration: JavaVariableDeclaration[Parsed] => variable(declaration)
     case JavaAssignment(span, target, assigned) => JavaAssignment(span, expression(target), expression(assigned))
-    case JavaCompoundAssignment(span, target, operator, assigned) => JavaAssignment(span, expression(target), compound(span, target, operator, assigned))
-    case JavaExpressionStatement(span, increment: JavaUpdate[Parsed]) if assignable(increment.operand) =>
-      JavaAssignment(span, expression(increment.operand), changed(increment))
+    case JavaCompoundAssignment(origin, target, operator, assigned) =>
+      JavaAssignment(origin.replacedBy(step), expression(target), compound(origin, target, operator, assigned))
+    case JavaExpressionStatement(origin, increment: JavaUpdate[Parsed]) if assignable(increment.operand) =>
+      JavaAssignment(origin.replacedBy(step), expression(increment.operand), changed(increment))
     case JavaExpressionStatement(span, evaluated) => JavaExpressionStatement(span, expression(evaluated))
   }
 
@@ -129,11 +131,11 @@ object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompi
     case JavaInstanceOf(span, tested, tested2) => JavaInstanceOf(span, expression(tested), pattern(tested2))
     case JavaPatternLabel(span, labelPattern, guard) => JavaPatternLabel(span, labelPattern.map(pattern), guard.map(expression))
     case JavaArrayCreation(span, elementType, dimensions, initializer) =>
-      JavaArrayCreation(span, elementType, dimensions.map(expression), initializer.map(values => JavaArrayInitializer(values.span, values.values.map(expression))))
+      JavaArrayCreation(span, elementType, dimensions.map(expression), initializer.map(values => JavaArrayInitializer(values.origin, values.values.map(expression))))
     case JavaArrayInitializer(span, values) => JavaArrayInitializer(span, values.map(expression))
     case JavaAssignmentExpression(span, target, assigned) => JavaAssignmentExpression(span, expression(target), expression(assigned))
-    case JavaCompoundAssignmentExpression(span, target, operator, assigned) =>
-      JavaAssignmentExpression(span, expression(target), compound(span, target, operator, assigned))
+    case JavaCompoundAssignmentExpression(origin, target, operator, assigned) =>
+      JavaAssignmentExpression(origin.replacedBy(step), expression(target), compound(origin, target, operator, assigned))
     case JavaLambda(span, parameters, body) => JavaLambda(span, parameters, block(body))
     case JavaSwitchExpression(span, selector, cases) => JavaSwitchExpression(span, expression(selector), cases.map(switchCase))
     case JavaMethodReference(span, receiver, name) => JavaMethodReference(span, receiver.map(expression), name)

@@ -5,8 +5,8 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.parsing.source.SourceLines
 import it.evadid.vm.pipeline.PipelineStepInfo
-import it.evadid.vm.pipeline.ast.ProgramPart
-import it.evadid.vm.pipeline.layer.Phase
+import it.evadid.vm.conversion.project.ModuleId
+import it.evadid.vm.pipeline.layer.{Origin, Phase}
 import it.evadid.vm.pipeline.parsed.ProgramParser
 
 /** Module 2: reads Python modules ([[PythonGrammar]] over the normalized text, [[PythonSourceText]]); spans refer to
@@ -23,10 +23,10 @@ object PythonProgramParser extends ProgramParser[PythonModule[Phase.Parsed]] {
   override protected val programStepInfo: PipelineStepInfo =
     PipelineStepInfo("python-parse-program", "Read a Python program", "Python-Programm lesen")
 
-  override def parseModule(part: ProgramPart, text: String): PythonModule[Phase.Parsed] = {
-    val whole = SourceLines(text).span(0, text.length)
+  override def parseModule(module: ModuleId, text: String): PythonModule[Phase.Parsed] = {
+    val whole = Origin.Source(module, SourceLines(text).span(0, text.length))
     val input = PythonSourceText(text)
-    fastparse.parse(input.text, context => PythonGrammar(text, input).module(using context)) match {
+    fastparse.parse(input.text, context => PythonGrammar(text, input, module).module(using context)) match {
       case Parsed.Success(statements, _) => PythonModule(whole, statements)
       case failure: Parsed.Failure =>
         PythonModule(whole, Vector(PythonUnparsable(whole, s"Python Parsing Error: ${failure.trace().longAggregateMsg}")))

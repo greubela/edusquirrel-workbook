@@ -2,7 +2,7 @@ package it.evadid.vm.pipeline.pythoncode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.pipeline.{PipelineMessage, StepResult}
+import it.evadid.vm.pipeline.{PipelineLocation, PipelineMessage, PipelineStepId, StepResult}
 import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.layer.PhaseRewrite
 import it.evadid.vm.pipeline.layer.Phase.{Adjusted, Normalized}
@@ -15,6 +15,8 @@ import it.evadid.vm.pipeline.patterns.AppliedPattern
   * an item (`[*rest]`), several loop variables (`for i, x in …`).
   */
 object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Normalized], PythonModule[Adjusted]] {
+  private val step = PipelineStepId("python-adjust-unsupported")
+
   override val id = "python-adjust-unsupported"
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
@@ -24,20 +26,20 @@ object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Normalized], Py
   override def rewrite(program: Program[PythonModule[Normalized]]): StepResult[Program[PythonModule[Adjusted]]] = {
     val adjusted = program.map(module)
     StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {
-      case node: PythonUnsupportedStatement => AppliedPattern.diagnostic(description, node.span)
-      case node: PythonUnsupportedExpression => AppliedPattern.diagnostic(description, node.span)
+      case node: PythonUnsupportedStatement => AppliedPattern.diagnostic(description, PipelineLocation.of(node.origin))
+      case node: PythonUnsupportedExpression => AppliedPattern.diagnostic(description, PipelineLocation.of(node.origin))
     })
   }
 
-  def module(value: PythonModule[Normalized]): PythonModule[Adjusted] = PythonModule(value.span, value.statements.map(statement))
+  def module(value: PythonModule[Normalized]): PythonModule[Adjusted] = PythonModule(value.origin, value.statements.map(statement))
 
-  private def block(value: PythonBlock[Normalized]): PythonBlock[Adjusted] = PythonBlock(value.span, value.statements.map(statement))
+  private def block(value: PythonBlock[Normalized]): PythonBlock[Adjusted] = PythonBlock(value.origin, value.statements.map(statement))
 
   private def parameter(value: PythonParameter[Normalized]): PythonParameter[Adjusted] =
-    PythonParameter(value.span, value.name, value.typeHint, value.default.map(expression), value.kind)
+    PythonParameter(value.origin, value.name, value.typeHint, value.default.map(expression), value.kind)
 
   private def unsupported(value: PythonExpression[Normalized], reason: String): PythonExpression[Adjusted] =
-    PythonUnsupportedExpression(value.span, reason, value)
+    PythonUnsupportedExpression(value.origin.replacedBy(step), reason, value)
 
   /** Items of a call or display, each unpacked one an unsupported part. */
   private def items(values: Vector[PythonExpression[Normalized]], reason: String): Vector[PythonExpression[Adjusted]] = values.map {
@@ -46,7 +48,7 @@ object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Normalized], Py
   }
 
   def statement(value: PythonStatement[Normalized]): PythonStatement[Adjusted] = PythonUnsupported.statement(value) match {
-    case Some(reason) => PythonUnsupportedStatement(value.span, reason, value)
+    case Some(reason) => PythonUnsupportedStatement(value.origin.replacedBy(step), reason, value)
     case None => value match {
       case PythonComment(span, text) => PythonComment(span, text)
       case PythonUnparsable(span, reason) => PythonUnparsable(span, reason)
@@ -70,7 +72,7 @@ object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Normalized], Py
       // Constructs that never have a shared form; PythonUnsupported gives each a reason, so these are not reached.
       case other @ (_: PythonWith[?] | _: PythonMatch[?] | _: PythonAssert[?] | _: PythonNonlocal[?] | _: PythonTypeAlias[?] |
           _: PythonChainedAssignment[?] | _: PythonBreak[?] | _: PythonContinue[?] | _: PythonRaise[?] | _: PythonTry[?]) =>
-        PythonUnsupportedStatement(other.span, "This statement has no shared form.", other)
+        PythonUnsupportedStatement(other.origin.replacedBy(step), "This statement has no shared form.", other)
     }
   }
 

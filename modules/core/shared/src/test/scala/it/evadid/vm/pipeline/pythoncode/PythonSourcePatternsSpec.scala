@@ -6,7 +6,7 @@ import it.evadid.vm.pipeline.ast.{Program, ProgramPart}
 import munit.FunSuite
 
 class PythonSourcePatternsSpec extends FunSuite {
-  private def program(source: String) = Program(Python, globalCode = Vector(PythonProgramParser.parseModule(ProgramPart.GlobalCode, source)))
+  private def program(source: String) = Program(Python, globalCode = Vector(PythonProgramParser.parseModule(it.evadid.vm.pipeline.pythoncode.PythonFrontend.module, source)))
 
   /** The module's statements after `pattern`, without positions. */
   private def applied(pattern: PythonTreePattern, source: String): String =
@@ -21,7 +21,7 @@ class PythonSourcePatternsSpec extends FunSuite {
     case Some(inner) => s"Some(${shape(inner)})"
     case values: Seq[?] => values.map(shape).mkString("[", " ", "]")
     case product: Product =>
-      product.productIterator.filterNot(_.isInstanceOf[SourceSpan]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
+      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[it.evadid.vm.pipeline.layer.Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
     case other => other.toString
   }
 

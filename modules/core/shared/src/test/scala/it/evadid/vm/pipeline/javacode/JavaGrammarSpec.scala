@@ -5,7 +5,7 @@ import it.evadid.vm.pipeline.ast.{GenericAstElement, ProgramPart}
 import munit.FunSuite
 
 class JavaGrammarSpec extends FunSuite {
-  private def unit(source: String): JavaCompilationUnit[?] = JavaProgramParser.parseModule(ProgramPart.ClassDefinition, source)
+  private def unit(source: String): JavaCompilationUnit[?] = JavaProgramParser.parseModule(it.evadid.vm.pipeline.javacode.JavaFrontend.module, source)
 
   private def elements(source: String): Vector[JavaAstElement[?]] = unit(source).subtree.collect { case node: JavaAstElement[?] => node }.toVector
 
@@ -29,7 +29,7 @@ class JavaGrammarSpec extends FunSuite {
     case Some(inner) => s"Some(${shape(inner)})"
     case values: Seq[?] => values.map(shape).mkString("[", " ", "]")
     case product: Product =>
-      product.productIterator.filterNot(_.isInstanceOf[SourceSpan]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
+      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[it.evadid.vm.pipeline.layer.Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
     case other => other.toString
   }
 

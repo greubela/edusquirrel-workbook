@@ -2,12 +2,17 @@ package it.evadid.vm.pipeline.parsed
 
 import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.pipeline.ast.GenericAstElement
+import it.evadid.vm.pipeline.layer.Origin
 
-/** Module 1: an element read from source text, with the characters it covers in its module ([[SourceSpan]], UTF-16
-  * offsets and lines). The text itself is kept once, by the module ([[ParsedProgram.text]]).
+/** Module 1: an element read from source text, with its [[Origin]]: the module and the characters it covers there
+  * ([[SourceSpan]], UTF-16 offsets and lines), or the step that created it in place of such an element. The text itself
+  * is kept once, by the module.
   */
 trait ParsedAstElement extends GenericAstElement {
-  def span: SourceSpan
+  def origin: Origin
+
+  /** The characters of the source text this element stands for. */
+  final def span: SourceSpan = origin.span
 }
 
 /** Text the grammar cannot read; it stays in the tree, so nothing is silently dropped. */

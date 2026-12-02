@@ -1,13 +1,13 @@
 package it.evadid.vm.pipeline.javacode
 
-import it.evadid.vm.pipeline.layer.Phase
+import it.evadid.vm.conversion.project.ModuleId
+import it.evadid.vm.pipeline.layer.{Origin, Phase}
 
 import fastparse.Parsed
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.parsing.source.{JavaInputLimits, SourceLines}
 import it.evadid.vm.pipeline.PipelineStepInfo
-import it.evadid.vm.pipeline.ast.ProgramPart
 import it.evadid.vm.pipeline.parsed.ProgramParser
 
 /** Module 2: reads Java modules ([[JavaGrammar]]); a module beyond the input limits that keep parsing bounded is one
@@ -24,11 +24,12 @@ object JavaProgramParser extends ProgramParser[JavaCompilationUnit[Phase.Parsed]
   override protected val programStepInfo: PipelineStepInfo =
     PipelineStepInfo("java-parse-program", "Read a Java program", "Java-Programm lesen")
 
-  override def parseModule(part: ProgramPart, text: String): JavaCompilationUnit[Phase.Parsed] = {
-    val whole = SourceLines(text).span(0, text.length)
+  override def parseModule(module: ModuleId, text: String): JavaCompilationUnit[Phase.Parsed] = {
+    val whole = Origin.Source(module, SourceLines(text).span(0, text.length))
     JavaInputLimits.check(text) match {
-      case Left(limit) => JavaCompilationUnit(whole, Vector(JavaUnparsable(SourceLines(text).span(limit.offset, (limit.offset + 1).min(text.length)), limit.message)))
-      case Right(_) => fastparse.parse(text, context => new JavaGrammar(text).compilationUnit(using context)) match {
+      case Left(limit) => JavaCompilationUnit(whole, Vector(JavaUnparsable(Origin.Source(module, SourceLines(text).span(limit.offset,
+        (limit.offset + 1).min(text.length))), limit.message)))
+      case Right(_) => fastparse.parse(text, context => new JavaGrammar(text, module).compilationUnit(using context)) match {
         case Parsed.Success(unit, _) => unit
         case failure: Parsed.Failure => JavaCompilationUnit(whole, Vector(JavaUnparsable(whole, s"Java Parsing Error: ${failure.msg}")))
       }

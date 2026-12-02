@@ -4,7 +4,7 @@ import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.pipeline.PipelineMessage
+import it.evadid.vm.pipeline.{PipelineLocation, PipelineMessage, PipelineStepId}
 import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
 
@@ -35,8 +35,8 @@ final case class MoveMainMethodsToGlobalCode[P](sources: Vector[String]) extends
   override def matchesPattern(ast: Program[JavaCompilationUnit[P]]): Boolean = entryClasses(ast).nonEmpty
 
   /** The members that become global code. */
-  override def replacedSpans(ast: Program[JavaCompilationUnit[P]]): Seq[SourceSpan] =
-    entryClasses(ast).flatMap(_.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode).map(_.span))
+  override def replacedLocations(ast: Program[JavaCompilationUnit[P]]): Seq[PipelineLocation] =
+    entryClasses(ast).flatMap(_.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode).map(member => PipelineLocation.of(member.origin)))
 
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[P]]): Program[JavaCompilationUnit[P]] = {
     val entries = entryClasses(in)
@@ -47,13 +47,13 @@ final case class MoveMainMethodsToGlobalCode[P](sources: Vector[String]) extends
       case owner: JavaClassDef[P] if move.contains(owner) => owner.members.collect { case nested: JavaClassDef[P] => nested }
       case other => Vector(other)
     }))
-    val global = entries.map(owner => JavaCompilationUnit(owner.span, move(owner)))
+    val global = entries.map(owner => JavaCompilationUnit(owner.origin.replacedBy(PipelineStepId(id)), move(owner)))
     // `Main.count` and `Main.helper()` name global code now, except a field whose name the method declares itself: that
     // reference stays qualified, and has no shared form.
     def unqualified(hidden: Set[String]): PartialFunction[JavaExpression[P], JavaExpression[P]] = {
-      case JavaFieldAccess(span, JavaName(_, owner), name) if names(owner) && !hidden(name) => JavaName(span, name)
-      case JavaMethodCall(span, Some(JavaName(_, owner)), name, arguments, callee, typeArguments) if names(owner) =>
-        JavaMethodCall(span, None, name, arguments, callee, typeArguments)
+      case JavaFieldAccess(origin, JavaName(_, owner), name) if names(owner) && !hidden(name) => JavaName(origin.replacedBy(PipelineStepId(id)), name)
+      case JavaMethodCall(origin, Some(JavaName(_, owner)), name, arguments, callee, typeArguments) if names(owner) =>
+        JavaMethodCall(origin.replacedBy(PipelineStepId(id)), None, name, arguments, callee, typeArguments)
     }
     def member(statement: JavaStatement[P]): JavaStatement[P] = statement match {
       case owner: JavaClassDef[P] => owner.copy(body = owner.body.copy(statements = owner.members.map(member)))
@@ -80,8 +80,9 @@ final case class MoveMainMethodsToGlobalCode[P](sources: Vector[String]) extends
       override protected def astWithReplacement(in: Program[JavaCompilationUnit[P]]): Program[JavaCompilationUnit[P]] = {
         val classes = in.globalCode.zipWithIndex.map { (unit, index) =>
           val name = if index == 0 then "Main" else s"Main${index + 1}"
-          JavaCompilationUnit(unit.span, Vector(JavaClassDef[P](unit.span, name, Vector(JavaModifier.Public), Vector.empty, Vector.empty,
-            JavaBlock(unit.span, unit.statements), JavaTypeKind.Class, Vector.empty, Vector.empty, Vector.empty, Vector.empty, Vector.empty)))
+          val created = unit.origin.replacedBy(PipelineStepId(id))
+          JavaCompilationUnit(created, Vector(JavaClassDef[P](created, name, Vector(JavaModifier.Public), Vector.empty, Vector.empty,
+            JavaBlock(created, unit.statements), JavaTypeKind.Class, Vector.empty, Vector.empty, Vector.empty, Vector.empty, Vector.empty)))
         }
         in.copy(classDefinitions = in.classDefinitions ++ classes, globalCode = Vector.empty)
       }

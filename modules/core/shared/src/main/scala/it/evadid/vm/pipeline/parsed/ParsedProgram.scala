@@ -1,6 +1,7 @@
 package it.evadid.vm.pipeline.parsed
 
 import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.pipeline.{PipelineDiagnostic, PipelineLocation, PipelineMessage}
 import it.evadid.vm.pipeline.ast.{GenericAstElement, Program, RawModuleId, RawProgram, StructureDefinition}
 
@@ -70,8 +71,10 @@ final case class ParsedProgram[+T <: ParsedAstElement](raw: RawProgram, program:
 }
 
 object ParsedProgram {
-  def location(module: RawModuleId, span: SourceSpan): PipelineLocation =
-    PipelineLocation(s"${module.part}:${module.index}", span)
+  /** The module id of a module of a program read by parts. */
+  def moduleId(module: RawModuleId): ModuleId = ModuleId(s"${module.part}/${module.index}")
+
+  def location(module: RawModuleId, span: SourceSpan): PipelineLocation = PipelineLocation(Some(moduleId(module)), span)
 
   /** The span `[start, end)` of `text`. */
   def span(text: String, start: Int, end: Int): SourceSpan = SourceLines(text).span(start, end)

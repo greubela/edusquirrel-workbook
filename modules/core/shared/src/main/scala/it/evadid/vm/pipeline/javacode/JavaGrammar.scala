@@ -4,30 +4,39 @@ import fastparse.*
 import fastparse.NoWhitespace.*
 import it.evadid.vm.parsing.generic.CodeLexer.{ASSIGN, COMMA, DOT, GREATER, LBRACE, LESS, LPAR, LSQB, RBRACE, RPAR, RSQB, SEMI}
 import it.evadid.vm.parsing.java.clean.JavaLexer.*
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
+import it.evadid.vm.pipeline.layer.Origin
 import it.evadid.vm.pipeline.layer.Phase.Parsed
 
 /** Module 2: the Java grammar. It reads any text: valid Java into its full tree, whether it has a shared form or not
   * (the lowering decides, [[JavaUnsupported]]); unreadable statements become [[JavaUnparsable]] nodes (up to the next
   * `;` or `}`).
   */
-private[javacode] final class JavaGrammar(source: String) {
+private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
   private val lines = SourceLines(source)
   private val maxBodyDepth = 32
   private val unreadable = JavaProgramParser.unreadableStatement
 
   private def span(start: Int, end: Int): SourceSpan = lines.span(start, end)
 
-  private def captured[A, $: P](rule: => P[A]): P[(SourceSpan, A)] =
-    P(Index ~ rule ~ Index).map((start, value, end) => (span(start, end), value))
+  /** The origin of the text `[start, end)` of this module. */
+  private def origin(start: Int, end: Int): Origin = Origin.Source(module, span(start, end))
 
-  private def joined(left: JavaAstElement[Parsed], right: SourceSpan): SourceSpan = span(left.span.start, right.end)
+  private def captured[A, $: P](rule: => P[A]): P[(Origin, A)] =
+    P(Index ~ rule ~ Index).map((start, value, end) => (origin(start, end), value))
 
-  private def respan(statement: JavaStatement[Parsed], range: SourceSpan): JavaStatement[Parsed] = statement match {
-    case value: JavaVariableDeclaration[Parsed] => value.copy(span = range)
-    case value: JavaAssignment[Parsed] => value.copy(span = range)
-    case value: JavaCompoundAssignment => value.copy(span = range)
-    case value: JavaExpressionStatement[Parsed] => value.copy(span = range)
+  /** From `left`'s start to `right`'s end. */
+  private def joined(left: JavaAstElement[Parsed], right: Origin | SourceSpan): Origin = origin(left.span.start, right match {
+    case read: Origin => read.span.end
+    case text: SourceSpan => text.end
+  })
+
+  private def respan(statement: JavaStatement[Parsed], range: Origin): JavaStatement[Parsed] = statement match {
+    case value: JavaVariableDeclaration[Parsed] => value.copy(origin = range)
+    case value: JavaAssignment[Parsed] => value.copy(origin = range)
+    case value: JavaCompoundAssignment => value.copy(origin = range)
+    case value: JavaExpressionStatement[Parsed] => value.copy(origin = range)
     case other => other
   }
 
@@ -70,7 +79,7 @@ private[javacode] final class JavaGrammar(source: String) {
     P(classDef(depth) | methodDef(depth) | ifStatement(depth) | whileStatement(depth) | doWhileStatement(depth) | forStatement(depth) |
       forEachStatement(depth) | switchStatement(depth) | tryStatement(depth) | synchronizedStatement(depth))
 
-  private def single(statement: JavaStatement[Parsed]): JavaBlock[Parsed] = JavaBlock(statement.span, Vector(statement))
+  private def single(statement: JavaStatement[Parsed]): JavaBlock[Parsed] = JavaBlock(statement.origin, Vector(statement))
 
   private def statementBody[$: P](depth: Int): P[JavaBlock[Parsed]] =
     if depth >= maxBodyDepth then P(Fail)
@@ -206,7 +215,7 @@ private[javacode] final class JavaGrammar(source: String) {
 
   private def forInit[$: P]: P[Vector[JavaStatement[Parsed]]] =
     P(variableDeclarationNoSemi.map(Vector(_)) |
-      (assignmentNoSemi | expression.map(value => JavaExpressionStatement(value.span, value))).rep(1, sep = ws ~ COMMA ~ ws).map(_.toVector))
+      (assignmentNoSemi | expression.map(value => JavaExpressionStatement(value.origin, value))).rep(1, sep = ws ~ COMMA ~ ws).map(_.toVector))
 
   private def tryStatement[$: P](depth: Int): P[JavaStatement[Parsed]] =
     captured(P(keyword("try") ~ ws ~ resources.? ~ ws ~ block(depth + 1) ~ catchClause(depth + 1).rep ~
@@ -216,7 +225,7 @@ private[javacode] final class JavaGrammar(source: String) {
 
   /** try-with-resources: declarations, or names of resources declared before. */
   private def resources[$: P]: P[Vector[JavaStatement[Parsed]]] =
-    P(LPAR ~ ws ~ (variableDeclarationNoSemi | expression.map(value => JavaExpressionStatement(value.span, value)))
+    P(LPAR ~ ws ~ (variableDeclarationNoSemi | expression.map(value => JavaExpressionStatement(value.origin, value)))
       .rep(1, sep = ws ~ SEMI ~ ws) ~ ws ~ SEMI.? ~ ws ~ RPAR).map(_.toVector)
 
   /** `catch (A e)` or `catch (A | B e)`. */
@@ -251,7 +260,7 @@ private[javacode] final class JavaGrammar(source: String) {
   /** One or more variables of one type: `int a = 1, b[];` */
   private def variableDeclaration[$: P]: P[JavaStatement[Parsed]] =
     captured(P(modifiersAndAnnotations ~ javaType ~ ws ~ declarator.rep(1, sep = ws ~ COMMA ~ ws) ~ ws ~ SEMI)).map {
-      case (range, (Decorations(modifiers, annotations), javaType, Seq(only))) => only(javaType, modifiers, annotations).copy(span = range)
+      case (range, (Decorations(modifiers, annotations), javaType, Seq(only))) => only(javaType, modifiers, annotations).copy(origin = range)
       case (range, (Decorations(modifiers, annotations), javaType, declarators)) =>
         JavaVariableDeclarations(range, declarators.map(_(javaType, modifiers, annotations)).toVector)
     }
@@ -353,7 +362,7 @@ private[javacode] final class JavaGrammar(source: String) {
 
   /** Lambda bodies restart the depth count; their nesting is bounded by the source. */
   private def lambda[$: P]: P[JavaExpression[Parsed]] =
-    captured(P(lambdaParameters ~ ws ~ "->" ~ ws ~ (block(0) | expression.map(value => single(JavaExpressionStatement(value.span, value)))))).map {
+    captured(P(lambdaParameters ~ ws ~ "->" ~ ws ~ (block(0) | expression.map(value => single(JavaExpressionStatement(value.origin, value)))))).map {
       case (range, (parameters, body)) => JavaLambda(range, parameters.toVector, body)
     }
 
@@ -456,7 +465,7 @@ private[javacode] final class JavaGrammar(source: String) {
   private def genericCallTrailer[$: P]: P[JavaExpression[Parsed] => JavaExpression[Parsed]] =
     captured(P(ws ~ DOT ~ ws ~ typeArgumentList ~ ws ~ captured(NAME) ~ ws ~ LPAR ~ ws ~ arguments.? ~ ws ~ RPAR)).map {
       case (range, (typeArguments, (nameRange, name), args)) => receiver =>
-        JavaMethodCall(joined(receiver, range), Some(receiver), name, args.getOrElse(Vector.empty), joined(receiver, nameRange), typeArguments)
+        JavaMethodCall(joined(receiver, range), Some(receiver), name, args.getOrElse(Vector.empty), joined(receiver, nameRange).span, typeArguments)
     }
 
   private def attributeTrailer[$: P]: P[JavaExpression[Parsed] => JavaExpression[Parsed]] =
@@ -470,8 +479,8 @@ private[javacode] final class JavaGrammar(source: String) {
       receiver match {
         case _: JavaThis[Parsed] => JavaConstructorCall(whole, ofSuperclass = false, values)
         case _: JavaSuper[Parsed] => JavaConstructorCall(whole, ofSuperclass = true, values)
-        case JavaName(callee, name) => JavaMethodCall(whole, None, name, values, callee)
-        case JavaFieldAccess(callee, owner, name) => JavaMethodCall(whole, Some(owner), name, values, callee)
+        case JavaName(callee, name) => JavaMethodCall(whole, None, name, values, callee.span)
+        case JavaFieldAccess(callee, owner, name) => JavaMethodCall(whole, Some(owner), name, values, callee.span)
         case callee => JavaCallOnValue(whole, callee, values)
       }
     }

@@ -69,7 +69,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case _: ProgrammingStateJavaStructured => javaSource.parsed(environment).toOption.toVector.flatMap(_.appliedPatterns)
     case value: ProgrammingStatePythonStructured => scala.util.Try(pythonSource.parsed(environment)).toOption.toVector
       .flatMap(_.appliedPatterns).flatMap(applied => preparedSource.origins.flatMap(_.originalSpan(applied.span, value.toString))
-        .map(span => applied.copy(span = span)))
+        .map(span => applied.copy(location = applied.location.copy(span = span))))
     case _ => Vector.empty
   }
 

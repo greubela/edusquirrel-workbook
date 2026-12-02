@@ -5,7 +5,7 @@ import it.evadid.vm.pipeline.ast.{ProgramPart, RawProgram, StructureDefinition, 
 import munit.FunSuite
 
 class JavaProgramParserSpec extends FunSuite {
-  private def unit(text: String) = JavaProgramParser.parseModule(ProgramPart.ClassDefinition, text)
+  private def unit(text: String) = JavaProgramParser.parseModule(it.evadid.vm.pipeline.javacode.JavaFrontend.module, text)
 
   test("a class reads into typed nodes with spans of the source") {
     val text = "public class Main {\n  static int count = 0;\n  public static void main(String[] args) {\n    count += 2;\n    forward(count);\n  }\n}"
@@ -21,7 +21,7 @@ class JavaProgramParserSpec extends FunSuite {
     assertEquals(update.operator, JavaBinaryOperator.Plus)
     assertEquals(update.span.text(text), "count += 2;")
     call.expression match {
-      case JavaMethodCall(span, None, "forward", Vector(JavaName(_, "count")), _, _) => assertEquals(span.text(text), "forward(count)")
+      case call @ JavaMethodCall(_, None, "forward", Vector(JavaName(_, "count")), _, _) => assertEquals(call.span.text(text), "forward(count)")
       case other => fail(s"unexpected $other")
     }
   }
@@ -87,7 +87,7 @@ class JavaProgramParserSpec extends FunSuite {
     val parsed = JavaProgramParser.parseProgram(raw)
     assertEquals(parsed.program.classDefinitions.size, 2)
     val result = JavaProgramParser.parseProgramStep(raw)
-    assertEquals(result.warnings.flatMap(_.diagnostics).flatMap(_.location).map(_.module), Vector("ClassDefinition:0"))
+    assertEquals(result.warnings.flatMap(_.diagnostics).flatMap(_.location).map(_.module), Vector(Some(it.evadid.vm.conversion.project.ModuleId("ClassDefinition/0"))))
     val changed = parsed.updateDefinition(Seq(StructureDefinition(StructureType.Class, "B")), StructureDefinition(StructureType.Function, "f"),
       "int f() { return 2; }")
     assertEquals(changed.map(_.classDefinitions(1)), Right("class B {\n  int f() { return 2; }\n}"))
@@ -97,7 +97,7 @@ class JavaProgramParserSpec extends FunSuite {
 
   test("unchanged modules are read once") {
     val text = "class Cached { }"
-    assert(JavaProgramParser.parseModuleStep((ProgramPart.ClassDefinition, text)).toOption.get eq
-      JavaProgramParser.parseModuleStep((ProgramPart.ClassDefinition, text)).toOption.get)
+    assert(JavaProgramParser.parseModuleStep((it.evadid.vm.pipeline.javacode.JavaFrontend.module, text)).toOption.get eq
+      JavaProgramParser.parseModuleStep((it.evadid.vm.pipeline.javacode.JavaFrontend.module, text)).toOption.get)
   }
 }

@@ -1,5 +1,6 @@
 package it.evadid.vm.pipeline.patterns
 
+import it.evadid.vm.pipeline.PipelineLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.parsing.source.SourceSpan
@@ -30,7 +31,7 @@ trait ReplacementPattern[I <: GenericAstElement, O <: GenericAstElement] {
   /** Where the elements this pattern replaces in `ast` stand in their source, to show what reading changes (the reading
     * routes report them as their pattern steps' diagnostics); empty when the pattern does not know.
     */
-  def replacedSpans(ast: I): Seq[SourceSpan] = Nil
+  def replacedLocations(ast: I): Seq[PipelineLocation] = Nil
 
   /** The replacement of `ast`, if the pattern matches it. */
   final def calcReplacementInfo(ast: I): Option[ReplacementInfo[I, O]] =

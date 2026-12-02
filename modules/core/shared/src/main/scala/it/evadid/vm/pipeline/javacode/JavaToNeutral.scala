@@ -1,5 +1,6 @@
 package it.evadid.vm.pipeline.javacode
 
+import it.evadid.vm.pipeline.layer.Origin
 import it.evadid.vm.pipeline.layer.Phase.Adjusted
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
@@ -66,7 +67,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   }
 
   /** A method's body; one without a body ([[JavaUnsupported]] reports it) has an empty one. */
-  private def bodyOf(method: JavaMethodDef[Adjusted]): JavaBlock[Adjusted] = method.body.getOrElse(JavaBlock(method.span, Vector.empty))
+  private def bodyOf(method: JavaMethodDef[Adjusted]): JavaBlock[Adjusted] = method.body.getOrElse(JavaBlock(method.origin, Vector.empty))
 
   private def isTrivia(statement: JavaStatement[Adjusted]): Boolean = statement.isInstanceOf[JavaComment[Adjusted]] || statement.isInstanceOf[JavaEmptyStatement[Adjusted]]
 
@@ -94,7 +95,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     NeutralProgram(objectClasses ++ snippet ++ global)
   }
 
-  private lazy val unit: JavaCompilationUnit[Adjusted] = javaProgram.classDefinitions.headOption.getOrElse(JavaCompilationUnit(SourceLines(source).span(0, source.length), Vector.empty))
+  private lazy val unit: JavaCompilationUnit[Adjusted] = javaProgram.classDefinitions.headOption.getOrElse(JavaCompilationUnit(Origin.Source(JavaFrontend.module, SourceLines(source).span(0, source.length)), Vector.empty))
 
   /** The name a member of a global script declares in the namespace global scripts share. */
   private def declaredName(member: JavaStatement[Adjusted]): Option[String] = member match {
@@ -305,7 +306,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case JavaExpressionStatement(_, expressionValue) => expressionStatement(expressionValue, scope)
     case JavaIf(_, condition, thenBlock, elseBlock) =>
       Seq(S.If(expression(condition, scope), block(thenBlock, scope), elseBlock.toSeq.flatMap(block(_, scope))))
-    case JavaWhile(span, condition, body) => Seq(S.While(expression(condition, scope), block(body, scope), Some(span)))
+    case loop @ JavaWhile(_, condition, body) => Seq(S.While(expression(condition, scope), block(body, scope), Some(loop.span)))
     case loop: JavaFor[Adjusted] => forLoop(loop, scope)
     case JavaReturn(_, returned) => Seq(S.Return(returned.map(expression(_, scope))))
     case unreadable: JavaUnparsable[Adjusted] => Seq(S.Unsupported(text(unreadable), "This Java source contains unsupported or unfinished syntax.", unparsable = true))
@@ -347,7 +348,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
           case quotient => quotient
         }
       // Normalizing narrows only division and remainder ([[NormalizeJava]]); another operator is its operation.
-      case other => expression(JavaBinary(value.span, target, other, value), scope)
+      case other => expression(JavaBinary(value.origin, target, other, value), scope)
     }
 
   /** A counting `for` declares one counter, compares it with a bound (`<`, `<=`, `>`, `>=`) and changes it by a
@@ -367,7 +368,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
           case (current, _) => current
         }
         S.loopWithUpdate(statements(loop.init, scope), loop.condition.map(expression(_, inner)).getOrElse(E.Literal("True")),
-          block(loop.body, inner), loop.update.flatMap(update => statement(JavaExpressionStatement(update.span, update), inner)))
+          block(loop.body, inner), loop.update.flatMap(update => statement(JavaExpressionStatement(update.origin, update), inner)))
       } else Seq(S.Unsupported("for (...)", "For-loop updates must be assignments or increments", unparsable = false))
     }
   }

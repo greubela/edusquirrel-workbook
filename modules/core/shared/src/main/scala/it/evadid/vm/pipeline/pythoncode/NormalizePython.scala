@@ -2,7 +2,7 @@ package it.evadid.vm.pipeline.pythoncode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.pipeline.{PipelineMessage, StepResult}
+import it.evadid.vm.pipeline.{PipelineLocation, PipelineMessage, PipelineStepId, StepResult}
 import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.layer.PhaseRewrite
 import it.evadid.vm.pipeline.layer.Phase.{Normalized, Parsed}
@@ -15,6 +15,7 @@ import it.evadid.vm.pipeline.patterns.AppliedPattern
   */
 object NormalizePython extends PhaseRewrite[PythonModule[Parsed], PythonModule[Normalized]] {
   override val id = "python-normalize"
+  private val step = PipelineStepId(id)
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
     "Python's shorthand assignments and comparison chains become their plain forms.",
@@ -25,24 +26,24 @@ object NormalizePython extends PhaseRewrite[PythonModule[Parsed], PythonModule[N
 
   override def rewrite(program: Program[PythonModule[Parsed]]): StepResult[Program[PythonModule[Normalized]]] =
     StepResult.Succeeded(program.map(module), program.subtree.toVector.collect {
-      case node: PythonAugmentedAssignment => AppliedPattern.diagnostic(augmentedDescription, node.span)
-      case node: PythonComparison => AppliedPattern.diagnostic(chainDescription, node.span)
+      case node: PythonAugmentedAssignment => AppliedPattern.diagnostic(augmentedDescription, PipelineLocation.of(node.origin))
+      case node: PythonComparison => AppliedPattern.diagnostic(chainDescription, PipelineLocation.of(node.origin))
     })
 
-  def module(value: PythonModule[Parsed]): PythonModule[Normalized] = PythonModule(value.span, value.statements.map(statement))
+  def module(value: PythonModule[Parsed]): PythonModule[Normalized] = PythonModule(value.origin, value.statements.map(statement))
 
-  private def block(value: PythonBlock[Parsed]): PythonBlock[Normalized] = PythonBlock(value.span, value.statements.map(statement))
+  private def block(value: PythonBlock[Parsed]): PythonBlock[Normalized] = PythonBlock(value.origin, value.statements.map(statement))
 
   private def parameter(value: PythonParameter[Parsed]): PythonParameter[Normalized] =
-    PythonParameter(value.span, value.name, value.typeHint, value.default.map(expression), value.kind)
+    PythonParameter(value.origin, value.name, value.typeHint, value.default.map(expression), value.kind)
 
   def statement(value: PythonStatement[Parsed]): PythonStatement[Normalized] = value match {
     case PythonComment(span, text) => PythonComment(span, text)
     case PythonUnparsable(span, reason) => PythonUnparsable(span, reason)
     case PythonWith(span, items, body, isAsync) =>
-      PythonWith(span, items.map(item => PythonWithItem(item.span, expression(item.context), item.target.map(expression))), block(body), isAsync)
+      PythonWith(span, items.map(item => PythonWithItem(item.origin, expression(item.context), item.target.map(expression))), block(body), isAsync)
     case PythonMatch(span, subject, cases) => PythonMatch(span, expression(subject), cases.map(clause =>
-      PythonMatchCase(clause.span, expression(clause.pattern), clause.alias, clause.guard.map(expression), block(clause.body))))
+      PythonMatchCase(clause.origin, expression(clause.pattern), clause.alias, clause.guard.map(expression), block(clause.body))))
     case PythonAssert(span, condition, message) => PythonAssert(span, expression(condition), message.map(expression))
     case PythonNonlocal(span, names) => PythonNonlocal(span, names)
     case PythonTypeAlias(span, name, typeParameters, aliased) => PythonTypeAlias(span, name, typeParameters, expression(aliased))
@@ -61,14 +62,14 @@ object NormalizePython extends PhaseRewrite[PythonModule[Parsed], PythonModule[N
     case PythonFor(span, target, iterable, body, elseBlock, isAsync) =>
       PythonFor(span, expression(target), expression(iterable), block(body), elseBlock.map(block), isAsync)
     case PythonTry(span, body, handlers, elseBlock, finallyBlock) => PythonTry(span, block(body), handlers.map(handler =>
-      PythonExceptHandler(handler.span, handler.exception.map(expression), handler.name, handler.isGroup, block(handler.body))),
+      PythonExceptHandler(handler.origin, handler.exception.map(expression), handler.name, handler.isGroup, block(handler.body))),
       elseBlock.map(block), finallyBlock.map(block))
     case PythonFunctionDef(span, name, parameters, returnType, body, isAsync, decorators) =>
       PythonFunctionDef(span, name, parameters.map(parameter), returnType, block(body), isAsync, decorators)
     case PythonClassDef(span, name, bases, body, isAsync, decorators) => PythonClassDef(span, name, bases.map(expression), block(body), isAsync, decorators)
     case PythonAssignment(span, target, hint, assigned) => PythonAssignment(span, expression(target), hint, assigned.map(expression))
-    case PythonAugmentedAssignment(span, target, operator, assigned) =>
-      PythonAssignment(span, expression(target), None, Some(PythonBinary(span, expression(target), operator, expression(assigned))))
+    case PythonAugmentedAssignment(origin, target, operator, assigned) => PythonAssignment(origin.replacedBy(step), expression(target), None,
+      Some(PythonBinary(origin.replacedBy(step), expression(target), operator, expression(assigned))))
     case PythonExpressionStatement(span, evaluated) => PythonExpressionStatement(span, expression(evaluated))
   }
 
@@ -85,16 +86,16 @@ object NormalizePython extends PhaseRewrite[PythonModule[Parsed], PythonModule[N
     case PythonKeywordArgument(span, name, argument) => PythonKeywordArgument(span, name, expression(argument))
     case PythonNamedExpression(span, name, assigned) => PythonNamedExpression(span, name, expression(assigned))
     case PythonBinary(span, left, operator, right) => PythonBinary(span, expression(left), operator, expression(right))
-    case PythonComparison(span, first, comparisons) =>
+    case PythonComparison(origin, first, comparisons) =>
       val lefts = first +: comparisons.map(_._2)
-      comparisons.zip(lefts).map { case ((operator, right), left) => PythonBinary(span, expression(left), operator, expression(right)) }
-        .reduceLeft[PythonExpression[Normalized]]((left, right) => PythonBinary(span, left, PythonBinaryOperator.And, right))
+      comparisons.zip(lefts).map { case ((operator, right), left) => PythonBinary(origin.replacedBy(step), expression(left), operator, expression(right)) }
+        .reduceLeft[PythonExpression[Normalized]]((left, right) => PythonBinary(origin.replacedBy(step), left, PythonBinaryOperator.And, right))
     case PythonUnary(span, operator, operand) => PythonUnary(span, operator, expression(operand))
     case PythonStarred(span, starred, double) => PythonStarred(span, expression(starred), double)
     case PythonConditional(span, condition, whenTrue, whenFalse) =>
       PythonConditional(span, expression(condition), expression(whenTrue), expression(whenFalse))
     case PythonComprehension(span, kind, element, entryValue, clauses) => PythonComprehension(span, kind, expression(element),
-      entryValue.map(expression), clauses.map(clause => PythonComprehensionClause(clause.span, expression(clause.target), expression(clause.iterable),
+      entryValue.map(expression), clauses.map(clause => PythonComprehensionClause(clause.origin, expression(clause.target), expression(clause.iterable),
         clause.conditions.map(expression), clause.isAsync)))
     case PythonLambda(span, parameters, body) => PythonLambda(span, parameters.map(parameter), expression(body))
     case PythonAwait(span, awaited) => PythonAwait(span, expression(awaited))

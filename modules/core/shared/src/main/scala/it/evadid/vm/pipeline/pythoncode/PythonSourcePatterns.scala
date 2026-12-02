@@ -3,7 +3,7 @@ package it.evadid.vm.pipeline.pythoncode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.pipeline.PipelineMessage
+import it.evadid.vm.pipeline.{PipelineLocation, PipelineMessage, PipelineStepId}
 import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.layer.Phase.Normalized
 import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
@@ -14,6 +14,9 @@ import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
 sealed abstract class PythonTreePattern(override val id: String, english: String, german: String)
     extends SameTypePattern[Program[PythonModule[Normalized]]] {
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(english, german)
+
+  /** The step that applies this pattern: the origin of the nodes it creates. */
+  protected val step: PipelineStepId = PipelineStepId(id)
 
   /** The rewrite of one node; nodes it does not match stay as they are. */
   protected def rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]]
@@ -26,8 +29,8 @@ sealed abstract class PythonTreePattern(override val id: String, english: String
   override protected def astWithReplacement(in: Program[PythonModule[Normalized]]): Program[PythonModule[Normalized]] =
     in.map(module => PythonAstRewrite[Normalized, PythonModule[Normalized]](module)(rewrite))
 
-  override def replacedSpans(ast: Program[PythonModule[Normalized]]): Seq[SourceSpan] =
-    ast.subtree.collect { case node: PythonAstElement[Normalized] @unchecked if rewrite.isDefinedAt(node) => node.span }.toSeq
+  override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[PipelineLocation] =
+    ast.subtree.collect { case node: PythonAstElement[Normalized] @unchecked if rewrite.isDefinedAt(node) => PipelineLocation.of(node.origin) }.toSeq
 
   /** Printers write Python's own spelling ([[it.evadid.vm.conversion.expressionpython]]); the write pipeline will. */
   override val inverter: Option[ReplacementPattern[Program[PythonModule[Normalized]], Program[PythonModule[Normalized]]]] = None
@@ -45,8 +48,8 @@ object RemoveMainGuard extends PythonTreePattern("python-remove-main-guard",
   }
 
   /** The guard itself, not the whole module it is rewritten in. */
-  override def replacedSpans(ast: Program[PythonModule[Normalized]]): Seq[SourceSpan] =
-    ast.globalCode.flatMap(_.statements.filter(guarded(_).nonEmpty).map(_.span))
+  override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[PipelineLocation] =
+    ast.globalCode.flatMap(_.statements.filter(guarded(_).nonEmpty).map(statement => PipelineLocation.of(statement.origin)))
 
   override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
     case module: PythonModule[Normalized] if module.statements.exists(guarded(_).nonEmpty) =>
@@ -58,8 +61,8 @@ object RemoveMainGuard extends PythonTreePattern("python-remove-main-guard",
 object PrintToErrorStream extends PythonTreePattern("python-print-to-error-stream",
     "print(..., file=sys.stderr) becomes print_to_err(...).", "print(..., file=sys.stderr) wird print_to_err(...).") {
   override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
-    case PythonCall(span, callee @ PythonName(_, "print"), arguments) if arguments.exists(isErrorStream) =>
-      PythonCall(span, PythonName(callee.span, "print_to_err"), arguments.filterNot(isErrorStream))
+    case PythonCall(origin, callee @ PythonName(_, "print"), arguments) if arguments.exists(isErrorStream) =>
+      PythonCall(origin.replacedBy(step), PythonName(callee.origin.replacedBy(step), "print_to_err"), arguments.filterNot(isErrorStream))
   }
 
   private def isErrorStream(argument: PythonExpression[Normalized]): Boolean = argument match {

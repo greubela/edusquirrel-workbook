@@ -3,7 +3,7 @@ package it.evadid.vm.pipeline.javacode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.pipeline.PipelineMessage
+import it.evadid.vm.pipeline.{PipelineLocation, PipelineMessage, PipelineStepId}
 import it.evadid.vm.pipeline.ast.Program
 import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
 import it.evadid.vm.pipeline.layer.Phase.Normalized
@@ -14,6 +14,9 @@ import it.evadid.vm.pipeline.layer.Phase.Normalized
 sealed abstract class JavaTreePattern(override val id: String, english: String, german: String)
     extends SameTypePattern[Program[JavaCompilationUnit[Normalized]]] {
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(english, german)
+
+  /** The step that applies this pattern: the origin of the nodes it creates. */
+  protected val step: PipelineStepId = PipelineStepId(id)
 
   /** The rewrite of one node; nodes it does not match stay as they are. */
   protected def rewrite: PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]]
@@ -26,8 +29,8 @@ sealed abstract class JavaTreePattern(override val id: String, english: String, 
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[Normalized]]): Program[JavaCompilationUnit[Normalized]] =
     in.map(unit => JavaAstRewrite[Normalized, JavaCompilationUnit[Normalized]](unit)(rewrite))
 
-  override def replacedSpans(ast: Program[JavaCompilationUnit[Normalized]]): Seq[SourceSpan] =
-    ast.subtree.collect { case node: JavaAstElement[Normalized] @unchecked if rewrite.isDefinedAt(node) => node.span }.toSeq
+  override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[PipelineLocation] =
+    ast.subtree.collect { case node: JavaAstElement[Normalized] @unchecked if rewrite.isDefinedAt(node) => PipelineLocation.of(node.origin) }.toSeq
 
   /** Printers write Java's own spelling ([[it.evadid.vm.conversion.expressionjava]]); the write pipeline will. */
   override val inverter: Option[ReplacementPattern[Program[JavaCompilationUnit[Normalized]], Program[JavaCompilationUnit[Normalized]]]] = None
@@ -40,20 +43,20 @@ object TextComparisonsToOperators extends JavaTreePattern("java-text-comparisons
     "Text comparisons with equals and isEmpty become == and !=.", "Textvergleiche mit equals und isEmpty werden == und !=.") {
   private def comparison(value: JavaExpression[Normalized]): Option[(JavaExpression[Normalized], JavaExpression[Normalized])] = value match {
     case JavaMethodCall(_, Some(receiver), "equals", Vector(other), _, _) => Some(receiver -> other)
-    case JavaMethodCall(span, Some(receiver), "isEmpty", Vector(), _, _) => Some(receiver -> JavaLiteral(span, JavaLiteralKind.Text, "\"\""))
+    case JavaMethodCall(origin, Some(receiver), "isEmpty", Vector(), _, _) => Some(receiver -> JavaLiteral(origin.replacedBy(step), JavaLiteralKind.Text, "\"\""))
     case _ => None
   }
 
   // The rewrite runs bottom-up: a negation sees its comparison already rewritten. Source cannot negate an unparenthesized
   // comparison (`!a == b` negates `a`), so a negated comparison here was a negated method call.
   override protected val rewrite: PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
-    case JavaBinary(span, JavaMethodCall(_, Some(left), "compareTo", Vector(right), _, _), operator,
+    case JavaBinary(origin, JavaMethodCall(_, Some(left), "compareTo", Vector(right), _, _), operator,
         JavaLiteral(_, JavaLiteralKind.Integer, "0")) if Set(JavaBinaryOperator.Less, JavaBinaryOperator.LessEqual,
-          JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)(operator) => JavaBinary(span, left, operator, right)
-    case JavaUnary(span, JavaUnaryOperator.Not, JavaBinary(_, left, JavaBinaryOperator.Equal, right)) =>
-      JavaBinary(span, left, JavaBinaryOperator.NotEqual, right)
+          JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)(operator) => JavaBinary(origin.replacedBy(step), left, operator, right)
+    case JavaUnary(origin, JavaUnaryOperator.Not, JavaBinary(_, left, JavaBinaryOperator.Equal, right)) =>
+      JavaBinary(origin.replacedBy(step), left, JavaBinaryOperator.NotEqual, right)
     case call: JavaMethodCall[Normalized] if comparison(call).nonEmpty =>
       val (left, right) = comparison(call).get
-      JavaBinary(call.span, left, JavaBinaryOperator.Equal, right)
+      JavaBinary(call.origin.replacedBy(step), left, JavaBinaryOperator.Equal, right)
   }
 }

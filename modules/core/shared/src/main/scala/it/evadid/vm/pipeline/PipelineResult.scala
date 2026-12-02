@@ -3,6 +3,7 @@ package it.evadid.vm.pipeline
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.distribution.command.SerializedException
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.parsing.source.SourceSpan
 
 /** A step's stable identity: a literal, never a class name, as it also names the step to workers. */
@@ -11,14 +12,29 @@ final case class PipelineStepId(value: String)
 /** An atomic step's identity and its description for the UI. */
 final case class PipelineStepInfo(id: PipelineStepId, description: LanguageMap[HumanLanguage])
 
-/** Where a diagnostic applies: a span of one module (a class, a file, a project). */
-final case class PipelineLocation(module: String, span: SourceSpan)
+/** Where a diagnostic applies: a span of a module, when the step knows the module (syntax trees do through their nodes'
+  * origins; the neutral layer and the binder only keep spans).
+  */
+final case class PipelineLocation(module: Option[ModuleId], span: SourceSpan)
+
+object PipelineLocation {
+  /** The location of the text a node stands for. */
+  def of(origin: it.evadid.vm.pipeline.layer.Origin): PipelineLocation = PipelineLocation(Some(origin.module), origin.span)
+}
+
+/** What a diagnostic reports: a message (a warning or error), or a pattern the step applied
+  * ([[it.evadid.vm.pipeline.patterns.AppliedPattern]]).
+  */
+enum PipelineDiagnosticKind {
+  case Message, AppliedPattern
+}
 
 /** A translatable warning or error, located where the step knows the place. A failure to convert a program keeps its
   * conversion error.
   */
 final case class PipelineDiagnostic(message: LanguageMap[HumanLanguage], location: Option[PipelineLocation] = None,
-    cause: Option[SerializedException] = None, conversion: Option[it.evadid.vm.code.errors.ProgrammingConversionError] = None) {
+    cause: Option[SerializedException] = None, conversion: Option[it.evadid.vm.code.errors.ProgrammingConversionError] = None,
+    kind: PipelineDiagnosticKind = PipelineDiagnosticKind.Message) {
   /** This diagnostic as the conversion error callers of converters expect. */
   def toConversionException: it.evadid.vm.code.errors.ProgrammingConversionException =
     new it.evadid.vm.code.errors.ProgrammingConversionException(message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English),
@@ -31,7 +47,7 @@ object PipelineDiagnostic {
     val message = LanguageMap.universalMap[HumanLanguage](Option(error.getMessage).getOrElse(error.toString))
     error match {
       case failure: it.evadid.vm.code.errors.ProgrammingConversionException =>
-        PipelineDiagnostic(message, failure.error.span.map(PipelineLocation("", _)), Some(SerializedException(failure)), Some(failure.error))
+        PipelineDiagnostic(message, failure.error.span.map(PipelineLocation(None, _)), Some(SerializedException(failure)), Some(failure.error))
       case other => PipelineDiagnostic(message, cause = Some(SerializedException(other)))
     }
   }

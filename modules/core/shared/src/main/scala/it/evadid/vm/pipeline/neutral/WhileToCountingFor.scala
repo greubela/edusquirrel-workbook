@@ -3,7 +3,7 @@ package it.evadid.vm.pipeline.neutral
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.pipeline.PipelineMessage
+import it.evadid.vm.pipeline.{PipelineLocation, PipelineMessage}
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 import it.evadid.vm.pipeline.neutral.NeutralStatement as S
 import it.evadid.vm.pipeline.patterns.{ReplacementPattern, SameTypePattern}
@@ -36,10 +36,11 @@ object WhileToCountingFor extends SameTypePattern[NeutralProgram] {
   override protected def astWithReplacement(in: NeutralProgram): NeutralProgram = replaced(in)
 
   /** The while loops written as such that become counting loops. */
-  override def replacedSpans(ast: NeutralProgram): Seq[SourceSpan] = {
+  /** The neutral layer keeps only spans, not their modules. */
+  override def replacedLocations(ast: NeutralProgram): Seq[PipelineLocation] = {
     def origins(program: NeutralProgram) = program.subtree.collect { case S.While(_, _, Some(origin)) => origin }.toSeq
     val remaining = origins(replaced(ast)).toSet
-    origins(ast).filterNot(remaining)
+    origins(ast).filterNot(remaining).map(PipelineLocation(None, _))
   }
 
   /** A counting loop has no single while form to return to: Java prints it as `for`, Python as `range`. */

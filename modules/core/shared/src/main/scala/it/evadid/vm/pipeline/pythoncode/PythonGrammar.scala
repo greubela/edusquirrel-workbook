@@ -4,6 +4,8 @@ import fastparse.*
 import fastparse.NoWhitespace.*
 import it.evadid.vm.parsing.generic.CodeLexer.*
 import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
+import it.evadid.vm.conversion.project.ModuleId
+import it.evadid.vm.pipeline.layer.Origin
 import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.pipeline.pythoncode.PythonTypeHint.*
 
@@ -11,7 +13,7 @@ import it.evadid.vm.pipeline.pythoncode.PythonTypeHint.*
   * the `original` text. Any text is read: valid Python into its full tree, whether it has a shared form or not (the
   * adjusting step decides, [[PythonUnsupported]]); a line the grammar cannot read becomes a [[PythonUnparsable]] node.
   */
-private[pythoncode] final class PythonGrammar(original: String, input: PythonSourceText) {
+private[pythoncode] final class PythonGrammar(original: String, input: PythonSourceText, module: ModuleId) {
   private val lines = SourceLines(original)
 
   /** The original span of the normalized characters `[start, end)`, without trailing whitespace. */
@@ -21,11 +23,14 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     last.fold(lines.span(from, from))(index => lines.span(from, input.originalOffset(index) + 1))
   }
 
-  private def captured[A, $: P](rule: => P[A]): P[(SourceSpan, A)] =
-    P(Index ~~ rule ~~ Index).map((start, value, end) => (span(start, end), value))
+  /** The origin of the original text of `[start, end)`. */
+  private def origin(range: SourceSpan): Origin = Origin.Source(module, range)
 
-  private def blockOf(range: SourceSpan, statements: Seq[PythonStatement[Parsed]]): PythonBlock[Parsed] =
-    PythonBlock[Parsed](if statements.isEmpty then range else lines.span(statements.head.span.start, statements.last.span.end), statements.toVector)
+  private def captured[A, $: P](rule: => P[A]): P[(Origin, A)] =
+    P(Index ~~ rule ~~ Index).map((start, value, end) => (origin(span(start, end)), value))
+
+  private def blockOf(range: Origin, statements: Seq[PythonStatement[Parsed]]): PythonBlock[Parsed] =
+    PythonBlock[Parsed](if statements.isEmpty then range else origin(lines.span(statements.head.span.start, statements.last.span.end)), statements.toVector)
 
   /** A dotted name such as `turtle.forward` of a target, without its subscript. */
   private def dottedName(target: PythonExpression[Parsed]): String = target match {
@@ -423,7 +428,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
 
   private def binaryLeft[$: P](next: => P[PythonExpression[Parsed]], operator: => P[PythonBinaryOperator]): P[PythonExpression[Parsed]] =
     P(Index ~~ next ~~ (SPACES.? ~ operator ~ SPACES.? ~ next ~~ Index).rep).map { (start, first, rest) =>
-      rest.foldLeft(first) { case (left, (symbol, right, end)) => PythonBinary[Parsed](span(start, end), left, symbol, right) }
+      rest.foldLeft(first) { case (left, (symbol, right, end)) => PythonBinary[Parsed](origin(span(start, end)), left, symbol, right) }
     }
 
   private def operator[$: P](rule: => P[Unit], value: PythonBinaryOperator): P[PythonBinaryOperator] = P(rule).map(_ => value)
@@ -440,8 +445,8 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     P(Index ~~ bitwiseOr ~~ (SPACES.? ~ COMPAREOP ~ SPACES.? ~ bitwiseOr ~~ Index).rep).map { (start, first, rest) =>
       rest match {
         case Seq() => first
-        case Seq((symbol, right, end)) => PythonBinary[Parsed](span(start, end), first, PythonBinaryOperator.bySymbol(symbol), right)
-        case chain => PythonComparison(span(start, chain.last._3), first,
+        case Seq((symbol, right, end)) => PythonBinary[Parsed](origin(span(start, end)), first, PythonBinaryOperator.bySymbol(symbol), right)
+        case chain => PythonComparison(origin(span(start, chain.last._3)), first,
           chain.map((symbol, right, _) => PythonBinaryOperator.bySymbol(symbol) -> right).toVector)
       }
     }
@@ -466,7 +471,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
 
   private def power[$: P]: P[PythonExpression[Parsed]] =
     P(Index ~~ (awaitExpression | primary) ~~ (SPACES.? ~ DOUBLESTAR ~ SPACES.? ~ factor ~~ Index).?).map {
-      case (start, base, Some((exponent, end))) => PythonBinary[Parsed](span(start, end), base, PythonBinaryOperator.Power, exponent)
+      case (start, base, Some((exponent, end))) => PythonBinary[Parsed](origin(span(start, end)), base, PythonBinaryOperator.Power, exponent)
       case (_, base, None) => base
     }
 
@@ -491,14 +496,14 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   // ==========================================
 
   private def primary[$: P]: P[PythonExpression[Parsed]] = P(Index ~~ atom ~~ (trailer ~~ Index).rep).map { (start, base, trailers) =>
-    trailers.foldLeft(base) { case (receiver, (make, end)) => make(receiver, span(start, end)) }
+    trailers.foldLeft(base) { case (receiver, (make, end)) => make(receiver, origin(span(start, end))) }
   }
 
   private def atom[$: P]: P[PythonExpression[Parsed]] = P(listDisplay | braceDisplay | parenthesizedYield | parenthesizedOrTuple | ellipsis | literal | targetAtom)
 
   private def ellipsis[$: P]: P[PythonExpression[Parsed]] = P(captured(ELLIPSIS)).map((range, _) => PythonLiteral[Parsed](range, PythonLiteralKind.Ellipsis, "..."))
 
-  private type Trailer = (PythonExpression[Parsed], SourceSpan) => PythonExpression[Parsed]
+  private type Trailer = (PythonExpression[Parsed], Origin) => PythonExpression[Parsed]
 
   private def trailer[$: P]: P[Trailer] = P(attributeTrailer | callTrailer | subscriptTrailer)
 
@@ -541,8 +546,8 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   /** A dotted name such as `self.size`. */
   private def identifier[$: P]: P[PythonExpression[Parsed]] =
     P(Index ~~ NAME ~~ Index ~~ (SPACES.? ~~ DOT ~~ SPACES.? ~~ NAME ~~ Index).rep).map { (start, first, firstEnd, rest) =>
-      rest.foldLeft[PythonExpression[Parsed]](PythonName[Parsed](span(start, firstEnd), first)) { case (receiver, (name, end)) =>
-        PythonAttribute[Parsed](span(start, end), receiver, name)
+      rest.foldLeft[PythonExpression[Parsed]](PythonName[Parsed](origin(span(start, firstEnd)), first)) { case (receiver, (name, end)) =>
+        PythonAttribute[Parsed](origin(span(start, end)), receiver, name)
       }
     }
 

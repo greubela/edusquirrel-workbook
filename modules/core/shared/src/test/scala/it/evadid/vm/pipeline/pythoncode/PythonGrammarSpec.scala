@@ -6,7 +6,7 @@ import it.evadid.vm.pipeline.ast.{ProgramPart, RawProgram, StructureDefinition, 
 import munit.FunSuite
 
 class PythonGrammarSpec extends FunSuite {
-  private def module(source: String): PythonModule[?] = PythonProgramParser.parseModule(ProgramPart.GlobalCode, source)
+  private def module(source: String): PythonModule[?] = PythonProgramParser.parseModule(it.evadid.vm.pipeline.pythoncode.PythonFrontend.module, source)
 
   /** The tree without positions, e.g. `PythonBinary(PythonName(a) Plus PythonName(b))`. */
   private def shape(value: Any): String = value match {
@@ -15,7 +15,7 @@ class PythonGrammarSpec extends FunSuite {
     case values: Seq[?] => values.map(shape).mkString("[", " ", "]")
     case (left, right) => s"(${shape(left)} ${shape(right)})"
     case product: Product =>
-      product.productIterator.filterNot(_.isInstanceOf[SourceSpan]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
+      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[it.evadid.vm.pipeline.layer.Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
     case other => other.toString
   }
 
@@ -186,11 +186,11 @@ class PythonGrammarSpec extends FunSuite {
     assertEquals(f.returnType, Some(PythonTypeHint.ListOf(PythonTypeHint.Builtin.Integer)))
     assert(f.body.subtree.exists(_.isInstanceOf[PythonComprehension[?]]))
     val PythonMatch(_, _, Vector(first, second)) = statements(1): @unchecked
-    assertEquals((first.alias, first.guard.nonEmpty, second.pattern), (Some("p"), true, PythonName(second.pattern.span, "_")))
+    assertEquals((first.alias, first.guard.nonEmpty, second.pattern), (Some("p"), true, PythonName(second.pattern.origin, "_")))
     assert(statements(2).isInstanceOf[PythonChainedAssignment[?]])
     assert(statements(3).asInstanceOf[PythonAssignment[?]].target.isInstanceOf[PythonTuple[?]])
     assert(statements(4).isInstanceOf[PythonAssert[?]])
-    assertEquals(statements(5), PythonImport(statements(5).span, "numpy", Some("np"), Vector("os" -> None)))
+    assertEquals(statements(5), PythonImport(statements(5).origin, "numpy", Some("np"), Vector("os" -> None)))
     assertEquals(statements(6).asInstanceOf[PythonImportFrom[?]].level, 1)
     val nodes = statements.flatMap(_.subtree).toVector
     assert(nodes.exists(_.isInstanceOf[PythonSlice[?]]))
