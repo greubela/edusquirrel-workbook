@@ -44,8 +44,8 @@ object SnapStateConversion {
     }), (), "Unsupported content in a Snap script.")
     _ <- Either.cond(started.forall(_.blocks.forall(supportedExecutionBlock)), (),
       "These Snap blocks do not yet have a verified unit-test translation.")
-    read <- it.evadid.vm.pipeline.ControllerPipelines.snapToNeutral
-      .andThen(it.evadid.vm.pipeline.ControllerPipelines.snapFromNeutral(it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all))(it.evadid.vm.pipeline.snapcode.SnapProgram.fromProject(mapped, Some(document)))
+    read <- it.evadid.vm.pipeline.Pipelines.snapToNeutral
+      .andThen(it.evadid.vm.pipeline.Pipelines.snapFromNeutral(it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all))(it.evadid.vm.pipeline.snapcode.SnapProgram.fromProject(mapped, Some(document)))
       .toOption.toRight("The Snap project cannot be read.")
   } yield read.expression
 

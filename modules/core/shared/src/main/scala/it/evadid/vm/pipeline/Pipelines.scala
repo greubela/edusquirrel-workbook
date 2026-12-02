@@ -37,7 +37,7 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout,
   * their trees per text ([[it.evadid.vm.pipeline.javacode.JavaProgramParser.parseModuleStep]]), and
   * [[it.evadid.vm.parsing.source.SourceParsing]] each source's results.
   */
-object ControllerPipelines {
+private[vm] object Pipelines {
   /** A frontend's layers after reading, in their fixed order: Normalized, Adjusted, lowered. */
   def afterParsing(frontend: LanguageFrontend): SyncPipeline[frontend.Layer[Parsed], frontend.Lowered] =
     frontend.normalize.andThen(frontend.adjust).andThen(frontend.lower)
@@ -179,22 +179,9 @@ object ControllerPipelines {
   def snapFromProject(environment: ProgrammingEnvironment): SyncPipeline[TurtleStitchProgramModel.Project, SnapRead] =
     SnapFrontend.fromProject.andThen(snapToNeutral).andThen(snapFromNeutral(environment))
 
-  /** The program as Java in its normalized form, one part per class, names spelled in `humanLanguage`
-    * ([[it.evadid.vm.pipeline.javacode.JavaWriter]]); [[it.evadid.vm.pipeline.writing.ProjectLayout]] lays writers'
-    * parts out as modules.
-    */
-  def javaWriting(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, it.evadid.vm.pipeline.writing.WrittenProgram] =
-    it.evadid.vm.pipeline.javacode.JavaWriter.step(humanLanguage)
-
   /** One statement or value as Java ([[BeToJava.fragment]]). */
   def javaFragment(humanLanguage: HumanLanguage): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
     step("be-to-java-fragment", "Write Java", "Java schreiben")(BeToJava.fragment(_, humanLanguage))
-
-  /** The program as Python in its normalized form: its classes, then the module code with startup in `def main()`
-    * ([[it.evadid.vm.pipeline.pythoncode.PythonWriter]]), names spelled in `humanLanguage`.
-    */
-  def pythonWriting(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, it.evadid.vm.pipeline.writing.WrittenProgram] =
-    it.evadid.vm.pipeline.pythoncode.PythonWriter.step(humanLanguage)
 
   /** A program as one Python module as execution runs it, startup as it is ([[BeToPython.script]]). */
   val pythonForExecution: SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
@@ -313,11 +300,4 @@ object ControllerPipelines {
       case _ => BeStartProgram(ParsedProgramBuilder(language, environment).build(program).expression)
     }
 
-  /** The output of `pipeline` for `input`; a failure is thrown as the conversion error it names. */
-  def run[I, O](pipeline: SyncPipeline[I, O])(input: I): O = outcome(pipeline(input)).fold(error => throw error, identity)
-
-  def outcome[O](result: PipelineResult[O]): Either[it.evadid.vm.code.errors.ProgrammingConversionException, O] = result match {
-    case PipelineResult.Succeeded(output, _) => Right(output)
-    case PipelineResult.Failed(_, error, _) => Left(error.toConversionException)
-  }
 }

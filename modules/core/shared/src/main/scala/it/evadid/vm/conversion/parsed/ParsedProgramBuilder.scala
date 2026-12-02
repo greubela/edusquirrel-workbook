@@ -40,7 +40,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
   import ParsedProgramBuilder.Result
 
   def build(source: NeutralProgram): Result = {
-    // The neutral program has passed the reading patterns (ControllerPipelines.neutralReading).
+    // The neutral program has passed the reading patterns (Pipelines.neutralReading).
     val program = ParsedTypeInference.infer(source)
     val classes = program.statements.collect { case definition: S.ClassDef => definition }
     val named = classes.foldLeft(ParseContext.initial(CurrentlyKnownStructures.fromKnown(environment.knownStructures), environment,

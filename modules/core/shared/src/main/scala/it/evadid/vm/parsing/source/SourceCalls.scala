@@ -1,7 +1,7 @@
 package it.evadid.vm.parsing.source
 
 import it.evadid.vm.parsing.source.SourceTokens.*
-import it.evadid.vm.pipeline.ControllerPipelines
+import it.evadid.vm.pipeline.Pipelines
 
 /** The calls written in Java or Python text, read from its tokens: unfinished or uncompilable source still
   * yields the calls it contains. A call is a dotted name directly followed by `(…)`, e.g. `System.out.println(x)`.
@@ -11,7 +11,7 @@ object SourceCalls {
   final case class Call(path: Seq[String], arity: Int)
 
   def of(source: String, python: Boolean): Seq[Call] =
-    (if python then ControllerPipelines.pythonTokens(source) else ControllerPipelines.javaTokens(source)).toOption.fold(Seq.empty[Call])(read => callsIn(read.tokens))
+    (if python then Pipelines.pythonTokens(source) else Pipelines.javaTokens(source)).toOption.fold(Seq.empty[Call])(read => callsIn(read.tokens))
 
   /** The modules a Python text imports (`import turtle`, `from math import sqrt`). */
   def pythonImports(source: String): Seq[String] =

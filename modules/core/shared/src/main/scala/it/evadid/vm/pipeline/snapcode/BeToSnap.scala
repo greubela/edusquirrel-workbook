@@ -32,7 +32,7 @@ import it.evadid.vm.pipeline.snapcode.SnapCustomBlockMerge.{CustomBlockPlan, Cus
 
 /**
  * The one writer of Snap: a `BeExpression` as a Snap/TurtleStitch project ([[document]], used by
- * [[it.evadid.vm.pipeline.ControllerPipelines.snapWriting]]). Live Snap edits persist `getProjectXML()` instead of going
+ * [[it.evadid.vm.pipeline.Pipelines.snapWriting]]). Live Snap edits persist `getProjectXML()` instead of going
  * through this path.
  *
  * Each function becomes a custom block ([[SnapCustomBlockMerge]]); calls take their `s` from the definition that is

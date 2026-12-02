@@ -75,6 +75,15 @@ sealed trait PipelineResult[+O] {
     case _: PipelineResult.Failed => None
   }
 
+  /** The output, or the failure as the conversion error it names. */
+  def toEither: Either[it.evadid.vm.code.errors.ProgrammingConversionException, O] = this match {
+    case PipelineResult.Succeeded(output, _) => Right(output)
+    case PipelineResult.Failed(_, error, _) => Left(error.toConversionException)
+  }
+
+  /** The output; a failure is thrown as the conversion error it names. */
+  def orThrow: O = toEither.fold(error => throw error, identity)
+
   /** The output transformed by `transform`, the warnings kept. */
   def map[T](transform: O => T): PipelineResult[T] = this match {
     case PipelineResult.Succeeded(output, warnings) => PipelineResult.Succeeded(transform(output), warnings)

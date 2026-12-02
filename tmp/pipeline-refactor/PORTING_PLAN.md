@@ -7,7 +7,7 @@ Instructions for agents. Base every branch on `origin/andre-dev` and open a PR i
 
 - **Golden rule: one way to do a job, the `andre-dev` way.** Reading is `vm/pipeline` (`JavaProgramParser`,
   `PythonProgramParser`, `SnapToNeutral` → `NeutralProgram` → `ParsedProgramBuilder` → `BeExpression`). Writing is
-  `BeToJava` / `BeToPython` / `BeToSnap` behind the `ControllerPipelines` routes. Built-ins live in the intrinsic
+  `BeToJava` / `BeToPython` / `BeToSnap` behind the `Pipelines` routes. Built-ins live in the intrinsic
   registry (`vm/pipeline/intrinsics`, `IntrinsicSpellings`).
 - **Do not merge `claude/intelligent-einstein-vj03b3`**, and do not cherry-pick its conversion code. It still uses the
   old readers and printers that `andre-dev` deleted, including `JavaParser`, `PythonAstParserSimple`,

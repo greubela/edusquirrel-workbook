@@ -40,7 +40,7 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | --- | --- |
 | Source stages for Java, Python and Snap | `parsing.source` |
 | Language frontends (`layer/LanguageFrontend`: parse, normalize, adjust, lower to `NeutralProgram`), syntax trees and grammars | `pipeline.javacode` (`JavaFrontend`), `pipeline.pythoncode` (`PythonFrontend`), `pipeline.snapcode` (`SnapFrontend`) |
-| Route assembly: the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `pipeline` (`ControllerPipelines`: `rawToNeutral`, `rawToBe`) |
+| Route assembly: the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `pipeline` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
 | Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`), views (`comparable`, `declarations`, `diagnostics`) | `conversion` (`ProgrammingStateConverter`) |
 | UML class diagrams from the editors' declarations (`ProgramDeclarations`); library boxes from the libraries' API stubs (`KnownDependencies.api`, `LibraryStubs`) | `pipeline.uml` (`JavaUmlClasses`, `PythonUmlClasses`, `LibraryUmlClasses`), `structure` |
 | Shared binder of the neutral layer (Java, Python, Snap) | `conversion.parsed` |
@@ -50,17 +50,17 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
 
-Writing is converter 3 and has one writer per language, reached only through `ControllerPipelines` (`javaWriting`,
+Writing is converter 3 and has one writer per language, reached only through `Pipelines` (`javaWriting`,
 `pythonWriting`, `snapWriting`; `javaFragment` / `pythonFragment` for single statements and values, e.g. labels;
 `pythonForExecution` for unit tests) and, for projects, `ProgrammingStateConverter.toRaw` (one `LanguageWriter` per source
 kind and the module layout; see [project formats](programming-project-formats.md#writing-a-project)). Each writer is one immutable converter with one match over `BeExpression`, where
 the types, bound calls and scopes are known: it writes the normalized form the reading patterns produce (`i = i + 1`,
-not `i++`), one module per class. Round trips compare layout-free programs (`ControllerPipelines.java.comparable`,
+not `i++`), one module per class. Round trips compare layout-free programs (`Pipelines.java.comparable`,
 `python.comparable`: the Normalized layer, positions erased, `views/LayoutFreeProgram`); see `JavaWritingRoundTripSpec` and `PythonWritingRoundTripSpec`.
 
 Snap reads like Java and Python: `SnapToNeutral` lowers the project (custom blocks to functions, the green flag to
 the entry function, detached scripts to `unused_code…`, `Owner.member` names to static classes) to a `NeutralProgram`,
-which passes `ControllerPipelines.neutralReading` and the shared binder. Snap's untyped variables take their types from
+which passes `Pipelines.neutralReading` and the shared binder. Snap's untyped variables take their types from
 the meta information, else from the values the program assigns them (`SnapVariableTypes`), before binding.
 
 The offered Turtle commands are the shared subset in `TurtleFunctionality.turtleClass`, read from its one table of operations, with real Python `turtle` names

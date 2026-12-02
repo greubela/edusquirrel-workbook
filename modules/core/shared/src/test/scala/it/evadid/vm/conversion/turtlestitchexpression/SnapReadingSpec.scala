@@ -16,15 +16,15 @@ import munit.FunSuite
 
 class SnapReadingSpec extends FunSuite {
 
-  private def parse(xml: String): it.evadid.vm.pipeline.ControllerPipelines.SnapRead =
+  private def parse(xml: String): it.evadid.vm.pipeline.Pipelines.SnapRead =
     SnapTestReading.read(xml)
 
-  private def printed(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): String = BeToPython.script(project.expression, English)
+  private def printed(project: it.evadid.vm.pipeline.Pipelines.SnapRead): String = BeToPython.script(project.expression, English)
 
-  private def written(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead, name: String): String =
+  private def written(project: it.evadid.vm.pipeline.Pipelines.SnapRead, name: String): String =
     BeToSnap.project(project.expression, name, project.canvasLayout).toXml
 
-  private def assertSupported(project: it.evadid.vm.pipeline.ControllerPipelines.SnapRead): Unit =
+  private def assertSupported(project: it.evadid.vm.pipeline.Pipelines.SnapRead): Unit =
     assert(SnapExpressionSupport.hasSupportedStatements(project.expression), clue = project.expression)
 
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */

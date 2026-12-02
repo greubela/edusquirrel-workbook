@@ -6,7 +6,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.conversion.roundtrip.RoundTripCase.Expected
 import it.evadid.workbook.interactions.programming.state.*
 
-import it.evadid.vm.pipeline.ControllerPipelines
+import it.evadid.vm.pipeline.Pipelines
 import it.evadid.vm.pipeline.views.LayoutFreeProgram
 
 import scala.util.{Failure, Success, Try}
@@ -37,8 +37,8 @@ object RoundTripChecks {
   }
 
   def normalized(source: String, language: ProgrammingLanguage): LayoutFreeProgram = {
-    val route = if language == Java then ControllerPipelines.java.comparable else ControllerPipelines.python.comparable
-    ControllerPipelines.outcome(route(if language == Java then it.evadid.vm.pipeline.javacode.JavaFrontend.single(source) else it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(source))).fold(throw _, identity)
+    val route = if language == Java then Pipelines.java.comparable else Pipelines.python.comparable
+    route(if language == Java then it.evadid.vm.pipeline.javacode.JavaFrontend.single(source) else it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(source)).toEither.fold(throw _, identity)
   }
 
   def unsupportedParts(expression: BeExpression): Seq[String] =

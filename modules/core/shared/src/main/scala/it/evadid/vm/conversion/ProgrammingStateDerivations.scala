@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.printing.ModuleLayout
 import it.evadid.vm.conversion.structured.PreparedProgramSource
 import it.evadid.vm.parsing.source.{JavaSource, PythonSource, SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.ControllerPipelines
+import it.evadid.vm.pipeline.Pipelines
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.workbook.interactions.programming.state.*
 
@@ -37,12 +37,12 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case value: ProgrammingStatePythonStructured if value.metaInformation.visibilities.nonEmpty =>
       val neutral = it.evadid.vm.pipeline.neutral.NeutralTree.withVisibility(pythonSource.neutral)(
         it.evadid.vm.code.defining.BeVisibility.lookup(value.metaInformation.visibilities))
-      ProgrammingStateBeExpression.of(ControllerPipelines.outcome(ControllerPipelines.pythonFromNeutral(environment)(neutral))
+      ProgrammingStateBeExpression.of(Pipelines.pythonFromNeutral(environment)(neutral).toEither
         .fold(error => throw error, _._1.fullProgram), source.availableDependencies)
     case _: ProgrammingStatePythonStructured =>
       ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.availableDependencies)
     case value: ProgrammingStateSnapScalaModel =>
-      ProgrammingStateBeExpression.of(ControllerPipelines.outcome(ControllerPipelines.snapReading(environment)(value.model -> value.metaInformation))
+      ProgrammingStateBeExpression.of(Pipelines.snapReading(environment)(value.model -> value.metaInformation).toEither
         .fold(error => throw error, _.expression), value.availableDependencies)
   })
 

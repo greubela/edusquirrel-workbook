@@ -2,7 +2,7 @@ package it.evadid.vm.pipeline.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.pipeline.ControllerPipelines
+import it.evadid.vm.pipeline.Pipelines
 import it.evadid.vm.pipeline.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralOperator, NeutralProgram, NeutralType}
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 import it.evadid.vm.pipeline.neutral.NeutralStatement as S
@@ -13,8 +13,8 @@ import munit.FunSuite
   */
 class CollectionIntrinsicsSpec extends FunSuite {
   private def neutral(language: ProgrammingLanguage, source: String): NeutralProgram = {
-    val lowered = (if language == Java then ControllerPipelines.java.toNeutral else ControllerPipelines.python.toNeutral)(if language == Java then it.evadid.vm.pipeline.javacode.JavaFrontend.single(source) else it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(source)).toOption.get
-    ControllerPipelines.neutralReading(ProgrammingEnvironment.all)(lowered).toOption.get
+    val lowered = (if language == Java then Pipelines.java.toNeutral else Pipelines.python.toNeutral)(if language == Java then it.evadid.vm.pipeline.javacode.JavaFrontend.single(source) else it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(source)).toOption.get
+    Pipelines.neutralReading(ProgrammingEnvironment.all)(lowered).toOption.get
   }
 
   /** The values the program assigns, in order. */

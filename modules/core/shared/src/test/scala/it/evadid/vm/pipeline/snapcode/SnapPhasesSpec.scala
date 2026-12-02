@@ -2,7 +2,7 @@ package it.evadid.vm.pipeline.snapcode
 
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
-import it.evadid.vm.pipeline.{ControllerPipelines, PipelineResult}
+import it.evadid.vm.pipeline.{Pipelines, PipelineResult}
 import it.evadid.vm.pipeline.layer.Phase
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
 import munit.FunSuite
@@ -31,7 +31,7 @@ class SnapPhasesSpec extends FunSuite {
       "<block s=\"reportMonadic\"><l>sin</l><l>2</l></block>",
       "<block s=\"reportRandom\"><list><l>1</l><l>2</l></list></block>",
       "<block s=\"reportListAttribute\"><l>rank</l><list/></block>") do {
-      ControllerPipelines.snapReading(ProgrammingEnvironment.all)((source(block).model, source(block).metaInformation)) match {
+      Pipelines.snapReading(ProgrammingEnvironment.all)((source(block).model, source(block).metaInformation)) match {
         case PipelineResult.Failed(step, _, _) => assertEquals(step.value, "snap-adjust-unsupported")
         case other => fail(s"Expected adjustment failure, got $other")
       }
@@ -50,7 +50,7 @@ class SnapPhasesSpec extends FunSuite {
 
   test("a command in a value slot is rejected by adjustment") {
     val state = source("<block s=\"forward\"><block s=\"doSetVar\"><l>x</l><l>1</l></block></block>")
-    ControllerPipelines.snapReading(ProgrammingEnvironment.all)((state.model, state.metaInformation)) match {
+    Pipelines.snapReading(ProgrammingEnvironment.all)((state.model, state.metaInformation)) match {
       case PipelineResult.Failed(step, _, _) => assertEquals(step.value, "snap-adjust-unsupported")
       case other => fail(s"Expected adjustment failure, got $other")
     }
@@ -64,7 +64,7 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("the reading route lists every frontend phase once") {
-    assertEquals(ControllerPipelines.snapReading(ProgrammingEnvironment.all).steps.map(_.id.value).take(4),
+    assertEquals(Pipelines.snapReading(ProgrammingEnvironment.all).steps.map(_.id.value).take(4),
       Vector("snap-syntax", "snap-normalize", "snap-adjust-unsupported", "snap-lowering"))
   }
 
@@ -74,7 +74,7 @@ class SnapPhasesSpec extends FunSuite {
       it.evadid.core.datastructures.language.AppLanguage.Java)
     val edited = java.toSnapXml.replace("<l>remaining</l><l>2</l>", "<l>remaining</l><l>1.5</l>")
     val state = ProgrammingStateSnapScalaModel.fromRaw(edited)
-    ControllerPipelines.snapReading(ProgrammingEnvironment.all)((state.model, state.metaInformation)) match {
+    Pipelines.snapReading(ProgrammingEnvironment.all)((state.model, state.metaInformation)) match {
       case PipelineResult.Failed(step, error, _) =>
         assertEquals(step.value, "snap-binding")
         assert(error.toConversionException.getMessage.contains("whole-number value"))

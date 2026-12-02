@@ -17,7 +17,7 @@ final case class SourceProgram[+T <: GenericAstElement](texts: Map[ModuleId, Str
 
 /** One language's reading up to the language-independent layer: its four layer steps, each typed by the layers it
   * connects ([[Phase]]), so they only compose in their order. A frontend supplies the steps; the assembly
-  * ([[it.evadid.vm.pipeline.ControllerPipelines]]) composes them, keeps the per-layer caches and merges the languages'
+  * ([[it.evadid.vm.pipeline.Pipelines]]) composes them, keeps the per-layer caches and merges the languages'
   * programs at the language-independent layer.
   *
   *  - `parse`: the input as written (Parsed).

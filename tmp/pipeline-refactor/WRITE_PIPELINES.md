@@ -77,7 +77,7 @@ Python alike; Snap: beToSnap → (SnapScalaModel.Document, SnapStateMetaInformat
 Each step keeps the core suite green; languages switch one at a time (Java, then Python, then Snap), and old printers
 are deleted as soon as nothing uses them.
 
-1. **W0 Routes.** In `ControllerPipelines`: `javaWriting(humanLanguage)`, `pythonWriting(humanLanguage)`,
+1. **W0 Routes.** In `Pipelines`: `javaWriting(humanLanguage)`, `pythonWriting(humanLanguage)`,
    `snapWriting(humanLanguage)`, and the fragment routes `javaFragment` / `pythonFragment` (a statement or expression
    → text: the converter alone, without module layout, patterns or dependencies).
 2. **W1 Converters.** `BeToJava` and `BeToPython` in `pipeline/javacode` and `pipeline/pythoncode`: one match over
@@ -88,7 +88,7 @@ are deleted as soon as nothing uses them.
 3. **W2 Bidirectional spellings.** `IntrinsicSpellings` gets the write direction (shared intrinsic → language call);
    where several spellings read to one meaning, one is canonical for writing. It absorbs `JavaSpelling` (reading in
    `JavaToNeutral` uses it too) and `standardTurtleNames`; Turtle and System become intrinsic themes (spelling side).
-4. **W3 Normalization and round-trip specs.** `ControllerPipelines.javaNormalized` / `pythonNormalized` (reading steps
+4. **W3 Normalization and round-trip specs.** `Pipelines.javaNormalized` / `pythonNormalized` (reading steps
    up to the patterns, spans erased); one round-trip spec per language over the existing sample programs, through every
    other language, plus the fixpoint check. Patterns' `inverter`s are removed where nothing uses them.
 6. **W5 Snap.** `BeToSnap`: `BeExpression` → `SnapScalaModel.Document` directly (no XML text parsed again), with the

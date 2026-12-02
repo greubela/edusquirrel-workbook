@@ -5,7 +5,6 @@ import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.config.BlockFeedbackConfig
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.pipeline.ControllerPipelines
 
 /**
  * Metadata for a feedback invocation (exercise ID, user ID, etc.).
@@ -34,5 +33,5 @@ final case class BlockFeedbackRequest(
     def pythonSource: String =
         pythonSourceOverride
           .map(_.replace("\r\n", "\n"))
-                    .getOrElse(ControllerPipelines.run(ControllerPipelines.pythonFragment(humanLanguage, withoutUnparsable = true))(studentCodePython))
+                    .getOrElse(it.evadid.vm.conversion.ProgrammingStateConverter.fragment(studentCodePython, it.evadid.core.datastructures.language.AppLanguage.Python, humanLanguage, withoutUnparsable = true))
 }

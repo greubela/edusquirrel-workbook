@@ -81,7 +81,7 @@ RawProgram (ordered class texts / script texts / unused scripts, dependencies, m
    syntax steps); the token-level structure step remains for the editors' unfinished code and the class hoisting of raw
    text (`StructuredProgramConversions`), until the editors read the syntax tree. UML diagrams, project export, the
    flowchart gutter's class check and Java's library detection already read the syntax tree.
-5. Snap lowered into `NeutralAst` (done: `pipeline/snapcode`, `ControllerPipelines.snapReading`; Snap's variable typing
+5. Snap lowered into `NeutralAst` (done: `pipeline/snapcode`, `Pipelines.snapReading`; Snap's variable typing
    stays a Snap step before binding).
 6. Writers of the normalized form ([WRITE_PIPELINES.md](WRITE_PIPELINES.md)).
 

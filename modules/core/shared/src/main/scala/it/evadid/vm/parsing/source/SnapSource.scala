@@ -5,7 +5,7 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
-import it.evadid.vm.pipeline.{ControllerPipelines, PipelineResult}
+import it.evadid.vm.pipeline.{Pipelines, PipelineResult}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import scala.util.Try
 
@@ -13,12 +13,12 @@ import scala.util.Try
 final class SnapSource private[source] (val source: String) extends ParsedSource {
   override def language: AppLanguage.ProgrammingLanguage = AppLanguage.SnapLanguage
 
-  lazy val structured: SnapSourceStructured = ControllerPipelines.snapStructure(source).toOption
+  lazy val structured: SnapSourceStructured = Pipelines.snapStructure(source).toOption
     .getOrElse(throw IllegalStateException("Reading the Snap XML structure failed."))
 
   private lazy val nodes: Either[SyntaxFailure, Vector[SnapScalaModel.Node]] =
     if source.length > SnapSource.maxCharacters then Left(SyntaxFailure("Snap XML exceeds the 64 MiB input limit.", 0, 1, 1))
-    else ControllerPipelines.snapDocument(structured).toOption.getOrElse(Left(SyntaxFailure("Reading the Snap XML failed.", 0, 1, 1)))
+    else Pipelines.snapDocument(structured).toOption.getOrElse(Left(SyntaxFailure("Reading the Snap XML failed.", 0, 1, 1)))
 
   /** The document; it requires exactly one root element. */
   lazy val syntax: Either[SyntaxFailure, SnapScalaModel.Document] = nodes.flatMap(values =>
@@ -44,12 +44,12 @@ final class SnapSource private[source] (val source: String) extends ParsedSource
   lazy val unsupportedSelectors: Either[ProgrammingConversionException, List[String]] =
     for { document <- readable; loaded <- project } yield document.fold(Nil)(document => it.evadid.vm.pipeline.snapcode.SnapUnsupported.selectors(loaded, Some(document)))
 
-  /** The shared tree, read by Snap's route ([[ControllerPipelines.snapToNeutral]], [[ControllerPipelines.snapFromNeutral]]). */
-  lazy val parsed: Either[ProgrammingConversionException, ControllerPipelines.SnapRead] =
+  /** The shared tree, read by Snap's route ([[Pipelines.snapToNeutral]], [[Pipelines.snapFromNeutral]]). */
+  lazy val parsed: Either[ProgrammingConversionException, Pipelines.SnapRead] =
     for {
       loaded <- project
       document <- readable
-      result <- ControllerPipelines.snapToNeutral.andThen(ControllerPipelines.snapFromNeutral(ProgrammingEnvironment.all))(
+      result <- Pipelines.snapToNeutral.andThen(Pipelines.snapFromNeutral(ProgrammingEnvironment.all))(
         it.evadid.vm.pipeline.snapcode.SnapProgram.fromProject(loaded, document)) match {
         case PipelineResult.Succeeded(read, _) => Right(read)
         // A failure that is no conversion error is unreadable input.

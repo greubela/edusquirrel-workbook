@@ -149,7 +149,7 @@ object ProgrammingStateConverter {
 
 Status: reading and views done in `ProgrammingStateConverter`: `toBeExpression` / `toBeExpressionAsync` (kept per
 program and environment), `comparable`, `declarations` (as written, from Parsed; programs of Java or of Python modules)
-and `diagnostics`. Not yet: callers still use `ControllerPipelines` and the per-source readers
+and `diagnostics`. Not yet: callers still use `Pipelines` and the per-source readers
 (`SourceParsing`); the layers are not yet `private[conversion]` (B.6).
 
 The hard conversion rule becomes: bytes ↔ Raw — one language-independent codec; Raw → Be — one frontend per
@@ -263,7 +263,7 @@ private[conversion] object Pipelines {
 `Step[I, O]` is the existing `SyncPipeline` / `AsyncPipeline` (same `PipelineStepInfo`, diagnostics and caching).
 The order is fixed once here; frontends supply steps but do not assemble them, and out-of-order chains do not compile.
 
-Status: done in `ControllerPipelines` (`afterParsing`, `TextReading`, `rawToNeutral`, `rawToBe`); frontends declare
+Status: done in `Pipelines` (`afterParsing`, `TextReading`, `rawToNeutral`, `rawToBe`); frontends declare
 their `kinds` and read modules (`Vector[RawModule]`), and lowerings look a node's text up by its `Origin` module.
 Deviations: a language's modules are read together up to the neutral layer (the lowerings use program-wide facts
 within a language, e.g. a class's static members), cached by their texts; `adjust` takes no environment yet
@@ -336,7 +336,7 @@ scaladoc lists its Parsed-only and Adjusted-only nodes and its patterns per laye
 | `neutralReading` (`UnifyNames`, `NeutralPatterns`), `*Binding` | `Pipelines.toBe` after the merge |
 | `javaUmlDiagram` from Parsed | `declarations` from Adjusted |
 | `BeToJava`, `BeToPython`, `BeToSnap`, `conversion.printing` layout | `LanguageWriter` + layout (B.4) |
-| `ControllerPipelines` (public routes) | `Pipelines` (private) behind `ProgrammingStateConverter` |
+| `Pipelines` (public routes) | `Pipelines` (private) behind `ProgrammingStateConverter` |
 | `PipelineLocation(module: String)` | `PipelineLocation(module: ModuleId)`, `Origin` on nodes |
 
 ## Decisions

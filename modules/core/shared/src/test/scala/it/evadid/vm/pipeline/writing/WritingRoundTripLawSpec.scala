@@ -2,7 +2,7 @@ package it.evadid.vm.pipeline.writing
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.project.SourceKind
-import it.evadid.vm.pipeline.{ControllerPipelines, PipelineResult}
+import it.evadid.vm.pipeline.{Pipelines, PipelineResult}
 import it.evadid.vm.pipeline.snapcode.SnapFrontend
 import it.evadid.vm.pipeline.patterns.AppliedPattern
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
@@ -68,8 +68,8 @@ class WritingRoundTripLawSpec extends FunSuite {
 
   private def rewrites(text: String, kind: SourceKind): Vector[AppliedPattern] = {
     val result = kind match {
-      case SourceKind.JavaCompilationUnit => ControllerPipelines.java.normalized(it.evadid.vm.pipeline.javacode.JavaFrontend.single(text))
-      case SourceKind.PythonModule => ControllerPipelines.python.normalized(it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(text))
+      case SourceKind.JavaCompilationUnit => Pipelines.java.normalized(it.evadid.vm.pipeline.javacode.JavaFrontend.single(text))
+      case SourceKind.PythonModule => Pipelines.python.normalized(it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(text))
       case other => fail(s"no reading of $other")
     }
     result match {
@@ -95,7 +95,7 @@ class WritingRoundTripLawSpec extends FunSuite {
     }
 
   private def normalized(text: String, kind: SourceKind): it.evadid.vm.pipeline.views.LayoutFreeProgram =
-    (if kind == SourceKind.JavaCompilationUnit then ControllerPipelines.java.comparable else ControllerPipelines.python.comparable)(if kind == SourceKind.JavaCompilationUnit then it.evadid.vm.pipeline.javacode.JavaFrontend.single(text) else it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(text))
+    (if kind == SourceKind.JavaCompilationUnit then Pipelines.java.comparable else Pipelines.python.comparable)(if kind == SourceKind.JavaCompilationUnit then it.evadid.vm.pipeline.javacode.JavaFrontend.single(text) else it.evadid.vm.pipeline.pythoncode.PythonFrontend.single(text))
       .toOption.getOrElse(fail(s"reading failed:\n$text"))
 
   for (name, source, language) <- programs.filter(_._3 == Python) do

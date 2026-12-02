@@ -1,19 +1,19 @@
 package it.evadid.vm.pipeline.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.vm.pipeline.ControllerPipelines
+import it.evadid.vm.pipeline.Pipelines
 import it.evadid.vm.pipeline.views.LayoutFreeProgram
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
 /** Writing Java: written text is a fixpoint (reading and writing it again changes nothing), and a round trip of written
-  * text through another language gives the same normalized program ([[ControllerPipelines.java]]). Written
+  * text through another language gives the same normalized program ([[Pipelines.java]]). Written
   * text is normalized beyond the patterns (names unified, `%` as the shared remainder), so a source's own text is
   * compared only after writing it once.
   */
 class JavaWritingRoundTripSpec extends FunSuite {
   private def normalized(text: String): LayoutFreeProgram =
-    ControllerPipelines.outcome(ControllerPipelines.java.comparable(it.evadid.vm.pipeline.javacode.JavaFrontend.single(text))).fold(error => fail(error.getMessage), identity)
+    Pipelines.java.comparable(it.evadid.vm.pipeline.javacode.JavaFrontend.single(text)).toEither.fold(error => fail(error.getMessage), identity)
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.convertToLanguage(language)

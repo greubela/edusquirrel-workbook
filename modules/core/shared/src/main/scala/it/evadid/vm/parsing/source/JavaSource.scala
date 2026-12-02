@@ -8,14 +8,14 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.pipeline.ControllerPipelines
+import it.evadid.vm.pipeline.Pipelines
 import it.evadid.vm.pipeline.javacode.{JavaCompilationUnit, JavaFrontend, JavaMethodDef, JavaProgramParser, JavaUnparsable, MoveMainMethodsToGlobalCode}
 import it.evadid.vm.pipeline.neutral.NeutralProgram
 
 final class JavaSource private[source] (val source: String) extends ParsedSource {
   override def language: ProgrammingLanguage = AppLanguage.Java
 
-  lazy val structured: JavaSourceStructured = ControllerPipelines.javaStructure(source).toOption
+  lazy val structured: JavaSourceStructured = Pipelines.javaStructure(source).toOption
     .getOrElse(throw IllegalStateException("Reading the Java structure failed."))
 
   /** Step 2: the syntax tree ([[JavaProgramParser]]). Every text is read; what the grammar cannot read stays as
@@ -30,7 +30,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   lazy val unreadable: Vector[JavaUnparsable[Parsed]] = syntax.subtree.collect { case node: JavaUnparsable[Parsed] @unchecked => node }.toVector
 
   /** The classes, members and imports the structure editors work with. */
-  lazy val declarations: ProgramDeclarations = ControllerPipelines.javaDeclarations(read).toOption.map(_.declarations)
+  lazy val declarations: ProgramDeclarations = Pipelines.javaDeclarations(read).toOption.map(_.declarations)
     .getOrElse(throw IllegalStateException("Reading the Java declarations failed."))
 
   /** Whether every bracket, string and comment is closed. */
@@ -51,10 +51,10 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
     */
   lazy val entryClasses: Vector[String] = MoveMainMethodsToGlobalCode(read.texts).entryClasses(read.program).map(_.name)
 
-  /** The language-neutral program ([[ControllerPipelines.java]] after reading). */
-  lazy val neutral: Either[ProgrammingConversionException, NeutralProgram] = ControllerPipelines.outcome(reading)
+  /** The language-neutral program ([[Pipelines.java]] after reading). */
+  lazy val neutral: Either[ProgrammingConversionException, NeutralProgram] = reading.toEither
   /** Reading up to the neutral layer, with its steps' diagnostics (the Java patterns it applied). */
-  private lazy val reading = ControllerPipelines.java.fromParsed(read)
+  private lazy val reading = Pipelines.java.fromParsed(read)
 
   /** The expression tree in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): Either[ProgrammingConversionException, JavaProgramParsed] =
@@ -64,8 +64,8 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
     for {
       program <- neutral
       tree = syntax
-      binding = ControllerPipelines.javaFromNeutral(environment)(program)
-      bound <- ControllerPipelines.outcome(binding)
+      binding = Pipelines.javaFromNeutral(environment)(program)
+      bound <- binding.toEither
     } yield {
       val methods = tree.subtree.collect { case method: JavaMethodDef[Parsed] @unchecked => method }.toVector
       val functions = declarations.programClasses.flatMap(_.functions).flatMap(function =>

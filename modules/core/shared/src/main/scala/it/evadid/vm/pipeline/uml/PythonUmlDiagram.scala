@@ -5,19 +5,19 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.editing.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.pipeline.ControllerPipelines
+import it.evadid.vm.pipeline.Pipelines
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
-/** Python declarations in the same UML model as Java, from the syntax tree ([[ControllerPipelines.pythonUmlDiagram]]);
+/** Python declarations in the same UML model as Java, from the syntax tree ([[Pipelines.pythonUmlDiagram]]);
   * unfinished source still exposes its declarations.
   */
 object PythonUmlDiagram {
   /** The module code's box, then each class's, keyed and named by the entry that stores it and holding its text. */
   def apply(state: ProgrammingStatePythonStructured): UmlClassDiagram = {
-    val module = ControllerPipelines.pythonUmlDiagram(state.mainScript).toOption.map(_.module)
+    val module = Pipelines.pythonUmlDiagram(state.mainScript).toOption.map(_.module)
       .getOrElse(UmlClass(PythonMethodEditing.module, "", "", isAbstract = false, Nil, Nil, UmlClassOrigin.Program))
     val classes = state.definedClasses.toVector.map { (key, code) =>
-      val read = ControllerPipelines.pythonUmlDiagram(code).toOption.map(_.classes).getOrElse(UmlClassDiagram(Nil))
+      val read = Pipelines.pythonUmlDiagram(code).toOption.map(_.classes).getOrElse(UmlClassDiagram(Nil))
       PythonUmlClasses.named(read.classes.headOption.getOrElse(UmlClass(key, "", code, isAbstract = false, Nil, Nil, UmlClassOrigin.Program)), key, code) ->
         read.relations
     }
