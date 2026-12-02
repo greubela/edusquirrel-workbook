@@ -79,7 +79,7 @@ case class ProgramStructureGrader(
   private def satisfies(expression: BeExpression): Boolean = {
     val nodes = nodesOf(expression)
     val entry = expression match {
-      case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.of(start)
+      case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.ProgrammingStateConverter.entryFunction(start)
       case _ => None
     }
     requirement match {
