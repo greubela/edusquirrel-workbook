@@ -38,16 +38,21 @@ object ProgrammingStateConverter {
     ProjectLayout.writing(format, humanLanguage).andThen(Pipeline.syncFromFunction(PipelineStepInfo("write-project-bytes",
       "Pack the project", "Das Projekt packen"))((raw: RawProgram) => StepResult.Succeeded(writeProject(raw, format))))(program)
 
-  /** `raw` in `environment` as the shared tree: each language's modules read by its frontend, merged at the
-    * language-independent layer and bound ([[Pipelines.rawToBe]]); kept per program and environment.
+  /** `raw` in `environment` read to the shared tree, with the patterns reading applied and where the bound parts come
+    * from: each language's modules read by its frontend, merged at the language-independent layer and bound
+    * ([[Pipelines.rawToBe]]); kept per program and environment.
     */
-  def toBeExpression(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[ProgrammingStateBeExpression] =
+  def read(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[ReadProgram] =
     Pipelines.rawToBeIn((raw, environment))
+
+  /** `raw` in `environment` as the shared tree ([[read]]). */
+  def toBeExpression(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[ProgrammingStateBeExpression] =
+    read(raw, environment).map(_.program)
 
   /** [[toBeExpression]] in a `Future`, sharing its cache. */
   def toBeExpressionAsync(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all)(using ExecutionContext)
       : Future[PipelineResult[ProgrammingStateBeExpression]] =
-    Pipelines.rawToBeIn.toAsync.apply((raw, environment))
+    Pipelines.rawToBeIn.toAsync.apply((raw, environment)).map(_.map(_.program))
 
   /** The program at the Normalized layer without positions: two programs are the same when these are equal. Programs
     * of Java or of Python modules only.
