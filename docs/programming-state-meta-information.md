@@ -27,7 +27,7 @@ enum VariablePosition { Program; LocalOf(function); StaticOf(owner) }
 
 | Raw text (`fromRaw`) | Meta information |
 | --- | --- |
-| Java | the libraries only: a class with `static void main(String[] args)` holds global code (`MoveMainMethodsToGlobalCode`): its static fields and methods are the program's variables and functions, its `main` the entry function; instance members stay a class. With several such classes, the first one's `main` runs (the run output warns), later ones are the uncalled functions `main2`, … |
+| Java | the libraries only: a class with `static void main(String[] args)` holds global code (`MoveMainMethodsToGlobalCode`): its static fields and methods are the program's variables and functions, its `main` the entry function; instance members beside them are unsupported members. With several such classes, the first one's `main` runs (the run output warns), later ones are the uncalled functions `main2`, … |
 | Python | the libraries only: module variables, `def main()` + `main()` and classes show themselves. |
 | Snap | the scene header entry `metaInformation` (`SnapMetaHeader`), else none: every project variable is the program's, typed by the values the program assigns it (only numbers: `float`, only truth values: `bool`, mixed: untyped). |
 

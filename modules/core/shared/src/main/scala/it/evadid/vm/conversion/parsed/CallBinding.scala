@@ -35,7 +35,15 @@ private[parsed] final class CallBinding(language: ProgrammingLanguage, environme
           .flatMap(_.fold(expression(receiver))(owner => ParseStep.pure(BeClassReference(owner.name))))
         case _ => expression(receiver)
       }
-      access <- ParseStep.inspect(_.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
+      access <- instance match {
+        // A member of a value without a shared form is part of it.
+        case unsupported: BeExpressionUnsupported => ParseStep.pure(unsupported.copy(originalSource = s"${unsupported.originalSource}.$name"))
+        case _ => memberOf(instance, receiver, name)
+      }
+    } yield access
+
+  private def memberOf(instance: BeExpression, receiver: NeutralExpression, name: String): ParseStep[BeExpression] =
+      ParseStep.inspect(_.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
         val members = instance match {
           case _: BeClassReference => owner.staticAttributes
           case _ => owner.attributes
@@ -43,22 +51,27 @@ private[parsed] final class CallBinding(language: ProgrammingLanguage, environme
         members.find(_.name.universalInterpretation() == environment.entityName(name).universalInterpretation())
           .map(member => BeMemberAccess(instance, member))
       }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language))))
-    } yield access
 
-  private def bind(name: String, target: BeCallTarget, arguments: List[BeExpression]): BeFunctionCall = {
-    require(arguments.size == target.definition.inputs.size,
-      s"Call '$name' expects ${target.definition.inputs.size} arguments, received ${arguments.size}.")
-    BeFunctionCall(target, target.definition.inputs.zip(arguments).map((parameter, argument) => parameter ->
+  /** `target` called with `arguments`, or the call `name(arguments)` as an unsupported part when their number does not fit. */
+  private def bind(name: String, target: BeCallTarget, arguments: List[BeExpression]): BeExpression =
+    if arguments.size != target.definition.inputs.size then
+      unbound(name, arguments, s"Call '$name' expects ${target.definition.inputs.size} arguments, received ${arguments.size}.")
+    else BeFunctionCall(target, target.definition.inputs.zip(arguments).map((parameter, argument) => parameter ->
       (if target.definition.intrinsic.nonEmpty then argument else coerced(argument, parameter.variableType))).toMap)
-  }
+
+  /** A call the binder cannot bind, kept as written: `callee(arguments)`. */
+  private def unbound(callee: String, arguments: Seq[BeExpression], reason: String): BeExpressionUnsupported =
+    BeExpressionUnsupported(s"$callee(${arguments.map(written).mkString(", ")})", Some(language), reason)
+
+  private def noMethod(owner: BeDefineClass, sourceName: String): String =
+    s"Class '${owner.name.spelling()}' has no method '$sourceName'."
 
   private def constructor(owner: BeDefineClass): BeDefineFunction =
     owner.methods.find(_.functionTypeInfo.funcType == Constructor).getOrElse(
       BeDefineFunction(Nil, None, BeExpression.pass, BeFunctionTypeInfo(Some(owner.copy(methods = Nil)), None, Constructor)))
 
-  private def findMethod(owner: BeDefineClass, sourceName: String): BeDefineFunction =
+  private def findMethod(owner: BeDefineClass, sourceName: String): Option[BeDefineFunction] =
     owner.methods.find(_.functionTypeInfo.displayName.universalInterpretation() == environment.entityName(sourceName).universalInterpretation())
-      .getOrElse(throw IllegalArgumentException(s"Class '${owner.name.universalInterpretation()}' has no method '$sourceName'."))
 
   /** `path(arguments)`, a call written by name: a class's constructor (`Player(…)`), a class's static method
     * (`Main.forward(…)`), a method of an object a variable or the current object holds (`team.add(…)`), or else a
@@ -73,10 +86,11 @@ private[parsed] final class CallBinding(language: ProgrammingLanguage, environme
         val receiverSource = path.init.mkString(".")
         val methodName = path.last
         context.lookupClass(receiverSource).filter(_ => !isVariable(receiverSource)) match {
-          case Some(owner) =>
-            val method = findMethod(owner, methodName)
-            require(method.functionTypeInfo.funcType == StaticMethod, s"Instance method '$name' needs an object.")
-            ParseStep.pure(bind(name, BeCallTarget.StaticMethod(method), arguments))
+          case Some(owner) => ParseStep.pure(findMethod(owner, methodName) match {
+            case None => unbound(name, arguments, noMethod(owner, methodName))
+            case Some(method) if method.functionTypeInfo.funcType != StaticMethod => unbound(name, arguments, s"Instance method '$name' needs an object.")
+            case Some(method) => bind(name, BeCallTarget.StaticMethod(method), arguments)
+          })
           case None if isSelf(path.head) ||
               context.lookupVariable(path.head).exists(variable =>
                 variable.variableType == BeDataType.String || context.classForType(variable.variableType).nonEmpty || CallBinding.isCollection(variable.variableType)) =>
@@ -140,9 +154,12 @@ private[parsed] final class CallBinding(language: ProgrammingLanguage, environme
     context.classForType(instance.staticInformationExpression.staticType) match {
       case None => unsupportedMethod(instance, methodName, arguments)
       case Some(owner) =>
-        val method = findMethod(owner, methodName)
-        require(method.functionTypeInfo.funcType == Method, s"Static method '$name' must be called on its class.")
-        bind(name, BeCallTarget.InstanceMethod(instance, method), arguments)
+        val callee = s"${written(instance)}.$methodName"
+        findMethod(owner, methodName) match {
+          case None => unbound(callee, arguments, noMethod(owner, methodName))
+          case Some(method) if method.functionTypeInfo.funcType != Method => unbound(callee, arguments, s"Static method '$name' must be called on its class.")
+          case Some(method) => bind(callee, BeCallTarget.InstanceMethod(instance, method), arguments)
+        }
     }
 
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {

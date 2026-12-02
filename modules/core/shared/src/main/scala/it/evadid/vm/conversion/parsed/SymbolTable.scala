@@ -286,8 +286,12 @@ object SymbolTable {
         structures = structures.addClass(name, clazz))
     }
 
+    /** The class `name` names: spelled so, or spelled in another naming style (`draw_square` for `DrawSquare`) unless the
+      * source declares a function of exactly that name (`main` beside a class `Main`).
+      */
     def lookupClass(name: String): Option[BeDefineClass] =
-      structures.classes.get(name).orElse(structures.classes.values.find(_.name.universalInterpretation() == environment.entityName(name).universalInterpretation()))
+      structures.classes.get(name).orElse(Option.unless(declaredCallableNames(name))(
+        structures.classes.values.find(_.name.universalInterpretation() == environment.entityName(name).universalInterpretation())).flatten)
 
     def classForType(dataType: BeDataType): Option[BeDefineClass] = dataType match {
       case BeDataType.ClassType(name) => structures.classes.values.find(_.name.universalInterpretation() == name.universalInterpretation())

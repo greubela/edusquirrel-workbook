@@ -1,8 +1,7 @@
 package it.evadid.vm.pipeline.javacode
 
 import it.evadid.vm.code.defining.BeVisibility
-
-import it.evadid.vm.code.errors.ProgrammingConversionException
+import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.pipeline.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
 import it.evadid.vm.parsing.source.SourceLines
@@ -33,6 +32,13 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   private def unsupportedType(value: JavaType): Option[String] = JavaTypeLowering.unsupported(value)
   private def parsedType(value: JavaType): NeutralType = JavaTypeLowering.lowered(value)
 
+  /** `result`, or `unsupported` with the reason when a part of it has no shared form (a type, an array's items): the
+    * smallest expression, statement or class around that part becomes unsupported, readable Java never fails.
+    */
+  private def orUnsupported[A](result: => A)(unsupported: String => A): A = try result catch {
+    case error: ProgrammingConversionException if error.error.kind == ProgrammingConversionKind.UnsupportedConstruct => unsupported(error.getMessage)
+  }
+
   private def located[A](node: JavaAstElement)(result: => A): A = try result catch {
     case error: ProgrammingConversionException if error.error.span.isEmpty =>
       val span = node.span
@@ -42,13 +48,20 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private final case class Owner(name: String, fields: Map[String, JavaVariableDeclaration], methods: Map[String, Boolean], isStatic: Boolean)
 
-  private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration], reassigned: Set[String] = Set.empty) {
-    def withLocal(declaration: JavaVariableDeclaration): Scope = {
-      if owner.isEmpty && facts.globalFields.contains(declaration.name) then located(declaration) {
-        throw ProgrammingConversionException.unsupported(s"The local variable ${declaration.name} hides a module field with the same name.")
-      }
-      copy(locals = locals.updated(declaration.name, declaration))
-    }
+  /** What the lowering knows where it reads: the class it reads, its locals, the locals assigned again, and the names
+    * without a shared form (`unsupported`, with the reason): a local hiding a module field, the program's arguments.
+    * Their declarations and uses become unsupported parts.
+    */
+  private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration], reassigned: Set[String] = Set.empty,
+      unsupported: Map[String, String] = Map.empty) {
+    def withLocal(declaration: JavaVariableDeclaration): Scope = hiding(declaration).fold(
+      copy(locals = locals.updated(declaration.name, declaration), unsupported = unsupported - declaration.name))(reason =>
+      copy(unsupported = unsupported.updated(declaration.name, reason)))
+
+    /** Why `declaration` has no shared form: a local of the module's code hiding a module field. */
+    def hiding(declaration: JavaVariableDeclaration): Option[String] =
+      Option.when(owner.isEmpty && facts.globalFields.contains(declaration.name))(
+        s"The local variable ${declaration.name} hides a module field with the same name.")
   }
 
   private def isTrivia(statement: JavaStatement): Boolean = statement.isInstanceOf[JavaComment] || statement.isInstanceOf[JavaEmptyStatement]
@@ -71,7 +84,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       case _ => false
     }
     val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main"; case _ => false }
-    val global = located(javaProgram.globalCode.headOption.getOrElse(unit)) { checkedGlobalNames(); javaProgram.globalCode.zipWithIndex.flatMap(module(_, _, moduleScope)) }
+    val global = javaProgram.globalCode.zipWithIndex.flatMap(module(_, _, moduleScope))
     val snippet = if javaProgram.globalCode.nonEmpty || ownMain || code.forall(_.isInstanceOf[S.Comment]) then loose
       else definitions :+ S.FunctionDef("main", Nil, None, code, NeutralFunctionKind.Function) :+ S.Evaluate(E.Call(Seq("main"), Nil))
     NeutralProgram(objectClasses ++ snippet ++ global)
@@ -79,15 +92,14 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
 
   private lazy val unit: JavaCompilationUnit = javaProgram.classDefinitions.headOption.getOrElse(JavaCompilationUnit(SourceLines(source).span(0, source.length), Vector.empty))
 
-  /** Global scripts share one namespace: a static member declared by two classes with a start has no shared form. */
-  private def checkedGlobalNames(): Unit = {
-    val names = javaProgram.globalCode.flatMap(_.statements.collect {
-      case field: JavaVariableDeclaration => field.name
-      case method: JavaMethodDef if method.name != "main" => method.name
-    }.distinct)
-    names.diff(names.distinct).headOption.foreach(name => throw ProgrammingConversionException.unsupported(
-      s"The static member $name is declared in several classes with a main method."))
+  /** The name a member of a global script declares in the namespace global scripts share. */
+  private def declaredName(member: JavaStatement): Option[String] = member match {
+    case field: JavaVariableDeclaration => Some(field.name)
+    case method: JavaMethodDef if method.name != "main" => Some(method.name)
+    case _ => None
   }
+
+  private def declaredNames(script: JavaCompilationUnit): Set[String] = script.statements.flatMap(declaredName).toSet
 
   /** A global script: its variables and functions, then its `main` as a function. The first script's `main` is the
     * program's entry function ([[it.evadid.vm.conversion.printing.EntryFunction]]), so its variables stay locals; later
@@ -98,33 +110,41 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   private def module(script: JavaCompilationUnit, index: Int, scope: Scope): Seq[NeutralStatement] = located(script) {
     val members = script.statements.filterNot(isTrivia)
     val mains = members.collect { case method: JavaMethodDef if method.name == "main" => method }
-    val main = if mains.size > 1 then mains.find(method => MoveMainMethodsToGlobalCode.isEntryPoint(method) && method.parameters.size == 1)
-        .getOrElse(throw ProgrammingConversionException.unsupported("A class may define only one method main besides main(String[] args)."))
-      else mains.find(MoveMainMethodsToGlobalCode.isEntryPoint).get
-    main.parameters.headOption.foreach { arguments =>
-      if mentions(main.body, arguments.name) then
-        throw ProgrammingConversionException.unsupported("Program arguments cannot be represented by the shared startup expression.")
-    }
+    val main = mains.find(method => MoveMainMethodsToGlobalCode.isEntryPoint(method) && method.parameters.size == 1)
+      .orElse(mains.find(MoveMainMethodsToGlobalCode.isEntryPoint)).get
+    // A script may keep one further method main as a helper function `main`.
+    val extraMains = mains.filterNot(_ eq main).drop(1).toSet
+    // Global scripts share one namespace: a static member an earlier script declares has no shared form here.
+    val declaredBefore = javaProgram.globalCode.take(index).flatMap(declaredNames).toSet
+    val startScope = main.parameters.headOption.filter(arguments => mentions(main.body, arguments.name)).fold(scope)(arguments =>
+      scope.copy(unsupported = scope.unsupported.updated(arguments.name, "Program arguments cannot be represented by the shared startup expression.")))
     val overloaded = members.collect { case method: JavaMethodDef if method.name != "main" => method.name }.groupBy(identity).collect {
       case (name, methods) if methods.size > 1 => name
     }.toSet
     val declarations = members.filterNot(_ eq main).flatMap {
+      // Instance members beside the static ones have no shared form: the class with the start is the program's module.
+      case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => Seq(S.Unsupported(member.span.relativeText(source),
+        "Instance members beside static ones are not supported in the program's class.", unparsable = false, Some(member.span), member.asDefinition))
+      case method: JavaMethodDef if extraMains(method) => Seq(S.Unsupported(method.span.relativeText(source),
+        "A class may define only one method main besides main(String[] args).", unparsable = false, Some(method.span), method.asDefinition))
+      case member if declaredName(member).exists(declaredBefore) =>
+        Seq(S.Unsupported(text(member), "The static member is declared in several classes with a main method.", unparsable = false))
       case method: JavaMethodDef if overloaded(method.name) => Seq(S.Unsupported(method.span.relativeText(source),
         "Overloaded functions have no shared dispatch.", unparsable = false, Some(method.span), method.asDefinition))
       case field: JavaVariableDeclaration if unsupportedType(field.javaType).nonEmpty =>
         Seq(S.Unsupported(text(field), unsupportedType(field.javaType).get, unparsable = false))
       case field: JavaVariableDeclaration =>
         Seq(S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope))))
-      case method: JavaMethodDef => Seq(function(method, NeutralFunctionKind.Function, scope))
+      case method: JavaMethodDef => Seq(moduleFunction(method, scope))
       case member: JavaUnsupportedStatement => statement(member, scope)
       case other => Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false))
     }
     val name = if index == 0 then "main" else s"main${index + 1}"
     val empty = main.body.statements.forall(isTrivia)
-    if index == 0 && (mains.size > 1 || empty) then declarations ++ block(main.body, scope.copy(reassigned = assigned(main.body)))
+    if index == 0 && (mains.size > 1 || empty) then declarations ++ block(main.body, startScope.copy(reassigned = assigned(main.body)))
     else if empty then declarations
     else {
-      val entry = function(main.copy(name = name, parameters = Vector.empty), NeutralFunctionKind.Function, scope)
+      val entry = function(main.copy(name = name, parameters = Vector.empty), NeutralFunctionKind.Function, startScope)
       if index == 0 then declarations :+ entry :+ S.Evaluate(E.Call(Seq(name), Nil)) else declarations :+ entry
     }
   }
@@ -152,7 +172,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   }
 
   private def classDef(definition: JavaClassDef): NeutralStatement = located(definition) {
-    classDefinition(definition) match {
+    orUnsupported(classDefinition(definition))(reason => S.Unsupported(s"class ${definition.name}", reason, unparsable = false)) match {
       case value: S.Unsupported => value.copy(source = definition.span.relativeText(source), origin = Some(definition.span), definition = definition.asDefinition)
       case other => other
     }
@@ -174,6 +194,8 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       else if methods.exists(method => Set("toString", "equals", "hashCode")(method.name)) then S.Unsupported(source, "Overriding object methods has no shared semantics.", unparsable = false)
       else if fields.exists(field => unsupportedType(field.javaType).nonEmpty) then
         S.Unsupported(source, fields.flatMap(field => unsupportedType(field.javaType)).head, unparsable = false)
+      else if methods.exists(unsupportedSignature(_).nonEmpty) then
+        S.Unsupported(source, methods.flatMap(unsupportedSignature).head, unparsable = false)
       else {
         val owner = Owner(definition.name, fields.map(field => field.name -> field).toMap,
           methods.filterNot(_.name == definition.name).map(method => method.name -> method.isStatic).toMap, isStatic = false)
@@ -199,9 +221,19 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     else if modifiers.contains(JavaModifier.Private) then BeVisibility.Private
     else BeVisibility.Package
 
+  /** Why a method's signature has no shared form: a parameter or result type without one. */
+  private def unsupportedSignature(method: JavaMethodDef): Option[String] =
+    (method.parameters.map(_.javaType) ++ method.returnType).flatMap(unsupportedType).headOption
+
+  /** A function of the module, or the method as an unsupported part when its signature has no shared form. */
+  private def moduleFunction(method: JavaMethodDef, scope: Scope): NeutralStatement = unsupportedSignature(method).fold[NeutralStatement](
+    function(method, NeutralFunctionKind.Function, scope))(reason =>
+    S.Unsupported(method.span.relativeText(source), reason, unparsable = false, Some(method.span), method.asDefinition))
+
   private def function(method: JavaMethodDef, kind: NeutralFunctionKind, scope: Scope): S.FunctionDef = {
     val parameters = method.parameters.map(parameter => NeutralParameter(parameter.name, Some(parsedType(parameter.javaType))))
-    val inner = scope.copy(locals = scope.locals ++ method.parameters.map(parameter => parameter.name -> parameter), reassigned = assigned(method.body))
+    val inner = scope.copy(locals = scope.locals ++ method.parameters.map(parameter => parameter.name -> parameter), reassigned = assigned(method.body),
+      unsupported = scope.unsupported -- method.parameters.map(_.name))
     S.FunctionDef(method.name, parameters, method.returnType.map(parsedType), block(method.body, inner), kind, Some(method.span))
   }
 
@@ -239,7 +271,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   }
 
   private def statement(value: JavaStatement, scope: Scope): Seq[NeutralStatement] = located(value) {
-    statementValue(value, scope).map {
+    orUnsupported(statementValue(value, scope))(reason => Seq(S.Unsupported(text(value), reason, unparsable = false))).map {
       case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)),
         definition = unsupported.definition.orElse(value.asDefinition.filter(_.typeToDefine != it.evadid.vm.pipeline.ast.StructureType.Variable)).orElse(value match {
           case JavaUnsupportedStatement(_, _, Some(outline: JavaDeclarationOutline.TypeDeclaration)) =>
@@ -255,7 +287,11 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
     case JavaComment(_, comment) => Seq(S.Comment(comment))
     case _: JavaEmptyStatement | _: JavaImport | _: JavaPackage => Nil
     case definition: JavaClassDef => Seq(classDef(definition))
-    case method: JavaMethodDef => Seq(function(method, NeutralFunctionKind.Function, scope))
+    case method: JavaMethodDef => Seq(moduleFunction(method, scope))
+    case declaration: JavaVariableDeclaration if scope.hiding(declaration).nonEmpty =>
+      Seq(S.Unsupported(text(declaration), scope.hiding(declaration).get, unparsable = false))
+    case assignment @ JavaAssignment(_, JavaName(_, name), _, _) if scope.unsupported.contains(name) =>
+      Seq(S.Unsupported(text(assignment), scope.unsupported(name), unparsable = false))
     case declaration: JavaVariableDeclaration if unsupportedType(declaration.javaType).nonEmpty =>
       Seq(S.Unsupported(text(declaration), unsupportedType(declaration.javaType).get, unparsable = false))
     case value @ JavaVariableDeclaration(_, _, JavaType.Named("var"), _, _) => Seq(S.Unsupported(text(value), "Inferred var declarations have no shared type.", unparsable = false))
@@ -421,7 +457,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
   // Expressions
 
   private def expression(value: JavaExpression, scope: Scope): NeutralExpression = located(value) {
-    expressionValue(value, scope) match {
+    orUnsupported(expressionValue(value, scope))(reason => E.Unsupported(text(value), reason = reason)) match {
       case unsupported: E.Unsupported => unsupported.copy(reason = if unsupported.reason.nonEmpty then unsupported.reason else unsupported.source,
       source = value.span.relativeText(source), origin = unsupported.origin.orElse(Some(value.span)))
       case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
@@ -529,6 +565,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
         case Seq(map) => E.CollectionOperation(NeutralCollectionOperation.ToDict, map, Nil)
         case _ => E.Unsupported("new HashMap<>(...)")
       }
+    case JavaName(_, name) if scope.unsupported.contains(name) => E.Unsupported(name, reason = scope.unsupported(name))
     case _: JavaName | _: JavaThis => qualified(names(value).get, scope)
     case JavaParenthesized(_, inner) => expression(inner, scope)
     case JavaCast(_, JavaType.Primitive.Int, JavaMethodCall(_, Some(receiver), "pow", arguments, _))
@@ -556,8 +593,8 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       }
     // A global variable read through its former class where a local of its name hides it (see MoveMainMethodsToGlobalCode).
     case JavaFieldAccess(_, JavaName(_, owner), name) if facts.globalFields.contains(name) && !facts.isClass(owner) &&
-        !scope.locals.contains(owner) && scope.locals.contains(name) =>
-      throw ProgrammingConversionException.unsupported(s"The local variable $name hides a global variable with the same name.")
+        !scope.locals.contains(owner) && (scope.locals.contains(name) || scope.unsupported.contains(name)) =>
+      E.Unsupported(s"$owner.$name", reason = s"The local variable $name hides a module field with the same name.")
     case JavaFieldAccess(_, receiver, name) => E.Member(expression(receiver, scope), name)
     case JavaNew(_, javaType, arguments) => E.Construct(javaType.spelling, arguments.map(expression(_, scope)))
     case JavaArrayCreation(_, elementType, _, _) => E.Unsupported(s"new ${elementType.spelling}[...]")
@@ -598,7 +635,7 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
       case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.methods.contains(name)) =>
         val owner = scope.owner.get
         if owner.methods(name) then E.Call(Seq(owner.name, name), arguments)
-        else if owner.isStatic then throw IllegalArgumentException(s"Instance method '$name' needs an object.")
+        else if owner.isStatic then E.Unsupported(name, reason = s"Instance method '$name' needs an object.")
         else E.MethodCall(E.Self, name, arguments)
       case _ => E.Call(path, arguments)
     }
