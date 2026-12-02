@@ -1,27 +1,28 @@
 package it.evadid.vm.editing
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.pipeline.ast.ProgramPart
-import it.evadid.vm.pipeline.javacode.{JavaClassDef, JavaCompilationUnit, JavaMethodDef, JavaProgramParser}
-import it.evadid.vm.pipeline.parsed.{ParsedAstElement, UnparsableAstElement}
-import it.evadid.vm.pipeline.pythoncode.{PythonClassDef, PythonFunctionDef, PythonModule, PythonProgramParser}
+import it.evadid.vm.parsing.source.{SourceParsing, SourceSpan}
+import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.pipeline.javacode.{JavaClassDef, JavaCompilationUnit, JavaMethodDef}
+import it.evadid.vm.pipeline.parsed.ParsedAstElement
+import it.evadid.vm.pipeline.pythoncode.{PythonClassDef, PythonFunctionDef, PythonModule}
 
-/** An owner's source (a Java class, a Python class or module) as the pipeline reads it (the cached module step), for
+/** An owner's source (a Java class, a Python class or module) as the reading pipeline reads it ([[SourceParsing]]), for
   * editing: what the grammar cannot read and the owner's methods.
   */
 object OwnerSources {
   def tree(language: ProgrammingLanguage, text: String): ParsedAstElement = language match {
-    case Java => JavaProgramParser.parseModuleStep((ProgramPart.ClassDefinition, text)).toOption
-      .getOrElse(throw IllegalStateException("Reading Java failed."))
-    case Python => PythonProgramParser.parseModuleStep((ProgramPart.GlobalCode, text)).toOption
-      .getOrElse(throw IllegalStateException("Reading Python failed."))
+    case Java => SourceParsing.parse(text, SourceLanguage.Java).syntax
+    case Python => SourceParsing.parse(text, SourceLanguage.Python).syntax
     case other => throw IllegalArgumentException(s"$other has no structured sources.")
   }
 
   /** Where `text` holds what the grammar cannot read. */
-  def unreadableSpans(language: ProgrammingLanguage, text: String): Seq[SourceSpan] =
-    tree(language, text).subtree.collect { case unreadable: UnparsableAstElement => unreadable.span }.toSeq
+  def unreadableSpans(language: ProgrammingLanguage, text: String): Seq[SourceSpan] = language match {
+    case Java => SourceParsing.parse(text, SourceLanguage.Java).unreadable.map(_.span)
+    case Python => SourceParsing.parse(text, SourceLanguage.Python).unreadable.map(_.span)
+    case other => throw IllegalArgumentException(s"$other has no structured sources.")
+  }
 
   /** The methods of the first class (Java), or of the module or its only class (Python), each with an identity (name and
     * parameter types) and its span; `None` when `text` holds no such owner.

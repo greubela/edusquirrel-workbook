@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.state
 
+import it.evadid.vm.pipeline.ControllerPipelines
 import it.evadid.vm.parsing.source.{SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
@@ -575,7 +576,8 @@ object ProgrammingStatePythonStructured {
 
   /** The main program of an empty source: an explicit entry point, called at the end. */
   lazy val emptyMainScript: String =
-    it.evadid.vm.pipeline.pythoncode.BeToPython.program(it.evadid.vm.BeProgram.empty.fullProgram, it.evadid.core.datastructures.language.AppLanguage.English)._2.trim
+    ControllerPipelines.run(ControllerPipelines.pythonWriting(it.evadid.core.datastructures.language.AppLanguage.English))(
+      ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram)).globalCode.mkString.trim
   /** Converter 3 for Python: `program` written as Python ([[it.evadid.vm.pipeline.ControllerPipelines.pythonWriting]]),
     * its classes apart from its module code, keeping the program's libraries. Python shows module variables, functions,
     * classes and the entry function itself, so its meta information is only the libraries.

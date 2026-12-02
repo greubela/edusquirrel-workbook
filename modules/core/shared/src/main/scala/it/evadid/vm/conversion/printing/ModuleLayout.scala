@@ -22,6 +22,12 @@ import it.evadid.vm.types.{BeDataValueLiteral, BeScope}
   * because structured sources hoist class definitions.
   */
 object ModuleLayout {
+  /** A class definition, or the source of a class without a shared form. */
+  def isClass(statement: BeExpression): Boolean = statement match {
+    case _: BeDefineClass | BeExpressionUnsupported.OfClass(_) => true
+    case _ => false
+  }
+
   final case class Layout(module: Seq[BeExpression], main: Seq[BeExpression], mainVariables: Seq[BeDefineVariable])
 
   def of(program: BeStartProgram): Layout = {
@@ -49,7 +55,7 @@ object ModuleLayout {
     // Classes come first, as structured sources hoist class definitions; then the module variables with a literal or
     // no value, as Java lists its fields before its methods (defining a function runs nothing, so such an assignment
     // may precede it). A value that calls a function keeps its place after that function's definition.
-    val (classes, others) = state.module.partition(_.lastOption.exists { case _: BeDefineClass => true; case source: BeExpressionUnsupported => source.definition.exists(_.kind == it.evadid.vm.code.errors.BeSourceDefinitionKind.Class); case _ => false })
+    val (classes, others) = state.module.partition(_.lastOption.exists(isClass))
     val (variables, functions) = others.partition(_.lastOption.exists {
       case BeAssignVariable(_, BeUseValue(_: BeDataValueLiteral, _)) => true
       case BeDefineVariable(_, _, None) => true

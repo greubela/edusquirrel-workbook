@@ -13,7 +13,8 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method, StaticMethod}
-import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
+import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, BeSourceDefinition, BeSourceDefinitionKind}
+import it.evadid.vm.pipeline.ast.StructureType
 import it.evadid.vm.code.others.BeReturn
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
@@ -179,9 +180,9 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
     case S.Pass => ParseStep.pure(BeExpression.pass)
     case value: S.Unsupported if value.unparsable => located(BeExpressionUnparsable(value.source, value.reason, Some(language)), value.origin)
-    case value: S.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason, value.definition.map(definition => it.evadid.vm.code.errors.BeSourceDefinition(environment.entityName(definition.identifierGiven),
-      if definition.typeToDefine == it.evadid.vm.pipeline.ast.StructureType.Class then it.evadid.vm.code.errors.BeSourceDefinitionKind.Class
-      else it.evadid.vm.code.errors.BeSourceDefinitionKind.Function))), value.origin)
+    case value: S.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason, value.definition.map(definition =>
+      BeSourceDefinition(environment.entityName(definition.identifierGiven),
+        if definition.typeToDefine == StructureType.Class then BeSourceDefinitionKind.Class else BeSourceDefinitionKind.Function))), value.origin)
   }
 
   /** Parameters and locals live in the function's own scope; its signature is known to its body for recursion. */
@@ -467,8 +468,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     * [[it.evadid.vm.conversion.dependencies.UnknownDependencies]] collects its target.
     */
   private def unknownAssignment(target: String, value: BeExpression): BeExpressionUnsupported = {
-    val printed = (if language == Java then BeToJava.fragment(value, English) else BeToPython.fragment(value, English)).trim.stripSuffix(";")
-    BeExpressionUnsupported(s"$target = $printed${if language == Java then ";" else ""}", Some(language),
+    BeExpressionUnsupported(s"$target = ${written(value)}${if language == Java then ";" else ""}", Some(language),
       s"Cannot resolve the member assignment to '$target'.")
   }
 
@@ -480,9 +480,9 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage, environment: Pro
     case other => other.toString
   }
 
+  /** A built value as the source language writes it, for the source an unsupported form keeps. */
   private def written(value: BeExpression): String =
-    if language == Java then BeToJava.fragment(value, English).trim.stripSuffix(";")
-    else BeToPython.fragment(value, English)
+    (if language == Java then BeToJava.fragment(value, English) else BeToPython.fragment(value, English)).trim.stripSuffix(";")
 
   private def inferredType(value: BeExpression): BeDataType = value.staticInformationExpression.staticType match {
     case BeDataType.Error => BeDataType.AnyType

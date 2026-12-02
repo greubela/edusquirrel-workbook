@@ -1,5 +1,6 @@
 package it.evadid.vm.editing
 
+import it.evadid.vm.pipeline.ControllerPipelines
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
@@ -40,7 +41,7 @@ object BeValueInput {
   def textAt(program: BeProgram, path: BeNodePath): Option[String] =
     BeProgramEditing.find(program, path).map {
       case BeUseValue(BeDataValueLiteral(text), _) => text
-      case other => it.evadid.vm.pipeline.pythoncode.BeToPython.fragment(other, English)
+      case other => ControllerPipelines.run(ControllerPipelines.pythonFragment(English))(other)
     }
 
   /** The parameter's type, a whole-number repeat count, the assigned variable's or the value's own type. */

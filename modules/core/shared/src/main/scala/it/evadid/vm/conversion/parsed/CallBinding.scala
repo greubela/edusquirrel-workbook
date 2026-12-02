@@ -91,8 +91,6 @@ private[parsed] final class CallBinding(language: ProgrammingLanguage, environme
   }
 
   private def unsupportedMethod(instance: BeExpression, method: String, arguments: Seq[BeExpression]): BeExpressionUnsupported = {
-    def written(value: BeExpression) = if language == Java then BeToJava.fragment(value, English)
-      else BeToPython.fragment(value, English)
     BeExpressionUnsupported(s"${written(instance)}.$method(${arguments.map(written).mkString(", ")})", Some(language),
       s"This method has no shared form for the receiver's type.")
   }
@@ -122,7 +120,7 @@ private[parsed] final class CallBinding(language: ProgrammingLanguage, environme
           case other => other
         }
         BeFunctionCall.fromDefinition(definition, definition.inputs.zip(List(instance, count)).toMap)
-      case BeDataType.String => TextIntrinsics.methods.get((language, methodName, arguments.size)).fold[BeExpression](
+      case BeDataType.String => TextIntrinsics.method(language, methodName, arguments.size).fold[BeExpression](
         unsupportedMethod(instance, methodName, arguments))(TextIntrinsics.call(_, instance, arguments))
       case _: ListType => collectionCall(ListIntrinsics, ListFunctionality.call, instance, methodName, arguments,
         unsupportedMethod(instance, methodName, arguments))
@@ -149,28 +147,27 @@ private[parsed] final class CallBinding(language: ProgrammingLanguage, environme
 
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
     case List(value @ BeUseValue(_: BeDataValueLiteral, _)) if name == "float" && value.staticInformationExpression.staticType == BeDataType.Int =>
-      ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
-        if own then functionCall(name, arguments) else ParseStep.pure(coerced(value, BeDataType.Numeric)))
+      builtin(name, arguments)(coerced(value, BeDataType.Numeric))
     case List(value) if name == "int" && value.staticInformationExpression.staticType == BeDataType.Int ||
         name == "float" && arguments.size == 1 && arguments.head.staticInformationExpression.staticType == BeDataType.Numeric =>
-      ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
-        if own then functionCall(name, arguments) else ParseStep.pure(value))
+      builtin(name, arguments)(value)
     case List(list, item) if name == "index_of" && language == Python =>
-      ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
-        if own then functionCall(name, arguments) else ParseStep.pure(listOperation(list, BeIntrinsic.ListIndexOf, List(item), "index_of(...)")))
+      builtin(name, arguments)(listOperation(list, BeIntrinsic.ListIndexOf, List(item), "index_of(...)"))
     case List(text) if name == "len" && language == Python && text.staticInformationExpression.staticType == BeDataType.String =>
-      ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
-        if own then functionCall(name, arguments) else ParseStep.pure(TextIntrinsics.call(BeIntrinsic.TextLength, text, Nil)))
+      builtin(name, arguments)(TextIntrinsics.call(BeIntrinsic.TextLength, text, Nil))
     // Python counts a list's items with `len`, unless the program defines its own `len`.
     case List(collection) if ListIntrinsics.lengthFunction(language).contains(name) && CallBinding.isCollection(collection.staticInformationExpression.staticType) =>
-      ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own =>
-        if own then functionCall(name, arguments) else ParseStep.pure(collection.staticInformationExpression.staticType match {
+      builtin(name, arguments)(collection.staticInformationExpression.staticType match {
           case _: SetType => SetFunctionality.call(BeIntrinsic.SetSize, collection, Nil)
           case _: DictType => DictFunctionality.call(BeIntrinsic.DictSize, collection, Nil)
           case _ => ListFunctionality.call(BeIntrinsic.ListLength, collection, Nil)
-        }))
+        })
     case _ => functionCall(name, arguments)
   }
+
+  /** The built-in `value` a call of `name` means, unless the program declares its own `name`. */
+  private def builtin(name: String, arguments: List[BeExpression])(value: => BeExpression): ParseStep[BeExpression] =
+    ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own => if own then functionCall(name, arguments) else ParseStep.pure(value))
 
   private def functionCall(name: String, arguments: List[BeExpression]): ParseStep[BeFunctionCall] = for {
     resolved <- ParseStep(_.resolveFunction(name, arguments.length))

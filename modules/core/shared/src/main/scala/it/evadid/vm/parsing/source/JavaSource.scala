@@ -26,7 +26,8 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   lazy val unreadable: Vector[JavaUnparsable] = syntax.subtree.collect { case node: JavaUnparsable => node }.toVector
 
   /** The classes, members and imports the structure editors work with. */
-  lazy val declarations: JavaDeclarations = JavaDeclarations(source, syntax)
+  lazy val declarations: JavaDeclarations = ControllerPipelines.javaDeclarations(read).toOption.map(_.declarations)
+    .getOrElse(throw IllegalStateException("Reading the Java declarations failed."))
 
   /** Whether every bracket, string and comment is closed. */
   lazy val balanced: Boolean = SyntaxTrivia.balanced(source, unreadable, python = false)
@@ -49,7 +50,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   /** The language-neutral program ([[ControllerPipelines.javaToNeutral]] after reading). */
   lazy val neutral: Either[ProgrammingConversionException, NeutralProgram] = ControllerPipelines.outcome(reading)
   /** Reading up to the neutral layer, with its steps' diagnostics (the Java patterns it applied). */
-  private lazy val reading = ControllerPipelines.javaGlobalCode.andThen(ControllerPipelines.javaPatterns).andThen(ControllerPipelines.javaLowering)(read)
+  private lazy val reading = ControllerPipelines.javaPatterned.andThen(ControllerPipelines.javaLowering)(read)
 
   /** The expression tree in `environment`. */
   def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): Either[ProgrammingConversionException, JavaProgramParsed] =
