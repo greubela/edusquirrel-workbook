@@ -11,7 +11,7 @@ class SnapToNeutralSpec extends FunSuite {
   private def project(scripts: String, variables: String = "", blocks: String = "") =
     s"""<project><scenes select="1"><scene><blocks>$blocks</blocks><stage><sprites select="1"><sprite><scripts>$scripts</scripts></sprite></sprites></stage><variables>$variables</variables></scene></scenes></project>"""
 
-  private def lowered(xml: String): SnapToNeutral.Lowered = SnapToNeutral(SourceParsing.parse(xml, SourceLanguage.Snap).project.toTry.get)
+  private def lowered(xml: String): SnapToNeutral.Lowered = it.evadid.vm.pipeline.ControllerPipelines.snapFrontend(SnapProgram.fromProject(SourceParsing.parse(xml, SourceLanguage.Snap).project.toTry.get)).toOption.get
 
   private def entry(program: NeutralProgram): Seq[S] = program.statements.collectFirst { case main: S.FunctionDef if main.name == "main" => main.body }.get
 

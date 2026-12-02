@@ -39,7 +39,7 @@ class SourceParsingSpec extends FunSuite {
     val parsed = SourceParsing.parse("class Box {\n  int size(int a) { return a; }\n}\nclass Main {\n  public static void main(String[] args) { }\n}",
       SourceLanguage.Java).parsed().toOption.get
     // The entry point's body is the program's main sequence, not a function definition.
-    assertEquals(parsed.functions.map(function => (function.declaration.className, function.declaration.name, function.definition.isDefined)),
+    assertEquals(parsed.functions.map(function => (function.declaration.owner.getOrElse(""), function.declaration.name, function.definition.isDefined)),
       Vector(("Box", "size", true), ("Main", "main", false)))
     assertEquals(parsed.functions.head.definition.map(_.inputs.size), Some(1))
     assert(parsed.neutral.statements.nonEmpty)

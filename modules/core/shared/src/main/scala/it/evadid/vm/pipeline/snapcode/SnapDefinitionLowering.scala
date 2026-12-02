@@ -1,6 +1,5 @@
 package it.evadid.vm.pipeline.snapcode
 
-import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{CustomBlockDefinition, ListLiteral, Literal, PrimitiveBlock, Script}
 import it.evadid.vm.pipeline.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement}
@@ -56,7 +55,7 @@ object SnapDefinitionLowering {
     case _ => None
   }
 
-  def lowered(definition: CustomBlockDefinition, types: FunctionConfig, blocks: SnapBlockLowering, valueTypes: SnapValueTypes): S.FunctionDef = {
+  def lowered(definition: CustomBlockDefinition, types: FunctionConfig, blocks: SnapBlockLowering, valueTypes: SnapValueTypes): SnapTypeConstraints.Definition = {
     val parameters = this.parameters(definition, types)
     val scope = valueTypes.withVariables(parameters)
     val (body, locals) = definition.body.headOption.fold((Seq.empty[NeutralStatement], Seq.empty[(String, BeDataType)]))(
@@ -71,8 +70,9 @@ object SnapDefinitionLowering {
       case SnapVocabulary.BlockType.Predicate => BeDataType.Boolean
       case _ => BeDataType.Unit
     }
-    S.FunctionDef(name(definition), parameters.map((name, dataType) => NeutralParameter(name, Some(SnapValueTypes.neutral(dataType)))),
+    val function = S.FunctionDef(name(definition), parameters.map((name, dataType) => NeutralParameter(name, Some(SnapValueTypes.neutral(dataType)))),
       Some(SnapValueTypes.neutral(returnType)), body, NeutralFunctionKind.Function)
+    SnapTypeConstraints.Definition(function, locals, types.variables, scope.withVariables(locals))
   }
 
   private def slotType(slot: String): BeDataType = slot match {
@@ -88,19 +88,8 @@ object SnapDefinitionLowering {
       case PrimitiveBlock(selector, _, _, _) => selector.contains("doDeclareVariables")
       case _ => false
     }
-    val names = declarations.flatMap(_.inputs match {
-      case Vector(ListLiteral(items)) => items.map {
-        case Literal(name) if name.trim.nonEmpty => name
-        case _ => throw ProgrammingConversionException.unsupported("A script variable needs a literal name.")
-      }
-      case _ => throw ProgrammingConversionException.unsupported("A script variable needs a literal name.")
-    })
-    if names.distinct.size != names.size then throw ProgrammingConversionException.unsupported("The same script variable is declared more than once.")
-    val occupied = parameters.map((name, _) => key(name)).toSet
-    names.foreach { name =>
-      if occupied(key(name)) || key(name) != name then
-        throw ProgrammingConversionException.unsupported(s"The script variable '$name' cannot be represented unambiguously.")
-    }
+    val names = SnapUnsupported.scriptVariableNames(declarations).fold(
+      reason => throw IllegalStateException(s"Unadjusted Snap declaration reached lowering: $reason"), identity)
     val declaredTypes = names.map(name => name -> headerTypes.getOrElse(name, BeDataType.Numeric))
     def read(locals: Seq[(String, BeDataType)]) = blocks.withTypes(scope.withVariables(locals)).statements(commands)
     val first = read(declaredTypes)
@@ -124,38 +113,12 @@ object SnapDefinitionLowering {
     }
     val locals = bindings.map((name, dataType, _) => name -> dataType)
     val typedBody = if locals == declaredTypes then first else read(locals)
-    check(typedBody, locals, headerTypes, scope.withVariables(locals))
     val initialized = bindings.collect { case (name, dataType, true) =>
       S.Declare(name, SnapValueTypes.neutral(dataType), Some(E.Literal(SnapMetaHeader.defaultLiteral(dataType)))) }
     // A local without a starting value is declared by its first binding; loops over other names count with project
     // variables or with counters of their own.
     val boundFirst = bindings.collect { case (name, _, false) => key(name) }.toSet
     (initialized ++ SnapScopes.typed(typedBody, boundFirst, scope.withVariables(locals).variable), locals)
-  }
-
-  /** A declared `int` takes only whole numbers: values Snap computes as whole, or loop counters with whole bounds; an
-    * inferred type must fit every assignment.
-    */
-  private def check(body: Seq[NeutralStatement], locals: Seq[(String, BeDataType)], headerTypes: Map[String, BeDataType], scope: SnapValueTypes): Unit = {
-    val localKeys = locals.map((name, _) => key(name)).toSet
-    val declaredIntegers = locals.collect { case (name, _) if headerTypes.get(name).contains(BeDataType.Int) => key(name) }.toSet
-    val nodes = body.flatMap(_.subtree)
-    val counters = if declaredIntegers.isEmpty then Set.empty[String] else {
-      val assigned = nodes.collect { case S.Assign(target, _, _) => key(target) }.toSet
-      nodes.foldLeft(Set.empty[String]) {
-        case (known, loop: S.For) if !assigned(key(loop.variable)) && scope.isWholeNumber(loop.start, known) && scope.isWholeNumber(loop.endInclusive, known) =>
-          known + key(loop.variable)
-        case (known, _) => known
-      }
-    }
-    nodes.foreach {
-      case S.Assign(target, _, value) if declaredIntegers(key(target)) && !scope.isWholeNumber(value, counters) =>
-        throw ProgrammingConversionException.unsupported(s"The script variable '${key(target)}' needs a whole-number value.")
-      case S.Assign(target, _, value) if localKeys(key(target)) && !headerTypes.contains(target) &&
-          (scope.variable(target) == BeDataType.AnyType || !scope.variable(target).canTakeValuesFrom(scope.reported(value)).possibleWithoutSyntaxErrors) =>
-        throw ProgrammingConversionException.unsupported(s"The script variable '${key(target)}' has no single supported type.")
-      case _ => ()
-    }
   }
 
   /** The values this body reports, also from nested branches and loops. */

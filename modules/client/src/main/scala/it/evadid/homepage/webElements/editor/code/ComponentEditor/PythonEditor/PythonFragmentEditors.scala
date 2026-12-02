@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
+import it.evadid.vm.pipeline.layer.*
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentRange}
@@ -8,7 +10,7 @@ import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.editing.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{PythonFunctionDeclaration, SourceParsing, SourceText}
+import it.evadid.vm.parsing.source.{SourceParsing, SourceText}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
@@ -32,7 +34,7 @@ final class PythonFunctionEditor(
       .map(found => FragmentRange(function.owner, found.span.start, found.span.end))
 
   /** The functions starting in `range`. */
-  private def drafted(source: ProgrammingStatePythonStructured, range: FragmentRange): Vector[PythonFunctionDeclaration] =
+  private def drafted(source: ProgrammingStatePythonStructured, range: FragmentRange): Vector[FunctionDeclaration] =
     functions(source, range.owner).filter(found => found.span.start >= range.start && found.span.start < range.end.max(range.start + 1))
 
   /** The function the draft now holds, if it holds only that one. */
@@ -72,6 +74,6 @@ final class PythonClassEditor(
   /** A class; the module is the whole program's own source. */
   override protected def widening(source: ProgrammingStatePythonStructured, range: FragmentRange): Option[Scope] =
     ownerWidening(source, range, PythonMethodEditing.source(source, range.owner).filter(_ => range.owner != PythonMethodEditing.module).toSeq
-      .flatMap(code => SourceParsing.parse(code, SourceLanguage.Python).declarations.classes.headOption.map(_.span)))
+      .flatMap(code => SourceParsing.parse(code, SourceLanguage.Python).declarations.topLevelClasses.headOption.map(_.span)))
   override protected def cssClass: String = "java-function-editor__class"
 }

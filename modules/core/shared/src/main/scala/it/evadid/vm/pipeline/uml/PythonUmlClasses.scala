@@ -1,12 +1,14 @@
 package it.evadid.vm.pipeline.uml
 
+import it.evadid.vm.pipeline.layer.*
+
 import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{PythonAttributeDeclaration, PythonDeclarations, PythonFunctionDeclaration}
+
 import it.evadid.vm.pipeline.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.vm.pipeline.ControllerPipelines.PythonDeclared
 
-/** A Python text in the language-independent UML model, read from its declarations ([[PythonDeclarations]], the
+/** A Python text in the language-independent UML model, read from its declarations ([[ProgramDeclarations]], the
   * structure editors' reading): a box for its module code (functions and module variables, all static) and one per
   * class with its attributes (class attributes static, `self` attributes of `__init__` not) and methods in source
   * order, overloads numbered by occurrence. Visibility follows Python's leading underscores; static and class methods
@@ -24,33 +26,28 @@ object PythonUmlClasses {
 
   def apply(read: PythonDeclared): PythonUml = {
     val declarations = read.declarations
-    PythonUml(box("", read.source.trim, declarations.attributes, declarations.functions, module = true),
-      UmlClassDiagram(declarations.classes.map(owner => box(owner.name, owner.span.text(read.source).trim, owner.attributes, owner.functions,
-        module = false)), declarations.classes.flatMap(owner => owner.bases.filterNot(_ == "object")
-        .map(base => UmlRelation(owner.name, base, UmlRelation.Kind.Inheritance)))))
+    val classes = declarations.topLevelClasses
+    val boxes = classes.map(owner => box(owner.name, owner.span.text(read.source).trim, owner.attributes, owner.functions))
+    val relations = classes.flatMap(owner => owner.baseTypes.filterNot(_ == "object")
+      .map(base => UmlRelation(owner.name, base, UmlRelation.Kind.Inheritance)))
+    PythonUml(box("", read.source.trim, declarations.attributes, declarations.functions), UmlClassDiagram(boxes, relations))
   }
 
-  def visibility(name: String): UmlVisibility =
-    if name.startsWith("__") && !name.endsWith("__") then UmlVisibility.Private
-    else if name.startsWith("_") && !name.endsWith("__") then UmlVisibility.Protected
-    else UmlVisibility.Public
-
-  private def box(name: String, code: String, attributes: Vector[PythonAttributeDeclaration], functions: Vector[PythonFunctionDeclaration],
-      module: Boolean): UmlClass = {
+  private def box(name: String, code: String, attributes: Vector[AttributeDeclaration], functions: Vector[FunctionDeclaration]): UmlClass = {
     val attributeMembers = attributes.map { attribute =>
-      val visible = visibility(attribute.name)
+      val visible = DeclarationUml.visibility(attribute.modifiers.visibility)
       UmlMember(UmlEntityKey(name, Some(UmlMemberKey(UmlEntityKind.Attribute, attribute.name, 0))),
-        s"${visible.symbol}${attribute.name}${attribute.typeHint.fold("")(": " + _)}", visible, attribute.isClassAttribute, isAbstract = false,
+        s"${visible.symbol}${attribute.name}${attribute.typeText.fold("")(": " + _)}", visible, attribute.modifiers.isStatic, isAbstract = false,
         attribute.code)
     }
     val functionMembers = functions.foldLeft(Vector.empty[UmlMember]) { (done, function) =>
       val parameters = function.parameters.filterNot(parameter => Set("self", "cls")(parameter.name)).map(_.text).mkString(", ")
       val result = function.returnType.filterNot(_ == "None").fold("")(": " + _)
-      val visible = visibility(function.name)
+      val visible = DeclarationUml.visibility(function.modifiers.visibility)
       done :+ UmlMember(UmlEntityKey(name, Some(UmlMemberKey(UmlEntityKind.Function, function.name, done.count(_.name == function.name)))),
         s"${visible.symbol}${function.name}($parameters)$result", visible,
-        module || function.decorators.exists(value => value == "@staticmethod" || value == "@classmethod"),
-        function.decorators.contains("@abstractmethod"), function.code)
+        function.modifiers.isStatic,
+        function.modifiers.isAbstract, function.code)
     }
     UmlClass(BeEntityName.fromCodeString(name), name, code, isAbstract = false, attributeMembers, functionMembers, UmlClassOrigin.Program)
   }

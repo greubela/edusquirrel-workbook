@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.vm.pipeline.layer.*
+
 import it.evadid.vm.editing.JavaMethodEditing
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
@@ -7,8 +9,8 @@ import it.evadid.homepage.webElements.basic.PageScrollLock
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{JavaFieldDeclaration, SourceParsing}
-import it.evadid.vm.pipeline.javacode.JavaModifier
+import it.evadid.vm.parsing.source.{SourceParsing}
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.pipeline.uml.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
@@ -48,7 +50,7 @@ final class JavaStructureDialog(
   override def chooseAttribute(className: BeEntityName, name: String): Unit =
     state.now().definedClasses.get(className).foreach { code =>
       val owner = SourceParsing.parse(code, SourceLanguage.Java).declarations.classes.headOption
-      owner.flatMap(_.fields.find(_.name == name)).filter(field => owner.get.fields.count(_.span == field.span) == 1)
+      owner.flatMap(_.attributes.find(_.name == name)).filter(field => owner.get.attributes.count(_.span == field.span) == 1)
         .foreach(editField(className, _))
     }
 
@@ -70,9 +72,14 @@ final class JavaStructureDialog(
 
   private def addField(className: BeEntityName): Unit = open(Request.Field(className, None, Var(FieldFields())))
 
-  private def editField(className: BeEntityName, field: JavaFieldDeclaration): Unit =
-    open(Request.Field(className, Some(field), Var(FieldFields(field.name, field.typeText, field.initializer.getOrElse(""),
-      field.modifiers.find(Set(JavaModifier.Public, JavaModifier.Private, JavaModifier.Protected)).fold("")(_.spelling), field.isStatic))))
+  private def editField(className: BeEntityName, field: AttributeDeclaration): Unit =
+    open(Request.Field(className, Some(field), Var(FieldFields(field.name, field.typeText.getOrElse(""), field.initializer.getOrElse(""),
+      field.modifiers.visibility match {
+        case BeVisibility.Public => "public"
+        case BeVisibility.Private => "private"
+        case BeVisibility.Protected => "protected"
+        case BeVisibility.Package => ""
+      }, field.modifiers.isStatic))))
 
   private def addConstructor(className: BeEntityName): Unit = open(Request.Constructor(className, Var(""), Var(true)))
 
@@ -89,12 +96,12 @@ final class JavaStructureDialog(
     } else error.set(Some(Key.FunctionNotAdded))
   }
 
-  private def saveField(className: BeEntityName, previous: Option[JavaFieldDeclaration], fields: FieldFields): Unit =
+  private def saveField(className: BeEntityName, previous: Option[AttributeDeclaration], fields: FieldFields): Unit =
     for text <- sourceOf(className); owner <- ownerOf(text) do {
-      val currentField = previous.flatMap(old => owner.fields.find(field => field.name == old.name && field.code == old.code))
-      if previous.nonEmpty && (currentField.isEmpty || owner.fields.count(_.span == currentField.get.span) != 1) then error.set(Some(Key.FunctionNotAdded))
+      val currentField = previous.flatMap(old => owner.attributes.find(field => field.name == old.name && field.code == old.code))
+      if previous.nonEmpty && (currentField.isEmpty || owner.attributes.count(_.span == currentField.get.span) != 1) then error.set(Some(Key.FunctionNotAdded))
       else if !validName(fields.name.trim) || fields.javaType.trim.isEmpty then error.set(Some(Key.InvalidFunctionName))
-      else if owner.fields.exists(field => field.name == fields.name.trim && !previous.exists(_.name == field.name)) then
+      else if owner.attributes.exists(field => field.name == fields.name.trim && !previous.exists(_.name == field.name)) then
         error.set(Some(Key.FieldExists))
       else {
         val declaration = s"${fields.visibility} ${if fields.isStatic then "static " else ""}${fields.javaType.trim} ${fields.name.trim}" +
@@ -109,10 +116,10 @@ final class JavaStructureDialog(
     for text <- sourceOf(className); owner <- ownerOf(text) do {
       val declaration = s"public ${owner.name}($parameters) {\n  }"
       val candidate = insertMethod(text, owner, declaration)
-      val constructor = ownerOf(candidate).toSeq.flatMap(_.functions).find(method => method.isConstructor && method.span.start >= owner.closingBrace)
+      val constructor = ownerOf(candidate).toSeq.flatMap(_.functions).find(method => method.isConstructor && method.span.start >= owner.body.end)
       constructor match {
         case Some(method) if !owner.functions.exists(existing => existing.isConstructor && existing.parameters.map(_.typeText) == method.parameters.map(_.typeText)) =>
-          val assignments = if assign then method.parameters.filter(parameter => owner.fields.exists(field => field.name == parameter.name && !field.isStatic))
+          val assignments = if assign then method.parameters.filter(parameter => owner.attributes.exists(field => field.name == parameter.name && !field.modifiers.isStatic))
             .map(parameter => s"    this.${parameter.name} = ${parameter.name};").mkString("\n") else ""
           val complete = s"public ${owner.name}($parameters) {\n$assignments\n  }"
           commitMember(className, insertMethod(text, owner, complete), true, text)
@@ -159,7 +166,7 @@ final class JavaStructureDialog(
         state.set(next)
         close()
         reveal(className, discover(edited).flatMap(_.functions)
-          .find(method => method.span.start >= target.closingBrace && method.name == name)
+          .find(method => method.span.start >= target.body.end && method.name == name)
           .map(_.code))
       } else error.set(Some(Key.FunctionNotAdded))
     }
@@ -196,8 +203,8 @@ final class JavaStructureDialog(
     val deleteButton: Option[Element] = current match {
           case Request.Field(className, Some(old), _) => Some(button(typ := "button", cls := "java-function-editor__button",
             child.text <-- labels(Key.Delete), onClick --> { _ =>
-              for text <- sourceOf(className); owner <- ownerOf(text); field <- owner.fields.find(field => field.name == old.name && field.code == old.code)
-                if owner.fields.count(_.span == field.span) == 1 do
+              for text <- sourceOf(className); owner <- ownerOf(text); field <- owner.attributes.find(field => field.name == old.name && field.code == old.code)
+                if owner.attributes.count(_.span == field.span) == 1 do
                 commitMember(className, text.substring(0, field.span.start) + text.substring(field.span.end), false, text)
             }))
           case _ => None
@@ -236,7 +243,7 @@ object JavaStructureDialog {
   private final case class FieldFields(name: String = "value", javaType: String = "int", initializer: String = "", visibility: String = "private", isStatic: Boolean = false)
 
   private enum Request {
-    case Field(className: BeEntityName, previous: Option[JavaFieldDeclaration], fields: Var[FieldFields])
+    case Field(className: BeEntityName, previous: Option[AttributeDeclaration], fields: Var[FieldFields])
     case Constructor(className: BeEntityName, parameters: Var[String], assign: Var[Boolean])
     case AddClass(name: Var[String])
     case AddFunction(className: BeEntityName, fields: Var[MethodFields])

@@ -396,7 +396,7 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
     */
   def mergeInto(functionName: String, fullFunctionDefinition: String): ProgrammingStateJavaStructured = {
     import it.evadid.vm.parsing.source.SourceText
-    val incoming = SourceParsing.parse(s"class Merged {\n${fullFunctionDefinition.trim}\n}", SourceLanguage.Java).declarations.functions
+    val incoming = SourceParsing.parse(s"class Merged {\n${fullFunctionDefinition.trim}\n}", SourceLanguage.Java).declarations.allFunctions
       .filter(_.name == functionName) match {
       case Vector(function) => function
       case _ => throw IllegalArgumentException(s"The definition is not one method $functionName.")
@@ -411,7 +411,7 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
     val owner = it.evadid.vm.editing.JavaMethodEditing.discover(source).headOption
       .getOrElse(throw IllegalArgumentException(s"The class ${ownerName.spelling(it.evadid.core.datastructures.language.AppLanguage.English)} is unfinished."))
     val named = owner.functions.filter(_.name == functionName)
-    val replaced = named.find(_.parameters == incoming.parameters)
+    val replaced = named.find(it.evadid.vm.editing.JavaMethodEditing.sameParameters(_, incoming))
       .orElse(named match {
         case Vector(only) if functionName != "main" => Some(only)
         case _ => None
@@ -424,7 +424,7 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
         source.substring(0, start) + draft.linesIterator.zipWithIndex.map((line, index) =>
           if line.isEmpty then "" else indent + line).mkString("\n") + source.substring(function.span.end)
       case None =>
-        val brace = owner.closingBrace
+        val brace = owner.body.end
         val before = source.substring(0, brace).reverse.dropWhile(_.isWhitespace).reverse
         val separator = if owner.members.isEmpty then "\n" else "\n\n"
         before + separator + SourceText.indent(draft) + "\n" + source.substring(brace)

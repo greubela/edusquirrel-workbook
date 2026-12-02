@@ -77,4 +77,14 @@ class ProgramCommitsSpec extends FunSuite {
     assertEquals(upickle.default.read[ProgrammingState](upickle.default.write(edited)), edited)
     assert(!upickle.default.write[ProgrammingState](java(original)).contains("uncommitted"))
   }
+  test("adding an attribute after the final Python method commits as an owner change") {
+    val key = BeEntityName.fromCodeString("Box")
+    val code = "class Box:\n    @staticmethod\n    def size(n: float) -> float:\n        pass\n"
+    val before = ProgrammingStatePythonStructured(VectorMap(key -> code), "", PythonStateMetaInformation(Set.empty))
+    val after = before.withSource(VectorMap(key -> PythonMethodEditing.insert(code, "count: int = 5", false)), "")
+    val committed = before.withEdited(after).committed(CommitSize.Easy)
+    assertEquals(committed.definedClasses, after.definedClasses)
+    assertEquals(committed.uncommitted, None)
+  }
+
 }

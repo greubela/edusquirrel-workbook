@@ -1,5 +1,7 @@
 package it.evadid.vm.parsing.source
 
+import it.evadid.vm.pipeline.layer.*
+
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
@@ -27,7 +29,7 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   lazy val unreadable: Vector[PythonUnparsable[Parsed]] = syntax.subtree.collect { case node: PythonUnparsable[Parsed] @unchecked => node }.toVector
 
   /** The classes, methods and functions the structure editors work with. */
-  lazy val declarations: PythonDeclarations = ControllerPipelines.pythonDeclarations(read).toOption.map(_.declarations)
+  lazy val declarations: ProgramDeclarations = ControllerPipelines.pythonDeclarations(read).toOption.map(_.declarations)
     .getOrElse(throw IllegalStateException("Reading the Python declarations failed."))
 
   /** Whether every bracket, string and comment is closed. */

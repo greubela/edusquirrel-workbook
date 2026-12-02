@@ -1,12 +1,11 @@
 package it.evadid.core.datastructures.vectorShapes.renderer
 
+import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
-import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.parsing.source.{PythonLineStructured, SourceParsing}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.layer.Phase.Parsed
 import it.evadid.vm.pipeline.pythoncode.*
-import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeScope}
+import it.evadid.vm.pipeline.layer.Children
 
 import scala.util.control.NonFatal
 
@@ -31,6 +30,12 @@ object PythonFlowchartGutter {
       // Statements consume code rows in order; comment-only and blank rows stay without nodes. Rows come from the
       // same masked text the syntax tree was read from, so library definitions have neither.
       val rows = SourceParsing.parse(normalized(parsed.structured.masked), SourceLanguage.Python).structured.codeLines
+      val classes = parsed.declarations.classes.map(value => value.span.startLine -> value).toMap
+      val functions = parsed.declarations.allFunctions.map(value => value.span.startLine -> value).toMap
+      val children = Children[PythonAstElement[Parsed]]
+      def statements(node: PythonStatement[Parsed]): Seq[PythonStatement[Parsed]] = children.children(node).collect {
+        case block: PythonBlock[Parsed] => block.statements
+      }.flatten
       def row(cursor: Int): PythonLineStructured = rows.lift(cursor).getOrElse(throw IllegalArgumentException("Cannot align statement to source"))
       def startsWith(cursor: Int, keyword: String): Boolean = rows.lift(cursor).exists(next => keywordOf(next.code) == keyword)
       def body(statements: Seq[PythonStatement[Parsed]], depth: Int, cursor: Int): (List[Positioned], Int) =
@@ -62,12 +67,12 @@ object PythonFlowchartGutter {
           }
           val (items, next) = body(statements, depth + 1, cursor + 1)
           (List(Positioned(row(cursor).row, row(cursor).code, depth, items, kind = "loop")), next)
-        case definition: PythonFunctionDef[Parsed] =>
-          val header = cursor + definition.decorators.size
-          val (items, next) = body(definition.body.statements, depth + 1, header + 1)
+        case definition if functions.contains(definition.span.startLine) =>
+          val header = cursor + functions(definition.span.startLine).decorators.size
+          val (items, next) = body(statements(definition), depth + 1, header + 1)
           (List(Positioned(row(header).row, row(header).code, depth, items, kind = "function")), next)
-        case definition: PythonClassDef[Parsed] =>
-          val (items, next) = body(definition.body.statements, depth + 1, cursor + 1)
+        case definition if classes.contains(definition.span.startLine) =>
+          val (items, next) = body(statements(definition), depth + 1, cursor + 1)
           (List(Positioned(row(cursor).row, row(cursor).code, depth, items, kind = "class")), next)
         case _ => (List(Positioned(row(cursor).row, row(cursor).code, depth)), cursor + 1)
       }

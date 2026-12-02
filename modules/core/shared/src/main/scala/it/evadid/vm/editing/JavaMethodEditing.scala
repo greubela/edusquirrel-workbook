@@ -1,11 +1,13 @@
 package it.evadid.vm.editing
 
-import it.evadid.vm.parsing.source.{JavaClassDeclaration, JavaMethodDeclaration, SourceLines, SourceParsing}
+import it.evadid.vm.pipeline.layer.*
+
+import it.evadid.vm.parsing.source.{SourceLines, SourceParsing}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.javacode.JavaModifier
+
 
 /** Editing one method of a Java class source at a time, on the declarations of its syntax tree
-  * ([[it.evadid.vm.parsing.source.JavaDeclarations]]). Offsets are relative to the class source; library classes such
+  * ([[it.evadid.vm.pipeline.layer.ProgramDeclarations]]). Offsets are relative to the class source; library classes such
   * as the generated `Turtle` belong to the runtime and are not listed.
   */
 object JavaMethodEditing {
@@ -27,41 +29,41 @@ object JavaMethodEditing {
   def parses(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Java).unreadable.isEmpty
 
   /** The `static void main(String[] args)` entry point, if it is the only `main` (of class `Main`, if present). */
-  def initialMethod(source: String, requirePublicMain: Boolean = true): Option[JavaMethodDeclaration] =
+  def initialMethod(source: String, requirePublicMain: Boolean = true): Option[FunctionDeclaration] =
     Option.when(SourceParsing.parse(source, SourceLanguage.Java).balanced)(discover(source)).flatMap { classes =>
       val entryClasses = if !requirePublicMain && classes.exists(_.name == "Main") then classes.filter(_.name == "Main") else classes
       entryClasses.flatMap(_.functions).filter(_.name == "main") match
-        case Vector(function) if function.returnType.contains("void") && function.isStatic &&
-          (!requirePublicMain || function.modifiers.contains(JavaModifier.Public)) &&
-          function.parameters.map(_.typeText).exists(Set("String[]", "java.lang.String[]")) &&
+        case Vector(function) if function.returnType.contains("void") && function.modifiers.isStatic &&
+          (!requirePublicMain || function.modifiers.visibility == it.evadid.vm.code.defining.BeVisibility.Public) &&
+          function.parameters.flatMap(_.typeText).exists(Set("String[]", "java.lang.String[]")) &&
           findSelection(classes, function).isDefined => Some(function)
         case _ => None
     }
 
   /** The program's classes, each with its methods that have a body. */
-  def discover(source: String): Vector[JavaClassDeclaration] =
+  def discover(source: String): Vector[ClassDeclaration] =
     SourceParsing.parse(source, SourceLanguage.Java).declarations.programClasses
       .map(owner => owner.copy(members = owner.members.filter {
-        case function: JavaMethodDeclaration => function.hasBody
+        case function: FunctionDeclaration => function.hasBody
         case _ => true
       }))
 
-  def replaceMethod(source: String, function: JavaMethodDeclaration, draft: String): String =
+  def replaceMethod(source: String, function: FunctionDeclaration, draft: String): String =
     source.substring(0, function.span.start) + draft + source.substring(function.span.end)
 
   /** The method an edited `range` now holds: the only one (or the last of several) with only trivia around it. */
   def findEditedMethod(
       source: String,
-      currentClasses: Vector[JavaClassDeclaration],
-      previous: JavaMethodDeclaration,
+      currentClasses: Vector[ClassDeclaration],
+      previous: FunctionDeclaration,
       range: MethodRange
-  ): Option[JavaMethodDeclaration] =
+  ): Option[FunctionDeclaration] =
     if !range.isWithin(source) then None
     else {
       val parsed = SourceParsing.parse(source, SourceLanguage.Java)
-      def framed(first: JavaMethodDeclaration, last: JavaMethodDeclaration) =
+      def framed(first: FunctionDeclaration, last: FunctionDeclaration) =
         parsed.onlyTriviaAround(range.start, first.span.start, Nil) && parsed.onlyTriviaAround(last.span.end, range.end, Nil)
-      currentClasses.filter(_.name == previous.className) match
+      currentClasses.filter(_.name == previous.owner.getOrElse("")) match
         case Vector(owner) if range.start >= owner.body.start && range.end <= owner.body.end =>
           owner.functions.filter(function => function.span.start >= range.start && function.span.end <= range.end) match
             case Vector(function) if framed(function, function) => Some(function)
@@ -71,12 +73,16 @@ object JavaMethodEditing {
     }
 
   /** Same class, name and signature; offsets and bodies may differ. */
-  def sameMethod(first: JavaMethodDeclaration, second: JavaMethodDeclaration): Boolean =
-    first.className == second.className && first.name == second.name &&
-      first.returnType == second.returnType && first.parameters == second.parameters
+  def sameMethod(first: FunctionDeclaration, second: FunctionDeclaration): Boolean =
+    first.owner == second.owner && first.name == second.name &&
+      first.returnType == second.returnType && sameParameters(first, second)
 
-  def findSelection(classes: Vector[JavaClassDeclaration], previous: JavaMethodDeclaration): Option[JavaMethodDeclaration] =
-    classes.filter(_.name == previous.className) match
+  /** Parameter binding identity, independent of source layout and annotations. */
+  def sameParameters(first: FunctionDeclaration, second: FunctionDeclaration): Boolean =
+    first.parameters.map(p => (p.name, p.typeText)) == second.parameters.map(p => (p.name, p.typeText))
+
+  def findSelection(classes: Vector[ClassDeclaration], previous: FunctionDeclaration): Option[FunctionDeclaration] =
+    classes.filter(_.name == previous.owner.getOrElse("")) match
       case Vector(owner) => owner.functions.filter(sameMethod(_, previous)) match
         case Vector(function) => Some(function)
         case _ => None
@@ -90,8 +96,8 @@ object JavaMethodEditing {
     s"$modifiers $returnType $name($parameters) {\n    \n  }"
   }
 
-  def insertMethod(source: String, owner: JavaClassDeclaration, declaration: String): String = {
-    val brace = owner.closingBrace
+  def insertMethod(source: String, owner: ClassDeclaration, declaration: String): String = {
+    val brace = owner.body.end
     val newline = lineSeparator(source)
     val inserted = declaration.replaceAll("\r\n|\r|\n", newline)
     source.substring(0, brace) + s"$newline  $inserted$newline" + source.substring(brace)

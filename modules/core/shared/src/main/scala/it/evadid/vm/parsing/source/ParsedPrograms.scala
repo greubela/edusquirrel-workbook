@@ -1,5 +1,7 @@
 package it.evadid.vm.parsing.source
 
+import it.evadid.vm.pipeline.layer.*
+
 import it.evadid.vm.pipeline.layer.Phase.Parsed
 
 import it.evadid.vm.BeProgram
@@ -19,7 +21,7 @@ final case class JavaProgramParsed(syntax: JavaCompilationUnit[Parsed], neutral:
     /** The patterns reading applied, located in the source text. */
     appliedPatterns: Vector[it.evadid.vm.pipeline.patterns.AppliedPattern])
 
-final case class JavaFunctionParsed(declaration: JavaMethodDeclaration, syntax: JavaMethodDef[Parsed], definition: Option[BeDefineFunction])
+final case class JavaFunctionParsed(declaration: FunctionDeclaration, syntax: JavaMethodDef[Parsed], definition: Option[BeDefineFunction])
 
 /** Step 3 for Python ([[SourceParsing]]): the program, the bound definitions and each function node with its
   * definition. Lines the grammar cannot read are unparsable statements.
