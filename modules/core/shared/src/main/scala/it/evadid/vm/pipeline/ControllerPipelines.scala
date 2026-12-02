@@ -22,7 +22,7 @@ import it.evadid.vm.parsing.source.{JavaDeclarations, PythonDeclarations}
 import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
-import it.evadid.vm.pipeline.pythoncode.{BeToPython, PythonLibraryCode, PythonModule, PythonProgramParser, PythonSourcePatterns, PythonToNeutral}
+import it.evadid.vm.pipeline.pythoncode.{BeToPython, PythonLibraryCode, PythonMemberVisibility, PythonModule, PythonProgramParser, PythonSourcePatterns, PythonToNeutral}
 
 /** Module 7: the reading routes as compositions of the modules' steps. Each atomic step has one implementation; a
   * route is only their composition, e.g. raw Java to the shared tree:
@@ -166,9 +166,11 @@ object ControllerPipelines {
   val pythonPatterns: SyncPipeline[PythonRead, PythonRead] = PythonSourcePatterns.all.map(replacement =>
     patternOn[PythonRead, Program[PythonModule]](replacement)(_.program, (read, program) => read.copy(program = program))).reduce(_.andThen(_))
 
-  /** Python's lowering to the neutral layer. */
+  /** Python's lowering to the neutral layer, member names without their visibility prefix ([[PythonMemberVisibility]]). */
   val pythonLowering: SyncPipeline[PythonRead, NeutralProgram] = step("python-lowering", "Translate Python to the shared form",
-    "Python in die gemeinsame Form übersetzen")(read => PythonToNeutral(read.source, read.program))
+    "Python in die gemeinsame Form übersetzen")((read: PythonRead) => PythonToNeutral(read.source, read.program))
+    .andThen(step("python-member-visibility", "Read member visibility from Python names",
+      "Sichtbarkeit von Membern aus Python-Namen lesen")(PythonMemberVisibility(_)))
 
   /** A Python text as its normalized program: read up to the language patterns, positions erased ([[javaNormalized]]). */
   val pythonNormalized: SyncPipeline[String, NormalizedTree] = pythonSyntax.andThen(pythonPatterns)

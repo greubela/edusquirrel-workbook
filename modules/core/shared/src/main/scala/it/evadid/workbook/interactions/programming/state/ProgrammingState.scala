@@ -588,7 +588,15 @@ object ProgrammingStatePythonStructured {
       .fold(error => throw error, identity)
     val script = written.globalCode.mkString("\n\n").trim
     ProgrammingStatePythonStructured(written.classes, if script.isEmpty && written.classes.isEmpty then emptyMainScript else script,
-      PythonStateMetaInformation(program.availableDependencies))
+      PythonStateMetaInformation(program.availableDependencies, unshownVisibilities(program.expression)))
+  }
+
+  /** What Python cannot show of the program's visibilities: package-private members, and classes other than
+    * package-private.
+    */
+  private def unshownVisibilities(expression: it.evadid.vm.code.abstractions.BeExpression): Map[String, it.evadid.vm.code.defining.BeVisibility] = {
+    import it.evadid.vm.code.defining.BeVisibility
+    BeVisibility.ofMembers(expression).filter(_._2 == BeVisibility.Package) ++ BeVisibility.ofClasses(expression).filter(_._2 != BeVisibility.Package)
   }
 
   /** Raw Python to its structured state, the one converter for Python text: classes are hoisted before the module code. */

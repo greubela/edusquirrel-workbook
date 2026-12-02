@@ -25,8 +25,16 @@ object RoundTripChecks {
     case other => throw IllegalArgumentException(s"No round trip for $other")
   }
 
-  def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): ProgrammingState =
-    ProgrammingState.fromRaw(text(program, language), language, program.availableDependencies)
+  /** The program's text read as raw text, with the meta information the written state records for what its language
+    * cannot show (Python: package-private members, a class's visibility), as an editor keeps a state's meta information.
+    */
+  def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): ProgrammingState = language match {
+    case Python =>
+      val written = ProgrammingStatePythonStructured.of(program, English)
+      val read = ProgrammingStatePythonStructured.fromRaw(written.toString, program.availableDependencies)
+      read.copy(metaInformation = read.metaInformation.copy(visibilities = written.metaInformation.visibilities))
+    case _ => ProgrammingState.fromRaw(text(program, language), language, program.availableDependencies)
+  }
 
   def normalized(source: String, language: ProgrammingLanguage): NormalizedTree = {
     val route = if language == Java then ControllerPipelines.javaNormalized else ControllerPipelines.pythonNormalized

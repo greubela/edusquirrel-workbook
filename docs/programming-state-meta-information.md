@@ -14,10 +14,12 @@ the text back as raw source is no conversion, as it would lose the meta informat
 ```scala
 sealed trait ProgrammingStateMetaInformation { def forLanguage: ProgrammingLanguage; def availableDependencies: Set[BeDependency] }
 JavaStateMetaInformation(availableDependencies)                          // a class's start and static members are global code
-PythonStateMetaInformation(availableDependencies)                        // Python shows everything else itself
+PythonStateMetaInformation(availableDependencies,
+  visibilities: Map[String, BeVisibility])   // what the name prefixes cannot show (see Visibility)
 SnapStateMetaInformation(availableDependencies,
   variables: Map[String, VariableConfig],    // by Snap name: VariableConfig(name, associatedType, position)
-  functions: Map[String, FunctionConfig])    // by block name: parameter, result and own variable types
+  functions: Map[String, FunctionConfig],    // by block name: parameter, result and own variable types
+  visibilities: Map[String, BeVisibility])   // Snap shows no visibility
 enum VariablePosition { Program; LocalOf(function); StaticOf(owner) }
 ```
 
@@ -43,6 +45,17 @@ unqualified unless a local hides them). Python marks them `ClassVar[T]`; values 
 assigned right after the class, in Java's order. Snap keeps a class of static members only as project variables and blocks
 named `Main.count` / `Main.main` (`SnapStaticMembers`, `printing/StaticClassModule`); unit tests call the entry class's
 static methods by their plain names (`StaticClassModule.asModule`).
+
+## Visibility
+
+`BeDefineClass`, `BeDefineVariable` (attributes) and `BeDefineFunction` (methods, constructors) carry a `BeVisibility`
+(`Public`, `Protected`, `Package`, `Private`; classes default to `Package`, members to `Public`). Java shows all four
+with its modifiers on class members and classes. Python shows members by name: `__x` is private, `_x` protected
+(`PythonMemberVisibility`, a lowering step; dunder names are public); `BeToPython` prints the prefixes. A language's meta
+information keeps what its text cannot show, keyed by `BeVisibility.classKey`/`memberKey` (`Owner`, `Owner.member`;
+a constructor under its class's name): Python the package-private members and non-package classes, Snap every member
+that is not public and every non-package class. Module variables and functions have no visibility; Java's global code
+(`Main`'s static members) is public. Programs run without checking visibility. Test: `VisibilityRoundTripSpec`.
 
 ## Snap header
 
@@ -71,4 +84,4 @@ and BeExpression answers, in `core/jvm` test resources), `SnapMetaHeaderSpec` (a
   script variable named like a program variable (`k` → `k2`), which Snap keeps apart but Python and Java cannot.
 
 Tests: `JavaGlobalCodeSpec`, `SnapMetaHeaderSpec`, `ProgrammingStateEditsSpec`, `MetaInformationRoundTripSpec`,
-`ProgrammingStateSerializationSpec`, `LegacyProgrammingStateHistorySpec`.
+`ProgrammingStateSerializationSpec`, `LegacyProgrammingStateHistorySpec`, `VisibilityRoundTripSpec`.

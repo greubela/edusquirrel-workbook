@@ -31,7 +31,10 @@ object SnapToNeutral {
     }
     val (typedProject, lowered) = typed(withoutIntrinsicHelpers(project), TypingPasses)
     val types = typedProject.variableTypes
-    lowered.copy(program = SnapStaticClasses(lowered.program, name => types.getOrElse(name.trim, it.evadid.vm.types.BeDataType.AnyType)))
+    // Snap shows no visibility; the project's meta information keeps it.
+    lowered.copy(program = it.evadid.vm.pipeline.neutral.NeutralTree.withVisibility(
+      SnapStaticClasses(lowered.program, name => types.getOrElse(name.trim, it.evadid.vm.types.BeDataType.AnyType)))(
+      it.evadid.vm.code.defining.BeVisibility.lookup(project.meta.visibilities)))
   }
 
   /** Helper definitions are implementation details; their calls bind to the shared intrinsics. */

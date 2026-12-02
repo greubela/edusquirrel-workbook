@@ -21,7 +21,7 @@ object JavaToExpression {
     val methods = body.collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }.toSet
     // Java initializes fields in order, with all static methods already in scope.
     val (beforeInitializer, fromInitializer) = body.span {
-      case BeDefineVariable(_, _, Some(value)) => !value.subtree.exists {
+      case BeDefineVariable(_, _, Some(value), _) => !value.subtree.exists {
         case BeFunctionCall(BeCallTarget.Function(definition), _) => methods(definition.functionTypeInfo.displayName)
         case _ => false
       }
