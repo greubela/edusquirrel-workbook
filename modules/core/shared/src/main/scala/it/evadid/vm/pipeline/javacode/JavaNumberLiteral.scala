@@ -12,7 +12,7 @@ private[javacode] object JavaNumberLiteral {
     if decimal then {
       val value = if suffix.exists("fF".contains(_)) then raw.toFloat.toDouble else raw.toDouble
       require(value.isFinite, "The number must be finite.")
-      JavaLiteralKind.Decimal -> value.toString
+      JavaLiteralKind.Decimal -> it.evadid.vm.types.NumericLiteral.decimalText(value)
     } else {
       val base = if radix == 10 && raw.length > 1 && raw.startsWith("0") then 8 else radix
       val digits = if radix != 10 then raw.drop(2) else raw

@@ -291,7 +291,7 @@ private final class PythonToNeutral(source: String, pythonProgram: Program[Pytho
       case PythonLiteralKind.Integer => raw.replace("_", "")
       case PythonLiteralKind.Float =>
         val number = raw.replace("_", "")
-        if number.toDouble.isFinite then number.toDouble.toString else number
+        if number.toDouble.isFinite then it.evadid.vm.types.NumericLiteral.decimalText(number.toDouble) else number
       case PythonLiteralKind.Text => it.evadid.vm.types.StringLiteral.quote(it.evadid.vm.types.StringLiteral.content(raw))
       case _ => raw
     })
