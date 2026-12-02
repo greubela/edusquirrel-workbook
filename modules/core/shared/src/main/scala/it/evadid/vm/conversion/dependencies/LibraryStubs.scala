@@ -21,12 +21,15 @@ object LibraryStubs {
 
   val javaMath: String =
     """public final class Math {
+      |    public static final double PI;
       |    public static double abs(double a) { }
       |    public static double max(double a, double b) { }
       |    public static double min(double a, double b) { }
       |    public static double pow(double a, double b) { }
       |    public static double sqrt(double a) { }
       |    public static double floor(double a) { }
+      |    public static int floorDiv(int x, int y) { }
+      |    public static int floorMod(int x, int y) { }
       |    public static double ceil(double a) { }
       |    public static long round(double a) { }
       |    public static double random() { }
@@ -83,7 +86,8 @@ object LibraryStubs {
       |    pass""".stripMargin
 
   val pythonMath: String =
-    """def sqrt(x):
+    """pi: float
+      |def sqrt(x):
       |    pass
       |def pow(x, y):
       |    pass

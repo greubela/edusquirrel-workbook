@@ -146,6 +146,8 @@ object KnownDependencies {
     fetchText -> Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))),
     system -> Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins")))),
     squareRoot -> Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math")))),
+    signedRemainderImport -> Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math")))),
+    randomInteger -> Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random")))),
     random -> Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random")))))
 
   /** `dependency`'s API in `language`, which class diagrams show: its stubs, or the classes it adds to a Java program
