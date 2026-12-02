@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
@@ -123,6 +123,11 @@ object ProgrammingStateConverter {
     */
   def externalUmlDiagram(language: ProgrammingLanguage, libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
     if language == AppLanguage.Java then JavaUmlDiagram.external(libraries, unknown) else PythonUmlDiagram.external(libraries, unknown)
+
+  /** The entry function of `program` (`main`, called last at startup), if it has one
+    * ([[it.evadid.vm.conversion.printing.EntryFunction.of]]).
+    */
+  def entryFunction(program: BeStartProgram): Option[BeDefineFunction] = EntryFunction.of(program)
 
   /** `program` with its entry function's body run by startup in place of the call, as Snap and the block editor show a
     * program ([[it.evadid.vm.conversion.printing.EntryFunction.lowered]]).
