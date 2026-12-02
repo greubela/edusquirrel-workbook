@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.naming.BeEntityName
 
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
-import it.evadid.vm.conversion.Pipelines.JavaDeclared
+import it.evadid.vm.conversion.SourceSteps.JavaDeclared
 
 
 /** A Java program's classes in the language-independent UML model, read from its syntax tree as written (before

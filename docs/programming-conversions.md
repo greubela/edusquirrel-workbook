@@ -46,6 +46,7 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`, `written`, `fragment`), views (`comparable`, `declarations`, `diagnostics`, `source`, `umlDiagram`, `externalUmlDiagram`), the entry function for the block editor (`withoutEntryFunction`, `withEntryFunction`) | `conversion` (`ProgrammingStateConverter`) |
 | Layer 0: formats, `RawProgram`, `ProjectCodec`, manifest | `conversion.project` |
 | Route assembly (`private[vm]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
+| Steps beside the route (`private[vm]`): a source as written (tokens, tolerant structure, Snap's XML document, declarations, class diagrams) and writing parts (fragments, Python to run, Snap documents) | `conversion` (`SourceSteps`, `WritingSteps`) |
 | Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations` | `conversion.layer` |
 | Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers | `conversion.javacode` (`JavaFrontend`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` |
 | Language-independent layer: `NeutralProgram`, `UnifyNames`, neutral patterns; built-in spellings | `conversion.neutral`, `conversion.intrinsics` |

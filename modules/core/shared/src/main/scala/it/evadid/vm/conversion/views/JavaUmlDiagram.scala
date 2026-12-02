@@ -5,10 +5,10 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.SourceSteps
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 
-/** Java classes in the language-independent UML model, from the syntax tree ([[Pipelines.javaUmlDiagram]]). */
+/** Java classes in the language-independent UML model, from the syntax tree ([[SourceSteps.javaUmlDiagram]]). */
 private[vm] object JavaUmlDiagram {
   /** The classes of `state`, each box keyed by the entry that stores its class. A class whose text holds no readable
     * class is a box of its text without members. A verbatim library definition (the generated `Turtle`) is a
@@ -34,6 +34,6 @@ private[vm] object JavaUmlDiagram {
     ExternalUmlClasses(libraries.flatMap(LibraryUmlClasses(Java, _)) ++ java, unknown)
   }
 
-  private def diagram(code: String): UmlClassDiagram = Pipelines.javaUmlDiagram(code).toOption.getOrElse(UmlClassDiagram(Nil))
+  private def diagram(code: String): UmlClassDiagram = SourceSteps.javaUmlDiagram(code).toOption.getOrElse(UmlClassDiagram(Nil))
 
 }

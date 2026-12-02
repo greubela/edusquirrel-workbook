@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion.views
 
 import it.evadid.core.datastructures.uml.*
-import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.SourceSteps
 import it.evadid.vm.conversion.layer.PipelineStepId
 import munit.FunSuite
 
 class PythonUmlClassesSpec extends FunSuite {
-  private def read(code: String) = Pipelines.pythonUmlDiagram(code).toOption.getOrElse(fail("not read"))
+  private def read(code: String) = SourceSteps.pythonUmlDiagram(code).toOption.getOrElse(fail("not read"))
 
   test("classes: attributes from the class body and __init__, static methods, underscores, base classes, forward references") {
     val uml = read(
@@ -35,6 +35,6 @@ class PythonUmlClassesSpec extends FunSuite {
     val uml = read("limit: int = 3\n\ndef helper(x: int) -> int:\n    return x\n")
     assertEquals(uml.module.functions.map(member => member.label -> member.isStatic), Seq("+helper(x: int): int" -> true))
     assertEquals(uml.module.attributes.map(member => member.label -> member.isStatic), Seq("+limit: int" -> true))
-    assertEquals(Pipelines.pythonUmlDiagram.steps.map(_.id), Vector(PipelineStepId("python-library-code"), PipelineStepId("python-syntax"), PipelineStepId("python-declarations"), PipelineStepId("python-uml-classes")))
+    assertEquals(SourceSteps.pythonUmlDiagram.steps.map(_.id), Vector(PipelineStepId("python-library-code"), PipelineStepId("python-syntax"), PipelineStepId("python-declarations"), PipelineStepId("python-uml-classes")))
   }
 }

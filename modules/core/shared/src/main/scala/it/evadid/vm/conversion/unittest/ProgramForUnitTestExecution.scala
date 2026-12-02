@@ -6,7 +6,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 
-import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.WritingSteps
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapexpression.SnapStateConversion
 
@@ -61,7 +61,7 @@ private[evadid] object ProgramForUnitTestExecution {
           .map(name => BeDefineFunction(Nil, None, startupBody, BeDefineFunction.functionInfo(name)))
           .find(definition => !occupied(SnapExpressionSupport.pythonNameOf(definition))).get
         val module = BeStartProgram(BeSequence.optionalBody((layout.module :+ startup).toList))
-        Right(ProgramForUnitTestExecution(Pipelines.pythonForExecution(module).orThrow,
+        Right(ProgramForUnitTestExecution(WritingSteps.pythonForExecution(module).orThrow,
           sharedModule = Some(SharedModule(SnapExpressionSupport.pythonNameOf(startup), functions))))
       }
     }
@@ -82,5 +82,5 @@ private[evadid] object ProgramForUnitTestExecution {
 
   private def fromExpression(expression: BeExpression): Either[String, ProgramForUnitTestExecution] =
     SnapExpressionSupport.validateSubset(expression)
-      .map(_ => ProgramForUnitTestExecution(Pipelines.pythonForExecution(expression).orThrow))
+      .map(_ => ProgramForUnitTestExecution(WritingSteps.pythonForExecution(expression).orThrow))
 }

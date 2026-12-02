@@ -1,5 +1,7 @@
 package it.evadid.vm.parsing.source
 
+import it.evadid.vm.conversion.{Pipelines, SourceSteps}
+
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.conversion.layer.Phase.Parsed
@@ -19,7 +21,7 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
 final class JavaSource private[source] (val source: String) extends ParsedSource {
   override def language: ProgrammingLanguage = AppLanguage.Java
 
-  lazy val structured: JavaSourceStructured = Pipelines.javaStructure(source).toOption
+  lazy val structured: JavaSourceStructured = SourceSteps.javaStructure(source).toOption
     .getOrElse(throw IllegalStateException("Reading the Java structure failed."))
 
   /** Step 2: the syntax tree ([[JavaProgramParser]]). Every text is read; what the grammar cannot read stays as
@@ -34,7 +36,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
   lazy val unreadable: Vector[JavaUnparsable[Parsed]] = syntax.subtree.collect { case node: JavaUnparsable[Parsed] @unchecked => node }.toVector
 
   /** The classes, members and imports the structure editors work with. */
-  lazy val declarations: ProgramDeclarations = Pipelines.javaDeclarations(read).toOption.map(_.declarations)
+  lazy val declarations: ProgramDeclarations = SourceSteps.javaDeclarations(read).toOption.map(_.declarations)
     .getOrElse(throw IllegalStateException("Reading the Java declarations failed."))
 
   /** Whether every bracket, string and comment is closed. */
