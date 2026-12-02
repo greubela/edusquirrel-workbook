@@ -36,13 +36,14 @@ class SourceParsingSpec extends FunSuite {
   }
 
   test("parsed Java pairs each structured function with its syntax node and definition") {
-    val parsed = SourceParsing.parse("class Box {\n  int size(int a) { return a; }\n}\nclass Main {\n  public static void main(String[] args) { }\n}",
-      SourceLanguage.Java).parsed().toOption.get
+    val source = SourceParsing.parse("class Box {\n  int size(int a) { return a; }\n}\nclass Main {\n  public static void main(String[] args) { }\n}",
+      SourceLanguage.Java)
+    val parsed = source.parsed().toOption.get
     // The entry point's body is the program's main sequence, not a function definition.
     assertEquals(parsed.functions.map(function => (function.declaration.owner.getOrElse(""), function.declaration.name, function.definition.isDefined)),
       Vector(("Box", "size", true), ("Main", "main", false)))
     assertEquals(parsed.functions.head.definition.map(_.inputs.size), Some(1))
-    assert(parsed.neutral.statements.nonEmpty)
+    assert(source.neutral.toOption.get.statements.nonEmpty)
     val unreadable = SourceParsing.parse("class A { } }", SourceLanguage.Java).readable
     assertEquals(unreadable.swap.toOption.map(_.error.kind), Some(ProgrammingConversionKind.Unparsable))
   }
@@ -51,7 +52,8 @@ class SourceParsingSpec extends FunSuite {
     val parsed = SourceParsing.parse("def twice(x):\n    return 2 * x\n\nprint(twice(2))\n", SourceLanguage.Python).parsed()
     assertEquals(parsed.functions.map(function => (function.syntax.name, function.definition.map(_.inputs.size))), Vector(("twice", Some(1))))
     assert(SourceParsing.parse("def twice(x):\n    return 2 * x\n", SourceLanguage.Python).neutral.statements.exists(_.isInstanceOf[NeutralStatement.FunctionDef]))
-    val unreadable = SourceParsing.parse("def (:\n", SourceLanguage.Python).parsed()
+    val unreadable = SourceParsing.parse("def (:\n", SourceLanguage.Python)
+    assert(unreadable.parsed().program.fullProgram.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeExpressionUnparsable]))
     assert(unreadable.neutral.statements.exists { case NeutralStatement.Unsupported(_, _, true, _, _) => true; case _ => false })
   }
 

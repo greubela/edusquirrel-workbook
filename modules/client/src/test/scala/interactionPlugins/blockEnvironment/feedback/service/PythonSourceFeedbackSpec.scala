@@ -34,7 +34,7 @@ final class PythonSourceFeedbackSpec extends FunSuite:
     test(s"text Python does not run VM checks on its partial import: $name") {
       val request = BlockFeedbackRequest(
         exerciseText = LanguageMap.universalMap("Return the requested value."),
-        studentCodePython = BeStartProgram(SourceParsing.parse(source, SourceLanguage.Python).parsed().details.codeExpression),
+        studentCodePython = SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram,
         pythonSourceOverride = Some(source),
         submissionNr = 1,
         config = config

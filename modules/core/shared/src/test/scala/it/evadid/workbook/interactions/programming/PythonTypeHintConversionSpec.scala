@@ -187,7 +187,9 @@ class PythonTypeHintConversionSpec extends FunSuite {
     intercept[IllegalArgumentException](java.toSnapXml)
     assertEquals(roundTripped, original.toPythonStructured, clue = java.toJavaCode)
 
-    val parsed = SourceParsing.parse(roundTripped.toPythonCode, SourceLanguage.Python).parsed().details
+    // The binder's details: what it defined while binding the program.
+    val parsed = it.evadid.vm.conversion.binding.PythonToExpression.convert(SourceParsing.parse(roundTripped.toPythonCode, SourceLanguage.Python).neutral,
+      it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all)._2
     assertEquals(parsed.definedClasses.size, 1, clue = roundTripped.toPythonCode)
     def snakeName(name: BeEntityName) = name.getNameIn(English, NamingStyle.SnakeCase)
     val standaloneNames = parsed.definedFunctions.map(function => snakeName(function.functionTypeInfo.displayName)).toSet
