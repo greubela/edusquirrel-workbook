@@ -29,9 +29,10 @@ sealed trait MemberDeclaration {
   def code: String
 }
 
+/** `syntaxSpan` excludes surrounding trivia; `span` includes the lines replaced by a member editor. */
 final case class FunctionDeclaration(name: String, owner: Option[String], modifiers: DeclarationModifiers,
     returnType: Option[String], parameters: Vector[ParameterDeclaration], hasBody: Boolean, isConstructor: Boolean,
-    span: SourceSpan, code: String, body: Option[SourceSpan] = None, decorators: Vector[String] = Vector.empty,
+    syntaxSpan: SourceSpan, span: SourceSpan, code: String, body: Option[SourceSpan] = None, decorators: Vector[String] = Vector.empty,
     nestedFunctions: Vector[FunctionDeclaration] = Vector.empty) extends MemberDeclaration
 
 final case class AttributeDeclaration(name: String, owner: Option[String], modifiers: DeclarationModifiers,

@@ -411,7 +411,7 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
     val owner = it.evadid.vm.editing.JavaMethodEditing.discover(source).headOption
       .getOrElse(throw IllegalArgumentException(s"The class ${ownerName.spelling(it.evadid.core.datastructures.language.AppLanguage.English)} is unfinished."))
     val named = owner.functions.filter(_.name == functionName)
-    val replaced = named.find(_.parameters == incoming.parameters)
+    val replaced = named.find(it.evadid.vm.editing.JavaMethodEditing.sameParameters(_, incoming))
       .orElse(named match {
         case Vector(only) if functionName != "main" => Some(only)
         case _ => None

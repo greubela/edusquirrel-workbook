@@ -30,7 +30,7 @@ object PythonDeclarationQueries extends Declarations[PythonAstElement] {
       }
       FunctionDeclaration(value.name, owner, DeclarationModifiers(visibility(value.name),
         owner.isEmpty || decorators.exists(Set("@staticmethod", "@classmethod")), decorators.contains("@abstractmethod")),
-        value.returnType.map(_.spelling), parameters, true, value.name == "__init__" && owner.nonEmpty, span,
+        value.returnType.map(_.spelling), parameters, true, value.name == "__init__" && owner.nonEmpty, value.span, span,
         SourceText.dedent(span.text(source)), Some(value.body.span), decorators, nested(value.body.statements))
     }
     def functions(nodes: Seq[PythonAstElement], owner: Option[String]): Vector[FunctionDeclaration] = nodes.toVector.flatMap {

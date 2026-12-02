@@ -21,6 +21,7 @@ class DeclarationQueriesSpec extends FunSuite {
     assertEquals(signature(j.declarations), signature(p.declarations))
     for (source, declarations) <- Seq(java -> j.declarations, python -> p.declarations) do {
       val function = declarations.classes.head.functions.head
+      assert(function.span.contains(function.syntaxSpan))
       assert(function.span.text(source).contains("twice"))
       assert(function.body.get.text(source).contains("return value * 2"))
       assertEquals(function.owner, Some("Box"))

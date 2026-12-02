@@ -29,7 +29,7 @@ object JavaDeclarationQueries extends Declarations[JavaAstElement[Parsed]] {
         case method: JavaMethodDef[Parsed] => Vector(FunctionDeclaration(method.name, Some(owner.name),
           flags(if isInterface then (method.modifiers ++ Vector(JavaModifier.Public) ++ Option.when(method.body.isEmpty)(JavaModifier.Abstract)).distinct else method.modifiers),
           method.returnType.map(_.spelling + "[]" * method.bracketsAfterName), method.parameters.map(parameter), method.body.nonEmpty,
-          method.returnType.isEmpty, span, code, method.body.map(_.span)))
+          method.returnType.isEmpty, span, span, code, method.body.map(_.span)))
         case value: JavaVariableDeclaration[Parsed] => Vector(field(value))
         case JavaVariableDeclarations(_, values) => values.map(field)
         case _: JavaComment[Parsed] => Vector.empty

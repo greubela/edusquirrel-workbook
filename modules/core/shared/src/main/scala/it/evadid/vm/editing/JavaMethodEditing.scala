@@ -75,7 +75,11 @@ object JavaMethodEditing {
   /** Same class, name and signature; offsets and bodies may differ. */
   def sameMethod(first: FunctionDeclaration, second: FunctionDeclaration): Boolean =
     first.owner == second.owner && first.name == second.name &&
-      first.returnType == second.returnType && first.parameters.map(p => (p.name, p.typeText)) == second.parameters.map(p => (p.name, p.typeText))
+      first.returnType == second.returnType && sameParameters(first, second)
+
+  /** Parameter binding identity, independent of source layout and annotations. */
+  def sameParameters(first: FunctionDeclaration, second: FunctionDeclaration): Boolean =
+    first.parameters.map(p => (p.name, p.typeText)) == second.parameters.map(p => (p.name, p.typeText))
 
   def findSelection(classes: Vector[ClassDeclaration], previous: FunctionDeclaration): Option[FunctionDeclaration] =
     classes.filter(_.name == previous.owner.getOrElse("")) match

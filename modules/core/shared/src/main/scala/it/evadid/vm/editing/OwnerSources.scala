@@ -19,7 +19,7 @@ object OwnerSources {
     */
   def methods(language: ProgrammingLanguage, text: String): Option[Vector[(String, SourceSpan)]] = language match {
     case Java => SourceParsing.parse(text, SourceLanguage.Java).declarations.topLevelClasses.headOption.map(_.functions.map { method =>
-      (method.name + method.parameters.flatMap(_.typeText).mkString("(", ",", ")"), method.span)
+      (method.name + method.parameters.flatMap(_.typeText).mkString("(", ",", ")"), method.syntaxSpan)
     })
     case Python =>
       val declarations = SourceParsing.parse(text, SourceLanguage.Python).declarations
@@ -27,7 +27,7 @@ object OwnerSources {
         case Vector(only) => only.functions
         case _ => declarations.functions
       }
-      Some(functions.map(function => function.name -> function.span))
+      Some(functions.map(function => function.name -> function.syntaxSpan))
     case other => throw IllegalArgumentException(s"$other has no structured sources.")
   }
 }

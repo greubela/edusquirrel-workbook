@@ -33,6 +33,16 @@ class ProgrammingStateEditsSpec extends FunSuite {
     intercept[IllegalArgumentException](java.mergeInto("step", "static void other() {}"))
   }
 
+  test("Java: replacing an overload matches parameter bindings rather than their source formatting") {
+    val source = ProgrammingStateJavaStructured.fromRaw("class Main { static int f(int value) { return 1; } static int f(String value) { return 2; } }")
+    val replaced = source.mergeInto("f", "static int f(final int   value) { return 3; }")
+    val methods = it.evadid.vm.editing.JavaMethodEditing.discover(replaced.toString).flatMap(_.functions).filter(_.name == "f")
+    assertEquals(methods.size, 2)
+    assertEquals(methods.map(_.parameters.head.typeText), Vector(Some("int"), Some("String")))
+    assert(methods.head.code.contains("return 3;"))
+    assert(methods.last.code.contains("return 2;"))
+  }
+
   test("Java: a second main overloads the start as a helper; a main that is no start leaves Main a class") {
     val overloaded = java.mergeInto("main", "static void main(int times) {\n    step(times);\n}")
     assertEquals(overloaded.toString.split("void main\\(").length - 1, 2)
