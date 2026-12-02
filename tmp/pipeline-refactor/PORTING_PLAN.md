@@ -129,8 +129,9 @@ Reference commits: `73bb31be9`, `7d596318f`, `e11b3a7f9`, `ffb4dfea8`. The reaso
 - **Whole numbers as `Int`** (reference `73bb31be9`). Whole literals are `Int`, there are `Int` operator overloads, and a
   whole number in a decimal slot prints as `3.0` or `float(n)`. This is a model-level change to `ParsedProgramBuilder`,
   `ParsedTypeInference` and the writers. Ask before porting.
-- **Visibility in BeExpression** (`BeVisibility`, reference `07cf29257`, `860c172f8`). It is only needed if the
-  diagrams or writers need it; the parser-based Java diagram reads visibility from the syntax.
+- **Visibility in BeExpression**: done in branch `claude/visibility-in-beexpression` (PR into `andre-dev`). Open: the
+  reference's warning for private members used outside their class (`PrivateMemberUses`, reference `860c172f8`), and
+  visibility of Java global code (`Main`'s static members), which is module code without visibility.
 - **A class diagram for the block editor and Snap** (area 1, step 4).
 
 ## 6. `andre-dev`'s own open items (from DESIGN.md / WRITE_PIPELINES.md)

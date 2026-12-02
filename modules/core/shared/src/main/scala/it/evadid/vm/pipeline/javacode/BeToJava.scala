@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeVisibility, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
@@ -381,15 +381,17 @@ object BeToJava {
           ModuleLayout.assigned(function.body)).map(javaName).toSet)
       val parameters = function.inputs.map(input => variableLine(input, inner).replace("\n", "")).mkString("(", ", ", ")")
       val outputType = typeName(function.outputs.map(_.variableType).getOrElse(BeDataType.Unit))
-      def plain = s"$outputType ${entityName(info.displayName)}$parameters {"
+      // A class's members spell their visibility; the program's own functions are its module's.
+      val access = if info.isMethodInClass.nonEmpty then modifier(function.visibility) else ""
+      def plain = s"$access$outputType ${entityName(info.displayName)}$parameters {"
       val header = info.funcType match {
         case BeDefineFunction.Constructor =>
           val owner = info.isMethodInClass.getOrElse(throw IllegalArgumentException("Constructor requires an owning class."))
-          s"${className(owner.name)}$parameters {"
+          s"$access${className(owner.name)}$parameters {"
         case BeDefineFunction.StaticMethod if function.inputs.isEmpty && EntryFunction.isMainName(info.displayName) &&
             scope.entryClass.exists(owner => info.isMethodInClass.exists(_.name == owner.name)) =>
           "public static void main(String[] unusableArgs) {"
-        case BeDefineFunction.StaticMethod => "static " + plain
+        case BeDefineFunction.StaticMethod => access + "static " + plain.stripPrefix(access)
         case BeDefineFunction.Function if scope.insideMain => "static " + plain
         case _ => plain
       }
@@ -398,11 +400,19 @@ object BeToJava {
 
     private def defineClass(owner: BeDefineClass, scope: JavaScope): String = {
       val inner = scope.copy(declared = owner.attributes.map(javaName).toSet, ownClass = Some(owner.name))
-      val fields = owner.staticAttributes.map(attribute => "static " + variableLine(attribute, inner) + ";") ++
-        owner.attributes.map(attribute => variableLine(attribute, inner) + ";")
+      val fields = owner.staticAttributes.map(attribute => modifier(attribute.visibility) + "static " + variableLine(attribute, inner) + ";") ++
+        owner.attributes.map(attribute => modifier(attribute.visibility) + variableLine(attribute, inner) + ";")
       val methods = owner.methods.map(function(_, inner))
       val groups = Seq(fields.mkString("\n")).filter(_.nonEmpty) ++ methods
-      s"class ${className(owner.name)} {\n${indent(groups.mkString("\n\n"))}\n}"
+      s"${modifier(owner.visibility)}class ${className(owner.name)} {\n${indent(groups.mkString("\n\n"))}\n}"
+    }
+
+    /** Java's access modifier, with its space; package-private has none. */
+    private def modifier(visibility: BeVisibility): String = visibility match {
+      case BeVisibility.Public => "public "
+      case BeVisibility.Protected => "protected "
+      case BeVisibility.Private => "private "
+      case BeVisibility.Package => ""
     }
 
     private def assignment(target: BeDefineVariable, assigned: BeExpression, scope: JavaScope): (String, JavaScope) = {

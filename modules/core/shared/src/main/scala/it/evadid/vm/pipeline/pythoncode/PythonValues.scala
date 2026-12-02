@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python
 import it.evadid.core.util.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic, BeVisibility}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
@@ -31,6 +31,10 @@ private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage) {
   def entityName(name: BeEntityName): String = SourceNames.identifier(name.getNameIn(humanLanguage, NamingStyle.SnakeCase), Python)
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Python)
   def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
+  /** A name with its visibility's prefix ([[PythonMemberVisibility]]); only class members have a visibility other than
+    * public, and package-private ones are written plain (their state's meta information keeps it).
+    */
+  def memberName(name: BeEntityName, visibility: BeVisibility): String = PythonMemberVisibility.spelled(entityName(name), visibility)
 }
 
 /** Python values: literals, variables, members, calls of functions and intrinsics, operators, text and collection
@@ -70,10 +74,11 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     case BeSingleLineComment(text) => s"# ${text.getInLanguage(humanLanguage)}"
     case BeCurrentInstance(_) => "self"
     case BeClassReference(name) => className(name)
-    case BeMemberAccess(receiver, member) => s"${operand(receiver, scope)}.${entityName(member.name)}"
-    case BeAssignMember(receiver, member, assigned) => s"${operand(receiver, scope)}.${entityName(member.name)} = ${value(assigned, scope)}"
+    case BeMemberAccess(receiver, member) => s"${operand(receiver, scope)}.${memberName(member.name, member.visibility)}"
+    case BeAssignMember(receiver, member, assigned) => s"${operand(receiver, scope)}.${memberName(member.name, member.visibility)} = ${value(assigned, scope)}"
     case BeUseValue(BeDataValueUnit(), _) => "None"
-    case BeUseValue(BeUseValueReference(variable), _) => entityName(variable.name)
+    // A static attribute read by its plain name in its class keeps its prefix.
+    case BeUseValue(BeUseValueReference(variable), _) => memberName(variable.name, variable.visibility)
     // Strings are written double-quoted whatever their source spelling, so '…' and "…" convert alike.
     case BeUseValue(BeDataValueLiteral(raw), _) if StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
@@ -128,8 +133,8 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
     else call.target match {
       case BeCallTarget.Function(_) => name
-      case BeCallTarget.InstanceMethod(receiver, _) => operand(receiver, scope) + "." + name
-      case BeCallTarget.StaticMethod(_) => className(owner.name) + "." + name
+      case BeCallTarget.InstanceMethod(receiver, _) => operand(receiver, scope) + "." + memberName(definition.functionTypeInfo.displayName, definition.visibility)
+      case BeCallTarget.StaticMethod(_) => className(owner.name) + "." + memberName(definition.functionTypeInfo.displayName, definition.visibility)
       case BeCallTarget.Constructor(_) => className(owner.name)
     }
   }

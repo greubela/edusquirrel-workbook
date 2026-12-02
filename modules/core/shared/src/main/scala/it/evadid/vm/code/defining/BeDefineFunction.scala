@@ -22,7 +22,9 @@ case class BeDefineFunction(
                              outputs: Option[BeDefineVariable],
                              body: BeSequence,
                              functionTypeInfo: BeFunctionTypeInfo,
-                             intrinsic: Option[BeIntrinsic] = None
+                             intrinsic: Option[BeIntrinsic] = None,
+                             /** Meaningful for methods and constructors; other functions are public. */
+                             visibility: BeVisibility = BeVisibility.Public
                            ) extends BeDefineStructure derives upickle.default.ReadWriter{
 
   /*

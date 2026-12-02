@@ -1,5 +1,6 @@
 package it.evadid.vm.pipeline.javacode
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.pipeline.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
@@ -206,14 +207,23 @@ private final class JavaToNeutral(source: String, javaProgram: Program[JavaCompi
           val kind = if method.returnType.isEmpty && method.name == definition.name then NeutralFunctionKind.Constructor
             else if method.isStatic then NeutralFunctionKind.StaticMethod else NeutralFunctionKind.Method
           function(method, kind, Scope(Some(owner.copy(isStatic = kind == NeutralFunctionKind.StaticMethod)), Map.empty))
+            .copy(visibility = visibility(method.modifiers))
         }
         // A static field is the class's own variable; inside the class its name means `Owner.name`.
         val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
-          field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty))), isStatic = field.isStatic))
-        S.ClassDef(definition.name, parsedFields, parsedMethods, source)
+          field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty))), isStatic = field.isStatic,
+          visibility = visibility(field.modifiers)))
+        S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers))
       }
     }
   }
+
+  /** A class's or member's access modifier; without one it is package-private. */
+  private def visibility(modifiers: Vector[JavaModifier]): BeVisibility =
+    if modifiers.contains(JavaModifier.Public) then BeVisibility.Public
+    else if modifiers.contains(JavaModifier.Protected) then BeVisibility.Protected
+    else if modifiers.contains(JavaModifier.Private) then BeVisibility.Private
+    else BeVisibility.Package
 
   /** Why a method's signature has no shared form: a parameter or result type without one. */
   private def unsupportedSignature(method: JavaMethodDef): Option[String] =

@@ -30,9 +30,9 @@ case class BeExpressionToLispString(language: HumanLanguage, skipUnparsable: Boo
     case BeWhile(condition, body) => s"(loop while ${render(condition, level)} do ${render(body, level)})"
     case BeRepeatNr(amount, body) => s"(dotimes (_ ${render(amount, level)}) ${render(body, level)})"
     case BeForEach(variable, collection, body) => s"(dolist (${name(variable.name)} ${render(collection, level)}) ${render(body, level)})"
-    case BeDefineVariable(entityName, _, initValue) => s"(defparameter ${name(entityName)} ${initValue.map(render(_, level)).getOrElse("nil")})"
+    case BeDefineVariable(entityName, _, initValue, _) => s"(defparameter ${name(entityName)} ${initValue.map(render(_, level)).getOrElse("nil")})"
     case function: BeDefineFunction => s"(defun ${name(function.functionTypeInfo.displayName)} () ${render(function.body, level)})"
-    case BeDefineClass(entityName, _, _, _) => s"(defclass ${name(entityName)} () ())"
+    case BeDefineClass(entityName, _, _, _, _) => s"(defclass ${name(entityName)} () ())"
     case call: BeFunctionCall if call.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.Function] =>
       s"(${name(call.funcDef.functionTypeInfo.displayName)} ${call.arguments.map(render(_, level)).mkString(" ")})"
     case _: BeFunctionCall | _: it.evadid.vm.code.usage.BeObjectExpression =>

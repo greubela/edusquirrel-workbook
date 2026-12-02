@@ -102,7 +102,10 @@ object BeToSnap {
         SnapMetaHeader.variableTypes(definition.body.body).filter((name, t) => locals(name) && SnapMetaHeader.keeps(t))
           .map((name, t) => spelling.variable(name) -> t).toMap)
     }.toMap
-    SnapStateMetaInformation(dependencies, variables, functions)
+    // Snap shows no visibility: what is not the default (package-private classes, public members) is kept.
+    val visibilities = it.evadid.vm.code.defining.BeVisibility.ofMembers(program).filter(_._2 != it.evadid.vm.code.defining.BeVisibility.Public) ++
+      it.evadid.vm.code.defining.BeVisibility.ofClasses(program).filter(_._2 != it.evadid.vm.code.defining.BeVisibility.Package)
+    SnapStateMetaInformation(dependencies, variables, functions, visibilities)
   }
 
   /** Snap starts a program with its green flag and keeps a program's variables in the project: the entry function

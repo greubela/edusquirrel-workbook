@@ -1,5 +1,7 @@
 package it.evadid.vm.pipeline.neutral
 
+import it.evadid.vm.code.defining.BeVisibility
+
 import it.evadid.vm.pipeline.ast.GenericAstElement
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
 import it.evadid.vm.pipeline.neutral.NeutralStatement as S
@@ -121,8 +123,12 @@ object NeutralTree {
     NeutralProgram(program.statements.map(statement))
   }
 
-  /** `program` with every identifier (of variables, functions, classes, members and types) replaced by `rename` of it. */
-  def renamed(program: NeutralProgram)(rename: String => String): NeutralProgram = {
+  /** `program` with every identifier (of variables, functions, classes and types) replaced by `rename` of it, and every
+    * class member's name (fields, methods, `x.name`, `x.name(…)`, `Owner.name(…)`) by `member` of it, if given, else by
+    * `rename`.
+    */
+  def renamed(program: NeutralProgram)(rename: String => String, member: Option[String => String] = None): NeutralProgram = {
+    val memberName = member.getOrElse(rename)
     def typed(value: NeutralType): NeutralType = value match {
       case NeutralType.Named(name) => NeutralType.Named(rename(name))
       case NeutralType.Union(options) => NeutralType.Union(options.map(typed))
@@ -136,9 +142,10 @@ object NeutralTree {
       case E.Name(name) => E.Name(rename(name))
       case E.Unary(operator, operand) => E.Unary(operator, expression(operand))
       case E.Binary(operator, left, right) => E.Binary(operator, expression(left), expression(right))
-      case E.Call(path, arguments) => E.Call(path.map(rename), arguments.map(expression))
-      case E.MethodCall(receiver, name, arguments) => E.MethodCall(expression(receiver), rename(name), arguments.map(expression))
-      case E.Member(receiver, name) => E.Member(expression(receiver), rename(name))
+      case E.Call(path, arguments) => E.Call(if path.size > 1 then path.init.map(rename) :+ memberName(path.last) else path.map(rename),
+        arguments.map(expression))
+      case E.MethodCall(receiver, name, arguments) => E.MethodCall(expression(receiver), memberName(name), arguments.map(expression))
+      case E.Member(receiver, name) => E.Member(expression(receiver), memberName(name))
       case E.Construct(name, arguments) => E.Construct(rename(name), arguments.map(expression))
       case E.ListOf(items, element) => E.ListOf(items.map(expression), element.map(typed))
       case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element.map(typed))
@@ -150,18 +157,19 @@ object NeutralTree {
       case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
       case other @ (_: E.Literal | E.NoneValue | E.Self | _: E.Unsupported) => other
     }
-    def function(definition: S.FunctionDef): S.FunctionDef = definition.copy(name = rename(definition.name),
+    def function(definition: S.FunctionDef, isMember: Boolean = false): S.FunctionDef = definition.copy(
+      name = if isMember then memberName(definition.name) else rename(definition.name),
       parameters = definition.parameters.map(parameter), returnType = definition.returnType.map(typed), body = definition.body.map(statement))
     def statement(value: NeutralStatement): NeutralStatement = value match {
       case definition: S.ClassDef => definition.copy(name = rename(definition.name), fields = definition.fields.map(field => field.copy(
-        name = rename(field.name), typeHint = field.typeHint.map(typed), initial = field.initial.map(expression),
+        name = memberName(field.name), typeHint = field.typeHint.map(typed), initial = field.initial.map(expression),
         assigned = field.assigned.map((assigned, parameters) => (expression(assigned), parameters.map(parameter))))),
-        methods = definition.methods.map(function))
+        methods = definition.methods.map(function(_, isMember = true)))
       case definition: S.FunctionDef => function(definition)
       case S.Global(names) => S.Global(names.map(rename))
       case S.Declare(name, typeHint, initial) => S.Declare(rename(name), typed(typeHint), initial.map(expression))
       case S.Assign(name, typeHint, value) => S.Assign(rename(name), typeHint.map(typed), expression(value))
-      case S.AssignMember(receiver, member, value) => S.AssignMember(expression(receiver), rename(member), expression(value))
+      case S.AssignMember(receiver, name, value) => S.AssignMember(expression(receiver), memberName(name), expression(value))
       case assignment: S.AssignIndex => assignment.copy(receiver = expression(assignment.receiver), index = expression(assignment.index),
         value = expression(assignment.value))
       case deletion: S.DeleteIndex => deletion.copy(receiver = expression(deletion.receiver), index = expression(deletion.index))
@@ -177,5 +185,20 @@ object NeutralTree {
     }
     NeutralProgram(program.statements.map(statement))
   }
-}
 
+  /** `program` with the visibility `visibility` gives a class (by its name and no member) or a class's member (by class
+    * and member name); others keep theirs. Languages that cannot show a visibility keep it in their state's meta
+    * information.
+    */
+  def withVisibility(program: NeutralProgram)(visibility: PartialFunction[(String, Option[String]), BeVisibility]): NeutralProgram =
+    NeutralProgram(program.statements.map {
+      case definition: S.ClassDef => definition.copy(
+        fields = definition.fields.map(field => visibility.lift(definition.name -> Some(field.name)).fold(field)(found => field.copy(visibility = found))),
+        // A constructor goes by its class's name, as Java spells it (Python's `__init__`).
+        methods = definition.methods.map(method => visibility.lift(definition.name ->
+          Some(if method.kind == NeutralFunctionKind.Constructor then definition.name else method.name))
+          .fold(method)(found => method.copy(visibility = found))),
+        visibility = visibility.lift(definition.name -> None).getOrElse(definition.visibility))
+      case other => other
+    })
+}

@@ -33,6 +33,12 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case value: ProgrammingStateBeExpression => value
     case _: ProgrammingStateJavaStructured =>
       ProgrammingStateBeExpression.of(javaSource.parsed(environment).fold(error => throw error, _.expression.expression), source.availableDependencies)
+    // Package-private members and classes' visibility, which Python cannot show, come from the meta information.
+    case value: ProgrammingStatePythonStructured if value.metaInformation.visibilities.nonEmpty =>
+      val neutral = it.evadid.vm.pipeline.neutral.NeutralTree.withVisibility(pythonSource.neutral)(
+        it.evadid.vm.code.defining.BeVisibility.lookup(value.metaInformation.visibilities))
+      ProgrammingStateBeExpression.of(ControllerPipelines.outcome(ControllerPipelines.pythonFromNeutral(environment)(neutral))
+        .fold(error => throw error, _._1.fullProgram), source.availableDependencies)
     case _: ProgrammingStatePythonStructured =>
       ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.availableDependencies)
     case value: ProgrammingStateSnapScalaModel =>
