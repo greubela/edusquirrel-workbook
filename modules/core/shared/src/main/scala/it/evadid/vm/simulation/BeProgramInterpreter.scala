@@ -1,5 +1,6 @@
 package it.evadid.vm.simulation
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
@@ -465,7 +466,7 @@ object BeProgramInterpreter {
         if BeModules.System.owns(call.funcDef) then recordPrint(call, state)
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
-          case None if TurtleCommand.isTurtleMethod(call.funcDef) => turtleCommand(call, state)
+          case None if TurtleFunctionality.isTurtleMethod(call.funcDef) => turtleCommand(call, state)
           case None => throw IllegalArgumentException(s"Unsupported function: ${call.funcDef.functionTypeInfo.displayName.universalInterpretation()}")
         }
       }
@@ -554,7 +555,7 @@ object BeProgramInterpreter {
 
   private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] = call.target match {
     case BeCallTarget.StaticMethod(definition) => state.defs.get(definitionKey(definition))
-    case _ if call.isOperator || !call.target.isInstanceOf[BeCallTarget.Function] || TurtleCommand.isTurtleMethod(call.funcDef) => None
+    case _ if call.isOperator || !call.target.isInstanceOf[BeCallTarget.Function] || TurtleFunctionality.isTurtleMethod(call.funcDef) => None
     case _ => state.defs.get(SnapExpressionSupport.pythonName(call))
   }
 
@@ -587,7 +588,7 @@ object BeProgramInterpreter {
   /** A method call on an object other than the turtle; the simulator runs only functions and turtle commands. */
   private def isObjectOperation(call: BeFunctionCall): Boolean =
     !call.target.isInstanceOf[BeCallTarget.Function] && !call.target.isInstanceOf[BeCallTarget.StaticMethod] &&
-      !TurtleCommand.isTurtleMethod(call.funcDef)
+      !TurtleFunctionality.isTurtleMethod(call.funcDef)
 
   private def unsupportedObjectExecution(): Nothing =
     throw UnsupportedOperationException("The program simulator does not support object operations.")

@@ -1,9 +1,9 @@
 package it.evadid.vm.conversion.parsed
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.pipeline.neutral.*
 import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.pipeline.neutral.NeutralExpression as E
@@ -79,7 +79,7 @@ object ParsedTypeInference {
       .orElse(known(callee).flatMap(_.inputs.lift(index)).flatMap(input => parsedType(input.variableType)))
 
   private def known(name: String): Option[BeDefineFunction] =
-    TurtleCommand.resolveTurtleMethod(name)
+    TurtleFunctionality.resolveTurtleMethod(name)
       .orElse(CoreLibrary.builtinFunctionDefinitions.collectFirst { case (`name`, definition) => definition })
 
   private def returnedType(definition: S.FunctionDef, functions: Map[String, S.FunctionDef], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {

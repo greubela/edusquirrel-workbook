@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.parsed
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.pipeline.intrinsics.CoreLibrary
 import it.evadid.vm.types.BeDataType.AnyType
 
@@ -9,9 +10,9 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.modules.SystemFunctionality
 import it.evadid.vm.parsing.source.{SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.{BeEntityName, KnownBeEntityNames}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
 
 object SymbolTable {
@@ -200,29 +201,23 @@ object SymbolTable {
         }
       // print/println accepts zero or several arguments; one call must not fix later calls' arity.
       resolved.intrinsic match {
-        case Some(value @ (BeIntrinsic.Print | BeIntrinsic.PrintErr)) => (it.evadid.vm.modules.SystemFunctionality.function(value, arity), next)
+        case Some(value @ (BeIntrinsic.Print | BeIntrinsic.PrintErr)) => (SystemFunctionality.function(value, arity), next)
         case _ => (resolved, next)
       }
     }
 
     private def newFunction(name: String, arity: Int): BeDefineFunction = {
       val sourceBinding = hasSourceBinding(name)
-      def libraryMethod(written: String) =
-        TurtleCommand.resolveTurtleMethod(written)
-      (if sourceBinding then None else libraryMethod(name).filter(environment.provides)).map { method =>
+      (if sourceBinding then None else TurtleFunctionality.resolveTurtleMethod(name).filter(environment.provides)).map { method =>
         // Preserve the class signature while binding only the arguments supplied by this call.
         if arity < method.inputs.size then method.copy(inputs = method.inputs.take(arity)) else method
       }.getOrElse {
-        def intrinsicOf(canonical: BeEntityName) =
-          if canonical == KnownBeEntityNames.resolveSystemMethods("print").get then Some(BeIntrinsic.Print)
-          else if canonical == KnownBeEntityNames.resolveSystemMethods("print_to_err").get then Some(BeIntrinsic.PrintErr)
-          else None
         // A canonical name of a library the environment does not provide stays the written, undefined name.
         val canonical = (if sourceBinding then None else KnownBeEntityNames.resolveCanonicalNames(name))
-          .filter(canonical => intrinsicOf(canonical).forall(environment.provides) &&
-            libraryMethod(canonical.universalInterpretation()).forall(environment.provides))
+          .filter(canonical => ParseContext.consoleOutput.get(canonical).forall(environment.provides) &&
+            TurtleFunctionality.resolveTurtleMethod(canonical).forall(environment.provides))
         BeDefineFunction(positionalParameters(0, arity), None, BeSequence.optionalBody(Nil),
-          BeDefineFunction.functionInfo(canonical.getOrElse(environment.entityName(name))), canonical.flatMap(intrinsicOf))
+          BeDefineFunction.functionInfo(canonical.getOrElse(environment.entityName(name))), canonical.flatMap(ParseContext.consoleOutput.get))
       }
     }
 
@@ -304,6 +299,11 @@ object SymbolTable {
   }
 
   object ParseContext {
+    /** The canonical names of console output, which the binder reads by name. */
+    private val consoleOutput: Map[BeEntityName, BeIntrinsic] = Map(
+      KnownBeEntityNames.resolveSystemMethods("print").get -> BeIntrinsic.Print,
+      KnownBeEntityNames.resolveSystemMethods("print_to_err").get -> BeIntrinsic.PrintErr)
+
     /** A context that knows `known`; known operators also answer calls by their symbol. */
     def initial(known: CurrentlyKnownStructures, environment: ProgrammingEnvironment, declaredNames: Set[String] = Set.empty,
         currentClass: Option[BeDefineClass] = None, sources: ParsedSources = ParsedSources.empty, readsSnap: Boolean = false): ParseContext = {

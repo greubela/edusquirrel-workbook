@@ -1,8 +1,8 @@
 package it.evadid.vm.pipeline.javacode
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
@@ -85,12 +85,12 @@ object BeToJava {
         case definition: BeDefineClass => definition.name.universalInterpretation() == "turtle"
         case _ => false
       } && nodes.exists {
-        case call: BeFunctionCall => TurtleCommand.isTurtleMethod(call.funcDef)
+        case call: BeFunctionCall => TurtleFunctionality.isTurtleMethod(call.funcDef)
         case _ => false
       } then throw ProgrammingConversionException.unsupported(
       "A user class named Turtle conflicts with the Java turtle library. Rename the class before conversion.")
     if statements.exists {
-        case definition: BeDefineClass => className(definition.name) == "WorkbookMath"
+        case definition: BeDefineClass => className(definition.name) == OperatorIntrinsics.javaArithmeticClass
         case _ => false
       } && KnownDependencies.requiredBy(root).contains(KnownDependencies.modulo) then
       throw ProgrammingConversionException.unsupported("The class WorkbookMath conflicts with the Java arithmetic helper.")
@@ -594,8 +594,8 @@ object BeToJava {
           s"Math.floorDiv(${arguments.mkString(", ")})"
         case ("%", Seq(_, _)) if call.staticInformationExpression.staticType == BeDataType.Int =>
           s"Math.floorMod(${arguments.mkString(", ")})"
-        case (_, Seq(_, _)) if KnownDependencies.javaArithmeticMethod(call).nonEmpty =>
-          s"WorkbookMath.${KnownDependencies.javaArithmeticMethod(call).get}(${arguments.mkString(", ")})"
+        case (_, Seq(_, _)) if OperatorIntrinsics.javaArithmeticHelper(call).nonEmpty =>
+          s"${OperatorIntrinsics.javaArithmeticClass}.${OperatorIntrinsics.javaArithmeticHelper(call).get}(${arguments.mkString(", ")})"
         case ("quotient", Seq(_, _)) => s"(double) ${arguments.head} / ${arguments(1)}"
         case ("/", Seq(_, _)) =>
           val divisor = arguments(1)

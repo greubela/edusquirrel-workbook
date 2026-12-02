@@ -58,7 +58,7 @@ the entry function, detached scripts to `unused_code…`, `Owner.member` names t
 which passes `ControllerPipelines.neutralReading` and the shared binder. Snap's untyped variables take their types from
 the meta information, else from the values the program assigns them (`SnapVariableTypes`), before binding.
 
-The offered Turtle commands are the shared subset in `TurtleCommand.turtleClass`, with real Python `turtle` names
+The offered Turtle commands are the shared subset in `TurtleFunctionality.turtleClass`, read from its one table of operations, with real Python `turtle` names
 and a generated Java implementation. Stitch commands, custom arc functions and queries misrepresented as commands
 are excluded. Use `circle(radius, extent, steps)` for arcs/polygons. Exported Java supports `#RRGGBB`/`#RGB` colours
 and common named colours; movement, pen settings, dots and reset are retained.

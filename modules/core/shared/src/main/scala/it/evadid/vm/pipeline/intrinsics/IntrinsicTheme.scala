@@ -28,6 +28,9 @@ trait IntrinsicTheme {
     * values have the type is known only when binding, so the binder reads these.
     */
   def methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map.empty
+
+  /** The operation `language` writes as the method `name` with `arity` arguments of this theme's type, if any. */
+  final def method(language: ProgrammingLanguage, name: String, arity: Int): Option[BeIntrinsic] = methods.get((language, name, arity))
 }
 
 private[intrinsics] object IntrinsicTheme {

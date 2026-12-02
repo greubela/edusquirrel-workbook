@@ -28,18 +28,6 @@ object IntrinsicSpellings {
       language == AppLanguage.Java && java(path.mkString(".")))(s"${path.mkString(".")} has no shared form.")
   }
 
-  /** The operation a language writes as the method `name` of a list, if any. */
-  def listMethod(language: ProgrammingLanguage, name: String, arity: Int): Option[it.evadid.vm.code.defining.BeIntrinsic] =
-    ListIntrinsics.methods.get((language, name, arity))
-
-  /** The operation a language writes as the method `name` of a set, if any. */
-  def setMethod(language: ProgrammingLanguage, name: String, arity: Int): Option[it.evadid.vm.code.defining.BeIntrinsic] =
-    SetIntrinsics.methods.get((language, name, arity))
-
-  /** The operation a language writes as the method `name` of a dictionary, if any. */
-  def dictMethod(language: ProgrammingLanguage, name: String, arity: Int): Option[it.evadid.vm.code.defining.BeIntrinsic] =
-    DictIntrinsics.methods.get((language, name, arity))
-
   /** The spellings of `language` for a call of `path`. */
   def of(language: ProgrammingLanguage, path: Seq[String]): Seq[IntrinsicSpelling] = all.filter(spelling => spelling.language == language && spelling.path == path)
 

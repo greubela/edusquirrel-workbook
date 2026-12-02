@@ -1,9 +1,9 @@
 package it.evadid.vm.conversion.snapexpression
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.workbook.interactions.programming.state.snap.{SnapTurtleCatalog, SnapVocabulary}
 
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
 import it.evadid.vm.code.controlStructures.*
@@ -417,7 +417,7 @@ object SnapControlFlow {
       if !call.funcDef.intrinsic.exists(listCommands) then Some(s"$name(...) reports a value; Snap has no command block for a reporter")
       else Option.when(!listInputs(call).forall(isSupportedValue(_, userFunctions)))(s"list $name(...)")
     else if !call.target.isInstanceOf[BeCallTarget.Function] &&
-        !TurtleCommand.isTurtleMethod(call.funcDef) &&
+        !TurtleFunctionality.isTurtleMethod(call.funcDef) &&
         !call.funcDef.intrinsic.exists(value => value == BeIntrinsic.Print || value == BeIntrinsic.PrintErr) then
       Some("object methods and constructors have no Snap block representation")
     else if call.isOperator then Some(s"$name(...)")

@@ -1,5 +1,6 @@
 package it.evadid.vm.pipeline.snapcode
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{Node, SnapElement}
@@ -16,7 +17,6 @@ import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapexpression.SnapInputCodec
 import it.evadid.vm.conversion.snapexpression.SnapStaticMembers
 
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
@@ -423,7 +423,7 @@ object BeToSnap {
     val arguments = call.arguments
     val kinds = SnapTurtleCatalog.inputKindsForSelector(selector)
     if SnapExpressionSupport.isPrimitiveSelector(selector) &&
-        (TurtleCommand.isTurtleMethod(call.funcDef) ||
+        (TurtleFunctionality.isTurtleMethod(call.funcDef) ||
           context.plans.get(SnapExpressionSupport.pythonName(call)).isEmpty) then
       block(selector)(renderInputs(arguments, kinds)*)
     else

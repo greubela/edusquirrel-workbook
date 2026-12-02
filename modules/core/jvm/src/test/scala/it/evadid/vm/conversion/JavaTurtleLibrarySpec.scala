@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder
 import it.evadid.workbook.interactions.programming.state.*
@@ -79,7 +80,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
 
   test("the library declares exactly the Java names the printer calls") {
     val source = it.evadid.vm.conversion.dependencies.JavaTurtleLibrary.source
-    it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.turtleClass.methods.foreach { method =>
+    TurtleFunctionality.turtleClass.methods.foreach { method =>
       val name = it.evadid.vm.conversion.dependencies.JavaTurtleLibrary.methodName(method)
       assert(source.contains(s"public static void $name("), name)
     }

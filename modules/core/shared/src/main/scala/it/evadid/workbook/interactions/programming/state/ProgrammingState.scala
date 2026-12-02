@@ -459,8 +459,7 @@ object ProgrammingStateJavaStructured {
     val libraries = SourceParsing.parse(source, SourceLanguage.Java).declarations.topLevelClasses.filter(_.library)
     val program = if libraries.isEmpty then source
       else it.evadid.vm.parsing.source.SourceText.remove(source, libraries.map(owner => owner.span.start -> owner.span.end)).trim
-    val libraryDependencies = libraries.flatMap(owner => KnownDependencies.all.find(_.structureName.universalInterpretation() ==
-      BeEntityName.fromCodeString(owner.name).universalInterpretation())).toSet
+    val libraryDependencies = libraries.flatMap(owner => KnownDependencies.ofJavaDefinition(source.substring(owner.span.start, owner.span.end))).toSet
     val parts = StructuredProgramConversions.javaParts(program)
     val classes = if parts.remaining.isEmpty && parts.definedClasses.nonEmpty then parts.definedClasses
       else StructuredProgramConversions.javaWithLooseCode(parts.definedClasses, parts.remaining)

@@ -1,6 +1,6 @@
 package it.evadid.vm.naming
 
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 
@@ -49,7 +49,7 @@ object KnownBeEntityNames {
   )
 
   lazy val methodNames: List[BeEntityName] =
-    TurtleCommand.turtleClass.methods.map(_.functionTypeInfo.displayName)
+    TurtleFunctionality.turtleClass.methods.map(_.functionTypeInfo.displayName)
 
   val operatorNames: List[BeEntityName] = List(
     "+", "-", "*", "/", "//", "%", "**", "@",
@@ -89,7 +89,7 @@ object KnownBeEntityNames {
 
   /** Function-call names only; declarations and variables retain their source names. */
   def resolveCanonicalNames(name: String): Option[BeEntityName] =
-    TurtleCommand.resolveCanonicalNames(name).orElse(resolveSystemMethods(name))
+    TurtleFunctionality.resolveCanonicalNames(name).orElse(resolveSystemMethods(name))
 
   def resolveSystemMethods(name: String): Option[BeEntityName] =
     Option.when(printingAliases.contains(normalize(name)))(printingName).orElse(

@@ -1,6 +1,6 @@
 package it.evadid.vm.pipeline.snapcode
 
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.pipeline.intrinsics.CoreLibrary
@@ -86,7 +86,7 @@ object SnapValueTypes {
 
   /** The result type of a library or built-in function. */
   private def library(name: String): Option[BeDataType] =
-    TurtleCommand.resolveTurtleMethod(name).orElse(CoreLibrary.builtinFunctionsByName.get(name)).flatMap(_.outputs).map(_.variableType)
+    TurtleFunctionality.resolveTurtleMethod(name).orElse(CoreLibrary.builtinFunctionsByName.get(name)).flatMap(_.outputs).map(_.variableType)
 
   /** A new list's item type, as [[it.evadid.vm.modules.ListFunctionality.commonType]] gives it: whole-number literals are `int`s. */
   private def common(items: Seq[NeutralExpression]): BeDataType = items.map {

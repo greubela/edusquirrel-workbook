@@ -18,6 +18,14 @@ class ProgrammingStateDependenciesSpec extends FunSuite {
     assertEquals(ProgrammingState.fromRaw("import turtle\n", Python).availableDependencies, Set(turtle))
   }
 
+  test("a library class a downloaded project contains is its dependency, also when the program does not call it") {
+    Seq(turtle, fetchText, KnownDependencies.modulo).foreach { dependency =>
+      val source = "class Main { }\n\n" + dependency.definition(Java).get
+      val state = ProgrammingStateJavaStructured.fromRaw(source)
+      assert(state.availableDependencies.contains(dependency), s"${dependency.structureName}: ${state.availableDependencies}")
+    }
+  }
+
   test("allowed dependencies are added to the detected ones") {
     assertEquals(ProgrammingState.fromRaw("x = 1", Python, Set(turtle)).availableDependencies, Set(turtle))
     assertEquals(ProgrammingState.fromRaw("", SnapLanguage, Set(system)).availableDependencies, Set(system))
