@@ -1,4 +1,4 @@
-package it.evadid.workbook.vm.parsing.python
+package it.evadid.vm.parsing.python
 
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
@@ -30,8 +30,10 @@ class PythonParserSpec extends FunSuite {
     def normalizeLineEndings(source: String): String = PythonSourceText.withNormalizedLineEndingsAndTabs(source)
   }
 
+  /** The binder's details for `source`: its neutral program, read like a program's ([[it.evadid.vm.conversion.Pipelines.neutralReading]]), bound. */
   private def parsedPython(source: String): PythonToExpression.Details =
-    SourceParsing.parse(source, SourceLanguage.Python).parsed().details
+    PythonToExpression.convert(it.evadid.vm.conversion.Pipelines.neutralReading(it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all)(
+      SourceParsing.parse(source, SourceLanguage.Python).neutral).orThrow, it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all)._2
 
   private def renderedPython(expression: BeExpression): String = BeToPython.fragment(expression, English)
 

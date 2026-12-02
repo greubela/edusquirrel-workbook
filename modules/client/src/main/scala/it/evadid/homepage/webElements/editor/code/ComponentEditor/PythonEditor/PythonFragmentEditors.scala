@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
 import com.raquo.laminar.api.L.*
@@ -10,8 +12,7 @@ import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.editing.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{SourceParsing, SourceText}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.parsing.source.SourceText
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 
 /** Edits one function of the module or a method of a class, shown without its class indentation. Any code typed
@@ -74,6 +75,6 @@ final class PythonClassEditor(
   /** A class; the module is the whole program's own source. */
   override protected def widening(source: ProgrammingStatePythonStructured, range: FragmentRange): Option[Scope] =
     ownerWidening(source, range, PythonMethodEditing.source(source, range.owner).filter(_ => range.owner != PythonMethodEditing.module).toSeq
-      .flatMap(code => SourceParsing.parse(code, SourceLanguage.Python).declarations.topLevelClasses.headOption.map(_.span)))
+      .flatMap(code => ProgrammingStateConverter.source(code, AppLanguage.Python).declarations.topLevelClasses.headOption.map(_.span)))
   override protected def cssClass: String = "java-function-editor__class"
 }

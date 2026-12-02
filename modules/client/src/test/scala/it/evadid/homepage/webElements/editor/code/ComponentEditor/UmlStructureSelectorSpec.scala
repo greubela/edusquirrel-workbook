@@ -1,9 +1,10 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
-import it.evadid.vm.conversion.views.JavaUmlDiagram
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -36,7 +37,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   private val state = ProgrammingStateJavaStructured.fromRaw("import java.util.*;\n\n" + coach + "\n\n" + player)
 
   test("an interface box shows its stereotype") {
-    val diagram = JavaUmlDiagram(ProgrammingStateJavaStructured.fromRaw("interface Named { String name(); }"))
+    val diagram = ProgrammingStateConverter.umlDiagram(ProgrammingStateJavaStructured.fromRaw("interface Named { String name(); }"))
     val selection = Var(Option.empty[UmlEntityKey])
     val unmount = mount(UmlStructureSelector(Val(diagram), selection.signal, selection.writer.contramap(Some(_)), labels = labels).getDomElement())
     try assertEquals(dom.document.querySelector(".uml-class__stereotype").textContent, "«interface»")
@@ -62,7 +63,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     val program = Var(ProgrammingStateJavaStructured.fromRaw(source))
     val selection = Var(Option.empty[UmlEntityKey])
     // As the structure editor composes it: the program's classes, then its dependencies' read-only boxes.
-    val diagram = program.signal.map(state => JavaUmlDiagram(state).including(JavaUmlDiagram.external(
+    val diagram = program.signal.map(state => ProgrammingStateConverter.umlDiagram(state).including(ProgrammingStateConverter.externalUmlDiagram(AppLanguage.Java, 
       KnownDependencies.providedIn(state.availableDependencies, ProgrammingEnvironment.all), None)))
     val selector = UmlStructureSelector(diagram, selection.signal, selection.writer.contramap(Some(_)),
       classFooter = _ => span(cls := "spec-footer"), labels = labels)
@@ -90,7 +91,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   test("recognized library members, implied members and unknown classes are told apart") {
     val program = ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Helper.run(4); } }")
     val analysis = it.evadid.vm.analysis.ProgramAnalysis.of(program)
-    val diagram = JavaUmlDiagram(program).including(JavaUmlDiagram.external(KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency))
+    val diagram = ProgrammingStateConverter.umlDiagram(program).including(ProgrammingStateConverter.externalUmlDiagram(AppLanguage.Java, KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency))
     val selection = Var(Option.empty[UmlEntityKey])
     val unmount = mount(UmlStructureSelector(Val(diagram), selection.signal, selection.writer.contramap(Some(_)), labels = labels).getDomElement())
     try {
@@ -110,7 +111,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   test("clicking names, attributes and functions selects them; the selection follows source edits") {
     val source = Var(state)
     val selection = Var(Option.empty[UmlEntityKey])
-    val selector = UmlStructureSelector(source.signal.map(JavaUmlDiagram(_)), selection.signal, selection.writer.contramap(Some(_)), labels = labels)
+    val selector = UmlStructureSelector(source.signal.map(ProgrammingStateConverter.umlDiagram(_)), selection.signal, selection.writer.contramap(Some(_)), labels = labels)
     val owner = ManualOwner()
     val selected = selector.selectedEntitySignal.observe(using owner)
     val unmount = mount(selector.getDomElement())
@@ -146,7 +147,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   test("class collapse is independent of selection and survives updates to the same class") {
     val source = Var(state)
     val selection = Var(Option.empty[UmlEntityKey])
-    val selector = UmlStructureSelector(source.signal.map(JavaUmlDiagram(_)), selection.signal,
+    val selector = UmlStructureSelector(source.signal.map(ProgrammingStateConverter.umlDiagram(_)), selection.signal,
       selection.writer.contramap(Some(_)), labels = labels)
     val unmount = mount(selector.getDomElement())
     try {

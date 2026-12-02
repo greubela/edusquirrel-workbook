@@ -5,7 +5,6 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.uml.UmlClassDiagram
-import it.evadid.vm.BeProgram
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.binding.JavaToExpression
@@ -31,8 +30,9 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout,
   * order is fixed here ([[afterParsing]]); a frontend only supplies its steps. Raw Java to the shared tree:
   *
   * {{{
-  * java.toNeutral andThen javaFromNeutral(environment)
-  * // = JavaFrontend.parse andThen normalize andThen adjust andThen lower andThen neutralReading(environment) andThen javaBinding(environment)
+  * rawToBe(environment)
+  * // = each language's modules: parse andThen normalize andThen adjust andThen lower; merged;
+  * //   neutralReading(environment) on each part; bound by each part's language
   * }}}
   *
   * Each text reading keeps its Normalized layer and its neutral program per text ([[TextReading]]); the parsers keep
@@ -144,20 +144,6 @@ private[vm] object Pipelines {
   def neutralReading(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, NeutralProgram] =
     (pattern(UnifyNames(environment)) +: NeutralPatterns.all.map(pattern)).reduce(_.andThen(_))
 
-  /** Binding to the shared tree, with what the binder recorded about the source. */
-  def javaBinding(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, (ProgrammingStateBeExpression, ParsedProgramBuilder.Result)] =
-    step("java-binding", "Bind Java to the shared tree", "Java an den gemeinsamen Baum binden")(JavaToExpression.convert(_, environment))
-
-  def pythonBinding(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, (BeProgram, PythonToExpression.Details)] =
-    step("python-binding", "Bind Python to the shared tree", "Python an den gemeinsamen Baum binden")(PythonToExpression.convert(_, environment))
-
-  /** The reading routes from the neutral layer to the shared tree. */
-  def javaFromNeutral(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, (ProgrammingStateBeExpression, ParsedProgramBuilder.Result)] =
-    neutralReading(environment).andThen(javaBinding(environment))
-
-  def pythonFromNeutral(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, (BeProgram, PythonToExpression.Details)] =
-    neutralReading(environment).andThen(pythonBinding(environment))
-
   /** A Snap program read into the shared tree, with the canvas layout of its scripts. */
   final case class SnapRead(expression: BeStartProgram, canvasLayout: SnapCanvasLayout)
 
@@ -254,7 +240,7 @@ private[vm] object Pipelines {
     * dependencies: a program of one language by its language's binder, one of several languages part by part in one
     * context ([[ParsedProgramBuilder.bindParts]]).
     */
-  def rawToBe(environment: ProgrammingEnvironment): SyncPipeline[RawProgram, ProgrammingStateBeExpression] = {
+  def rawToBe(environment: ProgrammingEnvironment): SyncPipeline[RawProgram, ReadProgram] = {
     val reading = neutralReading(environment)
     val independent = new SyncPipeline[NeutralRead, NeutralRead] {
       override val steps: Vector[PipelineStepInfo] = reading.steps
@@ -266,19 +252,29 @@ private[vm] object Pipelines {
     }
     rawToNeutral.andThen(independent).andThen(Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
       case Vector() => StepResult.Failed(PipelineDiagnostic(PipelineMessage("The program has no modules.", "Das Programm hat keine Module.")))
-      case Vector((language, program)) => StepResult.Succeeded(ProgrammingStateBeExpression.of(bound(language, environment, program), read.dependencies))
-      case parts => StepResult.Succeeded(ProgrammingStateBeExpression.of(BeStartProgram(ParsedProgramBuilder.bindParts(
-        parts.map((language, program) => ParsedProgramBuilder(language, environment) -> program), environment,
-        readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).expression), read.dependencies))
+      case Vector((language, program)) =>
+        val (expression, origins, functions) = bound(language, environment, program)
+        StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(expression, read.dependencies), Vector.empty, origins, functions))
+      case parts =>
+        val built = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language, environment) -> program),
+          environment, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage))
+        StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(BeStartProgram(built.expression), read.dependencies), Vector.empty,
+          built.sourceOrigins, built.sourceFunctions))
     }))
   }
 
-  /** [[rawToBe]] in an environment, kept per program and environment. */
-  val rawToBeIn: SyncPipeline[(RawProgram, ProgrammingEnvironment), ProgrammingStateBeExpression] =
-    new SyncPipeline[(RawProgram, ProgrammingEnvironment), ProgrammingStateBeExpression] {
+  /** [[rawToBe]] in an environment, kept per program and environment (as many as [[it.evadid.vm.parsing.source.SourceParsing]]
+    * keeps sources, whose readers bind through it).
+    */
+  val rawToBeIn: SyncPipeline[(RawProgram, ProgrammingEnvironment), ReadProgram] =
+    new SyncPipeline[(RawProgram, ProgrammingEnvironment), ReadProgram] {
       override val steps: Vector[PipelineStepInfo] = rawToBe(ProgrammingEnvironment.all).steps
-      override def apply(input: (RawProgram, ProgrammingEnvironment)): PipelineResult[ProgrammingStateBeExpression] = rawToBe(input._2)(input._1)
-    }.cached(Some(16))
+      override def apply(input: (RawProgram, ProgrammingEnvironment)): PipelineResult[ReadProgram] =
+        rawToBe(input._2)(input._1) match {
+          case PipelineResult.Succeeded(read, warnings) => PipelineResult.Succeeded(read.copy(appliedPatterns = AppliedPattern.from(warnings)), warnings)
+          case failed: PipelineResult.Failed => failed
+        }
+    }.cached(Some(32))
 
   private val textInfo = PipelineStepInfo("text-modules", "Take the text modules", "Die Textmodule nehmen")
 
@@ -313,12 +309,20 @@ private[vm] object Pipelines {
       }
   }
 
-  /** `program` bound by `language`'s binder. */
-  private def bound(language: ProgrammingLanguage, environment: ProgrammingEnvironment, program: NeutralProgram): it.evadid.vm.code.abstractions.BeExpression =
+  /** `program` bound by `language`'s binder, with where its bound parts come from and its source functions. */
+  private def bound(language: ProgrammingLanguage, environment: ProgrammingEnvironment, program: NeutralProgram)
+      : (it.evadid.vm.code.abstractions.BeExpression, Map[it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], it.evadid.vm.parsing.source.SourceSpan],
+        Map[it.evadid.vm.parsing.source.SourceSpan, it.evadid.vm.code.defining.BeDefineFunction]) =
     language match {
-      case AppLanguage.Java => JavaToExpression.convert(program, environment)._1.expression
-      case AppLanguage.Python => PythonToExpression.convert(program, environment)._1.fullProgram
-      case _ => BeStartProgram(ParsedProgramBuilder(language, environment).build(program).expression)
+      case AppLanguage.Java =>
+        val (state, result) = JavaToExpression.convert(program, environment)
+        (state.expression, result.sourceOrigins, result.sourceFunctions)
+      case AppLanguage.Python =>
+        val (bound, details) = PythonToExpression.convert(program, environment)
+        (bound.fullProgram, details.sourceOrigins, details.sourceFunctions)
+      case _ =>
+        val built = ParsedProgramBuilder(language, environment).build(program)
+        (BeStartProgram(built.expression), built.sourceOrigins, built.sourceFunctions)
     }
 
 }

@@ -26,6 +26,6 @@ object PythonSourceWarnings {
       unknown.getOrElse(children(node).flatMap(visit))
     }
     val known = (visit(source.syntax) ++ ParsedSourceWarnings.of(source.source, source.neutral)).distinct
-    known ++ ParsedSourceWarnings.bound(source.source, source.parsed().details.sourceOrigins, known)
+    known ++ ParsedSourceWarnings.bound(source.source, source.parsed().sourceOrigins, known)
   }
 }
