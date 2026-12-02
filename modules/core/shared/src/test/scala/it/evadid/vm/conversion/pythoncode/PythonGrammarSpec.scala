@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.conversion.layer.{ProgramPart, RawProgram, StructureDefinition, StructureType}
+import it.evadid.vm.conversion.layer.{StructureDefinition, StructureType}
 import munit.FunSuite
 
 class PythonGrammarSpec extends FunSuite {
@@ -210,14 +210,5 @@ class PythonGrammarSpec extends FunSuite {
     assertEquals((note.text, note.span.text(source)), ("done", "# done"))
     for checked <- Seq(source, "class Box:\n    count = 0\n    def grow(self, by: int = 1):\n        self.count += by\n\nprint(Box().count)\n",
         "for i in range(3):\n    if i > 1:\n        print([i, (i, 2), {'a': i}])\n    elif i:\n        pass\n") do assertSpans(checked)
-  }
-
-  test("the program parser reads its global code and edits a definition's text") {
-    val raw = RawProgram(AppLanguage.Python, globalCode = Vector("def run():\n    go(\n\nrun()\n"))
-    val parsed = PythonProgramParser.parseProgram(raw)
-    assertEquals(parsed.program.globalCode.head.statements.size, 2)
-    assertEquals(parsed.unreadableWarnings.size, 1)
-    assertEquals(parsed.updateDefinition(Nil, StructureDefinition(StructureType.Function, "run"), "def run():\n    go()").map(_.globalCode.head),
-      Right("def run():\n    go()\n\nrun()\n"))
   }
 }

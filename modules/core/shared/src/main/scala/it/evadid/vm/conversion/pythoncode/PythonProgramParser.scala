@@ -20,8 +20,6 @@ object PythonProgramParser extends ProgramParser[PythonModule[Phase.Parsed]] {
 
   override protected val moduleStepInfo: PipelineStepInfo =
     PipelineStepInfo("python-parse-module", "Read a Python module", "Python-Modul lesen")
-  override protected val programStepInfo: PipelineStepInfo =
-    PipelineStepInfo("python-parse-program", "Read a Python program", "Python-Programm lesen")
 
   override def parseModule(module: ModuleId, text: String): PythonModule[Phase.Parsed] = {
     val whole = Origin.Source(module, SourceLines(text).span(0, text.length))

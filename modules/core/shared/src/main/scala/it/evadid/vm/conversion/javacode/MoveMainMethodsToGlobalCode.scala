@@ -62,7 +62,7 @@ final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String]) ex
       case other => JavaAstRewrite.expressions[P, JavaStatement[P]](other)(unqualified(Set.empty))
     }
     def rewritten(unit: JavaCompilationUnit[P]): JavaCompilationUnit[P] = unit.copy(statements = unit.statements.map(member))
-    Program(in.associatedLanguage, classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode, in.containsDependencies)
+    Program(classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode)
   }
 
   private def isLibrary(owner: JavaClassDef[P]): Boolean =

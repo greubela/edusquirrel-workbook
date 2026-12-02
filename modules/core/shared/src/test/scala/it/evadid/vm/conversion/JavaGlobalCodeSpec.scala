@@ -99,9 +99,9 @@ class JavaGlobalCodeSpec extends FunSuite {
   }
 
   test("the pattern's inverter gives back a program whose start is in Main") {
-    import it.evadid.vm.conversion.layer.{Program, ProgramPart}
+    import it.evadid.vm.conversion.layer.Program
     import it.evadid.vm.conversion.javacode.{JavaProgramParser, MoveMainMethodsToGlobalCode}
-    val original = Program(Java, classDefinitions = Vector(JavaProgramParser.parseModule(it.evadid.vm.conversion.javacode.JavaFrontend.module, classText)))
+    val original = Program(classDefinitions = Vector(JavaProgramParser.parseModule(it.evadid.vm.conversion.javacode.JavaFrontend.module, classText)))
     val pattern = MoveMainMethodsToGlobalCode[it.evadid.vm.conversion.layer.Phase.Parsed](Map(it.evadid.vm.conversion.javacode.JavaFrontend.module -> classText))
     val (moved, info) = pattern.applyTo(original)
     assert(info.nonEmpty)

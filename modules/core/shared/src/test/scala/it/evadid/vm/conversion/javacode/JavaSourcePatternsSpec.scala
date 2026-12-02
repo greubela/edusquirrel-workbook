@@ -2,11 +2,11 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.conversion.layer.{Program, ProgramPart}
+import it.evadid.vm.conversion.layer.Program
 import munit.FunSuite
 
 class JavaSourcePatternsSpec extends FunSuite {
-  private def program(source: String) = Program(Java, classDefinitions = Vector(JavaProgramParser.parseModule(it.evadid.vm.conversion.javacode.JavaFrontend.module, source)))
+  private def program(source: String) = Program(classDefinitions = Vector(JavaProgramParser.parseModule(it.evadid.vm.conversion.javacode.JavaFrontend.module, source)))
 
   /** The single statement after `pattern`, without positions. */
   private def applied(pattern: JavaTreePattern, source: String): String =

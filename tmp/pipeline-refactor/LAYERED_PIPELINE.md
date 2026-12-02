@@ -270,7 +270,8 @@ their `kinds` and read modules (`Vector[RawModule]`), and lowerings look a node'
 Deviations: a language's modules are read together up to the neutral layer (the lowerings use program-wide facts
 within a language, e.g. a class's static members), cached by their texts; `adjust` takes no environment yet
 (intrinsics are read at the end of `lower`); binding keeps per-language semantics, so a program of several
-languages is merged but not bound; `.jsh` (`JavaStatements`) has no reader.
+languages is merged but not bound. `.jsh` (`JavaStatements`) modules are read like compilation units, whose loose
+statements are startup code. `Program` has no language, and the part-based `ast/RawProgram` route is gone.
 
 ### B.4 Writing (BeExpression → Raw)
 

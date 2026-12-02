@@ -18,7 +18,6 @@ import it.evadid.vm.conversion.layer.{FromNormalized, Origin, Phase, UpToNormali
   * [[JavaUnsupportedExpression]], which keep the node they replace; the grammar never builds them.
   */
 sealed trait JavaAstElement[P] extends ParsedAstElement {
-  override def underlyingLanguage: ProgrammingLanguage = AppLanguage.Java
 }
 
 /** One module's tree: a class with its package and imports, or loose code. */

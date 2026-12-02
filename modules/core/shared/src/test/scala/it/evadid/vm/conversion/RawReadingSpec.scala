@@ -87,11 +87,9 @@ class RawReadingSpec extends FunSuite {
     assert(ProgrammingStateConverter.diagnostics(mixed).last.step.value == "bind")
   }
 
-  test("a module no frontend reads fails the merge") {
-    val statements = RawProgram(Vector(RawModule(ModuleId("main.jsh"), source(SourceKind.JavaStatements), "int x = 1;")))
-    ProgrammingStateConverter.toBeExpression(statements) match {
-      case failed: PipelineResult.Failed => assertEquals(failed.step.value, "neutral-merge")
-      case other => fail(s"expected a failure, got $other")
-    }
+  test("loose Java statements (.jsh) read as global code") {
+    val statements = RawProgram(Vector(RawModule(ModuleId("main.jsh"), source(SourceKind.JavaStatements), "int x = 1;\nSystem.out.println(x + 1);\n")))
+    val python = written(single(SourceKind.PythonModule), output(ProgrammingStateConverter.toBeExpression(statements))).modules.head.text
+    assert(python.contains("print(x + 1)"), python)
   }
 }

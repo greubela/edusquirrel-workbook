@@ -17,7 +17,6 @@ import it.evadid.vm.conversion.layer.{ParsedAstElement, UnparsableAstElement, Un
   * [[PythonUnsupportedExpression]], which keep the node they replace; the grammar never builds them.
   */
 sealed trait PythonAstElement[P] extends ParsedAstElement {
-  override def underlyingLanguage: ProgrammingLanguage = AppLanguage.Python
 }
 
 /** One module's tree: a whole Python file. */

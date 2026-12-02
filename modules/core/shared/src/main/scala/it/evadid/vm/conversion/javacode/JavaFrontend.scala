@@ -25,12 +25,18 @@ object JavaFrontend extends TextFrontend {
 
   override val language: ProgrammingLanguage = AppLanguage.Java
 
-  /** Each module is a compilation unit: package, imports and classes. */
+  /** A single text is a compilation unit: package, imports and classes. */
   override val kind: SourceKind = SourceKind.JavaCompilationUnit
 
-  /** Every module is read, one compilation unit each; unreadable statements stay as nodes. */
+  /** Compilation units (`.java`), and loose statements (`.jsh`), which are global code. */
+  override val kinds: Set[SourceKind] = Set(SourceKind.JavaCompilationUnit, SourceKind.JavaStatements)
+
+  /** Every module is read, one tree each; unreadable statements stay as nodes. Loose statements, of a `.jsh` module or
+    * beside classes, are the program's startup code ([[JavaToNeutral]]); the global code layer is what moving a start
+    * out of its class gives ([[MoveMainMethodsToGlobalCode]]).
+    */
   override val parse: SyncPipeline[Vector[RawModule], SourceProgram[JavaCompilationUnit[Parsed]]] = step("java-syntax", "Read Java", "Java lesen") {
-    modules => SourceProgram(modules.map(module => module.id -> module.text).toMap, Program(AppLanguage.Java, classDefinitions =
+    modules => SourceProgram(modules.map(module => module.id -> module.text).toMap, Program(classDefinitions =
       modules.map(module => JavaProgramParser.parseModuleStep((module.id, module.text)).toOption.getOrElse(throw IllegalStateException("Reading Java failed.")))))
   }
 

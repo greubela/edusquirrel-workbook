@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.layer.{ProgramPart, RawProgram, StructureDefinition, StructureType}
+import it.evadid.vm.conversion.layer.{StructureDefinition, StructureType}
 import munit.FunSuite
 
 class JavaProgramParserSpec extends FunSuite {
@@ -80,19 +80,6 @@ class JavaProgramParserSpec extends FunSuite {
     assert(expressions.exists { case JavaNew(_, _, _, Some(_)) => true; case _ => false })
     assert(expressions.exists { case JavaLiteral(_, JavaLiteralKind.OutOfRange, "9007199254740993L") => true; case _ => false })
     assert(!expressions.exists(_.isInstanceOf[JavaUnparsable[?]]), expressions.collect { case node: JavaUnparsable[?] => node }.toString)
-  }
-
-  test("a program reads each module, warns about unreadable code and edits a definition's text") {
-    val raw = RawProgram(AppLanguage.Java, classDefinitions = Vector("class A {\n  void run() {\n    go(;\n  }\n}", "class B {\n  int f() { return 1; }\n}"))
-    val parsed = JavaProgramParser.parseProgram(raw)
-    assertEquals(parsed.program.classDefinitions.size, 2)
-    val result = JavaProgramParser.parseProgramStep(raw)
-    assertEquals(result.warnings.flatMap(_.diagnostics).flatMap(_.location).map(_.module), Vector(Some(it.evadid.vm.conversion.project.ModuleId("ClassDefinition/0"))))
-    val changed = parsed.updateDefinition(Seq(StructureDefinition(StructureType.Class, "B")), StructureDefinition(StructureType.Function, "f"),
-      "int f() { return 2; }")
-    assertEquals(changed.map(_.classDefinitions(1)), Right("class B {\n  int f() { return 2; }\n}"))
-    val removed = parsed.removeDefinition(Seq(StructureDefinition(StructureType.Class, "B")), StructureDefinition(StructureType.Function, "f"))
-    assertEquals(removed.map(_.classDefinitions(1)), Right("class B {\n}"))
   }
 
   test("unchanged modules are read once") {

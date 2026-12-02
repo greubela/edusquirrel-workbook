@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.javacode
 
 import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.conversion.layer.{GenericAstElement, ProgramPart}
+import it.evadid.vm.conversion.layer.GenericAstElement
 import munit.FunSuite
 
 class JavaGrammarSpec extends FunSuite {

@@ -18,7 +18,6 @@ final case class NeutralProgram(statements: Seq[NeutralStatement]) extends Neutr
 
 /** A node of the neutral layer; its tree view ([[GenericAstElement]]) is [[NeutralTree.children]]. */
 sealed trait NeutralElement extends GenericAstElement {
-  override def underlyingLanguage: ProgrammingLanguage = AppLanguage.EvaLanguage
   override def children: Seq[GenericAstElement] = NeutralTree.children(this)
 }
 

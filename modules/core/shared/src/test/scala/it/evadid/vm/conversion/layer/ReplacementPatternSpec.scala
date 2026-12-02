@@ -8,7 +8,6 @@ import munit.FunSuite
 
 /** A toy tree: a count of steps, written either as repeated single steps or as one repeated step. */
 private sealed trait Steps extends GenericAstElement {
-  override def underlyingLanguage: ProgrammingLanguage = AppLanguage.Python
   override def children: Seq[GenericAstElement] = Nil
 }
 private final case class Single(count: Int) extends Steps
@@ -51,7 +50,7 @@ class ReplacementPatternSpec extends FunSuite {
   }
 
   test("patterns apply to a program in order and record what they replaced") {
-    val program = Program[Steps](AppLanguage.Python, globalCode = Vector(Single(2), Single(1)))
+    val program = Program[Steps](globalCode = Vector(Single(2), Single(1)))
     val result = ProgramWithReplacements.applyAllReplacements(program, Seq(FoldProgram, FoldProgram))
     assertEquals(result.programFinished.globalCode, Vector(Repeated(2), Single(1)))
     assertEquals(result.replacementsApplied.map(_.pattern.id), Vector("fold-program"))

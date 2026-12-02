@@ -26,6 +26,7 @@ object PythonFrontend extends TextFrontend {
 
   /** Each module is a Python module: classes, functions and module code. */
   override val kind: SourceKind = SourceKind.PythonModule
+  override val kinds: Set[SourceKind] = Set(kind)
 
   /** The modules with their verbatim library definitions blanked, keeping offsets and lines: they are their
     * dependencies', not the program's.
@@ -35,7 +36,7 @@ object PythonFrontend extends TextFrontend {
 
   /** Every module is read, one module of global code each; unreadable lines stay as nodes. The texts are the masked ones. */
   override val parse: SyncPipeline[Vector[RawModule], SourceProgram[PythonModule[Parsed]]] = libraryCode.andThen(step("python-syntax", "Read Python", "Python lesen") {
-    (masked: Vector[RawModule]) => SourceProgram(masked.map(module => module.id -> module.text).toMap, Program(AppLanguage.Python, globalCode =
+    (masked: Vector[RawModule]) => SourceProgram(masked.map(module => module.id -> module.text).toMap, Program(globalCode =
       masked.map(module => PythonProgramParser.parseModuleStep((module.id, module.text)).toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))))
   })
 

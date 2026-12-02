@@ -21,8 +21,6 @@ object JavaProgramParser extends ProgramParser[JavaCompilationUnit[Phase.Parsed]
 
   override protected val moduleStepInfo: PipelineStepInfo =
     PipelineStepInfo("java-parse-module", "Read a Java class", "Java-Klasse lesen")
-  override protected val programStepInfo: PipelineStepInfo =
-    PipelineStepInfo("java-parse-program", "Read a Java program", "Java-Programm lesen")
 
   override def parseModule(module: ModuleId, text: String): JavaCompilationUnit[Phase.Parsed] = {
     val whole = Origin.Source(module, SourceLines(text).span(0, text.length))

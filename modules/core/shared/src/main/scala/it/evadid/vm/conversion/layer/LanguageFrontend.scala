@@ -48,9 +48,8 @@ trait TextFrontend extends LanguageFrontend {
   final type Layer[P] = SourceProgram[Node[P]]
   final type Lowered = NeutralProgram
 
-  /** The one kind this frontend reads. */
+  /** The kind a single text is read as. */
   def kind: SourceKind
-  final override def kinds: Set[SourceKind] = Set(kind)
 
   /** The module a single text is read as. */
   final def module: ModuleId = ModuleId.forKind(kind)
