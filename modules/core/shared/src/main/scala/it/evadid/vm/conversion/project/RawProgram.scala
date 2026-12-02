@@ -1,0 +1,49 @@
+package it.evadid.vm.conversion.project
+
+import it.evadid.vm.code.defining.{BeDependency, BeVisibility}
+import it.evadid.workbook.interactions.programming.state.{FunctionConfig, VariableConfig}
+import upickle.default.*
+
+/** A portable, relative archive path, also used to locate diagnostics and edits. */
+final case class ModuleId(path: String) {
+  require(ModuleId.valid(path), s"Invalid module path: $path")
+}
+object ModuleId {
+  given ReadWriter[ModuleId] = readwriter[String].bimap(_.path, ModuleId(_))
+  private[project] def valid(path: String): Boolean = path.nonEmpty && !path.exists(ch => ch == '\\' || ch == ':' || ch < ' ') &&
+    path.split("/", -1).forall(part => part.nonEmpty && part != "." && part != "..")
+  def forKind(kind: SourceKind): ModuleId = ModuleId(s"main.${kind.extension}")
+}
+
+/** Information absent from source, never a syntax tree. Libraries belong to the whole RawProgram. */
+final case class ModuleMeta(variables: Map[String, VariableConfig] = Map.empty,
+    functions: Map[String, FunctionConfig] = Map.empty, visibilities: Map[String, BeVisibility] = Map.empty) derives ReadWriter
+object ModuleMeta {
+  val empty: ModuleMeta = ModuleMeta()
+}
+
+final case class RawModule(id: ModuleId, format: ModuleFormat, text: String, meta: ModuleMeta = ModuleMeta.empty)
+
+/** Layer 0: texts only. Module identity, not language or a guessed role, controls replacement and merging. */
+final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDependency] = Set.empty) {
+  require(modules.map(_.id).distinct.size == modules.size, "Module ids must be unique.")
+
+  def module(id: ModuleId): Option[RawModule] = modules.find(_.id == id)
+  def languages: Set[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage] = modules.map(_.format.kind.language).toSet
+
+  def withModule(module: RawModule): RawProgram = {
+    val index = modules.indexWhere(_.id == module.id)
+    copy(modules = if index < 0 then modules :+ module else modules.updated(index, module))
+  }
+
+  def merge(other: RawProgram): Either[ProjectError, RawProgram] =
+    other.modules.find(incoming => module(incoming.id).exists(_ != incoming)) match {
+      case Some(conflict) => Left(ProjectError(s"Different modules use the same path: ${conflict.id.path}", Some(conflict.id)))
+      case None => Right(copy(modules = modules ++ other.modules.filter(incoming => module(incoming.id).isEmpty),
+        dependencies = dependencies ++ other.dependencies))
+    }
+}
+
+/** A storage-boundary error; the optional module identifies the offending archive entry. */
+final case class ProjectError(message: String, module: Option[ModuleId] = None, underlying: Option[Throwable] = None)
+    extends IllegalArgumentException(message, underlying.orNull)
