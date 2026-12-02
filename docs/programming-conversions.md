@@ -335,6 +335,12 @@ its text; the `ProgramTransformations` annotation records them for editors. Ther
 
 ## Intrinsics and corpus checks
 
+Snap reading uses `snapSyntax → snapNormalize → snapAdjust → snapLowering → snapFromNeutral`. Its native node family
+is unchanged between phases; `SnapProgram[P]` fixes their order. Normalization is currently an identity: native blocks
+are canonical Snap syntax, and `SnapCustomBlockMerge` plans writer output. `SnapUnsupported` owns structural support
+checks, while binding validates local type constraints after project-variable inference. Lowering only translates
+adjusted projects; it does not reject source constructs.
+
 `vm/pipeline/intrinsics` registers text, list and math meanings; the ordinary binder, writers and bounded interpreter
 implement them. Text positions and list positions count from zero, missing list searches return `-1`, splitting uses a
 nonempty literal separator and keeps empty pieces, random integer bounds are inclusive, and rounding uses

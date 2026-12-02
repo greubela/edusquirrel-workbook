@@ -42,15 +42,15 @@ final class SnapSource private[source] (val source: String) extends ParsedSource
 
   /** Blocks without a shared (Python) form; their presence makes [[parsed]] fail. */
   lazy val unsupportedSelectors: Either[ProgrammingConversionException, List[String]] =
-    for { document <- readable; loaded <- project } yield document.fold(Nil)(SnapExpressionSupport.unsupportedSnapSelectors(_, loaded))
+    for { document <- readable; loaded <- project } yield document.fold(Nil)(document => it.evadid.vm.pipeline.snapcode.SnapUnsupported.selectors(loaded, Some(document)))
 
   /** The shared tree, read by Snap's route ([[ControllerPipelines.snapLowering]], [[ControllerPipelines.snapFromNeutral]]). */
   lazy val parsed: Either[ProgrammingConversionException, ControllerPipelines.SnapRead] =
     for {
       loaded <- project
-      unsupported <- unsupportedSelectors
-      _ <- Either.cond(unsupported.isEmpty, (), ProgrammingConversionException.unsupported(s"Unsupported Snap blocks: ${unsupported.mkString(", ")}"))
-      result <- ControllerPipelines.snapLowering.andThen(ControllerPipelines.snapFromNeutral(ProgrammingEnvironment.all))(loaded) match {
+      document <- readable
+      result <- ControllerPipelines.snapFrontend.andThen(ControllerPipelines.snapFromNeutral(ProgrammingEnvironment.all))(
+        it.evadid.vm.pipeline.snapcode.SnapProgram.fromProject(loaded, document)) match {
         case PipelineResult.Succeeded(read, _) => Right(read)
         // A failure that is no conversion error is unreadable input.
         case PipelineResult.Failed(_, error, _) => Left(error.conversion.fold(

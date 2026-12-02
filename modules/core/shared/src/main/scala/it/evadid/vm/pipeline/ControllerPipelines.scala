@@ -16,7 +16,7 @@ import it.evadid.vm.pipeline.patterns.{AppliedPattern, SameTypePattern}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
-import it.evadid.vm.pipeline.snapcode.{BeToSnap, SnapToNeutral}
+import it.evadid.vm.pipeline.snapcode.{BeToSnap, SnapToNeutral, SnapProgram, NormalizeSnap, AdjustSnapUnsupported}
 import it.evadid.vm.pipeline.uml.{JavaUmlClasses, PythonUmlClasses}
 import it.evadid.vm.parsing.source.{JavaDeclarations, PythonDeclarations}
 import it.evadid.core.datastructures.uml.UmlClassDiagram
@@ -33,7 +33,7 @@ import it.evadid.vm.pipeline.pythoncode.{BeToPython, PythonLibraryCode, PythonMe
   * javaSyntax andThen javaPatterned andThen javaAdjust andThen javaLowering andThen neutralReading(Java, environment) andThen javaBinding(environment)
   * }}}
   *
-  * Snap reads alike: `snapProject andThen snapLowering andThen snapFromNeutral(environment)` ([[snapReading]]).
+  * Snap reads alike: `snapSyntax andThen snapNormalize andThen snapAdjust andThen snapLowering andThen snapFromNeutral(environment)` ([[snapReading]]).
   *
   * The text-keyed steps are cached ([[JavaProgramParser.parseModuleStep]]); [[it.evadid.vm.parsing.source.SourceParsing]]
   * keeps each source's results.
@@ -236,19 +236,25 @@ object ControllerPipelines {
   /** A Snap program read into the shared tree, with the canvas layout of its scripts. */
   final case class SnapRead(expression: BeStartProgram, canvasLayout: SnapCanvasLayout)
 
-  /** A Snap document read as its project with `meta` information; blocks without a shared form fail. */
-  val snapProject: SyncPipeline[(SnapScalaModel.Document, SnapStateMetaInformation), TurtleStitchProgramModel.Project] =
-    step("snap-project", "Read the Snap project", "Snap-Projekt lesen") { (document, meta) =>
-      val project = TurtleStitchModelMapper.toProject(document).copy(meta = meta)
-      val unsupported = SnapExpressionSupport.unsupportedSnapSelectors(document, project)
-      if unsupported.nonEmpty then
-        throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(s"Unsupported Snap blocks: ${unsupported.mkString(", ")}")
-      project
-    }
+  /** Native Snap syntax is retained even when its blocks have no shared form. */
+  val snapSyntax: SyncPipeline[(SnapScalaModel.Document, SnapStateMetaInformation), SnapProgram[Parsed]] =
+    step("snap-syntax", "Read Snap", "Snap lesen")((document, meta) => SnapProgram.fromDocument(document, meta))
 
-  /** Snap's lowering to the neutral layer. */
-  val snapLowering: SyncPipeline[TurtleStitchProgramModel.Project, SnapToNeutral.Lowered] =
+  val snapNormalize: SyncPipeline[SnapProgram[Parsed], SnapProgram[Normalized]] =
+    step("snap-normalize", "Normalize Snap", "Snap normalisieren")(NormalizeSnap(_))
+
+  val snapAdjust: SyncPipeline[SnapProgram[Normalized], SnapProgram[Adjusted]] =
+    step("snap-adjust-unsupported", "Check Snap support", "Snap-Unterstützung prüfen")(AdjustSnapUnsupported(_))
+
+  val snapLowering: SyncPipeline[SnapProgram[Adjusted], SnapToNeutral.Lowered] =
     step("snap-lowering", "Translate Snap to the shared form", "Snap in die gemeinsame Form übersetzen")(SnapToNeutral(_))
+
+  val snapFrontend: SyncPipeline[SnapProgram[Parsed], SnapToNeutral.Lowered] =
+    snapNormalize.andThen(snapAdjust).andThen(snapLowering)
+
+  /** Reading an already parsed native project uses the same frontend. */
+  def snapFromProject(environment: ProgrammingEnvironment): SyncPipeline[TurtleStitchProgramModel.Project, SnapRead] =
+    step("snap-syntax", "Read Snap", "Snap lesen")(SnapProgram.fromProject(_)).andThen(snapFrontend).andThen(snapFromNeutral(environment))
 
   /** The neutral reading patterns on a Snap program, keeping its canvas layout. */
   private def snapNeutralReading(environment: ProgrammingEnvironment): SyncPipeline[SnapToNeutral.Lowered, SnapToNeutral.Lowered] = {
@@ -262,6 +268,7 @@ object ControllerPipelines {
 
   def snapBinding(environment: ProgrammingEnvironment): SyncPipeline[SnapToNeutral.Lowered, SnapRead] =
     step("snap-binding", "Bind Snap to the shared tree", "Snap an den gemeinsamen Baum binden") { lowered =>
+      lowered.typeConstraints.foreach(_.validate())
       SnapRead(BeStartProgram(ParsedProgramBuilder(AppLanguage.SnapLanguage, environment).build(lowered.program).expression), lowered.canvasLayout)
     }
 
@@ -270,7 +277,7 @@ object ControllerPipelines {
 
   /** A Snap document with meta information to the shared tree. */
   def snapReading(environment: ProgrammingEnvironment): SyncPipeline[(SnapScalaModel.Document, SnapStateMetaInformation), SnapRead] =
-    snapProject.andThen(snapLowering).andThen(snapFromNeutral(environment))
+    snapSyntax.andThen(snapFrontend).andThen(snapFromNeutral(environment))
 
   /** A program as a writer writes it: its classes by name, then its global code (Python's main script). */
   final case class WrittenProgram(language: ProgrammingLanguage, classes: scala.collection.immutable.VectorMap[it.evadid.vm.naming.BeEntityName, String],

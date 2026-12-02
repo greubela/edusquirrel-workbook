@@ -1,6 +1,5 @@
 package it.evadid.vm.pipeline.snapcode
 
-import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapInputCodec}
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import it.evadid.vm.pipeline.neutral.NeutralCollectionOperation
@@ -22,6 +21,9 @@ final case class SnapBlockSignature(path: Seq[String], numericSlots: Seq[Boolean
   */
 final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature], types: SnapValueTypes) {
   import SnapBlockLowering.*
+  import SnapBlockSyntax.*
+
+  private def unexpected(reason: String): Nothing = throw IllegalStateException(s"Unadjusted Snap node reached lowering: $reason")
 
   def withTypes(updated: SnapValueTypes): SnapBlockLowering = SnapBlockLowering(signatures, updated)
 
@@ -45,11 +47,9 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
   private def lowered(block: BlockLike): Either[NeutralStatement, NeutralExpression] = block match {
     case Truncation(operand) =>
       val number = input(operand, numeric = false)
-      if !passive(number) then throw ProgrammingConversionException.unsupported("A truncation needs a repeatable number.")
       Right(E.Call(Seq("int"), Seq(number)))
     case SignedRemainder(left, right) =>
       val dividend = input(left, numeric = false)
-      if !passive(dividend) then throw ProgrammingConversionException.unsupported("A signed remainder needs a repeatable dividend.")
       Right(E.Binary(NeutralOperator.Fmod, dividend, input(right, numeric = false)))
     case PrimitiveBlock(None, Some(name), _, _) => Right(E.Name(variableName(name)))
     case PrimitiveBlock(Some("reportGetVar"), variable, inputs, _) => Right(E.Name(reportedVariable(variable, inputs)))
@@ -83,10 +83,10 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case "doChangeVar" =>
         val (name, rest) = assignment(block.inputs.toList)
         Left(S.Assign(name, None, E.Binary(NeutralOperator.Plus, E.Name(name), firstValue(rest).getOrElse(E.Literal("1")))))
-      case "doDeclareVariables" => throw ProgrammingConversionException.unsupported("Script variables can be converted at the start of a custom block.")
+      case "doDeclareVariables" => unexpected("Script variables can be converted at the start of a custom block.")
       case "doStopThis" => block.inputs.toList match {
         case List(Literal("this block")) => Left(S.Return(None))
-        case _ => throw ProgrammingConversionException.unsupported("Only stop this block can be converted to a function return.")
+        case _ => unexpected("Only stop this block can be converted to a function return.")
       }
       case "doReport" => Left(S.Return(block.inputs.headOption.map(input(_, numeric = false))))
       // `say/think … for … secs` print like `say/think`; the bubble's duration has no counterpart in text output.
@@ -94,15 +94,15 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case "doThinkFor" => call(block, "doThink", block.inputs.take(1))
       case "reportMonadic" => block.inputs.toList match {
         case Literal(function) :: operand if function.trim == "sqrt" => Right(E.Call(Seq("sqrt"), expanded(operand)))
-        case Literal(function) :: _ => throw ProgrammingConversionException.unsupported(
+        case Literal(function) :: _ => unexpected(
           s"Snap's '${function.trim} of' has no translation; only 'sqrt of' has.")
-        case _ => throw ProgrammingConversionException.unsupported("Snap's function reporter needs a chosen function.")
+        case _ => unexpected("Snap's function reporter needs a chosen function.")
       }
       case "reportRandom" => block.inputs.toList match {
         case List(Literal(low), Literal(high)) if low.trim.toDoubleOption.contains(0.0) && high.trim == SnapControlFlow.RandomUpperBound =>
           Right(E.Call(Seq("random"), Nil))
         case List(start, end) => Right(E.Call(Seq("randint"), Seq(input(start, numeric = true), input(end, numeric = true))))
-        case _ => throw ProgrammingConversionException.unsupported("Snap random needs two bounds.")
+        case _ => unexpected("Snap random needs two bounds.")
       }
       case "reportRound" => Right(E.Call(Seq("round_half_up"), expanded(block.inputs.toList)))
       case "reportTextAttribute" => block.inputs.toList match {
@@ -111,10 +111,10 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
             case "length" => "text_length"
             case "upper case" => "text_upper"
             case "lower case" => "text_lower"
-            case other => throw ProgrammingConversionException.unsupported(s"Text attribute $other has no shared form.")
+            case other => unexpected(s"Text attribute $other has no shared form.")
           }
           Right(E.Call(Seq(name), Seq(input(receiver, numeric = false))))
-        case _ => throw ProgrammingConversionException.unsupported("A text attribute needs a name and a text.")
+        case _ => unexpected("A text attribute needs a name and a text.")
       }
       case "reportLetter" =>
         val arguments = expanded(block.inputs.toList)
@@ -239,7 +239,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
   private def listBlock(selector: String, inputs: List[NeutralExpression]): Either[NeutralStatement, NeutralExpression] = {
     def index(position: NeutralExpression) = position match {
       case E.Literal(raw) if raw.trim.toIntOption.nonEmpty => E.Literal((raw.trim.toInt - 1).toString)
-      case E.Literal(raw) => throw ProgrammingConversionException.unsupported(s"Snap's list position '${raw.trim}' has no translation; only numbers have.")
+      case E.Literal(raw) => unexpected(s"Snap's list position '${raw.trim}' has no translation; only numbers have.")
       case E.Binary(NeutralOperator.Plus, base, E.Literal(raw)) if raw.trim == "1" => base
       case other => E.Binary(NeutralOperator.Minus, other, E.Literal("1"))
     }
@@ -252,9 +252,9 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case ("doAddToList", List(item, list)) => Left(S.Evaluate(E.ListOperation(NeutralListOperation.Append, list, Seq(item))))
       case ("reportListAttribute", List(E.Literal(attribute), list)) if StringLiteral.content(attribute).trim == "length" =>
         Right(E.ListOperation(NeutralListOperation.Length, list, Nil))
-      case ("reportListAttribute", _) => throw ProgrammingConversionException.unsupported("Of Snap's list attributes only 'length' has a translation.")
-      case ("reportReshape", _) => throw ProgrammingConversionException.unsupported("Snap's reshape translates only to one dimension.")
-      case _ => throw ProgrammingConversionException.unsupported(s"Snap's $selector block needs all its inputs.")
+      case ("reportListAttribute", _) => unexpected("Of Snap's list attributes only 'length' has a translation.")
+      case ("reportReshape", _) => unexpected("Snap's reshape translates only to one dimension.")
+      case _ => unexpected(s"Snap's $selector block needs all its inputs.")
     }
   }
 
@@ -291,20 +291,6 @@ object SnapBlockLowering {
   /** The blocks reporting an operator's value or a truth value. */
   private val ValueReporters: Set[String] = Reporters.keySet ++ Set("reportTrue", "reportFalse", "reportBoolean")
 
-  /** Operators Snap writes as one block each, whose operands can be repeated without changing the program. */
-  private val Repeatable: Set[NeutralOperator] = Set(NeutralOperator.Less, NeutralOperator.Greater, NeutralOperator.Equal,
-    NeutralOperator.LessEqual, NeutralOperator.GreaterEqual, NeutralOperator.NotEqual, NeutralOperator.And, NeutralOperator.Or,
-    NeutralOperator.Plus, NeutralOperator.Minus, NeutralOperator.Times, NeutralOperator.Divide, NeutralOperator.Remainder,
-    NeutralOperator.Power)
-
-  /** A value Snap may compute twice: literals, variables and operators of such values. */
-  private def passive(value: NeutralExpression): Boolean = value match {
-    case _: E.Literal | _: E.Name => true
-    case E.Binary(operator, left, right) => Repeatable(operator) && passive(left) && passive(right)
-    case E.Unary(NeutralOperator.Not, operand) => passive(operand)
-    case _ => false
-  }
-
   private def selector(block: BlockLike): Option[String] = block match {
     case PrimitiveBlock(selector, _, _, _) => selector
     case CustomBlockCall(spec, _, _, _, _) => Some(spec)
@@ -329,35 +315,4 @@ object SnapBlockLowering {
     SnapInputCodec.pythonQuotedColorFromRaw(raw).getOrElse(StringLiteral.quote(raw))
   }
 
-  private def monadic(input: InputValue, name: String): Option[InputValue] = input match {
-    case NestedBlock(PrimitiveBlock(Some("reportMonadic"), _, Vector(Literal(`name`), operand), _)) => Some(operand)
-    case _ => None
-  }
-
-  /** `sign of x × (abs of x mod abs of y)`: the remainder `math.fmod(x, y)` as Snap shows it. */
-  private object SignedRemainder {
-    def unapply(block: BlockLike): Option[(InputValue, InputValue)] = block match {
-      case PrimitiveBlock(Some("reportVariadicProduct"), _, Vector(ListLiteral(Vector(sign,
-            NestedBlock(PrimitiveBlock(Some("reportModulus"), _, Vector(left, right), _))))), _) =>
-        for {
-          dividend <- monadic(sign, "sign")
-          same <- monadic(left, "abs") if same == dividend
-          divisor <- monadic(right, "abs")
-        } yield dividend -> divisor
-      case _ => None
-    }
-  }
-
-  /** `sign of x × floor of (abs of x)`: the truncation `int(x)` as Snap shows it. */
-  private object Truncation {
-    def unapply(block: BlockLike): Option[InputValue] = block match {
-      case PrimitiveBlock(Some("reportVariadicProduct"), _, Vector(ListLiteral(Vector(sign, floor))), _) =>
-        for {
-          value <- monadic(sign, "sign")
-          magnitude <- monadic(floor, "floor")
-          same <- monadic(magnitude, "abs") if same == value
-        } yield value
-      case _ => None
-    }
-  }
 }

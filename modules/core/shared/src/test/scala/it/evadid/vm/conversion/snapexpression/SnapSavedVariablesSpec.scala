@@ -11,7 +11,7 @@ import munit.FunSuite
 
 class SnapSavedVariablesSpec extends FunSuite {
   private def read(project: it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.Project) =
-    ControllerPipelines.outcome(ControllerPipelines.snapLowering.andThen(ControllerPipelines.snapFromNeutral(ProgrammingEnvironment.all))(project)).toTry.get
+    ControllerPipelines.outcome(ControllerPipelines.snapFromProject(ProgrammingEnvironment.all)(project)).toTry.get
 
   private def project(variables: String, commands: String = "") =
     SourceParsing.parse(s"""<project><scenes select="1"><scene><variables>$variables</variables><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"/>$commands</script></scripts></sprite></sprites></stage></scene></scenes></project>""",

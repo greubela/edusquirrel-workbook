@@ -97,21 +97,7 @@ object SnapExpressionSupport {
   def unsupportedSnapSelectors(xml: String): List[String] =
     SourceParsing.parse(xml, SourceLanguage.Snap).unsupportedSelectors.toTry.get
 
-  /** Primitive blocks outside the supported set, and custom blocks Python cannot express. */
-  def unsupportedSnapSelectors(document: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document,
-      project: TurtleStitchProgramModel.Project): List[String] = {
-    val semanticProject = it.evadid.vm.pipeline.snapcode.SnapToNeutral.withoutIntrinsicHelpers(project)
-    val fromBlocks = semanticProject.allBlocks.toList.collect {
-      case TurtleStitchProgramModel.PrimitiveBlock(Some("doStopThis"), _, inputs, _)
-          if inputs != Vector(TurtleStitchProgramModel.Literal("this block")) =>
-        "stop: only 'this block' has a function-return representation"
-      case TurtleStitchProgramModel.PrimitiveBlock(Some(selector), _, _, _) if !AllowedSnapSelectors.contains(selector) => selector
-    } ++ semanticProject.unreadBlocks.map(block => s"'$block' outside a script")
-    val definitionProblems = SnapCustomBlockRules.allDefinitions(document).flatMap(_.pythonIncompatibility)
-    val undefinedCalls =
-      SnapCustomBlockRules.obsoleteCalls(document, Nil).map(call => s"'${call.spec}' has no matching block definition")
-    (fromBlocks ++ definitionProblems ++ undefinedCalls).distinct
-  }
+
 
   def isPythonCompatibleXml(xml: String): Boolean =
     unsupportedSnapSelectors(xml).isEmpty
