@@ -64,7 +64,7 @@ class CountingLoopSpec extends FunSuite {
     assertEquals(distances(down), Seq(3.0, 2.0, 1.0))
     assert(down.toPythonCode.contains("for i in range(3, 0, -1):"), down.toPythonCode)
     // A script's counter is the program's variable (a static field in Java), counted with a loop counter of its own.
-    assert("""for \(int (\w+) = 3; \1 >= 1; \1--\) \{""".r.findFirstIn(down.toJavaCode).nonEmpty, down.toJavaCode)
+    assert("""for \(int (\w+) = 3; \1 >= 1; \1 = \1 - 1\) \{""".r.findFirstIn(down.toJavaCode).nonEmpty, down.toJavaCode)
     val javaDown = java("for (int i = 3; i > 0; i--) {\n    Turtle.forward(i);\n}")
     assertEquals(loops(javaDown), Vector(Loop.For("i", "3", "1")))
     assertEquals(distances(javaDown), Seq(3.0, 2.0, 1.0))
@@ -132,7 +132,7 @@ class CountingLoopSpec extends FunSuite {
       val converted = state.convertToLanguage(target).finalState.getOrElse(fail(s"$target: ${state.convertToLanguage(target).conversionInfo}"))
       assertEquals(distances(converted), expected, s"$target\n$converted")
     }
-    assert("""for \(int (\w+) = n; \1 >= 1; \1--\) \{""".r.findFirstIn(down.toJavaCode).nonEmpty, down.toJavaCode)
+    assert("""for \(int (\w+) = n; \1 >= 1; \1 = \1 - 1\) \{""".r.findFirstIn(down.toJavaCode).nonEmpty, down.toJavaCode)
     assert(up.toSnapXml.contains("""<block s="doIf"><block s="reportVariadicLessThanOrEquals">"""), "Snap guards a one-way loop")
   }
 

@@ -15,8 +15,8 @@ import it.evadid.vm.pipeline.patterns.AppliedPattern
   * compilation unit (the whole text) per program.
   *
   *  - Normalized: [[NormalizeJava]], then classes' starts and static members as global code
-  *    ([[MoveMainMethodsToGlobalCode]]) and text comparisons as the shared operators ([[TextComparisonsToOperators]]).
-  *  - Adjusted: [[AdjustJavaUnsupported]].
+  *    ([[MoveMainMethodsToGlobalCode]]). Text comparisons keep Java's spelling (`equals`, `isEmpty`), which its writer writes.
+  *  - Adjusted: text comparisons as the shared operators ([[TextComparisonsToOperators]]), then [[AdjustJavaUnsupported]].
   *  - Lowered: [[JavaToNeutral]], then Java's spellings of built-ins ([[ReadIntrinsicCalls]]).
   */
 object JavaFrontend extends TextFrontend {
@@ -39,10 +39,10 @@ object JavaFrontend extends TextFrontend {
       })
 
   override val normalize: SyncPipeline[SourceProgram[JavaCompilationUnit[Parsed]], SourceProgram[JavaCompilationUnit[Normalized]]] =
-    phase(NormalizeJava).andThen(globalCode).andThen(onProgram(TextComparisonsToOperators))
+    phase(NormalizeJava).andThen(globalCode)
 
   override val adjust: SyncPipeline[SourceProgram[JavaCompilationUnit[Normalized]], SourceProgram[JavaCompilationUnit[Adjusted]]] =
-    phase(AdjustJavaUnsupported)
+    onProgram(TextComparisonsToOperators).andThen(phase(AdjustJavaUnsupported))
 
   override val lower: SyncPipeline[SourceProgram[JavaCompilationUnit[Adjusted]], NeutralProgram] =
     step("java-lowering", "Translate Java to the shared form", "Java in die gemeinsame Form übersetzen")(

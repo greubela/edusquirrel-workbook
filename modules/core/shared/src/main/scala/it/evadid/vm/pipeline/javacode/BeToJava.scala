@@ -11,13 +11,13 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.pipeline.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
+import it.evadid.vm.pipeline.writing.{PartRole, WrittenPart}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.parsing.source.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
-import scala.collection.immutable.VectorMap
 
 /** The one writer of Java: a `BeExpression` as Java text in the normalized form the reading patterns produce (`i = i + 1`,
   * `x = x + y`; no `++` or `+=`). Choices that need types, bound calls or scopes are made here: casts or parsing,
@@ -25,24 +25,28 @@ import scala.collection.immutable.VectorMap
   *
   * A program is its object classes followed by `class Main`, whose static members hold the module and whose `main` runs
   * the main sequence ([[ModuleLayout]]); a program of classes started by one class's static `main`
-  * ([[EntryFunction.entryClass]]) is just its classes. Each class is one module of the [[RawProgram]], keyed by its name.
+  * ([[EntryFunction.entryClass]]) is just its classes. Each class is one part of the written program ([[JavaWriter]]);
+  * the generated `Main` is its global code.
   */
 object BeToJava {
-  /** `program`'s classes by name, as Java states hold them, names spelled in `humanLanguage`; an expression other than a
-    * program is a program of it.
+  /** `program`'s classes and `Main` as parts, names spelled in `humanLanguage`, with the imports they share; an
+    * expression other than a program is a program of it.
     */
-  def classes(program: BeExpression, humanLanguage: HumanLanguage): VectorMap[BeEntityName, String] = {
+  def program(program: BeExpression, humanLanguage: HumanLanguage): (Option[String], Vector[WrittenPart]) = {
     val whole = program match {
       case start: BeStartProgram => start
       case sequence: BeSequence => BeStartProgram(Some(sequence))
       case other => BeStartProgram(Some(BeSequence.optionalBody(List(other))))
     }
-    new Writer(whole, humanLanguage).classes(whole)
+    val writer = new Writer(whole, humanLanguage)
+    (writer.imports(whole), writer.classes(whole))
   }
 
   /** One statement or value as Java, e.g. for labels and messages. A whole program is its classes' texts. */
   def fragment(expression: BeExpression, humanLanguage: HumanLanguage): String = expression match {
-    case whole: BeStartProgram => classes(whole, humanLanguage).values.mkString("\n\n")
+    case whole: BeStartProgram =>
+      val (imports, parts) = program(whole, humanLanguage)
+      JavaWriter.module(imports, parts)
     case other =>
       val writer = new Writer(other, humanLanguage)
       writer.node(other, writer.initialScope)._1
@@ -97,7 +101,7 @@ object BeToJava {
     // Programs
 
     /** Object classes, then `class Main` with static fields and methods and the `main` entry point. */
-    def classes(whole: BeStartProgram): VectorMap[BeEntityName, String] = EntryFunction.entryClass(whole) match {
+    def classes(whole: BeStartProgram): Vector[WrittenPart] = EntryFunction.entryClass(whole) match {
       case entry @ Some(_) => classesOnly(whole, initialScope.copy(entryClass = entry), withEntryCall = false)
       case None => moduleClass(whole)
     }
@@ -105,7 +109,7 @@ object BeToJava {
     /** The `java.util` imports of the lists, sets and dictionaries `whole` uses, sorted; a dictionary's keys and values are
       * written as new lists.
       */
-    private def imports(whole: BeStartProgram): Option[String] = {
+    def imports(whole: BeStartProgram): Option[String] = {
       def uses(operation: BeDefineFunction => Boolean, dataType: BeDataType => Boolean) = whole.subtree.exists {
         case call: BeFunctionCall => operation(call.funcDef)
         case variable: BeDefineVariable => dataType(variable.variableType)
@@ -119,36 +123,29 @@ object BeToJava {
       Option.when(lines.nonEmpty)(lines.flatMap(_.linesIterator).distinct.sorted.mkString("\n"))
     }
 
-    /** Each class with the comments before it, keyed by its name; the imports lead the first module. */
-    private def modules(whole: BeStartProgram, classes: Seq[(BeEntityName, String)]): VectorMap[BeEntityName, String] = {
-      val imports = this.imports(whole)
-      VectorMap.from(classes.zipWithIndex.map { case ((name, text), index) =>
-        name -> (if index == 0 then imports.fold(text)(_ + "\n" + text) else text)
-      })
+    /** The part of a program item: a class keyed by its name in the program, anything else `Main`, the global code. */
+    private def part(item: Option[BeExpression], text: String): WrittenPart = item match {
+      case Some(BeExpressionUnsupported.OfClass(name)) => WrittenPart(PartRole.ClassDefinition(name), name, className(name), text)
+      case Some(owner: BeDefineClass) =>
+        WrittenPart(PartRole.ClassDefinition(owner.name), BeEntityName.fromCodeString(className(owner.name)), className(owner.name), text)
+      case _ => WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("Main"), "Main", text)
     }
 
     /** A program of classes only; `withEntryCall` keeps its last statement (which then is no start). Comments stay with
       * the class after them; comments after the last class stay with that class.
       */
-    private def classesOnly(whole: BeStartProgram, scope: JavaScope, withEntryCall: Boolean): VectorMap[BeEntityName, String] = {
+    private def classesOnly(whole: BeStartProgram, scope: JavaScope, withEntryCall: Boolean): Vector[WrittenPart] = {
       val body = whole.startSequence.toSeq.flatMap(_.body)
       val items = (if withEntryCall then body else body.dropRight(1)).map(item => node(item, scope)._1 -> item)
-      val (grouped, trailing) = items.foldLeft((Vector.empty[(BeEntityName, String)], Vector.empty[String])) {
+      val (grouped, trailing) = items.foldLeft((Vector.empty[WrittenPart], Vector.empty[String])) {
         case ((done, comments), (text, _: BeSingleLineComment)) => (done, comments :+ text)
-        case ((done, comments), (text, item)) =>
-          val name = item match {
-            case BeExpressionUnsupported.OfClass(name) => name
-            case owner: BeDefineClass => BeEntityName.fromCodeString(className(owner.name))
-            case _ => BeEntityName.fromCodeString("Main")
-          }
-          (done :+ (name -> (comments :+ text).mkString("\n")), Vector.empty)
+        case ((done, comments), (text, item)) => (done :+ part(Some(item), (comments :+ text).mkString("\n")), Vector.empty)
       }
-      val classes = if trailing.isEmpty || grouped.isEmpty then grouped
-        else grouped.init :+ (grouped.last._1 -> (grouped.last._2 +: trailing).mkString("\n"))
-      modules(whole, classes)
+      if trailing.isEmpty || grouped.isEmpty then grouped
+      else grouped.init :+ grouped.last.copy(text = (grouped.last.text +: trailing).mkString("\n"))
     }
 
-    private def moduleClass(whole: BeStartProgram): VectorMap[BeEntityName, String] = {
+    private def moduleClass(whole: BeStartProgram): Vector[WrittenPart] = {
       // The entry function is Java's `main`: its body runs after startup's other statements, its variables stay locals.
       val (program, entryBody) = EntryFunction.split(whole)
       // Java's `main(String[] unusableArgs)` is the program's start; a function main that is not the entry function is
@@ -173,17 +170,17 @@ object BeToJava {
           case BeAssignVariable(target, _) => javaName(target)
           case variable: BeDefineVariable => javaName(variable)
         }.toSet)
-        final case class Parts(classes: Vector[(BeEntityName, String)] = Vector.empty, fields: Vector[String] = Vector.empty,
+        final case class Parts(classes: Vector[WrittenPart] = Vector.empty, fields: Vector[String] = Vector.empty,
             methods: Vector[String] = Vector.empty, comments: Vector[String] = Vector.empty) {
           def withComments(text: String): String = (comments :+ text).mkString("\n")
         }
         // Comments stay with the item that follows them.
         val parts = layout.module.foldLeft(Parts()) {
           case (parts, comment: BeSingleLineComment) => parts.copy(comments = parts.comments :+ node(comment, scope)._1)
-          case (parts, source @ BeExpressionUnsupported.OfClass(name)) =>
-            parts.copy(classes = parts.classes :+ (name -> parts.withComments(source.sourceFor(Java))), comments = Vector.empty)
+          case (parts, source @ BeExpressionUnsupported.OfClass(_)) =>
+            parts.copy(classes = parts.classes :+ part(Some(source), parts.withComments(source.sourceFor(Java))), comments = Vector.empty)
           case (parts, definition: BeDefineClass) =>
-            parts.copy(classes = parts.classes :+ (BeEntityName.fromCodeString(className(definition.name)) ->
+            parts.copy(classes = parts.classes :+ part(Some(definition),
               parts.withComments(node(definition, scope.copy(insideMain = false))._1)), comments = Vector.empty)
           case (parts, BeAssignVariable(target, value)) =>
             parts.copy(fields = parts.fields :+ parts.withComments(s"static ${javaType(target)} ${javaName(target)} = ${values.value(value, scope)};"),
@@ -198,7 +195,7 @@ object BeToJava {
         val groups = Seq(parts.fields.mkString("\n")).filter(_.nonEmpty) ++ parts.methods :+ main
         // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
         // `availableDependencies`, and a project download adds their files (JavaProjectExport.libraryFiles).
-        modules(whole, parts.classes :+ (BeEntityName.fromCodeString("Main") -> s"class Main {\n${indent(groups.mkString("\n\n"))}\n}"))
+        parts.classes :+ part(None, s"class Main {\n${indent(groups.mkString("\n\n"))}\n}")
       }
     }
 
@@ -215,7 +212,7 @@ object BeToJava {
       case BeRepeatNr(amount, body) =>
         val inner = scope.copy(repeatDepth = scope.repeatDepth + 1)
         val counter = (Iterator("i", "j", "k", "m", "n") ++ Iterator.from(1).map("i" + _)).filterNot(usedNames).drop(inner.repeatDepth - 1).next()
-        val (text, after) = block(s"for (int $counter = 0; $counter < ${value(amount, scope)}; $counter++) {", body, inner)
+        val (text, after) = block(s"for (int $counter = 0; $counter < ${value(amount, scope)}; $counter = $counter + 1) {", body, inner)
         text -> after.copy(repeatDepth = scope.repeatDepth)
       case loop: BeFor => countingLoop(loop, scope)
       case loop: BeForEach => forEach(loop, scope)
@@ -330,8 +327,8 @@ object BeToJava {
       val end = value(loop.end, scope).replaceAll("\n", "").trim
       val down = countsDown(start, end, loop.direction)
       def range(counterType: String, counter: String, body: BeSequence): (String, JavaScope) = {
-        val header = if down then s"for ($counterType $counter = $start; $counter >= $end; $counter--) {"
-          else s"for ($counterType $counter = $start; $counter <= $end; $counter++) {"
+        val header = if down then s"for ($counterType $counter = $start; $counter >= $end; $counter = $counter - 1) {"
+          else s"for ($counterType $counter = $start; $counter <= $end; $counter = $counter + 1) {"
         block(header, body, scope)
       }
       if !scope.declared(name) then {

@@ -449,7 +449,7 @@ object ProgrammingStateJavaStructured {
       it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStateJavaStructured = {
     val written = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.javaWriting(humanLanguage)(program))
       .fold(error => throw error, identity)
-    ProgrammingStateJavaStructured(written.classes, JavaStateMetaInformation(program.availableDependencies))
+    ProgrammingStateJavaStructured(it.evadid.vm.pipeline.javacode.JavaWriter.classTexts(written), JavaStateMetaInformation(program.availableDependencies))
   }
   /** Raw Java to its structured state, the one converter for Java text. Loose code, including none at all, becomes
     * `Main.main`, so an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
@@ -548,19 +548,10 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
     }
   }
 
-  /** The module's leading imports, then its classes, then the rest of the module code: class bodies may use what is
-    * imported (`ClassVar` annotations are evaluated when the class is created).
+  /** The module's leading imports, then its classes, then the rest of the module code
+    * ([[it.evadid.vm.pipeline.pythoncode.PythonModuleText.join]]).
     */
-  override def toString: String = {
-    val lines = mainScript.linesIterator.toVector
-    def isImport(line: String) = line.startsWith("import ") || line.startsWith("from ")
-    val leading = lines.takeWhile(line => line.trim.isEmpty || line.trim.startsWith("#") || isImport(line)).lastIndexWhere(isImport) + 1
-    if definedClasses.isEmpty || leading == 0 then (definedClasses.values.toList :+ mainScript).filter(_.nonEmpty).mkString("\n\n")
-    else {
-      val (imports, rest) = lines.splitAt(leading)
-      (Seq(imports.mkString("\n").trim) ++ definedClasses.values.toList :+ rest.mkString("\n").trim).filter(_.nonEmpty).mkString("\n\n")
-    }
-  }
+  override def toString: String = it.evadid.vm.pipeline.pythoncode.PythonModuleText.join(definedClasses.values.toList, mainScript)
 }
 object ProgrammingStatePythonStructured {
   /** A program's Python sources: its classes and its module. */
@@ -577,7 +568,7 @@ object ProgrammingStatePythonStructured {
   /** The main program of an empty source: an explicit entry point, called at the end. */
   lazy val emptyMainScript: String =
     ControllerPipelines.run(ControllerPipelines.pythonWriting(it.evadid.core.datastructures.language.AppLanguage.English))(
-      ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram)).globalCode.mkString.trim
+      ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram)).globalCode.fold("")(_.text).trim
   /** Converter 3 for Python: `program` written as Python ([[it.evadid.vm.pipeline.ControllerPipelines.pythonWriting]]),
     * its classes apart from its module code, keeping the program's libraries. Python shows module variables, functions,
     * classes and the entry function itself, so its meta information is only the libraries.
@@ -586,17 +577,10 @@ object ProgrammingStatePythonStructured {
       it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStatePythonStructured = {
     val written = it.evadid.vm.pipeline.ControllerPipelines.outcome(it.evadid.vm.pipeline.ControllerPipelines.pythonWriting(humanLanguage)(program))
       .fold(error => throw error, identity)
-    val script = written.globalCode.mkString("\n\n").trim
-    ProgrammingStatePythonStructured(written.classes, if script.isEmpty && written.classes.isEmpty then emptyMainScript else script,
-      PythonStateMetaInformation(program.availableDependencies, unshownVisibilities(program.expression)))
-  }
-
-  /** What Python cannot show of the program's visibilities: package-private members, and classes other than
-    * package-private.
-    */
-  private def unshownVisibilities(expression: it.evadid.vm.code.abstractions.BeExpression): Map[String, it.evadid.vm.code.defining.BeVisibility] = {
-    import it.evadid.vm.code.defining.BeVisibility
-    BeVisibility.ofMembers(expression).filter(_._2 == BeVisibility.Package) ++ BeVisibility.ofClasses(expression).filter(_._2 != BeVisibility.Package)
+    val (classes, writtenScript) = it.evadid.vm.pipeline.pythoncode.PythonWriter.sources(written)
+    val script = writtenScript.trim
+    ProgrammingStatePythonStructured(classes, if script.isEmpty && classes.isEmpty then emptyMainScript else script,
+      PythonStateMetaInformation(program.availableDependencies, written.meta.visibilities))
   }
 
   /** Raw Python to its structured state, the one converter for Python text: classes are hoisted before the module code. */

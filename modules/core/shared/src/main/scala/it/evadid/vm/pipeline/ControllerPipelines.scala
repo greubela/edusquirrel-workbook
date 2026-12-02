@@ -174,28 +174,22 @@ object ControllerPipelines {
   def snapFromProject(environment: ProgrammingEnvironment): SyncPipeline[TurtleStitchProgramModel.Project, SnapRead] =
     SnapFrontend.fromProject.andThen(snapToNeutral).andThen(snapFromNeutral(environment))
 
-  /** A program as a writer writes it: its classes by name, then its global code (Python's main script). */
-  final case class WrittenProgram(language: ProgrammingLanguage, classes: scala.collection.immutable.VectorMap[it.evadid.vm.naming.BeEntityName, String],
-      globalCode: Vector[String] = Vector.empty) {
-    def rawProgram: RawProgram = RawProgram(language, classes.values.toVector, globalCode)
-  }
-
-  /** The program as Java in its normalized form, one module per class, names spelled in `humanLanguage` ([[BeToJava]]). */
-  def javaWriting(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
-    step("be-to-java", "Write Java", "Java schreiben")(program => WrittenProgram(AppLanguage.Java, BeToJava.classes(program.expression, humanLanguage)))
+  /** The program as Java in its normalized form, one part per class, names spelled in `humanLanguage`
+    * ([[it.evadid.vm.pipeline.javacode.JavaWriter]]); [[it.evadid.vm.pipeline.writing.ProjectLayout]] lays writers'
+    * parts out as modules.
+    */
+  def javaWriting(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, it.evadid.vm.pipeline.writing.WrittenProgram] =
+    it.evadid.vm.pipeline.javacode.JavaWriter.step(humanLanguage)
 
   /** One statement or value as Java ([[BeToJava.fragment]]). */
   def javaFragment(humanLanguage: HumanLanguage): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
     step("be-to-java-fragment", "Write Java", "Java schreiben")(BeToJava.fragment(_, humanLanguage))
 
-  /** The program as Python in its normalized form: its classes, then the rest of the module with startup in `def main()`
-    * ([[BeToPython.program]]), names spelled in `humanLanguage`.
+  /** The program as Python in its normalized form: its classes, then the module code with startup in `def main()`
+    * ([[it.evadid.vm.pipeline.pythoncode.PythonWriter]]), names spelled in `humanLanguage`.
     */
-  def pythonWriting(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
-    step("be-to-python", "Write Python", "Python schreiben") { program =>
-      val (classes, script) = BeToPython.program(program.expression, humanLanguage)
-      WrittenProgram(AppLanguage.Python, classes, Vector(script))
-    }
+  def pythonWriting(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, it.evadid.vm.pipeline.writing.WrittenProgram] =
+    it.evadid.vm.pipeline.pythoncode.PythonWriter.step(humanLanguage)
 
   /** A program as one Python module as execution runs it, startup as it is ([[BeToPython.script]]). */
   val pythonForExecution: SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
