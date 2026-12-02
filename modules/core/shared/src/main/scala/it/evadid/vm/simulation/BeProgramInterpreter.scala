@@ -636,7 +636,7 @@ object BeProgramInterpreter {
         Value.Text(call.arguments.headOption.map(argument => display(eval(argument, state), state)).getOrElse(""))
       case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToBoolean) =>
         truth(call.arguments.headOption.exists(evalBool(_, state)))
-      case call: BeFunctionCall if it.evadid.vm.pipeline.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
+      case call: BeFunctionCall if it.evadid.vm.conversion.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
         val arguments = call.arguments.map(eval(_, state))
         val receiver = text(arguments.head)
         call.funcDef.intrinsic.get match {

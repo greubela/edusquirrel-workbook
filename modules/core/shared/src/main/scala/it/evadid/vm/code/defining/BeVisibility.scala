@@ -40,7 +40,7 @@ object BeVisibility {
     }.toMap
 
   /** The visibilities `kept` (by [[classKey]] and [[memberKey]]) for a class (by its name and no member) or a member (by
-    * class and member name) as a source spells them, for [[it.evadid.vm.pipeline.neutral.NeutralTree.withVisibility]].
+    * class and member name) as a source spells them, for [[it.evadid.vm.conversion.neutral.NeutralTree.withVisibility]].
     */
   def lookup(kept: Map[String, BeVisibility]): PartialFunction[(String, Option[String]), BeVisibility] =
     Function.unlift { (owner: String, member: Option[String]) =>

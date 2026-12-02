@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.vm.conversion.project.*
-import it.evadid.vm.pipeline.PipelineResult
+import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
 import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global

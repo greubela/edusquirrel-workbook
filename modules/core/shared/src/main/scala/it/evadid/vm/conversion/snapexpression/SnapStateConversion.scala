@@ -31,7 +31,7 @@ object SnapStateConversion {
       stage.definitions.isEmpty && stage.sprites.forall(_.definitions.isEmpty), (),
       "Custom Snap blocks are not yet supported by unit-test execution.")
     mapped = it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper.toProject(document).copy(meta = meta)
-    unsupported = it.evadid.vm.pipeline.snapcode.SnapUnsupported.selectors(mapped, Some(document))
+    unsupported = it.evadid.vm.conversion.snapcode.SnapUnsupported.selectors(mapped, Some(document))
     _ <- Either.cond(unsupported.isEmpty, (), s"Unsupported Snap blocks: ${unsupported.mkString(", ")}")
     scripts = owners.flatMap(_.scripts)
     started = scripts.filter(_.blocks.headOption.exists(_.selector.contains("receiveGo")))
@@ -44,8 +44,8 @@ object SnapStateConversion {
     }), (), "Unsupported content in a Snap script.")
     _ <- Either.cond(started.forall(_.blocks.forall(supportedExecutionBlock)), (),
       "These Snap blocks do not yet have a verified unit-test translation.")
-    read <- it.evadid.vm.pipeline.Pipelines.snapToNeutral
-      .andThen(it.evadid.vm.pipeline.Pipelines.snapFromNeutral(it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all))(it.evadid.vm.pipeline.snapcode.SnapProgram.fromProject(mapped, Some(document)))
+    read <- it.evadid.vm.conversion.Pipelines.snapToNeutral
+      .andThen(it.evadid.vm.conversion.Pipelines.snapFromNeutral(it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all))(it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(mapped, Some(document)))
       .toOption.toRight("The Snap project cannot be read.")
   } yield read.expression
 

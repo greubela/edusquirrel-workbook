@@ -1,8 +1,8 @@
 package it.evadid.vm.analysis
 
 import it.evadid.vm.parsing.source.PythonSource
-import it.evadid.vm.pipeline.layer.Phase.Parsed
-import it.evadid.vm.pipeline.pythoncode.{PythonAssignment, PythonAstElement, PythonAttribute, PythonCall, PythonExpression, PythonName}
+import it.evadid.vm.conversion.layer.Phase.Parsed
+import it.evadid.vm.conversion.pythoncode.{PythonAssignment, PythonAstElement, PythonAttribute, PythonCall, PythonExpression, PythonName}
 
 object PythonSourceWarnings {
   def of(source: PythonSource, paths: Set[Seq[String]]): Seq[SourceWarning] = {

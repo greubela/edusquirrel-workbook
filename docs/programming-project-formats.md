@@ -45,8 +45,8 @@ it rejects encrypted entries, symlinks, split archives and unsupported compressi
 ## Writing a project
 
 `ProgrammingStateConverter.toRaw(program, format, humanLanguage)` writes a `ProgrammingStateBeExpression` as Layer 0;
-`toBytes` then packs it with `writeProject`. [`ProjectLayout`](../modules/core/shared/src/main/scala/it/evadid/vm/pipeline/writing/ProjectLayout.scala)
-runs one [`LanguageWriter`](../modules/core/shared/src/main/scala/it/evadid/vm/pipeline/writing/LanguageWriter.scala) per kind the
+`toBytes` then packs it with `writeProject`. [`ProjectLayout`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/ProjectLayout.scala)
+runs one [`LanguageWriter`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/LanguageWriter.scala) per kind the
 format names (`JavaWriter`, `PythonWriter`, `SnapWriter`, wrapping `BeToJava`, `BeToPython`, `BeToSnap`). Each writes the whole
 program as parts — one per class, keyed by the class's canonical name, and the global code — and composes any selection of
 them into one module's text with the imports it needs. The layout then selects:

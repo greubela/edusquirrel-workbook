@@ -1,16 +1,16 @@
 package it.evadid.vm.parsing.source
 
-import it.evadid.vm.pipeline.layer.*
+import it.evadid.vm.conversion.layer.*
 
-import it.evadid.vm.pipeline.layer.Phase.Parsed
+import it.evadid.vm.conversion.layer.Phase.Parsed
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.pipeline.Pipelines
-import it.evadid.vm.pipeline.javacode.{JavaCompilationUnit, JavaFrontend, JavaMethodDef, JavaProgramParser, JavaUnparsable, MoveMainMethodsToGlobalCode}
-import it.evadid.vm.pipeline.neutral.NeutralProgram
+import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.javacode.{JavaCompilationUnit, JavaFrontend, JavaMethodDef, JavaProgramParser, JavaUnparsable, MoveMainMethodsToGlobalCode}
+import it.evadid.vm.conversion.neutral.NeutralProgram
 
 final class JavaSource private[source] (val source: String) extends ParsedSource {
   override def language: ProgrammingLanguage = AppLanguage.Java
@@ -73,7 +73,7 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
           JavaFunctionParsed(function, method, bound._2.sourceFunctions.get(SourceLines(source).span(method.span.start, method.span.end)))
         })
       JavaProgramParsed(tree, program, bound._1, functions, bound._2.sourceOrigins,
-        it.evadid.vm.pipeline.patterns.AppliedPattern.from(reading.warnings ++ binding.warnings))
+        it.evadid.vm.conversion.layer.AppliedPattern.from(reading.warnings ++ binding.warnings))
     })
 }
 

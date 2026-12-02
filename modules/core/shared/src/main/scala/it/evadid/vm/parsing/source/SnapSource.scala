@@ -5,7 +5,8 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
-import it.evadid.vm.pipeline.{Pipelines, PipelineResult}
+import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import scala.util.Try
 
@@ -42,7 +43,7 @@ final class SnapSource private[source] (val source: String) extends ParsedSource
 
   /** Blocks without a shared (Python) form; their presence makes [[parsed]] fail. */
   lazy val unsupportedSelectors: Either[ProgrammingConversionException, List[String]] =
-    for { document <- readable; loaded <- project } yield document.fold(Nil)(document => it.evadid.vm.pipeline.snapcode.SnapUnsupported.selectors(loaded, Some(document)))
+    for { document <- readable; loaded <- project } yield document.fold(Nil)(document => it.evadid.vm.conversion.snapcode.SnapUnsupported.selectors(loaded, Some(document)))
 
   /** The shared tree, read by Snap's route ([[Pipelines.snapToNeutral]], [[Pipelines.snapFromNeutral]]). */
   lazy val parsed: Either[ProgrammingConversionException, Pipelines.SnapRead] =
@@ -50,7 +51,7 @@ final class SnapSource private[source] (val source: String) extends ParsedSource
       loaded <- project
       document <- readable
       result <- Pipelines.snapToNeutral.andThen(Pipelines.snapFromNeutral(ProgrammingEnvironment.all))(
-        it.evadid.vm.pipeline.snapcode.SnapProgram.fromProject(loaded, document)) match {
+        it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(loaded, document)) match {
         case PipelineResult.Succeeded(read, _) => Right(read)
         // A failure that is no conversion error is unreadable input.
         case PipelineResult.Failed(_, error, _) => Left(error.conversion.fold(

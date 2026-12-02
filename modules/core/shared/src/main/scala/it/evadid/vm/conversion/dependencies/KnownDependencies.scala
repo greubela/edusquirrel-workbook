@@ -6,10 +6,10 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDependency, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.parsed.SymbolTable.{CurrentlyKnownStructures, ParseContext}
+import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext}
 import it.evadid.vm.modules.SystemFunctionality
 import it.evadid.vm.parsing.source.{SourceCalls, SourceText}
-import it.evadid.vm.pipeline.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
 
 /** The libraries printed programs may need, and how printers and parsers treat their definitions.
   *
@@ -201,7 +201,7 @@ object KnownDependencies {
     key => entries.find(_.key == key).map(_.dependency).getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'.")))
 
   /** The dependencies `source` calls into, also when it does not compile: each written call binds as the parser binds
-    * it in `environment` ([[it.evadid.vm.conversion.parsed.SymbolTable.ParseContext.resolveFunction]]); Python imports
+    * it in `environment` ([[it.evadid.vm.conversion.binding.SymbolTable.ParseContext.resolveFunction]]); Python imports
     * of a library's module count as well.
     */
   def detectedIn(source: String, language: ProgrammingLanguage, environment: ProgrammingEnvironment): Set[BeDependency] = {

@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
-import it.evadid.vm.pipeline.layer.*
+import it.evadid.vm.conversion.layer.*
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor

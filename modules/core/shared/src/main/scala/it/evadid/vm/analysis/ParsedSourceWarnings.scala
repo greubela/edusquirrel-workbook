@@ -1,6 +1,6 @@
 package it.evadid.vm.analysis
 
-import it.evadid.vm.pipeline.neutral.{NeutralExpression, NeutralProgram, NeutralStatement}
+import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralProgram, NeutralStatement}
 import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
 
 /** Adapter diagnostics use the syntax occurrence carried through the neutral model. */

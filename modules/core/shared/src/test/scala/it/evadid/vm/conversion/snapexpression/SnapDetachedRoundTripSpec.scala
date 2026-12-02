@@ -4,7 +4,7 @@ import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.vm.pipeline.snapcode.SnapTestReading
+import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
 
 class SnapDetachedRoundTripSpec extends FunSuite {

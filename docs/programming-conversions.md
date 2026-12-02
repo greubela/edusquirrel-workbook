@@ -38,14 +38,17 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 
 | Responsibility | Location under `vm` |
 | --- | --- |
-| Source stages for Java, Python and Snap | `parsing.source` |
-| Language frontends (`layer/LanguageFrontend`: parse, normalize, adjust, lower to `NeutralProgram`), syntax trees and grammars | `pipeline.javacode` (`JavaFrontend`), `pipeline.pythoncode` (`PythonFrontend`), `pipeline.snapcode` (`SnapFrontend`) |
-| Route assembly: the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `pipeline` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
-| Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`), views (`comparable`, `declarations`, `diagnostics`) | `conversion` (`ProgrammingStateConverter`) |
-| UML class diagrams from the editors' declarations (`ProgramDeclarations`); library boxes from the libraries' API stubs (`KnownDependencies.api`, `LibraryStubs`) | `pipeline.uml` (`JavaUmlClasses`, `PythonUmlClasses`, `LibraryUmlClasses`), `structure` |
-| Shared binder of the neutral layer (Java, Python, Snap) | `conversion.parsed` |
-| Language adapters, Snap block validation | `conversion.javaexpression`, `pythonexpression`, `snapexpression` |
-| Writers (`BeToJava`, `BeToPython`, `BeToSnap`) and module layout | `pipeline.javacode`, `pipeline.pythoncode`, `pipeline.snapcode`, `conversion.printing` |
+| Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`, `written`, `fragment`), views (`comparable`, `declarations`, `diagnostics`) | `conversion` (`ProgrammingStateConverter`) |
+| Layer 0: formats, `RawProgram`, `ProjectCodec`, manifest | `conversion.project` |
+| Route assembly (`private[vm]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
+| Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations` | `conversion.layer` |
+| Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers | `conversion.javacode` (`JavaFrontend`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` |
+| Language-independent layer: `NeutralProgram`, `UnifyNames`, neutral patterns; built-in spellings | `conversion.neutral`, `conversion.intrinsics` |
+| Binding (neutral → `BeExpression`) | `conversion.binding` (`ParsedProgramBuilder`, `JavaToExpression`, `PythonToExpression`) |
+| Views: declaration queries, UML class diagrams (library boxes from `KnownDependencies.api`, `LibraryStubs`), layout-free comparison | `conversion.views`, `structure` |
+| Writing a project: `LanguageWriter`, `ProjectLayout`; module layout of printers | `conversion.writing`, `conversion.printing` |
+| Source stages for Java, Python and Snap (editors' per-source readers) | `parsing.source` |
+| Snap block validation and mapping | `conversion.snapexpression`, `turtlestitchexpression` |
 | Class hoisting / structured states | `conversion.structured` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
@@ -260,13 +263,13 @@ anonymous classes, labels, `assert`, try-with-resources; in Python `with`, `matc
 lambdas, slices, `*args`, decorators with arguments, unpacking, `yield`, type aliases, prefixed strings.
 Only broken text is a node of its own (`JavaUnparsable`, `PythonUnparsable`). The adjusting step after the
 normalizing patterns decides what has no shared form
-([`JavaUnsupported`](../modules/core/shared/src/main/scala/it/evadid/vm/pipeline/javacode/JavaUnsupported.scala),
-[`PythonUnsupported`](../modules/core/shared/src/main/scala/it/evadid/vm/pipeline/pythoncode/PythonUnsupported.scala),
+([`JavaUnsupported`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaUnsupported.scala),
+[`PythonUnsupported`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonUnsupported.scala),
 applied by `AdjustJavaUnsupported` and `AdjustPythonUnsupported`: the Adjusted layer of
 [the layered pipeline](../tmp/pipeline-refactor/LAYERED_PIPELINE.md)), so editors and class diagrams read every
 declaration from the syntax tree. `JavaUnsupportedSyntaxSpec` and `PythonUnsupportedSyntaxSpec` list the constructs.
 The Java and Python node families are typed by their layer
-([`Phase`](../modules/core/shared/src/main/scala/it/evadid/vm/pipeline/layer/Phase.scala): `JavaStatement[Parsed]` …
+([`Phase`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Phase.scala): `JavaStatement[Parsed]` …
 `PythonStatement[Adjusted]`), and each layer change is a total `PhaseRewrite`. Normalizing (`NormalizeJava`,
 `NormalizePython`) removes the Parsed-only shorthand: `x op= y` becomes `x = x op y` (Java's `/=` and `%=` keep their
 narrowing as `JavaNarrowed`; Java's unsigned `>>>` is unsupported), Java's statement increments become assignments and
@@ -332,7 +335,7 @@ as that file, others as a ZIP (`ZipArchive`). `InfoUtil.downloadName` names ever
 
 ## Applied patterns
 
-Every Java and Python syntax node has an [`Origin`](../modules/core/shared/src/main/scala/it/evadid/vm/pipeline/layer/Origin.scala):
+Every Java and Python syntax node has an [`Origin`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Origin.scala):
 `Source(module, span)` when read (the parsers take the `ModuleId`), or `Replaced(step, of)` when a step creates it in
 place of another node, so its `span` still points at the source. Reading reports what its patterns replaced: each
 pattern names the locations it replaces (`replacedLocations`), and its step returns them as diagnostics of kind
@@ -349,7 +352,7 @@ are canonical Snap syntax, and `SnapCustomBlockMerge` plans writer output. `Snap
 checks, while binding validates local type constraints after project-variable inference. Lowering only translates
 adjusted projects; it does not reject source constructs.
 
-`vm/pipeline/intrinsics` registers text, list and math meanings; the ordinary binder, writers and bounded interpreter
+`vm/conversion/intrinsics` registers text, list and math meanings; the ordinary binder, writers and bounded interpreter
 implement them. Text positions and list positions count from zero, missing list searches return `-1`, splitting uses a
 nonempty literal separator and keeps empty pieces, random integer bounds are inclusive, and rounding uses
 `floor(x + 0.5)`. `None` is distinct from zero and empty text. Static analysis deliberately refuses random draws.

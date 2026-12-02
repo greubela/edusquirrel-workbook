@@ -1,9 +1,9 @@
 package it.evadid.vm.parsing.source
 
 import it.evadid.vm.code.errors.ProgrammingConversionKind
-import it.evadid.vm.pipeline.neutral.NeutralStatement
-import it.evadid.vm.pipeline.javacode.JavaClassDef
-import it.evadid.vm.pipeline.pythoncode.{PythonProgramParser, PythonUnparsable}
+import it.evadid.vm.conversion.neutral.NeutralStatement
+import it.evadid.vm.conversion.javacode.JavaClassDef
+import it.evadid.vm.conversion.pythoncode.{PythonProgramParser, PythonUnparsable}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import munit.FunSuite
 

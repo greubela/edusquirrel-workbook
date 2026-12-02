@@ -1,7 +1,7 @@
 package it.evadid.vm.parsing.source
 
 import it.evadid.vm.parsing.source.SourceTokens.*
-import it.evadid.vm.pipeline.Pipelines
+import it.evadid.vm.conversion.Pipelines
 
 /** The calls written in Java or Python text, read from its tokens: unfinished or uncompilable source still
   * yields the calls it contains. A call is a dotted name directly followed by `(…)`, e.g. `System.out.println(x)`.

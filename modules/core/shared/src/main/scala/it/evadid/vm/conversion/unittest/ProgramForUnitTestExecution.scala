@@ -6,7 +6,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
 
-import it.evadid.vm.pipeline.Pipelines
+import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapexpression.SnapStateConversion
 

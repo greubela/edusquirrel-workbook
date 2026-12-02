@@ -7,10 +7,11 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.pipeline.{Pipeline, PipelineDiagnostic, PipelineMessage, PipelineResult, PipelineStepId, PipelineStepInfo, Pipelines, StepDiagnostics, StepResult}
-import it.evadid.vm.pipeline.layer.ProgramDeclarations
-import it.evadid.vm.pipeline.views.LayoutFreeProgram
-import it.evadid.vm.pipeline.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
+import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineMessage, PipelineResult, PipelineStepId, PipelineStepInfo, StepDiagnostics, StepResult}
+import it.evadid.vm.conversion.layer.ProgramDeclarations
+import it.evadid.vm.conversion.views.LayoutFreeProgram
+import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import scala.concurrent.{ExecutionContext, Future}

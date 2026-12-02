@@ -4,7 +4,7 @@ Status: reading routes done (steps 1–5, merged); writing planned in [WRITE_PIP
 (branch `pipeline-writers`); editor commits follow on their own branch. Base branch: `andre-dev`.
 
 Done: `AsyncDataCache` is configured (`CacheFunction`, `CacheLoggingConfig`) instead of subclassed and answers
-synchronous functions with `tryLoadingSync`; `vm/pipeline` holds `SyncPipeline`/`AsyncPipeline` with
+synchronous functions with `tryLoadingSync`; `vm/conversion/layer` holds `SyncPipeline`/`AsyncPipeline` with
 `syncFromFunction`, `asyncFromFunction`, composition, `cached`/`cachedBy` (a key cheaper than the input) and step
 results with diagnostics. Open: the worker constructor (client side, with codecs for results; its responses carry
 the request key).

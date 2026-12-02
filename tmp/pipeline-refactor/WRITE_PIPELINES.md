@@ -63,7 +63,7 @@ Python alike; Snap: beToSnap → (SnapScalaModel.Document, SnapStateMetaInformat
 
   | Caller | Prints |
   | --- | --- |
-  | `vm/conversion/parsed/ParsedProgramBuilder.scala:340` | a bound value as source text (in the source language) |
+  | `vm/conversion/binding/ParsedProgramBuilder.scala:340` | a bound value as source text (in the source language) |
   | `vm/editing/BeValueInput.scala:43` | a value as Python |
   | `core/datastructures/vectorShapes/renderer/BeExpressionToFlowchart.scala:58` | flowchart labels as Python |
   | `core/datastructures/vectorShapes/blocks/BeExpressionBlocks.scala:154` | block labels as Python |

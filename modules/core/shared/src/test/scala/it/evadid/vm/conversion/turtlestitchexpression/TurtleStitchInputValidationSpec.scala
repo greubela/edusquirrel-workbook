@@ -1,11 +1,11 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.pipeline.pythoncode.BeToPython
+import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.snapcode.SnapTestReading
+import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
 
 class TurtleStitchInputValidationSpec extends FunSuite {

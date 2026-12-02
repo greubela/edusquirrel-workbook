@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
-import it.evadid.vm.pipeline.layer.*
+import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.editing.JavaMethodEditing
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentRange}

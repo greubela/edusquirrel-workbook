@@ -7,10 +7,10 @@ import it.evadid.vm.code.defining.*
 import it.evadid.vm.code.defining.BeDefineFunction.*
 import it.evadid.vm.code.others.BeReturn
 import it.evadid.vm.code.tree.BeExpressionReference
-import it.evadid.vm.pipeline.javacode.BeToJava
+import it.evadid.vm.conversion.javacode.BeToJava
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.vm.pipeline.pythoncode.BeToPython
-import it.evadid.vm.pipeline.snapcode.BeToSnap
+import it.evadid.vm.conversion.pythoncode.BeToPython
+import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.*
 import munit.FunSuite

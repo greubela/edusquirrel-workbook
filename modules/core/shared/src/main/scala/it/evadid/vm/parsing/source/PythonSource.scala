@@ -1,14 +1,14 @@
 package it.evadid.vm.parsing.source
 
-import it.evadid.vm.pipeline.layer.*
+import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.pipeline.Pipelines
-import it.evadid.vm.pipeline.layer.Phase.Parsed
-import it.evadid.vm.pipeline.neutral.NeutralProgram
-import it.evadid.vm.pipeline.pythoncode.{PythonFrontend, PythonFunctionDef, PythonModule, PythonProgramParser, PythonUnparsable}
+import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.layer.Phase.Parsed
+import it.evadid.vm.conversion.neutral.NeutralProgram
+import it.evadid.vm.conversion.pythoncode.{PythonFrontend, PythonFunctionDef, PythonModule, PythonProgramParser, PythonUnparsable}
 
 final class PythonSource private[source] (val source: String) extends ParsedSource {
   override def language: ProgrammingLanguage = AppLanguage.Python
@@ -17,7 +17,7 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
     .getOrElse(throw IllegalStateException("Reading the Python structure failed."))
 
   /** Step 2: the syntax tree ([[PythonProgramParser]]) of the source with its library definitions blanked
-    * ([[it.evadid.vm.pipeline.pythoncode.PythonLibraryCode]]). Every text is read; what the grammar cannot read stays as [[PythonUnparsable]] statements.
+    * ([[it.evadid.vm.conversion.pythoncode.PythonLibraryCode]]). Every text is read; what the grammar cannot read stays as [[PythonUnparsable]] statements.
     * Spans refer to the source as written.
     */
   lazy val syntax: PythonModule[Parsed] = read.program.globalCode.head
@@ -53,6 +53,6 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
     val (program, details) = binding.orThrow
     PythonProgramParsed(syntax, neutral, program, details, syntax.subtree.collect { case function: PythonFunctionDef[Parsed] @unchecked =>
       PythonFunctionParsed(function, details.sourceFunctions.get(function.span)) }.toVector,
-      it.evadid.vm.pipeline.patterns.AppliedPattern.from(reading.warnings ++ binding.warnings))
+      it.evadid.vm.conversion.layer.AppliedPattern.from(reading.warnings ++ binding.warnings))
   }
 }

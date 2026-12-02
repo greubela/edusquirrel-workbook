@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.basic.PageScrollLock
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.editing.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.pipeline.uml.PythonUmlDiagram
+import it.evadid.vm.conversion.views.PythonUmlDiagram
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
 import org.scalajs.dom

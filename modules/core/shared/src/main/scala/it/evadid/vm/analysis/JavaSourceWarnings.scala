@@ -1,8 +1,8 @@
 package it.evadid.vm.analysis
 
 import it.evadid.vm.parsing.source.{JavaSource, SourceLines, SourceSpan}
-import it.evadid.vm.pipeline.ast.GenericAstElement
-import it.evadid.vm.pipeline.javacode.*
+import it.evadid.vm.conversion.layer.GenericAstElement
+import it.evadid.vm.conversion.javacode.*
 
 /** Locates uses of unknown dependencies and unreadable statements with the spans of the syntax tree and the lowering. */
 object JavaSourceWarnings {

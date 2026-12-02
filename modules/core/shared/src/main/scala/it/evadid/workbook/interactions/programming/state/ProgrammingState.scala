@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming.state
 import it.evadid.vm.parsing.source.{SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.vm.pipeline.snapcode.BeToSnap
+import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
 import it.evadid.vm.simulation.turtle.{TurtleProgramAnalysis, TurtleCommandExecutionInfo}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGradingLogic, TurtleGraphic}
@@ -448,7 +448,7 @@ object ProgrammingStateJavaStructured {
       it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStateJavaStructured = {
     val written = it.evadid.vm.conversion.ProgrammingStateConverter.written(program, it.evadid.vm.conversion.project.SourceKind.JavaCompilationUnit, humanLanguage).toEither
       .fold(error => throw error, identity)
-    ProgrammingStateJavaStructured(it.evadid.vm.pipeline.javacode.JavaWriter.classTexts(written), JavaStateMetaInformation(program.availableDependencies))
+    ProgrammingStateJavaStructured(it.evadid.vm.conversion.javacode.JavaWriter.classTexts(written), JavaStateMetaInformation(program.availableDependencies))
   }
   /** Raw Java to its structured state, the one converter for Java text. Loose code, including none at all, becomes
     * `Main.main`, so an empty program is a `Main` class with an empty entry point. Verbatim library classes (the
@@ -548,9 +548,9 @@ final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityNa
   }
 
   /** The module's leading imports, then its classes, then the rest of the module code
-    * ([[it.evadid.vm.pipeline.pythoncode.PythonModuleText.join]]).
+    * ([[it.evadid.vm.conversion.pythoncode.PythonModuleText.join]]).
     */
-  override def toString: String = it.evadid.vm.pipeline.pythoncode.PythonModuleText.join(definedClasses.values.toList, mainScript)
+  override def toString: String = it.evadid.vm.conversion.pythoncode.PythonModuleText.join(definedClasses.values.toList, mainScript)
 }
 object ProgrammingStatePythonStructured {
   /** A program's Python sources: its classes and its module. */
@@ -575,7 +575,7 @@ object ProgrammingStatePythonStructured {
       it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStatePythonStructured = {
     val written = it.evadid.vm.conversion.ProgrammingStateConverter.written(program, it.evadid.vm.conversion.project.SourceKind.PythonModule, humanLanguage).toEither
       .fold(error => throw error, identity)
-    val (classes, writtenScript) = it.evadid.vm.pipeline.pythoncode.PythonWriter.sources(written)
+    val (classes, writtenScript) = it.evadid.vm.conversion.pythoncode.PythonWriter.sources(written)
     val script = writtenScript.trim
     ProgrammingStatePythonStructured(classes, if script.isEmpty && classes.isEmpty then emptyMainScript else script,
       PythonStateMetaInformation(program.availableDependencies, written.meta.visibilities))

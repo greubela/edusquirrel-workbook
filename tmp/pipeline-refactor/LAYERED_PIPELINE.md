@@ -320,6 +320,13 @@ vm/conversion/
   Pipelines.scala                   registry and assembly (B.3)
 ```
 
+Status: done, with two deviations. The language packages keep their names `javacode`, `pythoncode`, `snapcode`: a
+package `java` inside `vm.conversion` would shadow the root `java` package for every `java.util…` reference below it.
+Built-in spellings are `intrinsics/`, and project writing is `writing/` (`LanguageWriter`, `ProjectLayout`). Visibility:
+`Pipelines` is `private[vm]`; the node families and layer steps stay public within `vm`'s readers, because the
+editors' per-source readers (`parsing.source`), editing, analysis and the flowchart gutters read Parsed trees.
+Callers outside `vm` use `ProgrammingStateConverter`.
+
 Everything except the API object and `project/` is `private[conversion]`. `docs/programming-conversions.md` keeps
 the B.1 table, the "not at a layer" list, the conversion rule (A.3) and links to the sources; each language package's
 scaladoc lists its Parsed-only and Adjusted-only nodes and its patterns per layer.

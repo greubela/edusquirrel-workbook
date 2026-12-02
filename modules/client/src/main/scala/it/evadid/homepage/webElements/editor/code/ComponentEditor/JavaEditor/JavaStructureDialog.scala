@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
-import it.evadid.vm.pipeline.layer.*
+import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.editing.JavaMethodEditing
 import com.raquo.laminar.api.L.{label as labelTag, *}
@@ -12,7 +12,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.{SourceParsing}
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.uml.JavaUmlDiagram
+import it.evadid.vm.conversion.views.JavaUmlDiagram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
 import org.scalajs.dom
 

@@ -3,10 +3,10 @@ package it.evadid.vm.conversion.snapexpression
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
-import it.evadid.vm.pipeline.snapcode.SnapToNeutral
+import it.evadid.vm.conversion.snapcode.SnapToNeutral
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
-import it.evadid.vm.pipeline.snapcode.BeToSnap
+import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression

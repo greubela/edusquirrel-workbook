@@ -2,7 +2,7 @@ package it.evadid.vm.parsing.source
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.parsing.source.SourceTokens.*
-import it.evadid.vm.pipeline.pythoncode.PythonLibraryCode
+import it.evadid.vm.conversion.pythoncode.PythonLibraryCode
 
 /** Builds [[PythonSourceStructured]] from the lexer's tokens; it accepts any text. */
 private[vm] object PythonStructureStep {

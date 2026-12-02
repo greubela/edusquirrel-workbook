@@ -25,7 +25,7 @@ object ProgrammingStateMetaInformation {
 }
 
 /** Java shows classes and their members itself; a class's start (`main`) and static members are global code
-  * ([[it.evadid.vm.pipeline.javacode.MoveMainMethodsToGlobalCode]]). Only the libraries are kept.
+  * ([[it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode]]). Only the libraries are kept.
   */
 @upickle.implicits.key("JavaStateMetaInformation")
 final case class JavaStateMetaInformation(availableDependencies: Set[BeDependency])

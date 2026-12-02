@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.dependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.pipeline.intrinsics.IntrinsicSpellings
+import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 import munit.FunSuite
 
 /** The libraries' API stubs and the intrinsic table describe one API: every call the table writes into a library's
@@ -14,14 +14,14 @@ class LibraryStubSpec extends FunSuite {
   private val spellings = IntrinsicSpellings.themes.flatMap(_.spellings)
 
   test("pi, rounding and integer random draws show the real library APIs") {
-    val math = it.evadid.vm.pipeline.uml.LibraryUmlClasses(Python, KnownDependencies.signedRemainderImport)
+    val math = it.evadid.vm.conversion.views.LibraryUmlClasses(Python, KnownDependencies.signedRemainderImport)
     assertEquals(math.map(_.name), Vector("math"))
     assert(math.head.attributes.exists(_.name == "pi"))
     assert(math.head.functions.exists(_.name == "floor"))
-    val random = it.evadid.vm.pipeline.uml.LibraryUmlClasses(Python, KnownDependencies.randomInteger)
+    val random = it.evadid.vm.conversion.views.LibraryUmlClasses(Python, KnownDependencies.randomInteger)
     assertEquals(random.map(_.name), Vector("random"))
     assert(random.head.functions.exists(_.name == "randint"))
-    val javaMath = it.evadid.vm.pipeline.uml.LibraryUmlClasses(Java, KnownDependencies.signedRemainderImport)
+    val javaMath = it.evadid.vm.conversion.views.LibraryUmlClasses(Java, KnownDependencies.signedRemainderImport)
     assert(javaMath.head.attributes.exists(_.name == "PI"))
   }
 
