@@ -190,7 +190,7 @@ object PromptTemplates {
   /** The submission's functions and methods in source order, from its syntax tree. */
   private def pythonFunctions(code: String): Vector[FunctionDeclaration] = {
     val declarations = SourceParsing.parse(Option(code).getOrElse(""), SourceLanguage.Python).declarations
-    (declarations.functions ++ declarations.classes.flatMap(_.functions)).sortBy(_.span.start)
+    declarations.allFunctions.sortBy(_.span.start)
   }
 
   private def detectIdentityReturn(rawPython: String): Option[String] = {

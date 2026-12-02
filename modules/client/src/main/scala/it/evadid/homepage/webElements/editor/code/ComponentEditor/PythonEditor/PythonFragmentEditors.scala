@@ -74,6 +74,6 @@ final class PythonClassEditor(
   /** A class; the module is the whole program's own source. */
   override protected def widening(source: ProgrammingStatePythonStructured, range: FragmentRange): Option[Scope] =
     ownerWidening(source, range, PythonMethodEditing.source(source, range.owner).filter(_ => range.owner != PythonMethodEditing.module).toSeq
-      .flatMap(code => SourceParsing.parse(code, SourceLanguage.Python).declarations.classes.headOption.map(_.span)))
+      .flatMap(code => SourceParsing.parse(code, SourceLanguage.Python).declarations.topLevelClasses.headOption.map(_.span)))
   override protected def cssClass: String = "java-function-editor__class"
 }

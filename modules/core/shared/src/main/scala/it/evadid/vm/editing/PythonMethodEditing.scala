@@ -59,8 +59,11 @@ object PythonMethodEditing {
     val placeholder = Option.when(!moduleScope)(parsed.declarations.topLevelClasses).collect {
       case Vector(owner) if parsed.onlyTriviaAround(0, code.length, Seq(owner.span)) => owner.members
     }.collect { case Vector(statement: OtherMemberDeclaration) if statement.kind == SourceMemberKind.EmptyBody => statement }
-    val inserted = placeholder.fold(code.stripTrailing() + "\n\n" + body + "\n")(statement =>
-      code.take(SourceText.indentationStart(code, statement.span.start)) + body + code.drop(statement.span.end))
+    val inserted = placeholder.fold(code.stripTrailing() + "\n\n" + body + "\n") { statement =>
+      val suffix = code.drop(statement.span.end)
+      val separator = if suffix.startsWith("\n") || suffix.startsWith("\r") then "" else "\n"
+      code.take(SourceText.indentationStart(code, statement.span.start)) + body + separator + suffix
+    }
     val main = Option.when(moduleScope)(functions(code, true).find(_.name == "main")).flatten
     main.fold(inserted)(function =>
       code.take(function.span.start) + body + "\n\n" + code.drop(function.span.start))

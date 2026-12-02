@@ -81,6 +81,14 @@ class DeclarationQueriesSpec extends FunSuite {
     assertEquals(declarations.allFunctions.map(_.name), Vector("helper", "nested", "__init__", "_draw"))
   }
 
+  test("a function-local class is not exposed as a module class") {
+    val source = "def factory():\n    class Local:\n        pass\n    return Local\nclass Box:\n    pass\n"
+    val declarations = SourceParsing.parse(source, SourceLanguage.Python).declarations
+    assertEquals(declarations.topLevelClasses.map(_.name), Vector("Box"))
+    assertEquals(declarations.classes.map(value => value.name -> value.outer), Vector("Local" -> Some("factory"), "Box" -> None))
+    assertEquals(declarations.functions.map(_.name), Vector("factory"))
+  }
+
   test("typed child traversal retains every parsed node and its source range") {
     def verify[T](tree: T)(using children: Children[T]): Unit = {
       val descendants = children.subtree(tree).toVector

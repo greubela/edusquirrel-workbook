@@ -130,7 +130,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       typeInto(field("Type (optional)"), "int")
       typeInto(field("Initial value"), "5")
       click(buttonNamed(dialog, "Add attribute"))
-      assert(state.now().definedClasses(key).contains("count: int = 5"))
+      assert(state.now().definedClasses(key).contains("count: int = 5"), state.now().definedClasses(key))
       click(buttonNamed(box, "Add constructor"))
       typeInto(field("Parameters"), "value: float")
       click(buttonNamed(dialog, "Add constructor"))

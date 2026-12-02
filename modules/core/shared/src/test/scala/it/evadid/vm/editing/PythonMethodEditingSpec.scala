@@ -93,4 +93,14 @@ class PythonMethodEditingSpec extends FunSuite {
     assert(PythonMethodEditing.insert(mixed, "def helper(self):\n    pass", false).contains("print(1)"))
   }
 
+  test("an empty class accepts a decorated method and then an attribute") {
+    val initial = "class Box:\n    pass\n"
+    val method = PythonMethodEditing.insert(initial, "@staticmethod\ndef size(n: float) -> float:\n    pass", false)
+    assertEquals(method, "class Box:\n    @staticmethod\n    def size(n: float) -> float:\n        pass\n")
+    assert(PythonMethodEditing.valid(method), method)
+    val attribute = PythonMethodEditing.insert(method, "count: int = 5", false)
+    assert(PythonMethodEditing.valid(attribute), attribute)
+    assert(attribute.contains("count: int = 5"), attribute)
+  }
+
 }
