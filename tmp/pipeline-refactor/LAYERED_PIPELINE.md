@@ -39,7 +39,7 @@ enum ModuleEncoding(val persistedName: String) {
 final case class ModuleFormat(kind: SourceKind, encoding: ModuleEncoding) {
   def fileExtension: String = encoding match {
     case ModuleEncoding.Source    => kind.extension
-    case ModuleEncoding.Annotated => "eva" + kind.extension
+    case ModuleEncoding.Annotated => if kind == SourceKind.SnapProject then "evasnap" else "eva" + kind.extension
   }
 }
 
@@ -103,13 +103,16 @@ final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDepe
 
 /** Lossless bytes ↔ Raw. Language-independent; parses nothing. */
 private[conversion] object ProjectCodec {
-  def read(bytes: Array[Byte], format: ProgrammingProjectFormat): Either[ProjectError, RawProgram]
+  def readProject(bytes: Array[Byte], format: ProgrammingProjectFormat)(using ExecutionContext): Future[Either[ProjectError, RawProgram]]
   def write(raw: RawProgram, format: ProgrammingProjectFormat): Array[Byte] // packs only; layout is the writer's job (B.4)
 }
 ```
 
-Layer 0 rules: bytes → Raw → bytes is the identity for one encoding; no tokenizing or parsing; `ModuleId` keys caches,
-diagnostics and edits; malformed archives or envelopes are rejected at this storage boundary.
+Layer 0 rules: source bytes are preserved exactly; annotated JSON and ZIP containers are canonicalized without losing
+program text, module metadata or dependencies. No tokenizing or parsing; `ModuleId` keys caches, diagnostics and edits.
+Malformed archives or envelopes are rejected at this storage boundary. Reads are asynchronous so browsers can use native
+`DecompressionStream` for standard ZIP DEFLATE, while JVM reads use the standard inflater. Writes stay synchronous.
+See [project formats](../../docs/programming-project-formats.md).
 
 ### A.3 Public API: the only external entry point
 
@@ -118,7 +121,7 @@ package it.evadid.vm.conversion
 
 object ProgrammingStateConverter {
   // Layer 0 I/O
-  def readProject(bytes: Array[Byte], format: ProgrammingProjectFormat): Either[ProjectError, RawProgram]
+  def readProject(bytes: Array[Byte], format: ProgrammingProjectFormat)(using ExecutionContext): Future[Either[ProjectError, RawProgram]]
   def readText(text: String, kind: SourceKind): RawProgram
   def writeProject(raw: RawProgram, format: ProgrammingProjectFormat): Array[Byte]
 
