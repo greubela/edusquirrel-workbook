@@ -254,7 +254,7 @@ private[vm] object Pipelines {
     * dependencies: a program of one language by its language's binder, one of several languages part by part in one
     * context ([[ParsedProgramBuilder.bindParts]]).
     */
-  def rawToBe(environment: ProgrammingEnvironment): SyncPipeline[RawProgram, ProgrammingStateBeExpression] = {
+  def rawToBe(environment: ProgrammingEnvironment): SyncPipeline[RawProgram, ReadProgram] = {
     val reading = neutralReading(environment)
     val independent = new SyncPipeline[NeutralRead, NeutralRead] {
       override val steps: Vector[PipelineStepInfo] = reading.steps
@@ -266,18 +266,25 @@ private[vm] object Pipelines {
     }
     rawToNeutral.andThen(independent).andThen(Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
       case Vector() => StepResult.Failed(PipelineDiagnostic(PipelineMessage("The program has no modules.", "Das Programm hat keine Module.")))
-      case Vector((language, program)) => StepResult.Succeeded(ProgrammingStateBeExpression.of(bound(language, environment, program), read.dependencies))
-      case parts => StepResult.Succeeded(ProgrammingStateBeExpression.of(BeStartProgram(ParsedProgramBuilder.bindParts(
-        parts.map((language, program) => ParsedProgramBuilder(language, environment) -> program), environment,
-        readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).expression), read.dependencies))
+      case Vector((language, program)) =>
+        val (expression, origins) = bound(language, environment, program)
+        StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(expression, read.dependencies), Vector.empty, origins))
+      case parts =>
+        val built = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language, environment) -> program),
+          environment, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage))
+        StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(BeStartProgram(built.expression), read.dependencies), Vector.empty, built.sourceOrigins))
     }))
   }
 
   /** [[rawToBe]] in an environment, kept per program and environment. */
-  val rawToBeIn: SyncPipeline[(RawProgram, ProgrammingEnvironment), ProgrammingStateBeExpression] =
-    new SyncPipeline[(RawProgram, ProgrammingEnvironment), ProgrammingStateBeExpression] {
+  val rawToBeIn: SyncPipeline[(RawProgram, ProgrammingEnvironment), ReadProgram] =
+    new SyncPipeline[(RawProgram, ProgrammingEnvironment), ReadProgram] {
       override val steps: Vector[PipelineStepInfo] = rawToBe(ProgrammingEnvironment.all).steps
-      override def apply(input: (RawProgram, ProgrammingEnvironment)): PipelineResult[ProgrammingStateBeExpression] = rawToBe(input._2)(input._1)
+      override def apply(input: (RawProgram, ProgrammingEnvironment)): PipelineResult[ReadProgram] =
+        rawToBe(input._2)(input._1) match {
+          case PipelineResult.Succeeded(read, warnings) => PipelineResult.Succeeded(read.copy(appliedPatterns = AppliedPattern.from(warnings)), warnings)
+          case failed: PipelineResult.Failed => failed
+        }
     }.cached(Some(16))
 
   private val textInfo = PipelineStepInfo("text-modules", "Take the text modules", "Die Textmodule nehmen")
@@ -313,12 +320,19 @@ private[vm] object Pipelines {
       }
   }
 
-  /** `program` bound by `language`'s binder. */
-  private def bound(language: ProgrammingLanguage, environment: ProgrammingEnvironment, program: NeutralProgram): it.evadid.vm.code.abstractions.BeExpression =
+  /** `program` bound by `language`'s binder, with where its bound parts come from. */
+  private def bound(language: ProgrammingLanguage, environment: ProgrammingEnvironment, program: NeutralProgram)
+      : (it.evadid.vm.code.abstractions.BeExpression, Map[it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], it.evadid.vm.parsing.source.SourceSpan]) =
     language match {
-      case AppLanguage.Java => JavaToExpression.convert(program, environment)._1.expression
-      case AppLanguage.Python => PythonToExpression.convert(program, environment)._1.fullProgram
-      case _ => BeStartProgram(ParsedProgramBuilder(language, environment).build(program).expression)
+      case AppLanguage.Java =>
+        val (state, result) = JavaToExpression.convert(program, environment)
+        state.expression -> result.sourceOrigins
+      case AppLanguage.Python =>
+        val (bound, details) = PythonToExpression.convert(program, environment)
+        bound.fullProgram -> details.sourceOrigins
+      case _ =>
+        val built = ParsedProgramBuilder(language, environment).build(program)
+        BeStartProgram(built.expression) -> built.sourceOrigins
     }
 
 }

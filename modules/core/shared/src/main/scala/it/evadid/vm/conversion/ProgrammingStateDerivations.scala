@@ -8,7 +8,8 @@ import it.evadid.vm.conversion.printing.ModuleLayout
 import it.evadid.vm.conversion.structured.PreparedProgramSource
 import it.evadid.vm.parsing.source.{JavaSource, PythonSource, SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.layer.PipelineResult
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleId, ModuleMeta, RawModule, RawProgram, SourceKind}
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.workbook.interactions.programming.state.*
 
@@ -28,22 +29,32 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   /** The Python text this state converts from: classes hoisted before module code. */
   lazy val pythonSource: PythonSource = SourceParsing.parse(preparedSource.code, SourceLanguage.Python)
 
-  /** Converter 2, state to BeExpression: each language's one parser. The expression keeps the state's dependencies. */
+  /** A text state as Layer 0, read through [[ProgrammingStateConverter.read]]: Java's text as one compilation unit,
+    * Python's text with its classes hoisted before module code ([[preparedSource]]), the visibilities Python cannot
+    * show as the module's meta information. None for other states.
+    */
+  private lazy val raw: Option[RawProgram] = {
+    def single(kind: SourceKind, text: String, meta: ModuleMeta) =
+      RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text, meta)), source.availableDependencies)
+    source match {
+      case _: ProgrammingStateJavaStructured => Some(single(SourceKind.JavaCompilationUnit, javaCode, ModuleMeta.empty))
+      case value: ProgrammingStatePythonStructured =>
+        Some(single(SourceKind.PythonModule, preparedSource.code, ModuleMeta(visibilities = value.metaInformation.visibilities)))
+      case _ => None
+    }
+  }
+
+  /** The text state read to the shared tree, with the patterns reading applied and the bound parts' origins. */
+  private lazy val reading: Option[PipelineResult[ReadProgram]] = raw.map(ProgrammingStateConverter.read(_, environment))
+
+  /** Converter 2, state to BeExpression, through the conversion API: text states by their languages' frontends, Snap
+    * projects by Snap's. The expression keeps the state's dependencies.
+    */
   lazy val expression: ProgrammingStateBeExpression = withoutOwnLibraryClasses(source match {
     case value: ProgrammingStateBeExpression => value
-    case _: ProgrammingStateJavaStructured =>
-      ProgrammingStateBeExpression.of(javaSource.parsed(environment).fold(error => throw error, _.expression.expression), source.availableDependencies)
-    // Package-private members and classes' visibility, which Python cannot show, come from the meta information.
-    case value: ProgrammingStatePythonStructured if value.metaInformation.visibilities.nonEmpty =>
-      val neutral = it.evadid.vm.conversion.neutral.NeutralTree.withVisibility(pythonSource.neutral)(
-        it.evadid.vm.code.defining.BeVisibility.lookup(value.metaInformation.visibilities))
-      ProgrammingStateBeExpression.of(Pipelines.pythonFromNeutral(environment)(neutral).toEither
-        .fold(error => throw error, _._1.fullProgram), source.availableDependencies)
-    case _: ProgrammingStatePythonStructured =>
-      ProgrammingStateBeExpression.of(pythonSource.parsed(environment).program.fullProgram, source.availableDependencies)
     case value: ProgrammingStateSnapScalaModel =>
-      ProgrammingStateBeExpression.of(Pipelines.snapReading(environment)(value.model -> value.metaInformation).toEither
-        .fold(error => throw error, _.expression), value.availableDependencies)
+      ProgrammingStateBeExpression.of(ProgrammingStateConverter.readSnap(value.model, value.metaInformation, environment).orThrow, value.availableDependencies)
+    case _ => reading.get.orThrow.program
   })
 
   /** A program whose state depends on a library cannot define a class of that library's name (its own `Turtle` next to
@@ -66,8 +77,8 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     * switching to another editor or language changes. Empty for other states and for text that does not convert.
     */
   lazy val appliedPatterns: Vector[it.evadid.vm.conversion.layer.AppliedPattern] = source match {
-    case _: ProgrammingStateJavaStructured => javaSource.parsed(environment).toOption.toVector.flatMap(_.appliedPatterns)
-    case value: ProgrammingStatePythonStructured => scala.util.Try(pythonSource.parsed(environment)).toOption.toVector
+    case _: ProgrammingStateJavaStructured => reading.flatMap(_.toOption).toVector.flatMap(_.appliedPatterns)
+    case value: ProgrammingStatePythonStructured => reading.flatMap(_.toOption).toVector
       .flatMap(_.appliedPatterns).flatMap(applied => preparedSource.origins.flatMap(_.originalSpan(applied.span, value.toString))
         .map(span => applied.copy(location = applied.location.copy(span = span))))
     case _ => Vector.empty
@@ -162,11 +173,10 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
           if reason.nonEmpty then s"$reason: ${firstLine(fragment)}" else s"${firstLine(fragment)} has no form in $target.")
     }.foreach { (value, kind, message) =>
       val identity = it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression](value)
+      val origin = reading.flatMap(_.toOption).flatMap(_.sourceOrigins.get(identity))
       val span = source.associatedLanguage match {
-        case Java => javaSource.parsed(environment).toOption.flatMap(_.sourceOrigins.get(identity))
-        case Python => pythonSource.parsed(environment).details.sourceOrigins.get(identity).flatMap { prepared =>
-          preparedSource.origins.flatMap(_.originalSpan(prepared, text))
-        }
+        case Java => origin
+        case Python => origin.flatMap(prepared => preparedSource.origins.flatMap(_.originalSpan(prepared, text)))
         case _ => None
       }
       val lines = it.evadid.vm.parsing.source.SourceLines(text)
