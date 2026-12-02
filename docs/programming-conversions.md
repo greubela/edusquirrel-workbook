@@ -1,5 +1,7 @@
 # Programming conversions
 
+For lossless module/file/archive storage before parsing, see [project formats (Layer 0)](programming-project-formats.md).
+
 ## Hard rule: three converters, one implementation each
 
 There are exactly three kinds of converters, and exactly **one implementation of each kind per language**:

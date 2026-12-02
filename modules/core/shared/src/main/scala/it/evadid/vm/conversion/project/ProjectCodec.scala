@@ -4,6 +4,9 @@ import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.projectexport.ZipArchive
 import upickle.default.*
+import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
+import scala.util.control.NonFatal
 
 /** Storage only: it never parses, splits, translates or rearranges a module's source. */
 private[conversion] object ProjectCodec {
@@ -17,10 +20,45 @@ private[conversion] object ProjectCodec {
       dependencies: Vector[BeDependency]) derives ReadWriter
 
   private def check(condition: Boolean, reason: String): Unit = if !condition then throw ProjectError(reason)
+  private def description(error: Throwable): String = Option(error.getMessage).getOrElse(error.getClass.getSimpleName).take(200)
+  private def archivePaths(ids: Vector[ModuleId]): Unit = {
+    val paths = ids.map(_.path).toSet
+    val conflict = ids.find(id => id.path.indices.exists(index => id.path(index) == '/' && paths(id.path.take(index))))
+    check(conflict.isEmpty, s"A project file is also used as a directory: ${conflict.map(_.path).getOrElse("")}")
+  }
   private def dependencies(values: Set[BeDependency]): Vector[BeDependency] = values.toVector.sortBy(value => write(value))
   private def bounded(bytes: Array[Byte]): Array[Byte] = {
     check(bytes.length <= ZipDirectory.MaxFileBytes, "A project file exceeds 16 MiB.")
     bytes
+  }
+
+  /** Both ordinary files and ZIPs cross the same asynchronous, non-throwing read boundary. */
+  def readProject(bytes: Array[Byte], format: ProgrammingProjectFormat)(using ExecutionContext): Future[Either[ProjectError, RawProgram]] = {
+    val input = Try {
+      check(bytes.length <= ZipDirectory.MaxArchiveBytes, "The project exceeds 64 MiB.")
+      bytes.clone()
+    }
+    Future.fromTry(input).flatMap { copied => format match {
+      case ProgrammingProjectFormat.SingleFile(module) => Future(readSingle(copied, module))
+      case ProgrammingProjectFormat.Archive(_) =>
+        Future(ZipDirectory.read(copied)).flatMap(_.foldLeft(Future.successful(Vector.empty[(ModuleId, Array[Byte])])) { (previous, entry) =>
+          previous.flatMap { files =>
+            val expanded = if entry.method == 0 then Future.successful(entry.compressed)
+              else ProjectInflater.inflate(entry.compressed, entry.size)
+            expanded.recoverWith { case NonFatal(error) =>
+              Future.failed(ProjectError(s"Cannot decompress ${entry.id.path}: ${description(error)}", Some(entry.id), Some(error)))
+            }.map { content =>
+              if content.length != entry.size || ZipArchive.crc32(content) != entry.checksum then
+                throw ProjectError(s"ZIP size or checksum disagrees for ${entry.id.path}", Some(entry.id))
+              files :+ (entry.id -> content)
+            }
+          }
+        }).map(readArchive)
+    }}.map[Either[ProjectError, RawProgram]](Right(_)).recover {
+      case failure: ProjectError => Left(failure)
+      case NonFatal(error) => Left(ProjectError(s"Cannot read project: ${description(error)}",
+        underlying = Some(error)))
+    }
   }
 
   def readSingle(bytes: Array[Byte], format: ModuleFormat): RawProgram = {
@@ -39,6 +77,7 @@ private[conversion] object ProjectCodec {
   def readArchive(files: Vector[(ModuleId, Array[Byte])]): RawProgram = {
     val byPath = files.toMap
     check(byPath.size == files.size, "Duplicate project archive paths.")
+    archivePaths(files.map(_._1))
     byPath.get(ModuleId(ManifestPath)) match {
       case None =>
         files.foldLeft(RawProgram(Vector.empty)) { case (program, (id, bytes)) =>
@@ -84,6 +123,8 @@ private[conversion] object ProjectCodec {
     case ProgrammingProjectFormat.Archive(_) =>
       check(raw.modules.size < ZipDirectory.MaxEntries, "Too many project modules.")
       check(!raw.modules.exists(_.id.path == ManifestPath), "project.json is reserved for the archive manifest.")
+      archivePaths(ModuleId(ManifestPath) +: raw.modules.map(_.id))
+      raw.modules.foreach(module => check(ProjectText.encode(module.id.path).length <= 65535, s"ZIP path is too long: ${module.id.path.take(80)}"))
       val manifest = Manifest("edusquirrel-project", Version,
         raw.modules.map(module => ManifestModule(module.id, module.format, module.meta)), dependencies(raw.dependencies))
       val files = ZipArchive.Entry(ManifestPath, bounded(ProjectText.encode(write(manifest)))) +:

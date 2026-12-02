@@ -33,7 +33,7 @@ final case class ModuleFormat(kind: SourceKind, encoding: ModuleEncoding) derive
 }
 object ModuleFormat {
   def forFileName(name: String): Option[ModuleFormat] = {
-    val file = name.split('/').lastOption.getOrElse("")
+    val file = name.substring(name.lastIndexOf('/') + 1)
     val extension = file.split('.').lastOption.getOrElse("").toLowerCase(java.util.Locale.ROOT)
     for {
       kind <- SourceKind.values.toSeq

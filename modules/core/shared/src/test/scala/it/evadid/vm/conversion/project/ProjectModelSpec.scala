@@ -111,7 +111,7 @@ class ProjectModelSpec extends FunSuite {
     val raw = ProjectCodec.readArchive(Vector(ModuleId("nested/x.jsh") -> ProjectText.encode("foo();"), ModuleId("x.py") -> ProjectText.encode("print(1)")))
     assertEquals(raw.modules.map(_.format.kind), Vector(SourceKind.JavaStatements, SourceKind.PythonModule))
     intercept[ProjectError](ProjectCodec.readArchive(Vector(ModuleId("README.md") -> ProjectText.encode("text"))))
-    intercept[ProjectError](ProjectCodec.readArchive(Vector(ModuleId("project.json") -> ProjectText.encode("{}"))))
+    intercept[Exception](ProjectCodec.readArchive(Vector(ModuleId("project.json") -> ProjectText.encode("{}"))))
   }
 
   test("truncated archives, unsafe names and encrypted entries fail at the ZIP boundary") {

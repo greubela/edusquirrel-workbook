@@ -1,9 +1,7 @@
 package it.evadid.vm.conversion.project
 
 import it.evadid.vm.code.defining.{BeDependency, BeVisibility}
-import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.{FunctionConfig, VariableConfig}
-import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import upickle.default.*
 
 /** A portable, relative archive path, also used to locate diagnostics and edits. */
@@ -24,10 +22,10 @@ object ModuleMeta {
   val empty: ModuleMeta = ModuleMeta()
 }
 
-final case class RawModule(id: ModuleId, format: ModuleFormat, text: String, meta: ModuleMeta = ModuleMeta.empty) derives ReadWriter
+final case class RawModule(id: ModuleId, format: ModuleFormat, text: String, meta: ModuleMeta = ModuleMeta.empty)
 
 /** Layer 0: texts only. Module identity, not language or a guessed role, controls replacement and merging. */
-final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDependency] = Set.empty) derives ReadWriter {
+final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDependency] = Set.empty) {
   require(modules.map(_.id).distinct.size == modules.size, "Module ids must be unique.")
 
   def module(id: ModuleId): Option[RawModule] = modules.find(_.id == id)
