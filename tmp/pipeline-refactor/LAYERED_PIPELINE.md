@@ -159,7 +159,7 @@ plus derivations. `Program.associatedLanguage` goes away: modules carry their la
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | Raw | `RawProgram` | I/O, storage, edits, cache identity | lossless; nothing parsed | — | states, editors, I/O |
 | 1 | Parsed | `Program[L.Node[Parsed]]` | the language's full grammar; exact spans; comments; unreadable text kept as `Unparsable`; split into classes / global / unused code | every character belongs to a node; nothing dropped | module text | highlighting, error markers |
-| 2 | Normalized | `Program[L.Node[Normalized]]` | canonical form with unchanged behavior: `x += 1` → `x = x + 1`, `i++`, text comparisons, Java `main` → global code | sugar nodes cannot occur (types); no environment input | module text | layout-free comparison, writers' target form |
+| 2 | Normalized | `Program[L.Node[Normalized]]` | canonical form with unchanged behavior: `x += 1` → `x = x + 1`, `i++`, Java `main` → global code (Java keeps `equals` for text) | sugar nodes cannot occur (types); no environment input | module text | layout-free comparison, writers' target form |
 | 3 | Adjusted | `Program[L.Node[Adjusted]]` | intrinsics and library calls resolved; library definitions recognized; dependencies detected; anything `BeExpression` cannot represent → `Unsupported(reason)` | only representable nodes plus `Unsupported` and `Intrinsic` | module text + environment | UML, class/method/type lookups (`Declarations`) |
 | 4 | Language Independent | `NeutralProgram` | one node family for all languages; **modules merged**; names canonicalized via `BeEntity` (`UnifyNames`); consistent definitions | no language syntax; one program | all modules + environment | binding |
 | 5 | BeExpression | `BeProgram` | fully typed and bound; the single source of truth | survives every writer's round trip | whole program + environment | interpreter, execution, graders, writers |
@@ -287,7 +287,7 @@ trait PhaseRewrite[From, To] { def rewrite(program: Program[From]): StepResult[P
 ```
 
 A layer step is one `PhaseRewrite` plus that layer's ordered same-layer patterns (e.g. `TextComparisonsToOperators`
-at Normalized, `WhileToCountingFor` at Language Independent). Applied patterns stay in step diagnostics
+at Adjusted, `WhileToCountingFor` at Language Independent). Applied patterns stay in step diagnostics
 (`AppliedPattern`) and in `Origin.Replaced`, so diagnostics on rewritten code point at the source.
 
 ### B.6 Packages and documentation
