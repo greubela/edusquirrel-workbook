@@ -268,6 +268,12 @@ The order is fixed once here; frontends supply steps but do not assemble them, a
 Round-trip law per language pair: reading a writer's output up to Normalized gives that output again (compared via
 `comparable`, which replaces today's `ast/NormalizedTree`; that name now belongs to the layer).
 
+Status: done. `LanguageWriter` (`pipeline/writing`) with `JavaWriter`, `PythonWriter`, `SnapWriter`; `ProjectLayout`
+selects their parts as modules; `ProgrammingStateConverter.toRaw` / `toBytes`. Writers report parts keyed by the
+class's canonical `BeEntityName`. `WritingRoundTripLawSpec` checks the law: no normalizing pattern rewrites a writer's
+output (per part and whole), and writing what was read gives the same Normalized program. Not yet: `.jsh` writing (no
+reader either), `ArchiveLayout.unusedCode` (writers keep detached scripts as `unused_code` functions).
+
 ### B.5 Patterns
 
 ```scala
@@ -330,3 +336,5 @@ scaladoc lists its Parsed-only and Adjusted-only nodes and its patterns per laye
 - `ArchiveLayout.classOverrides` is keyed by the canonical `BeEntityName`, so an override matches its class whichever
   human-language spelling is written (`Turtle` / `Schildkröte`); names without a dictionary entry are their own
   `BeEntityName`.
+- Java's Normalized form keeps `.equals` / `.isEmpty` for text (Java's `==` compares references); the adjusting step
+  makes them the shared operators. Java's writer writes counting loops as `i = i + 1` / `i = i - 1`, the Normalized form.
