@@ -13,7 +13,8 @@ There are exactly three kinds of converters, and exactly **one implementation of
    guided by the state's meta information (Snap's variable places and types). A text state reads as a `RawProgram`
    through `ProgrammingStateConverter.read` (Java's text as one compilation unit, Python's with its classes hoisted and
    its visibilities as module meta); a Snap state through `readSnap`. The per-source readers' `parsed`
-   (`parsing.source`, for analyses and editors that need the binder's details) compose the same cached steps.
+   (`parsing.source`, for analyses and editors) read their text as one module through `read` too, so `Pipelines.rawToBe`
+   is the only place that binds.
 3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateJavaStructured.of`, `ProgrammingStatePythonStructured.of`
    and `ProgrammingStateSnapScalaModel.of` (behind `toJavaStructured`, `toPythonStructured`, `toSnapScalaModel`): each
    prints the program and records the meta information its structure implies. Printed text is never read back as raw

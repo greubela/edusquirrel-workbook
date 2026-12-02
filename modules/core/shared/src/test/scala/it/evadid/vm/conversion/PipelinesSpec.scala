@@ -11,12 +11,13 @@ class PipelinesSpec extends FunSuite {
     "            i++;\n        }\n    }\n}"
 
   test("raw Java reaches the shared tree through the composed steps, each named for its warnings") {
-    val route = Pipelines.java.toNeutral.andThen(Pipelines.javaFromNeutral(ProgrammingEnvironment.all))
+    val route = Pipelines.java.toNeutral.andThen(Pipelines.neutralReading(ProgrammingEnvironment.all))
     assertEquals(route.steps.map(_.id.value), Vector("java-syntax", "java-normalize", "java-move-main-methods-to-global-code",
       "java-text-comparisons-to-operators", "java-adjust-unsupported", "java-lowering", "intrinsics-read-java",
-      "names-unify-dictionary-spellings", "neutral-while-to-counting-for", "java-binding"))
-    val (state, _) = route(it.evadid.vm.conversion.javacode.JavaFrontend.single(java)).orThrow
-    assertEquals(state.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(1.0, 2.0))
+      "names-unify-dictionary-spellings", "neutral-while-to-counting-for"))
+    val read = Pipelines.rawToBe(ProgrammingEnvironment.all)(it.evadid.vm.conversion.project.RawProgram(
+      it.evadid.vm.conversion.javacode.JavaFrontend.single(java))).orThrow
+    assertEquals(read.program.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(1.0, 2.0))
   }
 
   test("Python's frontend supplies its layers in the assembled order, built-in spellings read before the neutral layer") {
