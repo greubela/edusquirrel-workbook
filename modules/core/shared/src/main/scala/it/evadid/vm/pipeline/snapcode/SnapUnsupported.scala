@@ -17,7 +17,7 @@ object SnapUnsupported {
     val semantic = withoutIntrinsicHelpers(project)
     val primitive = semantic.allBlocks.collect {
       case PrimitiveBlock(Some("doStopThis"), _, inputs, _) if inputs != Vector(Literal("this block")) =>
-        "stop: only 'this block' has a function-return representation"
+        "stop: only stop this block has a function-return representation"
       case PrimitiveBlock(Some(selector), _, _, _) if !SnapExpressionSupport.AllowedSnapSelectors(selector) => selector
     } ++ semantic.unreadBlocks.map(block => s"'$block' outside a script")
     val definitions = document.toList.flatMap(SnapCustomBlockRules.allDefinitions).flatMap(_.pythonIncompatibility)
