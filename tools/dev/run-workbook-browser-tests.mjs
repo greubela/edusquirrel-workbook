@@ -27,13 +27,14 @@ for (const name of (await readdir(path.join(root, 'tools/dev'))).filter(name => 
 if (files.length === 0) throw new Error('No browser tests matched the selection');
 const failures = [];
 // Each suite owns its browser/context and uses routed fixtures or an ephemeral port.
-// Two processes reduce wall time without flooding a small CI runner with Chromium.
+// Three processes suit a 4-vCPU CI runner without flooding it with Chromium; WORKBOOK_TEST_CONCURRENCY overrides it.
+const concurrency = Math.max(1, Number.parseInt(process.env.WORKBOOK_TEST_CONCURRENCY ?? '3', 10) || 3);
 async function run(file) {
   console.log(`\n[workbook] ${file}`);
   const started = performance.now();
   const result = await new Promise(resolve => {
     const child = spawn(process.execPath, ['--test', '--experimental-test-isolation=none', file], {
-      cwd: root, stdio: 'inherit', timeout: 120_000,
+      cwd: root, stdio: 'inherit', timeout: 180_000,
       env: {...process.env,
         CHROMIUM_PATH: process.env.CHROMIUM_PATH || chromium.executablePath()}
     });
@@ -47,11 +48,17 @@ async function run(file) {
     failures.push(`${file} (${reason})`);
   }
 }
-const queue = [...files];
+// The longest suites start first, so that none of them is left running alone at the end.
+const longest = ['monks-workbook-solution', 'snap-language', 'java-method-editing', 'gdp1.', 'codemirror-loading'];
+const rank = file => {
+  const index = longest.findIndex(name => path.basename(file).startsWith(name));
+  return index < 0 ? longest.length : index;
+};
+const queue = [...files].sort((a, b) => rank(a) - rank(b));
 async function consume() {
   while (queue.length) await run(queue.shift());
 }
-await Promise.all([consume(), consume()]);
+await Promise.all(Array.from({length: Math.min(concurrency, files.length)}, consume));
 
 if (failures.length) {
   console.error(`\nWorkbook browser checks failed (${failures.length}/${files.length} files):\n${failures.join('\n')}`);

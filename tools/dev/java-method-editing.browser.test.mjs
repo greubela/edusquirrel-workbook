@@ -1,0 +1,196 @@
+import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import test from 'node:test';
+import {chromium} from 'playwright';
+
+const root = path.resolve(import.meta.dirname, '../..');
+const origin = 'http://localhost:9000';
+const prefix = '/edusquirrel-workbook/';
+const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png'};
+
+test('Java method editing, diagram navigation and theme changes preserve source and undo history', async () => {
+  const browser = await chromium.launch({chromiumSandbox: true,
+    executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()});
+  try {
+    const page = await browser.newPage({viewport: {width: 1440, height: 1000}, colorScheme: 'light'});
+    page.setDefaultTimeout(60000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin || !url.pathname.startsWith(prefix)) return route.abort();
+      const relative = decodeURIComponent(url.pathname.slice(prefix.length));
+      if (relative.split('/').includes('..')) return route.abort();
+      let file = path.resolve(root, relative + (relative.endsWith('/') ? 'index.html' : ''));
+      try { await route.fulfill({body: await readFile(file), contentType: mime[path.extname(file)] || 'application/octet-stream'}); }
+      catch { await route.fulfill({status: 404, body: 'Not found'}); }
+    });
+    await routeCodeMirrorBundle(page);
+    await page.goto(origin + prefix + 'homepage/workbookDesign/');
+    await page.locator('.section-register .login-area').nth(1).locator('button').click();
+    await page.locator('.section-block').first().click();
+    await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
+    const open = page.getByRole('button', {name: /Editor.*öffnen|Open editor/i});
+    await open.last().click();
+    const editor = page.locator('dialog[open] .eva-editor');
+    await editor.locator('.cm-content').waitFor();
+    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
+    async function waitForDocumentPrefix(prefix) {
+      await page.waitForFunction(prefix => {
+        const node = document.querySelector('dialog[open] .cm-editor');
+        const view = node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node);
+        return view && view.state.doc.toString().startsWith(prefix);
+      }, prefix);
+    }
+    async function checkFirstLine(expected) {
+      await page.waitForFunction(expected => {
+        const gutter = document.querySelector('dialog[open] .cm-lineNumbers');
+        const first = gutter && [...gutter.children].find(node => getComputedStyle(node).visibility !== 'hidden');
+        return first?.textContent.trim() === String(expected);
+      }, expected);
+    }
+    await waitForDocumentPrefix('public class Drawing {');
+    const original = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
+    await checkFirstLine(1);
+    await editor.getByRole('tab', {name: 'Function Mode', exact: true}).click();
+    await waitForDocumentPrefix('public static void main(String[] args)');
+    const main = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
+    // Function Mode shows a method without its class indentation; with it, the method is a fragment of the source.
+    const stored = fragment => {
+      const start = original.indexOf(fragment.split('\n')[0]);
+      const indent = original.slice(original.lastIndexOf('\n', start) + 1, start);
+      return fragment.split('\n').map((line, index) => index === 0 || !line ? line : indent + line).join('\n');
+    };
+    assert(original.includes(stored(main)), 'the method document is a source fragment without its class indentation');
+    const mainFirstLine = original.slice(0, original.indexOf(stored(main))).split(/\r\n|\r|\n/).length;
+    await checkFirstLine(mainFirstLine);
+    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await waitForDocumentPrefix(original);
+    await checkFirstLine(1);
+    await page.evaluate(() => {
+      const node = document.querySelector('dialog[open] .cm-editor');
+      const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node);
+      globalThis.appearanceProbe = {node, view, source: view.state.doc.toString()};
+      view.dispatch({changes: {from: view.state.doc.length, insert: '\n// appearance check'},
+        selection: {anchor: 5}});
+    });
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
+      await page.waitForFunction(theme => document.querySelector('dialog[open] .eva-editor')?.getAttribute('data-editor-theme') === theme, theme);
+      await page.waitForFunction(theme => {
+        const {view} = appearanceProbe;
+        return view.state.facet(EduSquirrelCodeMirrorLibraries.EditorView.darkTheme) === (theme === 'dark');
+      }, theme);
+      const preserved = await page.evaluate(() => ({
+        sameNode: appearanceProbe.node === document.querySelector('dialog[open] .cm-editor'),
+        sameView: appearanceProbe.view === EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(appearanceProbe.node),
+        source: appearanceProbe.view.state.doc.toString(), selection: appearanceProbe.view.state.selection.main.anchor
+      }));
+      assert(preserved.sameNode && preserved.sameView, 'theme does not remount CodeMirror');
+      assert.equal(preserved.source, original + '\n// appearance check');
+      assert.equal(preserved.selection, 5);
+
+    }
+    await editor.locator('.cm-content').click();
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+    assert.equal(await page.evaluate(() => appearanceProbe.view.state.doc.toString()), original, 'undo survives theme changes');
+    // The class diagram is a side tab, its classes on top of each other.
+    const diagramPanel = page.locator('dialog[open] .editor-side-panel');
+    const openDiagram = () => diagramPanel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
+    await diagramPanel.getByRole('tab', {name: 'Settings', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class Mode', exact: true}).click();
+    assert.equal(await diagramPanel.getByRole('tab', {name: 'Class diagram', exact: true}).getAttribute('aria-selected'), 'true',
+      'choosing an editing mode shows the class diagram');
+    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await openDiagram();
+    assert.equal(await editor.locator('.uml-class').count(), 0, 'the editor itself shows no diagram');
+    const diagramEntry = label => diagramPanel.locator('.uml-entry').filter({hasText: label});
+    const classEntry = diagramPanel.locator('.uml-class').first().locator('.uml-class__header .uml-entry');
+    const beforeHover = await classEntry.boundingBox();
+    await classEntry.hover();
+    assert.deepEqual(await classEntry.boundingBox(), beforeHover, 'UML hover preserves element geometry');
+    assert.equal(await editor.locator('[role=tablist]').filter({has: editor.getByRole('tab', {name:'Java',exact:true})}).count(), 0,
+      'a Java-only editor shows no language tabs');
+    await diagramEntry('square(side: int)').click();
+    await waitForDocumentPrefix('static void square(int side)');
+    const square = await page.evaluate(() => {
+      globalThis.methodNumberingView = EduSquirrelCodeMirrorLibraries.EditorView
+        .findFromDOM(document.querySelector('dialog[open] .cm-editor'));
+      return methodNumberingView.state.doc.toString();
+    });
+    assert(original.includes(stored(square)));
+    await checkFirstLine(original.slice(0, original.indexOf(stored(square))).split(/\r\n|\r|\n/).length);
+    await diagramEntry('main(args: String[])').click();
+    await waitForDocumentPrefix(main);
+    await checkFirstLine(mainFirstLine);
+    assert(await page.evaluate(() => methodNumberingView === EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor'))), 'switching functions reuses the mounted function editor');
+    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await waitForDocumentPrefix(original);
+    assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), original,
+    'diagram navigation preserves the full program');
+    const boxes = await diagramPanel.locator('.uml-class').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
+    for (let index = 1; index < boxes.length; index++)
+      assert(boxes[index].top >= boxes[index - 1].bottom - 1, 'the classes stand on top of each other');
+    await page.locator('.fullscreen-close-button').click();
+    await open.last().click();
+    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await waitForDocumentPrefix(original);
+    assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), original, 'source survives reopening');
+    async function addMethod(name, parameters, isStatic) {
+      const sidePanel = page.locator('dialog[open] .editor-side-panel');
+      await sidePanel.getByRole('tab', {name: 'Settings', exact: true}).click();
+      // The adding buttons are hidden by default.
+      await sidePanel.locator('.eva-side-tab fieldset').filter({hasText: 'Buttons for adding'})
+        .getByRole('radio', {name: 'Shown', exact: true}).check();
+      await openDiagram();
+      await diagramPanel.locator('.uml-class').filter({has: page.getByRole('button', {name:'Drawing',exact:true})}).getByRole('button', {name: 'Add function', exact: true}).click();
+      const dialog = page.getByRole('dialog', {name: 'Add function', exact: true});
+      const staticOption = dialog.getByRole('checkbox', {name: 'Static method', exact: true});
+      await staticOption.setChecked(isStatic);
+      await dialog.getByLabel('Function name', {exact: true}).fill(name);
+      await dialog.getByLabel('Parameters (for example: int count, String label)', {exact: true}).fill(parameters);
+      await dialog.getByRole('button', {name: 'Add function', exact: true}).click();
+      await waitForDocumentPrefix(`public ${isStatic ? 'static ' : ''}void ${name}(${parameters})`);
+      return page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+        .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
+    }
+    assert.match(await addMethod('drawLine', 'int distance', true), /^public static void drawLine\(int distance\)/);
+    assert.match(await addMethod('instanceMethod', '', false), /^public void instanceMethod\(\)/);
+    assert.match(await addMethod('staticAgain', '', true), /^public static void staticAgain\(\)/);
+    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await waitForDocumentPrefix('public class Drawing {');
+    const withMethods = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
+    assert(withMethods.startsWith(original.slice(0, original.lastIndexOf('}'))), 'adding methods preserves the original class contents');
+    assert.match(withMethods, /public static void drawLine\(int distance\)/);
+    assert.match(withMethods, /public void instanceMethod\(\)/);
+    await diagramEntry('instanceMethod()').click();
+    await waitForDocumentPrefix('public void instanceMethod()');
+    await page.evaluate(() => {
+      const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
+      view.dispatch({changes: {from: view.state.doc.toString().indexOf('{') + 1, insert: '\n    Turtle.forward(7);'}});
+    });
+    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await waitForDocumentPrefix('public class Drawing {');
+    await page.waitForFunction(() => {
+      const node = document.querySelector('dialog[open] .cm-editor');
+      return node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node).state.doc.toString().includes('Turtle.forward(7);');
+    });
+    const edited = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
+    assert.match(edited, /public static void drawLine\(int distance\)/);
+    assert.match(edited, /public static void staticAgain\(\)/);
+    assert.match(edited, /public void instanceMethod\(\)\s*\{\s*Turtle\.forward\(7\);/,
+      'method edits update the central full program and preserve other methods');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

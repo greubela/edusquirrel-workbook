@@ -81,7 +81,8 @@ removal, and do not add artificial assertions just to raise a count.
 
 Keep checks for domain behavior, saved-data compatibility, persistence,
 authentication and execution. Browser checks should exercise integration that
-unit tests cannot prove. The runner runs two isolated suites at a time, reports each
+unit tests cannot prove. The runner runs three isolated suites at a time (`WORKBOOK_TEST_CONCURRENCY`
+sets another number), the longest first, reports each
 suite's duration and uses Playwright's Chromium, or `CHROMIUM_PATH` when set. It serves
 the CodeMirror bundle it builds from the locked npm packages, as the site does. Use its
 filename filter for focused runs, for example `npm run test:workbooks -- codemirror`;

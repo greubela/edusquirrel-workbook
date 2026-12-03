@@ -29,7 +29,7 @@ Immediate and full-load strategies retain their separate semantics.
 `LanguageCacheStartupSpec` and `WorkbookContentStorageSpec` cover cached startup,
 failed refreshes and serialization. The `startup-loading` browser suite verifies
 that stalled translations do not block rendering; `saved-user-startup` covers
-restored preferences and corrupt cached logins. Run the
+a corrupt cached login (`SavedLoginSpec` covers saved preferences). Run the
 [standard checks](core-package-unit-tests.md) or:
 
 ```sh

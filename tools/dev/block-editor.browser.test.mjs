@@ -1,6 +1,6 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
-import {mkdir, readFile} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
@@ -73,9 +73,6 @@ test('the Eva block tab inserts, moves, removes and edits blocks of the central 
     await popup.waitFor({state:'detached'});
     await editor.locator('.block-editor__drawing text', {hasText:/^42$/}).waitFor();
 
-    await mkdir(path.join(root, 'tmp/work/browser-tests'), {recursive:true});
-    await editor.screenshot({path:path.join(root, 'tmp/work/browser-tests/block-editor.png')});
-
     // A program block dropped on the library is removed.
     await drag(page, statements.first(), editor.locator('.block-editor__library'));
     await page.waitForFunction(count => document.querySelectorAll('dialog[open] .block-editor__drawing [data-block-role=statement]').length === count, initial);
@@ -90,7 +87,6 @@ test('the Eva block tab inserts, moves, removes and edits blocks of the central 
     await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
     await page.mouse.down();
     await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, {steps:10});
-    await editor.screenshot({path:path.join(root, 'tmp/work/browser-tests/block-editor-dragging.png')});
     await page.mouse.up();
     // The body's command is the last one drawn with the template's default distance.
     await editor.locator('.block-editor__drawing [data-block-role=value]', {hasText:/^100$/}).last().click();
@@ -107,7 +103,6 @@ test('the Eva block tab inserts, moves, removes and edits blocks of the central 
     await input.fill('add(3+5, 3)');
     await input.press('Enter');
     await editor.locator('.block-editor__drawing [data-block-role=value]', {hasText:/^8$/}).waitFor();
-    await editor.screenshot({path:path.join(root, 'tmp/work/browser-tests/block-editor-loop.png')});
 
     // A dropped new variable asks for its name and type and starts with the type's default value.
     await drag(page, editor.locator('.block-editor__template', {hasText:'new variable'}), slots.first());
