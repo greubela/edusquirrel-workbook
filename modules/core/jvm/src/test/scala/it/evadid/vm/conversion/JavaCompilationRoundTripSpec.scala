@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
@@ -9,7 +11,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage) =
     state.toBeExpression.convertToLanguage(language).toOption.getOrElse(fail(s"no $language state for $state"))
 
-  private val objects = ProgrammingState.fromRaw("class Counter:\n    def __init__(self, value: float):\n        self.value = value\n    def read(self) -> float:\n        return self.value\ncounter = Counter(3)\ncounter.value = 7\nresult = counter.read()\ndef answer() -> float:\n    return result\n", Python)
+  private val objects = ProgrammingState.fromRaw("class Counter:\n    def __init__(self, value: float):\n        self.value = value\n    def read(self) -> float:\n        return self.value\ncounter = Counter(3)\ncounter.value = 7\nresult = counter.read()\ndef answer() -> float:\n    return result\n", Python, KnownDependencies.libraries)
 
   private lazy val localsThroughSnap = ProgrammingState.fromRaw(ProgrammingState.fromRaw(
     """class Main {
@@ -28,7 +30,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |        double remaining = size / 2.0;
       |        Turtle.forward(remaining);
       |    }
-      |}""".stripMargin, Java).toSnapXml, SnapLanguage).toJavaCode
+      |}""".stripMargin, Java, KnownDependencies.libraries).toSnapXml, SnapLanguage).toJavaCode
 
   private val pythonLists = ProgrammingState.fromRaw(
     """def fill(target: list[int], value: int):
@@ -44,7 +46,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |
       |def shared() -> float:
       |    return len(numbers) + len(ratios)
-      |""".stripMargin, Python)
+      |""".stripMargin, Python, KnownDependencies.libraries)
   private val javaArrays = ProgrammingState.fromRaw(
     """class Main {
       |  public static void main(String[] args) {
@@ -53,7 +55,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |    double[] weights = {1, 2};
       |    weights[0] = items[1] * 2;
       |  }
-      |}""".stripMargin, Java)
+      |}""".stripMargin, Java, KnownDependencies.libraries)
 
   private val javaCounters = ProgrammingState.fromRaw(
     """class Main {
@@ -72,15 +74,15 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |        }
       |        steps(2);
       |    }
-      |}""".stripMargin, Java)
+      |}""".stripMargin, Java, KnownDependencies.libraries)
   // Python keeps a counter after its loop: assigned before it, or only read after it.
   private val pythonCounters = ProgrammingState.fromRaw("from turtle import *\n\ndef f(n: int):\n    for j in range(n):\n        forward(j + 1)\n" +
-    "    forward(j + 1)\n\ni = 5\nfor i in range(3):\n    forward(i + 1)\nforward(i + 1)\nf(2)\n", Python)
+    "    forward(j + 1)\n\ni = 5\nfor i in range(3):\n    forward(i + 1)\nforward(i + 1)\nf(2)\n", Python, KnownDependencies.libraries)
   private val counterRoutes = for source <- List(javaCounters, pythonCounters); route <- List(Java, Python, SnapLanguage) yield (source, route)
   private def counterName(source: ProgrammingState, route: ProgrammingLanguage) = s"counters from ${source.associatedLanguage} via $route"
   // A loop from Snap without meta information counts with a double, a program variable as all project variables are.
   private lazy val untypedSnapLoop = converted(ProgrammingState.fromRaw(converted(ProgrammingState.fromRaw("for i in range(1, 4):\n    forward(i)\n", Python),
-    SnapLanguage).toSnapXml.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage), Java)
+    SnapLanguage).toSnapXml.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage, KnownDependencies.libraries), Java)
 
   private val staticMembers = ProgrammingState.fromRaw(
     """class Counter {
@@ -99,7 +101,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |        Turtle.forward(Counter.next());
       |    }
       |}
-      |""".stripMargin, Java)
+      |""".stripMargin, Java, KnownDependencies.libraries)
   private val staticRoutes = List(List(Java), List(Python, Java))
   private def staticPrinted(route: List[ProgrammingLanguage]) =
     route.foldLeft(staticMembers)((state, language) => state.toBeExpression.convertToLanguage(language).toOption.get)
@@ -115,7 +117,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     |        forward(count * new)
     |    step()
     |print("done", count)
-    |""".stripMargin, Python)
+    |""".stripMargin, Python, KnownDependencies.libraries)
 
   private def javaOf(state: ProgrammingState): String = {
     val result = state.convertToLanguage(Java)
@@ -128,7 +130,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     "Python lists" -> (() => javaOf(pythonLists)),
     "Java arrays" -> (() => javaOf(javaArrays)),
     "untyped Snap loop" -> (() => untypedSnapLoop.toString),
-    "URL" -> (() => javaOf(ProgrammingState.fromRaw("page = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n", Python))),
+    "URL" -> (() => javaOf(ProgrammingState.fromRaw("page = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n", Python, KnownDependencies.libraries))),
     "conditions" -> (() => javaOf(conditions))) ++
     counterRoutes.map((source, route) => counterName(source, route) -> (() => converted(converted(source, route), Java).toString)) ++
     staticRoutes.map(route => route.mkString(" -> ") -> (() => staticPrinted(route).toString)))

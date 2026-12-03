@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -17,9 +19,9 @@ class PythonRangeRoundTripSpec extends FunSuite {
       "range(n, n + 1)" -> Seq(4.0),
       "range(n, n + 1, -1)" -> Seq.empty[Double])
     ranges.foreach { (range, expected) =>
-      val original = ProgrammingState.fromRaw(s"n = 4\nfor i in $range:\n    forward(i)\n", Python).toBeExpression
+      val original = ProgrammingState.fromRaw(s"n = 4\nfor i in $range:\n    forward(i)\n", Python, KnownDependencies.libraries).toBeExpression
       val rendered = original.toPythonCode
-      val restored = ProgrammingState.fromRaw(rendered, Python).toBeExpression
+      val restored = ProgrammingState.fromRaw(rendered, Python, KnownDependencies.libraries).toBeExpression
       Seq(original, restored).foreach { state =>
         val run = state.turtleCommandExecutionInfo
         assertEquals(run.executionStatus, it.evadid.vm.simulation.turtle.TurtleExecutionStatus.Completed, s"$range\n$rendered")

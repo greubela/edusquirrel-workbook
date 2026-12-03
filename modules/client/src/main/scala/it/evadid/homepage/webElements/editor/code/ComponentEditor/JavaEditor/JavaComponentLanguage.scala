@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponent
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditorState, FragmentCodeEditor, FragmentSource}
 import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.editing.text.ProgramEntryPoint
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
@@ -26,8 +26,8 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   override def css: String = "java-component-editor"
 
   override def diagram(state: CodeComponentEditorState): UmlClassDiagram = ProgrammingStateConverter.umlDiagram(state.program)
-  override def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
-    ProgrammingStateConverter.externalUmlDiagram(Java, libraries, unknown)
+  override def libraries(dependencies: Set[BeDependency]): UmlClassDiagram =
+    ProgrammingStateConverter.libraryUmlDiagram(Java, dependencies)
   override def parse(source: String, current: CodeComponentEditorState): CodeComponentEditorState = current.withText(source)
   override def heading(key: UmlEntityKey, ofFunction: Boolean): String =
     if ofFunction then key.member.fold("")(member => s"${key.className}.${member.name}") else s"class ${key.className}"

@@ -52,6 +52,16 @@ enum AnnotationState[+A] {
   case Generated(status: AnnotationStatus, value: A, at: Instant)
 }
 
+/** What a request asks of an annotation besides its answer. Requests are not saved: a recorded annotation tells what it
+  * answers ([[AnnotationFormat.answers]]).
+  */
+enum AnnotationRequest {
+  /** The annotation of the answer as it is: a program runs from its own start, its first main method. */
+  case OfAnswer
+  /** A run of the program from its main method at `main` ([[it.evadid.vm.conversion.MainEntry]]); the others do not run. */
+  case RunMain(main: it.evadid.vm.conversion.layer.StructurePath)
+}
+
 /** Generates annotations of one format for an interaction's answers. Configured on the interaction element next to
   * its graders, at most one per format; [[it.evadid.workbook.control.FeedbackControl]] calls it.
   */
@@ -64,8 +74,8 @@ trait WorkbookInteractionAnnotator[S, A] {
   /** How many of its annotations may run at once in a session; starting another stops the oldest. */
   def maxConcurrentRuns: Int = Int.MaxValue
 
-  /** Starts generating the annotation of `state`; parts go to `partial` as they arrive. */
-  def annotate(state: S, execution: ExecutionContextInformation, partial: A => Unit): AnnotationRun[A]
+  /** Starts generating the annotation of `state` that `request` asks for; parts go to `partial` as they arrive. */
+  def annotate(state: S, request: AnnotationRequest, execution: ExecutionContextInformation, partial: A => Unit): AnnotationRun[A]
 }
 
 /** A started generation: its complete result, and how to stop it. Once stopped, `result` may never complete. */

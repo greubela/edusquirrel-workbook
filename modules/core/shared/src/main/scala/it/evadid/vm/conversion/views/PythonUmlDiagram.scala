@@ -1,10 +1,7 @@
 package it.evadid.vm.conversion.views
 
-import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.*
-import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.editing.text.PythonMethodEditing
-import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.SourceSteps
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
@@ -24,11 +21,4 @@ private[vm] object PythonUmlDiagram {
     }
     UmlClassDiagram(PythonUmlClasses.named(module, PythonMethodEditing.module, state.mainScript) +: classes.map(_._1), classes.flatMap(_._2).distinct)
   }
-
-  /** Read-only boxes of what a program uses without defining it ([[ExternalUmlClasses]]): the modules of the
-    * libraries it calls, as Python calls them ([[LibraryUmlClasses]]), and its unknown dependency, so `turtle.spin` is an
-    * implied member of `turtle`.
-    */
-  def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
-    ExternalUmlClasses(libraries.flatMap(LibraryUmlClasses(Python, _)), unknown)
 }

@@ -21,6 +21,7 @@ import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits}
 import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 
@@ -43,7 +44,10 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
   private lazy val labels = JavaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
-  private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
+  /** `source` as an answer depending on `dependencies`; the samples draw with the turtle. */
+  private def read(source: String, dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set(KnownDependencies.turtle)) =
+    ProgrammingStateInternalRepresentation.fromRaw(source, Java, dependencies)
+  private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(read(source))
   /** Private members and the buttons adding and removing entries are hidden by default; these tests use them. */
   private def allShown = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
   private def editor(state: Var[ProgrammingStateInternalRepresentation], reference: Option[() => Element] = None) =
@@ -225,17 +229,17 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("outside changes refresh the open method; a removed selection shows the placeholder") {
     val state = answer()
     mounted(view(editor(state))) { root =>
-      state.set(ProgrammingStateInternalRepresentation.fromRaw(mainClass.replace("forward(10)", "forward(80)") + "\n\n" + helperClass, Java))
+      state.set(read(mainClass.replace("forward(10)", "forward(80)") + "\n\n" + helperClass))
       assert(valueOf(field(root)).contains("forward(80)"))
-      state.set(ProgrammingStateInternalRepresentation.fromRaw(helperClass, Java))
+      state.set(read(helperClass))
       assertEquals(status(root), "No selection")
       assert(one(root, ".java-function-editor__editor-placeholder").textContent.contains("Choose a class or function"))
     }
   }
 
   test("libraries and unknown classes the program uses appear as read-only boxes after the worker's analysis") {
-    val state = answer("public class Main {\n  public static void main(String[] args) {\n    System.out.println(1);\n" +
-      "    Score.board.show(2);\n  }\n}")
+    val state = Var(read("public class Main {\n  public static void main(String[] args) {\n    System.out.println(1);\n" +
+      "    Score.board.show(2);\n  }\n}", Set(KnownDependencies.system)))
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"),
       config = allShown, analyzer = LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
@@ -261,14 +265,18 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("the exercise environment decides which libraries exist: an excluded turtle is an unknown class") {
-    import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
-    val state = answer("public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}")
-    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"),
-      environment = ProgrammingEnvironment.of(ProgrammingLibrary.System), analyzer = LocalWorker.analyzer())
+  test("the answer's dependencies decide which libraries exist: a turtle it lacks is an unknown class, one it has a library") {
+    val source = "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}"
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
-      eventually(all(root, ".uml-class--unknown").nonEmpty, "the analysis marks the turtle unknown").map { _ =>
+      eventually(all(root, ".uml-class--unknown").nonEmpty, "the analysis marks the turtle unknown").flatMap { _ =>
         assertEquals(all(root, ".uml-class--unknown").map(_.getAttribute("data-uml-class")), List("Turtle"))
+        assertEquals(all(root, ".uml-class--library").map(_.getAttribute("data-uml-class")), Nil)
+        state.set(read(source))
+        assertEquals(all(root, ".uml-class--library").map(_.getAttribute("data-uml-class")), List("Turtle"),
+          "the library box follows the answer at once")
+        eventually(all(root, ".uml-class--unknown").isEmpty, "the next analysis finds nothing unknown")
       }
     }
   }
@@ -478,7 +486,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private def textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
 
   test("the Eva Java tab projects raw transport and publishes structured method edits") {
-    val state = Var[ProgrammingState](ProgrammingState.fromRaw(mainClass, Java))
+    val state = Var[ProgrammingState](read(mainClass))
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), () => (), () => ())
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels).copy(trace = Some(trace)))
     assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 2,

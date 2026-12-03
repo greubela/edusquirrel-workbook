@@ -3,7 +3,6 @@ package it.evadid.vm.conversion
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import munit.FunSuite
 
 class PipelinesSpec extends FunSuite {
@@ -11,16 +10,16 @@ class PipelinesSpec extends FunSuite {
     "            i++;\n        }\n    }\n}"
 
   test("raw Java reaches the shared tree through the composed steps, each named for its warnings") {
-    val steps = Pipelines.java.toNeutral.andThen(Pipelines.neutralReading(ProgrammingEnvironment.all)).steps.map(_.id.value)
+    val steps = Pipelines.java.toNeutral.andThen(Pipelines.neutralReading).steps.map(_.id.value)
     assertEquals(steps.distinct, steps)
     assert(steps.startsWith(Vector("java-syntax", "java-normalize")) && steps.last == "neutral-while-to-counting-for", steps)
-    val read = Pipelines.rawToBe(ProgrammingEnvironment.all)(it.evadid.vm.conversion.project.RawProgram(
-      it.evadid.vm.conversion.javacode.JavaFrontend.single(java))).orThrow
+    val read = Pipelines.rawToBe(it.evadid.vm.conversion.project.RawProgram(
+      it.evadid.vm.conversion.javacode.JavaFrontend.single(java), it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).orThrow
     assertEquals(read.program.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(1.0, 2.0))
   }
 
   test("Python's frontend supplies its layers in the assembled order, built-in spellings read before the neutral layer") {
-    val steps = Pipelines.python.toNeutral.andThen(Pipelines.neutralReading(ProgrammingEnvironment.all)).steps.map(_.id.value)
+    val steps = Pipelines.python.toNeutral.andThen(Pipelines.neutralReading).steps.map(_.id.value)
     def at(id: String) = steps.indexOf(id).ensuring(_ >= 0, s"$id in $steps")
     assert(at("python-syntax") < at("python-normalize") && at("python-normalize") < at("python-lowering"), steps)
     assert(at("python-lowering") < at("intrinsics-read-python") && at("intrinsics-read-python") < at("neutral-while-to-counting-for"), steps)
@@ -50,9 +49,7 @@ class PipelinesSpec extends FunSuite {
     assertEquals(SourceSteps.pythonStructure.steps.map(_.id.value), Vector("python-tokens", "python-structure"))
     val source = it.evadid.vm.parsing.source.SourceParsing.parse(java, it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Java)
     assertEquals(source.structured.classes.map(_.name), Vector("Main"))
-    // The calls a text makes are read from the same cached tokens as its structure.
     assert(SourceSteps.javaTokens(java).toOption.get eq SourceSteps.javaTokens(java).toOption.get)
-    assert(it.evadid.vm.parsing.source.SourceCalls.of(java, python = false).exists(_.path == Seq("Turtle", "forward")))
     val snap = it.evadid.vm.parsing.source.SourceParsing.parse("<project name=\"p\"></project>",
       it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Snap)
     assert(snap.syntax.isRight, snap.syntax.toString)

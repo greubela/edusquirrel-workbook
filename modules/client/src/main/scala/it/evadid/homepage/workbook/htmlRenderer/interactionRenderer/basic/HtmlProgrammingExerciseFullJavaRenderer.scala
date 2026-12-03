@@ -28,7 +28,7 @@ case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFa
         new ProgramDataPreview(answer, view, id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(UiIcon.Data))
     } ++ element.gradingElements.collect { case grader: RecreateShapeGrader =>
       ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
-        CompareShapePreview(fullInfo, answer.signal, grader.desiredResult, grader.comparisonPolicy, element.environment).getDomElement(),
+        CompareShapePreview(fullInfo, answer.signal, grader.desiredResult, grader.comparisonPolicy).getDomElement(),
         icon = Some(UiIcon.Compare))
     }
 

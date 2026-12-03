@@ -165,7 +165,8 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
   test("switching tabs keeps a program built from reporters: Snap blocks, Java methods and back to Python") {
-    val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python)
+    val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
     def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
     val expected = drawing(source)
     assertEquals(expected.flatMap(_.args), List(10.0))
@@ -298,17 +299,20 @@ class EvaEditorSpec extends EditorDomSuite {
 
   test("other tabs follow the current draft: enabled when it reads completely, blocked when unfinished, the latest draft decides") {
     val valid = ProgrammingState.fromRaw(
-      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n\n\t  ", Java)
+      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n\n\t  ", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
     val unfinished = ProgrammingState.fromRaw(
-      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n\n\t  ", Java)
-    // The tabs follow the worker's conversion analysis; without a worker every tab would stay available.
+      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n\n\t  ", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
     val f = new Fixture(valid, analyzer = LocalWorker.analyzer())
-    /** Waits until Python and Snap! are both offered (`enabled`) or both not, as the analysis of the answer decides. */
-    def offered(enabled: Boolean, clue: String): Future[Unit] =
-      eventually(Seq("Python", "Snap!").forall(label => (tab(label).getAttribute("aria-disabled") != "true") == enabled), clue, attempts = 1000)
-    offered(enabled = true, "a complete program converts").flatMap { _ =>
+    def others = Seq("Python", "Snap!").map(tab)
+    /** Python and Snap! once the analysis of the current draft offers them, or blocks them naming its reason. */
+    def offered(enabled: Boolean, clue: String): Future[Unit] = eventually(others.forall(other =>
+      if enabled then other.getAttribute("aria-disabled") == "false"
+      else other.getAttribute("aria-disabled") == "true" && other.getAttribute("title").contains(":")), clue, attempts = 1000)
+    offered(enabled = true, "a draft that reads completely offers the other languages").flatMap { _ =>
       f.state.set(unfinished)
-      offered(enabled = false, "an unfinished program is blocked")
+      offered(enabled = false, "an unfinished draft blocks them")
     }.flatMap { _ =>
       assertEquals(tab("Java").getAttribute("aria-selected"), "true")
       Seq(valid, unfinished, valid).foreach(f.state.set)

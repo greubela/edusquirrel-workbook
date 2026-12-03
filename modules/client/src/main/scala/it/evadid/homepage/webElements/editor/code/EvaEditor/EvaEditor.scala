@@ -53,8 +53,7 @@ final case class EvaEditor(
   /** What committing the selected editor's drafts rewrites. */
   private val rewrites: Signal[Seq[it.evadid.vm.conversion.ConversionChange]] = committing.flatMapSwitch(_.fold(Val(Seq.empty))(_.forcedRewrites))
   private val conversion = EvaConversionController(underlyingVar,
-    committing.flatMapSwitch(_.fold(underlyingVar.signal)(_.forcedAnswer)), environment.programming, environment.humanLanguage,
-    tabsSignal.map(_.map(_.language)), analyzer)
+    committing.flatMapSwitch(_.fold(underlyingVar.signal)(_.forcedAnswer)), tabsSignal.map(_.map(_.language)), analyzer)
   private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
     conversion.commitRequests.mergeWith(environment.commitRequests))
   private val selected = underlyingVar.signal.combineWith(tabsSignal).map((source, current) =>

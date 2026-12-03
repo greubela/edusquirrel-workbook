@@ -14,6 +14,9 @@ sealed trait AnnotationFormat[-S, A] {
   def codec: ReadWriter[A]
   def empty: A
   def append(current: A, part: A): A
+
+  /** Whether `value`, recorded for `state`, is what `request` asks for, so the request reuses it. */
+  def answers(state: S, value: A, request: AnnotationRequest): Boolean
 }
 
 object AnnotationFormat {
@@ -27,6 +30,12 @@ object AnnotationFormat {
   case object ProgramTraceFormat extends Typed[ProgrammingState, ProgramTrace]("ProgramTrace") {
     def empty: ProgramTrace = ProgramTrace.empty
     def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
+
+    /** A run answers a request that starts the program at the main method it ran
+      * ([[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.mainToRun]]).
+      */
+    def answers(state: ProgrammingState, value: ProgramTrace, request: AnnotationRequest): Boolean =
+      it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.mainToRun(state, request).contains(value.main)
   }
 
   lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramTraceFormat)

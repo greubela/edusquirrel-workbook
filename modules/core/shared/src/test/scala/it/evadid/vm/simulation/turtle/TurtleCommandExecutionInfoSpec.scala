@@ -1,5 +1,7 @@
 package it.evadid.vm.simulation.turtle
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
@@ -9,12 +11,12 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import munit.FunSuite
 
 class TurtleCommandExecutionInfoSpec extends FunSuite {
-  private def expression(code: String) = ProgrammingState.fromRaw(code, Python).toBeExpression.expression
+  private def expression(code: String) = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries).toBeExpression.expression
   private def analyze(code: String, limits: TurtleExecutionLimits = TurtleExecutionLimits()) =
     TurtleProgramAnalysis(expression(code), limits)
   private def forward(distance: Double): TurtleCommand[Double] = TurtleCommand.Forward(distance)
   private def java(body: String, helpers: String = "") = ProgrammingState.fromRaw(
-    s"class Drawing { public static void main(String[] args) { $body } $helpers }", Java).toBeExpression
+    s"class Drawing { public static void main(String[] args) { $body } $helpers }", Java, KnownDependencies.libraries).toBeExpression
 
   test("source occurrences and executed frequencies retain their distinct parameter semantics") {
     val result = analyze("for i in range(3):\n    forward(i * 10)\nforward(10)")

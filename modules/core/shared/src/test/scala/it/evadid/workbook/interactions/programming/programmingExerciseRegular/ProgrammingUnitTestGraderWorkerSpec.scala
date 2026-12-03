@@ -17,7 +17,6 @@ import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.test.ProgrammingTestSuite
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -110,7 +109,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     import ProgrammingUnitTestGrader.DrawingTest
     val target = TurtleGraphic(List(TurtleCommand.Forward(10.0)))
     val curve = ProgrammingUnitTestGrader("curve", "assert True", GradingImportance.HIDDEN_TEST,
-      sharedProgramEnvironment = Some(ProgrammingEnvironment.all), drawingTest = Some(DrawingTest.Matches(target, true)))
+      sharedProgram = true, drawingTest = Some(DrawingTest.Matches(target, true)))
     val owner = curve.copy(drawingTest = Some(DrawingTest.DrawnBy("side")))
     for grader <- List(curve, owner) do assertEquals(read[ProgrammingUnitTestGrader](write(grader)), grader)
 

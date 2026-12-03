@@ -1,6 +1,5 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.distribution.commandTypes.WorkerCommands.ConversionAnalysisRequest
@@ -9,7 +8,6 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.vm.conversion.{ConversionAnalysis, TargetConversion}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
-import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -23,12 +21,10 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * ([[commitRequests]]), then converts the committed answer in a Future; its result is dropped when the answer changed,
   * a newer switch was requested or the editor was unmounted, and a successful one replaces the answer.
   */
-final class EvaConversionController(answer: Var[ProgrammingState], forced: Signal[ProgrammingState], environment: ProgrammingEnvironment,
-    humanLanguage: Signal[HumanLanguage], languages: Signal[Seq[ProgrammingLanguage]], analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
+final class EvaConversionController(answer: Var[ProgrammingState], forced: Signal[ProgrammingState],
+    languages: Signal[Seq[ProgrammingLanguage]], analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
   import EvaConversionController.*
 
-  /** The page's language, in which converted programs spell the exercise's dictionary names. */
-  private val human = Var[HumanLanguage](English)
   private val request = Var(Option.empty[Request])
   private val lastSwitch = Var(Option.empty[PipelineResult[ProgrammingState]])
   private val mounted = Var(false)
@@ -90,8 +86,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
         if !request.now().contains(token) then Future.unit
         else {
           val source = answer.now()
-          val language = human.now()
-          Future(tab.convert(source, environment, language)).map { outcome =>
+          Future(tab.convert(source)).map { outcome =>
             if mounted.now() && request.now().contains(token) && answer.now() == source then {
               outcome.toOption.foreach { converted =>
                 lastSwitch.set(None)
@@ -110,7 +105,6 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   /** Binds the controller's lifetime to the editor element: unmounting and answer changes drop pending work. */
   val binders: Seq[Modifier[HtmlElement]] = Seq(
     onMountCallback(_ => mounted.set(true)),
-    humanLanguage --> human.writer,
     onUnmountCallback { _ =>
       mounted.set(false)
       forget()

@@ -237,6 +237,24 @@
     border-color: var(--uml-implied);
 }
 
+/* The unknown boxes are their own diagram input, laid out with the other boxes; while the analysis that finds them
+   runs, the last ones fade. */
+.uml-unknown-classes {
+    display: contents;
+}
+
+.uml-unknown-classes > .uml-class {
+    flex: none;
+    position: relative;
+    z-index: 1;
+    transition: opacity 0.2s ease;
+}
+
+.uml-unknown-classes--pending > .uml-class--unknown {
+    opacity: 0.55;
+    cursor: progress;
+}
+
 .uml-structure-selector .uml-entry--implied {
     color: var(--uml-implied-ink);
     text-decoration: underline dashed var(--uml-implied);

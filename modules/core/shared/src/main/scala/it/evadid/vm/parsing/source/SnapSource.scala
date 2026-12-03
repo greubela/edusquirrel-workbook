@@ -2,7 +2,6 @@ package it.evadid.vm.parsing.source
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.conversion.{Pipelines, SourceSteps}
@@ -45,12 +44,12 @@ final class SnapSource private[source] (val source: String) extends ParsedSource
   lazy val unsupportedSelectors: Either[ProgrammingConversionException, List[String]] =
     for { document <- readable; loaded <- project } yield document.fold(Nil)(document => it.evadid.vm.conversion.snapcode.SnapUnsupported.selectors(loaded, Some(document)))
 
-  /** The shared tree, read by Snap's route ([[Pipelines.snapToBe]]). */
+  /** The shared tree, read by Snap's route ([[Pipelines.snapToBe]]) with the dependencies of the project's header. */
   lazy val parsed: Either[ProgrammingConversionException, it.evadid.vm.code.others.BeStartProgram] =
     for {
       loaded <- project
       document <- readable
-      result <- Pipelines.snapToBe(ProgrammingEnvironment.all)(
+      result <- Pipelines.snapToBe(
         it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(loaded, document)) match {
         case PipelineResult.Succeeded(read, _) => Right(read)
         // A failure that is no conversion error is unreadable input.

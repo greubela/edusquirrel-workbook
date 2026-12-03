@@ -1,9 +1,10 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.test.{BeTestResult, CPythonRuntime, ProgrammingTestRunner}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
@@ -19,7 +20,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   override def munitIgnore: Boolean = !CPythonRuntime.available
   private val python = Seq(CPythonRuntime.client)
 
-  private val square = ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    right(90)\n", Python)
+  private val square = ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    right(90)\n", Python, KnownDependencies.libraries)
   /** The expected commands as a literal, which lets a failure report the first differing command. */
   private val squareTest = "assert run_program()[\"commands\"] == " + List.fill(4)("""["forward", 20], ["right", 90]""").mkString("[", ", ", "]")
   private def grader(tests: String, importance: GradingImportance = GradingImportance.REQUIRED_TEST, observe: Boolean = false,
@@ -42,8 +43,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   test("answers importing the turtle library run against the same recorded commands") {
     val imports = List("from turtle import *\n", "from turtle import forward, right\n")
-    val answers = imports.map(header => ProgrammingState.fromRaw(header + square.toPythonCode, Python)) :+
-      ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(20)\n    turtle.right(90)\n", Python)
+    val answers = imports.map(header => ProgrammingState.fromRaw(header + square.toPythonCode, Python, KnownDependencies.libraries)) :+
+      ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(20)\n    turtle.right(90)\n", Python, KnownDependencies.libraries)
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
       assertEquals(results, List.fill(answers.size)(GradingStatus.Correct))
     }
@@ -52,9 +53,9 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   test("a student's syntax or runtime error fails the test; a runaway program is a limit error") {
     val cases = List("forward(" -> GradingStatus.Incorrect, "forward(1)\nx = 1 / 0\n" -> GradingStatus.Incorrect,
       "forward(1)\nundefined_name()\n" -> GradingStatus.Incorrect)
-    Future.traverse(cases)((source, _) => status(squareTest, ProgrammingState.fromRaw(source, Python))).flatMap { results =>
+    Future.traverse(cases)((source, _) => status(squareTest, ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries))).flatMap { results =>
       assertEquals(results, cases.map(_._2))
-      status(squareTest, ProgrammingState.fromRaw("while True:\n    pass\n", Python))
+      status(squareTest, ProgrammingState.fromRaw("while True:\n    pass\n", Python, KnownDependencies.libraries))
     }.map(result => assertEquals(errorMessage(result), "The unit-test execution exceeded its limits."))
   }
 
@@ -66,7 +67,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   test("a Java answer's methods can be invoked by name with arguments") {
     val java = ProgrammingState.fromRaw("class Drawing {\n    static void side(double length) {\n        Turtle.forward(length);\n        Turtle.turnRight(90);\n    }\n" +
-      "    public static void main(String[] args) {\n        for (int i = 0; i < 4; i++) {\n            side(20);\n        }\n    }\n}\n", Java)
+      "    public static void main(String[] args) {\n        for (int i = 0; i < 4; i++) {\n            side(20);\n        }\n    }\n}\n", Java, KnownDependencies.libraries)
     val functions = ProgramForUnitTestExecution.fromState(java).toOption.flatMap(_.sharedModule).map(_.functions)
     assertEquals(functions, Some(Set("side")), "main is the whole program, not a function target")
     val sideTest = """assert run_function("side", [20])["commands"] == [["forward", 20], ["right", 90]]"""
@@ -87,13 +88,13 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       |    static void drawSide(double length) { draw(length + EXTRA); }
       |    static void draw(double length) { Turtle.forward(length); }
       |    public static void main(String[] args) { drawSide(15.0); }
-      |}""".stripMargin, Java)
+      |}""".stripMargin, Java, KnownDependencies.libraries)
     val answers = List(java, java.toPythonState, java.toSnapScalaModel)
     val tests = """assert run_function("draw_side", [7])["commands"] == [["forward", 12]]
       |assert run_program()["commands"] == [["forward", 20]]
       |assert run_function("draw_side", [5])["commands"] == [["forward", 10]]""".stripMargin
     Future.traverse(answers) { answer =>
-      val program = ProgramForUnitTestExecution.fromSharedExpression(answer, ProgrammingEnvironment.all)
+      val program = ProgramForUnitTestExecution.fromSharedExpression(answer)
         .fold(error => fail(error.message), identity)
       ProgrammingTestRunner.execute(program, tests, python)
     }.map(results => assertEquals(results.map(_.result), List.fill(answers.size)(BeTestResult.Passed)))
@@ -110,8 +111,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       |    public static void main(String[] args) {
       |        while (true) { Turtle.turnRight(1.0); }
       |    }
-      |}""".stripMargin, Java)
-    val program = ProgramForUnitTestExecution.fromSharedExpression(java, ProgrammingEnvironment.all)
+      |}""".stripMargin, Java, KnownDependencies.libraries)
+    val program = ProgramForUnitTestExecution.fromSharedExpression(java)
       .fold(error => fail(error.message), identity)
     val tests = """assert run_function("side", [25])["commands"] == [["forward", 25], ["right", 60]]"""
     val wrong = tests.replace("60", "90")
@@ -144,11 +145,11 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       |        return length / 3.0;
       |    }
       |    public static void main(String[] args) { return; }
-      |}""".stripMargin, Java)
+      |}""".stripMargin, Java, KnownDependencies.libraries)
     val grader = ProgrammingUnitTestGrader("length",
       """assert run_function("side_length", [12, 1, 2, 3, 4, 5, 6, 7, 8])["value"] == 4""",
       publishInvocationArguments = true,
-      sharedProgramEnvironment = Some(ProgrammingEnvironment.all))
+      sharedProgram = true)
     for {
       passed <- grader.gradeState(java, python)
       failed <- grader.copy(pythonTestCode = grader.pythonTestCode.replace("== 4", "== 5")).gradeState(java, python)
@@ -161,10 +162,10 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   test("a drawing test checks one named call and shares only a failed public invocation") {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-    val source = ProgrammingState.fromRaw("def side(n):\n    forward(n / 2)\n    forward(n / 2)\n", Python)
+    val source = ProgrammingState.fromRaw("def side(n):\n    forward(n / 2)\n    forward(n / 2)\n", Python, KnownDependencies.libraries)
     val testCode = """assert run_function("side", [12])["status"] == 'Completed'"""
     def testFor(length: Double) = ProgrammingUnitTestGrader("side", testCode, publishInvocationArguments = true,
-      sharedProgramEnvironment = Some(ProgrammingEnvironment.all),
+      sharedProgram = true,
       drawingTest = Some(ProgrammingUnitTestGrader.DrawingTest.Matches(TurtleGraphic(List(TurtleCommand.Forward(length))))))
     for {
       correct <- testFor(12).gradeState(source, python)
@@ -187,7 +188,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       |        branch(level - 1, length / 2); Turtle.turnRight(90); branch(level - 1, length / 2);
       |    }
       |    public static void main(String[] args) { Turtle.forward(1); side(12); side(4); }
-      |}""".stripMargin, Java)
+      |}""".stripMargin, Java, KnownDependencies.libraries)
     val testCode = """assert [(c["name"], c["parent"], c["arguments"], c["start"], c["end"])
       |        for c in run_function("side", [12], trace_calls=True)["calls"]] == [
       |    ("side", None, (12,), 0, 3), ("branch", 0, (1, 12), 0, 3),
@@ -197,7 +198,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       |assert run_program(trace_calls=True)["recursiveCallCount"] == 4
       |assert "calls" not in run_function("side", [12])
       |assert "calls" not in run_program()""".stripMargin
-    val grader = ProgrammingUnitTestGrader("branches", testCode, sharedProgramEnvironment = Some(ProgrammingEnvironment.all))
+    val grader = ProgrammingUnitTestGrader("branches", testCode, sharedProgram = true)
     grader.gradeState(java, python).map(passed => assertEquals(passed.gradingStatus, GradingStatus.Correct))
   }
 
@@ -210,16 +211,16 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       |    public static void main(String[] args) { side(2); }
       |}""".stripMargin
     val recursive = ProgrammingUnitTestGrader("recursive", """assert run_function("side", [2])["status"] == 'Completed'""",
-      sharedProgramEnvironment = Some(ProgrammingEnvironment.all),
+      sharedProgram = true,
       drawingTest = Some(DrawingTest.Matches(TurtleGraphic(List(TurtleCommand.Forward(3.0))), requireRecursion = true)))
     val owner = recursive.copy(pythonTestCode = """assert run_program()["status"] == 'Completed'""",
       drawingTest = Some(DrawingTest.DrawnBy("side")))
-    val student = ProgrammingStateInternalRepresentation.fromRaw(source, Java)
+    val student = ProgrammingStateInternalRepresentation.fromRaw(source, Java, KnownDependencies.libraries)
     for {
       used <- recursive.gradeState(student, python)
-      ignored <- recursive.gradeState(ProgrammingStateInternalRepresentation.fromRaw(source.replace("Turtle.forward(count(n));", "count(n); Turtle.forward(3);"), Java), python)
+      ignored <- recursive.gradeState(ProgrammingStateInternalRepresentation.fromRaw(source.replace("Turtle.forward(count(n));", "count(n); Turtle.forward(3);"), Java, KnownDependencies.libraries), python)
       owned <- owner.gradeState(student, python)
-      extra <- owner.gradeState(ProgrammingStateInternalRepresentation.fromRaw(source.replace("side(2);", "Turtle.forward(1); side(2);"), Java), python)
+      extra <- owner.gradeState(ProgrammingStateInternalRepresentation.fromRaw(source.replace("side(2);", "Turtle.forward(1); side(2);"), Java, KnownDependencies.libraries), python)
     } yield {
       assertEquals(used.gradingStatus, GradingStatus.Correct)
       assertEquals(ignored.gradingStatus, GradingStatus.Incorrect)
@@ -233,13 +234,13 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       |    static int sideLength() { return 1; }
       |    static int side_length() { return 2; }
       |    public static void main(String[] args) { }
-      |}""".stripMargin, Java)
-    val program = ProgramForUnitTestExecution.fromSharedExpression(java, ProgrammingEnvironment.all)
+      |}""".stripMargin, Java, KnownDependencies.libraries)
+    val program = ProgramForUnitTestExecution.fromSharedExpression(java)
     assertEquals(program.left.toOption.map(_.message), Some("Two functions have the same name after conversion to Python."))
   }
 
   test("Snap answers run as straight-line turtle blocks; other Snap programs are reported as unsupported") {
-    val straight = ProgrammingState.fromRaw("forward(20)\nright(90)\n" * 4, Python)
+    val straight = ProgrammingState.fromRaw("forward(20)\nright(90)\n" * 4, Python, KnownDependencies.libraries)
     val answers = List[ProgrammingState](straight.toSnapScalaModel)
     for {
       passed <- Future.traverse(answers)(answer => status(squareTest, answer))
@@ -252,7 +253,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   test("Java pen controls appear in public evidence as the shared turtle commands") {
     def drawing(commands: String) = ProgrammingState.fromRaw(
-      s"class Drawing { public static void main(String[] args) { $commands } }", Java)
+      s"class Drawing { public static void main(String[] args) { $commands } }", Java, KnownDependencies.libraries)
     val bothPenControls = drawing("Turtle.penUp(); Turtle.forward(20); Turtle.penDown();")
     val onlyPenDown = drawing("Turtle.forward(20); Turtle.penDown();")
     val matching = """assert run_program()["commands"] == [["penup"], ["forward", 20], ["pendown"]]"""
@@ -279,7 +280,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a failed test publishes the observed drawing only when the test is visible") {
-    val wrong = ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python)
+    val wrong = ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python, KnownDependencies.libraries)
     for {
       visible <- grader(squareTest, observe = true).gradeState(wrong, python)
       hidden <- grader(squareTest, GradingImportance.HIDDEN_TEST, observe = true).gradeState(wrong, python)
@@ -294,7 +295,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a failed test publishes the invocation and the first differing command when allowed") {
-    val wrong = ProgrammingState.fromRaw("forward(20)\nright(45)\n", Python)
+    val wrong = ProgrammingState.fromRaw("forward(20)\nright(45)\n", Python, KnownDependencies.libraries)
     for {
       detailed <- grader(squareTest, invocation = true, comparison = true).gradeState(wrong, python)
       plain <- grader(squareTest).gradeState(wrong, python)

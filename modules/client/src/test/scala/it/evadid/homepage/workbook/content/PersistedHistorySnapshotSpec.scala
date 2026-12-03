@@ -8,6 +8,7 @@ import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat, Workb
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationStatus}
+import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
 import it.evadid.workbook.interactions.matching.LikertScaleInteraction
 import it.evadid.workbook.history.InteractionHistory
@@ -71,7 +72,9 @@ class PersistedHistorySnapshotSpec extends EditorDomSuite {
   /** A value of every annotation format with each of its parts. */
   private def sampleAnnotation[A](format: AnnotationFormat[?, A]): A = format match {
     case AnnotationFormat.ProgramTraceFormat => ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
-      ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")), 1)
+      ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")), 1,
+      Some(StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"),
+        StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))
   }
 
   test("published formats are covered") {

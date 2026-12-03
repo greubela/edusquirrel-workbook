@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralOperator, NeutralProgram, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -14,7 +13,7 @@ import munit.FunSuite
 class CollectionIntrinsicsSpec extends FunSuite {
   private def neutral(language: ProgrammingLanguage, source: String): NeutralProgram = {
     val lowered = (if language == Java then Pipelines.java.toNeutral else Pipelines.python.toNeutral)(if language == Java then it.evadid.vm.conversion.javacode.JavaFrontend.single(source) else it.evadid.vm.conversion.pythoncode.PythonFrontend.single(source)).toOption.get
-    Pipelines.neutralReading(ProgrammingEnvironment.all)(lowered).toOption.get
+    Pipelines.neutralReading(lowered).toOption.get
   }
 
   /** The values the program assigns, in order. */

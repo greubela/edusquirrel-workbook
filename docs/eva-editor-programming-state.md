@@ -73,7 +73,7 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
 | `EvaConfigControls` | Selected editor's settings; `switch` is a Show/Hide pair over a Boolean view (the class diagram's private members, adding buttons) |
 | `EvaClassDiagramControls` | Selected editor's class diagram, shown by `EditorClassDiagramSideTab` with its classes on top of each other; choosing an entry opens it in the editor |
-| `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
+| `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, display language, appearance and diagnostics (the answer carries its libraries) |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab`, `EditorClassDiagramSideTab` and `EditorProgramOutputSideTab` |
 | `EvaSideTab` | Base of Eva's side tabs (settings, class diagram, program output); the side panel supplies Eva's shell and theme |
@@ -117,13 +117,15 @@ beyond its declaration keeps its code and switches to the most local view that s
 (`FragmentCodeEditor.Scope`), never while brackets are open.
 
 Both languages share one UML model (`core.datastructures.uml`), derived by `JavaUmlDiagram` and
-`PythonUmlDiagram` (reached as `ProgrammingStateConverter.umlDiagram` and `externalUmlDiagram`) and rendered by
+`PythonUmlDiagram` (reached as `ProgrammingStateConverter.umlDiagram`) and rendered by
 `UmlStructureSelector`. Java's diagram comes from the syntax tree as written
 (`SourceSteps.javaUmlDiagram`: `JavaFrontend.parse` then the cached `pipeline/uml/JavaUmlClasses` step, built on the
 structure editors' `ProgramDeclarations`, which read unsupported declarations such as interfaces from their
 `JavaDeclarationOutline`). Program classes are editable; classes and members carry their definition's `StructurePath`, and
 entries holding a change of the conversion analysis show a warning sign (`UmlClassDiagram.entityOf`);
-`ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
+`ExternalUmlClasses` adds read-only «library» boxes of the answer's own dependencies (`libraryUmlDiagram`, shown also
+while the program does not compile) and, as the selector's separate `unknown` input, dashed «unknown» boxes of the worker
+analysis's unknown dependency (`unknownUmlDiagram`), which stay faded and `aria-busy` while the next analysis is pending.
 
 Design rule: UML classes are drawn with square corners; rounded corners are reserved for object cards.
 Hovering a diagram entry only tints its background: text does not move and no frame appears.

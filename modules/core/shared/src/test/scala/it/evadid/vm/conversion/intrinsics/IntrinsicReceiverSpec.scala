@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.BeFunctionCall
@@ -12,7 +14,7 @@ import munit.FunSuite
 class IntrinsicReceiverSpec extends FunSuite {
   /** Each call the program makes, in order, by its written name, with the intrinsic it binds to. */
   private def calls(source: String, language: ProgrammingLanguage): Seq[(String, Option[BeIntrinsic])] =
-    ProgrammingState.fromRaw(source, language).toBeExpression.expression.subtree.collect {
+    ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression.expression.subtree.collect {
       case call: BeFunctionCall if !call.isOperator => call.funcDef.functionTypeInfo.displayName.universalInterpretation() -> call.funcDef.intrinsic
     }.toSeq
 
@@ -95,7 +97,7 @@ class IntrinsicReceiverSpec extends FunSuite {
         |        myList.get(0);
         |        myClass.get();
         |    }
-        |}""".stripMargin, Java).toBeExpression.expression.subtree.collect {
+        |}""".stripMargin, Java, KnownDependencies.libraries).toBeExpression.expression.subtree.collect {
       case call: BeFunctionCall if call.funcDef.functionTypeInfo.displayName.universalInterpretation() == "get" =>
         call.funcDef.intrinsic -> call.target.getClass.getSimpleName
     }.toSeq

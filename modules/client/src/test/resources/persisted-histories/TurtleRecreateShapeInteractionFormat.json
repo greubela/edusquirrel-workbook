@@ -481,13 +481,13 @@
           "$type": "GradingStartedEvent",
           "state": "StateReference(sha256:a9a48d07301e9d9a8a6d42c32f186fa1e0a120a5dab86923492982c07602870a)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
-          "grader": "GraderReference(sha256:edef24214edfafdc3a415fe357394c23d19de9aea9df3d8bfd2e904a9fb32609)",
+          "grader": "GraderReference(sha256:c4867b90d487dc5a25f0a40b40e0fda6e0eef767ce4f060676025fd099784bb0)",
           "eventId": "00000000-0000-4000-8000-000000000002"
         },
         {
           "$type": "GradingCompletedEvent",
           "record": {
-            "grader": "GraderReference(sha256:edef24214edfafdc3a415fe357394c23d19de9aea9df3d8bfd2e904a9fb32609)",
+            "grader": "GraderReference(sha256:c4867b90d487dc5a25f0a40b40e0fda6e0eef767ce4f060676025fd099784bb0)",
             "state": "StateReference(sha256:a9a48d07301e9d9a8a6d42c32f186fa1e0a120a5dab86923492982c07602870a)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
@@ -538,7 +538,22 @@
                   "message": "Error\n"
                 }
               ],
-              "omitted": 1
+              "omitted": 1,
+              "main": {
+                "definitions": [
+                  {
+                    "typeToDefine": "class",
+                    "identifierGiven": "Main"
+                  },
+                  {
+                    "typeToDefine": "function",
+                    "identifierGiven": "main",
+                    "parameterTypes": [
+                      "String[]"
+                    ]
+                  }
+                ]
+              }
             },
             "time": "2026-11-28T12:00:00.123456794Z"
           },

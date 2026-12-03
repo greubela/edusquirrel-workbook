@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
@@ -20,7 +22,7 @@ import munit.FunSuite
 class SnapExpressionSupportSpec extends FunSuite {
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
   private def snapOf(python: String): Either[String, String] =
-    scala.util.Try(ProgrammingState.fromRaw(python, Python).toSnapXml).toEither.left.map(_.toString)
+    scala.util.Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
 
   /** Snap XML converted from `python`; fails the test when the conversion is rejected. */
   private def snapXml(python: String): String = {
@@ -30,11 +32,11 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   private def printedPython(source: String): String =
-    BeToPython.script(SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram, English)
+    BeToPython.script(SourceParsing.parse(source, SourceLanguage.Python).parsed(KnownDependencies.libraries).program.fullProgram, English)
 
   private def snapSelectors(source: String): List[String] =
     SnapExpressionSupport
-      .topLevelStatements(SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram)
+      .topLevelStatements(SourceParsing.parse(source, SourceLanguage.Python).parsed(KnownDependencies.libraries).program.fullProgram)
       .collect { case c: it.evadid.vm.code.usage.BeFunctionCall => c }
       .map(SnapExpressionSupport.snapSelectorOf)
 
@@ -53,7 +55,7 @@ class SnapExpressionSupportSpec extends FunSuite {
       SnapTurtleCatalog.AllowedPythonNames.contains("forward"),
       clue = SnapTurtleCatalog.AllowedPythonNames.toList.sorted.mkString(",")
     )
-    val program = SourceParsing.parse("forward(10)", SourceLanguage.Python).parsed().program
+    val program = SourceParsing.parse("forward(10)", SourceLanguage.Python).parsed(KnownDependencies.libraries).program
     val statements = SnapExpressionSupport.topLevelStatements(program.fullProgram)
     val call = statements.collectFirst { case c: it.evadid.vm.code.usage.BeFunctionCall => c }.get
     assertEquals(SnapExpressionSupport.pythonName(call), "forward")
@@ -76,7 +78,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("green-flag hat is omitted when Snap generated from Python is converted back") {
-    val snap = ProgrammingState.fromRaw("forward(10)\nturn(90)", Python).toSnapScalaModel
+    val snap = ProgrammingState.fromRaw("forward(10)\nturn(90)", Python, KnownDependencies.libraries).toSnapScalaModel
     val python = snap.toPythonCode
 
     assert(!python.contains("receive_go"), clue = python)
@@ -134,11 +136,11 @@ class SnapExpressionSupportSpec extends FunSuite {
 
 
   test("empty python clears scripts") {
-    assertEquals(snapXml(""), BeToSnap.empty.toXml)
+    assertEquals(ProgrammingState.fromRaw("", Python).toSnapXml, BeToSnap.empty.toXml)
   }
 
   test("python to state fingerprint is stable for positional calls") {
-    val a = ProgrammingState.fromRaw(snapOf("forward(12345)").toOption.get, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage)
+    val a = ProgrammingState.fromRaw(snapOf("forward(12345)").toOption.get, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage, KnownDependencies.libraries)
     val stored = ProgrammingState.serializer.serialize(a)
     val restored = ProgrammingState.serializer.deserialize(stored)
     assert(stored.contains("12345"), clue = stored)

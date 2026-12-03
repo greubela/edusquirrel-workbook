@@ -17,7 +17,7 @@ final class EditorProgramOutputSideTab(answer: Signal[ProgrammingState], environ
   override def icon: UiIcon = UiIcon.Console
 
   override protected def body: Modifier[HtmlElement] =
-    ProgrammingExecutionPanel(answer, environment.programming, environment.labels.execution, trace, runWarning = runWarning,
+    ProgrammingExecutionPanel(answer, environment.labels.execution, trace, runWarning = runWarning,
       actions = Seq(ProjectDownloadButton(answer, environment.labels.execution, environment.projectName)) ++
         environment.resetToDefault.toSeq.map(reset => button(typ := "button", title <-- environment.labels.reset,
           UiIcon.Reset.element, span(child.text <-- environment.labels.reset), onClick --> (_ => reset())))).getDomElement()

@@ -1,0 +1,84 @@
+package it.evadid.vm.conversion
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
+import it.evadid.vm.conversion.project.RawProgram
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation}
+import munit.FunSuite
+
+/** A program's main methods as a pipeline fact ([[ProgrammingStateConverter.mainEntries]]) and runs started at a chosen
+  * one ([[ProgrammingStateConverter.withEntry]]).
+  */
+class MainEntrySpec extends FunSuite {
+  private val twoMains = "class First {\n    static int n = 1;\n\n    public static void main(String[] args) {\n        Turtle.forward(n);\n    }\n}\n\n" +
+    "class Second {\n    static int m = 2;\n\n    static void helper() {\n        Turtle.forward(m);\n    }\n\n" +
+    "    public static void main(String[] args) {\n        helper();\n    }\n}"
+  private def raw(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): RawProgram =
+    ProgrammingStateInternalRepresentation.fromRaw(text, language, KnownDependencies.libraries).raw
+  private def mains(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): Vector[MainEntry] =
+    ProgrammingStateConverter.mainEntries(raw(text, language)).orThrow
+  private def path(definitions: (StructureType, String, Option[Vector[String]])*): StructurePath =
+    StructurePath(definitions.map((kind, name, parameters) => StructureDefinition(kind, name, parameters)).toVector)
+  private def javaMain(owner: String) =
+    path((StructureType.Class, owner, None), (StructureType.Function, "main", Some(Vector("String[]"))))
+  private def drawing(program: ProgrammingStateBeExpression): List[TurtleCommand[Double]] = program.turtleCommandExecutionInfo.completedCommands
+
+  test("Java: each class's static main(String[]) in source order, with its definition's path and span") {
+    val found = mains(twoMains, Java)
+    assertEquals(found.map(_.path), Vector(javaMain("First"), javaMain("Second")))
+    assertEquals(found.map(_.owner.label), Vector("First", "Second"))
+    found.foreach(entry => assert(entry.span.text(twoMains).startsWith("public static void main(String[] args) {"), entry.span.text(twoMains)))
+    val definitions = ProgrammingStateConverter.definitionPaths(raw(twoMains, Java)).orThrow
+    assertEquals(found.map(entry => definitions(entry.module)._2.find(_.path == entry.path).map(_.span)), found.map(entry => Some(entry.span)))
+  }
+
+  test("Java: an instance main never counts, a static parameterless one does; loose code and library classes have none") {
+    assertEquals(mains("class Main {\n    void main() {\n        Turtle.forward(1);\n    }\n}", Java), Vector.empty)
+    assertEquals(mains("class Main {\n    static void main() {\n        Turtle.forward(1);\n    }\n}", Java).map(_.path),
+      Vector(path((StructureType.Class, "Main", None), (StructureType.Function, "main", Some(Vector.empty)))))
+    assertEquals(mains("Turtle.forward(1);", Java), Vector.empty)
+  }
+
+  test("Python: the function its module code starts, also behind a main guard or as a class's main; at most one") {
+    val module = path((StructureType.Module, "__main__", None), (StructureType.Function, "main", None))
+    assertEquals(mains("def main():\n    print(1)\n\nmain()\n", Python).map(_.path), Vector(module))
+    assertEquals(mains("def main():\n    print(1)\n\nif __name__ == \"__main__\":\n    main()\n", Python).map(_.path), Vector(module))
+    val started = "class Main:\n    @staticmethod\n    def main():\n        print(1)\n\nclass Other:\n    @staticmethod\n    def main():\n        print(2)\n\nMain.main()\n"
+    assertEquals(mains(started, Python).map(_.path), Vector(path((StructureType.Class, "Main", None), (StructureType.Function, "main", None))))
+    assert(mains(started, Python).head.span.text(started).contains("def main():\n        print(1)"))
+    assertEquals(mains("def main():\n    print(1)\n", Python), Vector.empty, "never started")
+    assertEquals(mains("def main():\n    print(1)\n\nmain()\nprint(2)\n", Python), Vector.empty, "not the start")
+    assertEquals(mains("print(1)\n", Python), Vector.empty)
+  }
+
+  test("a run starts at the chosen main: startup calls its function last, the others do not run") {
+    val program = raw(twoMains, Java)
+    assertEquals(drawing(ProgrammingStateConverter.toBeExpression(program).orThrow), List(TurtleCommand.Forward(1.0)), "by default the first one")
+    assertEquals(ProgrammingStateConverter.withEntry(program, javaMain("First")).orThrow, ProgrammingStateConverter.toBeExpression(program).orThrow)
+    val second = ProgrammingStateConverter.withEntry(program, javaMain("Second")).orThrow
+    assertEquals(drawing(second), List(TurtleCommand.Forward(2.0)))
+    val python = ProgrammingStateInternalRepresentation.of(second, Python).text
+    assert(python.trim.endsWith("main2()") && !python.linesIterator.contains("main()"), python)
+    val missing = ProgrammingStateConverter.withEntry(program, javaMain("Third"))
+    assertEquals(missing.failure.map(_.text), Some("The program has no main method Third.main(String[])."))
+    val pythonProgram = raw("def main():\n    print(1)\n\nmain()\n", Python)
+    assertEquals(ProgrammingStateConverter.withEntry(pythonProgram, mains("def main():\n    print(1)\n\nmain()\n", Python).head.path).orThrow,
+      ProgrammingStateConverter.toBeExpression(pythonProgram).orThrow, "Python's only main is its start")
+  }
+
+  test("the analysis of a chosen main draws and runs that main; Python runs as written") {
+    val state = ProgrammingStateInternalRepresentation.fromRaw(twoMains, Java, KnownDependencies.libraries)
+    val chosen = ProgramAnalysis.of(state, main = Some(javaMain("Second")))
+    assertEquals(chosen.drawing, Right(List(TurtleCommand.Forward(2.0))))
+    assert(chosen.python.toOption.exists(_.trim.endsWith("main2()")), chosen.python.toString)
+    assertEquals(ProgramAnalysis.of(state).drawing, Right(List(TurtleCommand.Forward(1.0))))
+    assert(ProgramAnalysis.of(state, main = Some(javaMain("Third"))).python.isLeft)
+    val python = ProgrammingStateInternalRepresentation.fromRaw("def main():\n    print(1)\n\nmain()\n", Python, KnownDependencies.libraries)
+    assertEquals(ProgramAnalysis.of(python, main = Some(path((StructureType.Module, "__main__", None), (StructureType.Function, "main", None)))).python,
+      Right(python.text))
+    assert(ProgramAnalysis.of(python, main = Some(javaMain("Main"))).python.isLeft)
+  }
+}

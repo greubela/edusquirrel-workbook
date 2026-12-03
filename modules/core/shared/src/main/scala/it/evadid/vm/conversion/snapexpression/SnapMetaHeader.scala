@@ -12,7 +12,7 @@ import it.evadid.vm.types.{BeDataType, BeScope}
 import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
-/** Snap's meta information ([[SnapStateMetaInformation]]: each variable's type and place, each custom block's types) in
+/** Snap's meta information ([[SnapStateMetaInformation]]: the libraries, each variable's type and place, each custom block's types) in
   * a project: one JSON entry of the scene's code-mapping headers, which Snap loads and saves unchanged and shows only
   * with its hidden codification setting. The state keeps the meta information as its attribute; writing XML puts it
   * here ([[withMeta]]), and raw XML is read with what it holds ([[of]]), so a project downloaded, edited in Snap and
@@ -28,8 +28,8 @@ object SnapMetaHeader {
     case _ => Set[BeDataType](BeDataType.Int, BeDataType.Numeric, BeDataType.Boolean, BeDataType.String)(dataType)
   }
 
-  /** The entry of `meta`: its variables and blocks. Libraries are not kept: the blocks call them, or an exercise gives them. */
-  def write(meta: SnapStateMetaInformation): String = upickle.default.write(meta.copy(availableDependencies = Set.empty))
+  /** The entry of `meta`: its libraries (by name), variables and blocks. */
+  def write(meta: SnapStateMetaInformation): String = upickle.default.write(meta)
 
   /** The meta information of `json`; a missing, unknown or damaged entry is none, as in projects made in Snap. */
   def read(json: String): Option[SnapStateMetaInformation] =
@@ -42,7 +42,7 @@ object SnapMetaHeader {
         headers.element.named(Key).head.element.text
     }.flatMap(read)
 
-  /** `document` with `meta`'s variables and blocks as its scenes' header entry, replacing an earlier one. */
+  /** `document` with `meta`'s libraries, variables and blocks as its scenes' header entry, replacing an earlier one. */
   def withMeta(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapScalaModel.Document = {
     val entry = SnapScalaModel.classify(SnapScalaModel.Element(Key, children = Vector(SnapScalaModel.Text(SnapXmlText.escape(write(meta))))))
     def headers(existing: Vector[SnapScalaModel.Node]) = SnapScalaModel.classify(SnapScalaModel.Element("headers",

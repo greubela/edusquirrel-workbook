@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
@@ -21,28 +23,28 @@ class IncompleteSourceConversionSpec extends FunSuite {
   private def java(body: String) = s"class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n"
 
   private val cases = Seq(
-    Case("Python if without colon", ProgrammingState.fromRaw("forward(10)\nif x > 3\n    forward(5)\nright(90)\n", Python),
+    Case("Python if without colon", ProgrammingState.fromRaw("forward(10)\nif x > 3\n    forward(5)\nright(90)\n", Python, KnownDependencies.libraries),
       "if x > 3", unparsable, 2, 1, "must end with ':'"),
-    Case("Python call without closing parenthesis", ProgrammingState.fromRaw("forward(10)\nright(90\nforward(5)\n", Python), "right(90", unparsable, 2, 1),
-    Case("Python half-typed expression", ProgrammingState.fromRaw("x = 3 +\nforward(x)\n", Python), "x = 3 +", unparsable, 1, 1),
-    Case("Python open string", ProgrammingState.fromRaw("print(\"hello)\nforward(3)\n", Python), "print(\"hello)", unparsable, 1, 1),
-    Case("Python unfinished method body", ProgrammingStateInternalRepresentation.fromRaw("class A:\n    def m(self):\n        forward(\nforward(1)\n", Python),
+    Case("Python call without closing parenthesis", ProgrammingState.fromRaw("forward(10)\nright(90\nforward(5)\n", Python, KnownDependencies.libraries), "right(90", unparsable, 2, 1),
+    Case("Python half-typed expression", ProgrammingState.fromRaw("x = 3 +\nforward(x)\n", Python, KnownDependencies.libraries), "x = 3 +", unparsable, 1, 1),
+    Case("Python open string", ProgrammingState.fromRaw("print(\"hello)\nforward(3)\n", Python, KnownDependencies.libraries), "print(\"hello)", unparsable, 1, 1),
+    Case("Python unfinished method body", ProgrammingStateInternalRepresentation.fromRaw("class A:\n    def m(self):\n        forward(\nforward(1)\n", Python, KnownDependencies.libraries),
       "forward(", unparsable, 3, 9),
-    Case("Python import", ProgrammingState.fromRaw("forward(1)\nimport os\n", Python), "import os", unsupported, 2, 1),
-    Case("Python try statement", ProgrammingState.fromRaw("try:\n    forward(1)\nexcept ValueError:\n    pass\n", Python), "try:", unsupported, 1, 1),
-    Case("Python default parameter value", ProgrammingState.fromRaw("def side(length=10):\n    forward(length)\n\nside()\n", Python),
+    Case("Python import", ProgrammingState.fromRaw("forward(1)\nimport os\n", Python, KnownDependencies.libraries), "import os", unsupported, 2, 1),
+    Case("Python try statement", ProgrammingState.fromRaw("try:\n    forward(1)\nexcept ValueError:\n    pass\n", Python, KnownDependencies.libraries), "try:", unsupported, 1, 1),
+    Case("Python default parameter value", ProgrammingState.fromRaw("def side(length=10):\n    forward(length)\n\nside()\n", Python, KnownDependencies.libraries),
       "def side(", unsupported, 1, 1, "Default parameter values"),
-    Case("Python turtle object", ProgrammingState.fromRaw("import turtle\nt = turtle.Turtle()\nt.forward(10)\n", Python),
+    Case("Python turtle object", ProgrammingState.fromRaw("import turtle\nt = turtle.Turtle()\nt.forward(10)\n", Python, KnownDependencies.libraries),
       "turtle.Turtle()", unsupported, 2, 5, "Turtle objects"),
-    Case("Python range bound changed in its loop", ProgrammingState.fromRaw("n = 3\nfor i in range(n):\n    n = n + 1\n    forward(10)\n", Python),
+    Case("Python range bound changed in its loop", ProgrammingState.fromRaw("n = 3\nfor i in range(n):\n    n = n + 1\n    forward(10)\n", Python, KnownDependencies.libraries),
       "for i in range(", unsupported, 2, 1, "store the bound"),
-    Case("Java missing semicolon", ProgrammingState.fromRaw(java("        Turtle.forward(10)\n        Turtle.turnRight(90);"), Java),
+    Case("Java missing semicolon", ProgrammingState.fromRaw(java("        Turtle.forward(10)\n        Turtle.turnRight(90);"), Java, KnownDependencies.libraries),
       "Turtle.forward(10)", unparsable, 3, 9),
-    Case("Java half-typed expression", ProgrammingState.fromRaw(java("        double x = 3 + ;"), Java), "double x = 3 + ;", unparsable, 3, 9),
+    Case("Java half-typed expression", ProgrammingState.fromRaw(java("        double x = 3 + ;"), Java, KnownDependencies.libraries), "double x = 3 + ;", unparsable, 3, 9),
     Case("Java unfinished helper", ProgrammingStateInternalRepresentation.fromRaw(
-      "class Main {\n    static void draw() {\n        Turtle.forward(\n    }\n    public static void main(String[] args) {\n        draw();\n    }\n}\n", Java),
+      "class Main {\n    static void draw() {\n        Turtle.forward(\n    }\n    public static void main(String[] args) {\n        draw();\n    }\n}\n", Java, KnownDependencies.libraries),
       "Turtle.forward(", unparsable, 3, 9),
-    Case("Java unclosed class", ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n", Java),
+    Case("Java unclosed class", ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n", Java, KnownDependencies.libraries),
       "Turtle.forward(10);", unparsable, 1, 1))
 
   private def error(result: PipelineResult[ProgrammingState]): ProgrammingConversionError = {
@@ -75,21 +77,21 @@ class IncompleteSourceConversionSpec extends FunSuite {
 
   test("malformed Snap XML is unparsable instead of an empty program") {
     val failure = intercept[it.evadid.vm.code.errors.ProgrammingConversionException](ProgrammingState.fromRaw(
-      "<project><scenes><scene><stage><sprites><sprite><scripts><script><block s=\"forward\"><l>10</l>", SnapLanguage))
+      "<project><scenes><scene><stage><sprites><sprite><scripts><script><block s=\"forward\"><l>10</l>", SnapLanguage, KnownDependencies.libraries))
     assertEquals(failure.error.kind, unparsable)
     assert(failure.getMessage.contains("closing tag"), failure.getMessage)
   }
 
   test("positions refer to the student's text when a library class follows the program") {
-    val java = (ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python).toJavaCode + "\n\n" + (it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get))
+    val java = (ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python, KnownDependencies.libraries).toJavaCode + "\n\n" + (it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get))
       .replace("Turtle.forward(10);", "Turtle.forward(10)")
     assert(java.contains("class Turtle {"), java)
-    val problem = error(ProgrammingState.fromRaw(java, Java).convertToLanguage(Python))
+    val problem = error(ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).convertToLanguage(Python))
     assertEquals((problem.kind, problem.line), (unparsable, Some(java.linesIterator.indexWhere(_.contains("Turtle.forward(10)")) + 1)))
   }
 
   test("a function header without a body reads as an empty function, as students type it") {
-    val state = ProgrammingState.fromRaw("def draw(size):\n", Python)
+    val state = ProgrammingState.fromRaw("def draw(size):\n", Python, KnownDependencies.libraries)
     languages.filterNot(_ == Python).foreach { target =>
       val result = state.convertToLanguage(target)
       assert(!result.losesFunctionality, s"$target: ${result.messages}")
@@ -101,17 +103,17 @@ class IncompleteSourceConversionSpec extends FunSuite {
     val fragments = Seq("", " ", "(", ")", "{", "}", "def", "class", "class X", "for", "for i in", "while (", "\"", "'", "#", "//", "/*",
       "if:", "else", "return", "x =", "= 3", "forward(", "Turtle.", "public static void main(String[] args) {", "<project>", "<", "\t\tx")
     for fragment <- fragments; origin <- Seq[ProgrammingLanguage](Python, Java, SnapLanguage); target <- languages do {
-      val state = if origin == SnapLanguage then scala.util.Try(ProgrammingState.fromRaw(fragment, origin)).getOrElse(ProgrammingStateSnapScalaModel.empty)
-        else ProgrammingState.fromRaw(fragment, origin)
+      val state = if origin == SnapLanguage then scala.util.Try(ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)).getOrElse(ProgrammingStateSnapScalaModel.empty)
+        else ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)
       val result = try state.convertToLanguage(target) catch { case error: Throwable => fail(s"$origin `$fragment` -> $target threw $error") }
       assert(result.toOption.nonEmpty || result.losesFunctionality, s"$origin `$fragment` -> $target")
     }
   }
 
   test("running a program stops at unfinished code instead of skipping it, in Python and Java") {
-    val python = ProgrammingState.fromRaw("forward(10)\nright(90\nforward(5)\n", Python)
-    val javaState = ProgrammingState.fromRaw(java("        Turtle.forward(10);\n        Turtle.forward(5)"), Java)
-    Seq(python, ProgrammingState.fromRaw("forward(10)\nimport os\nforward(5)\n", Python)).foreach { state =>
+    val python = ProgrammingState.fromRaw("forward(10)\nright(90\nforward(5)\n", Python, KnownDependencies.libraries)
+    val javaState = ProgrammingState.fromRaw(java("        Turtle.forward(10);\n        Turtle.forward(5)"), Java, KnownDependencies.libraries)
+    Seq(python, ProgrammingState.fromRaw("forward(10)\nimport os\nforward(5)\n", Python, KnownDependencies.libraries)).foreach { state =>
       val info = state.toBeExpression.turtleCommandExecutionInfo
       assertEquals(info.executedTurtleCommandsInOrder.flatMap(_.args), List(10.0), "commands before the problem are kept")
       assert(info.executionStatus.toString.contains("cannot run"), info.executionStatus.toString)
@@ -124,11 +126,11 @@ class IncompleteSourceConversionSpec extends FunSuite {
   test("every turtle import spelling is the library; an aliased import is reported, not skipped") {
     Seq("from turtle import *\nforward(10)\n", "import turtle\nturtle.forward(10)\n", "from turtle import forward\nforward(10)\n",
         "forward(10)\nimport turtle\n").foreach { source =>
-      val state = ProgrammingState.fromRaw(source, Python)
+      val state = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
       assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(10.0), source)
       assert(!state.convertToLanguage(Java).losesFunctionality, source)
     }
-    val aliased = ProgrammingState.fromRaw("import turtle as t\nt.forward(10)\n", Python)
+    val aliased = ProgrammingState.fromRaw("import turtle as t\nt.forward(10)\n", Python, KnownDependencies.libraries)
     assert(aliased.convertToLanguage(Java).losesFunctionality)
     assert(aliased.toBeExpression.turtleCommandExecutionInfo.executionStatus.toString.contains("cannot run"))
   }

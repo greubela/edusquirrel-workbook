@@ -7,7 +7,6 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.layer.ProgramDeclarations
 import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepDiagnostics, StepResult,
   StructurePath}
@@ -15,7 +14,7 @@ import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.views.LayoutFreeProgram
-import it.evadid.vm.conversion.views.{JavaUmlDiagram, PythonUmlDiagram}
+import it.evadid.vm.conversion.views.{ExternalUmlClasses, JavaUmlDiagram, PythonUmlDiagram}
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
@@ -25,14 +24,16 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingState, Prog
 import scala.concurrent.{ExecutionContext, Future}
 
 /** The public entry point of conversions: Layer 0 I/O, reading a program's modules to the shared tree, writing it back,
-  * and read-only views of fixed layers. Reading is cached per program (and environment) behind it.
+  * and read-only views of fixed layers. Reading is cached per program behind it; a program binds its library calls to its
+  * own dependencies.
   */
 object ProgrammingStateConverter {
   def readProject(bytes: Array[Byte], format: ProgrammingProjectFormat)(using ExecutionContext): Future[Either[ProjectError, RawProgram]] =
     ProjectCodec.readProject(bytes, format)
 
-  def readText(text: String, kind: SourceKind): RawProgram =
-    RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)))
+  /** `text` as the one module of `kind`, a program depending on `dependencies`. */
+  def readText(text: String, kind: SourceKind, dependencies: Set[BeDependency] = Set.empty): RawProgram =
+    RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)), dependencies)
 
   def writeProject(raw: RawProgram, format: ProgrammingProjectFormat): Array[Byte] = ProjectCodec.writeProject(raw, format)
 
@@ -53,22 +54,22 @@ object ProgrammingStateConverter {
 
   /** Converter 1 for Java and Python: `typed` read by the language's parse step as the program's only module with
     * `meta`, keeping the reading's diagnostics; the text is trimmed and Python's block headers without a body receive
-    * `pass`, as students type them; a blank text is the empty program ([[ProgrammingStateInternalRepresentation.emptyProgramText]]). Its libraries are `allowedDependencies`, those it calls (detected also
-    * when it does not compile, [[dependencies.KnownDependencies.detectedIn]]) and, for Java, those whose verbatim
+    * `pass`, as students type them; a blank text is the empty program ([[ProgrammingStateInternalRepresentation.emptyProgramText]]).
+    * Its libraries are `dependencies` (the text's context, e.g. the exercise's) and, for Java, those whose verbatim
     * classes it holds (the `Turtle` of a downloaded project): such classes leave the text, as they are the library's,
-    * not the program's; edited copies stay the program's.
+    * not the program's; edited copies stay the program's. Libraries the text calls are not added ([[calledLibraries]]).
     */
-  def readState(typed: String, language: ProgrammingLanguage, allowedDependencies: Set[BeDependency] = Set.empty,
+  def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty,
       meta: ModuleMeta = ModuleMeta.empty): PipelineResult[ProgrammingStateInternalRepresentation] = {
     val text = if typed.trim.isEmpty then ProgrammingStateInternalRepresentation.emptyProgramText(language)
       else if language == AppLanguage.Python then structured.StructuredProgramConversions.repairEmptyBlocks(typed).trim else typed.trim
     def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateInternalRepresentation.single(language, program,
-      allowedDependencies ++ libraries ++ dependencies.KnownDependencies.detectedIn(program, language, ProgrammingEnvironment.all), meta)
-    val read = ProgrammingStateInternalRepresentation.single(language, text, allowedDependencies, meta)
+      dependencies ++ libraries, meta)
+    val read = ProgrammingStateInternalRepresentation.single(language, text, dependencies, meta)
     Pipeline.continue(parse(read.raw)) {
       case ParsedProgram.Java(parsed) =>
         val libraries = parsed.program.classDefinitions.flatMap(_.statements).collect { case owner: javacode.JavaClassDef[?] => owner.span }
-          .flatMap(span => dependencies.KnownDependencies.ofJavaDefinition(text.substring(span.start, span.end)).map(span -> _))
+          .flatMap(span => it.evadid.vm.conversion.dependencies.KnownDependencies.ofJavaDefinition(text.substring(span.start, span.end)).map(span -> _))
         PipelineResult.Succeeded(if libraries.isEmpty then state(text, Set.empty)
           else state(it.evadid.vm.parsing.source.SourceText.remove(text, libraries.map((span, _) => span.start -> span.end)).trim,
             libraries.map(_._2).toSet))
@@ -85,21 +86,24 @@ object ProgrammingStateConverter {
       AppLanguage.Python, python.availableDependencies, ModuleMeta(visibilities = python.visibilities))
   }
 
-  /** `raw` in `environment` read to the shared tree, with the patterns reading applied and where the bound parts come
-    * from: each language's modules read by its frontend, merged at the language-independent layer and bound
-    * ([[Pipelines.rawToBe]]); kept per program and environment.
+  /** `raw` read to the shared tree, with the patterns reading applied, where the bound parts come from and the libraries
+    * it calls: each language's modules read by its frontend, merged at the language-independent layer and bound to the
+    * program's dependencies ([[Pipelines.rawToBe]]); kept per program.
     */
-  def read(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[ReadProgram] =
-    Pipelines.rawToBeIn((raw, environment))
+  def read(raw: RawProgram): PipelineResult[ReadProgram] = Pipelines.rawToBe(raw)
 
-  /** `raw` in `environment` as the shared tree ([[read]]). */
-  def toBeExpression(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[ProgrammingStateBeExpression] =
-    read(raw, environment).map(_.program)
+  /** `raw` as the shared tree ([[read]]). */
+  def toBeExpression(raw: RawProgram): PipelineResult[ProgrammingStateBeExpression] = read(raw).map(_.program)
 
   /** [[toBeExpression]] in a `Future`, sharing its cache. */
-  def toBeExpressionAsync(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all)(using ExecutionContext)
-      : Future[PipelineResult[ProgrammingStateBeExpression]] =
-    Pipelines.rawToBeIn.toAsync.apply((raw, environment)).map(_.map(_.program))
+  def toBeExpressionAsync(raw: RawProgram)(using ExecutionContext): Future[PipelineResult[ProgrammingStateBeExpression]] =
+    Pipelines.rawToBe.toAsync.apply(raw).map(_.map(_.program))
+
+  /** The known libraries `raw`'s program calls, whether it depends on them or not ([[ReadProgram.calledLibraries]]);
+    * none when it does not read. Reading never adds them: an editor or exercise reading text without a context adds
+    * them explicitly ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.withDependencies]]).
+    */
+  def calledLibraries(raw: RawProgram): Set[BeDependency] = read(raw).toOption.fold(Set.empty)(_.calledLibraries)
 
   /** The program at the Normalized layer without positions: two programs are the same when these are equal. Programs
     * of Java or of Python modules only.
@@ -118,6 +122,31 @@ object ProgrammingStateConverter {
       val language = module.format.kind.language
       module.id -> (language -> StructurePath.definitions(declarations, language))
     }.toMap)
+
+  /** The main methods of `raw` ([[MainEntry]]), in the order the program has them: a run starts at the first one unless
+    * another one is chosen ([[withEntry]]). Java: each class's start method (`static void main(String[])`, as reading
+    * moves it to a global script); Python: the function its module code starts (`main()` or `Main.main()`, at most
+    * one). Programs of Java or of Python modules only.
+    */
+  def mainEntries(raw: RawProgram): PipelineResult[Vector[MainEntry]] = MainEntry.step(raw)
+
+  private val entryInfo = PipelineStepInfo("start-at-main", PipelineLayer.BeExpression, "Start at the chosen main method",
+    "Bei der gewählten main-Methode starten")
+
+  /** `raw` as the shared tree ([[toBeExpression]]), started at its main method `main` ([[mainEntries]])
+    * instead of its first one: startup runs that main, the others are not run (Java's later global scripts' starts are
+    * uncalled functions, [[it.evadid.vm.conversion.printing.EntryFunction.startingAt]]). Runs of a chosen main, by the
+    * interpreter and as Python to execute, start from this program. Fails for a main the program does not have.
+    */
+  def withEntry(raw: RawProgram, main: StructurePath): PipelineResult[ProgrammingStateBeExpression] =
+    Pipeline.continue(mainEntries(raw))(mains => Pipeline.continue(PipelineResult.of(entryInfo,
+      Option(mains.indexWhere(_.path == main)).filter(_ >= 0).fold[StepResult[Int]](StepResult.Failed(PipelineDiagnostic(PipelineMessage(
+        s"The program has no main method ${main.label}.", s"Das Programm hat keine main-Methode ${main.label}."))))(StepResult.Succeeded(_))))(index =>
+      toBeExpression(raw).map(program => program.expression match {
+        case start: BeStartProgram => program.copy(expression = EntryFunction.startingAt(start,
+          it.evadid.vm.naming.BeEntityName.fromCodeString(javacode.JavaToNeutral.startName(index))))
+        case _ => program
+      })))
 
   /** What reading `raw` into the shared tree changes ([[read]], sharing its cache): its steps' diagnostics before a
     * failure (the patterns applied, the parts made unsupported), each located by the innermost definition holding it
@@ -141,9 +170,8 @@ object ProgrammingStateConverter {
       targets.distinct.map(language => language -> ConversionAnalysis.target(state.convertToLanguage(language), definitions)).toMap)
   }
 
-  /** What reading `raw` in `environment` reported, step by step: applied patterns, warnings and, last, a failure. */
-  def diagnostics(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): Vector[StepDiagnostics] =
-    toBeExpression(raw, environment).stepDiagnostics
+  /** What reading `raw` reported, step by step: applied patterns, warnings and, last, a failure. */
+  def diagnostics(raw: RawProgram): Vector[StepDiagnostics] = toBeExpression(raw).stepDiagnostics
 
   /** The patterns reading `language` may apply, per layer in pipeline order, each layer's in the order they apply: what
     * an applied-pattern diagnostic's pattern id can name.
@@ -192,10 +220,9 @@ object ProgrammingStateConverter {
       : PipelineResult[(SnapScalaModel.Document, SnapStateMetaInformation)] =
     WritingSteps.snapWriting(humanLanguage)(program)
 
-  /** A Snap document with its meta information read to the shared tree in `environment`. */
-  def readSnap(document: SnapScalaModel.Document, meta: SnapStateMetaInformation,
-      environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[BeStartProgram] =
-    SnapFrontend.parse.andThen(Pipelines.snapToBe(environment))(document -> meta)
+  /** A Snap document with its meta information read to the shared tree, bound to the meta information's dependencies. */
+  def readSnap(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): PipelineResult[BeStartProgram] =
+    SnapFrontend.parse.andThen(Pipelines.snapToBe)(document -> meta)
 
   /** Snap XML as its lossless document model, or where the XML is broken. */
   def snapDocument(xml: String): Either[it.evadid.vm.parsing.source.SyntaxFailure, SnapScalaModel.Document] =
@@ -216,11 +243,14 @@ object ProgrammingStateConverter {
   def umlDiagram(state: ProgrammingStateInternalRepresentation): UmlClassDiagram =
     if state.associatedLanguage == AppLanguage.Java then JavaUmlDiagram(state) else PythonUmlDiagram(state)
 
-  /** Read-only boxes of what a program in `language` (Java or Python) uses without defining it: its libraries' classes
-    * or modules, as the language calls them, and its unknown dependency.
+  /** Read-only «library» boxes of a program in `language` (Java or Python) depending on `dependencies`: their classes or
+    * modules, as the language calls them ([[ExternalUmlClasses.libraries]]), whether or not the program reads.
     */
-  def externalUmlDiagram(language: ProgrammingLanguage, libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
-    if language == AppLanguage.Java then JavaUmlDiagram.external(libraries, unknown) else PythonUmlDiagram.external(libraries, unknown)
+  def libraryUmlDiagram(language: ProgrammingLanguage, dependencies: Set[BeDependency]): UmlClassDiagram =
+    ExternalUmlClasses.libraries(language, dependencies)
+
+  /** Read-only «unknown» boxes of what a program implies but nothing defines ([[ExternalUmlClasses.unknown]]). */
+  def unknownUmlDiagram(unknown: BeUnknownDependency): UmlClassDiagram = ExternalUmlClasses.unknown(unknown)
 
   /** The entry function of `program` (`main`, called last at startup), if it has one
     * ([[it.evadid.vm.conversion.printing.EntryFunction.of]]).
