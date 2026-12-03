@@ -241,7 +241,7 @@ object ProgramCommits {
       val found = definitions.collect {
         case StructurePath.Defined(path, span) if path.definitions.size == owner.definitions.size + 1 && path.startsWith(owner) &&
             path.definitions.last.typeToDefine == StructureType.Function => path.definitions.last -> span
-      }
+      }.sortBy(_._2.start)
       val skeleton = found.foldRight(text)((method, rest) => rest.substring(0, method._2.start) + "\u0000" + rest.substring(method._2.end))
       Outline(skeleton, found)
     }
