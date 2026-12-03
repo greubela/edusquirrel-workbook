@@ -424,7 +424,8 @@ comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` 
   (`ParsedProgram.classes`, which names an unfinished Java class by its header; `ProgramOwners`); a definition's path
   and span within a text from `SourceView.definitions` (`StructurePath.definitions`). Editing an owner replaces only the
   range it was read from (`ProgramOwners.written`), so the rest stays as written; owners added or removed are joined
-  anew, Python's imports before its classes (class bodies may use them).
+  anew, Python's imports before its classes (class bodies may use them). The written text tells where each owner's
+  pieces lie (`ProgramOwners.Written`), which places the editors' fragments, marks and flags.
 - **Libraries and models.** Java and Python library definitions are masked with spaces before parsing, so source
   offsets are preserved. Typed models enter converters directly: a `SnapScalaModel.Document` is never written to XML to
   be read again.

@@ -59,6 +59,9 @@ final case class CodeComponentEditorState(
 
 - Drafts: background colour (added green, changed blue, removed a thin red marker); unreadable text: red wavy underline
   (`UncommittedMarks`, `SourceDiff`, `UncommittedChanges`, `CodeMirrorChangeMarks`).
+- Placement: marks, notes, diagnostics and flags are positions of the shown program text; a fragment editor shows those
+  within its fragment, placed through where its owner is written (`CodeComponentEditorState.written`,
+  `ProgramOwners.Written.at`/`offsetIn`, `FragmentRange`), also for line numbers.
 - Rewrites: Eva analyses the answer as a forced commit would write it (`EvaCommitControls.forcedAnswer`), so the gutter
   notes and class diagram notes cover drafts too. Language tabs (`Availability.Warned`), Run and the main methods' green
   flags (`EvaEditorContext.runWarning`) warn with the list of what the forced commit rewrites
@@ -67,8 +70,8 @@ final case class CodeComponentEditorState(
 ## Key code
 
 - Pure commit logic: `modules/core/shared/.../vm/editing/commits/ProgramCommits.scala` (`shown`, `drafts`, `sizes`,
-  `automatic`, `forced`, `rewrites`, `pending`, `rebased`) and `vm/editing/text/ProgramOwners.scala` (`of`, `written`,
-  `joined`); tests in `ProgramCommitsSpec`.
+  `automatic`, `forced`, `rewrites`, `pending`, `rebased`) and `vm/editing/text/ProgramOwners.scala` (`of`, `written`
+  with the owners' pieces, `joined`); tests in `ProgramCommitsSpec`, `ProgramOwnersSpec`.
 - Editor state and commits: `modules/client/.../ComponentEditor/CodeComponentEditorState.scala`,
   `CodeComponentEditor.scala`; fragment editors through `FragmentSource`. Behaviour (drafts only on keystrokes, pause,
   held-back rewrites, Ctrl+S, button, requests, unmount, MAJOR/MINOR, impossible drafts, Eva warnings and switch) in

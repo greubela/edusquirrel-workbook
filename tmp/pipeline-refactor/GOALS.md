@@ -268,9 +268,8 @@ the base; later streams get their own branch and PR into the base, which merges 
     `tools/dev/main-flags.browser.test.mjs` (end to end, Pyodide).
   - *UI part 2 done (gutter, after S4):* running from Run or a flag force-commits through S4's `requestCommit`. A flag
     sits in the run gutter on each main's first line (`CodeMirrorRunFlags` gutter of `data-line` buttons, clicks
-    handled by `CodeMirrorEditor.mainRuns`; `CodeComponentEditor.joinedFlags`/`printedFlags` map the analysed text's
-    `span.startLine` to the shown layouts through `UncommittedMarks.joinedLines`/`printedLines`; fragment editors
-    localize them). Flags keep the last analysis's mains while drafts are unbalanced, stay enabled then (the diagram's
+    handled by `CodeMirrorEditor.mainRuns`; `CodeComponentEditor.printedFlags` maps the analysed text's
+    `span.startLine` to the shown text through `UncommittedMarks.shownLines`; fragment editors localize them). Flags keep the last analysis's mains while drafts are unbalanced, stay enabled then (the diagram's
     entries are disabled individually, `UmlStructureSelector.editable`), and carry Run's warning
     (`EvaEditorContext.runWarning`). The output tab's status names the main a run started at (`ProgramTrace.main`,
     `ProgramExecution-StartedAt`). Tests: `PythonEditorSpec` (gutter, click → path), the Java/Python component editor
@@ -293,9 +292,10 @@ the base; later streams get their own branch and PR into the base, which merges 
     owners added or removed. `JavaInputLimits` moved to `conversion.javacode` and stays a character scan (the grammar
     lexes inline, so there is no token stream to reuse, and it must bound input before any grammar rule runs).
     `JavaProjectExport.classFiles` reads imports from the Parsed tree.
-  - Left: the client's fragment editors place fragments in the owners joined by a blank line (`FragmentRange.preceding`,
-    `UncommittedMarks`' joined layout) but read lines and diagnostics of the text as written (`firstLineNumber`,
-    `localize`); they differ for Python with imports and, now that commits keep the text, for any text whose owners are
-    not separated by exactly one blank line. They should map fragments through the owners' ranges (a client change
-    beside S7). The flowchart gutters and `vm.analysis` source warnings read the Parsed node families (and the cached
+  - *S5b, after S7:* the fragment editors place fragments, line numbers, diagnostics, draft marks, notes and flags
+    through where `ProgramOwners.written` writes each owner (`ProgramOwners.Written.at`/`offsetIn`, the one mapping;
+    `CodeComponentEditorState.written`); the joined layout (`FragmentRange.preceding`, `UncommittedMarks`' joined marks,
+    `UncommittedChanges.text`) is gone, and `UncommittedChanges` reads each owner's unreadable code and places it
+    through its pieces.
+  - Left: the flowchart gutters and `vm.analysis` source warnings read the Parsed node families (and the cached
     lowering), which keeps them public; `ProgrammingStateDerivations` stays the per-state memo behind the converter.

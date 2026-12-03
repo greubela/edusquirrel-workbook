@@ -369,7 +369,7 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
     */
   def withOwners(edited: Owners): ProgrammingStateInternalRepresentation =
     ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(
-      text = it.evadid.vm.editing.text.ProgramOwners.written(parsed, text, edited)))))
+      text = it.evadid.vm.editing.text.ProgramOwners.written(parsed, text, edited).text))))
 
   /** This program with the classes `classes` (Python's module code stays). */
   def withClasses(classes: Iterable[(BeEntityName, String)]): ProgrammingStateInternalRepresentation =

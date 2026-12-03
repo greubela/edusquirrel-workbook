@@ -20,6 +20,29 @@ object ProgramOwners {
   /** Each owner with the ranges `[start, end)` of the text it is read from, in text order. */
   private type Placed = Vector[(BeEntityName, Vector[(Int, Int)])]
 
+  /** Characters `[from, from + length)` of an owner's text, written at `at` in a program text. */
+  final case class Piece(from: Int, at: Int, length: Int)
+
+  /** A program text written from owners ([[written]]) with the pieces of each owner's text in it: its trimmed text, in
+    * one piece or, for Python's module code, in the pieces its text joins by a blank line; an empty owner has none. The
+    * structure editors place their fragments, marks and flags through it.
+    */
+  final case class Written(text: String, pieces: Vector[(BeEntityName, Vector[Piece])]) {
+    private def of(owner: BeEntityName): Vector[Piece] = pieces.find(_._1 == owner).fold(Vector.empty)(_._2)
+
+    /** Where `offset` of `owner`'s text is written: in the piece holding it, else at the end of the piece before it (the
+      * blank line joining two pieces, trailing whitespace) or at the start of the first (leading whitespace).
+      */
+    def at(owner: BeEntityName, offset: Int): Option[Int] = {
+      val found = of(owner)
+      found.findLast(_.from <= offset).orElse(found.headOption).map(piece => piece.at + (offset - piece.from).max(0).min(piece.length))
+    }
+
+    /** The offset in `owner`'s text of `at` in [[text]], if one of its pieces holds it. */
+    def offsetIn(owner: BeEntityName, at: Int): Option[Int] =
+      of(owner).find(piece => piece.at <= at && at <= piece.at + piece.length).map(piece => piece.from + at - piece.at)
+  }
+
   private val main = BeEntityName.fromCodeString("Main")
 
   /** The owners of `text`, read as `parsed` (its single module's trees). */
@@ -30,24 +53,61 @@ object ProgramOwners {
     * text replaces the range it was read from (in Python's module code, the range holding the whole change), so the
     * rest stays as written. Owners added or removed, emptied or without such a range are [[joined]].
     */
-  def written(parsed: ParsedProgram, text: String, edited: Owners): String = {
+  def written(parsed: ParsedProgram, text: String, edited: Owners): Written = {
     val current = placed(parsed, text)
-    val replacements = Option.when(current.size == edited.size)(current.zip(edited)).flatMap(_.foldLeft(Option(Vector.empty[(Int, Int, String)])) {
-      case (done, ((_, ranges), (_, after))) => done.flatMap(found => replacement(text, ranges, after.trim).map(found ++ _))
+    val replacements = Option.when(current.size == edited.size)(current.zip(edited)).flatMap(_.foldLeft(Option(Vector.empty[Option[Replacement]])) {
+      case (done, ((_, ranges), (_, after))) => done.flatMap(found => replacement(text, ranges, after.trim).map(found :+ _))
     })
-    replacements.fold(joined(parsed.language, edited))(_.sortBy(-_._1).foldLeft(text) { case (done, (start, end, code)) =>
-      done.substring(0, start) + code + done.substring(end)
-    })
+    replacements.fold(joinedWritten(parsed.language, edited)) { found =>
+      // Each range with the length its replacement adds, in text order: a range moves by what those before it add.
+      val ranges = current.zip(found).zipWithIndex.flatMap { case (((_, owned), replaced), owner) =>
+        owned.zipWithIndex.map { case ((start, end), index) =>
+          (owner, index, start, end, replaced.filter(_.range == index).fold(0)(change => change.code.length - (change.end - change.start)))
+        }
+      }.sortBy(_._3)
+      val moved = ranges.zip(ranges.scanLeft(0)(_ + _._5)).map { case ((owner, index, start, end, added), shift) =>
+        (owner, index) -> (start + shift, end + shift + added)
+      }.toMap
+      val pieces = edited.zipWithIndex.map { case ((name, after), owner) =>
+        val placed = current(owner)._2.indices.map(index => moved(owner -> index)).toVector
+        name -> placed.zip(placed.scanLeft(leading(after))((from, range) => from + range._2 - range._1 + 2))
+          .map { case ((start, end), from) => Piece(from, start, end - start) }
+      }
+      Written(found.flatten.sortBy(-_.start).foldLeft(text)((done, change) => done.substring(0, change.start) + change.code + done.substring(change.end)),
+        pieces)
+    }
   }
 
   /** `owners` as one new text, where [[written]] cannot place them: Java's classes; Python's module imports, classes and
     * the rest of its module code ([[PythonModuleText.join]]: class bodies may use the imports); separated by a blank line.
     */
-  def joined(language: ProgrammingLanguage, owners: Owners): String = language match {
+  def joined(language: ProgrammingLanguage, owners: Owners): String = parts(language, owners).map(_._3).mkString("\n\n")
+
+  private def joinedWritten(language: ProgrammingLanguage, owners: Owners): Written = {
+    val found = parts(language, owners)
+    val at = found.scanLeft(0)((offset, part) => offset + part._3.length + 2)
+    Written(found.map(_._3).mkString("\n\n"), owners.zipWithIndex.map { case ((name, _), owner) =>
+      name -> found.zip(at).collect { case ((`owner`, from, part), offset) => Piece(from, offset, part.length) }
+    })
+  }
+
+  /** The parts [[joined]] joins, in order: each owner's index, the part's offset in the owner's text and the part. */
+  private def parts(language: ProgrammingLanguage, owners: Owners): Vector[(Int, Int, String)] = language match {
     case Python =>
-      val (module, classes) = owners.partition(_._1 == PythonMethodEditing.module)
-      PythonModuleText.join(classes.map(_._2.trim), module.map(_._2).mkString.trim)
-    case _ => owners.map(_._2.trim).filter(_.nonEmpty).mkString("\n\n")
+      val module = owners.indexWhere(_._1 == PythonMethodEditing.module)
+      val classes = owners.indices.filterNot(_ == module)
+      val script = owners.lift(module).fold("")(_._2)
+      PythonModuleText.parts(classes.map(owners(_)._2.trim), script.trim).map {
+        case (Left(index), part) => (classes(index), leading(owners(classes(index))._2), part)
+        case (Right(offset), part) => (module, leading(script) + offset, part)
+      }
+    case _ => owners.indices.map(index => (index, leading(owners(index)._2), owners(index)._2.trim)).filter(_._3.nonEmpty).toVector
+  }
+
+  /** The length of the whitespace `code` starts with, as `String.trim` trims it. */
+  private def leading(code: String): Int = code.indexWhere(_ > ' ') match {
+    case -1 => code.length
+    case index => index
   }
 
   /** The key of the owner stored as `owner` once its text is `code`: a Java class is stored under the first class it
@@ -64,12 +124,15 @@ object ProgramOwners {
   /** Whether two owner names name the same class (by their parts). */
   def sameName(left: BeEntityName, right: BeEntityName): Boolean = left.universalInterpretation() == right.universalInterpretation()
 
+  /** A change of an owner's text: `[start, end)` of the program text, within the owner's range `range`, reads `code`. */
+  private final case class Replacement(range: Int, start: Int, end: Int, code: String)
+
   /** How the `ranges` of `text` come to read `after`: no change, or one replacement within the range holding the whole
     * change, aligned to the change's start or to its end; `None` when no range holds it.
     */
-  private def replacement(text: String, ranges: Vector[(Int, Int)], after: String): Option[Vector[(Int, Int, String)]] = {
+  private def replacement(text: String, ranges: Vector[(Int, Int)], after: String): Option[Option[Replacement]] = {
     val before = ranges.map((start, end) => text.substring(start, end)).mkString("\n\n")
-    if before == after then Some(Vector.empty)
+    if before == after then Some(None)
     else Option.when(after.nonEmpty) {
       val starts = ranges.scanLeft(0)((offset, range) => offset + range._2 - range._1 + 2)
       val shorter = before.length.min(after.length)
@@ -78,9 +141,9 @@ object ProgramOwners {
       // The changed part `before[from, before.length - to)`, which `after[from, after.length - to)` replaces.
       Vector(prefix -> suffix.min(shorter - prefix), prefix.min(shorter - suffix) -> suffix).flatMap { (from, to) =>
         ranges.indices.find(index => starts(index) <= from && before.length - to <= starts(index) + ranges(index)._2 - ranges(index)._1)
-          .map(index => (ranges(index)._1 + from - starts(index), ranges(index)._1 + before.length - to - starts(index),
+          .map(index => Replacement(index, ranges(index)._1 + from - starts(index), ranges(index)._1 + before.length - to - starts(index),
             after.substring(from, after.length - to)))
-      }.headOption.map(Vector(_))
+      }.headOption.map(Some(_))
     }.flatten
   }
 

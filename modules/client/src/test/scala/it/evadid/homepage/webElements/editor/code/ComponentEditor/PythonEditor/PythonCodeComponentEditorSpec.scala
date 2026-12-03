@@ -132,6 +132,26 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }.andThen { case _ => owner.killSubscriptions() }
   }
 
+  test("after imports and a class, the main function's flag stays on its first line, in its editor and in the full source") {
+    val text = "import turtle\n\nclass Box:\n    size = 1\n\ndef main():\n    forward(Box.size)\n\nmain()\n"
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(text, Python))
+    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
+      analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
+    val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(state.now().raw).orThrow.head.path
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val printed = component.printedFlags.observe(using owner)
+    mountedAsync(view(component)) { root =>
+      def editor = one(root, ".java-function-editor__editor-panel .code-mirror-editor")
+      eventually(printed.now().map(_.line) == Seq(6), s"the full source flags `def main():`: ${printed.now()}").flatMap { _ =>
+        assert(valueOf(one(root, "textarea.code-mirror-editor__fallback")).startsWith("def main():"), "main's editor is open")
+        clickRunFlag(editor, 2)
+        assertEquals(runs.now(), Vector.empty, "the function's second line has no flag")
+        eventually({ clickRunFlag(editor, 1); runs.now().nonEmpty }, "main's editor flags its first line")
+      }.map(_ => assertEquals(runs.now(), Vector(main)))
+    }.andThen { case _ => owner.killSubscriptions() }
+  }
+
   test("member dialogs validate names, add static functions and generate constructor assignments") {
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw("print(1)", Python))
     val component = editor(state)

@@ -111,7 +111,9 @@ Mode, and writes that mode back.
 
 `JavaMethodEditing`/`PythonMethodEditing` (core) locate and replace members on the parsed
 declarations. Class and function views are `FragmentCodeEditor[S, I]`s (`editor/code/ComponentEditor`)
-that splice a partial draft into a `FragmentRange` of the structured answer. Methods of both languages
+that splice a partial draft into a `FragmentRange` of the structured answer. A fragment lies in the shown program text
+where its owner is written (`CodeComponentEditorState.written`, `ProgramOwners.Written`), which places its line
+numbers, diagnostics, draft marks, notes and flags; nothing assumes a layout of joined owners. Methods of both languages
 are shown without their class indentation (`SourceText.dedent`) and stored with it (`SourceText.indentedLike`). A draft that grows
 beyond its declaration keeps its code and switches to the most local view that shows it
 (`FragmentCodeEditor.Scope`), never while brackets are open.
@@ -129,9 +131,8 @@ analysis's unknown dependency (`unknownUmlDiagram`), which stay faded and `aria-
 Each main method of the shown program (`ProgramAnalysis.mains`, the worker's `ProgrammingStateConverter.mainEntries`,
 [main methods](programming-conversions.md#main-methods)) ends its row in a green flag (`UiIcon.Flag`,
 `UmlStructureSelector.MainFlags`, matched by `StructurePath`) and has one in the editor's run gutter on its first line
-(`CodeMirrorEditor.RunFlag`, `CodeMirrorRunFlags`): the analysed text's line is mapped to the shown layouts as the
-reading notes are (`UncommittedMarks.joinedLines`/`printedLines`), and the fragment editors show those within their
-fragment. While drafts leave brackets or comments open, the last flags stay. Clicking a flag runs that main as the
+(`CodeMirrorEditor.RunFlag`, `CodeMirrorRunFlags`): the analysed text's line is mapped to the shown text as the
+reading notes are (`UncommittedMarks.shownLines`), and the fragment editors show those within their fragment. While drafts leave brackets or comments open, the last flags stay. Clicking a flag runs that main as the
 output tab's Run does (force-commit the drafts, then `ProgramTraceSource.run(AnnotationRequest.RunMain(path))`) through
 `EvaEditorContext.runMain`, and Eva shows the program output tab, whose status names the main a run started at
 (`ProgramTrace.main`); without a way to run the answer there are no flags. Like Run, the flags stay enabled while the diagram's entries wait for balanced source, and warn of what the forced
