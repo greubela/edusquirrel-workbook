@@ -351,11 +351,13 @@ only spans, so their locations have no module. Layout-free comparison (`views/La
 
 ## Intrinsics and corpus checks
 
-Snap reading uses `SnapFrontend` (`parse → normalize → adjust → lower`), then `snapFromNeutral`. Its native node family
+Snap reading uses `SnapFrontend` (`parse → normalize → adjust → lower`), then the same language-independent reading and
+binding as every language (`Pipelines.snapToBe`; a program's Snap module goes through `rawToBe`). Its native node family
 is unchanged between phases; `SnapProgram[P]` fixes their order. Normalization is currently an identity: native blocks
 are canonical Snap syntax, and `SnapCustomBlockMerge` plans writer output. `SnapUnsupported` owns structural support
-checks, while binding validates local type constraints after project-variable inference. Lowering only translates
-adjusted projects; it does not reject source constructs.
+checks; lowering validates local type constraints once project-variable inference has typed the variables, and otherwise
+only translates adjusted projects. Script positions on the canvas have no shared form: a written project lays its
+scripts out anew.
 
 `vm/conversion/intrinsics` registers text, list and math meanings; the ordinary binder, writers and bounded interpreter
 implement them. Text positions and list positions count from zero, missing list searches return `-1`, splitting uses a

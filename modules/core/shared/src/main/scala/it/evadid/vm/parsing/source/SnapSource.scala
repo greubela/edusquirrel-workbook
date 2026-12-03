@@ -45,12 +45,12 @@ final class SnapSource private[source] (val source: String) extends ParsedSource
   lazy val unsupportedSelectors: Either[ProgrammingConversionException, List[String]] =
     for { document <- readable; loaded <- project } yield document.fold(Nil)(document => it.evadid.vm.conversion.snapcode.SnapUnsupported.selectors(loaded, Some(document)))
 
-  /** The shared tree, read by Snap's route ([[Pipelines.snapToNeutral]], [[Pipelines.snapFromNeutral]]). */
-  lazy val parsed: Either[ProgrammingConversionException, Pipelines.SnapRead] =
+  /** The shared tree, read by Snap's route ([[Pipelines.snapToBe]]). */
+  lazy val parsed: Either[ProgrammingConversionException, it.evadid.vm.code.others.BeStartProgram] =
     for {
       loaded <- project
       document <- readable
-      result <- Pipelines.snapToNeutral.andThen(Pipelines.snapFromNeutral(ProgrammingEnvironment.all))(
+      result <- Pipelines.snapToBe(ProgrammingEnvironment.all)(
         it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(loaded, document)) match {
         case PipelineResult.Succeeded(read, _) => Right(read)
         // A failure that is no conversion error is unreadable input.
