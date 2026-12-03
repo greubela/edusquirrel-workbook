@@ -19,8 +19,9 @@ import upickle.default.*
   * the single exception to the persisted-data policy. Each reader here runs only after the current reader of its record
   * failed. An answer is read in the deployed schema, taken to its plain program text (Java's classes and Python's
   * module as that version joined them, Snap's project XML with its type headers as meta information) and libraries, and
-  * built anew by the current raw-to-state converter ([[ProgrammingState.fromRaw]]); a block program's tree is read by
-  * the current tree codec, whose schema extends the deployed one. A run keeps its log ([[programTrace]]). Deployed
+  * built anew by the current raw-to-state converter ([[ProgrammingState.fromRaw]]): the program text is kept, and the
+  * current construction decides its structure (owners, main method), not that version's layout. A block program's tree
+  * is read by the current tree codec, whose schema extends the deployed one. A run keeps its log ([[programTrace]]). Deployed
   * feedback refers to its answer by the reference the deployed version derived from it ([[fingerprint]]), which the
   * converted answer's event keeps ([[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]). A
   * session file is continued in the current definition of its workbook ([[session]]).

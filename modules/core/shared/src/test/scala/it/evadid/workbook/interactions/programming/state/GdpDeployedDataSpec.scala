@@ -117,22 +117,24 @@ class GdpDeployedDataSpec extends FunSuite {
     assertEquals(codec.deserialize(codec.serialize(current)), current)
   }
 
-  test("deployed Java and Python answers are read again from their program text with their libraries") {
+  // The source text is kept; the current construction from it decides the structure (owners, main method).
+  test("deployed Java and Python answers keep their program text, read again with their libraries") {
     val (_, saved) = sample("TurtleRecreateShapeInteractionFormat")
     answers.filter(answer => answer.fingerprint.startsWith("java:") || answer.fingerprint.startsWith("python:")).foreach { answer =>
       val (event, json) = saved(answer.name)
       val language = if answer.fingerprint.startsWith("java:") then Java else Python
+      val text = answer.fingerprint.dropWhile(_ != ':').drop(1)
       val dependencies = upickle.default.read[Set[BeDependency]](json("value")("usesDependencies"))
-      assertEquals(event.newState, ProgrammingState.fromRaw(answer.fingerprint.dropWhile(_ != ':').drop(1), language, dependencies), answer.name)
+      val state = event.newState.asInstanceOf[ProgrammingStateInternalRepresentation]
+      assertEquals(state, ProgrammingState.fromRaw(text, language, dependencies), answer.name)
+      // A Turtle class saved among the classes is the library.
+      if answer.name != "java-library-class" then assertEquals(state.text, text, answer.name)
     }
-    val java = saved("java")._1.newState.asInstanceOf[ProgrammingStateInternalRepresentation]
-    Seq("class Helfer", "class Punkt", "class Linie", "class Dreieck").foreach(name => assert(java.text.contains(name), java.text))
+    val java = saved("java")._1.newState
     assertEquals(drawing(java).size, 8)
-    // A Turtle class saved among the classes is the library.
     val library = saved("java-library-class")._1.newState.asInstanceOf[ProgrammingStateInternalRepresentation]
-    assert(!library.text.contains("class Turtle") && library.availableDependencies.contains(KnownDependencies.turtle), library.text)
-    val python = saved("python")._1.newState.asInstanceOf[ProgrammingStateInternalRepresentation]
-    assert(python.text.contains("def leer():\n    pass") && python.availableDependencies.contains(KnownDependencies.turtle), python.text)
+    assertEquals(library.text.trim, "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}")
+    assert(library.availableDependencies.contains(KnownDependencies.turtle))
   }
 
   test("deployed Snap answers keep their project, and their type headers become their meta information") {
@@ -147,6 +149,10 @@ class GdpDeployedDataSpec extends FunSuite {
       Map("quadrat" -> FunctionConfig(Map("distanz" -> BeDataType.Int), None))))
     assert(!snap.projectXml.contains("<variables>laenge") && !snap.projectXml.contains("<header>def "), "the deployed headers are replaced")
     assertEquals(snap, ProgrammingStateSnapScalaModel.fromRaw(snap.projectXml, turtle), "its project XML is its text")
+    // Apart from the type headers, the project is the deployed one.
+    def withoutHeaders(xml: String) = xml.replaceAll("(?s)<headers>.*?</headers>|<headers/>|<header>.*?</header>|<header/>", "")
+    Seq("snap", "snap-empty").foreach(name => assertEquals(withoutHeaders(saved(name)._1.newState.asInstanceOf[ProgrammingStateSnapScalaModel].projectXml),
+      withoutHeaders(answers.find(_.name == name).get.fingerprint.stripPrefix("snap:")), name))
     assertEquals(drawing(snap), drawing(ProgrammingState.fromRaw("def quadrat(distanz: int):\n    for i in range(4):\n        forward(distanz)\n" +
       "        right(90)\n\nquadrat(50)\n", Python, turtle)))
     val empty = saved("snap-empty")._1.newState

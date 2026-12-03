@@ -20,8 +20,8 @@ toggle) is the only other code editor; SQL has its own `editor/sql` package.
 ## State and conversion
 
 Answers are `ProgrammingStateInternalRepresentation` (Java and Python), `ProgrammingStateSnapScalaModel` or
-`ProgrammingStateBeExpression` (`EvaLanguage`); answers saved as the legacy structured states are read as the internal
-representation. Text and XML enter only through the explicit `ProgrammingState.fromRaw(text, language)`; unfinished
+`ProgrammingStateBeExpression` (`EvaLanguage`); answers the [GdP deployment](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version) saved
+as structured states are read as the internal representation. Text and XML enter only through the explicit `ProgrammingState.fromRaw(text, language)`; unfinished
 Java/Python stay as typed. The structure editors edit owners (`ProgramOwners`, from the Parsed tree): Java's top-level
 classes, each with the text before it; Python's top-level classes and its module code (`FragmentSource.java`/`python`). See [programming conversions](programming-conversions.md) and
 [reading text as written](programming-conversions.md#reading-text-as-written).

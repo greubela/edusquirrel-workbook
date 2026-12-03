@@ -13,9 +13,9 @@
   Unreadable/Impossible changes keep their rules.
 - D4 Uncommitted drafts may be lost on reload for now. Maybe later: `ProgrammingStateWithUncommittedChanges(editorState)
   extends ProgrammingState`, pushed as TEMPORARY, so a reload restores drafts.
-- D5 Readers of earlier `ProgrammingState` schemas stay (AGENTS.md persisted-data exception): the deployed schema and
-  the pre-refactor meta-information schema of `ProgrammingStateJavaStructured`/`…PythonStructured`, both re-read from
-  their program text.
+- D5 The only earlier schema read is data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version (`GdpDeployedData`,
+  AGENTS.md persisted-data exception): answers re-read from their program text by `ProgrammingState.fromRaw`, runs,
+  feedback references and session files. The pre-refactor meta-information schema, never deployed, is not read.
 - D6 A state is self-contained: it carries its dependencies (`Set[BeDependency]`, persisted by name; in the internal
   representation as its `RawProgram.dependencies`), and nothing else from the exercise defines its meaning.
   `ProgrammingEnvironment` and `ProgrammingLibrary` go away: the exercise configures its starting answer's dependencies,
@@ -77,7 +77,7 @@ Refactor:
   not yet `private[conversion]` (LAYERED_PIPELINE B.6): editing, analysis and flowchart gutters read
   Parsed trees directly. Acceptable once they read them through one cached accessor.
 - Remaining removals: `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading`, `SnapProjectXml` are
-  gone. Left: `LegacyPayload` (stays, goal 6). S5 removed `SnapCustomBlockMerge` and the structure step.
+  gone. `LegacyPayload` became `GdpDeployedData` (D5). S5 removed `SnapCustomBlockMerge` and the structure step.
 
 Duplicates and leftovers (sweep of 2026-12-03):
 - Raw text → state never runs the pipeline: `ProgrammingStateJavaStructured.fromRaw`/`…PythonStructured.fromRaw` split
@@ -178,9 +178,8 @@ its Parsed tree (`ParsedProgram`, `Pipelines.parse`, cached per text) and owners
 `ProgrammingStateConverter.readState` (`PipelineResult`; text trimmed, Python's empty block headers get `pass`, blank
 text is the empty program, verbatim Java library classes become dependencies); converter 2 `ProgrammingStateConverter.read`
 of its `raw`; converter 3 `ProgrammingStateInternalRepresentation.of` (writer, D2). Codec: `$type`
-`InternalRepresentation` with the `RawProgram` (D1; pinned in `ProgrammingStateSerializationSpec`); the deployed and the
-meta-information schemas of `ProgrammingStateJavaStructured`/`…PythonStructured` (`ProgrammingStateLegacy`, read only)
-convert through `ProgrammingStateConverter.fromLegacy`. Runtime code, editors (`FragmentSource.java`/`python`,
+`InternalRepresentation` with the `RawProgram` (D1; pinned in `ProgrammingStateSerializationSpec`); answers written by
+the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version are read from their program text by `GdpDeployedData` (D5). Runtime code, editors (`FragmentSource.java`/`python`,
 owners from `ProgramOwners`) and tests use the new state; classes are no longer hoisted (a nested class stays in its
 function; a Python class defined twice reads as the last definition, as Python runs it).
 
@@ -199,10 +198,9 @@ Plan:
   cannot: nodes hold spans, the text is kept once per module). Its converters are the pipeline's: `fromRaw` = parse
   step; to BeExpression = the rest of the route from Parsed (`Pipelines.java.fromParsed`, cached); from BeExpression =
   writer then parse step.
-- Legacy (D5): `ProgrammingStateJavaStructured`/`…PythonStructured` become read-only legacy schemas (deployed and
-  pre-refactor meta information), then
-  converted through one public route `ProgrammingStateConverter.fromLegacy(state): PipelineResult[InternalRepresentation]`
-  (join text, parse). Editors accept any `ProgrammingState` and push only the new state.
+- Legacy (D5, superseded: only the deployed schema is read, by `GdpDeployedData` through `ProgrammingState.fromRaw`):
+  `ProgrammingStateJavaStructured`/`…PythonStructured` become read-only legacy schemas, converted by joining their text
+  and parsing it. Editors accept any `ProgrammingState` and push only the new state.
 - Python's visibilities (module meta) must survive: keep them in `RawModule.meta` of the representation.
 
 Decided: D1 (persist the `RawProgram` text, read through the cached parse step; no zipped AST) and D2 (converter 3

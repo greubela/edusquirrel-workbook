@@ -77,11 +77,12 @@ services instead of reaching into that global context.
 Use `bimap` when the two conversions express a valid view of the same value:
 
 ```scala
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
+import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
-def pythonView(program: Var[ProgrammingState]): Var[String] =
-  program.bimap(_.toPythonStructured.toString)(code => ProgrammingStatePythonStructured(code))
+def pythonView(program: Var[ProgrammingStateInternalRepresentation], libraries: Set[BeDependency]): Var[String] =
+  program.bimap(_.text)(code => ProgrammingStateInternalRepresentation.fromRaw(code, Python, libraries))
 ```
 
 This pattern is suitable when the selected editor is bound to its native
@@ -195,6 +196,27 @@ Only types crossing a [serialization boundary](serialization-boundaries.md) have
 that guide lists the boundaries and test expectations. History logic operates on typed
 events, never on JSON fields. Element definitions are covered in
 [session data](session-data-serialization.md). Keep current schemas strict; do not add
-migration readers or aliases for old fields and names. The single exception, requested explicitly, is the
-`ProgrammingState` codec's reader for states saved before meta information
-([legacy states](programming-state-meta-information.md#legacy-states)); no other codec reads an earlier schema.
+migration readers or aliases for old fields and names. The single exception, requested explicitly, is data written by
+the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version; no other earlier schema is read.
+
+### Data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version
+
+The version deployed for the GdP course (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit `9df5fe916`) wrote data that
+is still read. [`GdpDeployedData`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/GdpDeployedData.scala)
+has one reader per record kind whose schema changed since; each runs only after the current reader fails, and only the
+current format is written. The current codecs read everything else that version wrote unchanged.
+
+- **Answers** (`ProgrammingState`, saved with `usesDependencies`): taken to their plain program text (Java's classes,
+  Python's classes and module code, joined as that version joined them; Snap's project XML) and libraries, and built by
+  `ProgrammingState.fromRaw`. The text is kept; the current construction decides the structure (owners, main method).
+  Snap's type headers (scene `variables`, block `<header>` signatures) become its meta information; a block program
+  keeps its tree.
+- **Runs** (`ProgramTrace` without `main`): read as runs from the program's start.
+- **Feedback**: deployed feedback refers to an answer by that version's fingerprint. The converted answer's event keeps
+  it as `AnswerChangedEvent.gdpDeployedReference`, and `InteractionHistory.stateOf` resolves it to the converted answer.
+- **Session files**: the deployed copy of the workbook definition is not read; the session continues in the current
+  definition of its workbook (`GdpDeployedData.session`, used by `UserSessionControl`).
+
+Grading results stay in the history but show only for graders whose reference is unchanged. Tests: `GdpDeployedDataSpec`
+(core) and `GdpDeployedSessionSpec` (client) read that version's persisted-history and record references and samples it
+wrote, in [`gdp-deployed`](../modules/core/shared/src/test/resources/gdp-deployed).

@@ -68,13 +68,14 @@ class ProgrammingStateSerializationSpec extends FunSuite {
       .foreach(position => assertEquals(upickle.default.read[VariablePosition](upickle.default.write(position)), position))
   }
 
-  test("Java and Python answers as the version deployed for the GdP course wrote them keep their meaning") {
-    val java = serializer.deserialize("""{"$type": "JavaStructured", "value": {"$type": "ProgrammingStateJavaStructured", "definedClasses": [[{"$type": "BeEntityNamePartsBased", "languageMapWithPartsString": [["AllLanguages", "Drawing"]]}, "public class Drawing {\n  static void square(int side) {\n    Turtle.forward(side);\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}"]], "usesDependencies": ["Turtle"]}}""")
+  test("Java and Python answers as the version deployed for the GdP course wrote them keep their program text") {
+    val source = "public class Drawing {\n  static void square(int side) {\n    Turtle.forward(side);\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}"
+    val java = serializer.deserialize(s"""{"$$type": "JavaStructured", "value": {"$$type": "ProgrammingStateJavaStructured", "definedClasses": [[{"$$type": "BeEntityNamePartsBased", "languageMapWithPartsString": [["AllLanguages", "Drawing"]]}, ${ujson.Str(source).render()}]], "usesDependencies": ["Turtle"]}}""")
     java match {
       case state: ProgrammingStateInternalRepresentation =>
-        // Read again from its text: the class with the start is global code.
+        // Read again from its text, which the current construction structures.
+        assertEquals(state.text, source)
         assertEquals(state.metaInformation, JavaStateMetaInformation(Set(KnownDependencies.turtle)))
-        assert(state.toPythonCode.linesIterator.contains("def square(side: int):"), state.toPythonCode)
         assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(25.0))
         // Written again, it has the current schema.
         assert(serializer.serialize(state).startsWith("{\"$type\":\"InternalRepresentation\""), serializer.serialize(state))
