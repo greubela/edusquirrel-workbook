@@ -20,7 +20,7 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
   * statements and methods outside any class are module code. Library classes (the generated `Turtle`, …) are provided
   * by their dependencies and skipped. Each node's text is its module's (`texts`, by its origin).
   */
-object JavaToNeutral {
+private[vm] object JavaToNeutral {
   def apply(texts: Map[ModuleId, String], program: Program[JavaCompilationUnit[Adjusted]]): NeutralProgram = new JavaToNeutral(texts, program).program
 
   /** The function the start of the global script at `index` becomes: the entry function `main` for the first one, the

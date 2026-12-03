@@ -1,8 +1,8 @@
 package it.evadid.core.datastructures.vectorShapes.renderer
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
-import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
-import it.evadid.vm.conversion.layer.CodeLexer
+import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter, SourceView}
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.conversion.pythoncode.*
@@ -32,7 +32,8 @@ object PythonFlowchartGutter {
     ProgrammingStateConverter.parse(raw).toOption.collect {
       case ParsedProgram.Python(read) if supported =>
         val module = read.program.globalCode.head
-        Positions(read.textOf(module)).items(module.statements, 0)
+        val text = read.textOf(module)
+        Positions(text, ProgrammingStateConverter.source(text, AppLanguage.Python)).items(module.statements, 0)
     }.flatMap { statements =>
       def lines(items: List[Positioned]): List[Int] = items.flatMap(item => item.line :: lines(item.body) ::: lines(item.otherwise))
       val all = lines(statements)
@@ -42,20 +43,20 @@ object PythonFlowchartGutter {
     case NonFatal(_) => None
   }
 
-  /** Statements of the Parsed tree read from `text` at their lines, labelled with their code. */
-  private final class Positions(text: String) {
+  /** Statements of the Parsed tree read from `text` at their lines, labelled with their code as `view` reads it. */
+  private final class Positions(text: String, view: SourceView) {
     private val lineOf = SourceLines(text)
 
     def items(nodes: Seq[PythonStatement[Parsed]], depth: Int): List[Positioned] = nodes.toList.flatMap(position(_, depth))
 
     private def code(start: Int, end: Int): String =
-      PythonSourceText.withNormalizedLineEndingsAndTabs(CodeLexer.pythonCode(text.substring(start, end))).trim
+      PythonSourceText.withNormalizedLineEndingsAndTabs(view.code(start, end)).trim
 
     /** The first line within `[start, end)` whose code satisfies `test`: the offset of its first non-blank character. */
     private def firstLine(start: Int, end: Int)(test: String => Boolean): Option[Int] = {
       val part = text.substring(start, end)
       part.linesWithSeparators.scanLeft(start)(_ + _.length).zip(part.linesIterator).collectFirst {
-        case (offset, line) if test(CodeLexer.pythonCode(line).trim) => offset + line.indexWhere(!_.isWhitespace).max(0)
+        case (offset, line) if test(view.code(offset, offset + line.length).trim) => offset + line.indexWhere(!_.isWhitespace).max(0)
       }
     }
 

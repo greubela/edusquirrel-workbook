@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
   * [[ReadIntrinsicCalls]] and the binder, and written by the writers ([[spelling]]). Where several spellings mean the
   * same call, the first one in the table is the one written.
   */
-object IntrinsicSpellings {
+private[vm] object IntrinsicSpellings {
   val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, TextIntrinsics, ConversionIntrinsics, ListIntrinsics, SetIntrinsics, DictIntrinsics,
     LibraryIntrinsics, TurtleIntrinsics, SystemIntrinsics)
 

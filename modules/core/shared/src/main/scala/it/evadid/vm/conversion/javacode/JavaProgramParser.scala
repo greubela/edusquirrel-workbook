@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.layer.ProgramParser
 /** Module 2: reads Java modules ([[JavaGrammar]]); a module beyond the input limits that keep parsing bounded is one
   * unparsable statement.
   */
-object JavaProgramParser extends ProgramParser[JavaCompilationUnit[Phase.Parsed]] {
+private[vm] object JavaProgramParser extends ProgramParser[JavaCompilationUnit[Phase.Parsed]] {
   /** The reason of statements the grammar cannot read. */
   val unreadableStatement = "This Java code cannot be read."
 

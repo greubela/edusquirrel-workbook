@@ -27,6 +27,9 @@ final class SourceView private[conversion] (parsed: ParsedProgram) {
   /** Whether every bracket, string and comment is closed. */
   lazy val balanced: Boolean = CodeLexer.balanced(text, python)
 
+  /** The text from `start` to `end` without its comments ([[CodeLexer.withoutComments]]). */
+  def code(start: Int, end: Int): String = CodeLexer.withoutComments(text.substring(start, end), python)
+
   /** Whether `[start, end)` holds only whitespace and closed comments besides the disjoint `spans` within it. */
   def onlyTriviaAround(start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
     (start +: spans.sortBy(_.start).flatMap(span => Seq(span.start, span.end)) :+ end).grouped(2).forall {

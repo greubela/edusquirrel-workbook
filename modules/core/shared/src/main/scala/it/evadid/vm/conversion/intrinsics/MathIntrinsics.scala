@@ -6,7 +6,7 @@ import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
 /** Numeric functions: `abs`, `max`, `min`, `sqrt`, `random`. Python's `abs`, `max` and `min` are the shared names. */
-object MathIntrinsics extends IntrinsicTheme {
+private[vm] object MathIntrinsics extends IntrinsicTheme {
   import IntrinsicTheme.shared
 
   val integerPreserving: Set[BeIntrinsic] = Set(BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum)

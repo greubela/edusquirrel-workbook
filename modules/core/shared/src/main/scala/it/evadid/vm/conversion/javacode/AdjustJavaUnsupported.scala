@@ -16,7 +16,7 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * A declaration in a typed place (a parameter, a loop variable) is rebuilt as it is: the method or loop around it
   * decides for it.
   */
-object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] {
+private[vm] object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] {
   override val id = "java-adjust-unsupported"
 
   override val layer: PipelineLayer = PipelineLayer.Adjusted

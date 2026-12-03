@@ -7,7 +7,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepDiagnostics, StepResult,
+import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepResult,
   StructurePath}
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.SnapFrontend
@@ -133,17 +133,12 @@ object ProgrammingStateConverter {
         case _ => program
       })))
 
-  /** What reading `raw` into the shared tree changes ([[read]], sharing its cache): its steps' diagnostics before a
-    * failure (the patterns applied, the parts made unsupported), each located by the innermost definition holding it
-    * ([[definitionPaths]]). A change whose path lies within a definition (`path.startsWith(definition)`) rewrites it
-    * when the program is converted.
-    */
-  def readingChanges(raw: RawProgram): Vector[ConversionChange] =
-    ConversionAnalysis.changes(read(raw).warnings, ConversionAnalysis.definitionsOf(Some(raw)))
-
   /** What converting `state` to each of `targets` does ([[ProgrammingState.convertToLanguage]]): blocked, lossless or
-    * with its changes located by definition, and what reading a Java or Python state changes ([[readingChanges]]). The
-    * state's own language converts losslessly. Workers compute it for editors ([[ConversionAnalysis]]).
+    * with its changes located by definition, and what reading a Java or Python state changes: its reading steps'
+    * diagnostics before a failure (the patterns applied, the parts made unsupported), each located by the innermost
+    * definition holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the
+    * program is converted). The state's own language converts losslessly. Workers compute it for editors
+    * ([[ConversionAnalysis]]).
     */
   def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage]): ConversionAnalysis = {
     val raw = state match {

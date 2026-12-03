@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.layer.ProgramParser
 /** Module 2: reads Python modules ([[PythonGrammar]] over the normalized text, [[PythonSourceText]]); spans refer to
   * the text as written. A text the grammar cannot read as a whole is one unparsable statement.
   */
-object PythonProgramParser extends ProgramParser[PythonModule[Phase.Parsed]] {
+private[vm] object PythonProgramParser extends ProgramParser[PythonModule[Phase.Parsed]] {
   /** The reason of lines the grammar cannot read, unless a common mistake explains them. */
   val unreadableLine = "Python source cannot be read"
 

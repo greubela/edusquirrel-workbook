@@ -6,7 +6,7 @@ import it.evadid.vm.parsing.source.SourceText
 /** Verbatim library definitions in a Python text (`import turtle`, the `fetch_text` helper, …): they are their
   * dependencies', not the program's, so reading blanks them ([[masked]]), keeping offsets and lines.
   */
-object PythonLibraryCode {
+private[vm] object PythonLibraryCode {
   /** Each library definition's first run of whole lines, ignoring indentation and blank lines. */
   def ranges(source: String): Seq[(Int, Int)] = {
     val lines = (0 +: source.indices.filter(source(_) == '\n').map(_ + 1)).map { start =>

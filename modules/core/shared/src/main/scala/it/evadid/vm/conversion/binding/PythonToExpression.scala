@@ -14,7 +14,7 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
 /** Python's binding: the neutral program ([[it.evadid.vm.conversion.pythoncode.PythonToNeutral]]) → shared expression
   * tree. A `def main(): …` entry point called at the end is the main sequence, see [[it.evadid.vm.conversion.pythoncode.BeToPython.entryPoint]].
   */
-object PythonToExpression {
+private[vm] object PythonToExpression {
   /** The definitions the builder bound, for analyses that need them. */
   final case class Details(definedClasses: List[BeDefineClass], definedFunctions: List[BeDefineFunction],
       definedVariables: List[BeDefineVariable], currentlyKnownStructures: SymbolTable.CurrentlyKnownStructures, codeExpression: BeSequence,

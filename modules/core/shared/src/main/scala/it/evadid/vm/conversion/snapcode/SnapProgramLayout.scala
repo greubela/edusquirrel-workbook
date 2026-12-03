@@ -21,7 +21,7 @@ import it.evadid.vm.types.{BeDataType, StringLiteral}
   * startup sets before anything can read it is declared by that assignment, a literal one where the program declares
   * its variables. A block's own inputs, script variables and counters hide project variables of their name.
   */
-object SnapProgramLayout {
+private[vm] object SnapProgramLayout {
   import SnapValueTypes.key
 
   /** A lowered custom block, with the names it owns (its inputs and script variables) by key. */

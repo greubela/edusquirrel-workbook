@@ -9,7 +9,7 @@ import it.evadid.vm.types.BeDataType
   * saved values included): numbers make a float, as in Snap; only truth values a bool, only text a str. A variable given
   * values of different types stays untyped, and a value that reads a variable still untyped gives no evidence yet.
   */
-object SnapVariableTypes {
+private[vm] object SnapVariableTypes {
   import SnapValueTypes.key
 
   /** The types `program` (lowered from `project` with `types`) gives the project's untyped variables, by Snap name. */

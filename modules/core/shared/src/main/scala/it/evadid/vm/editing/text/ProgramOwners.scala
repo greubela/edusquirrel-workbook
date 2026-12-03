@@ -2,14 +2,14 @@ package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.ParsedProgram
-import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaProgramParser, JavaUnparsable}
-import it.evadid.vm.conversion.pythoncode.{PythonClassDef, PythonModuleText}
+import it.evadid.vm.conversion.pythoncode.PythonModuleText
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
+import it.evadid.vm.parsing.source.SourceSpan
 
-/** A program text as the owners the structure editors edit, read from its Parsed layer: Java's top-level classes, each
-  * with the text before it (imports, comments, loose code) and the last one with the text after it; Python's
-  * top-level classes and its module code (the text between and around them, [[PythonMethodEditing.module]], last).
+/** A program text as the owners the structure editors edit, read from its Parsed layer ([[ParsedProgram.classes]]):
+  * Java's top-level classes, each with the text before it (imports, comments, loose code) and the last one with the
+  * text after it; Python's top-level classes and its module code (the text between and around them,
+  * [[PythonMethodEditing.module]], last).
   * [[joined]] writes owners back as one text, so `of(joined(owners)) == owners` for owners `of` gives: committing an
   * editor's owners keeps what it shows.
   */
@@ -20,26 +20,8 @@ object ProgramOwners {
 
   /** The owners of `text`, read as `parsed` (its single module's trees). */
   def of(parsed: ParsedProgram, text: String): Owners = parsed match {
-    case ParsedProgram.Java(read) =>
-      // An unfinished class (not yet closed) is unreadable to the grammar: an unparsable statement starting with a class
-      // header names it, and its owner runs up to the next class. An unclosed string or comment marks only where reading
-      // stops, so the header is looked for in the text since the previous statement.
-      val statements = read.program.classDefinitions.flatMap(_.statements)
-      val lines = SourceLines(text)
-      val owners = statements.zipWithIndex.flatMap {
-        case (owner: JavaClassDef[?], _) => Some((owner.name, owner.span, true))
-        case (unreadable: JavaUnparsable[?], index) =>
-          val after = statements.lift(index - 1).fold(0)(_.span.end)
-          val start = after + text.substring(after, unreadable.span.end).indexWhere(!_.isWhitespace).max(0)
-          JavaProgramParser.declaredType(text.substring(start, unreadable.span.end)).map((_, lines.span(start, unreadable.span.end), false))
-        case _ => None
-      }
-      java(text, owners.zipWithIndex.map { case ((name, span, closed), index) =>
-        name -> (if closed then span else lines.span(span.start, owners.lift(index + 1).fold(text.length)(_._2.start)))
-      })
-    case ParsedProgram.Python(read) => python(text, read.program.globalCode.flatMap(_.statements).collect {
-      case owner: PythonClassDef[?] => owner.name -> owner.span
-    })
+    case ParsedProgram.Java(_) => java(text, parsed.classes)
+    case ParsedProgram.Python(_) => python(text, parsed.classes)
   }
 
   /** `owners` as one text: Java's classes, Python's module imports, classes and the rest of its module code

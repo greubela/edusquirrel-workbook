@@ -13,7 +13,7 @@ private[conversion] object PythonEmptyBodies {
     val module = PythonFrontend.parse(PythonFrontend.single(source)).toOption.flatMap(_.program.globalCode.headOption)
     // Where each missing body goes: the end of its header line, below that header's indentation.
     val headers = module.toVector.flatMap(_.subtree).flatMap {
-      case line: PythonUnparsable[Parsed] @unchecked if CodeLexer.pythonCode(line.span.text(source)).trim.endsWith(":") &&
+      case line: PythonUnparsable[Parsed] @unchecked if CodeLexer.withoutComments(line.span.text(source), python = true).trim.endsWith(":") &&
           !followedByDeeperCode(source, line.span.start, line.span.end) => Some(line.span.end -> indentation(source, line.span.start))
       case block: PythonBlock[Parsed] @unchecked if block.statements.isEmpty =>
         Some(lineEnd(source, block.span.start) -> indentation(source, block.span.start))

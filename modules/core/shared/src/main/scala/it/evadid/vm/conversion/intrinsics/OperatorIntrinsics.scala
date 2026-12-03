@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 /** Operators a language writes as calls: powers, floor division, the signed remainder, the floating-point quotient
   * and Java's arithmetic helper.
   */
-object OperatorIntrinsics extends IntrinsicTheme {
+private[vm] object OperatorIntrinsics extends IntrinsicTheme {
   /** Java's spellings of shared operators that Java writes differently; identity comparison (`is`) is `==` on
     * references, so it is written but not read so.
     */

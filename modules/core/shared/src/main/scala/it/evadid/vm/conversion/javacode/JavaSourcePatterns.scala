@@ -37,7 +37,7 @@ sealed abstract class JavaTreePattern(override val id: String, english: String, 
 /** The text comparisons Java writes as methods are the shared operators: `a.equals(b)` is `a == b`, `!a.equals(b)`
   * is `a != b`, and `s.isEmpty()` is `s == ""` (`!s.isEmpty()` is `s != ""`).
   */
-object TextComparisonsToOperators extends JavaTreePattern("java-text-comparisons-to-operators",
+private[vm] object TextComparisonsToOperators extends JavaTreePattern("java-text-comparisons-to-operators",
     "Text comparisons with equals and isEmpty become == and !=.", "Textvergleiche mit equals und isEmpty werden == und !=.") {
   private def comparison(value: JavaExpression[Normalized]): Option[(JavaExpression[Normalized], JavaExpression[Normalized])] = value match {
     case JavaMethodCall(_, Some(receiver), "equals", Vector(other), _, _) => Some(receiver -> other)

@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 /** Conversions between numbers and text: Java's parsing and `String.valueOf`; Python's `int`, `float`, `str` and
   * `bool` are the shared names, Java's casts are read by its lowering.
   */
-object ConversionIntrinsics extends IntrinsicTheme {
+private[vm] object ConversionIntrinsics extends IntrinsicTheme {
   /** The shared conversion a Java primitive cast means: `(int)` truncates like `int`, `(double)` converts like `float`. */
   def javaCast(javaTypeName: String): Option[String] = javaTypeName match {
     case "int" | "long" | "short" | "byte" => Some("int")

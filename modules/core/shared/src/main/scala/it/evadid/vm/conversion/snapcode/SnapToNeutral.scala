@@ -14,7 +14,7 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout,
   * lacks come from the values the program assigns ([[SnapVariableTypes]]), in a few passes, as a value that reads a
   * variable typed in one pass is typed in the next.
   */
-object SnapToNeutral {
+private[vm] object SnapToNeutral {
   final case class Lowered(program: NeutralProgram, canvasLayout: SnapCanvasLayout, typeConstraints: Vector[SnapTypeConstraints.Definition])
 
   /** Passes that type the variables whose values became typed. */

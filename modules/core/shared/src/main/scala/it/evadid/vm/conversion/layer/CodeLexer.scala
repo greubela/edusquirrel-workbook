@@ -316,12 +316,18 @@ object CodeLexer {
     else P("(" ~~/ closedItem(python, depth + 1).repX ~~ ")" | "[" ~~/ closedItem(python, depth + 1).repX ~~ "]" |
       "{" ~~/ closedItem(python, depth + 1).repX ~~ "}")
 
-  /** A line of Python without its comment: a `#` outside a string starts the comment. */
-  def pythonCode(line: String): String =
-    fastparse.parse(line, pythonCodePart(using _)) match {
+  /** `text` without its comments, Java's (`//`, `/* */`) or Python's (`#`), its strings kept as written; a comment or
+    * string not closed runs to the end.
+    */
+  def withoutComments(text: String, python: Boolean): String =
+    fastparse.parse(text, codeOnly(python)(using _)) match {
       case Parsed.Success(code, _) => code
-      case _: Parsed.Failure => line
+      case _: Parsed.Failure => text
     }
 
-  private def pythonCodePart[ctx: P]: P[String] = P((STRING | (!"#" ~~ AnyChar)).repX.!)
+  private def codeOnly[ctx: P](python: Boolean): P[String] = P((comment(python).map(_ => "") | STRING | AnyChar.!).repX.map(_.mkString))
+
+  private def comment[ctx: P](python: Boolean): P[Unit] =
+    if python then P("#" ~~ CharsWhile(c => c != '\n' && c != '\r', 0))
+    else P("//" ~~ CharsWhile(c => c != '\n' && c != '\r', 0) | "/*" ~~ (!"*/" ~~ AnyChar).repX ~~ "*/".?)
 }

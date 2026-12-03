@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.printing
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 
 /** How writers spell a program's names in a target language. */
-object SourceNames {
+private[vm] object SourceNames {
   /** Words a program cannot use as names, per target language. */
   private val reservedWords: Map[ProgrammingLanguage, Set[String]] = Map(
     Python -> Set("False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue", "def",

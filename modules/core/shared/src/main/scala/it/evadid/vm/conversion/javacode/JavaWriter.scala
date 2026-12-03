@@ -11,7 +11,7 @@ import scala.collection.immutable.VectorMap
 /** Java compilation units ([[BeToJava]]): one part per class and the generated `Main` as global code. Each module starts
   * with the `java.util` imports the program uses. Loose code (`.jsh`) is not written yet: Java's global code is `Main`.
   */
-object JavaWriter extends LanguageWriter {
+private[vm] object JavaWriter extends LanguageWriter {
   override val kind: SourceKind = SourceKind.JavaCompilationUnit
   override val splittable: Boolean = true
   override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-java", PipelineLayer.Writing, "Write Java", "Java schreiben")
