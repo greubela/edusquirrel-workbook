@@ -318,11 +318,29 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       }
   }
 
+  private def hints(items: (String, String)*): String = ujson.write(ujson.Obj("hints" -> ujson.Arr.from(items.map {
+    case (text, id) => ujson.Obj("text" -> text, "evidenceIds" -> ujson.Arr(id))
+  })))
+
+  test("a reply with several grounded observations displays and saves only its first hint") {
+    val backend = new LlmBackend(hints("Look at the first line." -> "source-1", "Trace the return." -> "source-3", "Read the task again." -> "task"))
+    exercise(ProgrammingState.fromRaw(source, Java)).hint(context(backend)).map { result =>
+      assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(German -> "1. Look at the first line."))))
+      val saved = ujson.read(result.additionalInformation.get.completeHistory.messages.head.text)
+      assertEquals(saved("hints").arr.map(_("text").str).toList, List("Look at the first line."))
+    }
+  }
+
   test("replies outside the hint contract are rejected") {
     val invalid = List(
-      """{"hints":[{"text":"Check source-3","evidenceIds":["source-3"]}]}""",
+      hints(Seq.fill(4)("Trace the return." -> "task")*),
+      hints("Trace the return." -> "task", "Which line?" -> "source-99"),
       """{"hints":[{"text":"Which line?","evidenceIds":["source-99"]}]}""",
+      """{"hints":[{"text":"Check source-3","evidenceIds":["source-3"]}]}""",
       """{"hints":[{"text":"Which line?","evidenceIds":["source-3"],"answer":"line 3"}]}""",
+      """{"hints":[],"note":1}""",
+      """{"hints":[{"text":"Which line?","evidenceIds":["task","task"]}]}""",
+      """{"hints":[{"text":[[[["x"]]]],"evidenceIds":[]}]}""",
       """{"hints":[{"text":"","evidenceIds":["task"]}]}""",
       """Sure! Here is a hint: which line?""")
     Future.traverse(invalid) { raw =>
@@ -330,6 +348,24 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       exercise(ProgrammingState.fromRaw(source, Java)).hint(context(backend))
         .map(result => raw -> rejected(result))
     }.map(outcomes => assertEquals(outcomes.filterNot(_._2), Nil))
+  }
+
+  test("the prompt reports drafts the parser could not read, but not complete Python bodies") {
+    val drafts = List(
+      ProgrammingState.fromRaw("class A { static void f() { System.out.println(", Java) -> true,
+      ProgrammingState.fromRaw("def gap(a, b):\n    return abs(a - b", Python) -> true,
+      // A structured Python state completes an empty suite with `pass`.
+      ProgrammingState.fromRaw("if x:\n    print(1)\nelse:\n    # unfinished", Python) -> false,
+      ProgrammingState.fromRaw("if x:\nprint(1)", Python) -> false,
+      ProgrammingState.fromRaw("if x:\n    # the body follows\n    print(1)", Python) -> false,
+      ProgrammingState.fromRaw("x = (\n    1 + 2\n)\nprint(x)", Python) -> false,
+      ProgrammingState.fromRaw("match x:\n    case 0:\n        print(0)\n    case _:\n        print(1)", Python) -> false)
+    Future.traverse(drafts) { (draft, flagged) =>
+      val backend = new LlmBackend(reply.replace("source-3", "source-1"))
+      exercise(draft).hint(context(backend)).map { _ =>
+        assertEquals(backend.requests.head.systemPrompt.contains("could not read this draft"), flagged, draft.toString)
+      }
+    }
   }
 
   test("a Snap answer is discussed as its Python form") {
@@ -378,17 +414,25 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     }
   }
 
-  test("no command is sent without a task resolver or without an LLM client") {
+  test("hints need a resolver, an LLM client, the current answer, a task and a short source; otherwise no command is sent") {
     val backend = new LlmBackend(reply)
-    val java = exercise(ProgrammingState.fromRaw(source, Java))
-    val scaffolder = java.element.scaffoldingElement.get
+    val answer = ProgrammingState.fromRaw(source, Java)
+    val long = ProgrammingState.fromRaw((1 to 401).map(i => s"int v$i = $i;").mkString("\n"), Java)
+    def refusal(answered: Answered, state: ProgrammingState, execution: ExecutionContextInformation): Future[String] =
+      answered.element.scaffoldingElement.get.handleFeedbackGeneration(state, answered.evidence(state), execution).failed.map(_.getMessage)
+    val java = exercise(answer)
     for {
-      noResolver <- scaffolder.handleFeedbackGeneration(ProgrammingState.fromRaw(source, Java), java.evidence(ProgrammingState.fromRaw(source, Java)), TestExecutionContext(List(backend))).failed
-      noClient <- scaffolder.handleFeedbackGeneration(ProgrammingState.fromRaw(source, Java), java.evidence(ProgrammingState.fromRaw(source, Java)),
-        TestExecutionContext(Nil, languageMapIdResolver = Some(resolver(German)))).failed
+      noResolver <- refusal(java, answer, TestExecutionContext(List(backend)))
+      noClient <- refusal(java, answer, TestExecutionContext(Nil, languageMapIdResolver = Some(resolver(German))))
+      changed <- refusal(java, ProgrammingState.fromRaw("Turtle.forward(99);", Java), context(backend))
+      noTask <- refusal(java, answer, context(backend, texts = Map.empty))
+      tooLong <- refusal(exercise(long), long, context(backend))
     } yield {
-      assert(noResolver.getMessage.contains("LanguageMapIdResolver"), noResolver.getMessage)
-      assert(noClient.getMessage.contains("No execution client"), noClient.getMessage)
+      assert(noResolver.contains("LanguageMapIdResolver"), noResolver)
+      assert(noClient.contains("No execution client"), noClient)
+      assert(changed.contains("answer changed"), changed)
+      assert(noTask.contains("instructions are missing"), noTask)
+      assert(tooLong.contains("too many lines"), tooLong)
       assertEquals(backend.requests, Vector.empty[LLMCommands.FeedbackLlmRequest])
     }
   }
@@ -409,14 +453,5 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       assertEquals(backend.requests.size, 1)
       assert(error.getMessage.contains("changed"), error.getMessage)
     }
-  }
-
-  test("oversized sources are refused before any command is sent") {
-    val backend = new LlmBackend(reply)
-    val long = ProgrammingState.fromRaw((1 to 401).map(i => s"int v$i = $i;").mkString("\n"), Java)
-    { val longExercise = exercise(long); longExercise.element.scaffoldingElement.get.handleFeedbackGeneration(long, longExercise.evidence(long), context(backend)) }.failed.map { error =>
-      assert(error.getMessage.contains("too many lines"), error.getMessage)
-      assertEquals(backend.requests.size, 0)
-    }
-  }
+   }
 }
