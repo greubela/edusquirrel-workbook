@@ -48,7 +48,8 @@ class MainEntrySpec extends FunSuite {
     assertEquals(mains("def main():\n    print(1)\n\nif __name__ == \"__main__\":\n    main()\n", Python).map(_.path), Vector(module))
     val started = "class Main:\n    @staticmethod\n    def main():\n        print(1)\n\nclass Other:\n    @staticmethod\n    def main():\n        print(2)\n\nMain.main()\n"
     assertEquals(mains(started, Python).map(_.path), Vector(path((StructureType.Class, "Main", None), (StructureType.Function, "main", None))))
-    assert(mains(started, Python).head.span.text(started).contains("def main():\n        print(1)"))
+    assert(mains(started, Python).head.span.text(started).startsWith("    def main():\n        print(1)"), "the span starts at def, after the decorator")
+    assertEquals(mains(started, Python).head.span.startLine, 3)
     assertEquals(mains("def main():\n    print(1)\n", Python), Vector.empty, "never started")
     assertEquals(mains("def main():\n    print(1)\n\nmain()\nprint(2)\n", Python), Vector.empty, "not the start")
     assertEquals(mains("print(1)\n", Python), Vector.empty)
@@ -67,6 +68,21 @@ class MainEntrySpec extends FunSuite {
     val pythonProgram = raw("def main():\n    print(1)\n\nmain()\n", Python)
     assertEquals(ProgrammingStateConverter.withEntry(pythonProgram, mains("def main():\n    print(1)\n\nmain()\n", Python).head.path).orThrow,
       ProgrammingStateConverter.toBeExpression(pythonProgram).orThrow, "Python's only main is its start")
+  }
+
+  test("a first class overloading main runs its start by default, not when a later main is chosen") {
+    val overloaded = "class First {\n    static void main(int n) {\n        Turtle.forward(n);\n    }\n\n" +
+      "    public static void main(String[] args) {\n        main(1);\n    }\n}\n\n" +
+      "class Second {\n    public static void main(String[] args) {\n        Turtle.forward(2);\n    }\n}"
+    val program = raw(overloaded, Java)
+    assertEquals(mains(overloaded, Java).map(_.path), Vector(javaMain("First"), javaMain("Second")))
+    assertEquals(drawing(ProgrammingStateConverter.toBeExpression(program).orThrow), List(TurtleCommand.Forward(1.0)))
+    assertEquals(drawing(ProgrammingStateConverter.withEntry(program, javaMain("First")).orThrow), List(TurtleCommand.Forward(1.0)))
+    assertEquals(drawing(ProgrammingStateConverter.withEntry(program, javaMain("Second")).orThrow), List(TurtleCommand.Forward(2.0)))
+    val single = "class Main {\n    static void main(int n) {\n        Turtle.forward(n);\n    }\n\n" +
+      "    public static void main(String[] args) {\n        main(3);\n    }\n}"
+    val python = ProgrammingStateInternalRepresentation.of(ProgrammingStateConverter.toBeExpression(raw(single, Java)).orThrow, Python).text
+    assert(python.trim.endsWith("main(3)") && !python.contains("main1"), s"a single class keeps its start as startup code: $python")
   }
 
   test("the analysis of a chosen main draws and runs that main; Python runs as written") {

@@ -69,8 +69,8 @@ private[vm] object NormalizePython extends PhaseRewrite[PythonModule[Parsed], Py
     case PythonTry(span, body, handlers, elseBlock, finallyBlock) => PythonTry(span, block(body), handlers.map(handler =>
       PythonExceptHandler(handler.origin, handler.exception.map(expression), handler.name, handler.isGroup, block(handler.body))),
       elseBlock.map(block), finallyBlock.map(block))
-    case PythonFunctionDef(span, name, parameters, returnType, body, isAsync, decorators) =>
-      PythonFunctionDef(span, name, parameters.map(parameter), returnType, block(body), isAsync, decorators)
+    case PythonFunctionDef(span, name, parameters, returnType, body, isAsync, decorators, signature) =>
+      PythonFunctionDef(span, name, parameters.map(parameter), returnType, block(body), isAsync, decorators, signature)
     case PythonClassDef(span, name, bases, body, isAsync, decorators) => PythonClassDef(span, name, bases.map(expression), block(body), isAsync, decorators)
     case PythonAssignment(span, target, hint, assigned) => PythonAssignment(span, expression(target), hint, assigned.map(expression))
     case PythonAugmentedAssignment(origin, target, operator, assigned) => PythonAssignment(origin.replacedBy(augmentedAssignment.id), expression(target), None,
