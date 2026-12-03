@@ -342,7 +342,8 @@ built-in, and Java uses `Math.*` where Python imports from `math`/`random`.
 A program's main methods are where a run can start (the green flags of the class diagram and the editor gutter).
 `ProgrammingStateConverter.mainEntries(raw)` lists them as [`MainEntry`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/MainEntry.scala)s
 (`path`, a [`StructurePath`](#conversion-analysis) such as `[class Second, function main(String[])]`, `module`, and
-the definition's `span` as `definitionPaths` gives it), in program order, from the cached layers:
+the definition's `span` as `definitionPaths` gives it, for Python from its `def` line after any decorators, where the
+flag sits), in program order, from the cached layers:
 
 - Java (decision D7): each class whose global script `MoveMainMethodsToGlobalCode` makes, at the method it starts
   (`startOf`: `static void main(String[])`, else a static parameterless `main`); an instance `main` never counts.
@@ -356,8 +357,9 @@ A run starts at the first main unless another one is chosen: `withEntry(raw, pat
 calling the chosen start last instead of the entry function (`EntryFunction.startingAt`, a pure selection), so the
 other mains do not run; their scripts' fields are still initialized. The interpreter (`ProgramAnalysis.turtle`) and
 the Python a run executes (`ProgramAnalysis.python`, written by converter 3) both start from it; a Python state runs as
-written, as its only main is its start. A first class that overloads `main` runs its start as startup code
-(`JavaToNeutral`), also when another main is chosen.
+written, as its only main is its start. A first class that overloads `main` (calling a `main` from its start) cannot
+name its start `main`: alone it runs the start as startup code; beside later mains its start is the entry function
+`main1`, so choosing another main skips it (`JavaToNeutral.firstStartNames`).
 
 ## Project downloads
 

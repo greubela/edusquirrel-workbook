@@ -80,11 +80,12 @@ Refactor:
   gone. Left: `LegacyPayload` (stays, goal 6). S5 removed `SnapCustomBlockMerge` and the structure step.
 
 Duplicates and leftovers (sweep of 2026-12-03):
-- Raw text → state never runs the pipeline: `ProgrammingStateJavaStructured.fromRaw`/`…PythonStructured.fromRaw` split
-  with `StructuredProgramConversions` and wrap loose Java code into `Main.main` — the reverse of
-  `MoveMainMethodsToGlobalCode`, which the pipeline then applies again.
-- `KnownDependencies.detectedIn` re-tokenizes (`SourceCalls`, plus a regex over Python import lines) to find libraries
-  in uncompilable text; the Adjusted/lowered layer could report used libraries instead.
+- *(Done in S1/S5.)* Raw text → state never ran the pipeline (`StructuredProgramConversions` split, loose Java wrapped
+  into `Main.main`). `fromRaw` is now `readState`: the parse step on the text, no wrapping; Java's verbatim library
+  classes leave the text by their Parsed spans. Left as text: `PythonEmptyBodies.filled` gives block headers without
+  a body `pass` before parsing (a header without a body is not yet a statement the grammar reads).
+- *(Done in S6.)* `KnownDependencies.detectedIn` and `SourceCalls` are deleted; `ProgrammingStateConverter.calledLibraries`
+  reports the libraries a program calls from its reading.
 - Main detection: `ProgramEntryPoint.python` now reads the started class (`Main.main()`) from the Normalized tree, where
   `RemoveMainGuard` has applied (S2). Left: `ProgramEntryPoint.java` opens at `JavaMethodEditing.initialMethod` (public
   `static void main(String[])` from the declarations) and falls back to any class declaring a `main` (also non-static,
@@ -96,11 +97,17 @@ Duplicates and leftovers (sweep of 2026-12-03):
 - *(Done in S5.)* Two lexers: `layer/CodeLexer` (grammars) and `parsing/source/SourceTokens` (structure step).
 - Done (S2): each frontend's layers are one ordered list (`LayerRewrites` in `JavaFrontend`/`PythonFrontend`, `patterns`;
   `NeutralPatterns.all(environment)`), listed by `ProgrammingStateConverter.readingPatterns`; inverters removed.
-- Line heuristics over student text (no pipeline step, left as they are): the client's AI feedback
-  (`BlockFeedbackFeedbackBuilder` unused imports, which duplicates `PythonStaticRules.unusedImportsRule`; `QualityGate`
-  and `BlockFeedbackService` line prefixes), `PythonStaticRules`, `ProgrammingStateInternalRepresentation.mergeIntoPython`
-  (the final `main()` call; `mainEntries` gives the started function, not the call) and `PythonModuleText.splitImports`
-  (writer output, and owners joined anew). S5b moved `JavaProjectExport.classFiles` onto the Parsed tree.
+- *(Done.)* Line heuristics over student text: Python feedback reads one set of facts from the text's Parsed tree as
+  written (`vm.analysis.feedback.PythonSourceFacts`: imports and unused bindings, module functions and their returns,
+  calls, loops, collections, statement lines), shared by `PythonStaticRules` and the client's feedback (builder,
+  `QualityGate`, `BlockFeedbackService`, `PromptTemplates`, `BlockFeedbackSignals`); function names come from
+  `SourceView`. Parts the grammar keeps as text (decorators, type hints, f-string fields, unreadable lines) count their
+  identifiers as uses, the one text scan. `mergeIntoPython` inserts before the statement starting the main
+  (`mainEntries`, then the module code's Parsed tree; a main guard included). Left as text: layout rules and metrics
+  (line lengths, blank and comment lines), `PromptTemplates`' LLM observations (identity return, top-level assignment
+  patterns), test-code call names in `FunctionNameChecker`, LLM-output checks in `QualityGate`, and
+  `PythonModuleText.splitImports` (writer output, and owners joined anew). S5b moved `JavaProjectExport.classFiles`
+  onto the Parsed tree.
 - API members unused outside `vm/conversion`: `readProject`, `toRaw`, `toBytes`, `writeProject` (Layer 0, a planned
   feature) and `readingPatterns` (the pattern catalogue). S5 removed `toBeExpressionAsync`, `comparable`,
   `declarations`, `diagnostics` and `readingChanges` (callers use `toBeExpression(raw).stepDiagnostics` and
@@ -257,8 +264,10 @@ the base; later streams get their own branch and PR into the base, which merges 
     take `ProgramAnalysisRequest(state, main)`; `ProgrammingStateConverter.withEntry(raw, path)` is the
     selected BeExpression.
   - Open: `cleanedHistory` drops a stopped/failed run superseded by a completed one of the same answer regardless of
-    its main; a first Java class overloading `main` runs its start as startup code also when another main is chosen;
-    a Python main's span starts at its decorators.
+    its main. *(Fixed.)* A first Java class overloading `main` (with further global scripts) lowers its start to an
+    entry function `main1` that startup calls, so a chosen later main skips it (`EntryFunction.startingAt` removes the
+    calls of `JavaToNeutral.firstStartNames`); a Python main's span starts at its `def` line, after decorators
+    (`PythonFunctionDef.signature`). A Java main's span still starts at its annotations.
   - *UI part 1 done (class diagram):* `resources/icons/flag.svg` (`UiIcon.Flag`, keeps its green); the worker's
     `ProgramAnalysis.mains` (`ProgramAnalysis.mainsOf`, also the annotator's) reach `CodeComponentEditor` like the
     unknown boxes (`ProgramAnalyzer.latest`), and `UmlStructureSelector.MainFlags` ends each main's row in a flag
