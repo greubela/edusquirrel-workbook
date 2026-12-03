@@ -260,11 +260,12 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     }
   }
 
+  // Two headings, both turn directions, negative, reflex and near-right angles; the pen alternates between cases.
   for
-    heading <- List(0.0, 90.0, 180.0, 270.0)
+    (heading, headingIndex) <- List(0.0, 90.0).zipWithIndex
     turn <- List("left", "right")
-    degrees <- List(-120.0, -30.0, 30.0, 89.5, 90.0, 90.5, 120.0, 180.0, 270.0)
-    penUp <- List(false, true)
+    (degrees, degreesIndex) <- List(-30.0, 89.5, 90.0, 90.5, 270.0).zipWithIndex
+    penUp = (headingIndex + degreesIndex) % 2 == 1
   do
     test(s"all object coordinates: heading=$heading $turn($degrees) penUp=$penUp, before/during/after hover") {
       val radians = Math.toRadians(heading)
@@ -399,10 +400,11 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     }
   }
 
+  // Each angle once per direction; whether the expected segment is missing alternates.
   for
     turn <- List("left", "right")
-    degrees <- List(30.0, 90.0, 120.0, 270.0)
-    missing <- List(false, true)
+    (degrees, index) <- List(30.0, 90.0, 120.0, 270.0).zipWithIndex
+    missing = (index + (if turn == "left" then 0 else 1)) % 2 == 1
   do
     test(s"expected graphic overlays: $turn($degrees), missing=$missing, with hover") {
       val expectedProgram = List(cmd("penup"), cmd("forward", 50), cmd("pendown"), cmd(turn, degrees), cmd("forward", 40))

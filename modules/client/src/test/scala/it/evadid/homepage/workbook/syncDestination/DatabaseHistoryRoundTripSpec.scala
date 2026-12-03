@@ -76,7 +76,8 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
       }
     }
 
-    test(s"$layout: a fresh session's cache restores what another session's cache stored, then reads only new events") {
+    // The cache and sync strategy above the handler do not depend on the layout.
+    if definition == defaultDatabase then test(s"$layout: a fresh session's cache restores what another session's cache stored, then reads only new events") {
       val database = InMemoryHistoryDatabase()
       val key = usage.toSyncContext("answer")
       val reader = cache(destination(text, handler(database, definition), definition))
@@ -94,7 +95,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
       }
     }
 
-    test(s"$layout: a selective strategy stores and restores only the latest answer and the major ones, also after new edits") {
+    if definition == defaultDatabase then test(s"$layout: a selective strategy stores and restores only the latest answer and the major ones, also after new edits") {
       val database = InMemoryHistoryDatabase()
       val key = usage.toSyncContext("answer")
       val strategy = EventSyncStrategy.KEEP_LAST_AND_MAJOR
@@ -164,7 +165,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
       }
     }
 
-    test(s"$layout: a write that fails while offline stays pending and is completed later") {
+    if definition == defaultDatabase then test(s"$layout: a write that fails while offline stays pending and is completed later") {
       val database = InMemoryHistoryDatabase()
       val key = usage.toSyncContext("answer")
       val target = destination(text, handler(database, definition), definition)

@@ -62,18 +62,6 @@ class SnapExpressionSupportSpec extends FunSuite {
     assertEquals(SnapExpressionSupport.validateSubset(program.fullProgram), Right(statements))
   }
 
-  test("applyPython accepts turtle-subset calls") {
-    val xml = snapXml(
-      """receive_go()
-        |forward(50)
-        |turn(90)
-        |goto_x_y(10, 20)
-        |set_heading(90)
-        |""".stripMargin
-    )
-    assertBlocks(xml, "receiveGo", "forward", "turn", "gotoXY", "setHeading")
-  }
-
   test("applyPython puts all Python statements below one green-flag hat") {
     val xml = snapXml("forward(10)\nturn(90)")
     val script = """(?s)<script x="156" y="66">(.*?)</script>""".r
@@ -100,19 +88,12 @@ class SnapExpressionSupportSpec extends FunSuite {
     assert(result.isLeft, clue = result)
   }
 
-  test("snapSelectorOf maps python snake_case to Snap ids") {
+  test("snapSelectorOf maps python snake_case and Python turtle aliases to Snap ids") {
     val source = "goto_x_y(1, 2)\nset_heading(90)\nreceive_go()"
     assertEquals(snapSelectors(source), List("gotoXY", "setHeading", "receiveGo"))
     snapXml(source)
-  }
-
-  test("applyPython accepts arithmetic in assignments") {
-    val xml = snapXml(
-      """x = 1 * 2
-        |forward(10)
-        |""".stripMargin
-    )
-    assertBlocks(xml, "reportVariadicProduct")
+    assertEquals(snapSelectors("right(90)\nleft(15)\ngoto(1, 2)\npenup()\npendown()\ncolor(\"red\")"),
+      List("turn", "turnLeft", "gotoXY", "up", "down", "setColor"))
   }
 
   test("applyPython accepts assignments and variable conditions") {
@@ -165,12 +146,13 @@ class SnapExpressionSupportSpec extends FunSuite {
     assert(restored.toSnapXml.contains("""s="forward""""), clue = restored.toSnapXml)
   }
 
-  test("applyPython accepts full python-compatible palette program") {
+  test("applyPython accepts a full python-compatible palette program, including turtle calls and arithmetic") {
     val source =
       """receive_go()
         |do_wait(1)
         |down()
         |steps = 10
+        |doubled = steps * 2
         |for _ in range(4):
         |    forward(50)
         |    turn(90)
@@ -189,7 +171,8 @@ class SnapExpressionSupportSpec extends FunSuite {
     assert(!python.contains("pen_up") && !python.contains("pen_down"), clue = "Python's turtle module spells pen commands penup/pendown")
     assertContains(python, "steps: int = 10", "for _ in range(4):", "forward(50)", "right(90)", "if steps < 20:",
       "goto(10, 20)", "setheading(90)", "while not False:", "up()", "clear()")
-    assertBlocks(xml, "doWait", "doRepeat", "doIfElse", "doUntil")
+    assertBlocks(xml, "receiveGo", "forward", "turn", "gotoXY", "setHeading", "reportVariadicProduct",
+      "doWait", "doRepeat", "doIfElse", "doUntil")
   }
 
   test("unsupportedSnapSelectors names the wait block and the undefined custom block") {
@@ -221,11 +204,6 @@ class SnapExpressionSupportSpec extends FunSuite {
     val scripted =
       """<project><blocks><block-definition s="twice %action" type="command"><inputs><input type="%cs"></input></inputs></block-definition></blocks></project>"""
     assert(SnapExpressionSupport.unsupportedSnapSelectors(scripted).exists(_.contains("%cs")))
-  }
-
-  test("snapSelectorOf maps python aliases to Snap ids") {
-    assertEquals(snapSelectors("right(90)\nleft(15)\ngoto(1, 2)\npenup()\npendown()\ncolor(\"red\")"),
-      List("turn", "turnLeft", "gotoXY", "up", "down", "setColor"))
   }
 
   test("a counted loop with an unused variable survives blocks and back") {
