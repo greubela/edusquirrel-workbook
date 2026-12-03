@@ -194,7 +194,7 @@ private[vm] object BeToJava {
         val main = s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}"
         val groups = Seq(parts.fields.mkString("\n")).filter(_.nonEmpty) ++ parts.methods :+ main
         // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
-        // `availableDependencies`, and a project download adds their files (JavaProjectExport.libraryFiles).
+        // `availableDependencies`, and a BlueJ project adds their files (ProjectLayout).
         parts.classes :+ part(None, s"class Main {\n${indent(groups.mkString("\n\n"))}\n}")
       }
     }

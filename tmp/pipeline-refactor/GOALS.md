@@ -11,8 +11,9 @@
   them: Ctrl+S, a commit button in the editor controls, actions that need the committed program (switching
   editor/language tab, running), and closing the editor (unmount, page hidden). Buttons of such actions show a warning while a forced commit would rewrite code.
   Unreadable/Impossible changes keep their rules.
-- D4 Uncommitted drafts may be lost on reload for now. Maybe later: `ProgrammingStateWithUncommittedChanges(editorState)
-  extends ProgrammingState`, pushed as TEMPORARY, so a reload restores drafts.
+- D4 (`ProgrammingStateWithUncommittedChanges`, saving drafts across reloads): not yet (user, 2026-12-03). Until then
+  uncommitted drafts may be lost on reload; the idea is `ProgrammingStateWithUncommittedChanges(editorState) extends
+  ProgrammingState`, pushed as TEMPORARY.
 - D5 Readers of earlier `ProgrammingState` schemas stay (AGENTS.md persisted-data exception): the deployed schema and
   the pre-refactor meta-information schema of `ProgrammingStateJavaStructured`/`…PythonStructured`, both re-read from
   their program text.
@@ -51,7 +52,9 @@ Done:
 - Public API `ProgrammingStateConverter` (Layer 0 I/O, parse, readState, read, toBeExpression, calledLibraries,
   definitionPaths, mainEntries/withEntry, conversionAnalysis, readingPatterns, fragment, writtenModule, Snap, source,
   UML, entry function; S5 removed toBeExpressionAsync, comparable, declarations, diagnostics, readingChanges and made
-  written private). Callers outside `vm` use only it.
+  written private). Callers outside `vm` use only it. The editor's project download writes through `toBytes`
+  (`BlueJ` for Java, a single file for Python, Snap and Eva); `vm/projectexport` and its ZIP writer are gone, so
+  `ProjectCodec` is the one project writer.
 - Done (S5): one reading front door. The token-level structure step (`JavaStructureStep`, `PythonStructureStep`,
   `SourceTokens`, `SyntaxTrivia`, `StructuredProgramConversions`, `JavaSource`/`PythonSource`/`ParsedSource`) is
   deleted; editing, analyses and gutters read the cached Parsed layer (`ParsedProgram`, `SourceView`). One lexer
@@ -90,7 +93,7 @@ Duplicates and leftovers (sweep of 2026-12-03):
   `static void main(String[])` from the declarations) and falls back to any class declaring a `main` (also non-static,
   `ProgramEntryPointSpec`), deliberately wider than `MoveMainMethodsToGlobalCode.isEntryPoint`; it reads the Parsed
   declarations, not text.
-- *(Done in S5.)* `SourceParsing.parse` called directly (bypassing the facade) in `ProgrammingStateDerivations`, `JavaProjectExport`,
+- *(Done in S5.)* `SourceParsing.parse` called directly (bypassing the facade) in `ProgrammingStateDerivations`, the BlueJ export,
   the flowchart gutters, `StructuredProgramConversions`, `Java/PythonSourceWarnings`; `JavaSource`/`PythonSource`/
   `SnapSource` reach into `Pipelines` and keep their own per-environment caches.
 - *(Done in S5.)* Two lexers: `layer/CodeLexer` (grammars) and `parsing/source/SourceTokens` (structure step).
@@ -100,9 +103,10 @@ Duplicates and leftovers (sweep of 2026-12-03):
   (`BlockFeedbackFeedbackBuilder` unused imports, which duplicates `PythonStaticRules.unusedImportsRule`; `QualityGate`
   and `BlockFeedbackService` line prefixes), `PythonStaticRules`, `ProgrammingStateInternalRepresentation.mergeIntoPython`
   (the final `main()` call; `mainEntries` gives the started function, not the call) and `PythonModuleText.splitImports`
-  (writer output, and owners joined anew). S5b moved `JavaProjectExport.classFiles` onto the Parsed tree.
-- API members unused outside `vm/conversion`: `readProject`, `toRaw`, `toBytes`, `writeProject` (Layer 0, a planned
-  feature) and `readingPatterns` (the pattern catalogue). S5 removed `toBeExpressionAsync`, `comparable`,
+  (writer output, and owners joined anew). S5b moved the BlueJ export's classes (now `ProjectLayout.classes`) onto the
+  Parsed tree.
+- API members unused outside `vm/conversion`: `readingPatterns` (the pattern catalogue) and `readProject`, the reading
+  half of the download (no editor uploads or imports projects yet). S5 removed `toBeExpressionAsync`, `comparable`,
   `declarations`, `diagnostics` and `readingChanges` (callers use `toBeExpression(raw).stepDiagnostics` and
   `conversionAnalysis`).
 
@@ -190,8 +194,8 @@ Left for later streams:
 - *(Done in S5.)* S5: `StructuredProgramConversions` (only `repairEmptyBlocks` for `readState` and legacy hoisting remain),
   `KnownDependencies.detectedIn` re-tokenizing the text (`readState`, `withOwners`), `ProgrammingStateDerivations`'
   `javaSource`/`pythonSource` (for `ProgramAnalysis`), the token-structure fallback naming owners of unclosed Java
-  classes (`ProgramOwners`), and `SourceParsing` in `FragmentSource`/`JavaProjectExport`.
-- Java loose code stays as typed (owner `Main`); the BlueJ export writes it as classes (`JavaProjectExport.inClasses`).
+  classes (`ProgramOwners`), and `SourceParsing` in `FragmentSource` and the BlueJ export.
+- Java loose code stays as typed (owner `Main`); the BlueJ export writes it as classes (`ProjectLayout.inClasses`).
 
 Plan:
 - New state `ProgrammingStateInternalRepresentation(associatedLanguage, parsed: SourceProgram[Node[Parsed]],
@@ -292,7 +296,7 @@ the base; later streams get their own branch and PR into the base, which merges 
     between classes as written; `joined` (Python's imports before classes, as class bodies may use them) is left for
     owners added or removed. `JavaInputLimits` moved to `conversion.javacode` and stays a character scan (the grammar
     lexes inline, so there is no token stream to reuse, and it must bound input before any grammar rule runs).
-    `JavaProjectExport.classFiles` reads imports from the Parsed tree.
+    The BlueJ export (`ProjectLayout.classes`) reads imports from the Parsed tree.
   - *S5b, after S7:* the fragment editors place fragments, line numbers, diagnostics, draft marks, notes and flags
     through where `ProgramOwners.written` writes each owner (`ProgramOwners.Written.at`/`offsetIn`, the one mapping;
     `CodeComponentEditorState.written`); the joined layout (`FragmentRange.preceding`, `UncommittedMarks`' joined marks,

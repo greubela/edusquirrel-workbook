@@ -1,9 +1,12 @@
 package it.evadid.homepage.webElements.download
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, Rust, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python, Rust, SnapLanguage}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import com.raquo.laminar.api.L.{Val, Var}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingExecutionLabels
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.project.ProgrammingProjectFormat
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
 import org.scalajs.dom
 
@@ -90,28 +93,30 @@ class ProjectDownloadSpec extends EditorDomSuite {
   private val program = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}", Java,
     Set(it.evadid.vm.conversion.dependencies.KnownDependencies.fetchText))
 
-  test("downloads the exported project as a ZIP named after the project") {
+  test("a Java program is saved as a BlueJ project folder named after the project") {
     val recorder = Recorder()
     val result = ProjectDownload.download(program, Java, "Tauschen üben", recorder,
       () => java.time.LocalDateTime.of(2026, 11, 20, 8, 0).toInstant(java.time.ZoneOffset.UTC))
-    assertEquals(result.map(_.folder), Right("Tauschen_ueben"))
+    assertEquals(result, Right("Tauschen_ueben.zip"))
     assertEquals(recorder.saved.map(entry => (entry._1, entry._2)), Vector(("Tauschen_ueben.zip", "application/zip")))
-    assert(recorder.saved.head._3 > 100)
-    assertEquals(result.toOption.get.files.map(_.path).toSet, Set("Main.java", "Web.java", "package.bluej", "README.TXT"))
+    ProgrammingStateConverter.readProject(recorder.calls.now().head._3, ProgrammingProjectFormat.BlueJ("Tauschen üben"))
+      .map(read => assertEquals(read.map(_.modules.map(_.id.path)), Right(Vector("Main.java", "Web.java")), "the saved project reads back as its classes"))
   }
 
   test("a Snap project is saved as its XML file") {
     val recorder = Recorder()
-    assert(ProjectDownload.download(ProgrammingStateSnapScalaModel.mini, SnapLanguage, "Hallo Welt", saver = recorder).isRight)
+    assertEquals(ProjectDownload.download(ProgrammingStateSnapScalaModel.mini, SnapLanguage, "Hallo Welt", saver = recorder), Right("Hallo_Welt.xml"))
     assertEquals(recorder.saved.map(entry => (entry._1, entry._2)), Vector(("Hallo_Welt.xml", "application/xml")))
   }
+
+  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"),
+    Val("Download"), Val("started at {main}"))
 
   test("the download button saves the program in its current language") {
     val recorder = Recorder()
     val state = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)\n", Python))
-    val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("Download"),
-      Val("started at {main}"))
-    val close = mount(ProjectDownloadButton(state.signal, labels, "brick-task", recorder, () => it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
+    val close = mount(ProjectDownloadButton(state.signal, labels, Val(English), "brick-task", recorder,
+      () => it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
     val button = dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button]
     try {
       button.click()
@@ -123,9 +128,29 @@ class ProjectDownloadSpec extends EditorDomSuite {
     } finally close()
   }
 
-  test("nothing is saved when the project cannot be exported") {
+  test("the button shows why nothing was saved, in the page's language, until the program changes") {
     val recorder = Recorder()
-    assert(ProjectDownload.download(program, Rust, "x", saver = recorder).isLeft)
+    val human = Var[HumanLanguage](German)
+    val state = Var[ProgrammingState](ProgrammingState.fromRaw("}}}", Java))
+    val close = mount(ProjectDownloadButton(state.signal, labels, human.signal, "x", recorder))
+    try {
+      val alert = dom.document.querySelector(".eva-editor__download [role=alert]").asInstanceOf[dom.html.Element]
+      assert(alert.hasAttribute("hidden"))
+      dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button].click()
+      assertEquals(recorder.saved, Vector.empty)
+      assertEquals((alert.hasAttribute("hidden"), alert.textContent), (false, "Das Programm hat keine Java-Klasse zum Exportieren."))
+      human.set(English)
+      assertEquals(alert.textContent, "The program has no Java class to export.")
+      state.set(ProgrammingState.fromRaw("print(1)\n", Python))
+      assert(alert.hasAttribute("hidden"), "a changed program clears the reason")
+    } finally close()
+  }
+
+  test("nothing is saved for a language without a project format") {
+    val recorder = Recorder()
+    val reason = ProjectDownload.download(program, Rust, "x", saver = recorder).swap.toOption.get
+    assertEquals(reason.getInLanguage(German), "Rust-Projekte können nicht heruntergeladen werden.")
+    assertEquals(reason.getInLanguage(English), "Downloading Rust projects is not supported.")
     assertEquals(recorder.saved, Vector.empty)
   }
 

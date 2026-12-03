@@ -9,6 +9,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.SystemFunctionality
 import it.evadid.vm.conversion.layer.SourceText
 import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
+import it.evadid.vm.conversion.javacode.JavaProgramParser
 
 /** The libraries programs may depend on, and how printers and parsers treat their definitions.
   *
@@ -211,6 +212,12 @@ object KnownDependencies {
     dependency => entry(dependency).map(_.key)
       .getOrElse(throw IllegalArgumentException(s"Dependency ${dependency.structureName.universalInterpretation()} has no persisted name.")),
     key => entries.find(_.key == key).map(_.dependency).getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'.")))
+
+  /** The class `dependency`'s Java definition adds (`Turtle`, `Web`, `WorkbookMath`, …), named by the grammar's header
+    * rule.
+    */
+  def javaClass(dependency: BeDependency): Option[String] =
+    dependency.definition(Java).flatMap(JavaProgramParser.declaredType)
 
   /** The dependency whose Java definition `classSource` is verbatim, ignoring layout. */
   def ofJavaDefinition(classSource: String): Option[BeDependency] = javaDefinitions.get(SourceText.compact(classSource))

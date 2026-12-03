@@ -18,6 +18,7 @@ import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation, ProgrammingStateJavaStructured,
   ProgrammingStateLegacy, ProgrammingStatePythonStructured, SnapStateMetaInformation}
+import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 
 /** The public entry point of conversions: Layer 0 I/O, reading a program's modules to the shared tree, writing it back,
@@ -25,6 +26,9 @@ import scala.concurrent.{ExecutionContext, Future}
   * own dependencies.
   */
 object ProgrammingStateConverter {
+  /** The bytes of `format` as Layer 0, the counterpart of [[writeProject]]; malformed input is a Left, never a failed
+    * Future.
+    */
   def readProject(bytes: Array[Byte], format: ProgrammingProjectFormat)(using ExecutionContext): Future[Either[ProjectError, RawProgram]] =
     ProjectCodec.readProject(bytes, format)
 
@@ -32,17 +36,31 @@ object ProgrammingStateConverter {
   def readText(text: String, kind: SourceKind, dependencies: Set[BeDependency] = Set.empty): RawProgram =
     RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)), dependencies)
 
-  def writeProject(raw: RawProgram, format: ProgrammingProjectFormat): Array[Byte] = ProjectCodec.writeProject(raw, format)
+  /** `raw` as the bytes of `format`, an archive's entries modified at `modified`.
+    * @throws ProjectError when `format` cannot store `raw`
+    */
+  def writeProject(raw: RawProgram, format: ProgrammingProjectFormat, modified: Instant = ProjectCodec.fixedTime): Array[Byte] =
+    ProjectCodec.writeProject(raw, format, modified)
 
-  /** `program` as the modules of `format` ([[ProjectLayout]]), names spelled in `humanLanguage`. */
-  def toRaw(program: ProgrammingStateBeExpression, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English): PipelineResult[RawProgram] =
+  /** `program` as the modules of `format` ([[ProjectLayout]]: a single file of its own kind or a BlueJ project holds
+    * its text as written, other formats its shared tree as the writers write it), names spelled in `humanLanguage`.
+    */
+  def toRaw(program: ProgrammingState, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English): PipelineResult[RawProgram] =
     ProjectLayout.writing(format, humanLanguage)(program)
 
-  /** `program` as the bytes of `format`: [[toRaw]], then [[writeProject]]. */
-  def toBytes(program: ProgrammingStateBeExpression, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English)
-      : PipelineResult[Array[Byte]] =
+  /** `program` as the bytes of `format`: [[toRaw]], then [[writeProject]]; a [[ProjectError]] fails the packing step,
+    * its reason (English, as storage states it) in a localized message.
+    */
+  def toBytes(program: ProgrammingState, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English,
+      modified: Instant = ProjectCodec.fixedTime): PipelineResult[Array[Byte]] =
     ProjectLayout.writing(format, humanLanguage).andThen(Pipeline.syncFromFunction(PipelineStepInfo("write-project-bytes", PipelineLayer.Writing,
-      "Pack the project", "Das Projekt packen"))((raw: RawProgram) => StepResult.Succeeded(writeProject(raw, format))))(program)
+      "Pack the project", "Das Projekt packen")) { (raw: RawProgram) =>
+      try StepResult.Succeeded(writeProject(raw, format, modified))
+      catch {
+        case error: ProjectError => StepResult.Failed(PipelineDiagnostic.fromException(error).copy(message = PipelineMessage(
+          s"The project cannot be packed: ${error.message}", s"Das Projekt lässt sich nicht packen: ${error.message}")))
+      }
+    })(program)
 
   /** Layer 1: a program of Java or of Python modules as written, by its frontend's parse step (each module's tree cached
     * by its text): what a [[ProgrammingStateInternalRepresentation]] holds besides its text.
