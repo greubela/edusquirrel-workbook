@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 import it.evadid.vm.conversion.WritingSteps
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
@@ -71,9 +71,10 @@ private[evadid] object ProgramForUnitTestExecution {
 
   private def convertedFromState(state: ProgrammingState): Either[String, ProgramForUnitTestExecution] =
     try state match {
-      case value: ProgrammingStatePythonStructured => Right(ProgramForUnitTestExecution(value.toString))
+      case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == it.evadid.core.datastructures.language.AppLanguage.Python =>
+        Right(ProgramForUnitTestExecution(value.text))
       // Java runs as the Python printed from its BeExpression, the shared semantics of every language.
-      case value: ProgrammingStateJavaStructured => fromSharedExpression(value, ProgrammingEnvironment.all).left.map(_.message)
+      case value: ProgrammingStateInternalRepresentation => fromSharedExpression(value, ProgrammingEnvironment.all).left.map(_.message)
       case value: ProgrammingStateSnapScalaModel => SnapStateConversion.expressionForExecution(value.model, value.metaInformation).flatMap(fromExpression)
       case ProgrammingStateBeExpression(expression, _) => fromExpression(expression)
     } catch {

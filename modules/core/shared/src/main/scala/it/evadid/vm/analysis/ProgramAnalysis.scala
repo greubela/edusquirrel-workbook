@@ -6,7 +6,7 @@ import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, UnknownDependencies}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 import upickle.default.ReadWriter
 
 import scala.util.Try
@@ -52,16 +52,16 @@ object ProgramAnalysis {
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
     val unsupported = placeholders.map(_.originalSource)
     val python = state match {
-      case value: ProgrammingStatePythonStructured => Right(value.toString)
+      case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == Python => Right(value.text)
       case _ => Try(derivations.pythonCode).toEither.left.map(reason)
     }
     val turtle = expression.flatMap(value => Try(value.turtleCommandExecutionInfo)).toEither.left.map(reason)
       .map(info => TurtleRun(info.executedTurtleCommandsInOrder, info.executionStatus))
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet
-    val warnings = state match {
-      case value: ProgrammingStateJavaStructured => JavaSourceWarnings.of(derivations.javaSource, unknownPaths)
-      case _: ProgrammingStatePythonStructured => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths)
+    val warnings = state.associatedLanguage match {
+      case Java => JavaSourceWarnings.of(derivations.javaSource, unknownPaths)
+      case Python => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths)
       case _ => Nil
     }
     ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings)

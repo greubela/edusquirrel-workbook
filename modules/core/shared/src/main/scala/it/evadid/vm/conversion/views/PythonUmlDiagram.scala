@@ -6,14 +6,14 @@ import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.SourceSteps
-import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** Python declarations in the same UML model as Java, from the syntax tree ([[SourceSteps.pythonUmlDiagram]]);
   * unfinished source still exposes its declarations.
   */
 private[vm] object PythonUmlDiagram {
   /** The module code's box, then each class's, keyed and named by the entry that stores it and holding its text. */
-  def apply(state: ProgrammingStatePythonStructured): UmlClassDiagram = {
+  def apply(state: ProgrammingStateInternalRepresentation): UmlClassDiagram = {
     val module = SourceSteps.pythonUmlDiagram(state.mainScript).toOption.map(_.module)
       .getOrElse(UmlClass(PythonMethodEditing.module, "", "", isAbstract = false, Nil, Nil, UmlClassOrigin.Program))
     val classes = state.definedClasses.toVector.map { (key, code) =>

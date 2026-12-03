@@ -7,7 +7,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 
 import scala.util.control.NonFatal
 
@@ -23,7 +23,7 @@ object JavaProjectExport {
 
   def blueJ(state: ProgrammingState, title: String): Either[String, ExportedProject] =
     try {
-      val structured = state.toJavaStructured
+      val structured = state.toJavaState
       val own = classFiles(structured)
       if own.isEmpty then Left("The program has no Java class to export.")
       else {
@@ -40,7 +40,7 @@ object JavaProjectExport {
     }
 
   /** The program's classes, each with every import of the program and without `package` declarations. */
-  def classFiles(structured: ProgrammingStateJavaStructured): Seq[JavaClassFile] = {
+  def classFiles(structured: ProgrammingStateInternalRepresentation): Seq[JavaClassFile] = {
     val sources = structured.definedClasses.values.toSeq
     val split = sources.flatMap { source =>
       SourceParsing.parse(source, SourceLanguage.Java).declarations.classes.headOption.map { owner =>
@@ -60,7 +60,7 @@ object JavaProjectExport {
   }
 
   /** The shared expression of the program, to find the libraries it calls; none when it cannot be converted. */
-  private def libraryExpression(state: ProgrammingState, structured: ProgrammingStateJavaStructured): Option[BeExpression] =
+  private def libraryExpression(state: ProgrammingState, structured: ProgrammingStateInternalRepresentation): Option[BeExpression] =
     try Some(structured.toBeExpression.expression)
     catch { case NonFatal(_) => try Some(state.toBeExpression.expression) catch { case NonFatal(_) => None } }
 

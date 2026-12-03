@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.{SourceText}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** Where a program starts, per language: editors open there and previews show only that part, so a large program
   * with several classes is never shown whole. Each language decides it here and nowhere else.
@@ -26,7 +26,7 @@ object ProgramEntryPoint {
   private def named(name: BeEntityName, other: BeEntityName): Boolean = name.universalInterpretation() == other.universalInterpretation()
 
   /** The `main` method, else the class `Main`, else the class declaring a `main` method, else the first class. */
-  def java(state: ProgrammingStateJavaStructured): Java = {
+  def java(state: ProgrammingStateInternalRepresentation): Java = {
     val classes = state.definedClasses.toSeq.sortBy(_._1.universalInterpretation())
     val candidates = classes.filter((name, _) => named(name, mainClass)) match {
       case Seq() => classes
@@ -52,7 +52,7 @@ object ProgramEntryPoint {
 
   private val ClassStart = "([A-Za-z_][A-Za-z0-9_]*)\\.main\\(\\)".r
 
-  def python(state: ProgrammingStatePythonStructured): Python =
+  def python(state: ProgrammingStateInternalRepresentation): Python =
     PythonMethodEditing.functions(state.mainScript, moduleScope = true).find(_.name == "main").map(Python.Function(_))
       .orElse(state.mainScript.linesIterator.map(_.trim).filterNot(line => line.isEmpty || line.startsWith("#") ||
           line.startsWith("import ") || line.startsWith("from ")).toSeq.lastOption.collect { case ClassStart(owner) => owner }
@@ -80,7 +80,7 @@ object ProgramEntryPoint {
   }
 
   /** The source a preview shows: the entry method or class rather than the whole program. */
-  def javaSource(state: ProgrammingStateJavaStructured): String = java(state) match {
+  def javaSource(state: ProgrammingStateInternalRepresentation): String = java(state) match {
     case Java.Method(name, function) =>
       val code = state.definedClasses(name)
       SourceText.dedent(code.substring(SourceText.indentationStart(code, function.span.start), function.span.end))
@@ -88,7 +88,7 @@ object ProgramEntryPoint {
     case Java.Whole => state.toString
   }
 
-  def pythonSource(state: ProgrammingStatePythonStructured): String = python(state) match {
+  def pythonSource(state: ProgrammingStateInternalRepresentation): String = python(state) match {
     case Python.Function(function) => function.code
     case Python.Method(_, function) => SourceText.dedent(function.code)
     case Python.Module => state.mainScript
