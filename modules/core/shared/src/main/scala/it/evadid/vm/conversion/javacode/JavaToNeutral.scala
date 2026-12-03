@@ -121,26 +121,18 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     val members = script.statements.filterNot(isTrivia)
     val mains = members.collect { case method: JavaMethodDef[Adjusted] if method.name == "main" => method }
     val main = MoveMainMethodsToGlobalCode.startOf(members).get
-    // A script may keep one further method main as a helper function `main`.
-    val extraMains = mains.filterNot(_ eq main).drop(1).toSet
     // Global scripts share one namespace: a static member an earlier script declares has no shared form here.
     val declaredBefore = javaProgram.globalCode.take(index).flatMap(declaredNames).toSet
     val startScope = main.parameters.headOption.filter(arguments => mentions(bodyOf(main), arguments.name)).fold(scope)(arguments =>
       scope.copy(unsupported = scope.unsupported.updated(arguments.name, "Program arguments cannot be represented by the shared startup expression.")))
-    val overloaded = members.collect { case method: JavaMethodDef[Adjusted] if method.name != "main" => method.name }.groupBy(identity).collect {
-      case (name, methods) if methods.size > 1 => name
-    }.toSet
     val declarations = members.filterNot(_ eq main).flatMap {
       // Instance members beside the static ones have no shared form: the class with the start is the program's module.
       case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => Seq(S.Unsupported(member.span.relativeText(source(member)),
         "Instance members beside static ones are not supported in the program's class.", unparsable = false, Some(member.span), member.asDefinition))
+      // Overloaded methods are among them (AdjustJavaUnsupported).
       case member: JavaUnsupportedStatement => statement(member, scope)
-      case method: JavaMethodDef[Adjusted] if extraMains(method) => Seq(S.Unsupported(method.span.relativeText(source(method)),
-        "A class may define only one method main besides main(String[] args).", unparsable = false, Some(method.span), method.asDefinition))
       case member if declaredName(member).exists(declaredBefore) =>
         Seq(S.Unsupported(text(member), "The static member is declared in several classes with a main method.", unparsable = false))
-      case method: JavaMethodDef[Adjusted] if overloaded(method.name) => Seq(S.Unsupported(method.span.relativeText(source(method)),
-        "Overloaded functions have no shared dispatch.", unparsable = false, Some(method.span), method.asDefinition))
       case field: JavaVariableDeclaration[Adjusted] if unsupportedType(field.javaType).nonEmpty =>
         Seq(S.Unsupported(text(field), unsupportedType(field.javaType).get, unparsable = false))
       case field: JavaVariableDeclaration[Adjusted] =>
@@ -200,7 +192,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       if members.exists(_.isInstanceOf[JavaUnparsable[Adjusted]]) then
         S.Unsupported(source, "This class contains unfinished syntax.", unparsable = true)
       else if members.size != fields.size + methods.size then S.Unsupported(source, "Class-body statements", unparsable = false)
-      else if methods.groupBy(_.name).exists((_, overloads) => overloads.size > 1) then S.Unsupported(source, "Overloaded methods have no shared dispatch.", unparsable = false)
       else if methods.exists(method => Set("toString", "equals", "hashCode")(method.name)) then S.Unsupported(source, "Overriding object methods has no shared semantics.", unparsable = false)
       else if fields.exists(field => unsupportedType(field.javaType).nonEmpty) then
         S.Unsupported(source, fields.flatMap(field => unsupportedType(field.javaType)).head, unparsable = false)

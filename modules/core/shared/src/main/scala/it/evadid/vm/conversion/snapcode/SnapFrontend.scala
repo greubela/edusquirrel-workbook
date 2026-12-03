@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.conversion.layer.{LayerPatterns, PipelineLayer, SyncPipeline}
+import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineLayer, PipelineStepInfo, SyncPipeline}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.conversion.layer.LanguageFrontend
@@ -17,8 +17,9 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
   * with its meta information, or a program's Snap module ([[fromModules]]). The native blocks are the same at every
   * layer ([[SnapProgram]]).
   *
-  *  - Normalized: [[NormalizeSnap]].
-  *  - Adjusted: [[AdjustSnapUnsupported]].
+  *  - Normalized: [[NormalizeSnap]], then the variable getter's one spelling ([[SnapPatterns.VariableGetter]]).
+  *  - Adjusted: the writer's helper definitions dropped ([[SnapPatterns.IntrinsicHelperDefinitions]]), say and think
+  *    without a duration ([[SnapPatterns.TimedSpeech]]), then [[AdjustSnapUnsupported]].
   *  - Lowered: [[SnapToNeutral]] with its type constraints checked, then Snap's spellings of built-ins ([[ReadIntrinsicCalls]]).
   */
 private[vm] object SnapFrontend extends LanguageFrontend {
@@ -47,14 +48,21 @@ private[vm] object SnapFrontend extends LanguageFrontend {
 
   override val normalize: SyncPipeline[SnapProgram[Parsed], SnapProgram[Normalized]] =
     step("snap-normalize", PipelineLayer.Normalized, "Normalize Snap", "Snap normalisieren")(NormalizeSnap(_))
+      .andThen(pattern(PipelineLayer.Normalized)(SnapPatterns.VariableGetter))
 
   override val adjust: SyncPipeline[SnapProgram[Normalized], SnapProgram[Adjusted]] =
-    step("snap-adjust-unsupported", PipelineLayer.Adjusted, "Check Snap support", "Snap-Unterstützung prüfen")(AdjustSnapUnsupported(_))
+    pattern(PipelineLayer.Adjusted)(SnapPatterns.IntrinsicHelperDefinitions)
+      .andThen(pattern(PipelineLayer.Adjusted)(SnapPatterns.TimedSpeech))
+      .andThen(Pipeline.syncFromFunction(PipelineStepInfo("snap-adjust-unsupported", PipelineLayer.Adjusted, "Check Snap support",
+        "Snap-Unterstützung prüfen"))(AdjustSnapUnsupported(_)))
 
   private val intrinsics = ReadIntrinsicCalls(AppLanguage.SnapLanguage)
 
-  /** Snap's blocks keep their form up to the language-independent layer; normalizing and adjusting apply no pattern. */
-  override val patterns: Vector[LayerPatterns] = Vector(LayerPatterns(PipelineLayer.LanguageIndependent, Vector(intrinsics.info)))
+  override val patterns: Vector[LayerPatterns] = Vector(
+    LayerPatterns(PipelineLayer.Normalized, Vector(SnapPatterns.VariableGetter.info)),
+    LayerPatterns(PipelineLayer.Adjusted, Vector(SnapPatterns.IntrinsicHelperDefinitions.info, SnapPatterns.TimedSpeech.info,
+      SnapPatterns.unsupportedBlock)),
+    LayerPatterns(PipelineLayer.LanguageIndependent, Vector(intrinsics.info)))
 
   /** Lowering, then the lowered project's local type constraints are checked; Snap's canvas layout has no shared form
     * and stays with its project.

@@ -52,7 +52,6 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       val dividend = input(left, numeric = false)
       Right(E.Binary(NeutralOperator.Fmod, dividend, input(right, numeric = false)))
     case PrimitiveBlock(None, Some(name), _, _) => Right(E.Name(variableName(name)))
-    case PrimitiveBlock(Some("reportGetVar"), variable, inputs, _) => Right(E.Name(reportedVariable(variable, inputs)))
     case _ => selector(block).fold[Either[NeutralStatement, NeutralExpression]](Right(E.Unsupported("block", reason = "A block needs a selector."))) {
       case "doRepeat" =>
         val inputs = block.inputs.toList
@@ -89,9 +88,6 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
         case _ => unexpected("Only stop this block can be converted to a function return.")
       }
       case "doReport" => Left(S.Return(block.inputs.headOption.map(input(_, numeric = false))))
-      // `say/think … for … secs` print like `say/think`; the bubble's duration has no counterpart in text output.
-      case "doSayFor" => call(block, "bubble", block.inputs.take(1))
-      case "doThinkFor" => call(block, "doThink", block.inputs.take(1))
       case "reportMonadic" => block.inputs.toList match {
         case Literal(function) :: operand if function.trim == "sqrt" => Right(E.Call(Seq("sqrt"), expanded(operand)))
         case Literal(function) :: _ => unexpected(
@@ -262,7 +258,6 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
   private def assignment(inputs: List[InputValue]): (String, List[InputValue]) = inputs match {
     case Literal(text) :: rest if text.trim.nonEmpty => (text.trim, rest)
     case NestedBlock(PrimitiveBlock(None, Some(name), _, _)) :: rest if name.nonEmpty => (variableName(name), rest)
-    case NestedBlock(PrimitiveBlock(Some("reportGetVar"), variable, values, _)) :: rest => (reportedVariable(variable, values), rest)
     case other => (literalName(other).getOrElse("x"), withoutName(other))
   }
 
@@ -298,9 +293,6 @@ object SnapBlockLowering {
 
   /** Snap names may contain spaces (`my size`); an empty one is `x`. */
   private def variableName(name: String): String = if name.trim.isEmpty then "x" else name.trim
-
-  private def reportedVariable(variable: Option[String], inputs: Vector[InputValue]): String =
-    variable.filter(_.trim.nonEmpty).orElse(inputs.collectFirst { case Literal(text) if text.trim.nonEmpty => text.trim }).getOrElse("x")
 
   /** Slot text is text: numbers stay numbers, other text is a text literal, and an empty number slot is 0, as in Snap. */
   private def slotLiteral(text: String, numeric: Boolean): NeutralExpression =

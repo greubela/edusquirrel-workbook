@@ -19,8 +19,8 @@ final case class ConversionChange(layer: PipelineLayer, step: PipelineStepId, ki
 
 /** What converting a program to one language does. */
 enum TargetConversion derives ReadWriter {
-  /** Converting fails: `error` says why and where, `detail` is the converter's technical message. */
-  @key("blocked") case Blocked(error: ProgrammingConversionError, detail: String)
+  /** Converting fails: `error` says what fails and where, `message` why, in each language. */
+  @key("blocked") case Blocked(error: ProgrammingConversionError, message: LanguageMap[HumanLanguage])
   /** Converting changes nothing: no pattern applies and the target holds everything. */
   @key("lossless") case Lossless
   /** Converting succeeds with `changes`: what reading applies, then what writing the target loses. */
@@ -54,7 +54,7 @@ object ConversionAnalysis {
   /** A conversion's result as what converting does: its failure, or its diagnostics as changes. */
   private[conversion] def target(result: PipelineResult[?], definitions: Definitions): TargetConversion = result.failure match {
     case Some(failure) => TargetConversion.Blocked(failure.conversion.getOrElse(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct)),
-      failure.text)
+      failure.message)
     case None => changes(result.stepDiagnostics, definitions) match {
       case Vector() => TargetConversion.Lossless
       case found => TargetConversion.WithChanges(found)

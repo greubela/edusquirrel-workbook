@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.snapexpression.{SnapCustomBlockRules, SnapExpressionSupport}
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import it.evadid.vm.types.BeDataType
@@ -36,103 +35,108 @@ private[vm] object SnapUnsupported {
     }
   }
 
-  def validate(project: Project, document: Option[SnapScalaModel.Document]): Unit = {
-    def reject(reason: String): Nothing = throw ProgrammingConversionException.unsupported(reason)
-    val unsupported = selectors(project, document)
-    if unsupported.nonEmpty then reject(s"Unsupported Snap blocks: ${unsupported.mkString(", ")}")
-    val semantic = withoutIntrinsicHelpers(project)
+  private val operators = Set("reportVariadicLessThan", "reportVariadicGreaterThan", "reportVariadicEquals", "reportVariadicLessThanOrEquals",
+    "reportVariadicGreaterThanOrEquals", "reportVariadicNotEquals", "reportVariadicAnd", "reportVariadicOr", "reportNot",
+    "reportVariadicSum", "reportDifference", "reportVariadicProduct", "reportQuotient", "reportModulus", "reportPower")
+
+  /** Commands, which have no value in a slot. */
+  private val commands = Set("doRepeat", "doFor", "doForEach", "doIf", "doIfElse", "doUntil", "doSetVar", "doChangeVar", "doDeclareVariables",
+    "doStopThis", "doReport", "doReplaceInList", "doAddToList", "doDeleteFromList", "doInsertInList")
+
+  /** The blocks whose scripts are their bodies. */
+  private val withBodies = Set("doRepeat", "doFor", "doForEach", "doIf", "doIfElse", "doUntil")
+
+  private def expanded(inputs: Vector[InputValue]): Vector[InputValue] = inputs.flatMap {
+    case ListLiteral(items) => expanded(items)
+    case other => Vector(other)
+  }
+
+  /** Why a project of known blocks ([[selectors]] finds none without a shared form) has no shared form: how it uses
+    * them, every reason once, in the order of its blocks (scripts, then block definitions); none when it has one.
+    */
+  def reasons(project: Project): Vector[String] = usage(withoutIntrinsicHelpers(project)).distinct
+
+  private def usage(semantic: Project): Vector[String] = {
     val globalTexts = semantic.variableTypes.collect { case (name, BeDataType.String) => SnapValueTypes.key(name) }.toSet
-    def expanded(inputs: Vector[InputValue]): Vector[InputValue] = inputs.flatMap {
-      case ListLiteral(items) => expanded(items)
-      case other => Vector(other)
-    }
-    val operators = Set("reportVariadicLessThan", "reportVariadicGreaterThan", "reportVariadicEquals", "reportVariadicLessThanOrEquals",
-      "reportVariadicGreaterThanOrEquals", "reportVariadicNotEquals", "reportVariadicAnd", "reportVariadicOr", "reportNot",
-      "reportVariadicSum", "reportDifference", "reportVariadicProduct", "reportQuotient", "reportModulus", "reportPower")
     def text(input: InputValue, texts: Set[String]): Boolean = input match {
       case Literal(value) => value.nonEmpty && value.trim.toDoubleOption.isEmpty
       case ColorLiteral(_) => true
       case NestedBlock(PrimitiveBlock(None, Some(name), _, _)) => texts(SnapValueTypes.key(name))
-      case NestedBlock(PrimitiveBlock(Some("reportGetVar"), variable, inputs, _)) =>
-        variable.orElse(inputs.collectFirst { case Literal(name) => name }).exists(name => texts(SnapValueTypes.key(name)))
       case NestedBlock(PrimitiveBlock(Some("reportJoinWords"), _, _, _)) => true
       case _ => false
     }
     def passive(input: InputValue, texts: Set[String]): Boolean = input match {
       case _: Literal | _: BoolLiteral | _: ColorLiteral | _: ListLiteral => true
       case NestedBlock(PrimitiveBlock(None, Some(_), _, _)) => true
-      case NestedBlock(PrimitiveBlock(Some("reportGetVar" | "reportTrue" | "reportFalse" | "reportBoolean"), _, _, _)) => true
+      case NestedBlock(PrimitiveBlock(Some("reportTrue" | "reportFalse" | "reportBoolean"), _, _, _)) => true
       case NestedBlock(block: PrimitiveBlock) if block.selector.contains("reportJoinWords") =>
         expanded(block.inputs).forall(value => text(value, texts) && passive(value, texts))
       case NestedBlock(block: PrimitiveBlock) if block.selector.exists(operators) => expanded(block.inputs).nonEmpty && expanded(block.inputs).forall(passive(_, texts))
       case _ => false
     }
-    def script(value: Script, texts: Set[String]): Unit = value.blocks.foreach(block(_, texts))
-    def block(value: BlockLike, texts: Set[String]): Unit = value match {
+    def script(value: Script, texts: Set[String]): Vector[String] = value.blocks.flatMap(block(_, texts))
+    def block(value: BlockLike, texts: Set[String]): Vector[String] = value match {
       case Truncation(operand) =>
-        if !passive(operand, texts) then reject("A truncation needs a repeatable number.")
-        input(operand, texts, false)
+        Option.unless(passive(operand, texts))("A truncation needs a repeatable number.").toVector ++ input(operand, texts, false)
       case SignedRemainder(left, right) =>
-        if !passive(left, texts) then reject("A signed remainder needs a repeatable dividend.")
-        input(left, texts, false); input(right, texts, false)
-      case primitive: PrimitiveBlock =>
-        val arguments = expanded(primitive.inputs)
-        def arity(count: Int): Unit = if arguments.size != count then reject(s"Snap's ${primitive.selector.getOrElse("block")} block needs $count inputs.")
-        primitive.selector match {
-          case Some("doDeclareVariables") => reject("Script variables can be converted at the start of a custom block.")
-          case Some("doStopThis") if primitive.inputs != Vector(Literal("this block")) => reject("Only stop this block can be converted to a function return.")
-          case Some("reportMonadic") => primitive.inputs match {
-            case Vector(Literal(function), _) if function.trim == "sqrt" => ()
-            case _ => reject("Snap's function reporter needs a chosen function; only 'sqrt of' has a translation.")
-          }
-          case Some("reportTextAttribute") => primitive.inputs match {
-            case Vector(Literal(attribute), _) if Set("length", "upper case", "lower case")(attribute.trim) => ()
-            case _ => reject("A text attribute needs a supported name and a text.")
-          }
-          case Some("reportListAttribute") => arguments match {
-            case Vector(Literal(attribute), _) if attribute.trim == "length" => ()
-            case _ => reject("Of Snap's list attributes only 'length' has a translation.")
-          }
-          case Some("reportListItem" | "doReplaceInList") =>
-            arity(if primitive.selector.contains("doReplaceInList") then 3 else 2)
-            arguments.head match {
-              case Literal(value) if value.nonEmpty && value.trim.toIntOption.isEmpty => reject(s"Snap's list position '${value.trim}' has no translation; only numbers have.")
-              case _ => ()
-            }
-          case Some("reportRandom") if primitive.inputs.size != 2 => reject("Snap random needs two bounds.")
-          case Some("reportReshape" | "doAddToList" | "reportRandom" | "reportLetter" | "reportTextSplit" | "reportListContainsItem" | "reportListIndex" | "doDeleteFromList") => arity(2)
-          case Some("doInsertInList") => arity(3)
-          case Some("reportRound") => arity(1)
-          case None if primitive.variable.isEmpty => reject("A block needs a selector.")
-          case _ => ()
-        }
-        val bodies = primitive.selector.exists(Set("doRepeat", "doFor", "doForEach", "doIf", "doIfElse", "doUntil"))
-        primitive.inputs.foreach(input(_, texts, bodies))
-      case custom: CustomBlockCall => custom.inputs.foreach(input(_, texts, false))
+        Option.unless(passive(left, texts))("A signed remainder needs a repeatable dividend.").toVector ++ input(left, texts, false) ++
+          input(right, texts, false)
+      case primitive: PrimitiveBlock => own(primitive).toVector ++
+        primitive.inputs.flatMap(input(_, texts, primitive.selector.exists(withBodies)))
+      case custom: CustomBlockCall => custom.inputs.flatMap(input(_, texts, false))
     }
-    def input(value: InputValue, texts: Set[String], body: Boolean): Unit = value match {
-      case NestedBlock(PrimitiveBlock(Some(selector), _, _, _)) if Set("doRepeat", "doFor", "doForEach", "doIf", "doIfElse", "doUntil",
-          "doSetVar", "doChangeVar", "doDeclareVariables", "doStopThis", "doReport", "doReplaceInList", "doAddToList", "doDeleteFromList", "doInsertInList")(selector) =>
-        reject("A command has no value.")
+    def input(value: InputValue, texts: Set[String], body: Boolean): Vector[String] = value match {
+      case NestedBlock(PrimitiveBlock(Some(selector), _, _, _)) if commands(selector) => Vector("A command has no value.")
       case NestedBlock(value) => block(value, texts)
-      case NestedScript(value) => if body then script(value, texts) else reject("A script is no value.")
-      case ListLiteral(values) => values.foreach(input(_, texts, body))
-      case _ => ()
+      case NestedScript(value) => if body then script(value, texts) else Vector("A script is no value.")
+      case ListLiteral(values) => values.flatMap(input(_, texts, body))
+      case _ => Vector.empty
     }
-    semantic.scripts.foreach(script(_, globalTexts))
-    semantic.customDefinitions.foreach { definition =>
-      definition.body.headOption.foreach { body =>
-        val (declarations, commands) = body.blocks.span { case PrimitiveBlock(Some("doDeclareVariables"), _, _, _) => true; case _ => false }
-        val names = scriptVariableNames(declarations).fold(reject, identity)
+    def definition(definition: CustomBlockDefinition): Vector[String] = definition.body.headOption.toVector.flatMap { body =>
+      val (declarations, statements) = body.blocks.span { case PrimitiveBlock(Some("doDeclareVariables"), _, _, _) => true; case _ => false }
+      scriptVariableNames(declarations).fold(reason => Vector(reason), names => {
         val parameters = SnapDefinitionLowering.parameters(definition, semantic.functionTypes(definition))
         val occupied = parameters.map((name, _) => SnapValueTypes.key(name)).toSet
-        names.foreach { name =>
-          if occupied(SnapValueTypes.key(name)) || SnapValueTypes.key(name) != name then reject(s"The script variable '$name' cannot be represented unambiguously.")
-        }
+        val ambiguous = names.filter(name => occupied(SnapValueTypes.key(name)) || SnapValueTypes.key(name) != name)
+          .map(name => s"The script variable '$name' cannot be represented unambiguously.")
         val typed = parameters ++ semantic.functionTypes(definition).variables.toSeq
         val texts = globalTexts ++ typed.collect { case (name, BeDataType.String) => SnapValueTypes.key(name) }
-        commands.foreach(block(_, texts))
+        ambiguous ++ statements.flatMap(block(_, texts))
+      })
+    }
+    semantic.scripts.flatMap(script(_, globalTexts)) ++ semantic.customDefinitions.flatMap(definition)
+  }
+
+  /** Why a known block has no shared form by itself: its inputs or its menu choice. */
+  private def own(primitive: PrimitiveBlock): Option[String] = {
+    val arguments = expanded(primitive.inputs)
+    def arity(count: Int): Option[String] = Option.when(arguments.size != count)(s"Snap's ${primitive.selector.getOrElse("block")} block needs $count inputs.")
+    primitive.selector match {
+      case Some("doDeclareVariables") => Some("Script variables can be converted at the start of a custom block.")
+      case Some("doStopThis") if primitive.inputs != Vector(Literal("this block")) => Some("Only stop this block can be converted to a function return.")
+      case Some("reportMonadic") => primitive.inputs match {
+        case Vector(Literal(function), _) if function.trim == "sqrt" => None
+        case _ => Some("Snap's function reporter needs a chosen function; only 'sqrt of' has a translation.")
       }
+      case Some("reportTextAttribute") => primitive.inputs match {
+        case Vector(Literal(attribute), _) if Set("length", "upper case", "lower case")(attribute.trim) => None
+        case _ => Some("A text attribute needs a supported name and a text.")
+      }
+      case Some("reportListAttribute") => arguments match {
+        case Vector(Literal(attribute), _) if attribute.trim == "length" => None
+        case _ => Some("Of Snap's list attributes only 'length' has a translation.")
+      }
+      case Some("reportListItem" | "doReplaceInList") =>
+        arity(if primitive.selector.contains("doReplaceInList") then 3 else 2).orElse(arguments.head match {
+          case Literal(value) if value.nonEmpty && value.trim.toIntOption.isEmpty => Some(s"Snap's list position '${value.trim}' has no translation; only numbers have.")
+          case _ => None
+        })
+      case Some("reportRandom") if primitive.inputs.size != 2 => Some("Snap random needs two bounds.")
+      case Some("reportReshape" | "doAddToList" | "reportRandom" | "reportLetter" | "reportTextSplit" | "reportListContainsItem" | "reportListIndex" | "doDeleteFromList") => arity(2)
+      case Some("doInsertInList") => arity(3)
+      case Some("reportRound") => arity(1)
+      case None if primitive.variable.isEmpty => Some("A block needs a selector.")
+      case _ => None
     }
   }
 }

@@ -1,9 +1,11 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.layer.Program
+
 /** Module 3: which valid Java has no shared form, and why. The syntax tree holds the program as written; the adjusting
   * step ([[AdjustJavaUnsupported]]) asks here for each declaration, statement and expression and keeps those with a
   * reason as unsupported parts. The constructs that never have a shared form (their nodes exist up to Normalized) always
-  * have a reason here. Types are [[JavaTypeLowering.unsupported]]'s.
+  * have a reason here, and so do overloaded methods ([[overloads]]). Types are [[JavaTypeLowering.unsupported]]'s.
   */
 object JavaUnsupported {
   private val sharedModifiers = Set(JavaModifier.Public, JavaModifier.Private, JavaModifier.Protected, JavaModifier.Static,
@@ -114,4 +116,43 @@ object JavaUnsupported {
     case _: JavaUpdate[?] => Some("Increments inside other expressions are not supported.")
     case _ => None
   }
+
+  /** A method without a shared form for overloading another of its class or global script, with the reason in English
+    * and German: the shared form calls a function by its name alone.
+    */
+  private[javacode] final case class Overload(method: JavaMethodDef[?], english: String, german: String)
+
+  /** The overloaded methods of a program's classes (library classes excepted), its loose code and its global scripts.
+    * A global script keeps its start and one further `main` ([[MoveMainMethodsToGlobalCode.startOf]]); its instance
+    * members have no shared form for being instance members, so they are not reported here.
+    */
+  private[javacode] def overloads[P](program: Program[JavaCompilationUnit[P]], library: JavaClassDef[P] => Boolean): Vector[Overload] = {
+    def methodsOf(statements: Seq[JavaStatement[P]]): Vector[JavaMethodDef[P]] = statements.toVector.collect { case method: JavaMethodDef[P] => method }
+    def sameName(methods: Vector[JavaMethodDef[P]]): Vector[JavaMethodDef[P]] = methods.filter(method => methods.count(_.name == method.name) > 1)
+    def classes(statements: Seq[JavaStatement[P]]): Vector[Overload] = statements.toVector.flatMap {
+      case owner: JavaClassDef[P] if !library(owner) => sameName(methodsOf(owner.members)).map(overloaded) ++ classes(owner.members)
+      case _ => Vector.empty
+    }
+    def script(members: Seq[JavaStatement[P]]): Vector[Overload] = {
+      val methods = methodsOf(members)
+      val start = MoveMainMethodsToGlobalCode.startOf(members)
+      val furtherMains = methods.filter(method => method.name == "main" && !start.exists(_ eq method)).drop(1)
+      val others = methods.filter(_.name != "main")
+      (furtherMains.map(furtherMain) ++ sameName(others).map(overloaded)).filterNot(overload => MoveMainMethodsToGlobalCode.isInstanceMember(overload.method))
+    }
+    val topLevel = program.classDefinitions.flatMap(_.statements)
+    classes(topLevel) ++ sameName(methodsOf(topLevel)).map(overloaded) ++ program.globalCode.flatMap(unit => script(unit.statements))
+  }
+
+  private def signature(method: JavaMethodDef[?]): String = s"${method.name}(${method.parameters.map(_.javaType.spelling).mkString(", ")})"
+
+  private def overloaded(method: JavaMethodDef[?]): Overload =
+    if method.isConstructor then Overload(method, s"The constructor ${signature(method)} is overloaded; the shared form calls a function by its name alone.",
+      s"Der Konstruktor ${signature(method)} ist überladen; die gemeinsame Form ruft eine Funktion nur über ihren Namen auf.")
+    else Overload(method, s"The method ${signature(method)} is overloaded; the shared form calls a function by its name alone.",
+      s"Die Methode ${signature(method)} ist überladen; die gemeinsame Form ruft eine Funktion nur über ihren Namen auf.")
+
+  private def furtherMain(method: JavaMethodDef[?]): Overload =
+    Overload(method, s"The method ${signature(method)} overloads main once more; a class may define only one method main besides main(String[] args).",
+      s"Die Methode ${signature(method)} überlädt main ein weiteres Mal; eine Klasse darf neben main(String[] args) nur eine Methode main definieren.")
 }

@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
-import it.evadid.vm.conversion.layer.Program
+import it.evadid.vm.conversion.layer.{Program, SourceProgram}
 import it.evadid.vm.conversion.layer.PhaseRewrite
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized}
 import it.evadid.vm.conversion.layer.AppliedPattern
@@ -32,8 +32,8 @@ private[vm] object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Nor
   override val patterns: Vector[PatternInfo] = Vector(unsupportedStatement, unsupportedExpression)
 
   /** Each unsupported part, reported with its reason. */
-  override def rewrite(program: Program[PythonModule[Normalized]]): StepResult[Program[PythonModule[Adjusted]]] = {
-    val adjusted = program.map(module)
+  override def rewrite(read: SourceProgram[PythonModule[Normalized]]): StepResult[Program[PythonModule[Adjusted]]] = {
+    val adjusted = read.program.map(module)
     def reported(pattern: PatternInfo, origin: it.evadid.vm.conversion.layer.Origin, reason: String) =
       AppliedPattern.diagnostic(pattern, PipelineMessage(s"Not supported: $reason", s"Nicht unterstützt: $reason"), PipelineLocation.of(origin))
     StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {

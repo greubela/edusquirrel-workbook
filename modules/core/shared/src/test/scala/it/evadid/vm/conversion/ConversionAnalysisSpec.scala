@@ -101,7 +101,8 @@ class ConversionAnalysisSpec extends FunSuite {
       "overloaded methods have no shared form")
     val unreadable = state("class Main {\n public static void main(String[] args) {\n forward(;\n }\n}", Java)
     ProgrammingStateConverter.conversionAnalysis(unreadable, Seq(Python)).targets(Python) match {
-      case TargetConversion.Blocked(error, detail) => assertEquals(error.kind, ProgrammingConversionKind.Unparsable); assert(detail.nonEmpty)
+      case TargetConversion.Blocked(error, message) =>
+        assertEquals(error.kind, ProgrammingConversionKind.Unparsable); assert(message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English).nonEmpty)
       case other => fail(s"unreadable code blocks the conversion: $other")
     }
     val plain = state("forward(10)\n", Python)

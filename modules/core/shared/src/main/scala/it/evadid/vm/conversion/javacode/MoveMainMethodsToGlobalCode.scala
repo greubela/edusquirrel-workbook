@@ -69,8 +69,7 @@ final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String]) ex
     Program(classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode)
   }
 
-  private def isLibrary(owner: JavaClassDef[P]): Boolean =
-    texts.get(owner.origin.module).exists(text => KnownDependencies.isJavaDefinition(owner.span.text(text)))
+  private def isLibrary(owner: JavaClassDef[P]): Boolean = MoveMainMethodsToGlobalCode.isLibrary(texts)(owner)
 }
 
 object MoveMainMethodsToGlobalCode {
@@ -89,6 +88,10 @@ object MoveMainMethodsToGlobalCode {
     val mains = members.collect { case method: JavaMethodDef[P] if isEntryPoint(method) => method }
     mains.find(_.parameters.size == 1).orElse(mains.headOption)
   }
+
+  /** Whether `owner` is a library class (the generated `Turtle`, …), recognized by its text among the module `texts`. */
+  private[javacode] def isLibrary(texts: Map[ModuleId, String])(owner: JavaClassDef[?]): Boolean =
+    texts.get(owner.origin.module).exists(text => KnownDependencies.isJavaDefinition(owner.span.text(text)))
 
   /** The parameters and local variables a method declares. */
   private def declaredIn(method: JavaMethodDef[?]): Set[String] =
