@@ -39,7 +39,7 @@ object PipelineSteps {
   /** A layer change ([[PhaseRewrite]]) of a read program as a step of the layer it produces, keeping its text. */
   def phase[From <: GenericAstElement, To <: GenericAstElement](rewrite: PhaseRewrite[From, To]): SyncPipeline[SourceProgram[From], SourceProgram[To]] =
     Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(rewrite.id), rewrite.layer, rewrite.description))((read: SourceProgram[From]) =>
-      rewrite.rewrite(read.program) match {
+      rewrite.rewrite(read) match {
         case StepResult.Succeeded(program, replaced) => StepResult.Succeeded(SourceProgram(read.texts, program), replaced)
         case failed: StepResult.Failed => failed
       })

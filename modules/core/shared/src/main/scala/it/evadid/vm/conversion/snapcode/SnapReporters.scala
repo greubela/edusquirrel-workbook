@@ -70,10 +70,17 @@ private[snapcode] object SnapRendering {
 
   /** The planned definitions of one project, in emission order. */
   final class CustomBlockPlans(val ordered: List[CustomBlockPlan]) {
-    private val byPythonName: Map[String, CustomBlockPlan] =
-      ordered.map(plan => plan.pythonName -> plan).toMap
+    private val byPythonName: Map[(String, Int), CustomBlockPlan] =
+      ordered.map(plan => (plan.pythonName, plan.slotNames.size) -> plan).toMap
 
-    def get(pythonName: String): Option[CustomBlockPlan] = byPythonName.get(pythonName)
+    /** The plan of the block `pythonName` of `arity` inputs (overloads are blocks of their own), else the only block of
+      * that name, which a call of other arguments is aligned to.
+      */
+    def get(pythonName: String, arity: Int): Option[CustomBlockPlan] = byPythonName.get(pythonName -> arity)
+      .orElse(ordered.filter(_.pythonName == pythonName) match {
+        case List(only) => Some(only)
+        case _ => None
+      })
 
     def categories: List[BlockCategory] = ordered.map(_.category).distinct
   }
@@ -158,13 +165,12 @@ private[snapcode] object SnapReporters {
     val selector = SnapExpressionSupport.snapSelectorOf(call)
     val arguments = call.arguments
     val kinds = SnapTurtleCatalog.inputKindsForSelector(selector)
-    if SnapExpressionSupport.isPrimitiveSelector(selector) &&
-        (TurtleFunctionality.isTurtleMethod(call.funcDef) ||
-          context.plans.get(SnapExpressionSupport.pythonName(call)).isEmpty) then
+    // The block of the overload the call binds to.
+    val plan = context.plans.get(SnapExpressionSupport.pythonName(call), call.funcDef.inputs.size)
+    if SnapExpressionSupport.isPrimitiveSelector(selector) && (TurtleFunctionality.isTurtleMethod(call.funcDef) || plan.isEmpty) then
       block(selector)(renderInputs(arguments, kinds)*)
     else
       val pythonName = SnapExpressionSupport.pythonName(call)
-      val plan = context.plans.get(pythonName)
       val arity = plan.map(_.slotNames.size).getOrElse(arguments.size)
       val aligned = arguments.take(arity) ++ List.fill((arity - arguments.size).max(0))(
         BeUseValue(BeDataValueLiteral(""), None)

@@ -59,9 +59,12 @@ object TurtleStitchProgramModel {
       meta.variables.get(name).exists(_.position.isInstanceOf[it.evadid.workbook.interactions.programming.state.VariablePosition.LocalOf])).toSet
 
     /** The types the meta information keeps for the block of `definition`. */
-    def functionTypes(definition: CustomBlockDefinition): it.evadid.workbook.interactions.programming.state.FunctionConfig =
-      meta.functions.getOrElse(it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec),
-        it.evadid.workbook.interactions.programming.state.FunctionConfig(Map.empty, None))
+    def functionTypes(definition: CustomBlockDefinition): it.evadid.workbook.interactions.programming.state.FunctionConfig = {
+      import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
+      it.evadid.vm.conversion.snapexpression.SnapMetaHeader.functionTypes(meta, SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec),
+        math.max(definition.inputs.size, SnapTurtleCatalog.arityFromSpec(definition.spec)))
+        .getOrElse(it.evadid.workbook.interactions.programming.state.FunctionConfig(Map.empty, None))
+    }
 
     /** Variables of every scene, stage and sprite. */
     def variables: Vector[Variable] = scenes.flatMap(scene =>

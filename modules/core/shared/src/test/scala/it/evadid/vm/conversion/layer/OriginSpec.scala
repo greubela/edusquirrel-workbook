@@ -26,7 +26,7 @@ class OriginSpec extends FunSuite {
   test("applied patterns are located in their module") {
     val result = Pipelines.java.normalized(JavaFrontend.single(text))
     val applied = AppliedPattern.from(result.warnings).filter(_.patternId == PatternId("java-compound-assignment"))
-    assertEquals(applied.map(pattern => (pattern.location.module, pattern.span.text(text))), Vector((Some(JavaFrontend.module), "x += 2;")))
+    assertEquals(applied.map(pattern => (pattern.location.flatMap(_.module), pattern.span.map(_.text(text)))), Vector((Some(JavaFrontend.module), Some("x += 2;"))))
     assert(result.warnings.flatMap(_.diagnostics).forall(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]))
   }
 }

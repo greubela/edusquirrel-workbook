@@ -107,12 +107,12 @@ final case class EvaEditor(
       environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _, runWarning))
 
   private def conversionNotice: Signal[Option[Element]] =
-    conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {
-      case (Some(result), prefix, texts) => EvaConversionFailure.of(result) match {
-        case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", s"$prefix: ${texts.describe(failure)}"))
-        // A successful switch may lose functionality; the details are technical, the heading localized.
+    conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion, environment.humanLanguage).map {
+      case (Some(result), prefix, texts, human) => EvaConversionFailure.of(result) match {
+        case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", s"$prefix: ${texts.describe(failure, human)}"))
+        // A successful switch may lose functionality: what it loses, under the heading.
         case None => Option.when(result.messages.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
-          role := "status", strong(texts.warnings), result.messages.map(message => div(message.text))))
+          role := "status", strong(texts.warnings), result.messages.map(message => div(message.message.getInLanguage(human)))))
       }
       case _ => None
     }

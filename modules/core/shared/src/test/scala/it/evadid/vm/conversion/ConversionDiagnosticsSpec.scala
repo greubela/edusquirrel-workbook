@@ -82,5 +82,9 @@ class ConversionDiagnosticsSpec extends FunSuite {
       PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for")))
     assertEquals(ProgrammingStateConverter.readingPatterns(Python).head.patterns.map(_.id.value),
       Vector("python-augmented-assignment", "python-comparison-chain", "python-remove-main-guard", "python-print-to-error-stream"))
+    assertEquals(ProgrammingStateConverter.readingPatterns(SnapLanguage).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
+      PipelineLayer.Normalized -> Vector("snap-variable-getter"),
+      PipelineLayer.Adjusted -> Vector("snap-intrinsic-helper-definitions", "snap-timed-speech", "snap-unsupported-block"),
+      PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-snap", "neutral-while-to-counting-for")))
   }
 }

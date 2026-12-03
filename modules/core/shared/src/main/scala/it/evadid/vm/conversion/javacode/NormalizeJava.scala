@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
-import it.evadid.vm.conversion.layer.Program
+import it.evadid.vm.conversion.layer.{Program, SourceProgram}
 import it.evadid.vm.conversion.layer.{Origin, Phase, PhaseRewrite}
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.layer.AppliedPattern
@@ -28,8 +28,8 @@ private[vm] object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed
 
   override val patterns: Vector[PatternInfo] = Vector(compoundAssignment, increment)
 
-  override def rewrite(program: Program[JavaCompilationUnit[Parsed]]): StepResult[Program[JavaCompilationUnit[Normalized]]] =
-    StepResult.Succeeded(program.map(unit), program.subtree.toVector.flatMap {
+  override def rewrite(read: SourceProgram[JavaCompilationUnit[Parsed]]): StepResult[Program[JavaCompilationUnit[Normalized]]] =
+    StepResult.Succeeded(read.program.map(unit), read.program.subtree.toVector.flatMap {
       case node: JavaCompoundAssignment => Some(AppliedPattern.diagnostic(compoundAssignment, PipelineLocation.of(node.origin)))
       case node: JavaCompoundAssignmentExpression => Some(AppliedPattern.diagnostic(compoundAssignment, PipelineLocation.of(node.origin)))
       case statement @ JavaExpressionStatement(_, update: JavaUpdate[?]) if assignable(update.operand) =>

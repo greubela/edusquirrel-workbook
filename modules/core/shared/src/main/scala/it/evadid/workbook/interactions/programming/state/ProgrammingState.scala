@@ -189,7 +189,12 @@ final case class ProgrammingStateSnapScalaModel(
   def withModel(edited: snap.SnapScalaModel.Document): ProgrammingStateSnapScalaModel =
     scala.util.Try(it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper.toProject(edited)).toOption.fold(copy(model = edited)) { project =>
       val variables = project.variables.map(_.name.trim).toSet
-      val blocks = project.customDefinitions.map(definition => snap.SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec)).toSet
+      // A block's entry is under its name, or its name and number of inputs for overloads.
+      val blocks = project.customDefinitions.flatMap { definition =>
+        val name = snap.SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec)
+        Seq(name, it.evadid.vm.conversion.snapexpression.SnapMetaHeader.functionKey(name,
+          math.max(definition.inputs.size, snap.SnapTurtleCatalog.arityFromSpec(definition.spec)), overloaded = true))
+      }.toSet
       ProgrammingStateSnapScalaModel(edited, metaInformation.copy(variables = metaInformation.variables.filter((name, _) => variables(name)),
         functions = metaInformation.functions.filter((name, _) => blocks(name)))).resolved
     }

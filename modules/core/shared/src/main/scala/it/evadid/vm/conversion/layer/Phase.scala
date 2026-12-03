@@ -39,7 +39,8 @@ trait PhaseRewrite[From <: GenericAstElement, To <: GenericAstElement] {
   /** The kinds of change the rewrite reports, in the order its documentation lists them. */
   def patterns: Vector[PatternInfo]
 
-  def rewrite(program: Program[From]): StepResult[Program[To]]
+  /** The rewritten program; the module texts are for rewrites that recognize code by its text (library classes). */
+  def rewrite(read: SourceProgram[From]): StepResult[Program[To]]
 }
 
 /** A same-layer pattern on a read program's trees, as a layer lists it; `of` gives the pattern for the program's
