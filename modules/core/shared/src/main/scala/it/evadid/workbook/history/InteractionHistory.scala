@@ -8,6 +8,7 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationR
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.history.events.*
+import it.evadid.workbook.interactions.programming.state.GdpDeployedData
 
 import java.time.Instant
 import upickle.default.*
@@ -29,10 +30,15 @@ case class InteractionHistory[F <: InteractionFormat](
   private lazy val answerReferences: Map[AnswerChangedEvent[F], StateReference] =
     answerEvents.map(event => event -> referenceOf(event.newState)).toMap
   /** Answers written by the version deployed for the GdP course, by the reference its feedback uses for them. */
-  private lazy val gdpDeployedAnswers: Map[StateReference, StateReference] =
-    answerEvents.flatMap(event => event.gdpDeployedReference.map(_ -> answerReferences(event))).toMap
+  private lazy val gdpDeployedAnswers: Map[StateReference, AnswerChangedEvent[F]] =
+    answerEvents.flatMap(event => event.gdpDeployedReference.map(_ -> event)).toMap
   /** The answer `reference` names: a deployed answer's current reference, else itself. */
-  private def answerOf(reference: StateReference): StateReference = gdpDeployedAnswers.getOrElse(reference, reference)
+  private def answerOf(reference: StateReference): StateReference = gdpDeployedAnswers.get(reference).fold(reference)(answerReferences)
+  /** A generated annotation as its answer's: deployed feedback with what that version did not record, such as the main
+    * method a run started at ([[GdpDeployedData.annotation]]).
+    */
+  private def annotationRecord(event: AnnotationGeneratedEvent[F]): AnnotationRecord[?] =
+    gdpDeployedAnswers.get(event.record.state).fold(event.record)(answer => GdpDeployedData.annotation(event.record, answer.newState))
 
   /** The answer an event belongs to: an answer event's own, or the one a feedback event refers to. */
   def stateOf(event: InteractionEvent[F]): StateReference = event match {
@@ -184,7 +190,7 @@ case class InteractionHistory[F <: InteractionFormat](
   def completedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F]): Option[AnnotationRecord[A]] = {
     val answer = referenceOf(state)
     // The format determines the value's type.
-    annotationEvents.collect { case event: AnnotationGeneratedEvent[F] if stateOf(event) == answer && event.format == format => event.record }
+    annotationEvents.collect { case event: AnnotationGeneratedEvent[F] if stateOf(event) == answer && event.format == format => annotationRecord(event) }
       .maxByOption(_.time).map(_.asInstanceOf[AnnotationRecord[A]])
   }
 
@@ -193,7 +199,7 @@ case class InteractionHistory[F <: InteractionFormat](
       state: InteractionFormat.State[F]): Option[AnnotationState[A]] = {
     val answer = referenceOf(state)
     val latest = InteractionEvents.latestTies(annotationEvents.filter(event => stateOf(event) == answer && event.format == format))
-    latest.collect { case event: AnnotationGeneratedEvent[F] => event.record }.maxByOption(_.time) match {
+    latest.collect { case event: AnnotationGeneratedEvent[F] => annotationRecord(event) }.maxByOption(_.time) match {
       // The format determines the value's type.
       case Some(record) => Some(AnnotationState.Generated(record.status, record.value.asInstanceOf[A], record.time))
       case None => latest.headOption.map(event => AnnotationState.Requested(event.timestamp))

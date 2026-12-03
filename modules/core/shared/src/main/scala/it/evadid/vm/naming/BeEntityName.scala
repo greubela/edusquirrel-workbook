@@ -65,7 +65,8 @@ object BeEntityName {
 
     override def hashCode(): Int = languageMapWithPartsString.hashCode()
 
-    // Fingerprints of saved programs print names: the Snap spelling stays out of them, as out of equality.
+    // Printed without the Snap spelling, as equality ignores it; the GdP deployed version's fingerprints of block
+    // programs printed names so (GdpDeployedData).
     override def toString: String = s"BeEntityNamePartsBased($languageMapWithPartsString)"
 
     override def getNameIn(humanLanguage: HumanLanguage, namingStyle: NamingStyle): String = {

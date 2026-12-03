@@ -56,23 +56,25 @@ object InteractionFormat {
   type Grading[F <: InteractionFormat] = F match { case Typed[s, g, a] => g }
   type Scaffolding[F <: InteractionFormat] = F match { case Typed[s, g, a] => a }
 
-  /** Only format definitions use three parameters; consumers carry the format singleton. */
-  /** `stateFingerprint` names an answer for feedback references; by default the canonical JSON of its codec.
-    * `gdpDeployedFingerprint` gives the fingerprint the version deployed for the GdP course derived from an answer it
-    * wrote ([[GdpDeployedData.fingerprint]]), and nothing for other answers.
+  /** Only format definitions use three parameters; consumers carry the format singleton. An answer's fingerprint, the
+    * reference its feedback uses ([[referenceOf]]), is the content key of the JSON its codec writes
+    * ([[ContentIdentity.key]]): alike on every platform and in every run, as the codecs write sets and maps in one order
+    * ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]). `gdpDeployedReference` gives the reference
+    * the version deployed for the GdP course used for an answer it wrote, from the answer's JSON as read and as the
+    * current codec writes it, where that is not the current one, and nothing for other answers:
+    * [[GdpDeployedData.writtenReference]], for programs [[GdpDeployedData.programReference]].
     */
   sealed abstract class Typed[S: ReadWriter, G: ReadWriter, A: ReadWriter](val name: String,
-      stateFingerprint: Option[S => String] = None, annotations: => Seq[AnnotationFormat[S, ?]] = Nil,
-      gdpDeployedFingerprint: ujson.Value => Option[String] = _ => None) extends InteractionFormat {
+      annotations: => Seq[AnnotationFormat[S, ?]] = Nil,
+      gdpDeployedReference: (ujson.Value, => ujson.Value) => Option[StateReference] = GdpDeployedData.writtenReference) extends InteractionFormat {
     final lazy val annotationFormats: Seq[AnnotationFormat[?, ?]] = annotations
     final type InteractionStateType = S
     final type GradingInfoType = G
     final type ScaffoldingInfoType = A
-    private def reference(state: S): StateReference = StateReference(stateFingerprint.fold(
-      ContentIdentity.key(writeJs(state)))(fingerprint => ContentIdentity.key(ujson.Str(fingerprint(state)))))
+    private def reference(state: S): StateReference = StateReference(ContentIdentity.key(writeJs(state)))
     final lazy val codecs: Codecs[this.type] =
       new Codecs[this.type](this, summon[ReadWriter[S]], summon[ReadWriter[G]], summon[ReadWriter[A]], reference,
-        json => gdpDeployedFingerprint(json).map(fingerprint => StateReference(ContentIdentity.key(ujson.Str(fingerprint)))))
+        (json, state) => gdpDeployedReference(json, writeJs(state)))
   }
 
   /** The singleton value determines F. Scala does not preserve that equality when widening
@@ -88,7 +90,7 @@ object InteractionFormat {
 
   final class Codecs[F <: InteractionFormat](format: F,
       givenState: ReadWriter[State[F]], givenGrading: ReadWriter[Grading[F]], givenScaffolding: ReadWriter[Scaffolding[F]],
-      val fingerprint: State[F] => StateReference, gdpDeployedReference: ujson.Value => Option[StateReference]) {
+      val fingerprint: State[F] => StateReference, gdpDeployedReference: (ujson.Value, State[F]) => Option[StateReference]) {
     private given stateRW: ReadWriter[State[F]] = givenState
     private given gradingRW: ReadWriter[Grading[F]] = givenGrading
     private given scaffoldingRW: ReadWriter[Scaffolding[F]] = givenScaffolding
@@ -110,7 +112,7 @@ object InteractionFormat {
         require(json.obj.contains("eventId"), "Interaction event is missing its client-generated eventId")
         val event = read[InteractionEvent[F]](json)(using taggedEventRW) match {
           case answer: AnswerChangedEvent[F] if answer.gdpDeployedReference.isEmpty =>
-            answer.copy(gdpDeployedReference = gdpDeployedReference(json("newState")))
+            answer.copy(gdpDeployedReference = gdpDeployedReference(json("newState"), answer.newState))
           case other => other
         }
         InteractionFormat.requireSupported(format, event)
@@ -136,9 +138,6 @@ object InteractionFormat {
     case _ => ()
   }
 
-  /** Programs are referenced by their source text. */
-  private val programFingerprint: Option[ProgrammingState => String] = Some(_.fingerprint())
-  private val gdpDeployedProgramFingerprint: ujson.Value => Option[String] = GdpDeployedData.fingerprint
   /** Programs can be run, with their console log as annotation. */
   private def programAnnotations: Seq[AnnotationFormat[ProgrammingState, ?]] =
     Seq(AnnotationFormat.ProgramTraceFormat)
@@ -148,7 +147,7 @@ object InteractionFormat {
   case object MessagingInteractionFormat extends Typed[MessengerModelScaffolding, Unit, Unit]("MessagingInteractionFormat")
   case object TextInputWithLlmGradingAndScaffoldingFormat extends Typed[String, MessengerModel, MessengerModel]("TextInputWithLlmGradingAndScaffoldingFormat")
   case object ChoiceInteractionFormat extends Typed[ChoiceState, Unit, Unit]("ChoiceInteractionFormat")
-  case object ProgrammingExerciseWithLlmScaffoldingAndGrading extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseWithLlmScaffoldingAndGrading", programFingerprint, programAnnotations, gdpDeployedProgramFingerprint)
+  case object ProgrammingExerciseWithLlmScaffoldingAndGrading extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseWithLlmScaffoldingAndGrading", programAnnotations, GdpDeployedData.programReference)
   case object SqlCommandExerciseFormat extends Typed[String, Unit, Unit]("SqlCommandExerciseFormat")
   case object QrCodeInteractionFormat extends Typed[QrCode, Unit, Unit]("QrCodeInteractionFormat")
   case object BinaryPixelInteractionFormat extends Typed[BinaryPixelImage, Unit, Unit]("BinaryPixelInteractionFormat")
@@ -172,9 +171,9 @@ object InteractionFormat {
   case object EvacuationConstructFloorInteractionFormat extends Typed[EvacuationFloorPlan, Unit, Unit]("EvacuationConstructFloorInteractionFormat")
   case object ThresholdNeuronInteractionFormat extends Typed[NeuronParameters, Unit, Unit]("ThresholdNeuronInteractionFormat")
   case object CompressionExperimentInteractionFormat extends Typed[CompressionExperiment, Unit, Unit]("CompressionExperimentInteractionFormat")
-  case object TurtleRecreateShapeInteractionFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("TurtleRecreateShapeInteractionFormat", programFingerprint, programAnnotations, gdpDeployedProgramFingerprint)
-  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programFingerprint, programAnnotations, gdpDeployedProgramFingerprint)
-  case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programFingerprint, programAnnotations, gdpDeployedProgramFingerprint)
+  case object TurtleRecreateShapeInteractionFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("TurtleRecreateShapeInteractionFormat", programAnnotations, GdpDeployedData.programReference)
+  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programAnnotations, GdpDeployedData.programReference)
+  case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programAnnotations, GdpDeployedData.programReference)
   case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
 
   lazy val knownFormats: Seq[InteractionFormat] = List(

@@ -219,6 +219,9 @@ object KnownDependencies {
   def javaClass(dependency: BeDependency): Option[String] =
     dependency.definition(Java).flatMap(JavaProgramParser.declaredType)
 
+  /** A program's libraries persist by name, in one order ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]). */
+  given upickle.default.ReadWriter[Set[BeDependency]] = it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet
+
   /** The dependency whose Java definition `classSource` is verbatim, ignoring layout. */
   def ofJavaDefinition(classSource: String): Option[BeDependency] = javaDefinitions.get(SourceText.compact(classSource))
 

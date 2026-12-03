@@ -5,8 +5,11 @@ import upickle.default.*
 
 /** The console log of a program run as an annotation: its latest [[ProgramTrace.maxEntries]] entries, after
   * `omitted` earlier ones, so a saved run stays bounded while positions in the whole log stay known. `main` is the main
-  * method the run started at ([[it.evadid.vm.conversion.MainEntry]]); none for a program without one, which runs from
-  * its start.
+  * method the run started at ([[it.evadid.vm.conversion.MainEntry]]), recorded from the run's start for a plain Run and
+  * a chosen main method alike ([[it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat]]); none
+  * for a program without one (Python module code, Snap, block programs), which runs from its start. A run the version
+  * deployed for the GdP course recorded holds none; its history names it
+  * ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData.annotation]]).
   */
 final case class ProgramTrace(entries: Vector[ProgramLogEvent], omitted: Int, main: Option[StructurePath]) {
   require(omitted >= 0 && entries.size <= ProgramTrace.maxEntries, "A trace keeps at most its latest entries")

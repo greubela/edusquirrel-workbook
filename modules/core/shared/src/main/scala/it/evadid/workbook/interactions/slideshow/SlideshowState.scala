@@ -59,6 +59,8 @@ object SlideshowState {
 
   }
 
-   given ReadWriter[SlideshowState] = macroRW
+  // The events are written in one order (DefaultSerializer.canonicalSet).
+  private given ReadWriter[Set[SlideshowProceededEvent]] = DefaultSerializer.canonicalSet
+  given ReadWriter[SlideshowState] = macroRW
 
 }

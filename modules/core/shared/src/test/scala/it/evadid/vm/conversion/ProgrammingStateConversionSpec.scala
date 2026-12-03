@@ -13,6 +13,9 @@ import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import munit.FunSuite
 
 class ProgrammingStateConversionSpec extends FunSuite {
+  private def reference(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) =
+    it.evadid.workbook.abstractions.InteractionFormat.referenceOf(it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat, state)
+
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
   private def snapOf(python: String): Either[String, String] =
     scala.util.Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
@@ -202,13 +205,13 @@ class ProgrammingStateConversionSpec extends FunSuite {
     ).foreach { fragment =>
       val source = "\r\n" + fragment + "\r\n\t "
       val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-      val fingerprint = state.fingerprint()
+      val fingerprint = reference(state)
       val stored = ProgrammingState.serializer.serialize(state)
       val expression = state.toBeExpression
       assert(expression.toPythonCode.contains("return"), clue = source)
       assert(SnapExpressionSupport.validateSubset(expression.expression).isLeft, clue = source)
       intercept[IllegalArgumentException](state.toSnapXml)
-      assertEquals(state.fingerprint(), fingerprint)
+      assertEquals(reference(state), fingerprint)
       assertEquals(ProgrammingState.serializer.serialize(state), stored)
     }
   }
@@ -218,29 +221,29 @@ class ProgrammingStateConversionSpec extends FunSuite {
       "def value(n):\n    return n\nvalue(2)\n"
     ).foreach { source =>
       val raw = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
-      val rawFingerprint = raw.fingerprint()
+      val rawFingerprint = reference(raw)
       val state = raw.toBeExpression
-      val fingerprint = state.fingerprint()
+      val fingerprint = reference(state)
       val rendered = state.toPythonState
       assert(rendered.toPythonCode.contains("return"), clue = source)
       assert(SnapExpressionSupport.validateSubset(state.expression).isLeft, clue = source)
       intercept[IllegalArgumentException](state.toSnapXml)
       assertEquals(state.toPythonState, rendered)
-      assertEquals(state.fingerprint(), fingerprint)
-      assertEquals(raw.fingerprint(), rawFingerprint)
+      assertEquals(reference(state), fingerprint)
+      assertEquals(reference(raw), rawFingerprint)
     }
   }
 
   test("supported Java method fragments still convert conditionals and loops to Snap") {
     val source = "void draw(int count) { int i = 0; while (i < count) { if (i % 2 == 0) { forward(10); } else { forward(20); } i = i + 1; } } draw(3);"
     val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-    val fingerprint = state.fingerprint()
+    val fingerprint = reference(state)
     val expression = state.toBeExpression
     assert(SnapExpressionSupport.validateSubset(expression.expression).isRight, clue = source)
     val expected = expression.turtleCommandExecutionInfo.completedCommands
     assertEquals(expected.flatMap(_.args), List(10.0, 20.0, 10.0))
     assertEquals(commands(state.toSnapScalaModel), expected)
-    assertEquals(state.fingerprint(), fingerprint)
+    assertEquals(reference(state), fingerprint)
     // Loose Java may call the turtle by its Python names; Snap gives them back as the Turtle class's methods.
     val aliases = ProgrammingState.fromRaw("forward(10); turn_right(90); forward(5);", Java, KnownDependencies.libraries)
     val restored = aliases.toSnapScalaModel.toJavaState
@@ -410,14 +413,14 @@ class ProgrammingStateConversionSpec extends FunSuite {
   test("running Java preserves a separate Snap state's ids during read-only conversions") {
     val xml = """<project><scripts><script x="70" y="80"><block s="receiveGo"/><block id="kept-forward" s="forward"><l>12</l></block></script></scripts></project>"""
     val snap = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
-    val fingerprint = snap.fingerprint()
+    val fingerprint = reference(snap)
     val stored = ProgrammingState.serializer.serialize(snap)
     assertEquals(drawn(ProgrammingState.fromRaw(squareJava(), Java, KnownDependencies.libraries)), squareCommands(25))
     assertEquals(commands(snap).flatMap(_.args), List(12.0))
     assert(snap.toPythonCode.contains("forward(12)"), clue = snap.toPythonCode)
     assert(snap.toJavaCode.contains("forward(12)"), clue = snap.toJavaCode)
     assertEquals(snap.toSnapXml, xml)
-    assertEquals(snap.fingerprint(), fingerprint)
+    assertEquals(reference(snap), fingerprint)
     assertEquals(ProgrammingState.serializer.serialize(snap), stored)
     assertEquals(ProgrammingState.serializer.deserialize(stored), snap)
   }
@@ -446,11 +449,11 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
     sources.foreach { xml =>
       val state = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
-      val fingerprint = state.fingerprint()
+      val fingerprint = reference(state)
       intercept[IllegalArgumentException](state.toPythonState)
       intercept[IllegalArgumentException](state.toJavaState)
       assertEquals(state.toSnapXml, xml)
-      assertEquals(state.fingerprint(), fingerprint)
+      assertEquals(reference(state), fingerprint)
       assertEquals(reserialized(state), state)
     }
   }

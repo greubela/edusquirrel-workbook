@@ -97,8 +97,11 @@ an edit or a restoration. Native library adapters can compare against their live
 document to avoid unnecessary redraws, but that comparison is not a second
 persistent state or an edit classification.
 
-`state.fingerprint()` identifies the stored representation; it is not a general
-semantic-equivalence test.
+An answer's fingerprint (`InteractionFormat.referenceOf`) is the content key of the JSON its format's codec writes
+(`ContentIdentity.key`: SHA-256 of the text with sorted object members and numbers in ECMAScript notation), so it is
+alike on the JVM and in the browser and in every run. Codecs write sets and non-text-keyed maps in one order
+(`DefaultSerializer.canonicalSet`, `canonicalMap`); never derive it from `toString`, object identity or iteration
+order. It identifies the stored representation, not semantic equivalence.
 
 `State.biMap` composes pure forward/reverse functions against its backing store.
 Core `State` transitions are synchronous; a Var-backed view follows Airstream's
@@ -211,9 +214,12 @@ current format is written. The current codecs read everything else that version 
   `ProgrammingState.fromRaw`. The text is kept; the current construction decides the structure (owners, main method).
   Snap's type headers (scene `variables`, block `<header>` signatures) become its meta information; a block program
   keeps its tree.
-- **Runs** (`ProgramTrace` without `main`): read as runs from the program's start.
-- **Feedback**: deployed feedback refers to an answer by that version's fingerprint. The converted answer's event keeps
-  it as `AnswerChangedEvent.gdpDeployedReference`, and `InteractionHistory.stateOf` resolves it to the converted answer.
+- **Runs** (`ProgramTrace` without `main`): runs from the program's start; the history names the main method a plain
+  Run starts at (`GdpDeployedData.annotation`, `ProgramTraceAnnotator.startMain`), so they answer that request.
+- **Feedback**: deployed feedback refers to an answer by that version's fingerprint (programs: the text it printed; other
+  answers: the key of their JSON as written, whose sets were in that version's order). The converted answer's event
+  keeps it as `AnswerChangedEvent.gdpDeployedReference` where it differs from the current fingerprint, and
+  `InteractionHistory.stateOf` resolves it to the converted answer.
 - **Session files**: the deployed copy of the workbook definition is not read; the session continues in the current
   definition of its workbook (`GdpDeployedData.session`, used by `UserSessionControl`).
 

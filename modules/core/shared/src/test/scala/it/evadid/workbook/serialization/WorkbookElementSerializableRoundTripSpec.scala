@@ -213,8 +213,8 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         val saved = original.interactionFormat.stateSerializer.serialize(source)
         assertEquals(restored.interactionFormat.stateSerializer.serialize(source), saved)
         assertEquals(restored.interactionFormat.stateSerializer.deserialize(saved), source)
-        assertEquals(restored.interactionFormat.stateSerializer.deserialize(saved).fingerprint(),
-          source.fingerprint())
+        assertEquals(InteractionFormat.referenceOf(restored.interactionFormat, restored.interactionFormat.stateSerializer.deserialize(saved)),
+          InteractionFormat.referenceOf(original.interactionFormat, source))
       }
     }
   }
