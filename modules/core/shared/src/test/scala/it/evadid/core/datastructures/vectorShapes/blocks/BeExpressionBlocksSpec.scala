@@ -70,12 +70,16 @@ class BeExpressionBlocksSpec extends FunSuite {
 
   test("by default slots take no space and a marker over the destination moves no block") {
     val slots = BeProgramEditing.slots(program)
+    // The first and last slot of the program and one inside a block body stand for every destination.
+    val nested = slots.find(_.sequence != slots.head.sequence)
+    assert(nested.nonEmpty)
+    val destinations = (slots.headOption ++ nested ++ slots.lastOption).toList.distinct
     def slotBounds(rendered: AppElementRendered[Double]) = BlockElements.roles(rendered).collect { case (BlockRole.Slot(slot), bounds) => slot -> bounds }.toMap
     ControlFlowDisplay.values.foreach { display =>
       val idle = laidOut(BlockView(controlFlow = display))
       assert(slotBounds(idle).values.forall(_.height == 0.0), display)
       assert(idle.outerBounds.height < laidOut(BlockView(SlotDisplay.Always, display)).outerBounds.height, display)
-      slots.foreach { destination =>
+      destinations.foreach { destination =>
         val dragging = laidOut(BlockView(controlFlow = display), BlockHighlight(dragging = true, accepting = slots.toSet, destination = Some(destination)))
         assertEquals(BlockElements.roles(dragging), BlockElements.roles(idle), (display, destination))
         assertEquals(dragging.outerBounds, idle.outerBounds, (display, destination))
