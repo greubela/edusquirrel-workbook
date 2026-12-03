@@ -73,7 +73,7 @@ final class CodeComponentEditor(
   /** Whether the editor's element is mounted; drafts are released only while it is not. */
   private val mounted = Var(false)
 
-  private val drafted = state.signal.map(current => (current.fullProgram, current.uncommittedChanges)).distinct
+  private val drafted = state.signal.map(Drafted.of).distinct
 
   /** Writes `commit` of `from`'s drafts while the committed program, the drafts and the answer are still those it was
     * computed from (what the editor shows may have changed): MAJOR when no drafts are left, else MINOR. A stale commit
@@ -100,23 +100,37 @@ final class CodeComponentEditor(
 
   /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it. */
   private val automaticCommits: EventStream[(CodeComponentEditorState, ProgramCommits.Commit)] =
-    drafted.changes.filter(_._2.nonEmpty).debounce(commitDelayMillis).flatMapSwitch { _ =>
+    drafted.changes.filter(_.drafts.nonEmpty).debounce(commitDelayMillis).flatMapSwitch { _ =>
       val from = state.now()
       EventStream.fromFuture(Future(from -> ProgramCommits.automatic(from.fullProgram, from.uncommittedChanges)))
     }
 
-  /** What a forced commit would write, computed in a Future; the last result stays while the next one is computed. */
-  private val forced: Signal[ProgramCommits.Commit] = {
-    def forcedOf(program: ProgrammingStateInternalRepresentation, drafts: ProgramCommits.Drafts) =
-      if drafts.isEmpty then ProgramCommits.Commit(program, drafts, Map.empty) else ProgramCommits.forced(program, drafts)
-    drafted.changes.flatMapSwitch((program, drafts) => EventStream.fromFuture(Future(forcedOf(program, drafts))))
-      .startWith(forcedOf(state.now().fullProgram, state.now().uncommittedChanges))
-  }
-  override def forcedAnswer: Signal[ProgrammingState] = forced.map(_.program).distinct
-  override def forcedRewrites: Signal[Seq[ConversionChange]] = forced.map(_.rewritten.values.flatten.toSeq.distinct).distinct
+  /** What a forced commit would write, computed in a Future, with the drafts it was computed from: the last result
+    * stays while the next one is computed.
+    */
+  private val forced: Signal[ForcedCommit] =
+    drafted.changes.flatMapSwitch(from => EventStream.fromFuture(Future(ForcedCommit.of(from))))
+      .startWith(ForcedCommit.of(Drafted.of(state.now())))
+  override def forcedAnswer: Signal[ProgrammingState] = forced.map(_.commit.program).distinct
+  override def forcedRewrites: Signal[Seq[ConversionChange]] = forced.map(_.rewrites).distinct
 
   /** Whether the drafts change the committed program, for the commit button. */
   private val pending = state.signal.map(_.pending).distinct
+  /** What the commit button says committing does: nothing without drafts changing the program, else what the forced
+    * commit of the current drafts writes, once it is computed; until then (it is of earlier drafts) they are analysed.
+    */
+  private val commitStatus: Signal[CommitStatus] = pending.combineWith(drafted, forced).map {
+    case (false, _, _) => CommitStatus.Committed
+    case (_, current, analysed) if analysed.from != current => CommitStatus.Analysing
+    case (_, _, analysed) =>
+      if analysed.rewrites.isEmpty then CommitStatus.Ready else CommitStatus.Rewriting(analysed.rewrites)
+  }.distinct
+  /** What committing rewrites, which the commit button's tooltip and description list as Run and the tabs do. */
+  private val commitWarning: Signal[Option[String]] = commitStatus.combineWith(labels.conversion, humanLanguage).map {
+    case (CommitStatus.Rewriting(found), texts, human) => texts.committing(found, human)
+    case _ => None
+  }.distinct
+  private val commitWarningId = s"commit-warning-${java.util.UUID.randomUUID()}"
 
   private val diagramModel = state.signal.map(language.diagram)
   private val analysis = analyzer.statusOf(state.signal.map(_.program).distinct)
@@ -278,7 +292,9 @@ final class CodeComponentEditor(
   private val modeChoices = new EventBus[Unit]
   override def diagramRequests: EventStream[Unit] = modeChoices.events
 
-  /** The mode tabs and the commit button, enabled while drafts change the program. */
+  /** The mode tabs and the commit button, which says what committing does and is enabled while drafts change the
+    * program; a click while the drafts are analysed commits them as Ctrl+S does.
+    */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.segments(labels.modes, "tablist", Mode.values.toSeq.map { choice =>
       button(typ := "button", role := "tab", modeIcon(choice).element, span(child.text <-- labels(modeLabel(choice))),
@@ -287,10 +303,14 @@ final class CodeComponentEditor(
         onClick --> (_ => { switchTo(choice); modeChoices.emit(()) })) }),
     EvaToolbarControls.segments(labels(Key.Commit), "toolbar", Seq(
       button(typ := "button", cls := "eva-editor__commit", cls("eva-editor__commit--pending") <-- pending,
-        UiIcon.Commit.element, span(child.text <-- labels(Key.Commit)),
-        title <-- labels(Key.CommitHint),
-        disabled <-- pending.map(!_),
-        onClick --> (_ => forceCommitSoon())))))
+        child <-- commitStatus.map(_.icon).distinct.map(icon =>
+          icon.element.amend(cls("eva-editor__commit-warning") := icon == UiIcon.Warning)),
+        span(child.text <-- labels.select(commitStatus)(_.label)),
+        title <-- commitWarning.combineWith(labels(Key.CommitHint)).map((warning, hint) => warning.getOrElse(hint)),
+        aria.describedBy := commitWarningId,
+        disabled <-- commitStatus.map(_ == CommitStatus.Committed),
+        onClick --> (_ => forceCommitSoon())),
+      span(idAttr := commitWarningId, cls := "sr-only", child.text <-- commitWarning.map(_.getOrElse(""))))))
 
   /** Every option of `config`: the mode (as the toolbar sets it, but without leaving the settings), the class
     * diagram's private members and adding buttons, and the fragment editors' flowchart.
@@ -355,6 +375,35 @@ final class CodeComponentEditor(
 object CodeComponentEditor {
   /** The pause in typing after which drafts that read completely without rewriting code commit. */
   val commitDelayMillis: Int = 1000
+
+  /** The committed program and its drafts, which commits are computed from. */
+  private final case class Drafted(program: ProgrammingStateInternalRepresentation, drafts: ProgramCommits.Drafts)
+  private object Drafted {
+    def of(state: CodeComponentEditorState): Drafted = Drafted(state.fullProgram, state.uncommittedChanges)
+  }
+
+  /** What a forced commit of `from` writes ([[ProgramCommits.forced]]). */
+  private final case class ForcedCommit(from: Drafted, commit: ProgramCommits.Commit) {
+    /** What reading the drafts it commits rewrites. */
+    lazy val rewrites: Seq[ConversionChange] = commit.rewritten.values.flatten.toSeq.distinct
+  }
+  private object ForcedCommit {
+    def of(from: Drafted): ForcedCommit = ForcedCommit(from,
+      if from.drafts.isEmpty then ProgramCommits.Commit(from.program, from.drafts, Map.empty)
+      else ProgramCommits.forced(from.program, from.drafts))
+  }
+
+  /** What committing the drafts does, as the commit button shows it with `label` and `icon`. */
+  private enum CommitStatus(val label: Key, val icon: UiIcon) {
+    /** No draft changes the program: the button is disabled. */
+    case Committed extends CommitStatus(Key.Committed, UiIcon.Commit)
+    /** What the forced commit writes is still computed for the current drafts. */
+    case Analysing extends CommitStatus(Key.CommitAnalysing, UiIcon.Commit)
+    /** The forced commit rewrites code: `found`. */
+    case Rewriting(found: Seq[ConversionChange]) extends CommitStatus(Key.CommitWithChanges, UiIcon.Warning)
+    /** The forced commit writes the drafts as typed, until the automatic commit does. */
+    case Ready extends CommitStatus(Key.Commit, UiIcon.Commit)
+  }
 
   private enum Panel(val status: Key) {
     case Function extends Panel(Key.ViewFunction)

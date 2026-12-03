@@ -39,7 +39,7 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Data extends UiIcon("data")
   /** Back to the start: the exercise's default code. */
   case Reset extends UiIcon("reset")
-  /** Takes over what was drafted: a structure editor's commit. */
+  /** A check mark: takes over what was drafted (a structure editor's commit), or nothing is left to take over. */
   case Commit extends UiIcon("commit")
   // Notes
   /** Something changes, such as the program when switching to a language tab. */

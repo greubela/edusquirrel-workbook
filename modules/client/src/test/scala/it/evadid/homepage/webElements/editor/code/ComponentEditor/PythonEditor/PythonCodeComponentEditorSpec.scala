@@ -152,6 +152,22 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }.andThen { case _ => owner.killSubscriptions() }
   }
 
+  test("the commit button commits drafts it still analyses, as Ctrl+S does, then shows that nothing is left") {
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def main():\n    forward(10)\nmain()\n", Python))
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
+      def button = one(root, "button.eva-editor__commit")
+      def shows = (button.textContent, isDisabled(button))
+      assertEquals(shows, ("No unsaved changes", true))
+      component.state.update(_.withText("def main():\n    forward(20)\nmain()\n"))
+      assertEquals(shows, ("(Analysing changes)", false))
+      click(button)
+      eventually(state.now().text.contains("forward(20)"), "the click commits the drafts")
+        .flatMap(_ => eventually(shows == ("No unsaved changes", true), "nothing is left to commit"))
+        .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
+    }
+  }
+
   test("member dialogs validate names, add static functions and generate constructor assignments") {
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw("print(1)", Python))
     val component = editor(state)
