@@ -42,7 +42,7 @@ final class CodeComponentEditor[S](
     /** The latest conversion analysis of the answer: what reading it into the shared tree changes. */
     conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
     humanLanguage: Signal[HumanLanguage] = Val(English),
-    /** Runs the answer from the main method at a path, after committing what the editor shows; without it, no flags. */
+    /** Runs the answer from its main method at a path ([[EvaEditorContext.runMain]]); without it, no main has a flag. */
     runMain: Option[StructurePath => Unit] = None
 )(using programming: S <:< ProgrammingState) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls {
   import CodeComponentEditor.*

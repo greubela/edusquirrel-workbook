@@ -261,6 +261,8 @@ the base; later streams get their own branch and PR into the base, which merges 
     (matched by `MainEntry.path`; tooltip `ClassDiagram-RunMain`). A click calls `EvaEditorContext.runMain`:
     `ProgramTraceSource.run(AnnotationRequest.RunMain(path))` (the output tab's Run passes `OfAnswer`; both commit
     first), and Eva shows the program output tab. The Eva class-diagram tab is the only class-diagram view.
+    Tests: `UmlStructureSelectorSpec`, the Java/Python component editor specs, `ProgrammingExecutionPanelSpec`,
+    `tools/dev/main-flags.browser.test.mjs` (end to end, Pyodide).
     Part 2 (gutter, after S4): `CodeComponentEditor.mains` (`module` + `span.start` → line) and its `runMain`.
 - **S5 Clean-up (goal 1), after S1/S4:** Java entry point by the start-of-program rule (D7); text readers on the Parsed layer; delete the structure step
   (`vm/parsing/source` splitting, `StructuredProgramConversions`), `SourceTokens`, `detectedIn` re-tokenizing,
