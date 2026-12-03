@@ -29,7 +29,7 @@ final case class CodeComponentEditorState(
 | Pause in typing (1 s, automatic) | drafts of size `Easy` | kept back, gutter warning |
 | Ctrl+S, commit button (manual, `forceCommit`) | drafts up to `Unreadable` | committed |
 | Switching editor or language tab, running (`forceCommit`) | drafts up to `Unreadable` | committed; the button warns beforehand |
-| Unmount, page hidden | drafts up to `Unreadable` without rewrites | kept back (may be lost, see below) |
+| Closing the editor (unmount), page hidden (`forceCommit`) | drafts up to `Unreadable` | committed (the gutter warned beforehand) |
 
 - Sizes (`vm/editing/commits/CommitSize`): `Easy` reads completely; `Unreadable` holds text the grammar cannot read;
   `Impossible` changes how the rest of its owner reads (e.g. an unclosed brace) and never commits.
@@ -54,5 +54,6 @@ final case class CodeComponentEditorState(
 
 ## Not kept
 
-Drafts are not saved: a reload loses them. Possible later: `ProgrammingStateWithUncommittedChanges(editorState)`,
+Drafts left after a forced commit (`Impossible` ones, or typing within the last moment before a reload) are not
+saved: a reload loses them. Possible later: `ProgrammingStateWithUncommittedChanges(editorState)`,
 pushed as a TEMPORARY answer, restoring drafts on reload.

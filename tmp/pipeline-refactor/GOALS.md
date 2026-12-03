@@ -8,8 +8,8 @@
   AGENTS.md hard rule is amended for this state.
 - D3 Automatic commits (pause in typing) never commit a change whose reading would apply a replacement pattern (or
   make a part unsupported); such changes stay uncommitted with a gutter warning. A manual commit (`forceCommit`) commits
-  them: Ctrl+S, a commit button in the editor controls, and actions that need the committed program (switching
-  editor/language tab, running). Buttons of such actions show a warning while a forced commit would rewrite code.
+  them: Ctrl+S, a commit button in the editor controls, actions that need the committed program (switching
+  editor/language tab, running), and closing the editor (unmount, page hidden). Buttons of such actions show a warning while a forced commit would rewrite code.
   Unreadable/Impossible changes keep their rules.
 - D4 Uncommitted drafts may be lost on reload for now. Maybe later: `ProgrammingStateWithUncommittedChanges(editorState)
   extends ProgrammingState`, pushed as TEMPORARY, so a reload restores drafts.
