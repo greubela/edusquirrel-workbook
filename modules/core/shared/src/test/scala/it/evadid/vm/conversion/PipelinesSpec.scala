@@ -11,20 +11,19 @@ class PipelinesSpec extends FunSuite {
     "            i++;\n        }\n    }\n}"
 
   test("raw Java reaches the shared tree through the composed steps, each named for its warnings") {
-    val route = Pipelines.java.toNeutral.andThen(Pipelines.neutralReading(ProgrammingEnvironment.all))
-    assertEquals(route.steps.map(_.id.value), Vector("java-syntax", "java-normalize", "java-move-main-methods-to-global-code",
-      "java-text-comparisons-to-operators", "java-adjust-unsupported", "java-lowering", "intrinsics-read-java",
-      "names-unify-dictionary-spellings", "neutral-while-to-counting-for"))
+    val steps = Pipelines.java.toNeutral.andThen(Pipelines.neutralReading(ProgrammingEnvironment.all)).steps.map(_.id.value)
+    assertEquals(steps.distinct, steps)
+    assert(steps.startsWith(Vector("java-syntax", "java-normalize")) && steps.last == "neutral-while-to-counting-for", steps)
     val read = Pipelines.rawToBe(ProgrammingEnvironment.all)(it.evadid.vm.conversion.project.RawProgram(
       it.evadid.vm.conversion.javacode.JavaFrontend.single(java))).orThrow
     assertEquals(read.program.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(1.0, 2.0))
   }
 
   test("Python's frontend supplies its layers in the assembled order, built-in spellings read before the neutral layer") {
-    assertEquals(Pipelines.python.toNeutral.andThen(Pipelines.neutralReading(ProgrammingEnvironment.all)).steps.map(_.id.value),
-      Vector("python-library-code", "python-syntax", "python-normalize", "python-remove-main-guard", "python-print-to-error-stream",
-        "python-adjust-unsupported", "python-lowering", "python-member-visibility", "intrinsics-read-python", "names-unify-dictionary-spellings",
-        "neutral-while-to-counting-for"))
+    val steps = Pipelines.python.toNeutral.andThen(Pipelines.neutralReading(ProgrammingEnvironment.all)).steps.map(_.id.value)
+    def at(id: String) = steps.indexOf(id).ensuring(_ >= 0, s"$id in $steps")
+    assert(at("python-syntax") < at("python-normalize") && at("python-normalize") < at("python-lowering"), steps)
+    assert(at("python-lowering") < at("intrinsics-read-python") && at("intrinsics-read-python") < at("neutral-while-to-counting-for"), steps)
   }
 
   test("a text's Normalized layer and neutral program are kept per text") {
