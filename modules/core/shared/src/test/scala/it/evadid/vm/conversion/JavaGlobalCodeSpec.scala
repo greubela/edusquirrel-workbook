@@ -90,14 +90,12 @@ class JavaGlobalCodeSpec extends FunSuite {
       "class Second {\n    public static void main(String[] args) {\n        Turtle.forward(2);\n    }\n}"
     val state = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries)
     assertEquals(drawing(state), List(1.0))
-    assertEquals(state.derivations.javaSource.entryClasses, Vector("First", "Second"))
+    assertEquals(ProgrammingStateConverter.mainEntries(state.asInstanceOf[ProgrammingStateInternalRepresentation].raw).orThrow.map(_.owner.label),
+      Vector("First", "Second"))
     assert(program(state).startSequence.get.body.exists {
       case definition: BeDefineFunction => definition.functionTypeInfo.displayName.universalInterpretation() == "main2"
       case _ => false
     }, program(state).toString)
-    val notes = it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.startNotes(state)
-    assertEquals(notes.map(_.message), Seq("Several main methods were found (in First, Second); only First.main was run.\n"))
-    assertEquals(it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.startNotes(ProgrammingState.fromRaw(classText, Java, KnownDependencies.libraries)), Nil)
   }
 
   test("the pattern moves the class with the start to global code") {

@@ -15,7 +15,7 @@ import it.evadid.vm.code.defining.BeDependency
 import scala.concurrent.ExecutionContext
 import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter}
 import it.evadid.vm.conversion.project.RawProgram
-import it.evadid.vm.conversion.javacode.{JavaCompilationUnit, JavaFrontend, JavaMethodDef, JavaProgramParser, JavaUnparsable, MoveMainMethodsToGlobalCode}
+import it.evadid.vm.conversion.javacode.{JavaCompilationUnit, JavaFrontend, JavaMethodDef, JavaProgramParser, JavaUnparsable}
 import it.evadid.vm.conversion.neutral.NeutralProgram
 
 final class JavaSource private[source] (val source: String) extends ParsedSource {
@@ -51,11 +51,6 @@ final class JavaSource private[source] (val source: String) extends ParsedSource
       else JavaSource.unreadable
     Left(ProgrammingConversionException.at(ProgrammingConversionKind.Unparsable, message, source, Some(node.span.start)))
   }
-
-  /** The classes holding a program start (`static void main(String[] args)`), in source order: running the program
-    * runs the first one's `main`.
-    */
-  lazy val entryClasses: Vector[String] = MoveMainMethodsToGlobalCode(read.texts).entryClasses(read.program).map(_.name)
 
   /** The language-neutral program ([[Pipelines.java]] after reading). */
   lazy val neutral: Either[ProgrammingConversionException, NeutralProgram] = reading.toEither

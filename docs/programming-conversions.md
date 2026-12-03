@@ -47,7 +47,7 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Responsibility | Location under `vm` |
 | --- | --- |
 | Editing API for the editors, on top of the conversion API (never `SourceParsing` or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `JavaMethodEditing`, `PythonMethodEditing`, `OwnerSources`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
-| Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`, `written`, `fragment`), views (`comparable`, `declarations`, `diagnostics`, `source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`, `calledLibraries`), the entry function for the block editor (`withoutEntryFunction`, `withEntryFunction`) | `conversion` (`ProgrammingStateConverter`) |
+| Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`, `written`, `fragment`), views (`comparable`, `declarations`, `diagnostics`, `source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`, `calledLibraries`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`withoutEntryFunction`, `withEntryFunction`) | `conversion` (`ProgrammingStateConverter`) |
 | Layer 0: formats, `RawProgram`, `ProjectCodec`, manifest | `conversion.project` |
 | Route assembly (`private[vm]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
 | Steps beside the route (`private[vm]`): a source as written (tokens, tolerant structure, Snap's XML document, declarations, class diagrams) and writing parts (fragments, Python to run, Snap documents) | `conversion` (`SourceSteps`, `WritingSteps`) |
@@ -339,6 +339,28 @@ Language-specific spellings are printer concerns: Snap slots hold a string's tex
 quoted literal), `join`/`say`/`pick random` map to text `+`, printing and the shared `random()`
 built-in, and Java uses `Math.*` where Python imports from `math`/`random`.
 `NativeSnapRoundTripSpec` runs a project saved by native Snap through Python and Java.
+
+### Main methods
+
+A program's main methods are where a run can start (the green flags of the class diagram and the editor gutter).
+`ProgrammingStateConverter.mainEntries(raw)` lists them as [`MainEntry`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/MainEntry.scala)s
+(`path`, a [`StructurePath`](#conversion-analysis) such as `[class Second, function main(String[])]`, `module`, and
+the definition's `span` as `definitionPaths` gives it), in program order, from the cached layers:
+
+- Java (decision D7): each class whose global script `MoveMainMethodsToGlobalCode` makes, at the method it starts
+  (`startOf`: `static void main(String[])`, else a static parameterless `main`); an instance `main` never counts.
+  Several mains are several global scripts: the first one's start is the entry function, later ones' the uncalled
+  `main2`, `main3`, … (`JavaToNeutral.startName`).
+- Python: at most one, the function the module code starts: its last statement besides comments and imports, on the
+  Normalized layer (a main guard is module code), calls a module function `main()` or a module class's `main`
+  (`Main.main()`) without arguments. A `main` the module code does not start last is no main method.
+
+A run starts at the first main unless another one is chosen: `withEntry(raw, path)` is the shared tree with startup
+calling the chosen start last instead of the entry function (`EntryFunction.startingAt`, a pure selection), so the
+other mains do not run; their scripts' fields are still initialized. The interpreter (`ProgramAnalysis.turtle`) and
+the Python a run executes (`ProgramAnalysis.python`, written by converter 3) both start from it; a Python state runs as
+written, as its only main is its start. A first class that overloads `main` runs its start as startup code
+(`JavaToNeutral`), also when another main is chosen.
 
 ## Project downloads
 

@@ -341,7 +341,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       val programs = InteractionFormat.ProgrammingExerciseFormat
       val program = ProgrammingState.fromRaw("print('学校')\n", it.evadid.core.datastructures.language.AppLanguage.Python)
       val trace = ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "学校\n"),
-        ProgramLogEvent(time.plusNanos(1), ProgramLogKind.Call, "Turtle -> forward(100)")), 2)
+        ProgramLogEvent(time.plusNanos(1), ProgramLogKind.Call, "Turtle -> forward(100)")), 2, None)
       val stored = InteractionHistory.empty(programs).addState(InteractionState(program, UpdateImportance.MAJOR, time))
         .addAnnotationRequest(program, ProgramTraceFormat, time.plusSeconds(1))
         .addAnnotation(AnnotationRecord(InteractionFormat.referenceOf(programs, program), ProgramTraceFormat,

@@ -59,6 +59,24 @@ private[vm] object EntryFunction {
     })
   }
 
+  /** `program` started at its startup function named `start` instead of at its entry function (Java's later global
+    * scripts' starts `main2`, `main3`, …): startup no longer calls `main` and calls `start` last, after all its
+    * definitions, so only that function's main runs; the entry function stays defined, uncalled. Without such a function
+    * (an empty start), startup calls no main.
+    */
+  def startingAt(program: BeStartProgram, start: BeEntityName): BeStartProgram =
+    if isMainName(start) then program
+    else program.startSequence.fold(program) { sequence =>
+      val started = sequence.body.collect {
+        case definition: BeDefineFunction if definition.functionTypeInfo.displayName.universalInterpretation() == start.universalInterpretation() => definition
+      }.lastOption
+      val rest = sequence.body.filterNot {
+        case call: BeFunctionCall => call.target.isInstanceOf[BeCallTarget.Function] && isMainName(call.funcDef.functionTypeInfo.displayName)
+        case _ => false
+      }
+      BeStartProgram(Some(sequence.copy(body = rest ++ started.map(BeFunctionCall.fromDefinition(_, Map.empty)))))
+    }
+
   /** `program` without its entry function and the call of it, and that function's body: printers that start a program
     * with an entry point of their own (Java's `main(String[] args)`) run startup's other statements, then that body.
     */
