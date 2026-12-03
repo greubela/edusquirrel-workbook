@@ -205,6 +205,8 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
     assertEquals(range.localize(answer.now(), Diagnostic(7, None, None, None, "error", "error")),
       Some(Diagnostic(1, Some(1), None, None, "error", "error")), "a whole-line mark stays whole")
     assertEquals(range.localize(answer.now(), call.copy(line = 2, endLine = Some(2))), None, "outside the fragment")
+    assertEquals(Seq(2, 6, 8).map(at => range.localize(answer.now(), Diagnostic(at))), Seq(None, None, None),
+      "a whole-line mark before or after the fragment")
     val whole = FragmentRange(main, 0, mainClass.length)
     assertEquals(whole.localize(answer.now(), call).map(mark => (mark.line, mark.fromCh)), Some((3, Some(line.indexOf("forward")))))
   }

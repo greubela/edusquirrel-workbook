@@ -16,6 +16,7 @@ private[evadid] object CodeMirrorRuntime {
   private lazy val diagnostics = new CodeMirrorDiagnostics
   private lazy val changeMarks = new CodeMirrorChangeMarks
   private lazy val lineNotes = new CodeMirrorLineNotes
+  private lazy val runFlags = new CodeMirrorRunFlags
 
   val facade: js.Object = js.Dynamic.literal(createEditor =
     ((config: JavaScriptEditorConfig) => createEditor(EditorConfig(
@@ -90,7 +91,8 @@ private[evadid] object CodeMirrorRuntime {
     )).concat(Libraries.closeBracketsKeymap, Libraries.defaultKeymap, Libraries.historyKeymap, Libraries.foldKeymap, Libraries.searchKeymap)),
     diagnostics.field,
     changeMarks.field,
-    lineNotes.extension
+    lineNotes.extension,
+    runFlags.extension
   )
 
   private def languageExtension(language: String): Extension = language match {
@@ -209,6 +211,10 @@ private[evadid] object CodeMirrorRuntime {
         annotations = Libraries.Transaction.addToHistory.of(false)))
     def setLineNotes(value: js.Array[js.Object]): Unit = if !destroyed then
       view.dispatch(js.Dynamic.literal(effects = lineNotes.effect.of(
+        if value == null || js.isUndefined(value) then js.Array[js.Object]() else value),
+        annotations = Libraries.Transaction.addToHistory.of(false)))
+    def setRunFlags(value: js.Array[js.Object]): Unit = if !destroyed then
+      view.dispatch(js.Dynamic.literal(effects = runFlags.effect.of(
         if value == null || js.isUndefined(value) then js.Array[js.Object]() else value),
         annotations = Libraries.Transaction.addToHistory.of(false)))
     def setFirstLineNumber(value: Int): Unit = if !destroyed then

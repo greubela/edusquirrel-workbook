@@ -89,7 +89,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assert(!state.now().definedClasses(BeEntityName.fromCodeString("Main")).contains("forward(\n"),
           "the unfinished draft is not committed")
         assert(!one(root, ".java-function-editor__draft-warning").classList.contains("java-function-editor__draft-warning--hidden"))
-        assert(isDisabled(one(root, "fieldset.java-component-editor__diagram")), "the diagram waits for balanced source")
+        assert(all(root, "button.uml-entry").forall(isDisabled), "the diagram's entries wait for balanced source")
         assert(isDisabled(buttonNamed(root, "Add class")))
         assert(classCode(component, "Main").contains("static int twice"))
         assertEquals(all(root, ".uml-class--library").size, 1, "dependencies stay shown while the fragment does not compile")
@@ -286,6 +286,59 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         eventually(flags.size == 1, "the next analysis finds one main method")
       }.map(_ => assertEquals(flags.map(_.getAttribute("aria-label")), List("Run this main method: First.main(String[])")))
     }
+  }
+
+  test("the gutters flag each main method's first shown line, drafts shifting it; flags run their main, also while a draft is unbalanced") {
+    val source = "public class First {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}\n\n" +
+      "class Second {\n  public static void main(String[] args) {\n    forward(2);\n  }\n}"
+    val state = answer(source)
+    val Vector(first, second) = ProgrammingStateConverter.mainEntries(state.now().raw).orThrow.map(_.path): @unchecked
+    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val warning = "Committing rewrites: x"
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
+      runMain = Some(main => runs.update(_ :+ main)), runWarning = Val(Some(warning)))
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val printed = component.printedFlags.observe(using owner)
+    def flagged = printed.now().map(flag => flag.line -> flag.main)
+    val mainEntry = "+main(args: String[]): void"
+    mountedAsync(view(component)) { root =>
+      def editor = one(root, ".java-function-editor__editor-panel .code-mirror-editor")
+      /** Opens `entry` and waits for its editor. */
+      def open(entry: dom.Element) = {
+        click(entry)
+        eventually(root.querySelector(".java-function-editor__editor-panel .code-mirror-editor") != null, "the entry's editor is shown")
+      }
+      eventually(flagged == Seq(2 -> first, 8 -> second), s"the full source flags both mains' first lines: $flagged", attempts = 600).flatMap { _ =>
+        assert(printed.now().forall(_.warning.contains(warning)), printed.now())
+        // The function editor of Second.main flags its first line, the class editor of First its second.
+        open(withText(root, ".uml-entry", mainEntry).filter(_.textContent == mainEntry)(1))
+      }.flatMap { _ =>
+        clickRunFlag(editor, 1)
+        assertEquals(runs.now(), Vector(second))
+        clickRunFlag(editor, 2)
+        assertEquals(runs.now(), Vector(second), "the method's other lines have no flag")
+        open(entry(root, "First"))
+      }.flatMap { _ =>
+        clickRunFlag(editor, 1)
+        clickRunFlag(editor, 2)
+        assertEquals(runs.now(), Vector(second, first))
+        typeInto(field(root), "public class First {\n  public static void main(String[] args) {\n    forward(1);\n    forward(3);\n" +
+          "    forward(4);\n  }\n}")
+        eventually(flagged == Seq(2 -> first, 10 -> second), s"the draft moves Second's main two lines down: $flagged", attempts = 600)
+      }.flatMap { _ =>
+        typeInto(field(root), "public class First {\n  public static void main(String[] args) {\n    forward(")
+        eventually(all(root, "button.uml-entry").forall(isDisabled), "the unbalanced draft disables the diagram's entries")
+      }.map { _ =>
+        val flag = all(root, ".uml-entry__run").find(_.getAttribute("aria-label").endsWith("First.main(String[])"))
+          .getOrElse(fail("First's flag stays while its draft is unbalanced"))
+        assert(!isDisabled(flag), "the flags run, as Run does")
+        assertEquals(flag.getAttribute("aria-description"), warning)
+        assertEquals(flag.getAttribute("title"), english("classdiagram-runmain") + "\n" + warning)
+        assert(flag.querySelector(".uml-entry__run-warning") != null, "the flag carries Run's warning sign")
+        click(flag)
+        assertEquals(runs.now(), Vector(second, first, first))
+      }
+    }.andThen { case _ => owner.killSubscriptions() }
   }
 
   test("the answer's dependencies decide which libraries exist: a turtle it lacks is an unknown class, one it has a library") {

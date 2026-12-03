@@ -20,7 +20,8 @@ import it.evadid.vm.conversion.layer.StructurePath
   * stereotype; the `unknown` classes (used, but defined nowhere) follow in their own style, marked pending while the
   * analysis that finds them runs, and their implied members are marked. Private
   * members, attributes and methods alike, are listed only while `showPrivateMembers` holds. Every class can collapse
-  * to its title without changing selection. With `mainFlags`, each main method's row ends in a green flag running it.
+  * to its title without changing selection. While not `editable` (e.g. while the source has unfinished brackets), the
+  * entries cannot be chosen. With `mainFlags`, each main method's row ends in a green flag running it, also then.
   */
 case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     selection: Signal[Option[UmlEntityKey]],
@@ -32,6 +33,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     /** Notes on entries, shown as a warning sign whose title holds them (e.g. what switching languages changes). */
     notes: Signal[Map[UmlEntityKey, Seq[String]]] = Val(Map.empty),
     unknown: Signal[UmlStructureSelector.Unknown] = Val(UmlStructureSelector.Unknown.none),
+    editable: Signal[Boolean] = Val(true),
     mainFlags: Option[UmlStructureSelector.MainFlags] = None) extends HtmlAppElement {
   import it.evadid.core.datastructures.uml.UmlSelectedEntity
   import UmlRelationLayout.*
@@ -150,14 +152,17 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       if key._2 || !origin.editable then emptyMod else mainFlag(member.map(_.path)))))
 
   /** A main method's green flag at the far right of its row, after the return type: a click runs that main without
-    * choosing the row.
+    * choosing the row. Like Run, it warns (sign, tooltip, description) while running would rewrite code first.
     */
   private def mainFlag(path: Signal[Option[StructurePath]]): Modifier[HtmlElement] = mainFlags.fold(emptyMod) { flags =>
     val flagged = path.combineWith(flags.paths).map((at, mains) => at.filter(mains.contains)).distinct
     Seq(cls("uml-class__member--main") <-- flagged.map(_.isDefined),
       child.maybe <-- flagged.map(_.map(main => button(tpe := "button", cls := "uml-entry__run", UiIcon.Flag.element,
-        title <-- labels.runMain,
+        cls("uml-entry__run--warning") <-- flags.warning.map(_.nonEmpty),
+        child.maybe <-- flags.warning.map(_.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := "uml-entry__run-warning"))),
+        title <-- labels.runMain.combineWith(flags.warning).map((text, warning) => (text +: warning.toSeq).mkString("\n")),
         aria.label <-- labels.runMain.map(text => s"$text: ${main.label}"),
+        htmlAttr("aria-description", com.raquo.laminar.codecs.StringAsIsCodec) <-- flags.warning.map(_.getOrElse("")),
         onClick.stopPropagation --> (_ => flags.run.onNext(main))))))
   }
 
@@ -167,6 +172,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       val selected = key.combineWith(selection).map((entryKey, chosen) => chosen.contains(entryKey))
       val entryNotes = key.combineWith(notes).map((entryKey, all) => all.getOrElse(entryKey, Nil))
       button(tpe := "button", cls := "uml-entry",
+        disabled <-- editable.map(!_),
         cls("uml-entry--selected") <-- selected,
         aria.pressed <-- selected.map(_.toString),
         child.text <-- label,
@@ -189,9 +195,9 @@ object UmlStructureSelector {
   }
 
   /** The program's main methods by their definition's path ([[it.evadid.vm.conversion.MainEntry.path]]), whose rows
-    * end in a green flag, and what a flag's click runs.
+    * end in a green flag, what a flag's click runs, and what running rewrites first, which the flags warn of.
     */
-  final case class MainFlags(paths: Signal[Set[StructurePath]], run: Observer[StructurePath])
+  final case class MainFlags(paths: Signal[Set[StructurePath]], run: Observer[StructurePath], warning: Signal[Option[String]] = Val(None))
 
   /** Stereotypes and hints of read-only boxes, the hint of implied members and the diagram's button labels, by
     * `ClassDiagram` entry of the interaction-editor map.

@@ -22,7 +22,7 @@ import scala.concurrent.Future
   * another one is [[EvaConversionController]]'s conversion, after the editor's drafts are committed. The other tabs
   * stay disabled until `analyzer` has analysed what converting the answer (as that commit writes it) does: a blocked
   * language stays disabled with its reason, one converting with changes, or whose commit rewrites drafts, is marked
-  * with a warning listing them, as is Run while that commit would rewrite code. The configured
+  * with a warning listing them, as are Run and the green flags while that commit would rewrite code. The configured
   * languages and Snap's configuration determine the tabs, whose change rebuilds the tabs and the editor; the
   * structure editors observe and change their part of the configuration without being rebuilt.
   */
@@ -56,6 +56,9 @@ final case class EvaEditor(
   private val rewrites: Signal[Seq[it.evadid.vm.conversion.ConversionChange]] = committing.flatMapSwitch(_.fold(Val(Seq.empty))(_.forcedRewrites))
   private val conversion = EvaConversionController(underlyingVar,
     committing.flatMapSwitch(_.fold(underlyingVar.signal)(_.forcedAnswer)), tabsSignal.map(_.map(_.language)), analyzer)
+  /** What committing the drafts before running rewrites, which Run and the green flags warn of. */
+  private val runWarning: Signal[Option[String]] = rewrites.combineWith(environment.labels.conversion, environment.humanLanguage)
+    .map((found, texts, human) => texts.committing(found, human))
   /** Runs of a main method chosen in the editor (its green flag), which the program output tab then shows. */
   private val mainRuns = new EventBus[StructurePath]
   private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
@@ -63,7 +66,8 @@ final case class EvaEditor(
     runMain = environment.trace.map(trace => main => {
       trace.run(AnnotationRequest.RunMain(main))
       mainRuns.emit(main)
-    }))
+    }),
+    runWarning = runWarning)
   private val selected = underlyingVar.signal.combineWith(tabsSignal).map((source, current) =>
     current.find(_.language == source.associatedLanguage)).distinct
 
@@ -99,8 +103,7 @@ final case class EvaEditor(
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     Seq(EditorConfigSideTab(editor, environment.labels), EditorClassDiagramSideTab(editor, environment.labels)) ++
-      environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _,
-        rewrites.combineWith(environment.labels.conversion, environment.humanLanguage).map((found, texts, human) => texts.committing(found, human))))
+      environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _, runWarning))
 
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {

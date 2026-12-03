@@ -8,6 +8,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.Cod
   * commit writes ([[EvaCommitControls]]), whose reading changes the structure editors note in their gutters and class
   * diagram, and the requests to commit drafts (before a language switch, grading or running). `runMain` runs the answer
   * from one of its main methods, chosen in an editor by its green flag, and shows the run; none without a way to run it.
+  * `runWarning` is what committing the drafts before running rewrites, which Run and the green flags warn of.
   */
 final case class EvaEditorContext(
     environment: EvaEditorEnvironment,
@@ -15,7 +16,8 @@ final case class EvaEditorContext(
     conversionMarker: Signal[Option[EvaConversionFailure]],
     conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
     commitRequests: EventStream[Unit] = EventStream.empty,
-    runMain: Option[it.evadid.vm.conversion.layer.StructurePath => Unit] = None
+    runMain: Option[it.evadid.vm.conversion.layer.StructurePath => Unit] = None,
+    runWarning: Signal[Option[String]] = Val(None)
 ) {
   def labels: EvaEditorLabels = environment.labels
   def logger: it.evadid.util.logging.Logger = environment.logger

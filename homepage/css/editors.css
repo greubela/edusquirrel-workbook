@@ -268,6 +268,35 @@
     color: rgb(var(--edusquirrel-diag-warning));
     cursor: help;
 }
+/* A main method's first line carries the green flag that runs it, as in the class diagram. */
+.edusquirrel-code-mirror .cm-edusquirrel-run-flags {
+    min-width: 0;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    margin: 0;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag:hover {
+    background: rgba(63, 191, 58, 0.18);
+}
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag > .ui-icon {
+    width: 1.1em;
+    height: 1.1em;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag--warning::after {
+    content: "⚠";
+    margin-left: -0.3em;
+    font-size: 0.75em;
+    align-self: flex-end;
+    color: rgb(var(--edusquirrel-diag-warning));
+}
 .edusquirrel-code-mirror .cm-scroller {
     font-family: var(--code-font-family, var(--font-code-family));
     font-size: var(--code-font-size, 14px);

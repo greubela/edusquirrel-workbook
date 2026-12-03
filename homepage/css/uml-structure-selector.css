@@ -326,8 +326,16 @@
     height: 1.2em;
 }
 
-.uml-structure-selector .uml-entry__run:disabled {
-    background: transparent;
-    opacity: 0.5;
+/* Like Run, a flag warns while committing the drafts before running would rewrite code. */
+.uml-entry__run > .uml-entry__run-warning {
+    width: 0.9em;
+    height: 0.9em;
+    margin-left: -0.2em;
+    color: var(--editor-console-warning, #c58a00);
+}
+
+/* While the source has unfinished brackets or comments, the entries wait; the flags still run. */
+.uml-structure-selector .uml-entry:disabled {
+    opacity: 0.55;
     cursor: default;
 }

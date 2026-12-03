@@ -14,7 +14,7 @@ const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'
 const program = 'public class Drawing {\n  public static void main(String[] args) {\n    System.out.println("first");\n  }\n}\n\n' +
   'class Other {\n  static void helper() {\n  }\n\n  public static void main(String[] args) {\n    System.out.println("second");\n  }\n}\n';
 
-test('each main method of the class diagram has a green flag at the far right of its row that runs only that main', async () => {
+test('each main method has a green flag at the far right of its class diagram row and in the gutter of its first line that runs only that main', async () => {
   const browser = await chromium.launch({chromiumSandbox: true,
     executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()});
   try {
@@ -86,6 +86,29 @@ test('each main method of the class diagram has a green flag at the far right of
     await panel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
     assert.deepEqual(await panel.locator('.uml-entry[aria-pressed=true]').allTextContents(), selectedBefore,
       'running a main does not choose its row');
+
+    // The editor's run gutter flags the first line of each main method, beside that line, and a click runs that main.
+    const gutterFlags = editor.locator('.cm-edusquirrel-run-flag');
+    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .eva-editor .cm-edusquirrel-run-flag').length === 2);
+    const gutter = await gutterFlags.evaluateAll(nodes => nodes.map(node => {
+      const line = Number(node.getAttribute('data-line'));
+      const shown = node.closest('.cm-editor').querySelectorAll('.cm-line')[line - 1].getBoundingClientRect();
+      const flag = node.getBoundingClientRect();
+      const icon = getComputedStyle(node.querySelector('.ui-icon'));
+      return {line, label: node.getAttribute('aria-label'), beside: flag.right <= shown.left &&
+        Math.abs((flag.top + flag.bottom) / 2 - (shown.top + shown.bottom) / 2) <= 3,
+        green: icon.backgroundImage.includes('flag.svg') && flag.width > 0};
+    }));
+    assert.deepEqual(gutter, [
+      {line: 2, label: 'Run this main method: Drawing.main(String[])', beside: true, green: true},
+      {line: 11, label: 'Run this main method: Other.main(String[])', beside: true, green: true}]);
+    await gutterFlags.first().click();
+    assert.equal(await panel.getByRole('tab', {name: 'Program output', exact: true}).getAttribute('aria-selected'), 'true',
+      'a gutter flag shows the program output');
+    await page.waitForFunction(() => /only Drawing\.main was run/.test(document.querySelector('dialog[open] .program-console')?.textContent),
+      undefined, {timeout: 120000});
+    const rerun = await panel.locator('.program-console').textContent();
+    assert(rerun.includes('first\n') && !rerun.includes('second\n'), rerun);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

@@ -57,7 +57,9 @@ final class CodeComponentEditor(
     /** Requests to commit the drafts up to unreadable statements at once, e.g. before running or switching languages. */
     commitRequests: EventStream[Unit] = EventStream.empty,
     /** Runs the answer from its main method at a path ([[EvaEditorContext.runMain]]); without it, no main has a flag. */
-    runMain: Option[StructurePath => Unit] = None
+    runMain: Option[StructurePath => Unit] = None,
+    /** What committing the drafts before running rewrites, which the green flags warn of as Run does. */
+    runWarning: Signal[Option[String]] = Val(None)
 ) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls with EvaCommitControls {
   import CodeComponentEditor.*
   import CodeComponentNavigation.isFunction
@@ -126,10 +128,6 @@ final class CodeComponentEditor(
   private val unknownClasses = ProgramAnalyzer.latest(analysis, Option.empty[BeUnknownDependency])(_.unknownDependency)
     .combineWith(analysis.map(_ == ProgramAnalyzer.Status.Pending))
     .map((unknown, pending) => UmlStructureSelector.Unknown(unknown.fold(UmlClassDiagram(Nil))(ProgrammingStateConverter.unknownUmlDiagram), pending))
-  /** The committed program's main methods ([[ProgrammingStateConverter.mainEntries]]) from the worker's analysis, the
-    * last ones kept while the next is analysed: their green flags run them.
-    */
-  private val mains: Signal[Vector[MainEntry]] = ProgramAnalyzer.latest(analysis, Vector.empty[MainEntry])(_.mains).distinct
   /** Located warnings (unknown dependencies, unreadable statements), only while the analysis describes the current source. */
   private[code] val warnings = analysis.combineWith(labels.warnings.all).map {
     case (ProgramAnalyzer.Status.Ready(result), texts) => result.warnings.map(warning =>
@@ -138,11 +136,33 @@ final class CodeComponentEditor(
   }
   private val marking = UncommittedMarks(state.signal, () => state.now(), language.diagram, conversion, humanLanguage,
     labels(Key.Unreadable), labels(Key.Transformation))
+  /** The flags in the fragment editors' joined layout and in the full source. */
+  private[code] lazy val joinedFlags = runFlags(marking.joinedLines)
+  private[code] lazy val printedFlags = runFlags(marking.printedLines)
   /** Marks of the program; the fragment editors show those within their fragment, the full source its own layout's. */
   private lazy val marks = diagnostics.combineWith(warnings, marking.joinedUnreadable).map(_ ++ _ ++ _)
   private lazy val printedMarks = diagnostics.combineWith(warnings, marking.printedUnreadable).map(_ ++ _ ++ _)
   /** Whether every source closes its brackets, strings and comments, so that its declarations can be read. */
   private val structureReady = state.signal.map(current => sources.sources(current).forall((_, code) => sources.balanced(code))).distinct
+
+  /** The shown program's main methods ([[ProgrammingStateConverter.mainEntries]]) from the worker's analysis, with the
+    * text they were found in: the last ones stay while the next is analysed and while the source has unfinished brackets,
+    * strings or comments (in which none are found). Their green flags in the diagram and the gutters run them.
+    */
+  private val located: Signal[(Vector[MainEntry], String)] = ProgramAnalyzer.latest(
+    analysis.combineWith(state.signal.map(_.program).distinct, structureReady).map {
+      case (ProgramAnalyzer.Status.Ready(result), program, true) => ProgramAnalyzer.Status.Ready(result.mains -> program.text)
+      case (ProgramAnalyzer.Status.Failed(reason), _, true) => ProgramAnalyzer.Status.Failed(reason)
+      case _ => ProgramAnalyzer.Status.Pending
+    }, (Vector.empty[MainEntry], ""))(identity).distinct
+  private val mains: Signal[Vector[MainEntry]] = located.map(_._1).distinct
+  /** The green flags on the first shown line of each main method, as `lines` maps the analysed text's lines to a layout;
+    * none without `runMain`.
+    */
+  private def runFlags(lines: Signal[String] => Signal[Int => Int]): Signal[Seq[CodeMirrorEditor.RunFlag]] =
+    if runMain.isEmpty then Val(Nil)
+    else mains.combineWith(lines(located.map(_._2).distinct), labels.uml.runMain, runWarning).map((found, line, label, warning) =>
+      found.map(main => CodeMirrorEditor.RunFlag(line(main.span.startLine), main.path, label, warning))).distinct
 
   private val umlConfig = config.signal.map(_.umlConfig).distinct
   private val structureButtonsShown = umlConfig.map(_.showStructureButtons).distinct
@@ -166,7 +186,8 @@ final class CodeComponentEditor(
   private val diagram = UmlStructureSelector(diagramModel.combineWith(libraryClasses).map(_.including(_)), navigation.highlighted, choose,
     classFooter = umlClass => div(
       children <-- navigation.highlighted.map(_.filter(key => key.className == umlClass.name && isFunction(key))).combineWith(structureButtonsShown)
-        .map((selected, shown) => if shown then selected.toSeq.flatMap(structure.functionActions(umlClass, _)).map(actionButton(_)) else Nil),
+        .map((selected, shown) => if shown then selected.toSeq.flatMap(structure.functionActions(umlClass, _))
+          .map(actionButton(_, disabled <-- structureReady.map(!_))) else Nil),
       children <-- structureButtonsShown.map(shown => if shown then structure.addMembers(umlClass).map(actionButton(_, disabled <-- structureReady.map(!_))) else Nil)),
     trailing = child.maybe <-- structureButtonsShown.map(shown => Option.when(shown)(
       actionButton(structure.addClass, cls := "uml-add-class", disabled <-- structureReady.map(!_)))),
@@ -174,7 +195,8 @@ final class CodeComponentEditor(
     labels = labels.uml,
     notes = marking.diagramNotes,
     unknown = unknownClasses,
-    mainFlags = runMain.map(run => UmlStructureSelector.MainFlags(mains.map(_.map(_.path).toSet).distinct, Observer(run))))
+    editable = structureReady,
+    mainFlags = runMain.map(run => UmlStructureSelector.MainFlags(mains.map(_.map(_.path).toSet).distinct, Observer(run), runWarning)))
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
   private val source = state.zoomLazy(sources.printed)((current, text) => language.parse(text, current)).distinct
@@ -184,6 +206,7 @@ final class CodeComponentEditor(
     diagnostics = printedMarks, loadingLabel = loadingLabel, caret = sourceCaret,
     lineNotes = marking.printedNotes,
     changeMarks = marking.printedChangeMarks,
+    runFlags = printedFlags,
     sameSource = (left, right) => left == right || { val current = state.now(); language.parse(left, current) == language.parse(right, current) })
 
   private val presentation = appearance.getOrElse(new EditorAppearance)
@@ -220,9 +243,9 @@ final class CodeComponentEditor(
   override def classDiagram: Element =
     navTag(aria.label <-- labels.navigation, cls := "class-diagram-tab",
       p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.ClassDiagramHint)),
-      // A disabled fieldset disables the diagram's buttons while the source has unfinished brackets or comments.
-      fieldSet(cls := "java-component-editor__diagram", disabled <-- structureReady.map(!_),
-        diagram.getDomElement()),
+      // While the source has unfinished brackets or comments, the diagram's entries and buttons wait (`editable`); its
+      // green flags still run, as Run does: running commits what reads.
+      fieldSet(cls := "java-component-editor__diagram", diagram.getDomElement()),
       child.maybe <-- diagramModel.map(_.editable.classes.isEmpty).distinct.map(empty => Option.when(empty)(
         div(cls := "java-function-editor__empty-diagram",
           strong(child.text <-- labels(Key.NoClasses)), span(child.text <-- labels(Key.NoClassesHint))))))
@@ -311,6 +334,9 @@ final class CodeComponentEditor(
     marking.joinedChanges --> classEditor.uncommitted.writer,
     marking.joinedNotes --> functionEditor.lineNotes.writer,
     marking.joinedNotes --> classEditor.lineNotes.writer,
+    joinedFlags --> functionEditor.runFlags.writer,
+    joinedFlags --> classEditor.runFlags.writer,
+    runMain.fold(emptyMod)(run => EventStream.merge(sourceEditor.mainRuns, functionEditor.mainRuns, classEditor.mainRuns) --> (run(_))),
     navigation.selection --> (_.foreach(open)),
     functionEditor.targetInAnswer --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),
     functionEditor.widened.changes.collect { case Some(scope) => scope } --> (widen(functionEditor, Mode.Function, _)),
@@ -368,7 +394,7 @@ object CodeComponentEditor {
         conversion = context.conversion,
         humanLanguage = context.environment.humanLanguage,
         partialAnswer = context.environment.partialAnswer.map(view), commitRequests = context.commitRequests,
-        runMain = context.runMain)
+        runMain = context.runMain, runWarning = context.runWarning)
     }
   }
 }

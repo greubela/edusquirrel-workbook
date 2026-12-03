@@ -20,7 +20,8 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   *
   * Positions come in two layouts of the program text: `joined` (the owners joined in order, as fragment editors locate
   * fragments) and `printed` (the full source as shown; Python's puts its imports first). The analysis's spans refer to
-  * the program text it analysed, whose lines are mapped to the shown ones; diagram entries are found by definition path
+  * the program text it analysed, whose lines are mapped to the shown ones (so are other analyses' lines, such as the main
+  * methods' green flags: [[joinedLines]], [[printedLines]]); diagram entries are found by definition path
   * ([[UmlClassDiagram.entityOf]]).
   */
 final class UncommittedMarks(answer: Signal[CodeComponentEditorState], current: () => CodeComponentEditorState,
@@ -70,12 +71,17 @@ final class UncommittedMarks(answer: Signal[CodeComponentEditorState], current: 
     conversion.combineWith(settled, humanLanguage, transformationText).map { (found, value, human, text) =>
       found.flatMap(analysed => analysed.text.map(_ -> analysed.analysis.reading.filter(_.location.nonEmpty))).filter(_._2.nonEmpty)
         .toSeq.flatMap { (analysedText, changes) =>
-          val shown = layout(value)
-          val line = if analysedText == shown then identity[Int] else SourceDiff.shownLine(analysedText, shown)
+          val line = shownLine(analysedText, layout(value))
           changes.flatMap(change => change.location.map(at => line(at.span.startLine) -> described(change, human, text))).distinct
             .map((at, message) => CodeMirrorEditor.Diagnostic(at, message = message))
         }
     }.distinct
+
+  /** The shown line, in the joined layout and in the full source, of each line of a program text `analysed` (e.g. the
+    * text an analysis read, which drafts typed since then may have shifted).
+    */
+  def joinedLines(analysed: Signal[String]): Signal[Int => Int] = analysed.combineWith(settled).map((text, value) => shownLine(text, value.joinedShown))
+  def printedLines(analysed: Signal[String]): Signal[Int => Int] = analysed.combineWith(settled).map((text, value) => shownLine(text, value.printedShown))
 
   /** The reading changes on the shown class diagram's entries, found by the definition holding each. */
   val diagramNotes: Signal[Map[UmlEntityKey, Seq[String]]] =
@@ -97,6 +103,10 @@ object UncommittedMarks {
   /** The uncommitted changes in both layouts, and the shown text of each layout. */
   private final case class Settled(changes: UncommittedChanges, printedChanges: UncommittedChanges, joinedShown: String,
       printedShown: String)
+
+  /** The shown line (in `shown`) of each line of `analysed`. */
+  private def shownLine(analysed: String, shown: String): Int => Int =
+    if analysed == shown then identity[Int] else SourceDiff.shownLine(analysed, shown)
 
   /** The key of the printed program as one source. */
   private val printedProgram = BeEntityName.fromCodeString("program")
