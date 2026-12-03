@@ -14,7 +14,7 @@ import munit.FunSuite
 
 class EvaConversionTextsSpec extends FunSuite {
   private val german = EvaConversionTexts("Nicht lesbar", "Nicht übertragbar", "Zeile {line}", "Mit Änderungen:", "Wird geprüft …",
-    "Der Wechsel ändert:")
+    "Der Wechsel ändert:", "Beim Übernehmen wird umgeschrieben:")
 
   test("a failure reads as the localized cause, its line and the technical detail") {
     assertEquals(german.describe(EvaConversionFailure(ProgrammingConversionError(ProgrammingConversionKind.Unparsable, Some(3)), "expected ':'")),
@@ -35,6 +35,14 @@ class EvaConversionTextsSpec extends FunSuite {
     assertEquals(german.availability(Status.Ready(TargetConversion.WithChanges(Vector(change("A loop counts", Some(draw)),
       change("A loop counts", Some(draw)), change("Main moves", Some(StructurePath.moduleCode)), change("Lost", None)))), German),
       Availability.Warned("Der Wechsel ändert:\n• Main.draw(int): A loop counts (de)\n• Main moves (de)\n• Lost (de)"))
+    val rewritten = Seq(change("x += 2 becomes x = x + 2", Some(draw)))
+    assertEquals(german.availability(Status.Ready(TargetConversion.Lossless), German, rewritten),
+      Availability.Warned("Beim Übernehmen wird umgeschrieben:\n• Main.draw(int): x += 2 becomes x = x + 2 (de)"),
+      "a forced commit before the switch would rewrite a draft")
+    assertEquals(german.availability(Status.Ready(TargetConversion.WithChanges(Vector(change("Lost", None)))), German, rewritten),
+      Availability.Warned("Beim Übernehmen wird umgeschrieben:\n• Main.draw(int): x += 2 becomes x = x + 2 (de)\nDer Wechsel ändert:\n• Lost (de)"))
+    assertEquals(german.availability(Status.Pending, German, rewritten), Availability.Disabled("Wird geprüft …"))
+    assertEquals(german.committing(Nil, German), None, "Run warns only while a commit would rewrite code")
   }
 
   test("editors mark a failed conversion's position with its localized explanation") {

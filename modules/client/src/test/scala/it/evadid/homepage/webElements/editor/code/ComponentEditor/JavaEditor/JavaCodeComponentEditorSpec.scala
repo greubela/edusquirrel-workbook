@@ -19,7 +19,9 @@ import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig,
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits}
 import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 
 import scala.concurrent.Future
@@ -350,6 +352,128 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }, "class Main is preferred")
   }
 
+  /** The central answer as a renderer binds it: the editor writes `answer` as a MAJOR change and `partial` as a MINOR
+    * one; `writes` records which.
+    */
+  private final class Central {
+    val value: Var[ProgrammingStateInternalRepresentation] = answer()
+    val writes: Var[Vector[UpdateImportance]] = Var(Vector.empty)
+    private def written(importance: UpdateImportance): Var[ProgrammingStateInternalRepresentation] =
+      value.zoomLazy[ProgrammingStateInternalRepresentation](current => current)((_, next) => { writes.update(_ :+ importance); next })
+    val major: Var[ProgrammingStateInternalRepresentation] = written(UpdateImportance.MAJOR)
+    val minor: Var[ProgrammingStateInternalRepresentation] = written(UpdateImportance.MINOR)
+    def editor(commitRequests: EventStream[Unit] = EventStream.empty): CodeComponentEditor =
+      CodeComponentEditor(JavaComponentLanguage(labels), logger, major, Val("Loading"), config = allShown,
+        partialAnswer = Some(minor), commitRequests = commitRequests)
+    /** The committed class `Main`. */
+    def main: String = value.now().definedClasses(BeEntityName.fromCodeString("Main"))
+  }
+  private def later(milliseconds: Int): Future[Unit] = {
+    val done = scala.concurrent.Promise[Unit]()
+    js.timers.setTimeout(milliseconds)(done.success(()))
+    done.future
+  }
+  private def commitButton(root: dom.Element) = one(root, "button.eva-editor__commit")
+  /** A method of `Main` that reads with a replacement pattern (a compound assignment). */
+  private val rewriting = "public static void main(String[] args) {\n  int x = 1;\n  x += 2;\n  forward(x);\n}"
+
+  test("a keystroke changes only the drafts; after a pause the readable ones commit, MINOR while others are left") {
+    val central = Central()
+    val component = central.editor()
+    mountedAsync(view(component)) { root =>
+      click(entry(root, "Main"))
+      assertEquals(status(root), "Class view")
+      assert(isDisabled(commitButton(root)), "nothing to commit")
+      val edited = mainClass.replace("forward(10);", "forward(20);").replace("return x * 2;", "int y = = ;\n    return x * 2;")
+      typeInto(field(root), edited)
+      eventually(component.state.now().uncommittedChanges.size == 2, "both methods are drafts").flatMap { _ =>
+        assertEquals(central.main, mainClass, "the central answer stays until a commit")
+        assertEquals(central.writes.now(), Vector.empty)
+        assert(!isDisabled(commitButton(root)))
+        assert(commitButton(root).classList.contains("eva-editor__commit--pending"))
+        eventually(central.main.contains("forward(20)"), "the readable method commits after a pause")
+      }.flatMap { _ =>
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR), "the unreadable method is left as a draft")
+        assertEquals(component.state.now().uncommittedChanges.keySet.map(_.definitions.last.identifierGiven), Set("twice"))
+        assert(!central.main.contains("int y"))
+        assertEquals(valueOf(field(root)), edited, "a commit keeps what the editor shows")
+        click(commitButton(root))
+        eventually(central.main.contains("int y = = ;"), "the commit button commits up to unreadable statements")
+      }.map { _ =>
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR, UpdateImportance.MAJOR))
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+        assert(isDisabled(commitButton(root)))
+      }
+    }
+  }
+
+  test("a draft whose reading rewrites code is held back from automatic commits; Ctrl+S commits it") {
+    val central = Central()
+    val component = central.editor()
+    mountedAsync(view(component)) { root =>
+      typeInto(field(root), rewriting)
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the method is a draft")
+        .flatMap(_ => later(CodeComponentEditor.commitDelayMillis + 500))
+        .flatMap { _ =>
+          assertEquals(central.main, mainClass, "no automatic commit rewrites code")
+          assertEquals(central.writes.now(), Vector.empty)
+          val owner = com.raquo.airstream.ownership.ManualOwner()
+          val rewrites = component.forcedRewrites.observe(using owner)
+          eventually(rewrites.now().nonEmpty, "a forced commit would rewrite the draft").andThen { case _ => owner.killSubscriptions() }
+        }.flatMap { _ =>
+          val save = js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
+            js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[dom.Event]
+          field(root).dispatchEvent(save)
+          assert(save.defaultPrevented, "Ctrl+S does not save the page")
+          eventually(central.main.contains("x += 2;"), "Ctrl+S commits the draft")
+        }.map { _ =>
+          assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
+          assertEquals(component.state.now().uncommittedChanges, Map.empty)
+        }
+    }
+  }
+
+  test("a method that changes how the rest of its class reads never commits, not even by the commit button") {
+    val central = Central()
+    val component = central.editor()
+    mountedAsync(view(component)) { root =>
+      typeInto(field(root), "public static void main(String[] args) {\n  forward(10);\n  if (true) {\n  }")
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the method is a draft").flatMap { _ =>
+        val current = component.state.now()
+        assertEquals(ProgramCommits.sizes(current.fullProgram, current.uncommittedChanges).values.toSet, Set(CommitSize.Impossible))
+        click(commitButton(root))
+        later(CodeComponentEditor.commitDelayMillis + 500)
+      }.map { _ =>
+        assertEquals(central.main, mainClass)
+        assertEquals(central.writes.now(), Vector.empty)
+        assert(component.state.now().text.contains("if (true)"), "the editor keeps the draft")
+      }
+    }
+  }
+
+  test("commit requests (running, grading, switching languages) commit the drafts at once; so does unmounting") {
+    val central = Central()
+    val requests = EventBus[Unit]()
+    val component = central.editor(requests.events)
+    val shown = Var(true)
+    mountedAsync(div(child.maybe <-- shown.signal.map(Option.when(_)(view(component))))) { root =>
+      typeInto(field(root), rewriting)
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the method is a draft").flatMap { _ =>
+        requests.emit(())
+        assert(central.main.contains("x += 2;"), central.main)
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
+        typeInto(field(root), rewriting.replace("x += 2;", "x += 3;"))
+        eventually(component.state.now().uncommittedChanges.nonEmpty, "the next draft")
+      }.flatMap { _ =>
+        shown.set(false)
+        eventually(central.main.contains("x += 3;"), "unmounting commits the drafts")
+      }.map { _ =>
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR, UpdateImportance.MAJOR))
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+      }
+    }
+  }
+
   private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
   private def textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
 
@@ -419,6 +543,34 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       AirstreamError.unregisterUnhandledErrorCallback(collectErrors)
     }
   }
+  test("Eva's language tabs and Run warn while a commit would rewrite a draft; a language switch commits the drafts first") {
+    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw(mainClass, Java))
+    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), () => (), () => ())
+    val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
+      EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val close = mount(div(eva.getDomElement(), side.getDomElement()))
+    val heading = english("evaeditor-commitrewrites")
+    def python = all(dom.document.body, ".eva-editor .html-tabs__list button").find(_.getAttribute("aria-label") == "Python").get
+    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
+    Future.unit.flatMap { _ =>
+      click(one(dom.document.body, "[role=tab][aria-label='Program output']"))
+      typeInto(textarea, rewriting)
+      eventually(python.querySelector(".html-tabs__warning") != null, "the Python tab warns of the rewrite", attempts = 1000)
+    }.flatMap { _ =>
+      assert(python.getAttribute("title").startsWith(heading), python.getAttribute("title"))
+      eventually(run.querySelector(".programming-execution__warning") != null, "Run warns of the rewrite")
+    }.flatMap { _ =>
+      assert(run.getAttribute("title").startsWith(heading), run.getAttribute("title"))
+      assertEquals(one(dom.document.body, "#" + run.getAttribute("aria-describedby")).textContent, run.getAttribute("title"))
+      assert(!state.now().toString.contains("x += 2"), "the draft is not committed yet")
+      eva.setActiveTab(Python)
+    }.map { _ =>
+      assertEquals(state.now().associatedLanguage, Python)
+      assert(state.now().toPythonCode.contains("x: int = 1"), state.now().toPythonCode)
+    }.andThen { case _ => close() }
+  }
+
   test("what reading the program changes is noted on the diagram entry of its definition and in the gutter of its shown line") {
     val analysedText = "public class Main {\n  static void draw(int size) {\n    size += 2;\n    forward(size);\n  }\n}"
     val analysedState = ProgrammingStateInternalRepresentation.fromRaw(analysedText, Java)
