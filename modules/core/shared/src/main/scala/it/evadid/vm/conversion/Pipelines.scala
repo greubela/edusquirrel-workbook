@@ -3,8 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
-import it.evadid.core.datastructures.uml.UmlClassDiagram
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.binding.JavaToExpression
@@ -12,17 +11,15 @@ import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.binding.PythonToExpression
 import it.evadid.vm.conversion.project.{RawModule, RawProgram}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
-import it.evadid.vm.conversion.javacode.{BeToJava, JavaCompilationUnit, JavaFrontend}
-import it.evadid.vm.conversion.layer.{Declarations, LanguageFrontend, ProgramDeclarations, SourceProgram, TextFrontend}
+import it.evadid.vm.conversion.javacode.JavaFrontend
+import it.evadid.vm.conversion.layer.{LanguageFrontend, SourceProgram, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.UnifyNames
 import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram}
-import it.evadid.vm.conversion.pythoncode.{BeToPython, PythonFrontend, PythonModule}
-import it.evadid.vm.conversion.snapcode.{BeToSnap, SnapFrontend, SnapProgram}
-import it.evadid.vm.conversion.views.{JavaUmlClasses, PythonUmlClasses}
+import it.evadid.vm.conversion.pythoncode.PythonFrontend
+import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram}
 import it.evadid.vm.conversion.views.LayoutFreeProgram
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** Module 7: the routes, assembled in one place from the language frontends' layer steps
   * ([[it.evadid.vm.conversion.layer.LanguageFrontend]]) and the language-independent steps after them. The layers'
@@ -73,74 +70,6 @@ private[vm] object Pipelines {
   val java: TextReading[JavaFrontend.type] = TextReading(JavaFrontend)
   val python: TextReading[PythonFrontend.type] = TextReading(PythonFrontend)
 
-  /** A text and its tokens ([[it.evadid.vm.parsing.source.SourceTokens]]). */
-  final case class TokensRead(source: String, tokens: Seq[it.evadid.vm.parsing.source.SourceTokens.Token])
-
-  /** Java's tokens; the structure step and the calls a text makes ([[it.evadid.vm.parsing.source.SourceCalls]]) read them.
-    * Cached by the text.
-    */
-  val javaTokens: SyncPipeline[String, TokensRead] =
-    step("java-tokens", "Read the Java tokens", "Java-Tokens lesen")((text: String) =>
-      TokensRead(text, it.evadid.vm.parsing.source.SourceTokens.lex(text, python = false))).cachedBy(identity, Some(32))
-
-  /** Python's tokens, cached by the text. */
-  val pythonTokens: SyncPipeline[String, TokensRead] =
-    step("python-tokens", "Read the Python tokens", "Python-Tokens lesen")((text: String) =>
-      TokensRead(text, it.evadid.vm.parsing.source.SourceTokens.lex(text, python = true))).cachedBy(identity, Some(32))
-
-  /** Step 1 for Java: tolerant declarations (classes, members, bracket balance) of text that may be unfinished, which
-    * editors and the class hoisting of raw text read ([[it.evadid.vm.parsing.source.JavaSourceStructured]]).
-    */
-  val javaStructure: SyncPipeline[String, it.evadid.vm.parsing.source.JavaSourceStructured] = javaTokens.andThen(
-    step("java-structure", "Find the Java declarations", "Java-Deklarationen finden")((read: TokensRead) =>
-      it.evadid.vm.parsing.source.JavaStructureStep(read.source, read.tokens)))
-
-  /** Step 1 for Python: tolerant lines and declarations ([[it.evadid.vm.parsing.source.PythonSourceStructured]]). */
-  val pythonStructure: SyncPipeline[String, it.evadid.vm.parsing.source.PythonSourceStructured] = pythonTokens.andThen(
-    step("python-structure", "Find the Python declarations", "Python-Deklarationen finden")((read: TokensRead) =>
-      it.evadid.vm.parsing.source.PythonStructureStep(read.source, read.tokens)))
-
-  /** Step 1 for Snap: the XML text's lexical structure ([[it.evadid.vm.parsing.source.SnapSourceStructured]]). */
-  val snapStructure: SyncPipeline[String, it.evadid.vm.parsing.source.SnapSourceStructured] =
-    step("snap-structure", "Find the Snap XML structure", "Snap-XML-Struktur finden")(it.evadid.vm.parsing.source.SnapSourceStructured.lex)
-
-  /** Step 2 for Snap: the document's XML nodes, or where the XML is broken. */
-  val snapDocument: SyncPipeline[it.evadid.vm.parsing.source.SnapSourceStructured,
-      Either[it.evadid.vm.parsing.source.SyntaxFailure, Vector[SnapScalaModel.Node]]] =
-    step("snap-document", "Read the Snap XML", "Snap-XML lesen")(it.evadid.vm.parsing.source.SnapDocumentStep(_))
-
-  /** A text and the declarations its syntax tree holds. */
-  final case class JavaDeclared(source: String, declarations: ProgramDeclarations)
-
-  /** The classes, members and imports of a read Java text as written, which the structure editors and class diagrams
-    * show. Cached by the text.
-    */
-  val javaDeclarations: SyncPipeline[SourceProgram[JavaCompilationUnit[Parsed]], JavaDeclared] = step("java-declarations",
-    "Read the Java declarations", "Java-Deklarationen lesen") { (read: SourceProgram[JavaCompilationUnit[Parsed]]) =>
-    val unit = read.program.classDefinitions.head
-    JavaDeclared(read.textOf(unit), Declarations.of(read.textOf(unit), unit))
-  }.cachedBy(_.texts, Some(64))
-
-  /** A Java text's classes as a UML diagram, read as written ([[it.evadid.vm.conversion.views.JavaUmlClasses]]). */
-  val javaUmlDiagram: SyncPipeline[String, UmlClassDiagram] =
-    JavaFrontend.parse.andThen(javaDeclarations).andThen(JavaUmlClasses.step).adaptedFrom(JavaFrontend.single)
-
-  /** A text and the declarations its syntax tree holds. */
-  final case class PythonDeclared(source: String, declarations: ProgramDeclarations)
-
-  /** The classes, functions and module attributes of a read Python text, which the structure editors and class diagrams
-    * show. Cached by the text.
-    */
-  val pythonDeclarations: SyncPipeline[SourceProgram[PythonModule[Parsed]], PythonDeclared] = step("python-declarations",
-    "Read the Python declarations", "Python-Deklarationen lesen") { (read: SourceProgram[PythonModule[Parsed]]) =>
-    val module = read.program.globalCode.head
-    PythonDeclared(read.textOf(module), Declarations.of(read.textOf(module), module))
-  }.cachedBy(_.texts, Some(64))
-
-  /** A Python text's module code and classes as UML boxes, read as written ([[PythonUmlClasses]]). */
-  val pythonUmlDiagram: SyncPipeline[String, PythonUmlClasses.PythonUml] =
-    PythonFrontend.parse.andThen(pythonDeclarations).andThen(PythonUmlClasses.step).adaptedFrom(PythonFrontend.single)
-
   /** Modules 5–6, the language-independent layer: the exercise's names, then the shared patterns. */
   def neutralReading(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, NeutralProgram] =
     (pattern(UnifyNames(environment)) +: NeutralPatterns.all.map(pattern)).reduce(_.andThen(_))
@@ -152,22 +81,6 @@ private[vm] object Pipelines {
     afterParsing(SnapFrontend).andThen(neutralReading(environment)).andThen(
       Pipeline.syncFromFunction(bindInfo)((program: NeutralProgram) =>
         StepResult.Succeeded(BeStartProgram(ParsedProgramBuilder(AppLanguage.SnapLanguage, environment).build(program).expression))))
-
-  /** One statement or value as Java ([[BeToJava.fragment]]). */
-  def javaFragment(humanLanguage: HumanLanguage): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
-    step("be-to-java-fragment", "Write Java", "Java schreiben")(BeToJava.fragment(_, humanLanguage))
-
-  /** A program as one Python module as execution runs it, startup as it is ([[BeToPython.script]]). */
-  val pythonForExecution: SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
-    step("be-to-python-script", "Write Python to run", "Python zum Ausführen schreiben")(BeToPython.script(_, it.evadid.core.datastructures.language.AppLanguage.English))
-
-  /** One statement or value as Python ([[BeToPython.fragment]]); `withoutUnparsable` leaves unparsable source out. */
-  def pythonFragment(humanLanguage: HumanLanguage, withoutUnparsable: Boolean = false): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
-    step("be-to-python-fragment", "Write Python", "Python schreiben")(BeToPython.fragment(_, humanLanguage, withoutUnparsable))
-
-  /** The program as a Snap document with its meta information, names spelled in `humanLanguage` ([[BeToSnap.document]]). */
-  def snapWriting(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, (SnapScalaModel.Document, SnapStateMetaInformation)] =
-    step("be-to-snap", "Write Snap", "Snap schreiben")(BeToSnap.document(_, humanLanguage))
 
   /** The frontends that read a program's modules, each with its route to the neutral layer. */
   private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[RawModule], NeutralProgram])] = Vector(
@@ -260,10 +173,10 @@ private[vm] object Pipelines {
         }
     }.cached(Some(32))
 
-  private val textInfo = PipelineStepInfo("text-modules", "Take the text modules", "Die Textmodule nehmen")
+  private[conversion] val textInfo = PipelineStepInfo("text-modules", "Take the text modules", "Die Textmodule nehmen")
 
   /** The modules of a program in one text language, or why it is not one. */
-  private def textModules(raw: RawProgram): StepResult[(TextFrontend, Vector[RawModule])] =
+  private[conversion] def textModules(raw: RawProgram): StepResult[(TextFrontend, Vector[RawModule])] =
     Vector[TextFrontend](JavaFrontend, PythonFrontend).find(frontend => raw.modules.nonEmpty && raw.modules.forall(module => frontend.kinds(module.format.kind)))
       .fold(StepResult.Failed(PipelineDiagnostic(PipelineMessage("Only programs of Java or Python modules of one language have a text layer.",
         "Nur Programme aus Java- oder Python-Modulen einer Sprache haben eine Textebene.")))) (frontend => StepResult.Succeeded(frontend -> raw.modules))
@@ -275,21 +188,6 @@ private[vm] object Pipelines {
       Pipeline.continue(PipelineResult.of(textInfo.id, textModules(raw))) {
         case (JavaFrontend, modules) => java.comparable(modules)
         case (_, modules) => python.comparable(modules)
-      }
-  }
-
-  /** The declarations of a program of one text language as written, each module's merged in module order. */
-  val rawDeclarations: SyncPipeline[RawProgram, ProgramDeclarations] = new SyncPipeline[RawProgram, ProgramDeclarations] {
-    override val steps: Vector[PipelineStepInfo] = textInfo +: javaDeclarations.steps
-    override def apply(raw: RawProgram): PipelineResult[ProgramDeclarations] =
-      Pipeline.continue(PipelineResult.of(textInfo.id, textModules(raw))) { (frontend, modules) =>
-        modules.foldLeft[PipelineResult[ProgramDeclarations]](PipelineResult.Succeeded(ProgramDeclarations(Vector.empty))) { (done, module) =>
-          Pipeline.continue(done)(merged => Pipeline.continue(frontend match {
-            case JavaFrontend => JavaFrontend.parse.andThen(javaDeclarations)(Vector(module)).map(_.declarations)
-            case _ => PythonFrontend.parse.andThen(pythonDeclarations)(Vector(module)).map(_.declarations)
-          })(declarations => PipelineResult.Succeeded(ProgramDeclarations(merged.classes ++ declarations.classes,
-            merged.functions ++ declarations.functions, merged.attributes ++ declarations.attributes, merged.preamble ++ declarations.preamble))))
-        }
       }
   }
 
