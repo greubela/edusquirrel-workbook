@@ -1,10 +1,11 @@
-package it.evadid.vm.parsing.source
+package it.evadid.vm.conversion.javacode
 
 import scala.annotation.tailrec
 
-/** The input limits that keep the Java grammar's recursion and work bounded ([[it.evadid.vm.conversion.javacode.JavaProgramParser]]): length, tokens,
+/** The input limits that keep the Java grammar's recursion and work bounded ([[JavaProgramParser]]): length, tokens,
   * nesting and statement size. Exceeding one, or an unclosed comment or literal, makes the source unreadable at the
-  * reported offset.
+  * reported offset. It is a plain character scan, not the lexer's rules ([[JavaLexer]]): the grammar lexes inline, so
+  * there is no token stream to reuse, and the scan must bound the input in constant stack before any grammar rule runs.
   */
 private[vm] object JavaInputLimits {
   final case class Limit(message: String, offset: Int)

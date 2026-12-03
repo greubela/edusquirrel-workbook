@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.layer.{Origin, Phase}
 import fastparse.Parsed
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.parsing.source.{JavaInputLimits, SourceLines}
+import it.evadid.vm.parsing.source.SourceLines
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo}
 import it.evadid.vm.conversion.layer.ProgramParser
 
