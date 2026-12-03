@@ -84,7 +84,7 @@
                                               "children": [
                                                 {
                                                   "$type": "Text",
-                                                  "raw": "{&quot;$type&quot;:&quot;SnapStateMetaInformation&quot;,&quot;availableDependencies&quot;:[]}"
+                                                  "raw": "{&quot;$type&quot;:&quot;SnapStateMetaInformation&quot;,&quot;availableDependencies&quot;:[&quot;Turtle&quot;]}"
                                                 }
                                               ],
                                               "closing": "</metaInformation>"
@@ -567,7 +567,9 @@
               "metaInformation": {
                 "$type": "SnapStateMetaInformation",
                 "availableDependencies": [
-                  "Turtle"
+                  "Turtle",
+                  "System",
+                  "FetchText"
                 ]
               }
             }
@@ -578,7 +580,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:867504effbdd75fe01452b1596bf7a4dcb04f98610e2939b77910311e56b646b)",
+          "state": "StateReference(sha256:4c9ac836c2ed25941970dd33521f0ad9ff60f316145540fbe31b1046ff7dda0b)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -586,7 +588,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:867504effbdd75fe01452b1596bf7a4dcb04f98610e2939b77910311e56b646b)",
+            "state": "StateReference(sha256:4c9ac836c2ed25941970dd33521f0ad9ff60f316145540fbe31b1046ff7dda0b)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",

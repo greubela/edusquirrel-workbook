@@ -197,10 +197,10 @@ class SnapCodeEditorSyncSpec extends FunSuite {
   test("text edits retain their exact source without rebuilding an identical block preview") {
     val java = "public class Drawing { static void line(int size) { Turtle.forward(size); } " +
       "public static void main(String[] args) { line(30); } }"
-    val python = ProgrammingState.fromRaw(java, Java).toPythonCode
+    val python = ProgrammingState.fromRaw(java, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries).toPythonCode
     for ((source, wrap) <- List[(String, String => ProgrammingState)](
-      java -> ((code: String) => ProgrammingState.fromRaw(code, Java)),
-      python -> ((code: String) => ProgrammingState.fromRaw(code, Python))
+      java -> ((code: String) => ProgrammingState.fromRaw(code, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)),
+      python -> ((code: String) => ProgrammingState.fromRaw(code, Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
     )) withRoot { container =>
       val initial = wrap(source)
       val state = Var[ProgrammingState](initial)

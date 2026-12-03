@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{structureButtonsShownVar, codeMirrorConfigVar, modeVar, privateMembersShownVar}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
@@ -37,7 +37,6 @@ final class CodeComponentEditor[S](
     appearance: Option[EditorAppearance] = None,
     config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
-    environment: ProgrammingEnvironment = ProgrammingEnvironment.all,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
     /** The latest conversion analysis of the answer: what reading it into the shared tree changes. */
     conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
@@ -54,14 +53,15 @@ final class CodeComponentEditor[S](
   val state: Var[S] = committed.shown
 
   private val diagramModel = state.signal.map(language.diagram)
-  private val analysis = analyzer.statusOf(state.signal.map(programming), environment)
-  /** What the program uses without defining it: the libraries are the answer's own dependencies, so they stay shown while
-    * the program does not compile; its unknown dependency comes from the worker's analysis, whose last result stays
-    * while the next is pending.
+  private val analysis = analyzer.statusOf(state.signal.map(programming))
+  /** The «library» boxes of the answer's own dependencies, shown also while the program does not compile. */
+  private val libraryClasses = state.signal.map(current => programming(current).availableDependencies).distinct.map(language.libraries)
+  /** The «unknown» boxes of what the program uses without defining it, from the worker's analysis: the last result
+    * stays, marked pending, while the next is analysed.
     */
-  private val externalClasses = state.signal.map(current => KnownDependencies.providedIn(programming(current).availableDependencies, environment))
-    .distinct.combineWith(ProgramAnalyzer.latest(analysis, Option.empty[BeUnknownDependency])(_.unknownDependency))
-    .map(language.external)
+  private val unknownClasses = ProgramAnalyzer.latest(analysis, Option.empty[BeUnknownDependency])(_.unknownDependency)
+    .combineWith(analysis.map(_ == ProgramAnalyzer.Status.Pending))
+    .map((unknown, pending) => UmlStructureSelector.Unknown(unknown.fold(UmlClassDiagram(Nil))(ProgrammingStateConverter.unknownUmlDiagram), pending))
   /** Located warnings (unknown dependencies, unreadable statements), only while the analysis describes the current source. */
   private[code] val warnings = analysis.combineWith(labels.warnings.all).map {
     case (ProgramAnalyzer.Status.Ready(result), texts) => result.warnings.map(warning =>
@@ -87,7 +87,7 @@ final class CodeComponentEditor[S](
   private def actionButton(action: CodeComponentLanguage.Action, modifiers: Modifier[HtmlElement]*): Element =
     button(typ := "button", cls := "java-function-editor__button", child.text <-- action.label, onClick --> (_ => action.run()), modifiers)
 
-  private val diagram = UmlStructureSelector(diagramModel.combineWith(externalClasses).map(_.including(_)), navigation.highlighted, navigation.choose,
+  private val diagram = UmlStructureSelector(diagramModel.combineWith(libraryClasses).map(_.including(_)), navigation.highlighted, navigation.choose,
     classFooter = umlClass => div(
       children <-- navigation.highlighted.map(_.filter(key => key.className == umlClass.name && isFunction(key))).combineWith(structureButtonsShown)
         .map((selected, shown) => if shown then selected.toSeq.flatMap(structure.functionActions(umlClass, _)).map(actionButton(_)) else Nil),
@@ -96,7 +96,8 @@ final class CodeComponentEditor[S](
       actionButton(structure.addClass, cls := "uml-add-class", disabled <-- structureReady.map(!_)))),
     showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers),
     labels = labels.uml,
-    notes = marking.diagramNotes)
+    notes = marking.diagramNotes,
+    unknown = unknownClasses)
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
   private val source = state.zoomLazy(sources.printed)((current, text) => language.parse(text, current)).distinct
@@ -265,7 +266,7 @@ object CodeComponentEditor {
       val context = binding.context
       CodeComponentEditor(componentLanguage(context), context.logger, view(binding.answer), context.loading,
         appearance = Some(context.appearance), config = binding.fractionalConfig, diagnostics = context.conversionDiagnostics,
-        environment = context.environment.programming, conversion = context.conversion,
+        conversion = context.conversion,
         humanLanguage = context.environment.humanLanguage)
     }
   }

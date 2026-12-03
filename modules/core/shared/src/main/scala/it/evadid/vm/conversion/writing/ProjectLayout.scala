@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.writing
 
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, SnapLanguage}
-import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleMeta, ModuleSplitting,
   ProgrammingProjectFormat, RawModule, RawProgram, SourceKind}
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineStepInfo, StepResult, SyncPipeline}
@@ -65,23 +64,22 @@ object ProjectLayout {
     case other => PipelineDiagnostic(PipelineMessage(s"No writer writes ${other.persistedName}.", s"Kein Writer schreibt ${other.persistedName}."))
   }
 
-  /** Plain source holds no meta information or dependencies besides those its text implies: a single file drops them
-    * with a warning, as the codec stores only annotated modules' ([[ModuleEncoding.Annotated]]).
+  /** Plain source holds no meta information and no dependencies (text read without a context has none): a single file
+    * drops them with a warning, as the codec stores only annotated modules' ([[ModuleEncoding.Annotated]]). Snap's
+    * project keeps them in its scene header ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]).
     */
   private def singleFile(raw: RawProgram): StepResult[RawProgram] = {
     val module = raw.modules.head
     if module.format.encoding == ModuleEncoding.Annotated then StepResult.Succeeded(raw)
     else {
       val language = module.format.kind.language
-      val implied = if language == SnapLanguage then raw.dependencies
-        else KnownDependencies.detectedIn(module.text, language, ProgrammingEnvironment.all)
-      val lostDependencies = raw.dependencies -- implied
+      val lostDependencies = if language == SnapLanguage then Set.empty else raw.dependencies
       val warnings = Option.when(module.meta != ModuleMeta.empty)(PipelineDiagnostic(PipelineMessage(
         s"Plain .${module.format.fileExtension} source cannot keep the program's meta information (such as visibilities); write an annotated module to keep it.",
         s"Reiner .${module.format.fileExtension}-Quelltext kann die Metainformationen des Programms (etwa Sichtbarkeiten) nicht halten; ein annotiertes Modul behält sie."))).toVector ++
         Option.when(lostDependencies.nonEmpty)(PipelineDiagnostic(PipelineMessage(
-          s"Plain source cannot list libraries its text does not call: ${names(lostDependencies)}.",
-          s"Reiner Quelltext kann Bibliotheken, die er nicht aufruft, nicht angeben: ${names(lostDependencies)}.")))
+          s"Plain source cannot keep the program's libraries: ${names(lostDependencies)}.",
+          s"Reiner Quelltext kann die Bibliotheken des Programms nicht halten: ${names(lostDependencies)}.")))
       StepResult.Succeeded(RawProgram(Vector(module.copy(meta = ModuleMeta.empty)), Set.empty), warnings)
     }
   }

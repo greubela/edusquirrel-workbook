@@ -4,7 +4,6 @@ import it.evadid.distribution.command.{ExecutionProgress, ExecutionTimedOut, Ser
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{ProgramAnalysisRequest, RunPythonRequest}
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
@@ -26,7 +25,7 @@ import scala.concurrent.duration.{Duration, DurationInt, FiniteDuration}
   * A run starts at the main method the request names ([[AnnotationRequest.RunMain]]), else at the program's first one
   * ([[mainToRun]]); the trace records which one ran.
   */
-final case class ProgramTraceAnnotator(environment: ProgrammingEnvironment, timeout: FiniteDuration = ProgramTraceAnnotator.defaultTimeout,
+final case class ProgramTraceAnnotator(timeout: FiniteDuration = ProgramTraceAnnotator.defaultTimeout,
     override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR,
     override val maxConcurrentRuns: Int = 3)
     extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
@@ -44,7 +43,7 @@ final case class ProgramTraceAnnotator(environment: ProgrammingEnvironment, time
       case (Right(main), Some(isolated)) =>
         given ExecutionContext = execution.futureExecutionContext
         val notes = ProgramTraceAnnotator.startNotes(state, main)
-        val result = WorkerCommands.programAnalysis.sendCommandTo(isolated.client, ProgramAnalysisRequest(state, environment, main))
+        val result = WorkerCommands.programAnalysis.sendCommandTo(isolated.client, ProgramAnalysisRequest(state, main))
           .map(_.result.python).flatMap {
             case Left(reason) => Future.failed(SerializedException(reason))
             case Right(python) => WorkerCommands.runPython.sendCommandTo(isolated.client, RunPythonRequest(python, turtleCalls = PythonTurtleCalls.Traced),

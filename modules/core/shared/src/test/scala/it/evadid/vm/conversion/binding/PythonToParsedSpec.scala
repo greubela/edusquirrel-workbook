@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement, NeutralType}
@@ -35,7 +37,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   private def drawn(code: String): List[Double] =
-    ProgrammingState.fromRaw(code, it.evadid.core.datastructures.language.AppLanguage.Python)
+    ProgrammingState.fromRaw(code, it.evadid.core.datastructures.language.AppLanguage.Python, KnownDependencies.libraries)
       .toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
 
   test("range loops repeat, count with steps like Python or are reported") {

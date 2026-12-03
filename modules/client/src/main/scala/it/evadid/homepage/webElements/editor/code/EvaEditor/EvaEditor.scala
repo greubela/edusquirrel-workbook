@@ -45,8 +45,7 @@ final case class EvaEditor(
   /** For lookups by language; the rendered tabs come from `tabsSignal`, whose identity selects the editor. */
   private def tabs: Seq[EvaEditorTab] = tabsFor(config.now())
   private val tabsSignal = config.signal.distinctBy(current => (current.enabledLanguages, current.snapConfig)).map(tabsFor)
-  private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, environment.programming, environment.humanLanguage,
-    tabsSignal.map(_.map(_.language)), analyzer)
+  private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, tabsSignal.map(_.map(_.language)), analyzer)
   private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed)
   private val selected = underlyingVar.signal.combineWith(tabsSignal).map((source, current) =>
     current.find(_.language == source.associatedLanguage)).distinct

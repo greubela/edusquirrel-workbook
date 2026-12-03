@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
@@ -20,7 +22,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
     * makes the whole class one (see the last test).
     */
   private def tree(java: String): ProgrammingStateBeExpression =
-    SourceParsing.parse(java, SourceLanguage.Java).parsed().fold(error => throw error, _.expression)
+    SourceParsing.parse(java, SourceLanguage.Java).parsed(KnownDependencies.libraries).fold(error => throw error, _.expression)
 
   private def unsupported(java: String): Seq[BeExpressionUnsupported] =
     tree(java).expression.subtree.collect { case value: BeExpressionUnsupported => value }.toSeq
@@ -134,7 +136,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
 
   test("a static member without a shared form of an entry class stays a located placeholder in global code") {
     val java = program("", "    static synchronized void step() { }")
-    val parsed = SourceParsing.parse(java, SourceLanguage.Java).parsed().fold(error => throw error, _.expression)
+    val parsed = SourceParsing.parse(java, SourceLanguage.Java).parsed(KnownDependencies.libraries).fold(error => throw error, _.expression)
     val found = parsed.expression.subtree.collect { case value: BeExpressionUnsupported => value }.toSeq
     assert(found.exists(value => value.originalSource.contains("static synchronized void step()") && value.reason.contains("synchronized")), found.toString)
   }

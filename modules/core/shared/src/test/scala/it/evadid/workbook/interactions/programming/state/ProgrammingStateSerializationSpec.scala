@@ -14,8 +14,8 @@ import munit.FunSuite
   */
 class ProgrammingStateSerializationSpec extends FunSuite {
   private val serializer = ProgrammingState.serializer
-  private val python = ProgrammingState.fromRaw("forward(1)\nprint(2)", Python)
-  private val rawJava = ProgrammingStateInternalRepresentation.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(1); } }", Java)
+  private val python = ProgrammingState.fromRaw("forward(1)\nprint(2)", Python, KnownDependencies.libraries)
+  private val rawJava = ProgrammingStateInternalRepresentation.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(1); } }", Java, Set(KnownDependencies.turtle))
   private val moduleJava = rawJava
   private val states: Seq[ProgrammingState] = Seq(rawJava, moduleJava, python, python.toBeExpression, python.toSnapScalaModel)
 
@@ -46,7 +46,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
   }
 
   test("Java and Python states persist their Layer 0 program by explicit names, never their trees") {
-    assertEquals(serializer.serialize(ProgrammingState.fromRaw("forward(1)", Python)),
+    assertEquals(serializer.serialize(ProgrammingState.fromRaw("forward(1)", Python, Set(KnownDependencies.turtle))),
       """{"$type":"InternalRepresentation","value":{"modules":[{"path":"main.py","kind":"python-module","text":"forward(1)"}],"dependencies":["Turtle"]}}""")
     assertEquals(serializer.serialize(rawJava),
       """{"$type":"InternalRepresentation","value":{"modules":[{"path":"main.java","kind":"java-compilation-unit","text":"class Main { public static void main(String[] args) { Turtle.forward(1); } }"}],"dependencies":["Turtle"]}}""")
@@ -60,12 +60,12 @@ class ProgrammingStateSerializationSpec extends FunSuite {
 
   test("unfinished drafts, Unicode, line separators and expressions round-trip as JSON, MessagePack and interaction content") {
     import upickle.default.{readBinary, write, writeBinary}
-    val xml = ProgrammingState.fromRaw("\n<project name='🐢'><notes>draft &amp; notes</notes><scripts/></project>\r\n", SnapLanguage)
-    val java = ProgrammingState.fromRaw("\r\nclass Drawing { public static void main(String[] args) { Turtle.forward(12); } }\t\n", Java)
-    List("", " ", "\t\r\n\n  ", "🐢\r\n\u0000").flatMap(code => List(ProgrammingState.fromRaw(code, Python), ProgrammingState.fromRaw(code, Java)))
+    val xml = ProgrammingState.fromRaw("\n<project name='🐢'><notes>draft &amp; notes</notes><scripts/></project>\r\n", SnapLanguage, KnownDependencies.libraries)
+    val java = ProgrammingState.fromRaw("\r\nclass Drawing { public static void main(String[] args) { Turtle.forward(12); } }\t\n", Java, KnownDependencies.libraries)
+    List("", " ", "\t\r\n\n  ", "🐢\r\n\u0000").flatMap(code => List(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries), ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)))
       .foreach(state => assertEquals(upickle.default.read[ProgrammingState](write(state)), state))
-    val drafts: List[ProgrammingState] = List(ProgrammingState.fromRaw("\tdef unfinished(\r\n  ", Python),
-      ProgrammingState.fromRaw("\r\npublic class Drawing {\t", Java), xml, xml.toSnapScalaModel,
+    val drafts: List[ProgrammingState] = List(ProgrammingState.fromRaw("\tdef unfinished(\r\n  ", Python, KnownDependencies.libraries),
+      ProgrammingState.fromRaw("\r\npublic class Drawing {\t", Java, KnownDependencies.libraries), xml, xml.toSnapScalaModel,
       ProgrammingStateBeExpression.of(BeExpression.pass), java.toBeExpression)
     val interactions = List(ProgrammingExercise("regular").interactionFormat.stateSerializer,
       ProgrammingExerciseFullJava("java").interactionFormat.stateSerializer)

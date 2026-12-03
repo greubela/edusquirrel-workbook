@@ -3,19 +3,19 @@ package it.evadid.vm.conversion.dependencies
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDependency, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext}
 import it.evadid.vm.modules.SystemFunctionality
-import it.evadid.vm.parsing.source.{SourceCalls, SourceText}
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
+import it.evadid.vm.parsing.source.SourceText
+import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 
-/** The libraries printed programs may need, and how printers and parsers treat their definitions.
+/** The libraries programs may depend on, and how printers and parsers treat their definitions.
   *
-  * A dependency is required when the program calls a function with its intrinsic. Printers add the
-  * required definitions; the parsing pipeline's first step masks a definition only when it matches exactly
-  * (ignoring layout), so an edited copy stays an ordinary user definition.
+  * A program's state carries its dependencies; binding resolves library calls against them ([[provides]]): a call of a
+  * library the program does not depend on belongs to its unknown dependency. A dependency is required when the program
+  * calls a function with its intrinsic. Printers add the required definitions; the parsing pipeline's first step masks a
+  * definition only when it matches exactly (ignoring layout), so an edited copy stays an ordinary user definition.
   */
 object KnownDependencies {
   /** Python's `turtle` module; Java gets a generated class with the same static methods. */
@@ -117,15 +117,17 @@ object KnownDependencies {
   /** One library: its persisted name (an explicit literal, not derived from code), the intrinsics that need it, the
     * Python modules that provide it (importing one in any form, `import turtle`, `from turtle import *`, means that
     * library, not user code), the static method Java calls for its function, and its APIs ([[LibraryStubs]]).
-    * Entries are in registry order.
+    * `optional`: its intrinsics are the library's own, which a program has only when it depends on it ([[provides]]);
+    * the other entries' intrinsics are language built-ins every program has. Entries are in registry order.
     */
   private final case class Entry(key: String, dependency: BeDependency, intrinsics: Seq[BeIntrinsic] = Nil, pythonModules: Seq[String] = Nil,
-      javaFunction: Option[Seq[String]] = None, stubs: Map[ProgrammingLanguage, Seq[LibraryStub]] = Map.empty)
+      javaFunction: Option[Seq[String]] = None, stubs: Map[ProgrammingLanguage, Seq[LibraryStub]] = Map.empty, optional: Boolean = false)
 
   private val entries: Seq[Entry] = Seq(
-    Entry("Turtle", turtle, Seq(BeIntrinsic.Turtle), Seq("turtle"), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonTurtle, Some("turtle"))))),
+    Entry("Turtle", turtle, Seq(BeIntrinsic.Turtle), Seq("turtle"), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonTurtle, Some("turtle")))),
+      optional = true),
     Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), javaFunction = Some(Seq("Web", "fetchText")),
-      stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text"))))),
+      stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))), optional = true),
     Entry("TextSplit", textSplit, Seq(BeIntrinsic.TextSplit)),
     Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
@@ -143,8 +145,6 @@ object KnownDependencies {
     Entry("IeeeDivide", ieeeDivide))
 
   private def entry(dependency: BeDependency): Option[Entry] = entries.find(_.dependency eq dependency)
-
-  private def byIntrinsic(intrinsic: BeIntrinsic): Option[BeDependency] = entries.find(_.intrinsics.contains(intrinsic)).map(_.dependency)
 
   def providedByPythonModule(module: String): Option[BeDependency] = entries.find(_.pythonModules.contains(module)).map(_.dependency)
 
@@ -169,12 +169,32 @@ object KnownDependencies {
   /** The Python lines printed for libraries: their definitions and the error stream's import. */
   def pythonLibraryDefinitions: Seq[String] = all.flatMap(_.definition(Python)) :+ pythonErrorStreamImport
 
-  /** The dependencies a program calls into, in registry order. */
+  /** The libraries an exercise can give its programs: turtle graphics, console output and reading a URL. */
+  val libraries: Set[BeDependency] = Set(turtle, system, fetchText)
+
+  /** The library whose own function `intrinsic` is ([[Entry.optional]]): a program has it only when it depends on it. */
+  def libraryOf(intrinsic: BeIntrinsic): Option[BeDependency] =
+    entries.find(entry => entry.optional && entry.intrinsics.contains(intrinsic)).map(_.dependency)
+
+  /** Whether a program depending on `dependencies` has `intrinsic`: a library's own function when it depends on that
+    * library ([[libraryOf]]), a language built-in (operators, `int`, `max`, `print`, …) always.
+    */
+  def provides(dependencies: Set[BeDependency], intrinsic: BeIntrinsic): Boolean = libraryOf(intrinsic).forall(dependencies.contains)
+
+  /** Whether a program depending on `dependencies` has `function` ([[provides]] for its intrinsic). */
+  def provides(dependencies: Set[BeDependency], function: BeDefineFunction): Boolean = function.intrinsic.forall(provides(dependencies, _))
+
+  /** The libraries whose functions `expression`'s calls bind to, in registry order. */
+  def calledIn(expression: BeExpression): Seq[BeDependency] = {
+    val used = expression.subtree.collect { case call: BeFunctionCall => call }.flatMap(_.funcDef.intrinsic).toSet
+    entries.filter(_.intrinsics.exists(used)).map(_.dependency)
+  }
+
+  /** The dependencies a program calls into, in registry order: [[calledIn]] and the helpers its operators need. */
   def requiredBy(expression: BeExpression): Seq[BeDependency] = {
     val calls = expression.subtree.collect { case call: BeFunctionCall => call }
-    val used = calls.flatMap(_.funcDef.intrinsic).toSet
     val operators = calls.filter(_.isOperator).map(_.funcDef.functionTypeInfo.displayName.universalInterpretation()).toSet
-    entries.filter(_.intrinsics.exists(used)).map(_.dependency) ++
+    calledIn(expression) ++
       Option.when(calls.exists(call => call.isOperator && OperatorIntrinsics.javaArithmeticHelper(call).isDefined))(modulo) ++ Option.when(operators("fmod"))(signedRemainderImport) ++
       Option.when(operators("quotient"))(ieeeDivide)
   }
@@ -186,34 +206,11 @@ object KnownDependencies {
     })(pythonErrorStreamImport)
 
 
-  /** The dependencies of `environment`'s libraries: what a program in it may use from the start. */
-  def ofLibraries(environment: ProgrammingEnvironment): Set[BeDependency] =
-    entries.filter(_.intrinsics.exists(intrinsic => environment.libraries.exists(_.intrinsics(intrinsic)))).map(_.dependency).toSet
-
-  /** `dependencies` that `environment` provides, in registry order: the libraries a program's views show. */
-  def providedIn(dependencies: Set[BeDependency], environment: ProgrammingEnvironment): Seq[BeDependency] =
-    entries.filter(entry => dependencies.exists(_ eq entry.dependency) && entry.intrinsics.forall(environment.provides)).map(_.dependency)
-
   /** Dependencies persist by name; an unknown name fails. */
   given upickle.default.ReadWriter[BeDependency] = upickle.default.readwriter[String].bimap(
     dependency => entry(dependency).map(_.key)
       .getOrElse(throw IllegalArgumentException(s"Dependency ${dependency.structureName.universalInterpretation()} has no persisted name.")),
     key => entries.find(_.key == key).map(_.dependency).getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'.")))
-
-  /** The dependencies `source` calls into, also when it does not compile: each written call binds as the parser binds
-    * it in `environment` ([[it.evadid.vm.conversion.binding.SymbolTable.ParseContext.resolveFunction]]); Python imports
-    * of a library's module count as well.
-    */
-  def detectedIn(source: String, language: ProgrammingLanguage, environment: ProgrammingEnvironment): Set[BeDependency] = {
-    val context = ParseContext.initial(CurrentlyKnownStructures.fromKnown(environment.knownStructures), environment)
-    val calls = SourceCalls.of(source, python = language == Python).map { call =>
-      val written = IntrinsicSpellings.sharedName(language, call.path, call.arity).getOrElse(call.path.mkString("."))
-      context.resolveFunction(written, call.arity)._1
-    }
-    val called = calls.flatMap(_.intrinsic).flatMap(byIntrinsic)
-    val imported = if language == Python then SourceCalls.pythonImports(source).flatMap(providedByPythonModule) else Nil
-    (called ++ imported).toSet
-  }
 
   /** The dependency whose Java definition `classSource` is verbatim, ignoring layout. */
   def ofJavaDefinition(classSource: String): Option[BeDependency] = javaDefinitions.get(SourceText.compact(classSource))

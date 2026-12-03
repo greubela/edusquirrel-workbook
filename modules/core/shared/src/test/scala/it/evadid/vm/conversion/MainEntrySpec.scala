@@ -3,6 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.conversion.project.RawProgram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation}
@@ -16,7 +17,7 @@ class MainEntrySpec extends FunSuite {
     "class Second {\n    static int m = 2;\n\n    static void helper() {\n        Turtle.forward(m);\n    }\n\n" +
     "    public static void main(String[] args) {\n        helper();\n    }\n}"
   private def raw(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): RawProgram =
-    ProgrammingStateInternalRepresentation.fromRaw(text, language).raw
+    ProgrammingStateInternalRepresentation.fromRaw(text, language, KnownDependencies.libraries).raw
   private def mains(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): Vector[MainEntry] =
     ProgrammingStateConverter.mainEntries(raw(text, language)).orThrow
   private def path(definitions: (StructureType, String, Option[Vector[String]])*): StructurePath =
@@ -69,13 +70,13 @@ class MainEntrySpec extends FunSuite {
   }
 
   test("the analysis of a chosen main draws and runs that main; Python runs as written") {
-    val state = ProgrammingStateInternalRepresentation.fromRaw(twoMains, Java)
+    val state = ProgrammingStateInternalRepresentation.fromRaw(twoMains, Java, KnownDependencies.libraries)
     val chosen = ProgramAnalysis.of(state, main = Some(javaMain("Second")))
     assertEquals(chosen.drawing, Right(List(TurtleCommand.Forward(2.0))))
     assert(chosen.python.toOption.exists(_.trim.endsWith("main2()")), chosen.python.toString)
     assertEquals(ProgramAnalysis.of(state).drawing, Right(List(TurtleCommand.Forward(1.0))))
     assert(ProgramAnalysis.of(state, main = Some(javaMain("Third"))).python.isLeft)
-    val python = ProgrammingStateInternalRepresentation.fromRaw("def main():\n    print(1)\n\nmain()\n", Python)
+    val python = ProgrammingStateInternalRepresentation.fromRaw("def main():\n    print(1)\n\nmain()\n", Python, KnownDependencies.libraries)
     assertEquals(ProgramAnalysis.of(python, main = Some(path((StructureType.Module, "__main__", None), (StructureType.Function, "main", None)))).python,
       Right(python.text))
     assert(ProgramAnalysis.of(python, main = Some(javaMain("Main"))).python.isLeft)

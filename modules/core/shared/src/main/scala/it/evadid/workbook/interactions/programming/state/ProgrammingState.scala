@@ -17,18 +17,19 @@ import it.evadid.util.logging.BasicLogger
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.code.defining.BeDependency
 
 /** The source representation currently edited by a programming exercise.
   *
-  * Its [[availableDependencies]] are part of the state: they are detected when text becomes a state and are kept by
-  * edits and conversions, so they remain known while the program does not compile. A language state also carries its
+  * A state is self-contained: its [[availableDependencies]] are the libraries its library calls bind to, given when
+  * text becomes a state (the exercise's, or none) and kept by edits and conversions, so they remain known while the
+  * program does not compile; nothing else gives the program its meaning. A language state also carries its
   * [[ProgrammingStateMetaInformation]]; the `BeExpression` state carries none.
   */
 sealed trait ProgrammingState {
-  /** The libraries this program uses or may use. */
+  /** The libraries this program depends on: its calls of their functions bind to them. */
   def availableDependencies: Set[BeDependency]
 
   /** This program, also using `added`. */
@@ -39,27 +40,13 @@ sealed trait ProgrammingState {
     case state: ProgrammingStateInternalRepresentation => state.copy(raw = state.raw.copy(dependencies = state.availableDependencies ++ added))
   }
 
-  /** Derivations where every library exists; see [[inEnvironment]]. */
-  lazy val derivations: it.evadid.vm.conversion.ProgrammingStateDerivations =
-    new it.evadid.vm.conversion.ProgrammingStateDerivations(this, ProgrammingEnvironment.all)
-  private lazy val environmentDerivations =
-    it.evadid.core.datastructures.storage.AsyncDataCache[ProgrammingEnvironment, it.evadid.vm.conversion.ProgrammingStateDerivations](
-      it.evadid.util.logging.derived.ConsoleLogger("ProgrammingState"),
-      it.evadid.core.datastructures.storage.SyncCacheFunction(environment =>
-        new it.evadid.vm.conversion.ProgrammingStateDerivations(this, environment)))
-
-  /** Parsing, conversions and analyses of this state in an exercise providing `environment`'s libraries; calls into
-    * other libraries become its unknown dependency. Each environment's derivations are computed once per state.
+  /** Parsing, conversions and analyses of this state, computed once; calls into libraries it does not depend on are
+    * its unknown dependency.
     */
-  def inEnvironment(environment: ProgrammingEnvironment): it.evadid.vm.conversion.ProgrammingStateDerivations =
-    if environment == ProgrammingEnvironment.all then derivations
-    else environmentDerivations.tryLoadingSync(environment)(using scala.concurrent.ExecutionContext.global).get
-  /** This program in `language`, its names spelled in `humanLanguage` where the exercise's name dictionary gives them
-    * several spellings ([[it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.names]]).
-    */
-  def convertToLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage,
-      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English)
-      : it.evadid.vm.conversion.layer.PipelineResult[ProgrammingState] = derivations.convertToLanguage(language, humanLanguage)
+  lazy val derivations: it.evadid.vm.conversion.ProgrammingStateDerivations = new it.evadid.vm.conversion.ProgrammingStateDerivations(this)
+  /** This program in `language` ([[it.evadid.vm.conversion.ProgrammingStateDerivations.convertToLanguage]]). */
+  def convertToLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage)
+      : it.evadid.vm.conversion.layer.PipelineResult[ProgrammingState] = derivations.convertToLanguage(language)
   def toBeExpression: ProgrammingStateBeExpression = derivations.expression
   /** Java source text of this state. */
   def toJavaCode: String = derivations.javaCode
@@ -133,15 +120,17 @@ object ProgrammingState {
 
   /** The explicit state of `rawString` written in `language`: Java and Python its internal representation, read by the
     * language's parse step ([[ProgrammingStateInternalRepresentation.fromRaw]]), Snap XML its project model (blank XML
-    * the empty project). Its dependencies are those the text uses, detected also when it does not compile, plus
-    * `allowedDependencies`. This dispatches to the one raw-to-state converter of each language.
+    * the empty project). Its dependencies are `dependencies`, the text's context (e.g. the exercise's): text without a
+    * context has none, and calls of a library it does not depend on are its unknown dependency
+    * ([[it.evadid.vm.conversion.ProgrammingStateConverter.calledLibraries]] reports them). This dispatches to the one
+    * raw-to-state converter of each language.
     * @throws IllegalArgumentException for a language without a programming state
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for unreadable Snap XML
     */
-  def fromRaw(rawString: String, language: ProgrammingLanguage, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingState =
+  def fromRaw(rawString: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): ProgrammingState =
     language match {
-      case Java | Python => ProgrammingStateInternalRepresentation.fromRaw(rawString, language, allowedDependencies)
-      case SnapLanguage => ProgrammingStateSnapScalaModel.fromRaw(rawString, allowedDependencies)
+      case Java | Python => ProgrammingStateInternalRepresentation.fromRaw(rawString, language, dependencies)
+      case SnapLanguage => ProgrammingStateSnapScalaModel.fromRaw(rawString, dependencies)
       case other => throw IllegalArgumentException(s"$other source has no programming state.")
     }
 
@@ -280,9 +269,9 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
 
 
 object ProgrammingStateBeExpression {
-  /** `expression` with the dependencies it calls into ([[KnownDependencies.requiredBy]]) and `allowedDependencies`. */
-  def of(expression: BeExpression, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateBeExpression =
-    ProgrammingStateBeExpression(expression, allowedDependencies ++ KnownDependencies.requiredBy(expression))
+  /** `expression` with the dependencies it calls into ([[KnownDependencies.requiredBy]]) and `dependencies`. */
+  def of(expression: BeExpression, dependencies: Set[BeDependency] = Set.empty): ProgrammingStateBeExpression =
+    ProgrammingStateBeExpression(expression, dependencies ++ KnownDependencies.requiredBy(expression))
 }
 
 /** Full Snap project state. Converting representations preserves native project XML.
@@ -309,25 +298,21 @@ final case class ProgrammingStateSnapScalaModel(
         functions = metaInformation.functions.filter((name, _) => blocks(name)))).resolved
     }
 
-  /** This state with its name conflicts resolved ([[it.evadid.vm.conversion.snapexpression.SnapNameConflicts]]) and the
-    * libraries its blocks call added.
-    */
+  /** This state with its name conflicts resolved ([[it.evadid.vm.conversion.snapexpression.SnapNameConflicts]]). */
   private def resolved: ProgrammingStateSnapScalaModel = {
     // A project the reader cannot map (unfinished, or with unknown content) keeps its names, as its conversion fails anyway.
     val (model, meta) = scala.util.Try(it.evadid.vm.conversion.snapexpression.SnapNameConflicts.resolved(this.model, metaInformation))
       .getOrElse(this.model -> metaInformation)
-    val used = it.evadid.vm.conversion.ProgrammingStateConverter.readSnap(model, meta)
-      .toOption.map(KnownDependencies.requiredBy(_))
-      .getOrElse(Nil)
-    ProgrammingStateSnapScalaModel(model, meta.copy(availableDependencies = meta.availableDependencies ++ used))
+    ProgrammingStateSnapScalaModel(model, meta)
   }
 
   /** The project's XML, its scene header holding this state's meta information; a project whose header already holds
-    * its variables and blocks (or which needs none) stays as it is.
+    * its libraries, variables and blocks (or which needs none) stays as it is.
     */
   lazy val projectXml: String = {
     val header = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(model).getOrElse(SnapStateMetaInformation(Set.empty))
-    if header.variables == metaInformation.variables && header.functions == metaInformation.functions then model.toXml
+    if header.availableDependencies == metaInformation.availableDependencies && header.variables == metaInformation.variables &&
+      header.functions == metaInformation.functions then model.toXml
     else it.evadid.vm.conversion.snapexpression.SnapMetaHeader.withMeta(model, metaInformation).toXml
   }
 }
@@ -342,16 +327,16 @@ object ProgrammingStateSnapScalaModel {
 
   /** Raw Snap XML to its project state, the one converter for Snap text; blank XML is the [[empty]] project, unreadable
     * XML fails. Its meta information is what the scene header holds; without it, every project variable is the
-    * program's and numbers are `float`. The dependencies are those its blocks call into and `allowedDependencies`.
+    * program's and numbers are `float`. Its dependencies are `dependencies`, the project's context (e.g. the exercise's).
     */
-  def fromRaw(xml: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel =
-    if xml.trim.isEmpty then empty.withDependencies(allowedDependencies).asInstanceOf[ProgrammingStateSnapScalaModel]
-    else fromModel(model(xml), allowedDependencies)
+  def fromRaw(xml: String, dependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel =
+    if xml.trim.isEmpty then empty.withDependencies(dependencies).asInstanceOf[ProgrammingStateSnapScalaModel]
+    else fromModel(model(xml), dependencies)
 
   /** A project model to its state, its meta information read from its scene header (see [[fromRaw]]). */
-  private def fromModel(parsed: snap.SnapScalaModel.Document, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel = {
+  private def fromModel(parsed: snap.SnapScalaModel.Document, dependencies: Set[BeDependency] = Set.empty): ProgrammingStateSnapScalaModel = {
     val header = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(parsed).getOrElse(SnapStateMetaInformation(Set.empty))
-    ProgrammingStateSnapScalaModel(parsed, header.copy(availableDependencies = header.availableDependencies ++ allowedDependencies)).resolved
+    ProgrammingStateSnapScalaModel(parsed, header.copy(availableDependencies = header.availableDependencies ++ dependencies)).resolved
   }
 
   /** Converter 3 for Snap: `program` as a Snap project, with the meta information its structure implies
@@ -431,12 +416,11 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
     it.evadid.vm.conversion.ProgrammingStateConverter.readState(edited, associatedLanguage, availableDependencies, raw.modules.head.meta).orThrow
 
   /** This program with its owners replaced by `edited` ([[it.evadid.vm.editing.text.ProgramOwners.joined]]): the meta
-    * information stays, and the libraries the new text calls are added.
+    * information and libraries stay.
     */
   def withOwners(edited: Owners): ProgrammingStateInternalRepresentation = {
     val joined = it.evadid.vm.editing.text.ProgramOwners.joined(associatedLanguage, edited)
-    ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(text = joined)),
-      dependencies = availableDependencies ++ KnownDependencies.detectedIn(joined, associatedLanguage, ProgrammingEnvironment.all))).shownAs(edited)
+    ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(text = joined)))).shownAs(edited)
   }
 
   /** This program with `shown` as its owners as an editor shows them, kept where they differ from those read. */
@@ -592,8 +576,8 @@ object ProgrammingStateInternalRepresentation {
   /** Converter 1 for Java and Python: raw text read by the language's parse step
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.readState]], which also keeps the reading's warnings).
     */
-  def fromRaw(text: String, language: ProgrammingLanguage, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateInternalRepresentation =
-    it.evadid.vm.conversion.ProgrammingStateConverter.readState(text, language, allowedDependencies).orThrow
+  def fromRaw(text: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): ProgrammingStateInternalRepresentation =
+    it.evadid.vm.conversion.ProgrammingStateConverter.readState(text, language, dependencies).orThrow
 
   private lazy val emptyPrograms: Map[ProgrammingLanguage, String] = Seq(Java, Python).map(language =>
     language -> of(ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram), language).text).toMap

@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.code.usage.BeFunctionCall
@@ -10,7 +12,7 @@ import munit.FunSuite
   * [[BeExpressionUnparsable]].
   */
 class PythonUnsupportedSyntaxSpec extends FunSuite {
-  private def tree(python: String): ProgrammingStateBeExpression = ProgrammingState.fromRaw(python, AppLanguage.Python).toBeExpression
+  private def tree(python: String): ProgrammingStateBeExpression = ProgrammingState.fromRaw(python, AppLanguage.Python, KnownDependencies.libraries).toBeExpression
 
   /** Why `python`, followed by `forward(5)`, does not hold the expected unsupported placeholder, if it does not. */
   private def problem(python: String, reason: String): Option[String] = scala.util.Try {

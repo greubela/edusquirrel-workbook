@@ -1,6 +1,5 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
@@ -18,7 +17,6 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   */
 final class ProgrammingExecutionPanel(
     source: Signal[ProgrammingState],
-    environment: ProgrammingEnvironment,
     labels: ProgrammingExecutionLabels,
     trace: ProgramTraceSource,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
@@ -27,7 +25,7 @@ final class ProgrammingExecutionPanel(
   import ProgrammingExecutionPanel.{lineClass, lines}
 
   override def getDomElement(): Element = {
-    val status = analyzer.statusOf(source, environment)
+    val status = analyzer.statusOf(source)
     /** Why the program cannot run, or `None` while it can or is still analysed. */
     val unavailable: Signal[Option[String]] = status.map {
       case Status.Failed(reason) => Some(reason)

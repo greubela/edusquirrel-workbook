@@ -1,8 +1,9 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
-import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
-import it.evadid.workbook.interactions.programming.{ProgrammingExerciseEnvironment, ProgrammingTestGrader}
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.simulation.data.ProgramArgument
@@ -45,13 +46,14 @@ case class SortListExercise(
     allowedLanguages: Seq[ProgrammingLanguage] = SortListExercise.defaultLanguages,
     structureTests: Seq[ProgramStructureGrader] = Seq.empty,
     instructionText: Option[LanguageMapContentId] = None,
-    environment: ProgrammingEnvironment = SortListExercise.defaultEnvironment
-) extends WorkbookInteractionElement[SortListExerciseFormat.type] with ProgrammingExerciseEnvironment {
+    dependencies: Set[BeDependency] = SortListExercise.defaultDependencies
+) extends WorkbookInteractionElement[SortListExerciseFormat.type] {
   require(sortFunction.nonEmpty && sortFunction == sortFunction.trim, "A sorting exercise needs the name of its sort function.")
   require(testLists.nonEmpty, "A sorting exercise needs at least one test list.")
   require(allowedLanguages.nonEmpty, "A sorting exercise needs at least one language.")
 
-  override val defaultValue: ProgrammingState = initProgram
+  /** The starting program, depending on the exercise's libraries. */
+  override val defaultValue: ProgrammingState = initProgram.withDependencies(dependencies)
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
   override val associatedFactory: WorkbookElementFactory[SortListExercise] = SortListExercise.factory
 
@@ -73,8 +75,8 @@ case class SortListExercise(
   }
 
   override val gradingElements: Seq[WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo]] =
-    ProgrammingTestGrader.inEnvironment(sortTests ++ structureTests, environment)
-  override val annotationElements = List(ProgramTraceAnnotator(environment))
+    sortTests ++ structureTests
+  override val annotationElements = List(ProgramTraceAnnotator())
   override def withShownEditsCommitted(value: InteractionStateType) = ProgrammingState.withShownEditsCommitted(value)
 }
 
@@ -84,11 +86,11 @@ object SortListExercise {
   val defaultTestLists: Seq[Seq[Int]] = Seq(Seq(5, 1, 4, 2, 8), Seq(6, 5, 4, 3, 2, 1), Seq(1, 2, 3, 4), Seq(3, 1, 3, 2, 1), Seq(42), Seq())
   val defaultLanguages: Seq[ProgrammingLanguage] = Seq(Python, Java)
   /** Console output. */
-  val defaultEnvironment: ProgrammingEnvironment = ProgrammingEnvironment.of(ProgrammingLibrary.System)
+  val defaultDependencies: Set[BeDependency] = Set(KnownDependencies.system)
 
   val factory: WorkbookElementFactory[SortListExercise] = new SimpleWorkbookElementFactory[SortListExercise]() {
     override protected val constructorFieldOrder = List("elementId", "initProgram", "sortFunction", "exampleList", "testLists",
-      "method", "allowedLanguages", "structureTests", "instructionText", "environment")
+      "method", "allowedLanguages", "structureTests", "instructionText", "dependencies")
 
     override def finishSerialization(baseElement: WorkbookElementSerializable, element: SortListExercise): WorkbookElementSerializable =
       val serialized = baseElement
@@ -100,7 +102,7 @@ object SortListExercise {
         .withElementAddedAs("allowedLanguages", element.allowedLanguages)
         .withElementAddedAs("structureTests", element.structureTests)
         .withElementAddedAs("instructionText", element.instructionText)
-      if element.environment == defaultEnvironment then serialized else serialized.withElementAddedAs("environment", element.environment)
+      if element.dependencies == defaultDependencies then serialized else serialized.withElementAddedAs("dependencies", element.dependencies)
 
     override def finishDeserialization(serialized: WorkbookElementSerializable): SortListExercise =
       SortListExercise(
@@ -113,6 +115,6 @@ object SortListExercise {
         serialized.getElementAs[Seq[ProgrammingLanguage]]("allowedLanguages"),
         serialized.getElementAs[Seq[ProgramStructureGrader]]("structureTests"),
         serialized.getElementAs[Option[LanguageMapContentId]]("instructionText"),
-        serialized.getOptionalElementAs[ProgrammingEnvironment]("environment", defaultEnvironment))
+        serialized.getOptionalElementAs[Set[BeDependency]]("dependencies", defaultDependencies))
   }
 }

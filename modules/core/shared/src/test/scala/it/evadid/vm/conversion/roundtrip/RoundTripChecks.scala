@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.roundtrip
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
@@ -69,7 +71,7 @@ object RoundTripChecks {
         case Success(false) => found += message
         case Failure(error) => found += s"$message: ${error.getClass.getSimpleName} ${Option(error.getMessage).getOrElse("")}"
       }
-    Try(ProgrammingState.fromRaw(example.source, language).toBeExpression) match {
+    Try(ProgrammingState.fromRaw(example.source, language, KnownDependencies.libraries).toBeExpression) match {
       case Failure(error) => found += s"reading fails: ${error.getMessage}"
       case Success(first) =>
         val unsupported = unsupportedParts(first.expression)
@@ -106,7 +108,7 @@ object RoundTripChecks {
         if example.expected == Expected.Supported then {
           // The program's own text before the trip: printed once, or printed from its form through Java where given.
           val ownBefore = Try(example.normalizedThroughJava.filter(_ => language == Python)
-            .fold(second.get)(source => printed(ProgrammingState.fromRaw(source, language).toBeExpression, language)).toString)
+            .fold(second.get)(source => printed(ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression, language)).toString)
           found ++= crossProblems(first, language, other, ownBefore)
         }
     }

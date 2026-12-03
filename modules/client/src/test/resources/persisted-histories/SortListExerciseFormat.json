@@ -15,7 +15,9 @@
                   "text": "def sortiere(liste: list[int]):\n    # liste[i], liste[i] = wert und len(liste) stehen zur Verfügung;\n    # vertausche zwei Werte mit einer Hilfsvariable.\n    pass\n\nsortiere([5, 1, 4, 2, 8])"
                 }
               ],
-              "dependencies": []
+              "dependencies": [
+                "System"
+              ]
             }
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",
@@ -26,13 +28,13 @@
           "$type": "GradingStartedEvent",
           "state": "StateReference(sha256:8621771125d36f8414afb2d56db3201452ca0c7e71d2958f079883eab59c5f5d)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
-          "grader": "GraderReference(sha256:169aa75bfab514e60aa854a2b7703cff569631a3fecbfe86e786d0eaf05f08d5)",
+          "grader": "GraderReference(sha256:8094991898ab03c4655f18e212a19b9aa431aa76c33ff87163e60535217b6b7e)",
           "eventId": "00000000-0000-4000-8000-000000000002"
         },
         {
           "$type": "GradingCompletedEvent",
           "record": {
-            "grader": "GraderReference(sha256:169aa75bfab514e60aa854a2b7703cff569631a3fecbfe86e786d0eaf05f08d5)",
+            "grader": "GraderReference(sha256:8094991898ab03c4655f18e212a19b9aa431aa76c33ff87163e60535217b6b7e)",
             "state": "StateReference(sha256:8621771125d36f8414afb2d56db3201452ca0c7e71d2958f079883eab59c5f5d)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {

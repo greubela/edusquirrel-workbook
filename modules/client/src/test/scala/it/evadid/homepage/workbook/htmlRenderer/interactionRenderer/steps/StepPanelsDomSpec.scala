@@ -34,8 +34,8 @@ class StepPanelsDomSpec extends EditorDomSuite {
   }
 
   test("the turtle panel replays the commands of the bound answer and follows changes") {
-    val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)\n", Python))
-    val panel = new TurtleStepPanel(state.signal, text, it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all, 50.millis, it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
+    val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)\n", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
+    val panel = new TurtleStepPanel(state.signal, text, 50.millis, it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
     val close = mount(panel)
     val root = panel.ref
     (for {
@@ -48,7 +48,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 2: right(90)")
       _ = click(root, "stepnavigator-first")
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
-      _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python))
+      _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
       _ = assertEquals(find(root, ".deferred-rendering__status"), "contentdisplay-renderingwaiting")
       _ <- eventually(find(root, ".step-navigator__position") == "0 / 1", "debounced update")
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))

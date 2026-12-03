@@ -86,22 +86,27 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("the modules a program uses are read-only boxes; implied members and unknown modules are marked") {
-    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("import turtle\nturtle.forward(10)\nturtle.spin(2)\nfoo.bar(3)\n", Python))
+  test("the modules a program depends on are read-only boxes; what it implies follows in unknown boxes of the analysis") {
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("import turtle\nturtle.forward(10)\nturtle.spin(2)\nfoo.bar(3)\n", Python,
+      Set(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle)))
     val component = editor(state,
       analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
-      def box(name: String) = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == name)
-      eventually(box("foo").nonEmpty, "the analysis adds the modules the program uses").map { _ =>
-        assertEquals(all(root, ".uml-class").map(_.getAttribute("data-uml-class")), List("__main__", "turtle", "foo"))
-        val turtle = box("turtle").get
-        assert(turtle.classList.contains("uml-class--library"))
-        assertEquals(turtle.querySelector(".uml-class__stereotype").textContent, "«" + english("classdiagram-libraryclass") + "»")
-        assert(all(turtle, ".uml-entry").exists(_.textContent == "+forward(distance)"))
-        assertEquals(all(turtle, ".uml-entry--implied").map(_.textContent), List("+spin(arg0)"))
-        assertEquals(all(turtle, "button.uml-entry").size, 0)
-        assert(box("foo").get.classList.contains("uml-class--unknown"))
-        assertEquals(all(box("foo").get, ".uml-entry--implied").map(_.getAttribute("title")), List(english("classdiagram-impliedmemberhint")))
+      def boxes(name: String) = all(root, ".uml-class").filter(_.getAttribute("data-uml-class") == name)
+      assert(boxes("turtle").exists(_.classList.contains("uml-class--library")), "the library box needs no analysis")
+      eventually(boxes("foo").nonEmpty, "the analysis adds what the program implies").map { _ =>
+        assertEquals(all(root, ".uml-class").map(_.getAttribute("data-uml-class")), List("__main__", "turtle", "turtle", "foo"))
+        val library = boxes("turtle")(0)
+        val unknown = boxes("turtle")(1)
+        assert(library.classList.contains("uml-class--library"))
+        assertEquals(library.querySelector(".uml-class__stereotype").textContent, "«" + english("classdiagram-libraryclass") + "»")
+        assert(all(library, ".uml-entry").exists(_.textContent == "+forward(distance)"))
+        assertEquals(all(library, ".uml-entry--implied").size, 0)
+        assertEquals(all(library, "button.uml-entry").size, 0)
+        assert(unknown.classList.contains("uml-class--unknown"))
+        assertEquals(all(unknown, ".uml-entry--implied").map(_.textContent), List("+spin(arg0)"))
+        assert(boxes("foo").head.classList.contains("uml-class--unknown"))
+        assertEquals(all(boxes("foo").head, ".uml-entry--implied").map(_.getAttribute("title")), List(english("classdiagram-impliedmemberhint")))
       }
     }
   }

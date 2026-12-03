@@ -13,10 +13,10 @@ import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleId, 
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.workbook.interactions.programming.state.*
 
-/** Owned by one immutable state and the environment it is read in. Views and graders share its parsing and
-  * projections. Library calls bind only to the libraries `environment` provides ([[dependencies.ProgrammingEnvironment]]).
+/** Owned by one immutable state. Views and graders share its parsing and projections. Library calls bind only to the
+  * libraries the state depends on.
   */
-final class ProgrammingStateDerivations private[evadid](source: ProgrammingState, environment: dependencies.ProgrammingEnvironment) {
+final class ProgrammingStateDerivations private[evadid](source: ProgrammingState) {
   /** The Java text of this state, read by the parsing pipeline ([[SourceParsing]]). */
   lazy val javaSource: JavaSource = SourceParsing.parse(javaCode, SourceLanguage.Java)
 
@@ -28,7 +28,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     * reading applied and the bound parts' origins. None for other states.
     */
   private lazy val reading: Option[PipelineResult[ReadProgram]] = source match {
-    case value: ProgrammingStateInternalRepresentation => Some(ProgrammingStateConverter.read(value.raw, environment))
+    case value: ProgrammingStateInternalRepresentation => Some(ProgrammingStateConverter.read(value.raw))
     case _ => None
   }
 
@@ -38,7 +38,7 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   lazy val expression: ProgrammingStateBeExpression = withoutOwnLibraryClasses(source match {
     case value: ProgrammingStateBeExpression => value
     case value: ProgrammingStateSnapScalaModel =>
-      ProgrammingStateBeExpression.of(ProgrammingStateConverter.readSnap(value.model, value.metaInformation, environment).orThrow, value.availableDependencies)
+      ProgrammingStateBeExpression.of(ProgrammingStateConverter.readSnap(value.model, value.metaInformation).orThrow, value.availableDependencies)
     case _ => reading.get.orThrow.program
   })
 
@@ -92,21 +92,18 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }
   }
 
-  /** This state in `language`, names of the exercise's dictionary spelled in `humanLanguage`: with a dictionary, the
-    * program is printed again also in its own language. The result holds what reading a text state to the shared tree
-    * applied and reported (when the conversion goes through it), then the writing step of `language` with what that
-    * language cannot hold; a failure is the reading's or the writing step's.
+  /** This state in `language`. The result holds what reading a text state to the shared tree applied and reported (when
+    * the conversion goes through it), then the writing step of `language` with what that language cannot hold; a
+    * failure is the reading's or the writing step's.
     */
-  def convertToLanguage(language: ProgrammingLanguage, humanLanguage: HumanLanguage = English): PipelineResult[ProgrammingState] = {
-    val throughExpression = language != source.associatedLanguage || environment.names.nonEmpty
-    val read = if throughExpression then reading.getOrElse(PipelineResult.Succeeded(())) else PipelineResult.Succeeded(())
+  def convertToLanguage(language: ProgrammingLanguage): PipelineResult[ProgrammingState] = {
+    val read = if language != source.associatedLanguage then reading.getOrElse(PipelineResult.Succeeded(())) else PipelineResult.Succeeded(())
     val writing = LanguageWriter.forLanguage(language).map(_.stepInfo).getOrElse(stateInfo)
     read match {
       case failed: PipelineResult.Failed => failed
       case _ => PipelineResult.of(writing, try {
         if language != source.associatedLanguage then requireSharedForm(language)
-        val target = if environment.names.isEmpty then inLanguage(language) else spelledIn(language, humanLanguage)
-        StepResult.Succeeded(target, if language == source.associatedLanguage then Vector.empty else losses(language))
+        StepResult.Succeeded(inLanguage(language), if language == source.associatedLanguage then Vector.empty else losses(language))
       } catch { case scala.util.control.NonFatal(error) => StepResult.Failed(PipelineDiagnostic.fromException(error)) })
         .afterWarnings(read.warnings)
     }
@@ -160,13 +157,6 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
       throw new ProgrammingConversionException(message, it.evadid.vm.code.errors.ProgrammingConversionError(kind,
         span.map(_.startLine), span.map(value => lines.column(value.start)), span))
     }
-  }
-
-  /** Converter 3 with names spelled in `humanLanguage`; BeExpression states keep their names' every spelling. */
-  private def spelledIn(language: ProgrammingLanguage, humanLanguage: HumanLanguage): ProgrammingState = language match {
-    case Python | Java => ProgrammingStateInternalRepresentation.of(expression, language, humanLanguage)
-    case SnapLanguage => ProgrammingStateSnapScalaModel.of(expression, humanLanguage)
-    case other => inLanguage(other)
   }
 
   private def inLanguage(language: ProgrammingLanguage): ProgrammingState = language match {

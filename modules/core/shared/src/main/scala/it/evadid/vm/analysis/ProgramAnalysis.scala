@@ -3,7 +3,7 @@ package it.evadid.vm.analysis
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.BeUnknownDependency
-import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, UnknownDependencies}
+import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.code.errors.{BeSourcePlaceholder, ProgrammingConversionException}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.StructurePath
@@ -47,15 +47,14 @@ object ProgramAnalysis {
 
   private def reason(error: Throwable): String = Option(error.getMessage).filter(_.nonEmpty).getOrElse(error.getClass.getSimpleName)
 
-  /** The analysis of `state` in an exercise providing `environment`'s libraries, run from its main method `main`
+  /** The analysis of `state`, whose library calls bind to its own dependencies, run from its main method `main`
     * ([[ProgrammingStateConverter.withEntry]]), by default from its first one. A Python state runs as written: it has at
     * most one main method, its start.
     */
-  def of(state: ProgrammingState, environment: ProgrammingEnvironment = ProgrammingEnvironment.all,
-      main: Option[StructurePath] = None): ProgramAnalysis = {
-    val derivations = state.inEnvironment(environment)
+  def of(state: ProgrammingState, main: Option[StructurePath] = None): ProgramAnalysis = {
+    val derivations = state.derivations
     val expression = main.fold(Try(derivations.expression))(path => Try(derivations.expression).flatMap(_ => state match {
-      case value: ProgrammingStateInternalRepresentation => ProgrammingStateConverter.withEntry(value.raw, path, environment).toEither.toTry
+      case value: ProgrammingStateInternalRepresentation => ProgrammingStateConverter.withEntry(value.raw, path).toEither.toTry
       case _ => scala.util.Failure(ProgrammingConversionException.unsupported(s"The program has no main method ${path.label}."))
     }))
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
@@ -73,8 +72,8 @@ object ProgramAnalysis {
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet
     val warnings = state.associatedLanguage match {
-      case Java => JavaSourceWarnings.of(derivations.javaSource, unknownPaths)
-      case Python => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths)
+      case Java => JavaSourceWarnings.of(derivations.javaSource, unknownPaths, state.availableDependencies)
+      case Python => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths, state.availableDependencies)
       case _ => Nil
     }
     ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings)

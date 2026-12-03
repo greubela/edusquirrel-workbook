@@ -5,7 +5,6 @@ import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{SharedWorker, SharedWorkerCache}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.ConversionAnalysis
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.Future
@@ -24,13 +23,13 @@ final class ProgramAnalyzer(worker: SharedWorker) {
   private val conversions = SharedWorkerCache(WorkerCommands.conversionAnalysis, identity[WorkerCommands.ConversionAnalysisRequest], worker,
     capacity = 16)
 
-  /** The analysis of `state` in an exercise providing `environment`'s libraries. */
-  def analyse(state: ProgrammingState, environment: ProgrammingEnvironment): Future[ProgramAnalysis] =
-    results.loadAsFuture(WorkerCommands.ProgramAnalysisRequest(state, environment))
+  /** The analysis of `state`, whose library calls bind to its own dependencies. */
+  def analyse(state: ProgrammingState): Future[ProgramAnalysis] =
+    results.loadAsFuture(WorkerCommands.ProgramAnalysisRequest(state))
 
   /** The analysis of `source`'s current state; a result for an earlier state is never shown. */
-  def statusOf(source: Signal[ProgrammingState], environment: ProgrammingEnvironment): Signal[Status[ProgramAnalysis]] =
-    ProgramAnalyzer.status(source)(analyse(_, environment))
+  def statusOf(source: Signal[ProgrammingState]): Signal[Status[ProgramAnalysis]] =
+    ProgramAnalyzer.status(source)(analyse)
 
   /** What converting the requested state to the requested languages does
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis]]); a result for an earlier request is

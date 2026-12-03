@@ -31,10 +31,11 @@ class SessionFileJourneySpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
   private val user = AllUserInfo.createNewUser("Student", "journey@example.invalid", UserConfig(Nil, false))
   private val square = TurtleGraphic.TurtleGraphicProgram(
-    ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    left(90)\n", Python).toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    left(90)\n", Python, TurtleRecreateShapeInteraction.defaultDependencies).toBeExpression.turtleCommandExecutionInfo.completedCommands)
   /** A square drawn by a reporter and a predicate. */
   private val program = ProgrammingState.fromRaw("def side(n: float) -> float:\n    return n * 4\n\ndef more(i: float) -> bool:\n" +
-    "    return i < 4\n\ni = 0\nwhile more(i):\n    forward(side(5))\n    left(90)\n    i = i + 1\n", Python)
+    "    return i < 4\n\ni = 0\nwhile more(i):\n    forward(side(5))\n    left(90)\n    i = i + 1\n", Python,
+    TurtleRecreateShapeInteraction.defaultDependencies)
 
   private def workbook(): AllWorkbookInfo = {
     val interactions = List(TurtleRecreateShapeInteraction("square", ProgrammingState.fromRaw("pass\n", Python), square), TextInteraction("note"))

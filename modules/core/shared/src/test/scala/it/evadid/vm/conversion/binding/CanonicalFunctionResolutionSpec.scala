@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
@@ -20,7 +22,7 @@ import munit.FunSuite
 
 class CanonicalFunctionResolutionSpec extends FunSuite {
   private def calls(source: String): List[BeFunctionCall] = {
-    val tree = SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram
+    val tree = SourceParsing.parse(source, SourceLanguage.Python).parsed(KnownDependencies.libraries).program.fullProgram
       .recToTree(false, BeChildInfo(BeChildRole.NoRole, BeScope.GlobalScope()))
     tree.values.collect { case BeExpressionReference(_, call: BeFunctionCall) => call }.toList
   }
@@ -81,7 +83,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     val translated = BeEntityName.fromMapInCodeNotation(Map(English -> "advance", German -> "vorwärts"))
     val definition = BeDefineFunction(Nil, None, BeExpression.pass, BeDefineFunction.functionInfo(translated))
     val context = SymbolTable.ParseContext.initial(SymbolTable.CurrentlyKnownStructures.fromKnown(
-      Seq(SymbolTable.KnownStructure.Function("fd", definition))), it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all)
+      Seq(SymbolTable.KnownStructure.Function("fd", definition))), it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
     val (resolved, _) = context.resolveFunction("fd", 0)
     assert(resolved eq definition)
     assertEquals(resolved.functionTypeInfo.displayName.getNameIn(German, NamingStyle.SnakeCase), "vorwärts")
@@ -114,18 +116,18 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   }
 
   test("printing aliases and user print functions keep separate semantics through Java") {
-    val builtin = ProgrammingState.fromRaw("print(3)\n", Python)
+    val builtin = ProgrammingState.fromRaw("print(3)\n", Python, KnownDependencies.libraries)
     assert(builtin.toJavaCode.contains("System.out.println(3);"), builtin.toJavaCode)
     assertEquals(builtin.toJavaState.toPythonCode.trim, builtin.toBeExpression.toPythonCode.trim)
     val user = ProgrammingState.fromRaw(
-      "def print(value: float):\n    forward(value)\nprint(3)\n", Python)
+      "def print(value: float):\n    forward(value)\nprint(3)\n", Python, KnownDependencies.libraries)
     assert(!user.toJavaCode.contains("System.out.println"), user.toJavaCode)
     assertEquals(user.toJavaState.toPythonCode.trim, user.toBeExpression.toPythonCode.trim)
   }
 
   test("Java rejects a user class that would hide native turtle operations") {
     val source = ProgrammingState.fromRaw(
-      "class Turtle:\n    pass\nforward(3)\n", Python)
+      "class Turtle:\n    pass\nforward(3)\n", Python, KnownDependencies.libraries)
     val result = source.convertToLanguage(it.evadid.core.datastructures.language.AppLanguage.Java)
     assert(result.toOption.isEmpty)
     assert(result.messages.exists(_.text.contains("conflicts")))

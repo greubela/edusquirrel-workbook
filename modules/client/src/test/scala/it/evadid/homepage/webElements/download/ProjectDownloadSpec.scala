@@ -16,7 +16,8 @@ class ProjectDownloadSpec extends EditorDomSuite {
     def saved: Vector[(String, String, Int)] = calls.now()
     override def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit = calls.update(_ :+ ((fileName, mimeType, bytes.length)))
   }
-  private val program = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}", Java)
+  private val program = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}", Java,
+    Set(it.evadid.vm.conversion.dependencies.KnownDependencies.fetchText))
 
   test("downloads the exported project as a ZIP named after the project") {
     val recorder = Recorder()
