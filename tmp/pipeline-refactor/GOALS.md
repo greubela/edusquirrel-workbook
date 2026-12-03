@@ -136,8 +136,8 @@ Done (S4, [docs/code-component-editor-commits.md](../../docs/code-component-edit
   `withShownEditsCommitted`, `CommittedAnswer`.
 - Pure commit logic in `ProgramCommits` (`drafts`/`shown`, `sizes`, `automatic`, `forced`, `rewrites`, `rebased`).
   Automatic commits run 1 s after the last draft change in a Future (`debounce` + `flatMapSwitch`, compare-and-set) and
-  hold back drafts with new reading changes (`readingChanges` of the candidate minus the committed program's, under the
-  draft's path). `forceCommit` on Ctrl+S, the commit button, mode/entry switches, language switch, run, grading
+  hold back drafts with new reading changes (`conversionAnalysis(_, Nil).reading` of the candidate minus the
+  committed program's, under the draft's path). `forceCommit` on Ctrl+S, the commit button, mode/entry switches, language switch, run, grading
   (`InteractionController.requestCommit`), page hiding and unmount.
 - Marks: draft backgrounds and red underlines (`UncommittedMarks`); Eva analyses the forced commit's answer, so gutter
   and diagram notes cover drafts; language tabs and Run warn while a forced commit would rewrite code.
