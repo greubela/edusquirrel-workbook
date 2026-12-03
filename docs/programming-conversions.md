@@ -340,16 +340,39 @@ state (`ProgrammingState.serializer` JSON) with required libraries and exercise 
 are `ProgrammingLanguage.fileEnding` (`java`, `py`, `xml`, `evacode`). Single-file projects download
 as that file, others as a ZIP (`ZipArchive`). `InfoUtil.downloadName` names every download (time, then subject).
 
-## Applied patterns
+## Applied patterns and diagnostics
 
-Every Java and Python syntax node has an [`Origin`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Origin.scala):
-`Source(module, span)` when read (the parsers take the `ModuleId`), or `Replaced(step, of)` when a step creates it in
-place of another node, so its `span` still points at the source. Reading reports what its patterns replaced: each
-pattern names the locations it replaces (`replacedLocations`), and its step returns them as diagnostics of kind
-`AppliedPattern`; `AppliedPattern.from` reads them back from a reading's diagnostics, and
-`ProgrammingStateDerivations.appliedPatterns` gives them for a state, located in its text; the `ProgramTransformations`
-annotation records them for editors. There is no second pass over the patterns. The neutral layer and the binder keep
-only spans, so their locations have no module. Layout-free comparison (`views/LayoutFreeProgram`) ignores origins.
+Every conversion returns a [`PipelineResult`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/PipelineResult.scala):
+the output or the failing step, and every step's diagnostics in step order. Each step's `PipelineStepInfo` names its
+`PipelineLayer` (Raw, Parsed, Normalized, Adjusted, LanguageIndependent, BeExpression, Writing), so `byLayer` groups
+them by layer, then step. A diagnostic's kind is a `Message`, a `Loss` (the output behaves differently;
+`losesFunctionality`) or an `AppliedPattern(patternId)`; `messages` leaves the patterns out. `convertToLanguage`
+returns the result of the target state: reading's diagnostics (when it goes through the shared tree), then the target
+writer's step with what the language cannot hold (`LanguageWriter.diagnostics`: Snap drops comments; Java's fixed-width
+integers are a loss).
+
+Every pattern has a stable `PatternId`. A same-layer pattern is its own step (step id = pattern id); a `PhaseRewrite`
+reports each kind of change under its own pattern (`patterns`). Every Java and Python syntax node has an
+[`Origin`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Origin.scala): `Source(module, span)`
+when read, or `Replaced(pattern, of)` when a pattern creates it in place of another node, so its `span` still points at
+the source. Each step returns what its patterns replaced (`replacedLocations`) as diagnostics; `AppliedPattern.from`
+(`PipelineResult.appliedPatterns`) reads them back, `ProgrammingStateDerivations.appliedPatterns` gives them for a
+state, and the `ProgramTransformations` annotation records them for editors. There is no second pass over the
+patterns, and patterns have no inverse: writers write the form they produce. The neutral layer and the binder keep only
+spans, so their locations have no module.
+
+Each frontend declares its layers' patterns as one ordered list (`LayerRewrites`: patterns on the previous layer's
+trees, the phase rewrite, patterns on the new layer's trees); `ProgrammingStateConverter.readingPatterns(language)`
+lists them, in this order:
+
+| Layer | Java | Python |
+| --- | --- | --- |
+| Normalized | `java-compound-assignment`, `java-increment`, `java-move-main-methods-to-global-code` | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard`, `python-print-to-error-stream` |
+| Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | `python-unsupported-statement`, `python-unsupported-expression` |
+| Language independent | `intrinsics-read-java`, then the shared `names-unify-dictionary-spellings`, `neutral-while-to-counting-for` | `intrinsics-read-python`, then the shared ones |
+
+Snap applies `intrinsics-read-snap` and the shared ones; its normalizing and adjusting steps apply no pattern.
+`ConversionDiagnosticsSpec` pins these lists.
 
 ## Intrinsics and corpus checks
 

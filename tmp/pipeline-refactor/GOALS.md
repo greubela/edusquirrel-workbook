@@ -46,9 +46,10 @@ Refactor:
 - `ProgrammingStateDerivations` is a second API (per-state lazy vals: `expression`, `javaCode`, `convertToLanguage`,
   `appliedPatterns`) beside `ProgrammingStateConverter`; it re-joins a state to one text and reads it again. With goal 6
   it shrinks to "state → RawProgram/Parsed, then the converter".
-- `ConversionResult`/`ConversionInfo` (strings, ad-hoc warnings such as integer width and dropped comments computed in
-  `convertToLanguage`) duplicate `PipelineResult`/`StepDiagnostics`. Target: those warnings become step diagnostics of
-  the writing steps; `convertToLanguage` returns `PipelineResult`.
+- Done (S2): `ConversionResult`/`ConversionInfo` are gone; `convertToLanguage` returns `PipelineResult[ProgrammingState]`
+  with reading's diagnostics and the target writer's step (`LanguageWriter.diagnostics`, `PipelineDiagnosticKind.Loss`).
+  The integer-width loss is still computed in `convertToLanguage` from the Java source (a fact of the source, not of the
+  shared tree), attributed to the writing step.
 - The layers are not yet `private[conversion]` (LAYERED_PIPELINE B.6): editing, analysis and flowchart gutters read
   Parsed trees directly. Acceptable once they read them through one cached accessor.
 - Remaining removals: `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading`, `SnapProjectXml` are
@@ -60,13 +61,17 @@ Duplicates and leftovers (sweep of 2026-12-03):
   `MoveMainMethodsToGlobalCode`, which the pipeline then applies again.
 - `KnownDependencies.detectedIn` re-tokenizes (`SourceCalls`, plus a regex over Python import lines) to find libraries
   in uncompilable text; the Adjusted/lowered layer could report used libraries instead.
-- Main detection three times: `ProgramEntryPoint` (regex `…main()`), `RemoveMainGuard`, `MoveMainMethodsToGlobalCode`.
+- Main detection: `ProgramEntryPoint.python` now reads the started class (`Main.main()`) from the Normalized tree, where
+  `RemoveMainGuard` has applied (S2). Left: `ProgramEntryPoint.java` opens at `JavaMethodEditing.initialMethod` (public
+  `static void main(String[])` from the declarations) and falls back to any class declaring a `main` (also non-static,
+  `ProgramEntryPointSpec`), deliberately wider than `MoveMainMethodsToGlobalCode.isEntryPoint`; it reads the Parsed
+  declarations, not text.
 - `SourceParsing.parse` called directly (bypassing the facade) in `ProgrammingStateDerivations`, `JavaProjectExport`,
   the flowchart gutters, `StructuredProgramConversions`, `Java/PythonSourceWarnings`; `JavaSource`/`PythonSource`/
   `SnapSource` reach into `Pipelines` and keep their own per-environment caches.
 - Two lexers: `layer/CodeLexer` (grammars) and `parsing/source/SourceTokens` (structure step).
-- Pattern order is a list for Python (`PythonSourcePatterns.all`) and neutral (`NeutralPatterns.all`) but hard-coded in
-  `JavaFrontend`; make each layer's patterns an explicit ordered list per frontend.
+- Done (S2): each frontend's layers are one ordered list (`LayerRewrites` in `JavaFrontend`/`PythonFrontend`, `patterns`;
+  `NeutralPatterns.all(environment)`), listed by `ProgrammingStateConverter.readingPatterns`; inverters removed.
 - Client heuristics re-parse Python (`BlockFeedbackFeedbackBuilder` unused imports, `QualityGate` line prefixes).
 - API members unused outside `vm/conversion`: `readProject`, `toRaw`, `toBytes`, `toBeExpressionAsync`, `comparable`,
   `declarations`, `diagnostics` — the editors should use `diagnostics`/`toBeExpressionAsync` (goals 3–5).
@@ -76,20 +81,26 @@ Duplicates and leftovers (sweep of 2026-12-03):
 Done:
 - `ReplacementPattern`/`SameTypePattern` with id and description; pattern steps report each application as an
   `AppliedPattern` diagnostic (`PipelineDiagnosticKind.AppliedPattern`) with its location; `PipelineResult.warnings`
-  is `Vector[StepDiagnostics]` in step order; `ReadProgram.appliedPatterns`; `Origin.Replaced(step, of)`.
+  is `Vector[StepDiagnostics]` in step order; `ReadProgram.appliedPatterns`.
 
 - Each same-layer pattern is its own step (step id = pattern id, `PipelineSteps.pattern`); the phase rewrites report
   the sugar they remove (`NormalizeJava`: compound assignment, `++`) and `adjust` reports every unsupported part, all
   as `AppliedPattern` diagnostics.
+- S2 (done): every applied-pattern diagnostic names its own `PatternId` (`PipelineDiagnosticKind.AppliedPattern(id)`,
+  e.g. `java-compound-assignment`, `java-increment`, `java-unsupported-statement` with the reason as message);
+  `PhaseRewrite.patterns` lists a rewrite's kinds of change, and `Origin.Replaced(pattern, of)` names the same id.
+  `PipelineStepInfo` has its `PipelineLayer`; `StepDiagnostics` and `Failed` carry the step info, and
+  `PipelineResult.byLayer`, `diagnostics`, `messages`, `appliedPatterns`, `failure` and `losesFunctionality` read a
+  result. Writing steps report losses (`LanguageWriter.diagnostics`, `Loss`); `docs/programming-conversions.md` lists the
+  ordered patterns per layer.
 
 Refactor / open:
-- Phase rewrites report several kinds of change under one step id (`AppliedPattern.patternId` = step id); give such
-  diagnostics their own pattern id so the UI can name the change, not the step.
-- Group by layer, not only by step: add the layer (`Phase` or neutral/binding) to `PipelineStepInfo`, so the UI can
-  show "Normalized: 2 changes, Adjusted: 1 unsupported part".
 - Callers that drop the result: `ProgrammingState.fromRaw` (returns a bare state), `ProgrammingStateDerivations.expression`
-  (`orThrow`), `convertToLanguage` (see §1). The new state constructor (goal 6) returns `PipelineResult[state]`.
-- Writing steps report little: losses on writing (integer width, comments in Snap) are ad-hoc `ConversionInfo`s.
+  (`orThrow`). The new state constructor (goal 6) returns `PipelineResult[state]`.
+- Snap's normalizing and adjusting steps apply no reported pattern (adjusting fails on unsupported blocks, removes
+  intrinsic helpers silently).
+- The Eva editor shows messages in English (`PipelineDiagnostic.text`); they are `LanguageMap`s and could follow the
+  page language.
 
 ## 3. Editor state, timed commits, warnings, highlighting
 
@@ -157,7 +168,7 @@ writes text and parses it). Snap and BeExpression keep their states; `associated
 - **S1 State (goal 6):** `ProgrammingStateInternalRepresentation` with its text codec and snapshot spec; legacy schemas
   read-only and converted via `ProgrammingStateConverter`; `fromRaw` and the three converters on the pipeline;
   derivations, graders, workbooks and editors' state views switched to the new state.
-- **S2 Results (goal 2, parts of goal 1):** pattern ids per change, layer in `PipelineStepInfo`, ordered pattern lists per
+- **S2 Results (goal 2, parts of goal 1), done 2026-12-03 (see §2):** pattern ids per change, layer in `PipelineStepInfo`, ordered pattern lists per
   frontend, writing losses as step diagnostics, `ConversionResult` replaced by `PipelineResult`; one main detection.
 - **S3 Analysis and tabs (goals 4, 5):** one draft analysis on the API (what reading applies, per definition, and what
   writing each target language reports), run off the UI thread and cached; tabs disabled until analysed, warning icon;
