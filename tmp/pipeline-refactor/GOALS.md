@@ -233,6 +233,16 @@ the base; later streams get their own branch and PR into the base, which merges 
   others are not run), and the run annotation (`ProgramTrace`) recording which main ran (persisted literal field,
   snapshot specs). Then UI after S4/S6: a green flag (own SVG, Snap-like) at the far right of each main method's row
   in the class diagram and in the editor's gutter on its line; clicking it force-commits and runs that main.
+  - *Core done* (docs: `programming-conversions.md#main-methods`, `program-analysis-and-execution.md`). The UI calls:
+    `ProgrammingStateConverter.mainEntries(state.raw)` → `Vector[MainEntry(path, module, span)]` in run order (flag
+    per entry: diagram row by `path`, gutter line by `module` + `span.start`); on click, after the force commit,
+    `feedback.getOrCalculateAnnotation(ProgramTraceFormat, force = true, AnnotationRequest.RunMain(entry.path))`
+    (plain Run keeps `AnnotationRequest.OfAnswer`, the first main); the console may show `ProgramTrace.main`. Workers
+    take `ProgramAnalysisRequest(state, environment, main)`; `ProgrammingStateConverter.withEntry(raw, path)` is the
+    selected BeExpression.
+  - Open: `cleanedHistory` drops a stopped/failed run superseded by a completed one of the same answer regardless of
+    its main; a first Java class overloading `main` runs its start as startup code also when another main is chosen;
+    a Python main's span starts at its decorators.
 - **S5 Clean-up (goal 1), after S1/S4:** Java entry point by the start-of-program rule (D7); text readers on the Parsed layer; delete the structure step
   (`vm/parsing/source` splitting, `StructuredProgramConversions`), `SourceTokens`, `detectedIn` re-tokenizing,
   `SnapCustomBlockMerge`; layers `private[conversion]` where possible.
