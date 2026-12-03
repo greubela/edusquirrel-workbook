@@ -8,6 +8,10 @@ on:
         description: Build the Pages artifact alongside browser checks
         type: boolean
         default: false
+      coverage:
+        description: Also run the shared core tests instrumented on the JVM and enforce branch coverage
+        type: boolean
+        default: false
     outputs:
       pages_artifact_name:
         description: Pages artifact produced by the release build
@@ -29,7 +33,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Only main's deploy requests it; pull requests run the shared core tests once, on Scala.js.
   core-coverage:
+    if: ${{ inputs.coverage }}
     uses: ./.github/workflows/core-coverage.yml
 
   # Node checks need no Scala build, so they report within a minute.
@@ -47,8 +53,8 @@ jobs:
 
   # The JVM and Scala.js halves of the cross-built core compile on separate
   # runners, so neither waits for the other or shares its heap. Shared core tests
-  # run on Scala.js (scala-js) and, instrumented, on the JVM (core-coverage); this
-  # job compiles the JVM core once for the server and its MySQL integration.
+  # run on Scala.js (scala-js); this job runs the JVM-only core suites, the server,
+  # its MySQL integration and the assembly check.
   scala-jvm:
     runs-on: ubuntu-latest
     # Allow a clean build cache.
@@ -108,10 +114,10 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-scala-jvm-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-
             ${{ runner.os }}-scala-jvm-build-
-      - name: Test the server, accounts and both typed history layouts against MySQL
+      - name: Test JVM-only core suites, the server, accounts and both typed history layouts against MySQL
         env:
           SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
-        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false server/test 'server / MysqlIntegration / test' buildServerDev
+        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false coreJVM/jvmPlatformTests server/test 'server / MysqlIntegration / test' buildServerDev
       - name: Start the standalone server against MySQL
         env:
           SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
@@ -352,4 +358,5 @@ jobs:
           test "$SCALA_JS_RESULT" = success
           test "$BUNDLES_RESULT" = success
           test "$BROWSER_RESULT" = success
-          test "$COVERAGE_RESULT" = success
+          # Coverage runs only when requested (main's deploy).
+          test "$COVERAGE_RESULT" = success -o "$COVERAGE_RESULT" = skipped

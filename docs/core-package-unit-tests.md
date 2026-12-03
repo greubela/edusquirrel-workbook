@@ -25,7 +25,8 @@ npm ci
 sbt coreJS/test client/test worker/test server/test
 ```
 
-Add `coreJVM/test` when changing JVM-only core code (`modules/core/jvm`) or platform boundaries.
+`coreJVM/jvmPlatformTests` runs the suites under `modules/core/jvm` alone; add `coreJVM/test`
+when changing platform boundaries.
 
 Node dependencies include jsdom for DOM fixtures. Browser checks additionally
 require rebuilt client/worker artifacts and Playwright Chromium:
@@ -52,7 +53,8 @@ unit-test harness in a local `python3` via the test-only `CPythonRuntime` client
 is skipped when no `python3` is installed.
 
 [Core coverage](../.github/workflows/core-coverage.yml) instruments shared and JVM
-core code and requires branch coverage above 60%. Run locally with
+core code and requires branch coverage above 60%. It runs on pushes to `main` (the Pages
+deploy), not in pull requests. Run locally with
 `sbt 'project coreJVM' coverage test coverageReport`. CI uploads reports and keeps
 instrumented output out of normal build caches. Scoverage does not support Scala 3
 Scala.js instrumentation; JavaScript adapters remain covered by functional tests.
@@ -109,9 +111,9 @@ presentation. `WorkbookDefinitionsSpec` checks the current catalogue factories
 for unique element IDs and serialization without fixing their lesson structure.
 
 CI ([tests.yml](../.github/workflows/tests.yml)) runs each test suite once: shared core tests on
-Scala.js (`scala-js`) and, instrumented for the coverage gate, on the JVM (`core-coverage`);
-`scala-jvm` compiles the JVM core only for the server, its MySQL integration and the assembly
-check. Browser bundles link in their own job and the Chromium suites run in two shards
+Scala.js (`scala-js`); `scala-jvm` runs the JVM-only core suites, the server, its MySQL integration
+and the assembly check. On `main`, `core-coverage` also runs the shared tests instrumented on the
+JVM. Browser bundles link in their own job and the Chromium suites run in two shards
 (`WORKBOOK_TEST_SHARD=i/n`). The required `tests` status gates everything.
 
 About half of a clean `core` compile is macro expansion: roughly a quarter uPickle
