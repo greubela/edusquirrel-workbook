@@ -54,3 +54,8 @@ parsedAst?
 The goal is to finish this refactoring. First analyze what of these things already are implemented in a clean way,
 which areas would benefit from a refactor, and what things are not implemented yet (if there are good reasons not to
 implement them as outlined, say so). Update the migration documents accordingly.
+
+Addendum (2026-12-03): In the UML diagram, every method recognized as a main method should have a little green svg flag
+on the far right of its method area (after the return type). Similarly, the editor should show the same flag in the
+gutter of this method. The green flag should look similar to the Snap one. Clicking on that flag should run that code.
+Note that the annotation for code runs might need an additional field to specify which main method ran.

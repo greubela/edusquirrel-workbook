@@ -9,11 +9,15 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleRecreateShapeInteraction}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
 
+import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
 
 class MonksWorkbookSpec extends FunSuite {
+  private given ExecutionContext = ExecutionContext.global
   private lazy val workbook = CreateMonksWorkbook(null).createWorkbook
 
   /** Language-map keys of the monk workbook in order of first use, read from the element constructors. */
@@ -124,18 +128,6 @@ class MonksWorkbookSpec extends FunSuite {
     assertEquals(read(code).toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 1)
   }
 
-  editorIds.foreach { id =>
-    test(s"$id starting code parses into the shared BeExpression and converts to Snap") {
-      val code = CreateMonksWorkbook.EditorCode(id)
-      assert(checked(code).completed, id)
-      val source = read(code)
-      val snap = source.convertToLanguage(SnapLanguage).toOption.getOrElse(fail("No Snap form for " + id))
-      assert(snap.isInstanceOf[ProgrammingStateSnapScalaModel])
-      // Parsing the exported blocks must also work; producing XML alone is insufficient.
-      snap.toBeExpression
-    }
-  }
-
   /** Functions of Python's standard turtle module that the shared turtle commands print. */
   private val standardPythonTurtle = Set("forward", "backward", "left", "right", "penup", "pendown", "setheading", "goto",
     "setx", "sety", "dot", "pensize", "speed", "home", "reset", "clear", "circle", "color", "showturtle", "hideturtle", "towards")
@@ -150,8 +142,15 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   editorIds.foreach { id =>
-    test(s"$id starting code converts to standard Python, and the Python back to Java and Snap") {
-      val fromPython = python(read(CreateMonksWorkbook.EditorCode(id)))
+    test(s"$id starting code runs, converts to Snap and to standard Python, and the Python back to Java and Snap") {
+      val code = CreateMonksWorkbook.EditorCode(id)
+      val source = read(code)
+      assert(source.toBeExpression.programExecution.completed, id)
+      val snap = source.convertToLanguage(SnapLanguage).toOption.getOrElse(fail("No Snap form for " + id))
+      assert(snap.isInstanceOf[ProgrammingStateSnapScalaModel])
+      // Parsing the exported blocks must also work; producing XML alone is insufficient.
+      snap.toBeExpression
+      val fromPython = python(source)
       Seq(Java, SnapLanguage).foreach { target =>
         val result = fromPython.convertToLanguage(target)
         assert(!result.losesFunctionality, s"$id Python -> $target: ${result.messages}")
@@ -266,5 +265,66 @@ class MonksWorkbookSpec extends FunSuite {
         assertEquals(back.toBeExpression.turtleCommandExecutionInfo.completedCommands.toSeq, expected, s"Python -> $target")
       }
     }
+  }
+
+  /** Independently authored sample solutions, written as complete classes. */
+  private object Solutions {
+    private val helpers =
+      """  static void stein(double breite) {
+        |    Turtle.forward(breite); Turtle.turnLeft(90); Turtle.forward(20); Turtle.turnLeft(90);
+        |    Turtle.forward(breite); Turtle.turnLeft(90); Turtle.forward(20); Turtle.turnLeft(90);
+        |  }
+        |  static void hoch() { Turtle.penUp(); Turtle.turnLeft(90); Turtle.forward(20); Turtle.turnRight(90); Turtle.penDown(); }
+        |  static void runter() { Turtle.penUp(); Turtle.turnRight(90); Turtle.forward(20); Turtle.turnLeft(90); Turtle.penDown(); }
+        |  static void springe(double weite) { Turtle.penUp(); Turtle.forward(weite); Turtle.penDown(); }
+        |""".stripMargin
+    val koch =
+      """  static void koch(double laenge, int tiefe) {
+        |    if (tiefe == 0) { Turtle.forward(laenge); return; }
+        |    koch(laenge / 3, tiefe - 1); Turtle.turnLeft(60);
+        |    koch(laenge / 3, tiefe - 1); Turtle.turnRight(120);
+        |    koch(laenge / 3, tiefe - 1); Turtle.turnLeft(60);
+        |    koch(laenge / 3, tiefe - 1);
+        |  }
+        |""".stripMargin
+    def program(body: String, main: String): String =
+      s"public class Zeichnung {\n$body\n  public static void main(String[] args) {\n    $main\n  }\n}\n"
+    val byTask: Map[String, String] = Map(
+      "e1" -> program("", "Turtle.forward(60); Turtle.turnLeft(90); Turtle.forward(20); Turtle.turnLeft(90); " +
+        "Turtle.forward(60); Turtle.turnLeft(90); Turtle.forward(20);"),
+      "e3" -> program(
+        """  static void vieleck(int ecken, double laenge) {
+          |    for (int i = 0; i < ecken; i++) { Turtle.forward(laenge); Turtle.turnLeft(360.0 / ecken); }
+          |  }
+          |  static void springe(double weite) { Turtle.penUp(); Turtle.forward(weite); Turtle.penDown(); }
+          |""".stripMargin, "vieleck(4, 60); springe(100); vieleck(6, 40);"),
+      "e4" -> program(helpers + "  static void zeichneTurm(int n) {\n    if (n == 0) { return; }\n    stein(40); hoch(); zeichneTurm(n - 1);\n  }\n",
+        "zeichneTurm(5);"),
+      "e5" -> program(helpers + "  static void zeichnePyramide(int n) {\n    if (n == 0) { return; }\n" +
+        "    stein(n * 20); hoch(); springe(10); zeichnePyramide(n - 1); springe(-10); runter();\n  }\n",
+        "zeichnePyramide(4); springe(100); zeichnePyramide(3);"),
+      "e6b" -> program(helpers + "  static void zeichneTreppe(int n) {\n    if (n == 0) { return; }\n" +
+        "    stein(n * 20); hoch(); zeichneTreppe(n - 1); runter();\n  }\n",
+        "zeichneTreppe(4); springe(120); zeichneTreppe(3);"),
+      "k4" -> program(koch, "for (int i = 0; i < 3; i++) { koch(270, 2); Turtle.turnRight(120); }"))
+  }
+
+  private def drawingTask(id: String) = workbook.allChildrenFullSubtree.collectFirst {
+    case task: TurtleRecreateShapeInteraction if task.elementId == s"monks-$id" => task
+  }.get
+
+  /** Requests every grader of a drawing task for the Java `source`, as the check button does, except the unit tests:
+    * they run Python in the worker, which the browser check `monks-workbook-solution` covers for the snowflake.
+    */
+  private def grade(id: String, source: String) =
+    Future.traverse(drawingTask(id).gradingElements.filterNot(_.isInstanceOf[ProgrammingUnitTestGrader]))(
+      _.gradeStateSafe(ProgrammingStateInternalRepresentation.fromRaw(source, Java, drawingTask(id).dependencies), true, UpdateImportance.MAJOR,
+        ExecutionContextInformation.default))
+
+  test("independently authored solutions of every drawing task pass all of its drawing graders") {
+    Future.traverse(editorIds)(id => grade(id, Solutions.byTask(id)).map(id -> _)).map(_.foreach { (id, results) =>
+      assert(results.nonEmpty, id)
+      results.foreach(result => assert(result.gradingStatus.isCorrect, clues(id, result.grader, result.gradingStatus)))
+    })
   }
 }

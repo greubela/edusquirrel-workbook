@@ -113,6 +113,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
     List("distance: float", "enabled: bool", "label: str", "day: date", "value: Any").foreach { hint =>
       assert(python.toPythonCode.contains(hint), clue = python.toPythonCode)
     }
+    assert(python.toPythonCode.linesIterator.contains("from datetime import date"), clue = python.toPythonCode)
     assert(!python.toPythonCode.contains("EvaEntityName"), clue = python.toPythonCode)
     assertStablePython(python)
   }

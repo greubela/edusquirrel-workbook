@@ -297,6 +297,34 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
+  test("other tabs follow the current draft: enabled when it reads completely, blocked when unfinished, the latest draft decides") {
+    val valid = ProgrammingState.fromRaw(
+      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n\n\t  ", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val unfinished = ProgrammingState.fromRaw(
+      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n\n\t  ", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val f = new Fixture(valid)
+    /** Whether Python and Snap! are offered once focusing them has prepared their conversions. */
+    def offered(): Future[Seq[Boolean]] = {
+      Seq("Python", "Snap!").foreach(label => tab(label).asInstanceOf[dom.html.Element].focus())
+      laterOnPage(50).map(_ => Seq("Python", "Snap!").map(label => tab(label).getAttribute("aria-disabled") != "true"))
+    }
+    offered().flatMap { enabled =>
+      assertEquals(enabled, Seq(true, true))
+      f.state.set(unfinished)
+      offered()
+    }.flatMap { enabled =>
+      assertEquals(enabled, Seq(false, false))
+      assertEquals(tab("Java").getAttribute("aria-selected"), "true")
+      Seq(valid, unfinished, valid).foreach(f.state.set)
+      offered()
+    }.map { enabled =>
+      assertEquals(enabled, Seq(true, true))
+      assertEquals(f.state.now(), valid)
+    }.andThen { case _ => f.close() }
+  }
+
   test("arrow keys move focus between tabs without switching the draft") {
     val source = ProgrammingState.fromRaw("forward(1)", Python)
     val f = new Fixture(source)
