@@ -30,23 +30,52 @@ class ExternalExecutionSpec extends FunSuite {
 
   private lazy val directory: Path = Files.createTempDirectory("roundtrip-execution")
 
-  private def waitFor(process: Process, description: String): Unit =
-    if !process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS) then {
+  private def waitFor(process: Process, description: String, seconds: Int = 30): Unit =
+    if !process.waitFor(seconds, java.util.concurrent.TimeUnit.SECONDS) then {
       process.destroyForcibly()
-      throw IllegalStateException(s"$description exceeded 30 seconds.")
+      throw IllegalStateException(s"$description exceeded $seconds seconds.")
     }
 
-  private def runPython(source: String, name: String): Output = {
-    val file = directory.resolve(s"$name.py")
-    Files.writeString(file, source, UTF_8)
-    val builder = new ProcessBuilder("python3", file.toString)
+  /** The programs' outputs by name, every program run as `__main__` of its own fresh module in one interpreter by a
+    * runner that captures each program's output, as `runJava` does.
+    */
+  private def runPython(programs: Seq[(String, String)]): Map[String, Output] = if programs.isEmpty then Map.empty else {
+    val root = Files.createTempDirectory(directory, "python")
+    val files = programs.map { (name, source) =>
+      val file = root.resolve(s"$name.py")
+      Files.writeString(file, source, UTF_8)
+      file.toString
+    }
+    val runner = root.resolve("runner.py")
+    Files.writeString(runner,
+      """import contextlib, io, os, sys, traceback, types
+        |for path in sys.argv[1:]:
+        |    out, err = io.StringIO(), io.StringIO()
+        |    module = types.ModuleType("__main__")
+        |    module.__file__ = path
+        |    runner, sys.modules["__main__"] = sys.modules["__main__"], module
+        |    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        |        try:
+        |            with open(path, encoding="utf-8") as file:
+        |                exec(compile(file.read(), path, "exec"), module.__dict__)
+        |        except SystemExit:
+        |            pass
+        |        except BaseException:
+        |            traceback.print_exc()
+        |    sys.modules["__main__"] = runner
+        |    name = os.path.basename(path)[:-3]
+        |    sys.stdout.write(f"====={name}\n{out.getvalue()}-----\n{err.getvalue()}#####\n")
+        |""".stripMargin, UTF_8)
+    val builder = new ProcessBuilder((Seq("python3", runner.toString) ++ files)*).redirectErrorStream(true)
     builder.environment().put("PYTHONIOENCODING", "utf-8")
     val process = builder.start()
-    val stdout = Future(new String(process.getInputStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
-    val stderr = Future(new String(process.getErrorStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
-    waitFor(process, s"Python $name")
-    Output(Await.result(stdout, 1.minute), Await.result(stderr, 1.minute))
+    val textFuture = Future(new String(process.getInputStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
+    waitFor(process, "the Python programs", seconds = 120)
+    outputs(Await.result(textFuture, 1.minute))
   }
+
+  private def outputs(text: String): Map[String, Output] =
+    "(?s)=====([^\n]*)\n(.*?)-----\n(.*?)#####\n".r.findAllMatchIn(text).map(found => found.group(1) -> Output(found.group(2), found.group(3))).toMap
 
   /** Every Java program in a package of its own, compiled at once and run in one JVM by a runner that captures each
     * program's output. Programs `javac` rejects are reported with its messages and left out of the run.
@@ -90,14 +119,13 @@ class ExternalExecutionSpec extends FunSuite {
       }
     }
     val (compiled, rejected) = compile(programs.map(_._1).toSet, Map.empty)
-    val outputs = if compiled.isEmpty then Map.empty[String, Output] else {
+    val ran = if compiled.isEmpty then Map.empty[String, Output] else {
       val run = new ProcessBuilder((Seq("java", "-cp", root.resolve("classes").toString, "Runner") ++ compiled.toSeq)*).start()
       val textFuture = Future(new String(run.getInputStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
       waitFor(run, "the Java corpus")
-      val text = Await.result(textFuture, 1.minute)
-      "(?s)=====([^\n]*)\n(.*?)-----\n(.*?)#####\n".r.findAllMatchIn(text).map(found => found.group(1) -> Output(found.group(2), found.group(3))).toMap
+      outputs(Await.result(textFuture, 1.minute))
     }
-    outputs ++ rejected.map((name, log) => name -> Output("", s"COMPILE ERROR\n$log"))
+    ran ++ rejected.map((name, log) => name -> Output("", s"COMPILE ERROR\n$log"))
   }
 
   private def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): Either[String, String] =
@@ -127,17 +155,15 @@ class ExternalExecutionSpec extends FunSuite {
       val expression = ProgrammingState.fromRaw(example.source, origin).toBeExpression
       (id, example, origin, printed(expression, Python), printed(expression, Java))
     }
-    val python = Await.result(Future.traverse(prepared) { (id, example, origin, ownPython, _) =>
-      Future {
-        val original = Option.when(origin == Python)(runPython(example.source, s"${id}_original"))
-        id -> (original, ownPython.map(runPython(_, s"${id}_printed")))
-      }
-    }, 10.minutes).toMap
+    val pythonRun = Future(runPython(prepared.collect { case (id, example, Python, _, _) => s"${id}o" -> example.source } ++
+      prepared.collect { case (id, _, _, Right(source), _) => id -> source }))
     val java = runJava(prepared.collect { case (id, _, _, _, Right(source)) => id -> source } ++
       prepared.collect { case (id, example, Java, _, _) => s"${id}o" -> example.source })
-    prepared.map { (id, example, origin, _, javaSource) =>
-      val (pythonOriginal, printedPython) = python(id)
-      val original = pythonOriginal.getOrElse(java.getOrElse(s"${id}o", Output("", "did not run")))
+    val python = Await.result(pythonRun, 10.minutes)
+    prepared.map { (id, example, origin, ownPython, javaSource) =>
+      val notRun = Output("", "did not run")
+      val original = (if origin == Python then python else java).getOrElse(s"${id}o", notRun)
+      val printedPython = ownPython.map(_ => python.getOrElse(id, notRun))
       val expected = original.normalized
       val problems = Vector.newBuilder[String]
       if original.stderr.contains("Traceback") || original.stderr.contains("EXCEPTION") || original.stderr.contains("COMPILE ERROR") then
