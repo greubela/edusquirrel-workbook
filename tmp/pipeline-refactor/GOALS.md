@@ -1,5 +1,24 @@
 # Finishing the pipeline and editor refactor: goals, status, plan
 
+## Decisions of 2026-12-03 (binding)
+
+- D1 Persist text, not the AST: `ProgrammingStateInternalRepresentation`'s codec writes its `RawProgram` (module
+  texts, module meta, dependencies) and reads it through the cached parse step; no zipped AST JSON.
+- D2 Converter 3 for the internal representation may write text and parse it again (the writers emit strings); the
+  AGENTS.md hard rule is amended for this state.
+- D3 Automatic commits (pause in typing) never commit a change whose reading would apply a replacement pattern (or
+  make a part unsupported); such changes stay uncommitted with a gutter warning. A manual commit (`forceCommit`) commits
+  them: Ctrl+S, a commit button in the editor controls, and actions that need the committed program (switching
+  editor/language tab, running). Buttons of such actions show a warning while a forced commit would rewrite code.
+  Unreadable/Impossible changes keep their rules.
+- D4 Uncommitted drafts may be lost on reload for now. Maybe later: `ProgrammingStateWithUncommittedChanges(editorState)
+  extends ProgrammingState`, pushed as TEMPORARY, so a reload restores drafts.
+- D5 Readers of earlier `ProgrammingState` schemas stay (AGENTS.md persisted-data exception): the deployed schema and
+  the pre-refactor meta-information schema of `ProgrammingStateJavaStructured`/`…PythonStructured`, both re-read from
+  their program text.
+- Working rule: after every step check that callers consolidate on `ProgrammingStateConverter` (extend it only with
+  small, reused, atomic members) and that layers stay separate (add a layer or data structure rather than duplicate).
+
 Status of the six goals in [USER_PROMPT.txt](USER_PROMPT.txt) (2026-12-03, base `andre-dev` at `50bb6ef7`). This file
 supersedes the status lines of [DESIGN.md](DESIGN.md), [EDITORS.md](EDITORS.md) and [PORTING_PLAN.md](PORTING_PLAN.md)
 §6 where they differ; [LAYERED_PIPELINE.md](LAYERED_PIPELINE.md) and [WRITE_PIPELINES.md](WRITE_PIPELINES.md) describe
@@ -94,14 +113,8 @@ Differs from the requested design (refactor):
 - `StructureDefinition(kind, name)` cannot key drafts: no owner path, no overload parameters. Use a definition path
   (`[class Main, function draw(int)]`) as DESIGN.md "Editor commits" agreed; Python module code is its own owner.
 
-Decision:
-- "Do not commit a change if it would be re-written automatically" contradicts DESIGN.md ("replacement warnings, not a
-  size"). With the Parsed AST in the state (goal 6) the committed answer keeps the student's text, so committing never
-  rewrites it; patterns only apply on conversion. Proposal: commit everything that reads (Easy), and show the warning;
-  hold back only Unreadable/Impossible. If "rewritten" means the editor text is replaced by the normalized form after a
-  commit, a new size `Rewritten` is needed instead.
-- Persisting drafts: with local drafts, uncommitted text is lost on reload (at most the last second, plus Impossible
-  drafts). Accept, or keep drafts in browser-local storage per element.
+Decided: D3 (no automatic commit of changes the reading rewrites; `forceCommit` on Ctrl+S, a button, tab switch and
+run, with warnings on those buttons) and D4 (drafts may be lost on reload for now).
 
 ## 4. Language tabs disabled until analysed, warning icon when lossy
 
@@ -130,30 +143,27 @@ Plan:
   cannot: nodes hold spans, the text is kept once per module). Its converters are the pipeline's: `fromRaw` = parse
   step; to BeExpression = the rest of the route from Parsed (`Pipelines.java.fromParsed`, cached); from BeExpression =
   writer then parse step.
-- Legacy: `ProgrammingStateJavaStructured`/`…PythonStructured` become read-only legacy classes of the deployed schema
-  (`definedClasses`, `usesDependencies`; `main` and `DEPLOYED_FOR_GDP_DO_NOT_CHANGE` still write it). The `andre-dev`
-  schema (`metaInformation`, `uncommitted`) was never deployed, so by the persisted-data policy it is dropped, then
+- Legacy (D5): `ProgrammingStateJavaStructured`/`…PythonStructured` become read-only legacy schemas (deployed and
+  pre-refactor meta information), then
   converted through one public route `ProgrammingStateConverter.fromLegacy(state): PipelineResult[InternalRepresentation]`
   (join text, parse). Editors accept any `ProgrammingState` and push only the new state.
 - Python's visibilities (module meta) must survive: keep them in `RawModule.meta` of the representation.
 
-Decision / reasons to deviate:
-- **Persist text, not the AST.** Serializing `Program[ParsedAstElement]` ties saved answers to node classes: every AST
-  change would invalidate stored data (LAYERED_PIPELINE A.1 and DESIGN.md "Long-term state shape" already rejected
-  this). The codec writes the `RawProgram` (module texts + meta + dependencies) and reads it back through the cached
-  parse step, so the in-memory value still carries `parsed`. Zipping is then unnecessary: source text is far smaller
-  than a zipped AST JSON; compress the history payload as a whole if storage matters.
-- **Hard conversion rule:** AGENTS.md forbids converter 3 to "print and re-read raw text". For a state whose content
-  *is* the Parsed tree of text, writing text and parsing it is the only way that keeps spans, unless writers build
-  trees (rejected by WRITE_PIPELINES "the converter emits strings"). Proposal: amend the rule for this state.
-- Snap and BeExpression keep their states; `associatedLanguage` restricted to Java/Python.
+Decided: D1 (persist the `RawProgram` text, read through the cached parse step; no zipped AST) and D2 (converter 3
+writes text and parses it). Snap and BeExpression keep their states; `associatedLanguage` is Java or Python.
 
-## Order of work
+## Order of work (streams)
 
-1. Goal 6 core: state, codec (text-based), legacy route, `fromRaw` returning `PipelineResult`; route the state through
-   `ProgrammingStateDerivations`/converter. Snapshot spec for the new persisted format.
-2. Goal 2 result shape: pattern ids, layer grouping, unsupported diagnostics; `ConversionResult` → `PipelineResult`.
-3. One draft analysis (worker) shared by gutter, tabs and UML (goals 3–5).
-4. Editor state (goal 3): local `Var` keyed by definition path; commits write the new state; delete `uncommitted`,
-   TEMPORARY handling, `CommittedAnswer` lens. Doc: `docs/code-component-editor-commits.md`.
-5. Goal 1 clean-up: move remaining text readers onto the Parsed layer; delete the structure step and leftovers.
+- **S1 State (goal 6):** `ProgrammingStateInternalRepresentation` with its text codec and snapshot spec; legacy schemas
+  read-only and converted via `ProgrammingStateConverter`; `fromRaw` and the three converters on the pipeline;
+  derivations, graders, workbooks and editors' state views switched to the new state.
+- **S2 Results (goal 2, parts of goal 1):** pattern ids per change, layer in `PipelineStepInfo`, ordered pattern lists per
+  frontend, writing losses as step diagnostics, `ConversionResult` replaced by `PipelineResult`; one main detection.
+- **S3 Analysis and tabs (goals 4, 5):** one draft analysis on the API (what reading applies, per definition, and what
+  writing each target language reports), run off the UI thread and cached; tabs disabled until analysed, warning icon;
+  UML notes from it.
+- **S4 Editor (goal 3), after S1:** local `Var[CodeComponentEditorState]` keyed by definition paths; automatic commits by
+  size without rewrites, `forceCommit`; delete `uncommitted`, `CommittedAnswer`'s lens, TEMPORARY handling; doc.
+- **S5 Clean-up (goal 1), after S1/S4:** text readers on the Parsed layer; delete the structure step
+  (`vm/parsing/source` splitting, `StructuredProgramConversions`), `SourceTokens`, `detectedIn` re-tokenizing,
+  `SnapCustomBlockMerge`; layers `private[conversion]` where possible.
