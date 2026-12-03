@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 import it.evadid.vm.conversion.WritingSteps
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
@@ -15,7 +15,6 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.printing.ModuleLayout
 import it.evadid.vm.naming.BeEntityName
 import scala.util.control.NonFatal
@@ -31,9 +30,9 @@ private[evadid] object ProgramForUnitTestExecution {
   private[evadid] def fromState(state: ProgrammingState): Either[UnitTestConversionError, ProgramForUnitTestExecution] =
     convertedFromState(state).left.map(UnitTestConversionError.apply)
 
-  private[evadid] def fromSharedExpression(state: ProgrammingState, environment: ProgrammingEnvironment)
+  private[evadid] def fromSharedExpression(state: ProgrammingState)
       : Either[UnitTestConversionError, ProgramForUnitTestExecution] = try {
-    val expression = state.inEnvironment(environment).expression.expression
+    val expression = state.toBeExpression.expression
     if expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]) then
       Left(UnitTestConversionError("The program contains code that cannot be translated for unit-test execution."))
     else {
@@ -71,9 +70,10 @@ private[evadid] object ProgramForUnitTestExecution {
 
   private def convertedFromState(state: ProgrammingState): Either[String, ProgramForUnitTestExecution] =
     try state match {
-      case value: ProgrammingStatePythonStructured => Right(ProgramForUnitTestExecution(value.toString))
+      case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == it.evadid.core.datastructures.language.AppLanguage.Python =>
+        Right(ProgramForUnitTestExecution(value.text))
       // Java runs as the Python printed from its BeExpression, the shared semantics of every language.
-      case value: ProgrammingStateJavaStructured => fromSharedExpression(value, ProgrammingEnvironment.all).left.map(_.message)
+      case value: ProgrammingStateInternalRepresentation => fromSharedExpression(value).left.map(_.message)
       case value: ProgrammingStateSnapScalaModel => SnapStateConversion.expressionForExecution(value.model, value.metaInformation).flatMap(fromExpression)
       case ProgrammingStateBeExpression(expression, _) => fromExpression(expression)
     } catch {

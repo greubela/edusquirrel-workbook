@@ -1,0 +1,68 @@
+package it.evadid.vm.conversion
+
+import it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode
+import it.evadid.vm.conversion.layer.*
+import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
+import it.evadid.vm.conversion.project.{ModuleId, RawProgram}
+import it.evadid.vm.conversion.pythoncode.{PythonAttribute, PythonCall, PythonClassDef, PythonComment, PythonExpressionStatement, PythonFunctionDef,
+  PythonImport, PythonImportFrom, PythonModule, PythonName, PythonStatement}
+import it.evadid.vm.parsing.source.SourceSpan
+import upickle.default.ReadWriter
+
+/** A main method of a program: where a run of it can start ([[ProgrammingStateConverter.mainEntries]]). `path` names it
+  * as definitions are named ([[StructurePath]], e.g. `[class Main, function main(String[])]`); `span` is its
+  * definition's span in the text of `module`, as [[ProgrammingStateConverter.definitionPaths]] gives it.
+  */
+final case class MainEntry(path: StructurePath, module: ModuleId, span: SourceSpan) derives ReadWriter {
+  /** What holds it: its class (`[class Main]`), or Python's module code. */
+  def owner: StructurePath = StructurePath(path.definitions.dropRight(1))
+}
+
+object MainEntry {
+  private val info = PipelineStepInfo("main-entries", PipelineLayer.Normalized, "Find the main methods", "Die main-Methoden finden")
+
+  /** The main methods of a program of Java or of Python modules, in the order the program has them; a run starts at the
+    * first one.
+    *  - Java: the start method of each class with a program start, as [[MoveMainMethodsToGlobalCode]] moves them to
+    *    global scripts (`static void main(String[])`, else a static parameterless `main`; an instance `main` never
+    *    counts), in source order.
+    *  - Python: at most one, the function its module code starts: its last statement besides comments and imports (on
+    *    the Normalized layer, where a main guard is module code) calls a module function `main()` or the `main` of a
+    *    module class (`Main.main()`) without arguments.
+    *
+    * Kept per program; the trees come from the cached Parsed and Normalized layers.
+    */
+  private[conversion] val step: SyncPipeline[RawProgram, Vector[MainEntry]] = new SyncPipeline[RawProgram, Vector[MainEntry]] {
+    override val steps: Vector[PipelineStepInfo] = Pipelines.parse.steps ++ Pipelines.python.normalize.steps :+ info
+    override def apply(raw: RawProgram): PipelineResult[Vector[MainEntry]] =
+      Pipeline.continue(Pipelines.parse(raw)) { parsed =>
+        val starts: PipelineResult[Vector[ParsedAstElement]] = parsed match {
+          case ParsedProgram.Java(read) =>
+            PipelineResult.Succeeded(MoveMainMethodsToGlobalCode[Parsed](read.texts).starts(read.program).map(_._2))
+          case ParsedProgram.Python(read) => Pipelines.python.normalize(read).map(normalized => pythonStart(normalized.program).toVector)
+        }
+        Pipeline.continue(starts)(found => ProgrammingStateConverter.definitionPaths(raw).map(definitions =>
+          found.flatMap(function => definitions.get(function.origin.module).map { (language, defined) =>
+            val offset = function.span.start
+            val path = StructurePath.at(defined, language, offset)
+            MainEntry(path, function.origin.module, defined.find(entry => entry.path == path && entry.span.contains(offset)).fold(function.span)(_.span))
+          })))
+      }
+  }.cached(Some(32))
+
+  /** The function Python's module code starts, if it starts one (see [[step]]). */
+  private def pythonStart(program: Program[PythonModule[Normalized]]): Option[PythonFunctionDef[Normalized]] = {
+    val statements = program.globalCode.flatMap(_.statements)
+    def main(in: Seq[PythonStatement[Normalized]]) = in.collect { case function: PythonFunctionDef[Normalized] if function.name == "main" => function }.lastOption
+    statements.filterNot {
+      case _: PythonComment[?] | _: PythonImport[?] | _: PythonImportFrom[?] => true
+      case _ => false
+    }.lastOption.flatMap {
+      case PythonExpressionStatement(_, PythonCall(_, PythonName(_, "main"), arguments)) if arguments.isEmpty => main(statements)
+      case PythonExpressionStatement(_, PythonCall(_, PythonAttribute(_, PythonName(_, owner), "main"), arguments)) if arguments.isEmpty =>
+        statements.collect { case definition: PythonClassDef[Normalized] if definition.name == owner => definition }.lastOption
+          .flatMap(definition => main(definition.members))
+      case _ => None
+    }
+  }
+}

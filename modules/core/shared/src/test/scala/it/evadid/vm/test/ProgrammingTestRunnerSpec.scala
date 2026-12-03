@@ -122,7 +122,7 @@ class ProgrammingTestRunnerSpec extends FunSuite {
     assert(snap.isRight, snap)
     val expression = ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toBeExpression)
     assert(expression.exists(_.pythonSource.contains("forward")), expression)
-    assert(ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toPythonStructured).isRight)
+    assert(ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toPythonState).isRight)
     assert(ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("class {", Java)).isLeft)
   }
 

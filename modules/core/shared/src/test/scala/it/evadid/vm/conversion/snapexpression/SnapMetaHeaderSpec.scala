@@ -3,8 +3,7 @@ package it.evadid.vm.conversion.snapexpression
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
@@ -12,9 +11,9 @@ import munit.FunSuite
 /** A Snap state's meta information: an attribute, written into and read from one JSON scene header entry. */
 class SnapMetaHeaderSpec extends FunSuite {
   private val python = ProgrammingState.fromRaw("from turtle import *\n\nsize: int = 2\n\ndef step(times: int) -> int:\n    k: int = times * size\n" +
-    "    forward(k)\n    return k\n\ndef main():\n    count: int = 3\n    forward(step(count))\n\nmain()\n", Python)
+    "    forward(k)\n    return k\n\ndef main():\n    count: int = 3\n    forward(step(count))\n\nmain()\n", Python, KnownDependencies.libraries)
   private def name(text: String) = BeEntityName.fromCodeString(text)
-  private def document(xml: String) = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => fail(failure.message), identity)
+  private def document(xml: String) = SourceParsing.snap(xml).syntax.fold(failure => fail(failure.message), identity)
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
 
   test("converter 3 records each variable's place and type and each block's types") {
@@ -23,18 +22,17 @@ class SnapMetaHeaderSpec extends FunSuite {
       Map("size" -> VariableConfig(name("size"), BeDataType.Int, VariablePosition.Program),
         "count" -> VariableConfig(name("count"), BeDataType.Int, VariablePosition.LocalOf(name("main")))),
       Map("step" -> FunctionConfig(Map("times" -> BeDataType.Int), Some(BeDataType.Int), Map("k" -> BeDataType.Int)))))
-    // The project's header holds the same variables and blocks (libraries are detected or given), so raw reading of its
-    // XML gives the same state.
-    assertEquals(SnapMetaHeader.of(snap.model), Some(snap.metaInformation.copy(availableDependencies = Set.empty)))
+    // The project's header holds the same libraries, variables and blocks, so raw reading of its XML gives the same state.
+    assertEquals(SnapMetaHeader.of(snap.model), Some(snap.metaInformation))
     assertEquals(ProgrammingState.fromRaw(snap.toSnapXml, SnapLanguage), snap)
-    assertEquals(snap.toPythonStructured.toString, python.toBeExpression.toPythonStructured.toString)
+    assertEquals(snap.toPythonState.toString, python.toBeExpression.toPythonState.toString)
   }
 
   test("the attribute decides: XML is written with it, reading uses it, a different header is replaced") {
     val snap = ProgrammingStateSnapScalaModel.of(python.toBeExpression)
     val untyped = snap.copy(metaInformation = SnapStateMetaInformation(snap.availableDependencies))
-    assertEquals(SnapMetaHeader.of(document(untyped.toSnapXml)), Some(untyped.metaInformation.copy(availableDependencies = Set.empty)))
-    assert(untyped.toPythonStructured.toString.contains("count: float"), untyped.toPythonStructured.toString)
+    assertEquals(SnapMetaHeader.of(document(untyped.toSnapXml)), Some(untyped.metaInformation))
+    assert(untyped.toPythonState.toString.contains("count: float"), untyped.toPythonState.toString)
     assertEquals(drawing(untyped), drawing(snap))
     // withMeta replaces the entry rather than adding one.
     val twice = SnapMetaHeader.withMeta(SnapMetaHeader.withMeta(snap.model, untyped.metaInformation), snap.metaInformation)
@@ -44,10 +42,12 @@ class SnapMetaHeaderSpec extends FunSuite {
 
   test("XML without meta information stays as it is; every project variable is then the program's, typed by its values") {
     val xml = """<project name="p" app="Snap! 10" version="2"><scenes select="1"><scene name="p"><stage name="Stage"><sprites select="1"><sprite name="S"><scripts><script><block s="receiveGo"/><block s="doSetVar"><l>n</l><l>3</l></block><block s="doSetVar"><l>flag</l><l><bool>true</bool></l></block><block s="doSetVar"><l>mixed</l><l>1</l></block><block s="doSetVar"><l>mixed</l><l><bool>true</bool></l></block><block s="doSetVar"><l>m</l><block s="reportVariadicSum"><list><block var="n"/><l>1</l></list></block></block><block s="forward"><block var="m"/></block></script></scripts></sprite></sprites></stage><variables><variable name="n"><l>0</l></variable><variable name="flag"><l>0</l></variable><variable name="m"><l>0</l></variable><variable name="mixed"><l>0</l></variable></variables></scene></scenes></project>"""
-    val state = ProgrammingStateSnapScalaModel.fromRaw(xml)
-    assertEquals(state.toSnapXml, xml)
+    val state = ProgrammingStateSnapScalaModel.fromRaw(xml, KnownDependencies.libraries)
+    assertEquals(ProgrammingStateSnapScalaModel.fromRaw(xml).toSnapXml, xml)
+    assertEquals(SnapMetaHeader.of(document(state.toSnapXml)).map(_.availableDependencies), Some(KnownDependencies.libraries),
+      "the libraries it is read with are written into its header")
     assertEquals(state.metaInformation.variables, Map.empty)
-    val text = state.toPythonStructured.toString
+    val text = state.toPythonState.toString
     // n and m only hold numbers, a float as in Snap; flag only a truth value (its saved 0 is never read); mixed holds
     // both, so it stays untyped.
     Seq("n: float", "m: float", "flag: bool", "mixed: Any").foreach(line => assert(text.linesIterator.exists(_.startsWith(line)), s"$line in\n$text"))
@@ -59,7 +59,7 @@ class SnapMetaHeaderSpec extends FunSuite {
     assertEquals(SnapMetaHeader.read("{not json"), None)
     val snap = ProgrammingStateSnapScalaModel.of(python.toBeExpression)
     val damaged = snap.toSnapXml.replaceAll("<metaInformation>.*?</metaInformation>", "<metaInformation>{not json</metaInformation>")
-    assertEquals(ProgrammingStateSnapScalaModel.fromRaw(damaged).metaInformation.variables, Map.empty)
+    assertEquals(ProgrammingStateSnapScalaModel.fromRaw(damaged, KnownDependencies.libraries).metaInformation.variables, Map.empty)
   }
 
   test("legacy Snap states' type headers become their meta information") {

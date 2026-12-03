@@ -1,23 +1,26 @@
 package it.evadid.vm.conversion.views
 
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.uml.*
-import it.evadid.vm.code.defining.{BeDefineClass, BeUnknownDependency}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDependency, BeUnknownDependency}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.types.BeDataType
 
-/** Read-only boxes of what a program uses without defining it, independent of the source language.
-  *
-  * Recognized library classes are `Library` boxes. What the program implies but nothing defines (its unknown
-  * dependency) is marked [[UmlMember.implied]]: a member of a library class joins that class's box, and any other
-  * class becomes an `Unknown` box.
+/** Read-only boxes of what a program uses without defining it, as two separate diagrams: the `Library` boxes of the
+  * state's own dependencies, and the `Unknown` boxes of what the program implies but nothing defines (its unknown
+  * dependency, from the analysis), whose members are all [[UmlMember.implied]]. An unknown member of a library class
+  * (`turtle.spin`) gets an `Unknown` box of that name next to the library's.
   */
-object ExternalUmlClasses {
-  def apply(library: Seq[UmlClass], unknown: Option[BeUnknownDependency]): UmlClassDiagram = {
-    val implied = unknown.toSeq.flatMap(dependency =>
-      dependency.rootClasses.map(unknownClass(_, static = true)) ++ dependency.memberClasses.map(unknownClass(_, static = false)))
-    // Libraries may each add to a class of the same name (Java's `Math` for `sqrt` and `random`): one box holds them all.
-    val boxes = merged(library).map(known => implied.find(_.name == known.name).fold(known)(used => keyed(union(known, used))))
-    UmlClassDiagram(boxes ++ implied.filterNot(used => library.exists(_.name == used.name)))
-  }
+private[vm] object ExternalUmlClasses {
+  /** The classes or modules of `dependencies` in registry order, as `language` calls them ([[LibraryUmlClasses]]).
+    * Libraries may each add to a class of the same name (Java's `Math` for `sqrt` and `random`): one box holds them all.
+    */
+  def libraries(language: ProgrammingLanguage, dependencies: Set[BeDependency]): UmlClassDiagram =
+    UmlClassDiagram(merged(KnownDependencies.all.filter(dependencies.contains).flatMap(LibraryUmlClasses(language, _))))
+
+  /** The classes `unknown` implies, one box per name. */
+  def unknown(unknown: BeUnknownDependency): UmlClassDiagram =
+    UmlClassDiagram(merged(unknown.rootClasses.map(unknownClass(_, static = true)) ++ unknown.memberClasses.map(unknownClass(_, static = false))))
 
   /** One box per class name, with the members of every box of that name in order. */
   private def merged(boxes: Seq[UmlClass]): Seq[UmlClass] =

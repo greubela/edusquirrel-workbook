@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{PipelineLocation, PipelineMessage, PipelineStepId, StepResult}
+import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.{Origin, Phase, PhaseRewrite}
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
@@ -14,24 +14,28 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * as a statement or a loop's update becomes `i = i + 1`; inside other expressions it stays (and has no shared form).
   * The other normalizing patterns run on the Normalized tree ([[JavaTreePattern]], [[MoveMainMethodsToGlobalCode]]).
   */
-object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] {
+private[vm] object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] {
   override val id = "java-normalize"
-  private val step = PipelineStepId(id)
+
+  override val layer: PipelineLayer = PipelineLayer.Normalized
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
     "Java's shorthand assignments become plain assignments.", "Javas Kurzformen von Zuweisungen werden einfache Zuweisungen.")
 
-  private val compoundDescription = PipelineMessage("A compound assignment x op= y becomes x = x op y.", "Eine Zuweisung x op= y wird x = x op y.")
-  private val incrementDescription = PipelineMessage("An increment i++ becomes i = i + 1.", "Ein Inkrement i++ wird i = i + 1.")
+  val compoundAssignment: PatternInfo = PatternInfo("java-compound-assignment", "A compound assignment x op= y becomes x = x op y.",
+    "Eine Zuweisung x op= y wird x = x op y.")
+  val increment: PatternInfo = PatternInfo("java-increment", "An increment i++ becomes i = i + 1.", "Ein Inkrement i++ wird i = i + 1.")
+
+  override val patterns: Vector[PatternInfo] = Vector(compoundAssignment, increment)
 
   override def rewrite(program: Program[JavaCompilationUnit[Parsed]]): StepResult[Program[JavaCompilationUnit[Normalized]]] =
     StepResult.Succeeded(program.map(unit), program.subtree.toVector.flatMap {
-      case node: JavaCompoundAssignment => Some(AppliedPattern.diagnostic(compoundDescription, PipelineLocation.of(node.origin)))
-      case node: JavaCompoundAssignmentExpression => Some(AppliedPattern.diagnostic(compoundDescription, PipelineLocation.of(node.origin)))
+      case node: JavaCompoundAssignment => Some(AppliedPattern.diagnostic(compoundAssignment, PipelineLocation.of(node.origin)))
+      case node: JavaCompoundAssignmentExpression => Some(AppliedPattern.diagnostic(compoundAssignment, PipelineLocation.of(node.origin)))
       case statement @ JavaExpressionStatement(_, update: JavaUpdate[?]) if assignable(update.operand) =>
-        Some(AppliedPattern.diagnostic(incrementDescription, PipelineLocation.of(statement.origin)))
+        Some(AppliedPattern.diagnostic(increment, PipelineLocation.of(statement.origin)))
       case loop: JavaFor[?] => loop.update.collect { case update: JavaUpdate[?] if assignable(update.operand) =>
-        AppliedPattern.diagnostic(incrementDescription, PipelineLocation.of(update.origin)) }
+        AppliedPattern.diagnostic(increment, PipelineLocation.of(update.origin)) }
       case _ => None
     })
 
@@ -45,14 +49,14 @@ object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompi
 
   /** `target op value`, narrowed to the target's type for `/` and `%`. */
   private def compound(origin: Origin, target: JavaExpression[Parsed], operator: JavaBinaryOperator, value: JavaExpression[Parsed]): JavaExpression[Normalized] = {
-    val binary = JavaBinary[Normalized](origin.replacedBy(step), expression(target), operator, expression(value))
-    if operator == JavaBinaryOperator.Divide || operator == JavaBinaryOperator.Remainder then JavaNarrowed(origin.replacedBy(step), binary) else binary
+    val binary = JavaBinary[Normalized](origin.replacedBy(compoundAssignment.id), expression(target), operator, expression(value))
+    if operator == JavaBinaryOperator.Divide || operator == JavaBinaryOperator.Remainder then JavaNarrowed(origin.replacedBy(compoundAssignment.id), binary) else binary
   }
 
   /** `operand ± 1` */
   private def changed(update: JavaUpdate[Parsed]): JavaExpression[Normalized] =
-    JavaBinary(update.origin.replacedBy(step), expression(update.operand), if update.increment then JavaBinaryOperator.Plus else JavaBinaryOperator.Minus,
-      JavaLiteral(update.origin.replacedBy(step), JavaLiteralKind.Integer, "1"))
+    JavaBinary(update.origin.replacedBy(increment.id), expression(update.operand), if update.increment then JavaBinaryOperator.Plus else JavaBinaryOperator.Minus,
+      JavaLiteral(update.origin.replacedBy(increment.id), JavaLiteralKind.Integer, "1"))
 
   private def block(value: JavaBlock[Parsed]): JavaBlock[Normalized] = JavaBlock(value.origin, value.statements.map(statement))
 
@@ -91,7 +95,7 @@ object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompi
     case JavaDoWhile(span, body, condition) => JavaDoWhile(span, block(body), expression(condition))
     case JavaFor(span, init, condition, update, body) => JavaFor(span, init.map(statement), condition.map(expression), update.map {
       case increment: JavaUpdate[Parsed] if assignable(increment.operand) =>
-        JavaAssignmentExpression(increment.origin.replacedBy(step), expression(increment.operand), changed(increment))
+        JavaAssignmentExpression(increment.origin.replacedBy(NormalizeJava.increment.id), expression(increment.operand), changed(increment))
       case other => expression(other)
     }, block(body))
     case JavaForEach(span, item, iterable, body) => JavaForEach(span, variable(item), expression(iterable), block(body))
@@ -108,9 +112,9 @@ object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompi
     case declaration: JavaVariableDeclaration[Parsed] => variable(declaration)
     case JavaAssignment(span, target, assigned) => JavaAssignment(span, expression(target), expression(assigned))
     case JavaCompoundAssignment(origin, target, operator, assigned) =>
-      JavaAssignment(origin.replacedBy(step), expression(target), compound(origin, target, operator, assigned))
+      JavaAssignment(origin.replacedBy(compoundAssignment.id), expression(target), compound(origin, target, operator, assigned))
     case JavaExpressionStatement(origin, increment: JavaUpdate[Parsed]) if assignable(increment.operand) =>
-      JavaAssignment(origin.replacedBy(step), expression(increment.operand), changed(increment))
+      JavaAssignment(origin.replacedBy(NormalizeJava.increment.id), expression(increment.operand), changed(increment))
     case JavaExpressionStatement(span, evaluated) => JavaExpressionStatement(span, expression(evaluated))
   }
 
@@ -135,7 +139,7 @@ object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompi
     case JavaArrayInitializer(span, values) => JavaArrayInitializer(span, values.map(expression))
     case JavaAssignmentExpression(span, target, assigned) => JavaAssignmentExpression(span, expression(target), expression(assigned))
     case JavaCompoundAssignmentExpression(origin, target, operator, assigned) =>
-      JavaAssignmentExpression(origin.replacedBy(step), expression(target), compound(origin, target, operator, assigned))
+      JavaAssignmentExpression(origin.replacedBy(compoundAssignment.id), expression(target), compound(origin, target, operator, assigned))
     case JavaLambda(span, parameters, body) => JavaLambda(span, parameters, block(body))
     case JavaSwitchExpression(span, selector, cases) => JavaSwitchExpression(span, expression(selector), cases.map(switchCase))
     case JavaMethodReference(span, receiver, name) => JavaMethodReference(span, receiver.map(expression), name)

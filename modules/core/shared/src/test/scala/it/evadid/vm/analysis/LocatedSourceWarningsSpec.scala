@@ -1,17 +1,17 @@
 package it.evadid.vm.analysis
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.parsing.source.{SourceParsing, SourceLines}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.parsing.source.SourceLines
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
 class LocatedSourceWarningsSpec extends FunSuite {
   test("identical unknown calls in nested Python blocks have distinct original positions") {
     val text = "\r\n\tdef f():\r\n\t\tmissing(1)\r\n\t\tmissing(1)\r\n"
-    val source = SourceParsing.parse(text, SourceLanguage.Python)
-    val warnings = PythonSourceWarnings.of(source, Set(Seq("missing")))
-    assertEquals(warnings.map(w => (w.startLine, w.startColumn, w.endColumn)), Seq((3, 3, 10), (4, 3, 10)))
+    // Positions are in the state's text, which is trimmed.
+    val warnings = PythonSourceWarnings.of(ProgrammingStateInternalRepresentation.fromRaw(text, Python), Set(Seq("missing")))
+    assertEquals(warnings.map(w => (w.startLine, w.startColumn, w.endColumn)), Seq((2, 3, 10), (3, 3, 10)))
   }
 
   test("unreadable Python and adapter-unsupported expressions are marked at their occurrences") {

@@ -6,7 +6,7 @@ package it.evadid.vm.conversion.dependencies
   * finds in the language's documentation. Every call the intrinsic table writes exists here
   * ([[it.evadid.vm.conversion.intrinsics.IntrinsicSpellings]], `LibraryStubSpec`).
   */
-object LibraryStubs {
+private[vm] object LibraryStubs {
   val javaSystem: String =
     """public final class System {
       |    public static final PrintStream out;

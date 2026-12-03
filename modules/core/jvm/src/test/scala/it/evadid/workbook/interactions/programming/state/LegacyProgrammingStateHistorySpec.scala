@@ -7,6 +7,8 @@ import munit.FunSuite
 
 /** Histories saved before programming states carried meta information (`src/test/resources/legacy-histories`, the
   * persisted-history references of that schema) are read: their answers keep their program, dependencies and meaning.
+  * Only answers have earlier readers: their program runs, saved before `ProgramTrace.main`, are records storage discards,
+  * so the references hold none.
   */
 class LegacyProgrammingStateHistorySpec extends FunSuite {
   private def history(name: String) = {
@@ -23,7 +25,7 @@ class LegacyProgrammingStateHistorySpec extends FunSuite {
   }
 
   test("a legacy Java answer keeps its classes and reads its entry class as module code, as it was written") {
-    val java = answers("ProgrammingExerciseWithLlmScaffoldingAndGrading").collect { case state: ProgrammingStateJavaStructured => state }
+    val java = answers("ProgrammingExerciseWithLlmScaffoldingAndGrading").collect { case state: ProgrammingStateInternalRepresentation => state }
     assertEquals(java.size, 1)
     assert(java.head.toString.contains("public class Drawing {"), java.head.toString)
     assertEquals(java.head.metaInformation, JavaStateMetaInformation(Set.empty))

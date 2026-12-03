@@ -118,7 +118,7 @@ cancelled. Like a grader, it has a `FeedbackRunningBehavior`: the controller ann
 importance changed) when the behaviour allows, reusing a recorded or running annotation. `maxConcurrentRuns` bounds its runs
 in a session: starting another stops the oldest, which is recorded as stopped.
 
-`FeedbackControl` handles annotations like grading and hints: `getOrCalculateAnnotation(format, force)` joins a
+`FeedbackControl` handles annotations like grading and hints: `getOrCalculateAnnotation(format, force, request)` joins a
 running request or reuses the recorded result unless forced, records `AnnotationRequestedEvent`, keeps parts in a
 [`StreamedResults`](../modules/core/shared/src/main/scala/it/evadid/workbook/control/StreamedResults.scala) buffer
 and records `AnnotationGeneratedEvent` with an `AnnotationRecord` (`Completed`, `Stopped` with the parts so far, or
@@ -127,6 +127,12 @@ and records `AnnotationGeneratedEvent` with an `AnnotationRecord` (`Completed`, 
 otherwise (`Requested`, `Running`, `Generated`). `stopAnnotation` stops a run. Runs of an earlier answer continue
 after a change and are recorded for that answer; runs of a previous session continue but record nothing into the new
 one. `StreamedResults` is generic, so hints can adopt it once they stream.
+
+An [`AnnotationRequest`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/Annotation.scala)
+says what a request asks besides the answer: `OfAnswer` (the default; automatic runs), or `RunMain(path)`, a program
+run from a chosen main method. Requests are not saved; the format decides whether a recorded value answers one
+(`AnnotationFormat.answers`: a `ProgramTrace` records the main method it ran). A request that the latest record does
+not answer generates anew, and starting it stops a running annotation of the same answer for another request.
 
 ## Verification
 

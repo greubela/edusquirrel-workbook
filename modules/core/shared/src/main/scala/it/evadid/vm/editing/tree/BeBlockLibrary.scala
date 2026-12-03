@@ -1,6 +1,7 @@
 package it.evadid.vm.editing.tree
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.SourceKind
 
 import it.evadid.vm.code.abstractions.BeExpression
@@ -11,7 +12,8 @@ import it.evadid.vm.code.others.BeStartProgram
 final case class BeBlockTemplate(statement: BeExpression)
 
 /** Statement templates offered by a block editor, built with the same parser as source programs
-  * so that inserted blocks convert and execute like typed code.
+  * so that inserted blocks convert and execute like typed code. They are read as programs depending on every library
+  * an exercise can give ([[KnownDependencies.libraries]]).
   */
 final case class BeBlockLibrary(templates: Seq[BeBlockTemplate])
 
@@ -22,7 +24,7 @@ object BeBlockLibrary {
     .getOrElse(throw IllegalArgumentException(s"Expected one statement in '$source'."))
 
   private def statementsFromPython(source: String): Seq[BeExpression] =
-    ProgrammingStateConverter.toBeExpression(ProgrammingStateConverter.readText(source, SourceKind.PythonModule)).orThrow.expression match {
+    ProgrammingStateConverter.toBeExpression(ProgrammingStateConverter.readText(source, SourceKind.PythonModule, KnownDependencies.libraries)).orThrow.expression match {
       case BeStartProgram(Some(BeSequence(statements, _))) => statements
       case _ => Nil
     }

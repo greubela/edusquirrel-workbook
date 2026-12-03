@@ -32,16 +32,17 @@ class FeedbackAnnotationSpec extends FunSuite {
       override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY,
       override val maxConcurrentRuns: Int = Int.MaxValue)
       extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
-    final class Run(val state: ProgrammingState, val partial: ProgramTrace => Unit) {
+    final class Run(val state: ProgrammingState, val request: AnnotationRequest, val partial: ProgramTrace => Unit) {
       val result = Promise[ProgramTrace]()
       val cancelled = State(false)
     }
     val runs = State(Vector.empty[Run])
     def last: Run = runs.now().last
     val format: AnnotationFormat[ProgrammingState, ProgramTrace] = ProgramTraceFormat
-    def annotate(state: ProgrammingState, execution: ExecutionContextInformation, partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] = {
+    def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
+        partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] = {
       if throwing then throw IllegalStateException("no worker")
-      val run = Run(state, partial)
+      val run = Run(state, request, partial)
       runs.update(_ :+ run)
       AnnotationRun(run.result.future, () => run.cancelled.set(true))
     }
@@ -132,6 +133,37 @@ class FeedbackAnnotationSpec extends FunSuite {
       assertEquals(annotator.runs.now().size, 1, "the completed result is kept")
       assertEquals(kept.value, trace("1"))
     }
+  }
+
+  test("a request for another main method stops the running one; a recorded run answers requests of the main it ran") {
+    import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
+    def main(owner: String) = StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
+      StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
+    def ran(main: StructurePath, messages: String*) = ProgramTrace.of(messages.map(entry), Some(main))
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    value.answer(ProgrammingState.fromRaw("class First {\n    public static void main(String[] args) {\n    }\n}\n\n" +
+      "class Second {\n    public static void main(String[] args) {\n    }\n}", it.evadid.core.datastructures.language.AppLanguage.Java))
+    val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    val first = annotator.last
+    assertEquals(first.request, AnnotationRequest.OfAnswer)
+    first.partial(ran(main("First"), "1"))
+    val chosen = value.control.getOrCalculateAnnotation(ProgramTraceFormat, force = true, AnnotationRequest.RunMain(main("Second")))
+    assert(first.cancelled.now(), "the answer shows one run")
+    assertEquals(annotator.last.request, AnnotationRequest.RunMain(main("Second")))
+    annotator.last.result.success(ran(main("Second"), "2"))
+    pending.zip(chosen).flatMap { (stopped, completed) =>
+      assertEquals((stopped.status, stopped.value.main), (AnnotationStatus.Stopped, Some(main("First"))))
+      assertEquals((completed.status, completed.value.main), (AnnotationStatus.Completed, Some(main("Second"))))
+      value.control.getOrCalculateAnnotation(ProgramTraceFormat, force = true, AnnotationRequest.RunMain(main("Second")))
+    }.flatMap { reused =>
+      assertEquals(annotator.runs.now().size, 2, "the recorded run of the requested main is reused")
+      assertEquals(reused.value, ran(main("Second"), "2"))
+      val again = value.control.getOrCalculateAnnotation(ProgramTraceFormat, force = true)
+      assertEquals(annotator.runs.now().size, 3, "the answer's own run starts at its first main again")
+      annotator.last.result.success(ran(main("First"), "1"))
+      again
+    }.map(record => assertEquals(record.value.main, Some(main("First"))))
   }
 
   test("a forced request generates a stopped result anew") {

@@ -237,6 +237,24 @@
     border-color: var(--uml-implied);
 }
 
+/* The unknown boxes are their own diagram input, laid out with the other boxes; while the analysis that finds them
+   runs, the last ones fade. */
+.uml-unknown-classes {
+    display: contents;
+}
+
+.uml-unknown-classes > .uml-class {
+    flex: none;
+    position: relative;
+    z-index: 1;
+    transition: opacity 0.2s ease;
+}
+
+.uml-unknown-classes--pending > .uml-class--unknown {
+    opacity: 0.55;
+    cursor: progress;
+}
+
 .uml-structure-selector .uml-entry--implied {
     color: var(--uml-implied-ink);
     text-decoration: underline dashed var(--uml-implied);
@@ -265,4 +283,59 @@
     margin-left: 0.35em;
     color: var(--editor-console-warning, #c58a00);
     cursor: help;
+}
+
+/* A main method's row ends in a green flag (after the return type) that runs it, as Snap's green flag starts a
+   program; the flag keeps its own colours. */
+.uml-class__member--main {
+    display: flex;
+    align-items: center;
+}
+
+.uml-class__member--main > .uml-entry {
+    flex: 1;
+    min-width: 0;
+}
+
+.uml-structure-selector .uml-entry__run,
+.uml-structure-selector .uml-entry__run:is(:hover, :focus, :active) {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 0;
+    margin: 0;
+    padding: 1px var(--space-xs);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    transform: none;
+    cursor: pointer;
+}
+
+.uml-structure-selector .uml-entry__run:hover {
+    background: var(--uml-hover);
+}
+
+.uml-structure-selector .uml-entry__run:focus-visible {
+    outline: 2px solid var(--uml-focus);
+    outline-offset: -2px;
+}
+
+.uml-entry__run > .ui-icon {
+    width: 1.2em;
+    height: 1.2em;
+}
+
+/* Like Run, a flag warns while committing the drafts before running would rewrite code. */
+.uml-entry__run > .uml-entry__run-warning {
+    width: 0.9em;
+    height: 0.9em;
+    margin-left: -0.2em;
+    color: var(--editor-console-warning, #c58a00);
+}
+
+/* While the source has unfinished brackets or comments, the entries wait; the flags still run. */
+.uml-structure-selector .uml-entry:disabled {
+    opacity: 0.55;
+    cursor: default;
 }

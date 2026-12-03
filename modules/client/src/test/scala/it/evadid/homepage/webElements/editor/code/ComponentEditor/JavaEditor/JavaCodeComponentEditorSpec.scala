@@ -4,20 +4,25 @@ import it.evadid.vm.editing.text.ProgramEntryPoint
 
 import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaTestContext
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorLabels}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, CodeComponentEditorState, UncommittedMarks}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits}
 import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 
 import scala.concurrent.Future
@@ -39,21 +44,24 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
   private lazy val labels = JavaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
-  private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(ProgrammingStateJavaStructured.fromRaw(source))
+  /** `source` as an answer depending on `dependencies`; the samples draw with the turtle. */
+  private def read(source: String, dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set(KnownDependencies.turtle)) =
+    ProgrammingStateInternalRepresentation.fromRaw(source, Java, dependencies)
+  private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(read(source))
   /** Private members and the buttons adding and removing entries are hidden by default; these tests use them. */
   private def allShown = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
-  private def editor(state: Var[ProgrammingStateJavaStructured], reference: Option[() => Element] = None) =
+  private def editor(state: Var[ProgrammingStateInternalRepresentation], reference: Option[() => Element] = None) =
     CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown, reference = reference)
   /** The editor below the toolbar controls Eva shows above it, with what Eva's settings and class diagram tabs show. */
-  private def view(component: CodeComponentEditor[?]) = div(component.toolbarControls, component.configControls, component.classDiagram, component.getDomElement())
+  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.configControls, component.classDiagram, component.getDomElement())
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
   private def heading(root: dom.Element) = one(root, ".java-function-editor__workspace-heading h3").textContent
   private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
   private def entry(root: dom.Element, label: String) = withText(root, ".uml-entry", label).find(_.textContent == label)
     .getOrElse(fail(s"No diagram entry '$label'"))
   /** The class as the editor shows it, committed or not. */
-  private def classCode(state: Var[ProgrammingStateJavaStructured], name: String) =
-    state.now().edited.definedClasses(BeEntityName.fromCodeString(name))
+  private def classCode(component: CodeComponentEditor, name: String) =
+    component.state.now().definedClasses(BeEntityName.fromCodeString(name))
 
 
   test("the entry point opens in the function editor; its edits change only that method") {
@@ -70,18 +78,20 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(all(root, ".uml-class--library").size, 1)
       // The method is edited without its class indentation, which is kept in the answer.
       typeInto(field(root), "public static void main(String[] args) {\n  forward(20);\n}")
-      eventually(classCode(state, "Main").contains("forward(20)"), "method written").flatMap { _ =>
-        assertEquals(classCode(state, "Main"), mainClass.replace("forward(10)", "forward(20)"))
-        assertEquals(classCode(state, "Helper"), helperClass)
+      eventually(classCode(component, "Main").contains("forward(20)"), "method written").flatMap { _ =>
+        assertEquals(classCode(component, "Main"), mainClass.replace("forward(10)", "forward(20)"))
+        assertEquals(classCode(component, "Helper"), helperClass)
+        eventually(state.now().definedClasses(main).contains("forward(20)"), "the readable method commits after a pause")
+      }.flatMap { _ =>
         typeInto(field(root), "public static void main(String[] args) {\n  forward(")
-        eventually(classCode(state, "Main").contains("forward(\n"), "unfinished draft kept")
+        eventually(classCode(component, "Main").contains("forward(\n"), "unfinished draft kept")
       }.map { _ =>
         assert(!state.now().definedClasses(BeEntityName.fromCodeString("Main")).contains("forward(\n"),
           "the unfinished draft is not committed")
         assert(!one(root, ".java-function-editor__draft-warning").classList.contains("java-function-editor__draft-warning--hidden"))
-        assert(isDisabled(one(root, "fieldset.java-component-editor__diagram")), "the diagram waits for balanced source")
+        assert(all(root, "button.uml-entry").forall(isDisabled), "the diagram's entries wait for balanced source")
         assert(isDisabled(buttonNamed(root, "Add class")))
-        assert(classCode(state, "Main").contains("static int twice"))
+        assert(classCode(component, "Main").contains("static int twice"))
         assertEquals(all(root, ".uml-class--library").size, 1, "dependencies stay shown while the fragment does not compile")
       }
     }
@@ -89,7 +99,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   test("classes and attributes open the class editor, functions the function editor, and Full source everything") {
     val state = answer()
-    mountedAsync(view(editor(state, Some(() => p("Draw a square"))))) { root =>
+    val component = editor(state, Some(() => p("Draw a square")))
+    mountedAsync(view(component)) { root =>
       assertEquals(one(root, "aside[aria-label='Task reference']").textContent, "Draw a square")
       click(entry(root, "Helper"))
       assertEquals(status(root), "Class view")
@@ -104,14 +115,14 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(heading(root), "class Helper", "an attribute is edited in its class")
       click(buttonNamed(root, "Full Mode"))
       assertEquals(status(root), "Full source")
-      assertEquals(valueOf(field(root)), state.now().edited.toString)
+      assertEquals(valueOf(field(root)), component.state.now().text)
       click(buttonNamed(root, "Class Mode"))
       assertEquals(status(root), "Class view")
       click(buttonNamed(root, "Full Mode"))
       click(entry(root, "Main"))
       assertEquals(status(root), "Class view", "choosing in the diagram leaves the full source")
       typeInto(field(root), mainClass.replace("x * 2", "x + x"))
-      eventually(classCode(state, "Main").contains("x + x"), "class edit written").map { _ =>
+      eventually(classCode(component, "Main").contains("x + x"), "class edit written").map { _ =>
         // The diagram is Eva's class diagram tab: always shown there, nothing to collapse.
         assertEquals(all(root, ".class-diagram-tab .uml-class").map(_.getAttribute("data-uml-class")), List("Main", "Helper", "Turtle"))
         assert(root.querySelector(".collapsible__header") == null)
@@ -121,7 +132,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   test("adding a class and a function validates names and opens the new entry") {
     val state = answer()
-    mountedAsync(view(editor(state))) { root =>
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
       def dialog = one(root, "dialog")
       def dialogField(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
       def submit(label: String) = click(buttonNamed(dialog, label))
@@ -136,7 +148,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       typeInto(dialogField("Class name"), "Tool")
       submit("Add class")
       assertEquals(all(root, "dialog").size, 0)
-      assertEquals(classCode(state, "Tool"), "class Tool {\n}")
+      assertEquals(classCode(component, "Tool"), "class Tool {\n}")
       assertEquals(heading(root), "class Tool")
       click(buttonNamed(all(root, ".uml-class").find(_.textContent.contains("Tool")).get, "Add function"))
       typeInto(dialogField("Function name"), "")
@@ -151,7 +163,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       click(withText(dialog, "label", "Static method").map(one(_, "input")).head)
       submit("Add function")
       assertEquals(all(root, "dialog").size, 0)
-      assert(classCode(state, "Tool").contains("public String greet(String name) {"), classCode(state, "Tool"))
+      assert(classCode(component, "Tool").contains("public String greet(String name) {"), classCode(component, "Tool"))
       assertEquals(heading(root), "Tool.greet")
       assertEquals(entry(root, "+greet(name: String): String").getAttribute("aria-pressed"), "true")
       click(buttonNamed(root, "Add class"))
@@ -163,7 +175,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   test("a method typed next to another opens their class; a class typed next to a class the full source") {
     val state = answer()
-    mountedAsync(view(editor(state))) { root =>
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
       val method = valueOf(field(root))
       typeInto(field(root), method + "\n\n  static void extra() {\n    forward(5);\n  }")
       eventually(status(root) == "Class view", "Class Mode shows both methods").flatMap { _ =>
@@ -173,7 +186,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         typeInto(field(root), valueOf(field(root)) + "\n\nclass Extra {}")
         eventually(status(root) == "Full source", "Full Mode shows both classes")
       }.map { _ =>
-        assertEquals(valueOf(field(root)), state.now().edited.toString)
+        assertEquals(valueOf(field(root)), component.state.now().text)
         assert(valueOf(field(root)).contains("class Extra {}"))
       }
     }
@@ -181,7 +194,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   test("attributes and constructors are added to the chosen class; deletions preserve the other members") {
     val state = answer()
-    mountedAsync(view(editor(state))) { root =>
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
       def box = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == "Helper").get
       def dialog = one(root, "dialog")
       def input(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
@@ -189,25 +203,25 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       typeInto(input("Attribute name"), "count")
       typeInto(input("Initial value"), "5")
       click(buttonNamed(dialog, "New attribute"))
-      assert(classCode(state, "Helper").contains("private int count = 5;"))
-      assertEquals(classCode(state, "Main"), mainClass)
+      assert(classCode(component, "Helper").contains("private int count = 5;"))
+      assertEquals(classCode(component, "Main"), mainClass)
       click(buttonNamed(box, "New constructor"))
       typeInto(input("Parameters"), "int count")
       click(buttonNamed(dialog, "New constructor"))
-      assert(classCode(state, "Helper").contains("this.count = count;"))
+      assert(classCode(component, "Helper").contains("this.count = count;"))
       assertEquals(heading(root), "Helper.Helper")
       click(buttonNamed(box, "Delete"))
-      assert(!classCode(state, "Helper").contains("this.count = count;"))
-      assert(classCode(state, "Helper").contains("void other()"))
+      assert(!classCode(component, "Helper").contains("this.count = count;"))
+      assert(classCode(component, "Helper").contains("void other()"))
       click(entry(root, "-count: int"))
       assertEquals(valueOf(input("Initial value")), "5")
       typeInto(input("Initial value"), "7")
       click(buttonNamed(dialog, "Edit attribute"))
-      assert(classCode(state, "Helper").contains("private int count = 7;"))
+      assert(classCode(component, "Helper").contains("private int count = 7;"))
       click(entry(root, "-count: int"))
       click(buttonNamed(dialog, "Delete"))
-      assert(!classCode(state, "Helper").contains("int count"))
-      assert(classCode(state, "Helper").contains("int size = 3;"))
+      assert(!classCode(component, "Helper").contains("int count"))
+      assert(classCode(component, "Helper").contains("int size = 3;"))
       Future.unit
     }
   }
@@ -215,17 +229,17 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("outside changes refresh the open method; a removed selection shows the placeholder") {
     val state = answer()
     mounted(view(editor(state))) { root =>
-      state.set(ProgrammingStateJavaStructured.fromRaw(mainClass.replace("forward(10)", "forward(80)") + "\n\n" + helperClass))
+      state.set(read(mainClass.replace("forward(10)", "forward(80)") + "\n\n" + helperClass))
       assert(valueOf(field(root)).contains("forward(80)"))
-      state.set(ProgrammingStateJavaStructured.fromRaw(helperClass))
+      state.set(read(helperClass))
       assertEquals(status(root), "No selection")
       assert(one(root, ".java-function-editor__editor-placeholder").textContent.contains("Choose a class or function"))
     }
   }
 
   test("libraries and unknown classes the program uses appear as read-only boxes after the worker's analysis") {
-    val state = answer("public class Main {\n  public static void main(String[] args) {\n    System.out.println(1);\n" +
-      "    Score.board.show(2);\n  }\n}")
+    val state = Var(read("public class Main {\n  public static void main(String[] args) {\n    System.out.println(1);\n" +
+      "    Score.board.show(2);\n  }\n}", Set(KnownDependencies.system)))
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"),
       config = allShown, analyzer = LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
@@ -251,14 +265,94 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("the exercise environment decides which libraries exist: an excluded turtle is an unknown class") {
-    import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
-    val state = answer("public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}")
-    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"),
-      environment = ProgrammingEnvironment.of(ProgrammingLibrary.System), analyzer = LocalWorker.analyzer())
+  test("the class diagram flags the main methods of the worker's analysis; a flag runs its main without opening it") {
+    val source = "public class First {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}\n\n" +
+      "class Second {\n  public static void main(String[] args) {\n    forward(2);\n  }\n\n  static void helper() {}\n}"
+    val state = answer(source)
+    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
+      runMain = Some(main => runs.update(_ :+ main)))
     mountedAsync(view(component)) { root =>
-      eventually(all(root, ".uml-class--unknown").nonEmpty, "the analysis marks the turtle unknown").map { _ =>
+      def flags = all(root, ".uml-entry__run")
+      eventually(flags.size == 2, "the analysis finds both main methods").flatMap { _ =>
+        assertEquals(flags.map(_.getAttribute("aria-label")),
+          List("Run this main method: First.main(String[])", "Run this main method: Second.main(String[])"))
+        assertEquals(flags.map(_.getAttribute("title")).distinct, List(english("classdiagram-runmain")))
+        val opened = heading(root)
+        click(flags(1))
+        assertEquals(runs.now(), Vector(ProgrammingStateConverter.mainEntries(state.now().raw).orThrow(1).path))
+        assertEquals(heading(root), opened, "the flag does not open its method")
+        state.set(read(source.replace("public static void main(String[] args) {\n    forward(2);", "static void draw() {\n    forward(2);")))
+        eventually(flags.size == 1, "the next analysis finds one main method")
+      }.map(_ => assertEquals(flags.map(_.getAttribute("aria-label")), List("Run this main method: First.main(String[])")))
+    }
+  }
+
+  test("the gutters flag each main method's first shown line, drafts shifting it; flags run their main, also while a draft is unbalanced") {
+    val source = "public class First {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}\n\n" +
+      "class Second {\n  public static void main(String[] args) {\n    forward(2);\n  }\n}"
+    val state = answer(source)
+    val Vector(first, second) = ProgrammingStateConverter.mainEntries(state.now().raw).orThrow.map(_.path): @unchecked
+    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val warning = "Committing rewrites: x"
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
+      runMain = Some(main => runs.update(_ :+ main)), runWarning = Val(Some(warning)))
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val printed = component.printedFlags.observe(using owner)
+    def flagged = printed.now().map(flag => flag.line -> flag.main)
+    val mainEntry = "+main(args: String[]): void"
+    mountedAsync(view(component)) { root =>
+      def editor = one(root, ".java-function-editor__editor-panel .code-mirror-editor")
+      /** Opens `entry` and waits for its editor. */
+      def open(entry: dom.Element) = {
+        click(entry)
+        eventually(root.querySelector(".java-function-editor__editor-panel .code-mirror-editor") != null, "the entry's editor is shown")
+      }
+      eventually(flagged == Seq(2 -> first, 8 -> second), s"the full source flags both mains' first lines: $flagged", attempts = 600).flatMap { _ =>
+        assert(printed.now().forall(_.warning.contains(warning)), printed.now())
+        // The function editor of Second.main flags its first line, the class editor of First its second.
+        open(withText(root, ".uml-entry", mainEntry).filter(_.textContent == mainEntry)(1))
+      }.flatMap { _ =>
+        clickRunFlag(editor, 1)
+        assertEquals(runs.now(), Vector(second))
+        clickRunFlag(editor, 2)
+        assertEquals(runs.now(), Vector(second), "the method's other lines have no flag")
+        open(entry(root, "First"))
+      }.flatMap { _ =>
+        clickRunFlag(editor, 1)
+        clickRunFlag(editor, 2)
+        assertEquals(runs.now(), Vector(second, first))
+        typeInto(field(root), "public class First {\n  public static void main(String[] args) {\n    forward(1);\n    forward(3);\n" +
+          "    forward(4);\n  }\n}")
+        eventually(flagged == Seq(2 -> first, 10 -> second), s"the draft moves Second's main two lines down: $flagged", attempts = 600)
+      }.flatMap { _ =>
+        typeInto(field(root), "public class First {\n  public static void main(String[] args) {\n    forward(")
+        eventually(all(root, "button.uml-entry").forall(isDisabled), "the unbalanced draft disables the diagram's entries")
+      }.map { _ =>
+        val flag = all(root, ".uml-entry__run").find(_.getAttribute("aria-label").endsWith("First.main(String[])"))
+          .getOrElse(fail("First's flag stays while its draft is unbalanced"))
+        assert(!isDisabled(flag), "the flags run, as Run does")
+        assertEquals(flag.getAttribute("aria-description"), warning)
+        assertEquals(flag.getAttribute("title"), english("classdiagram-runmain") + "\n" + warning)
+        assert(flag.querySelector(".uml-entry__run-warning") != null, "the flag carries Run's warning sign")
+        click(flag)
+        assertEquals(runs.now(), Vector(second, first, first))
+      }
+    }.andThen { case _ => owner.killSubscriptions() }
+  }
+
+  test("the answer's dependencies decide which libraries exist: a turtle it lacks is an unknown class, one it has a library") {
+    val source = "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}"
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer())
+    mountedAsync(view(component)) { root =>
+      eventually(all(root, ".uml-class--unknown").nonEmpty, "the analysis marks the turtle unknown").flatMap { _ =>
         assertEquals(all(root, ".uml-class--unknown").map(_.getAttribute("data-uml-class")), List("Turtle"))
+        assertEquals(all(root, ".uml-class--library").map(_.getAttribute("data-uml-class")), Nil)
+        state.set(read(source))
+        assertEquals(all(root, ".uml-class--library").map(_.getAttribute("data-uml-class")), List("Turtle"),
+          "the library box follows the answer at once")
+        eventually(all(root, ".uml-class--unknown").isEmpty, "the next analysis finds nothing unknown")
       }
     }
   }
@@ -342,12 +436,146 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }, "class Main is preferred")
   }
 
+  /** The central answer as a renderer binds it: the editor writes `answer` as a MAJOR change and `partial` as a MINOR
+    * one; `writes` records which.
+    */
+  private final class Central {
+    val value: Var[ProgrammingStateInternalRepresentation] = answer()
+    val writes: Var[Vector[UpdateImportance]] = Var(Vector.empty)
+    private def written(importance: UpdateImportance): Var[ProgrammingStateInternalRepresentation] =
+      value.zoomLazy[ProgrammingStateInternalRepresentation](current => current)((_, next) => { writes.update(_ :+ importance); next })
+    val major: Var[ProgrammingStateInternalRepresentation] = written(UpdateImportance.MAJOR)
+    val minor: Var[ProgrammingStateInternalRepresentation] = written(UpdateImportance.MINOR)
+    def editor(commitRequests: EventStream[Unit] = EventStream.empty): CodeComponentEditor =
+      CodeComponentEditor(JavaComponentLanguage(labels), logger, major, Val("Loading"), config = allShown,
+        partialAnswer = Some(minor), commitRequests = commitRequests)
+    /** The committed class `Main`. */
+    def main: String = value.now().definedClasses(BeEntityName.fromCodeString("Main"))
+  }
+  private def later(milliseconds: Int): Future[Unit] = {
+    val done = scala.concurrent.Promise[Unit]()
+    js.timers.setTimeout(milliseconds)(done.success(()))
+    done.future
+  }
+  private def commitButton(root: dom.Element) = one(root, "button.eva-editor__commit")
+  /** A method of `Main` that reads with a replacement pattern (a compound assignment). */
+  private val rewriting = "public static void main(String[] args) {\n  int x = 1;\n  x += 2;\n  forward(x);\n}"
+
+  test("a keystroke changes only the drafts; after a pause the readable ones commit, MINOR while others are left") {
+    val central = Central()
+    val component = central.editor()
+    mountedAsync(view(component)) { root =>
+      click(entry(root, "Main"))
+      assertEquals(status(root), "Class view")
+      assert(isDisabled(commitButton(root)), "nothing to commit")
+      val edited = mainClass.replace("forward(10);", "forward(20);").replace("return x * 2;", "int y = = ;\n    return x * 2;")
+      typeInto(field(root), edited)
+      eventually(component.state.now().uncommittedChanges.size == 2, "both methods are drafts").flatMap { _ =>
+        assertEquals(central.main, mainClass, "the central answer stays until a commit")
+        assertEquals(central.writes.now(), Vector.empty)
+        assert(!isDisabled(commitButton(root)))
+        assert(commitButton(root).classList.contains("eva-editor__commit--pending"))
+        eventually(central.main.contains("forward(20)"), "the readable method commits after a pause")
+      }.flatMap { _ =>
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR), "the unreadable method is left as a draft")
+        assertEquals(component.state.now().uncommittedChanges.keySet.map(_.definitions.last.identifierGiven), Set("twice"))
+        assert(!central.main.contains("int y"))
+        assertEquals(valueOf(field(root)), edited, "a commit keeps what the editor shows")
+        click(commitButton(root))
+        eventually(central.main.contains("int y = = ;"), "the commit button commits up to unreadable statements")
+      }.map { _ =>
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR, UpdateImportance.MAJOR))
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+        assert(isDisabled(commitButton(root)))
+      }
+    }
+  }
+
+  test("a draft whose reading rewrites code is held back from automatic commits; Ctrl+S commits it") {
+    val central = Central()
+    val component = central.editor()
+    mountedAsync(view(component)) { root =>
+      typeInto(field(root), rewriting)
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the method is a draft")
+        .flatMap(_ => later(CodeComponentEditor.commitDelayMillis + 500))
+        .flatMap { _ =>
+          assertEquals(central.main, mainClass, "no automatic commit rewrites code")
+          assertEquals(central.writes.now(), Vector.empty)
+          val owner = com.raquo.airstream.ownership.ManualOwner()
+          val rewrites = component.forcedRewrites.observe(using owner)
+          eventually(rewrites.now().nonEmpty, "a forced commit would rewrite the draft").andThen { case _ => owner.killSubscriptions() }
+        }.flatMap { _ =>
+          val save = js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
+            js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[dom.Event]
+          field(root).dispatchEvent(save)
+          assert(save.defaultPrevented, "Ctrl+S does not save the page")
+          eventually(central.main.contains("x += 2;"), "Ctrl+S commits the draft")
+        }.map { _ =>
+          assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
+          assertEquals(component.state.now().uncommittedChanges, Map.empty)
+        }
+    }
+  }
+
+  test("an edit typed right before switching the mode reaches the next editor, though what the editor shows changed") {
+    val state = answer()
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
+      typeInto(field(root), "public static void main(String[] args) {\n  forward(70);\n}")
+      click(buttonNamed(root, "Full Mode"))
+      eventually(valueOf(field(root)).contains("forward(70)"), "the full source shows the edit")
+        .flatMap(_ => eventually(state.now().definedClasses(main).contains("forward(70)"), "the edit commits"))
+        .map(_ => assertEquals(component.state.now().currentlyShowing, it.evadid.vm.conversion.layer.StructurePath.program))
+    }
+  }
+
+  test("a method that changes how the rest of its class reads never commits, not even by the commit button") {
+    val central = Central()
+    val component = central.editor()
+    mountedAsync(view(component)) { root =>
+      typeInto(field(root), "public static void main(String[] args) {\n  forward(10);\n  if (true) {\n  }")
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the method is a draft").flatMap { _ =>
+        val current = component.state.now()
+        assertEquals(ProgramCommits.sizes(current.fullProgram, current.uncommittedChanges).values.toSet, Set(CommitSize.Impossible))
+        click(commitButton(root))
+        later(CodeComponentEditor.commitDelayMillis + 500)
+      }.map { _ =>
+        assertEquals(central.main, mainClass)
+        assertEquals(central.writes.now(), Vector.empty)
+        assert(component.state.now().text.contains("if (true)"), "the editor keeps the draft")
+      }
+    }
+  }
+
+  test("commit requests (running, grading, switching languages) commit the drafts at once; so does unmounting") {
+    val central = Central()
+    val requests = EventBus[Unit]()
+    val component = central.editor(requests.events)
+    val shown = Var(true)
+    mountedAsync(div(child.maybe <-- shown.signal.map(Option.when(_)(view(component))))) { root =>
+      typeInto(field(root), rewriting)
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the method is a draft").flatMap { _ =>
+        requests.emit(())
+        assert(central.main.contains("x += 2;"), central.main)
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
+        typeInto(field(root), rewriting.replace("x += 2;", "x += 3;"))
+        eventually(component.state.now().uncommittedChanges.nonEmpty, "the next draft")
+      }.flatMap { _ =>
+        shown.set(false)
+        eventually(central.main.contains("x += 3;"), "unmounting commits the drafts")
+      }.map { _ =>
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR, UpdateImportance.MAJOR))
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+      }
+    }
+  }
+
   private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
   private def textarea = dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea]
 
   test("the Eva Java tab projects raw transport and publishes structured method edits") {
-    val state = Var[ProgrammingState](ProgrammingState.fromRaw(mainClass, Java))
-    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), () => (), () => ())
+    val state = Var[ProgrammingState](read(mainClass))
+    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), _ => (), () => ())
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels).copy(trace = Some(trace)))
     assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 2,
       "without a way to run the answer, Eva has no program output tab")
@@ -368,11 +596,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assert(textarea.value.contains("forward(10)"), textarea.value)
       typeInto(textarea, "public static void main(String[] args) { forward(45); }")
       eventually(state.now().toString.contains("forward(45)"), "edit published")
-    }.map(_ => assert(state.now().isInstanceOf[ProgrammingStateJavaStructured])).andThen { case _ => close() }
+    }.map(_ => assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])).andThen { case _ => close() }
   }
 
   test("Eva keeps the structure editors' configuration across language switches without rebuilding the editor") {
-    val state = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { forward(10); } }"))
+    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
     val config = Var(EvaEditorConfig(enabledLanguages = List(Java, Python)))
     val eva = EvaEditor(state, config, EvaTestContext.environment(evaLabels))
     val close = mount(eva.getDomElement())
@@ -383,7 +611,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assert(one(dom.document.body, ".java-component-editor") eq editor, "a mode switch keeps the editor")
       eva.setActiveTab(Python)
     }.map { _ =>
-      assert(state.now().isInstanceOf[ProgrammingStatePythonStructured])
+      assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])
       assertEquals(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Full Mode").getAttribute("aria-selected"), "true")
     }.andThen { case _ => close() }
   }
@@ -392,17 +620,17 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val errors = Var(Vector.empty[Throwable])
     val collectErrors: Throwable => Unit = error => errors.update(_ :+ error)
     AirstreamError.registerUnhandledErrorCallback(collectErrors)
-    val state = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { forward(10); } }"))
+    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(evaLabels),
       Some(List(JavaComponentLanguage.forEvaTab, it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage.forEvaTab)))
     val close = mount(eva.getDomElement())
     eva.setActiveTab(Python).flatMap { _ =>
-      assert(state.now().isInstanceOf[ProgrammingStatePythonStructured])
+      assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])
       typeInto(textarea, textarea.value.replace("forward(10)", "forward(35)"))
       eventually(state.now().toPythonCode.contains("forward(35)"), "the Python method edit reached the answer")
         .flatMap(_ => eva.setActiveTab(Java))
     }.map { _ =>
-      assert(state.now().isInstanceOf[ProgrammingStateJavaStructured])
+      assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])
       assert(textarea.value.contains("forward(35)"), textarea.value)
       assert(!textarea.value.contains("class Main"), "Java opens the function editor")
       assertEquals(errors.now(), Vector.empty)
@@ -410,5 +638,58 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       close()
       AirstreamError.unregisterUnhandledErrorCallback(collectErrors)
     }
+  }
+  test("Eva's language tabs and Run warn while a commit would rewrite a draft; a language switch commits the drafts first") {
+    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw(mainClass, Java))
+    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), _ => (), () => ())
+    val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
+      EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val close = mount(div(eva.getDomElement(), side.getDomElement()))
+    val heading = english("evaeditor-commitrewrites")
+    def python = all(dom.document.body, ".eva-editor .html-tabs__list button").find(_.getAttribute("aria-label") == "Python").get
+    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
+    Future.unit.flatMap { _ =>
+      click(one(dom.document.body, "[role=tab][aria-label='Program output']"))
+      typeInto(textarea, rewriting)
+      eventually(python.querySelector(".html-tabs__warning") != null, "the Python tab warns of the rewrite", attempts = 1000)
+    }.flatMap { _ =>
+      assert(python.getAttribute("title").startsWith(heading), python.getAttribute("title"))
+      eventually(run.querySelector(".programming-execution__warning") != null, "Run warns of the rewrite")
+    }.flatMap { _ =>
+      assert(run.getAttribute("title").startsWith(heading), run.getAttribute("title"))
+      assertEquals(one(dom.document.body, "#" + run.getAttribute("aria-describedby")).textContent, run.getAttribute("title"))
+      assert(!state.now().toString.contains("x += 2"), "the draft is not committed yet")
+      eva.setActiveTab(Python)
+    }.map { _ =>
+      assertEquals(state.now().associatedLanguage, Python)
+      assert(state.now().toPythonCode.contains("x: int = 1"), state.now().toPythonCode)
+    }.andThen { case _ => close() }
+  }
+
+  test("what reading the program changes is noted on the diagram entry of its definition and in the gutter of its shown line") {
+    val analysedText = "public class Main {\n  static void draw(int size) {\n    size += 2;\n    forward(size);\n  }\n}"
+    val analysedState = ProgrammingStateInternalRepresentation.fromRaw(analysedText, Java)
+    val analysed = EvaConversionController.Analysed(analysedState, ProgrammingStateConverter.conversionAnalysis(analysedState, Seq(Python)))
+    assert(analysed.analysis.reading.exists(_.location.exists(_.span.startLine == 3)), analysed.analysis.reading)
+    // The shown answer has a line more above the definition than the analysed one.
+    val state = answer("// shapes\n" + analysedText)
+    val prefix = english("codecomponenteditor-transformation").takeWhile(_ != '{')
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown,
+      conversion = Val(Some(analysed)))
+    mounted(view(component)) { root =>
+      val draw = all(root, ".uml-entry").find(_.textContent.contains("draw(")).get
+      assert(draw.querySelector(".uml-entry__note") != null, "the method's entry carries the note")
+      assert(draw.getAttribute("aria-description").startsWith(prefix), draw.getAttribute("aria-description"))
+    }
+    val language = JavaComponentLanguage(labels)
+    val shown = Var(CodeComponentEditorState.of(state.now()))
+    val marks = UncommittedMarks(shown.signal, () => shown.now(), language.diagram, Val(Some(analysed)), Val(English), Val("unreadable"),
+      Val("Changes: {description}"))(using language.sources)
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val notes = marks.printedNotes.observe(using owner)
+    assert(notes.now().nonEmpty && notes.now().forall(_.message.startsWith("Changes: ")), notes.now())
+    assert(notes.now().exists(_.line == 4), notes.now().map(_.line))
+    owner.killSubscriptions()
   }
 }

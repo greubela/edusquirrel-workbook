@@ -13,7 +13,7 @@ import it.evadid.vm.types.BeDataType
   * `abs`, `max`, `print`, …), always available, like any library a dependency ([[dependency]]). How each language writes
   * them is [[IntrinsicSpellings]].
   */
-object CoreLibrary {
+private[vm] object CoreLibrary {
 
   type NamedFunction = (String, BeDefineFunction)
 

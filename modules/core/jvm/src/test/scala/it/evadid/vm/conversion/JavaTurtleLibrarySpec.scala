@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder
@@ -14,12 +16,12 @@ class JavaTurtleLibrarySpec extends FunSuite {
 
   /** Pen-down movements of the shared simulation, one segment per command, with Python's initial heading 0. */
   private def simulatedSegments(python: String): Vector[Vector[Double]] = {
-    segmentsOf(ProgrammingState.fromRaw(python, Python).toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    segmentsOf(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.completedCommands)
   }
   /** The simulation's arcs as their individual chords: an arc command is replayed step by step. */
   private def simulatedArcSegments(python: String): Vector[Vector[Double]] = {
     import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.*
-    val commands = ProgrammingState.fromRaw(python, Python).toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap {
+    val commands = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap {
       case arc @ (_: ArcLeft[Double] | _: ArcRight[Double] | _: Circle[Double]) =>
         val (radius, extent, left, steps) = arc match {
           case ArcLeft(radius, extent) => (radius, extent, true, None)
@@ -70,8 +72,8 @@ class JavaTurtleLibrarySpec extends FunSuite {
   /** Every program's Java, by its Python source, compiled in one run. */
   private lazy val compiled = JavaTestRuntime.Batch(
     (programs.map(_._2) ++ arcs ++ List("circle(30, 90)\n", "circle(20)\n")).map(python => python -> (() =>
-      ProgrammingState.fromRaw(python, Python).convertToLanguage(Java).finalState
-        .getOrElse(fail(s"No Java for:\n$python")).asInstanceOf[ProgrammingStateJavaStructured].toString)) :+
+      ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).convertToLanguage(Java).toOption
+        .getOrElse(fail(s"No Java for:\n$python")).asInstanceOf[ProgrammingStateInternalRepresentation].toString)) :+
       ("stroke" -> (() => strokeProgram)))
 
   programs.foreach { (label, python) =>

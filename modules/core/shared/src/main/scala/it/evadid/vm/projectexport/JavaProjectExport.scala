@@ -4,10 +4,10 @@ import it.evadid.core.util.InfoUtil
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured}
+import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 
 import scala.util.control.NonFatal
 
@@ -23,7 +23,7 @@ object JavaProjectExport {
 
   def blueJ(state: ProgrammingState, title: String): Either[String, ExportedProject] =
     try {
-      val structured = state.toJavaStructured
+      val structured = inClasses(state.toJavaState)
       val own = classFiles(structured)
       if own.isEmpty then Left("The program has no Java class to export.")
       else {
@@ -39,11 +39,20 @@ object JavaProjectExport {
       case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
     }
 
+  /** `state`, or, when it holds loose code (statements of `main` outside a class), the program written as classes. */
+  private def inClasses(state: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation = state.parsed match {
+    case ParsedProgram.Java(read) if read.program.classDefinitions.flatMap(_.statements).exists {
+        case _: JavaClassDef[?] | _: JavaImport[?] | _: JavaPackage[?] | _: JavaComment[?] | _: JavaEmptyStatement[?] | _: JavaUnparsable[?] => false
+        case _ => true
+      } => ProgrammingStateInternalRepresentation.of(state.toBeExpression, Java)
+    case _ => state
+  }
+
   /** The program's classes, each with every import of the program and without `package` declarations. */
-  def classFiles(structured: ProgrammingStateJavaStructured): Seq[JavaClassFile] = {
+  def classFiles(structured: ProgrammingStateInternalRepresentation): Seq[JavaClassFile] = {
     val sources = structured.definedClasses.values.toSeq
     val split = sources.flatMap { source =>
-      SourceParsing.parse(source, SourceLanguage.Java).declarations.classes.headOption.map { owner =>
+      ProgrammingStateConverter.source(source, Java).declarations.classes.headOption.map { owner =>
         val preamble = source.substring(0, owner.span.start)
         (owner.name, preamble, source.substring(owner.span.start).trim)
       }
@@ -60,7 +69,7 @@ object JavaProjectExport {
   }
 
   /** The shared expression of the program, to find the libraries it calls; none when it cannot be converted. */
-  private def libraryExpression(state: ProgrammingState, structured: ProgrammingStateJavaStructured): Option[BeExpression] =
+  private def libraryExpression(state: ProgrammingState, structured: ProgrammingStateInternalRepresentation): Option[BeExpression] =
     try Some(structured.toBeExpression.expression)
     catch { case NonFatal(_) => try Some(state.toBeExpression.expression) catch { case NonFatal(_) => None } }
 
@@ -72,7 +81,7 @@ object JavaProjectExport {
       if dependency == KnownDependencies.turtle then Some(JavaTurtleLibrary.exportSource(turtleCalls)) else dependency.definition(Java)
     }
     dependencies.flatMap { source =>
-      SourceParsing.parse(source, SourceLanguage.Java).declarations.classes.headOption.map(owner => JavaClassFile(owner.name, source.trim + "\n", library = true))
+      ProgrammingStateConverter.source(source, Java).declarations.classes.headOption.map(owner => JavaClassFile(owner.name, source.trim + "\n", library = true))
     }
   }
 

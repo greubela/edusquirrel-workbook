@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{PipelineLocation, PipelineMessage, PipelineStepId, StepResult}
+import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.PhaseRewrite
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
@@ -13,21 +13,26 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * meaning stays explicit in the value), and `a < b < c` becomes `a < b and b < c`. The other normalizing patterns run
   * on the Normalized tree ([[PythonTreePattern]]).
   */
-object NormalizePython extends PhaseRewrite[PythonModule[Parsed], PythonModule[Normalized]] {
+private[vm] object NormalizePython extends PhaseRewrite[PythonModule[Parsed], PythonModule[Normalized]] {
   override val id = "python-normalize"
-  private val step = PipelineStepId(id)
+
+  override val layer: PipelineLayer = PipelineLayer.Normalized
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
     "Python's shorthand assignments and comparison chains become their plain forms.",
     "Pythons Kurzformen von Zuweisungen und Vergleichsketten werden ihre einfachen Formen.")
 
-  private val augmentedDescription = PipelineMessage("An augmented assignment x op= y becomes x = x op y.", "Eine Zuweisung x op= y wird x = x op y.")
-  private val chainDescription = PipelineMessage("A chained comparison a < b < c becomes a < b and b < c.", "Ein Vergleich a < b < c wird a < b and b < c.")
+  val augmentedAssignment: PatternInfo = PatternInfo("python-augmented-assignment", "An augmented assignment x op= y becomes x = x op y.",
+    "Eine Zuweisung x op= y wird x = x op y.")
+  val comparisonChain: PatternInfo = PatternInfo("python-comparison-chain", "A chained comparison a < b < c becomes a < b and b < c.",
+    "Ein Vergleich a < b < c wird a < b and b < c.")
+
+  override val patterns: Vector[PatternInfo] = Vector(augmentedAssignment, comparisonChain)
 
   override def rewrite(program: Program[PythonModule[Parsed]]): StepResult[Program[PythonModule[Normalized]]] =
     StepResult.Succeeded(program.map(module), program.subtree.toVector.collect {
-      case node: PythonAugmentedAssignment => AppliedPattern.diagnostic(augmentedDescription, PipelineLocation.of(node.origin))
-      case node: PythonComparison => AppliedPattern.diagnostic(chainDescription, PipelineLocation.of(node.origin))
+      case node: PythonAugmentedAssignment => AppliedPattern.diagnostic(augmentedAssignment, PipelineLocation.of(node.origin))
+      case node: PythonComparison => AppliedPattern.diagnostic(comparisonChain, PipelineLocation.of(node.origin))
     })
 
   def module(value: PythonModule[Parsed]): PythonModule[Normalized] = PythonModule(value.origin, value.statements.map(statement))
@@ -68,8 +73,8 @@ object NormalizePython extends PhaseRewrite[PythonModule[Parsed], PythonModule[N
       PythonFunctionDef(span, name, parameters.map(parameter), returnType, block(body), isAsync, decorators)
     case PythonClassDef(span, name, bases, body, isAsync, decorators) => PythonClassDef(span, name, bases.map(expression), block(body), isAsync, decorators)
     case PythonAssignment(span, target, hint, assigned) => PythonAssignment(span, expression(target), hint, assigned.map(expression))
-    case PythonAugmentedAssignment(origin, target, operator, assigned) => PythonAssignment(origin.replacedBy(step), expression(target), None,
-      Some(PythonBinary(origin.replacedBy(step), expression(target), operator, expression(assigned))))
+    case PythonAugmentedAssignment(origin, target, operator, assigned) => PythonAssignment(origin.replacedBy(augmentedAssignment.id), expression(target), None,
+      Some(PythonBinary(origin.replacedBy(augmentedAssignment.id), expression(target), operator, expression(assigned))))
     case PythonExpressionStatement(span, evaluated) => PythonExpressionStatement(span, expression(evaluated))
   }
 
@@ -88,8 +93,8 @@ object NormalizePython extends PhaseRewrite[PythonModule[Parsed], PythonModule[N
     case PythonBinary(span, left, operator, right) => PythonBinary(span, expression(left), operator, expression(right))
     case PythonComparison(origin, first, comparisons) =>
       val lefts = first +: comparisons.map(_._2)
-      comparisons.zip(lefts).map { case ((operator, right), left) => PythonBinary(origin.replacedBy(step), expression(left), operator, expression(right)) }
-        .reduceLeft[PythonExpression[Normalized]]((left, right) => PythonBinary(origin.replacedBy(step), left, PythonBinaryOperator.And, right))
+      comparisons.zip(lefts).map { case ((operator, right), left) => PythonBinary(origin.replacedBy(comparisonChain.id), expression(left), operator, expression(right)) }
+        .reduceLeft[PythonExpression[Normalized]]((left, right) => PythonBinary(origin.replacedBy(comparisonChain.id), left, PythonBinaryOperator.And, right))
     case PythonUnary(span, operator, operand) => PythonUnary(span, operator, expression(operand))
     case PythonStarred(span, starred, double) => PythonStarred(span, expression(starred), double)
     case PythonConditional(span, condition, whenTrue, whenFalse) =>

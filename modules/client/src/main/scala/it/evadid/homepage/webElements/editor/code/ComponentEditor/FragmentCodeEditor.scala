@@ -6,6 +6,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
+import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.UncommittedChanges
 import it.evadid.vm.parsing.source.SourceSpan
 
@@ -44,6 +45,11 @@ abstract class FragmentCodeEditor[S, I](
     * fragment in its gutter.
     */
   val lineNotes: Var[Seq[CodeMirrorEditor.Diagnostic]] = Var(Nil)
+
+  /** Green flags on lines of the program text, each running a main method; the editor shows those within its fragment
+    * in its gutter and reports their clicks in [[mainRuns]].
+    */
+  val runFlags: Var[Seq[CodeMirrorEditor.RunFlag]] = Var(Nil)
 
   /** What the editor edits, e.g. a class name or a method; `None` until something is selected. */
   val target: Signal[Option[I]] = fragment.signal.map(_.map(_.identity)).distinct
@@ -172,7 +178,13 @@ abstract class FragmentCodeEditor[S, I](
     changeMarks = state.signal.combineWith(fragment.signal, uncommitted.signal).map((source, current, changes) =>
       current.flatMap(_.range).toSeq.flatMap(range => changeMarks(source, range, changes))),
     lineNotes = state.signal.combineWith(fragment.signal, lineNotes.signal).map((source, current, all) =>
-      current.flatMap(_.range).toSeq.flatMap(range => all.flatMap(range.localize(source, _)))))
+      current.flatMap(_.range).toSeq.flatMap(range => all.flatMap(range.localize(source, _)))),
+    runFlags = state.signal.combineWith(fragment.signal, runFlags.signal).map((source, current, all) =>
+      current.flatMap(_.range).toSeq.flatMap(range => all.flatMap(flag =>
+        range.localize(source, CodeMirrorEditor.Diagnostic(flag.line)).map(local => flag.copy(line = local.line))))))
+
+  /** The main methods whose green flag in this editor was clicked. */
+  def mainRuns: EventStream[StructurePath] = editor.mainRuns
 
   /** The marks of `changes` within the fragment at `range`, in the editor's (presented) text. */
   private def changeMarks(source: S, range: FragmentRange, changes: UncommittedChanges): Seq[CodeMirrorEditor.ChangeMark] =
@@ -199,10 +211,11 @@ abstract class FragmentCodeEditor[S, I](
       // Write after the transaction settles, so a newly selected fragment cannot receive the previous draft.
       local.signal.changes.distinct.foreach(draft => Future { if !lifetime.isKilled then write(draft) })(using ctx.owner)
     },
-    // Child CodeMirror commits buffered text during unmount, after these subscriptions may be gone.
+    // Child CodeMirror commits buffered text during unmount, after these subscriptions may be gone. It is written while
+    // the sources are those the fragment was shown in (the state may change otherwise, e.g. what its editor shows).
     onUnmountCallback { _ =>
-      val closingAnswer = state.now()
-      Future { if state.now() == closingAnswer then write(local.now()) }
+      val closingSources = sources.sources(state.now())
+      Future { if sources.sources(state.now()) == closingSources then write(local.now()) }
     },
     editor.getDomElement())
 }

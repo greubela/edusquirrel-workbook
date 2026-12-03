@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.workbook.sync.UpdateImportance
 
@@ -24,7 +26,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
     TurtleCommandUsageGrader(TurtleFunctionality.resolveCanonicalNames(command).get, maximum, measure, s"limit-$command-$measure")
   private def unforced(testGrader: ProgrammingTestGrader, state: ProgrammingState): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
     testGrader.gradeStateSafe(state, false, UpdateImportance.MAJOR, TestExecutionContext())
-  private val loop = ProgrammingState.fromRaw("for i in range(4):\n    forward(10)", Python)
+  private val loop = ProgrammingState.fromRaw("for i in range(4):\n    forward(10)", Python, KnownDependencies.libraries)
   private val target = TurtleGraphic(List.fill(4)(TurtleCommand.Forward(10.0)))
   private def exercise(limits: MaxCommandUsage): TurtleRecreateShapeInteraction =
     TurtleRecreateShapeInteraction("limited-shape", loop, target, customExerciseConfig = Some(RecreateTurtleDidacticConfig.defaultDidacticConfig.copy(maxCommandUsage = limits)))
@@ -50,7 +52,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
       (CommandUsageMeasure.OccurrencesInCode, 0, GradingStatus.Incorrect),
       (CommandUsageMeasure.CallsDuringExecution, 4, GradingStatus.Correct),
       (CommandUsageMeasure.CallsDuringExecution, 3, GradingStatus.Incorrect))
-    Future.traverse(List(loop, loop.toSnapScalaModel, loop.toJavaStructured)) { state =>
+    Future.traverse(List(loop, loop.toSnapScalaModel, loop.toJavaState)) { state =>
       Future.traverse(cases) { (measure, maximum, expected) =>
         unforced(grader("fd", maximum, measure), state).map { result =>
           assertEquals(result.gradingStatus, expected, clues(state, measure))
@@ -68,7 +70,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
       public static void main(String[] args) {
         for (int i = 0; i < 4; i++) { step(); }
       }
-    }""", Java)
+    }""", Java, KnownDependencies.libraries)
     for {
       source <- unforced(grader("forward", 1, CommandUsageMeasure.OccurrencesInCode), java)
       runtime <- unforced(grader("forward", 3, CommandUsageMeasure.CallsDuringExecution), java)
@@ -79,7 +81,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   }
 
   test("aliases share counts while absent commands remain unlimited") {
-    val state = ProgrammingState.fromRaw("fd(10)\nforward(20)\nrt(90)\nturn_right(90)\nright(90)", Python)
+    val state = ProgrammingState.fromRaw("fd(10)\nforward(20)\nrt(90)\nturn_right(90)\nright(90)", Python, KnownDependencies.libraries)
     val constraints = exercise(MaxCommandUsage(callsDuringExecution = Map("forward" -> 2))).gradingElements
       .collect { case g: TurtleCommandUsageGrader => g }
     assertEquals(constraints.size, 1)
@@ -94,7 +96,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   }
 
   test("unused definitions and untaken branches count in source but not as executed calls") {
-    val state = ProgrammingState.fromRaw("def unused():\n    forward(1)\nif False:\n    fd(2)", Python)
+    val state = ProgrammingState.fromRaw("def unused():\n    forward(1)\nif False:\n    fd(2)", Python, KnownDependencies.libraries)
     for {
       source <- unforced(grader("forward", 1, CommandUsageMeasure.OccurrencesInCode), state)
       runtime <- unforced(grader("forward", 0, CommandUsageMeasure.CallsDuringExecution), state)
@@ -105,11 +107,11 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   }
 
   test("partial execution and malformed programs never produce a successful execution-limit result") {
-    val infinite = ProgrammingState.fromRaw("while True:\n    pass", Python)
+    val infinite = ProgrammingState.fromRaw("while True:\n    pass", Python, KnownDependencies.libraries)
     for {
       source <- unforced(grader("forward", 0, CommandUsageMeasure.OccurrencesInCode), infinite)
       runtime <- unforced(grader("forward", 0, CommandUsageMeasure.CallsDuringExecution), infinite)
-      invalid <- unforced(grader("forward", 0, CommandUsageMeasure.OccurrencesInCode), ProgrammingState.fromRaw("forward(", Python))
+      invalid <- unforced(grader("forward", 0, CommandUsageMeasure.OccurrencesInCode), ProgrammingState.fromRaw("forward(", Python, KnownDependencies.libraries))
     } yield {
       assertEquals(source.gradingStatus, GradingStatus.Correct)
       assert(runtime.gradingStatus.isError)
@@ -118,8 +120,8 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   }
 
   test("user-defined command names do not hide explicitly bound turtle methods") {
-    val userOnly = ProgrammingState.fromRaw("def forward(n):\n    pass\nforward(1)", Python)
-    val withNativeCall = ProgrammingState.fromRaw(userOnly.toPythonCode + "\nturtle.forward(2)", Python)
+    val userOnly = ProgrammingState.fromRaw("def forward(n):\n    pass\nforward(1)", Python, KnownDependencies.libraries)
+    val withNativeCall = ProgrammingState.fromRaw(userOnly.toPythonCode + "\nturtle.forward(2)", Python, KnownDependencies.libraries)
     val saved = ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(withNativeCall.toBeExpression))
     Future.traverse(CommandUsageMeasure.values.toList) { measure =>
       Future.traverse(List(withNativeCall, saved)) { state =>

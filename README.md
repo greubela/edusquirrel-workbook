@@ -205,8 +205,7 @@ avoid exhaustive class/method lists and historical test-run logs.
 - [Eva programming state](docs/eva-editor-programming-state.md), [Snap editor](docs/snap-editor.md) and [block editor](docs/block-editor.md): representations and editor lifecycle.
 - [Program analysis and execution](docs/program-analysis-and-execution.md): static BeExpression analysis (drawings, dependencies) and dynamic Pyodide runs (console).
 - [Core extraction proposals](docs/core-extraction-proposals.md): reviewed dependency boundaries and proposed follow-up tasks.
-- [Programming conversions](docs/programming-conversions.md): shared VM transformation packages and their state conversion API.
-- [Source parsing](docs/source-parsing.md): the stepwise parsing pipeline (structured → syntax → parsed) with its single entry point.
+- [Programming conversions](docs/programming-conversions.md): shared VM transformation packages, their state conversion API and how text is read as written.
 - [Core test guide](docs/core-package-unit-tests.md): test locations, behavioral expectations and verification commands.
 - [Serialization boundaries](docs/serialization-boundaries.md): which types need codecs, codec contracts and behavioral verification.
 

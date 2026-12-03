@@ -1,40 +1,39 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.layer.ProgramDeclarations
-import it.evadid.vm.parsing.source.{JavaSource, PythonSource, SourceSpan}
+import it.evadid.vm.conversion.layer.{CodeLexer, ParsedAstElement, ProgramDeclarations, UnparsableAstElement}
+import it.evadid.vm.parsing.source.SourceSpan
 
-/** A Java or Python text as written, as editors read it ([[ProgrammingStateConverter.source]]): its declarations, what
-  * the grammar cannot read and whether it is closed. The text is read once by the reading pipeline and kept
-  * ([[it.evadid.vm.parsing.source.SourceParsing]]); no syntax tree is exposed.
+/** A Java or Python text as written, as editors read it ([[ProgrammingStateConverter.source]]): the Parsed layer of the
+  * text as a program's only module (the frontend's parse step), its declarations and what the grammar cannot read; the
+  * lexer ([[CodeLexer]]) tells whether brackets, strings and comments close. Views are kept per text
+  * ([[SourceSteps.javaSourceView]]); no syntax tree is exposed.
   */
-final class SourceView private[conversion] (read: JavaSource | PythonSource) {
+final class SourceView private[conversion] (parsed: ParsedProgram) {
+  private val python = parsed.isInstanceOf[ParsedProgram.Python]
+  private val (text, root): (String, ParsedAstElement) = parsed match {
+    case ParsedProgram.Java(read) => read.texts.values.head -> read.program.classDefinitions.head
+    case ParsedProgram.Python(read) => read.texts.values.head -> read.program.globalCode.head
+  }
+
   /** The classes, functions and attributes the text declares as written. */
-  def declarations: ProgramDeclarations = read match {
-    case java: JavaSource => java.declarations
-    case python: PythonSource => python.declarations
+  lazy val declarations: ProgramDeclarations = parsed match {
+    case ParsedProgram.Java(read) => SourceSteps.javaDeclarations(read).orThrow.declarations
+    case ParsedProgram.Python(read) => SourceSteps.pythonDeclarations(read).orThrow.declarations
   }
 
   /** Where the grammar cannot read the text, in source order. */
-  def unreadable: Vector[SourceSpan] = read match {
-    case java: JavaSource => java.unreadable.map(_.span)
-    case python: PythonSource => python.unreadable.map(_.span)
-  }
-
-  /** The Java classes holding a program start (`static void main(String[] args)`), in source order; the first one runs. */
-  def entryClasses: Vector[String] = read match {
-    case java: JavaSource => java.entryClasses
-    case _: PythonSource => Vector.empty
-  }
+  lazy val unreadable: Vector[SourceSpan] = root.subtree.collect { case node: UnparsableAstElement => node.span }.toVector
 
   /** Whether every bracket, string and comment is closed. */
-  def balanced: Boolean = read match {
-    case java: JavaSource => java.balanced
-    case python: PythonSource => python.balanced
-  }
+  lazy val balanced: Boolean = CodeLexer.balanced(text, python)
 
-  /** Whether `[start, end)` holds only whitespace and comments besides the disjoint `spans` within it. */
-  def onlyTriviaAround(start: Int, end: Int, spans: Seq[SourceSpan]): Boolean = read match {
-    case java: JavaSource => java.onlyTriviaAround(start, end, spans)
-    case python: PythonSource => python.onlyTriviaAround(start, end, spans)
-  }
+  /** The text from `start` to `end` without its comments ([[CodeLexer.withoutComments]]). */
+  def code(start: Int, end: Int): String = CodeLexer.withoutComments(text.substring(start, end), python)
+
+  /** Whether `[start, end)` holds only whitespace and closed comments besides the disjoint `spans` within it. */
+  def onlyTriviaAround(start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
+    (start +: spans.sortBy(_.start).flatMap(span => Seq(span.start, span.end)) :+ end).grouped(2).forall {
+      case Seq(from, to) => from >= to || CodeLexer.trivia(text.substring(from, to), python)
+      case _ => true
+    }
 }

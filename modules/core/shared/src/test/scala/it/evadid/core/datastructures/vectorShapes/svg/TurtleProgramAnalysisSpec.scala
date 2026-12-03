@@ -1,8 +1,10 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
+import it.evadid.vm.conversion.ReadText
+
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.vm.modules.TurtleFunctionality
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.vectorShapes.atomar.AppShapeDrawingRoutineElement
 import it.evadid.core.datastructures.vectorShapes.renderer.VmToSvg
@@ -17,7 +19,7 @@ import munit.FunSuite
 class TurtleProgramAnalysisSpec extends FunSuite {
 
   private val logger = Logger.withNameAndPrefixes(Some("TurtleProgramAnalysisSpec"))
-  private def parse(python: String) = SourceParsing.parse(python, SourceLanguage.Python).parsed().program
+  private def parse(python: String) = ReadText.pythonProgram(python, KnownDependencies.libraries)
   private def commandsOf(python: String) = TurtleProgramAnalysis(parse(python).fullProgram).completedCommands
   private def drawn(python: String) = {
     val info = TurtleProgramAnalysis(parse(python).fullProgram)

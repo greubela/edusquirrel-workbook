@@ -20,8 +20,13 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
   * statements and methods outside any class are module code. Library classes (the generated `Turtle`, …) are provided
   * by their dependencies and skipped. Each node's text is its module's (`texts`, by its origin).
   */
-object JavaToNeutral {
+private[vm] object JavaToNeutral {
   def apply(texts: Map[ModuleId, String], program: Program[JavaCompilationUnit[Adjusted]]): NeutralProgram = new JavaToNeutral(texts, program).program
+
+  /** The function the start of the global script at `index` becomes: the entry function `main` for the first one, the
+    * uncalled `main2`, `main3`, … for later ones.
+    */
+  def startName(index: Int): String = if index == 0 then "main" else s"main${index + 1}"
 }
 
 private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Program[JavaCompilationUnit[Adjusted]]) {
@@ -115,8 +120,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def module(script: JavaCompilationUnit[Adjusted], index: Int, scope: Scope): Seq[NeutralStatement] = located(script) {
     val members = script.statements.filterNot(isTrivia)
     val mains = members.collect { case method: JavaMethodDef[Adjusted] if method.name == "main" => method }
-    val main = mains.find(method => MoveMainMethodsToGlobalCode.isEntryPoint(method) && method.parameters.size == 1)
-      .orElse(mains.find(MoveMainMethodsToGlobalCode.isEntryPoint)).get
+    val main = MoveMainMethodsToGlobalCode.startOf(members).get
     // A script may keep one further method main as a helper function `main`.
     val extraMains = mains.filterNot(_ eq main).drop(1).toSet
     // Global scripts share one namespace: a static member an earlier script declares has no shared form here.
@@ -144,7 +148,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case method: JavaMethodDef[Adjusted] => Seq(moduleFunction(method, scope))
       case other => Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false))
     }
-    val name = if index == 0 then "main" else s"main${index + 1}"
+    val name = JavaToNeutral.startName(index)
     val empty = main.statements.forall(isTrivia)
     if index == 0 && (mains.size > 1 || empty) then declarations ++ block(bodyOf(main), startScope.copy(reassigned = assigned(bodyOf(main))))
     else if empty then declarations

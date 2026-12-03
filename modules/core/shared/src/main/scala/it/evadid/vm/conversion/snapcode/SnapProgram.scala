@@ -17,12 +17,12 @@ object SnapProgram {
 }
 
 /** Native blocks are already Snap's canonical syntax. Writer planning is not a reading normalization. */
-object NormalizeSnap {
+private[vm] object NormalizeSnap {
   def apply(input: SnapProgram[Parsed]): SnapProgram[Normalized] = SnapProgram(input.project, input.document)
 }
 
 /** Support is decided here, while Parsed and Normalized retain the complete native project. */
-object AdjustSnapUnsupported {
+private[vm] object AdjustSnapUnsupported {
   def apply(input: SnapProgram[Normalized]): SnapProgram[Adjusted] = {
     SnapUnsupported.validate(input.project, input.document)
     SnapProgram(SnapUnsupported.withoutIntrinsicHelpers(input.project), input.document)

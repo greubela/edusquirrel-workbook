@@ -1,8 +1,9 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
-import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, ProgramTransformationsAnnotator}
-import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
-import it.evadid.workbook.interactions.programming.{ProgrammingExerciseEnvironment, ProgrammingTestGrader}
+import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.test.BeTestSuite
@@ -38,15 +39,15 @@ case class ProgrammingExerciseFullJava(
                                         hintTask: Option[LanguageMapContentId] = None,
                                         instructionText: Option[LanguageMapContentId] = None,
                                         dataView: Option[ExerciseDataView] = None,
-                                        environment: ProgrammingEnvironment = ProgrammingEnvironment.all
+                                        dependencies: Set[BeDependency] = KnownDependencies.libraries
                                       ) extends WorkbookInteractionElement[ProgrammingExerciseWithLlmScaffoldingAndGrading.type]
-    with ProgrammingExerciseEnvironment derives upickle.default.ReadWriter {
+    derives upickle.default.ReadWriter {
   override val associatedFactory = ProgrammingExerciseFullJava.factory
 
-  override val defaultValue: ProgrammingState = startingProgram
-  override val gradingElements = ProgrammingTestGrader.inEnvironment(testSuite.toList.flatMap(_.graders), environment)
-  override val annotationElements = List(ProgramTraceAnnotator(environment), ProgramTransformationsAnnotator(environment))
-  override def withShownEditsCommitted(value: InteractionStateType) = ProgrammingState.withShownEditsCommitted(value)
+  /** The starting program, depending on the exercise's libraries (every library by default). */
+  override val defaultValue: ProgrammingState = startingProgram.withDependencies(dependencies)
+  override val gradingElements = testSuite.toList.flatMap(_.graders)
+  override val annotationElements = List(ProgramTraceAnnotator())
   override val scaffoldingElement = hintTask.map(task =>
     new ProgrammingHintScaffolder(ProgrammingHintScaffolder.Exercise(defaultValue, gradingElements), task))
 
@@ -77,7 +78,7 @@ object ProgrammingExerciseFullJava {
           element.getOptionalElementAs[Option[LanguageMapContentId]]("hintTask", None),
           element.getOptionalElementAs[Option[LanguageMapContentId]]("instructionText", None),
           element.getOptionalElementAs[Option[ExerciseDataView]]("dataView", None),
-          element.getOptionalElementAs[ProgrammingEnvironment]("environment", ProgrammingEnvironment.all)
+          element.getOptionalElementAs[Set[BeDependency]]("dependencies", KnownDependencies.libraries)
         )
 
       override def toSerializableElement(element: ProgrammingExerciseFullJava): WorkbookElementSerializable =
@@ -87,6 +88,6 @@ object ProgrammingExerciseFullJava {
         val withHint = element.hintTask.fold(withSource)(_ => withSource.withElementAddedAs("hintTask", element.hintTask))
         val withInstruction = element.instructionText.fold(withHint)(_ => withHint.withElementAddedAs("instructionText", element.instructionText))
         val withView = element.dataView.fold(withInstruction)(_ => withInstruction.withElementAddedAs("dataView", element.dataView))
-        if element.environment == ProgrammingEnvironment.all then withView else withView.withElementAddedAs("environment", element.environment)
+        if element.dependencies == KnownDependencies.libraries then withView else withView.withElementAddedAs("dependencies", element.dependencies)
     }
 }

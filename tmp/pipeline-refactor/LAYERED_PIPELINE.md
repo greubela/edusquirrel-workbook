@@ -1,8 +1,7 @@
 # Layered pipeline with typed layers — proposal
 
-Status: **proposed, not yet agreed**. It refines the layers of [DESIGN.md](DESIGN.md) and the writers of
-[WRITE_PIPELINES.md](WRITE_PIPELINES.md); where they differ, this proposal applies once accepted. No migration plan
-yet: this describes the target structure only.
+Status: **implemented** (see the per-section status lines). It refines the layers of [DESIGN.md](DESIGN.md) and the
+writers of [WRITE_PIPELINES.md](WRITE_PIPELINES.md); where they differ, this file applies. Open work: [GOALS.md](GOALS.md).
 
 Two decisions shape everything else:
 
@@ -294,7 +293,7 @@ reader either), `ArchiveLayout.unusedCode` (writers keep detached scripts as `un
 ### B.5 Patterns
 
 ```scala
-trait ReplacementPattern[I, O]                         // as today: id, description, matches, inverter
+trait ReplacementPattern[I, O]                         // as today: id, description, matches (no inverter)
 trait SameLayerPattern[T] extends ReplacementPattern[T, T]
 
 /** The only kind of step that changes a phase: a total rewrite; the compiler demands a case for every node the

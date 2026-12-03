@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -8,29 +9,33 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.{
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** Java's and Python's class and function editors share one update logic: local edits are spliced into the
-  * structured answer.
+  * structure editor's state as drafts.
   */
 class FragmentCodeEditorSpec extends EditorDomSuite {
+  /** The ranges of these tests are in Java answers. */
+  private given FragmentSource[CodeComponentEditorState] = FragmentSource.java
   private val logger = Logger.withNameAndPrefixes(Some("fragment-editor-test"), PrintToStdLogger.printNothing)
   private val helperClass = "class Helper {\n  void other() {}\n}"
   private val mainClass = "class Main {\n  static void helper() {}\n  static void main(String[] args) { forward(10); }\n}"
   private val helper = BeEntityName.fromCodeString("Helper")
   private val main = BeEntityName.fromCodeString("Main")
-  private def state() = Var(ProgrammingStateJavaStructured.fromRaw(helperClass + "\n\n" + mainClass))
-  private def classes(state: Var[ProgrammingStateJavaStructured]) = state.now().definedClasses
+  private def shownOf(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage) =
+    CodeComponentEditorState.of(ProgrammingStateInternalRepresentation.fromRaw(text, language))
+  private def state() = Var(shownOf(helperClass + "\n\n" + mainClass, Java))
+  private def classes(state: Var[CodeComponentEditorState]) = state.now().definedClasses
 
   private def withMounted[E <: FragmentCodeEditor[?, ?]](editor: E)(body: E => Future[Unit]): Future[Unit] = {
     val close = mount(editor.getDomElement())
     Future.unit.flatMap(_ => body(editor)).andThen { case _ => close() }
   }
 
-  private def mainFunction(state: Var[ProgrammingStateJavaStructured]) =
+  private def mainFunction(state: Var[CodeComponentEditorState]) =
     JavaFunctionEditor.find(state.now(), main, "static void main(String[] args) { forward(10); }").get
 
   test("a class editor edits the whole class; renaming its declaration renames the entry in place") {
@@ -80,7 +85,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
       val close = mount(div(editor.getDomElement(), span(onUnmountCallback(_ => editor.local.set(finalDraft)))))
       editor.select(mainFunction(answer))
       close()
-      val replacement = ProgrammingStateJavaStructured.fromRaw("class NewAnswer {}")
+      val replacement = shownOf("class NewAnswer {}", Java)
       if restored then answer.set(replacement)
       Future.unit.map { _ =>
         if restored then assertEquals(answer.now(), replacement)
@@ -96,11 +101,11 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
       val owner = ManualOwner()
       val located = editor.located.observe(using owner)
       editor.select(mainFunction(answer))
-      answer.set(ProgrammingStateJavaStructured.fromRaw(helperClass + "\n\n" +
-        "class Main {\n  static void main(String[] args) { forward(30); }\n  static void helper() {}\n}"))
+      answer.set(shownOf(helperClass + "\n\n" +
+        "class Main {\n  static void main(String[] args) { forward(30); }\n  static void helper() {}\n}", Java))
       assertEquals(editor.local.now(), "static void main(String[] args) { forward(30); }")
       assert(located.now())
-      answer.set(ProgrammingStateJavaStructured.fromRaw(helperClass))
+      answer.set(shownOf(helperClass, Java))
       assert(!located.now(), "the method is gone")
       assertEquals(editor.local.now(), "static void main(String[] args) { forward(30); }", "the last text stays visible")
       owner.killSubscriptions()
@@ -153,17 +158,17 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
       }.map(scope => assertEquals(scope, Some(Scope.Program), "code outside the class needs the whole program"))
   }
 
-  test("a statement typed inside the method of an answer view widens nothing and reaches the answer") {
-    import it.evadid.workbook.interactions.programming.state.ProgrammingState
-    // As in Eva: the editor's answer is a view of the central answer.
-    val central = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw(helperClass + "\n\n" + mainClass))
-    val view = it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView(central, ProgrammingStateJavaStructured.empty) {
-      case value: ProgrammingStateJavaStructured => value
-    }((_, value) => value)
-    widenedBy(JavaFunctionEditor(logger, view, Val("loading")), mainFunction(view), _.replace("forward(10);", "forward(10);\n    forward(20);"))
+  test("a statement typed inside a method widens nothing and becomes a draft of that method, not of the program") {
+    import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
+    val answer = state()
+    val committed = answer.now().fullProgram
+    widenedBy(JavaFunctionEditor(logger, answer, Val("loading")), mainFunction(answer), _.replace("forward(10);", "forward(10);\n    forward(20);"))
       .map { scope =>
         assertEquals(scope, None)
-        assert(central.now().toString.contains("forward(20)"), central.now().toString)
+        assertEquals(answer.now().fullProgram, committed, "the committed program stays until a commit")
+        assertEquals(answer.now().uncommittedChanges.keySet, Set(StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"),
+          StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))
+        assert(answer.now().text.contains("forward(20)"), answer.now().text)
       }
   }
 
@@ -176,7 +181,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
     val answer = state()
     val range = FragmentRange(main, mainClass.indexOf("static void main"), mainClass.length - 2)
     val printed = range.printedOffset(answer.now(), 3)
-    assertEquals(answer.now().toString.substring(printed, printed + 4), "tic ")
+    assertEquals(answer.now().text.substring(printed, printed + 4), "tic ")
     assertEquals(range.fragmentOffset(answer.now(), printed), Some(3))
     assertEquals(range.fragmentOffset(answer.now(), 0), None, "before the fragment")
   }
@@ -200,13 +205,15 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
     assertEquals(range.localize(answer.now(), Diagnostic(7, None, None, None, "error", "error")),
       Some(Diagnostic(1, Some(1), None, None, "error", "error")), "a whole-line mark stays whole")
     assertEquals(range.localize(answer.now(), call.copy(line = 2, endLine = Some(2))), None, "outside the fragment")
+    assertEquals(Seq(2, 6, 8).map(at => range.localize(answer.now(), Diagnostic(at))), Seq(None, None, None),
+      "a whole-line mark before or after the fragment")
     val whole = FragmentRange(main, 0, mainClass.length)
     assertEquals(whole.localize(answer.now(), call).map(mark => (mark.line, mark.fromCh)), Some((3, Some(line.indexOf("forward")))))
   }
 
   private val boxClass = "class Box:\n    def f(self):\n        return 1\n\n    def g(self):\n        return 2\n"
   private val box = BeEntityName.fromCodeString("Box")
-  private def python() = Var(ProgrammingStatePythonStructured.fromRaw(boxClass + "\nb = Box()\n"))
+  private def python() = Var(shownOf(boxClass + "\nb = Box()\n", Python))
 
   test("a Python method is edited without its class indentation and stored indented") {
     val answer = python()

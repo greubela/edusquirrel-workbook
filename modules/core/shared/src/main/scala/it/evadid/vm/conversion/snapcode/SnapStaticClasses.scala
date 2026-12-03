@@ -14,7 +14,7 @@ import it.evadid.vm.types.BeDataType
   * only initializes the class's fields and calls its static `main` is that call itself, as Java's and Python's
   * `Main.main()`.
   */
-object SnapStaticClasses {
+private[vm] object SnapStaticClasses {
   /** The owner and member of a name `Owner.member`. */
   private def split(name: String): Option[(String, String)] = {
     val at = name.lastIndexOf('.')

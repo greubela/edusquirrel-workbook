@@ -29,18 +29,6 @@ object JavaMethodEditing {
   /** Whether `code` is a complete program: the grammar reads all of it, so every bracket, string and comment is closed. */
   def parses(code: String): Boolean = ProgrammingStateConverter.source(code, AppLanguage.Java).unreadable.isEmpty
 
-  /** The `static void main(String[] args)` entry point, if it is the only `main` (of class `Main`, if present). */
-  def initialMethod(source: String, requirePublicMain: Boolean = true): Option[FunctionDeclaration] =
-    Option.when(ProgrammingStateConverter.source(source, AppLanguage.Java).balanced)(discover(source)).flatMap { classes =>
-      val entryClasses = if !requirePublicMain && classes.exists(_.name == "Main") then classes.filter(_.name == "Main") else classes
-      entryClasses.flatMap(_.functions).filter(_.name == "main") match
-        case Vector(function) if function.returnType.contains("void") && function.modifiers.isStatic &&
-          (!requirePublicMain || function.modifiers.visibility == it.evadid.vm.code.defining.BeVisibility.Public) &&
-          function.parameters.flatMap(_.typeText).exists(Set("String[]", "java.lang.String[]")) &&
-          findSelection(classes, function).isDefined => Some(function)
-        case _ => None
-    }
-
   /** The program's classes, each with its methods that have a body. */
   def discover(source: String): Vector[ClassDeclaration] =
     ProgrammingStateConverter.source(source, AppLanguage.Java).declarations.programClasses

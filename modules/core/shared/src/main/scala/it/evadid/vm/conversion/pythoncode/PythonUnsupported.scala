@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.layer.Phase.Normalized
   * parts. The constructs that never have a shared form (their nodes exist up to Normalized) always have a reason here.
   * Unpacking in a call (`f(*args)`) and several loop variables are the adjusting step's to decide where they stand.
   */
-object PythonUnsupported {
+private[vm] object PythonUnsupported {
   val unpackingArguments = "Unpacking arguments with * or ** is not supported."
   val unpackingItems = "Unpacking with * is not supported."
   val severalLoopVariables = "Loops over several variables are not supported."

@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.writing
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.conversion.project.{ModuleMeta, SourceKind}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** What a written part of a program holds: one of its classes, keyed by the class's name in the program (the key of
@@ -47,11 +47,16 @@ trait LanguageWriter {
   /** The text of one module holding `parts` of `written` (with the imports they need). */
   def module(written: WrittenProgram, parts: Vector[WrittenPart]): String
 
+  /** What writing `program` in this kind leaves out or changes, reported as the writing step's diagnostics (a
+    * [[it.evadid.vm.conversion.layer.PipelineDiagnosticKind.Loss]] when the written program behaves differently).
+    */
+  def diagnostics(program: ProgrammingStateBeExpression): Vector[PipelineDiagnostic] = Vector.empty
+
   /** The whole program as one module. */
   final def whole(written: WrittenProgram): String = module(written, written.parts)
 
   final def step(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
-    Pipeline.syncFromFunction(stepInfo)(program => StepResult.Succeeded(write(program, humanLanguage)))
+    Pipeline.syncFromFunction(stepInfo)(program => StepResult.Succeeded(write(program, humanLanguage), diagnostics(program)))
 }
 
 object LanguageWriter {
@@ -59,4 +64,8 @@ object LanguageWriter {
     it.evadid.vm.conversion.snapcode.SnapWriter)
 
   def forKind(kind: SourceKind): Option[LanguageWriter] = all.find(_.kind == kind)
+
+  /** The writer of a whole program in `language`: Java's compilation units, Python's modules, Snap's projects. */
+  def forLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): Option[LanguageWriter] =
+    all.find(_.kind.language == language)
 }

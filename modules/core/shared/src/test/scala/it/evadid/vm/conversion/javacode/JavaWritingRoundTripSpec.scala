@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.views.LayoutFreeProgram
@@ -17,14 +19,14 @@ class JavaWritingRoundTripSpec extends FunSuite {
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.convertToLanguage(language)
-    assert(!result.hasLostFunctionality, s"$language lost functionality: ${result.conversionInfo}\n$state")
-    result.finalState.getOrElse(fail(s"no $language state for\n$state\n${result.conversionInfo}"))
+    assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
+    result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
   }
 
-  private def written(text: String): String = converted(ProgrammingState.fromRaw(text, Java).toBeExpression, Java).toJavaStructured.toString
+  private def written(text: String): String = converted(ProgrammingState.fromRaw(text, Java, KnownDependencies.libraries).toBeExpression, Java).toJavaState.toString
 
   private def through(text: String, language: ProgrammingLanguage): String =
-    converted(converted(ProgrammingState.fromRaw(text, Java).toBeExpression, language).toBeExpression, Java).toJavaStructured.toString
+    converted(converted(ProgrammingState.fromRaw(text, Java, KnownDependencies.libraries).toBeExpression, language).toBeExpression, Java).toJavaState.toString
 
   private val programs: Seq[(String, String)] = Seq(
     ("loops and module variables",

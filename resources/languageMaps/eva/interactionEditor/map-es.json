@@ -45,10 +45,13 @@
   "ProgramExecution-Stop": "Detener",
   "ProgramExecution-Running": "Ejecutando…",
   "ProgramExecution-Stopped": "Detenido.",
+  "ProgramExecution-StartedAt": "Iniciado en {main}",
   "EvaEditor-ConversionUnparsable": "Una parte de este programa no se puede leer",
   "EvaEditor-ConversionUnsupported": "Esta construcción no se puede convertir al otro lenguaje",
   "EvaEditor-ConversionLine": "línea {line}",
   "EvaEditor-ConversionWarnings": "Convertido con cambios:",
+  "EvaEditor-ConversionPending": "Comprobando cómo se convierte el programa a este lenguaje …",
+  "EvaEditor-ConversionChanges": "Cambiar a este lenguaje modifica:",
   "TurtleStitch-RecreateShapeInstruction": {"markdown": "¡Reproduce la figura con un programa!"},
   "TurtleStitch-ProvidedProject": "Proyecto proporcionado",
   "TurtleStitch-UploadedProject": "Proyecto subido (vista previa del código)",
@@ -58,5 +61,6 @@
   "TurtleStitch-UploadButton": "Subir proyecto de TurtleStitch (XML)",
   "TurtleStitch-DownloadButton": "Descargar el proyecto mostrado",
   "ClassDiagram-ExpandClass": "Expandir clase",
-  "ClassDiagram-CollapseClass": "Minimizar clase"
+  "ClassDiagram-CollapseClass": "Minimizar clase",
+  "ClassDiagram-RunMain": "Ejecutar este método main"
 }

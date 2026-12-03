@@ -5,7 +5,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.project.{ModuleMeta, SourceKind}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.layer.PipelineStepInfo
+import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo}
 import it.evadid.vm.conversion.writing.{LanguageWriter, PartRole, WrittenPart, WrittenProgram}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 import scala.collection.immutable.VectorMap
@@ -14,10 +14,10 @@ import scala.collection.immutable.VectorMap
   * `def main()`, as global code. A module of classes alone starts with the module code's imports. What Python cannot
   * show of the program's visibilities is the written program's meta information ([[unshownVisibilities]]).
   */
-object PythonWriter extends LanguageWriter {
+private[vm] object PythonWriter extends LanguageWriter {
   override val kind: SourceKind = SourceKind.PythonModule
   override val splittable: Boolean = true
-  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-python", "Write Python", "Python schreiben")
+  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-python", PipelineLayer.Writing, "Write Python", "Python schreiben")
 
   override def write(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram = {
     val (classes, script) = BeToPython.program(program.expression, humanLanguage)

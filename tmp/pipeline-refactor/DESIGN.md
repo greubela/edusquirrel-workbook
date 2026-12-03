@@ -1,7 +1,11 @@
 # Parsing pipeline refactor — agreed design
 
-Status: reading routes done (steps 1–5, merged); writing planned in [WRITE_PIPELINES.md](WRITE_PIPELINES.md)
-(branch `pipeline-writers`); editor commits follow on their own branch. Base branch: `andre-dev`.
+Status: reading routes and writers done (layered as in [LAYERED_PIPELINE.md](LAYERED_PIPELINE.md)); plan step 4 (one
+parser per language) done in S5: the token-level structure step is deleted and every reader uses the Parsed layer. The
+remaining work and the user's goals of 2026-12-03 are tracked in [GOALS.md](GOALS.md), which supersedes "Long-term
+state shape" and "Editor commits" below. Superseded parts are marked *(superseded)*: the environment and name
+dictionary (GOALS.md D6) and `SourceParsing` as the outer interface (`ProgrammingStateConverter` is the only one).
+Base branch: `andre-dev`.
 
 Done: `AsyncDataCache` is configured (`CacheFunction`, `CacheLoggingConfig`) instead of subclassed and answers
 synchronous functions with `tryLoadingSync`; `vm/conversion/layer` holds `SyncPipeline`/`AsyncPipeline` with
@@ -76,15 +80,14 @@ RawProgram (ordered class texts / script texts / unused scripts, dependencies, m
 1. Pipeline, step ids, output/diagnostics types, cached and async/worker wrappers.
 2. Typed `NeutralAst` replacing `ParsedProgram`.
 3. Existing lowerings as named patterns with inverses and tests.
-4. One tolerant parser per language (merging the structure step and the grammar). Done in part: every reading is a
-   pipeline step (`javaTokens`/`pythonTokens`, `javaStructure`/`pythonStructure`, `snapStructure`/`snapDocument`, the
-   syntax steps); the token-level structure step remains for the editors' unfinished code and the class hoisting of raw
-   text (`StructuredProgramConversions`), until the editors read the syntax tree. UML diagrams, project export, the
-   flowchart gutter's class check and Java's library detection already read the syntax tree.
+4. One tolerant parser per language (merging the structure step and the grammar). Done (S5): the frontends' parse
+   steps read any text, keeping unreadable parts as unparsable nodes; the token-level structure step and
+   `StructuredProgramConversions` are deleted, and editors, analyses, UML, export and gutters read the Parsed layer.
 5. Snap lowered into `NeutralAst` (done: `pipeline/snapcode`, `Pipelines.snapReading`; Snap's variable typing
    stays a Snap step before binding).
 6. Writers of the normalized form ([WRITE_PIPELINES.md](WRITE_PIPELINES.md)).
 
+*(Superseded: `ProgrammingStateConverter` is the only outer interface; `SourceParsing` is Snap's internal reader.)*
 Keep `SourceParsing` / `ProgrammingStateDerivations` as the outer interface during the migration and the round-trip
 specs green after each step. Remove `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading` and
 `LegacyPayload` on the way.
@@ -124,7 +127,8 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
 - Module 5: one registry of intrinsics. Language built-ins (printing, `len`/`size()`, `append`/`add`, `**`/`Math.pow`,
   `abs`, conversions, …) become an always-available core dependency with intrinsics, like any library; the binder's
   special cases (Java `length`/`size`, Python `len`, list methods by language) leave it.
-- Module 6: the program's own names are unified through an optional name dictionary, `ProgrammingEnvironment.names:
+- *(Superseded by GOALS.md D6: no environment or name dictionary; states carry their dependencies.)* Module 6: the
+  program's own names are unified through an optional name dictionary, `ProgrammingEnvironment.names:
   Seq[BeEntityName]` (each entry with its spellings per human language; the environment is the configuration every
   programming exercise shares and the one parsing reads); names without an entry keep their spelling. Library, intrinsic and
   built-in names are always unified.

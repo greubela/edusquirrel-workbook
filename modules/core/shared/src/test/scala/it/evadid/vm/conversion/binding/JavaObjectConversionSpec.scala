@@ -27,12 +27,12 @@ class JavaObjectConversionSpec extends FunSuite {
 
   test("Java constructors, implicit fields and implicit methods become neutral object expressions") {
     val original = ProgrammingState.fromRaw(source, Java).toBeExpression
-    val normalized = original.toPythonStructured
+    val normalized = original.toPythonState
     assert(normalized.toPythonCode.contains("self.value = initial"), normalized.toPythonCode)
     assert(normalized.toPythonCode.contains("return self.read()"), normalized.toPythonCode)
     assert(normalized.toPythonCode.contains("Counter(3.0)"), normalized.toPythonCode)
     assert(normalized.toPythonCode.contains("Counter.zero()"), normalized.toPythonCode)
-    assertEquals(normalized.toJavaStructured.toPythonStructured, normalized)
+    assertEquals(normalized.toJavaState.toPythonState, normalized)
     val targets = original.expression.recToTree(false, BeChildInfo(BeChildRole.NoRole, BeScope.GlobalScope())).values.collect {
       case BeExpressionReference(_, call: BeFunctionCall) => call.target
     }.toSeq
@@ -54,11 +54,11 @@ class JavaObjectConversionSpec extends FunSuite {
   }
   test("ordinary instance methods convert, and array parameters become lists") {
     val instance = ProgrammingState.fromRaw("class Drawing { public void draw() { Turtle.forward(12); } }", Java)
-    assert(instance.convertToLanguage(Python).finalState.nonEmpty)
-    assert(instance.convertToLanguage(SnapLanguage).finalState.isEmpty)
+    assert(instance.convertToLanguage(Python).toOption.nonEmpty)
+    assert(instance.convertToLanguage(SnapLanguage).toOption.isEmpty)
     val withArray = ProgrammingState.fromRaw("class Drawing { public void main(String[] args) { Turtle.forward(12); } }", Java)
-    assert(withArray.convertToLanguage(Python).finalState.exists(_.toPythonCode.contains("args: list[str]")))
-    assert(withArray.convertToLanguage(SnapLanguage).finalState.isEmpty)
+    assert(withArray.convertToLanguage(Python).toOption.exists(_.toPythonCode.contains("args: list[str]")))
+    assert(withArray.convertToLanguage(SnapLanguage).toOption.isEmpty)
   }
 
 }

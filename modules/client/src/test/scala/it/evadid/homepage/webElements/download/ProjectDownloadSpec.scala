@@ -16,7 +16,8 @@ class ProjectDownloadSpec extends EditorDomSuite {
     def saved: Vector[(String, String, Int)] = calls.now()
     override def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit = calls.update(_ :+ ((fileName, mimeType, bytes.length)))
   }
-  private val program = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}", Java)
+  private val program = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}", Java,
+    Set(it.evadid.vm.conversion.dependencies.KnownDependencies.fetchText))
 
   test("downloads the exported project as a ZIP named after the project") {
     val recorder = Recorder()
@@ -37,7 +38,8 @@ class ProjectDownloadSpec extends EditorDomSuite {
   test("the download button saves the program in its current language") {
     val recorder = Recorder()
     val state = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)\n", Python))
-    val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("Download"))
+    val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("Download"),
+      Val("started at {main}"))
     val close = mount(ProjectDownloadButton(state.signal, labels, "brick-task", recorder, () => it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
     val button = dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button]
     try {

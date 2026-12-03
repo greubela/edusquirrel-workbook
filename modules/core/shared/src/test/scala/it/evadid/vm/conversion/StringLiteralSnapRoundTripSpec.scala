@@ -11,7 +11,7 @@ class StringLiteralSnapRoundTripSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
     {
       val result = state.convertToLanguage(language)
-      result.finalState.getOrElse(fail(s"no $language state for\n$state\n${result.conversionInfo}"))
+      result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
     }
 
   /** Through Snap and back, also through the XML the Snap editor stores. */
@@ -31,12 +31,12 @@ class StringLiteralSnapRoundTripSpec extends FunSuite {
       assert(xml.contains(s"<l>$text</l>") || xml.contains(s"<l>${text.replace("&apos;", "'")}</l>"), s"slot <l>$text</l> in\n$xml")
     assert(!xml.contains("<l>&quot;"), s"a slot starts with a quote:\n$xml")
     for (state <- back) {
-      val python = state.toPythonStructured.toString
+      val python = state.toPythonState.toString
       assert(python.contains("\"Ada\"") && python.contains("print(\"hello world\")") && python.contains("\"!\""), python)
       assert(python.contains("print(\"say \\\"hi\\\"\")") && python.contains("print(\"it's\")") && python.contains("print(\"back\\\\slash\")"), python)
       assert(python.contains("\"Hello \" + "), s"spaces belong to the string:\n$python")
       assert(!python.contains("\"\\\"Ada"), python)
-      assertEquals(converted(converted(state, SnapLanguage), Python).toPythonStructured.toString, python, "a second route changes nothing")
+      assertEquals(converted(converted(state, SnapLanguage), Python).toPythonState.toString, python, "a second route changes nothing")
     }
   }
 
@@ -46,7 +46,7 @@ class StringLiteralSnapRoundTripSpec extends FunSuite {
     val (xml, back) = throughSnap(source)
     for (text <- Seq("Ada", "hello world", "!", "say &quot;hi&quot;")) assert(xml.contains(s"<l>$text</l>"), s"slot <l>$text</l> in\n$xml")
     for (state <- back) {
-      val java = state.toJavaStructured.toString
+      val java = state.toJavaState.toString
       assert(java.contains("\"Ada\"") && java.contains("println(\"hello world\")") && java.contains("\"!\"") &&
         java.contains("println(\"say \\\"hi\\\"\")"), java)
       assert(!java.contains("\"\\\"Ada"), java)

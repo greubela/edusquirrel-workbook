@@ -1,18 +1,20 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralOperator
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import munit.FunSuite
 
 class PythonToParsedSpec extends FunSuite {
   private def parse(source: String): Seq[NeutralStatement] =
-    SourceParsing.parse(source, SourceLanguage.Python).neutral.statements.map {
+    Pipelines.python.toNeutral(PythonFrontend.single(source)).orThrow.statements.map {
       case function: S.FunctionDef => function.copy(origin = None)
       case unsupported: S.Unsupported => unsupported.copy(origin = None)
       case other => other
@@ -35,7 +37,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   private def drawn(code: String): List[Double] =
-    ProgrammingState.fromRaw(code, it.evadid.core.datastructures.language.AppLanguage.Python)
+    ProgrammingState.fromRaw(code, it.evadid.core.datastructures.language.AppLanguage.Python, KnownDependencies.libraries)
       .toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
 
   test("range loops repeat, count with steps like Python or are reported") {

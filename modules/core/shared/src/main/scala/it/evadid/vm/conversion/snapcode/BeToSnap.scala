@@ -28,14 +28,13 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
-import it.evadid.vm.conversion.snapcode.SnapCustomBlockMerge.{CustomBlockPlan, CustomBlockPlans}
 
 /**
  * The one writer of Snap: a `BeExpression` as a Snap/TurtleStitch project ([[document]], used by
  * [[it.evadid.vm.conversion.WritingSteps.snapWriting]]). Live Snap edits persist `getProjectXML()` instead of going
  * through this path.
  *
- * Each function becomes a custom block ([[SnapCustomBlockMerge]]); calls take their `s` from the definition that is
+ * Each function becomes a custom block ([[SnapRendering.planFor]]); calls take their `s` from the definition that is
  * emitted, which is the only way Snap resolves them (see [[SnapCustomBlockRules]]).
  */
 object BeToSnap {
@@ -48,15 +47,17 @@ object BeToSnap {
   def document(program: it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression,
       humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English)
       : (SnapScalaModel.Document, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation) = {
-    it.evadid.vm.conversion.ConversionResult.converted(SnapExpressionSupport.validateSubset(program.expression))
+    SnapExpressionSupport.validateSubset(program.expression).left.foreach(message => throw ProgrammingConversionException.unsupported(message))
     val spelling = SnapSpelling.of(program.expression, humanLanguage)
-    (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram, spelling = spelling))),
+    (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram, spelling = spelling,
+      dependencies = program.availableDependencies))),
       metaInformation(program.expression, program.availableDependencies, spelling))
   }
 
 
-  /** The project of the mini program and of the empty program. */
-  lazy val mini: SnapScalaModel.Document = SnapScalaModel.Document(Vector(project(BeProgram.miniProgram().fullProgram)))
+  /** The project of the mini program, which draws with the turtle library its header names, and of the empty program. */
+  lazy val mini: SnapScalaModel.Document = SnapScalaModel.Document(Vector(project(BeProgram.miniProgram().fullProgram,
+    dependencies = Set(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))))
 
   lazy val empty: SnapScalaModel.Document = SnapScalaModel.Document(Vector(project(BeStartProgram(None))))
 
@@ -112,14 +113,15 @@ object BeToSnap {
     * ([[it.evadid.vm.conversion.printing.EntryFunction]]) runs in the green flag script, and its variables become
     * project variables. The reader builds the entry function again from the green flag. Static members of a class of
     * static members only are `Owner.member` variables and blocks ([[SnapStaticMembers]]). The scene header holds the
-    * program's meta information ([[metaInformation]], [[SnapMetaHeader]]).
+    * program's meta information with `dependencies` ([[metaInformation]], [[SnapMetaHeader]]).
     */
   def project(
       original: BeExpression,
       projectName: String = "fromBeExpression",
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
-      newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory,
-      spelling: SnapSpelling = SnapSpelling.universal
+      newBlockCategory: SnapVocabulary.BlockCategory = SnapRendering.DefaultNewBlockCategory,
+      spelling: SnapSpelling = SnapSpelling.universal,
+      dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set.empty
   ): SnapElement = {
     val program = SnapStaticMembers.flattened(original)
     val expression = lowered(program)
@@ -127,14 +129,14 @@ object BeToSnap {
     // function's of that name.
     val programVariables = ownVariables(program)
     val functionDefs = collectFunctionDefs(expression)
-    val plans = SnapCustomBlockMerge.planFor(functionDefs, newBlockCategory, spelling)
+    val plans = planFor(functionDefs, newBlockCategory, spelling)
     given RenderContext = RenderContext(plans, spelling = spelling)
     val scripts = scriptsFromExpression(expression, canvasLayout).map(renderScript)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
     val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap, spelling)
     val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) ++ SnapIntrinsicBlocks.definitions(expression)
-    // The scene's code-mapping headers keep what Snap's variables and blocks cannot: places and types.
-    val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, Set.empty, spelling)))*)
+    // The scene's code-mapping headers keep what Snap's variables and blocks cannot: libraries, places and types.
+    val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, dependencies, spelling)))*)
     def list(id: String) = element("list", "struct" -> "atomic", "id" -> id)()
     val sprite = element("sprite", "name" -> "Sprite", "idx" -> "1", "x" -> "0", "y" -> "0", "heading" -> "90", "scale" -> "0.1",
       "volume" -> "100", "pan" -> "0", "rotation" -> "1", "draggable" -> "true", "hidden" -> "true", "costume" -> "0",

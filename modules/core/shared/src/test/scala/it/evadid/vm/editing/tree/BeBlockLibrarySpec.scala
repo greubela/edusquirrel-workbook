@@ -37,7 +37,7 @@ class BeBlockLibrarySpec extends FunSuite {
     assertEquals(execution.stdout.linesIterator.toList, List("3", "1", "2", "4", "1", "3", "5", "H", "HELLO", "hello", "Hello", "1", "2", math.Pi.toString, "3"))
     for language <- Seq(Python, Java, SnapLanguage) do {
       val converted = program.convertToLanguage(language)
-      assert(converted.finalState.nonEmpty && !converted.hasLostFunctionality, s"$language: ${converted.conversionInfo}")
+      assert(converted.toOption.nonEmpty && !converted.losesFunctionality, s"$language: ${converted.messages}")
     }
   }
 }

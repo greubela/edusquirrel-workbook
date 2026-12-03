@@ -1,8 +1,9 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.workbook.interactions.programming.state.*
@@ -26,7 +27,7 @@ class NativeSnapFormatSpec extends FunSuite {
       .map(_.getFileName.toString).filter(_.endsWith(".xml")).toVector finally files.close()
     names.map { name =>
       val xml = Files.readString(directory.resolve(name), StandardCharsets.UTF_8)
-      name -> (xml, ProgrammingStateSnapScalaModel.fromRaw(xml))
+      name -> (xml, ProgrammingStateSnapScalaModel.fromRaw(xml, KnownDependencies.libraries))
     }.toMap
   }
   private lazy val native = projects(NativeSnapFixtures.directory)
@@ -34,7 +35,7 @@ class NativeSnapFormatSpec extends FunSuite {
   private def nativeState(name: String): ProgrammingStateSnapScalaModel = native(name)._2
   private def model(name: String): Document = nativeState(name).model
   private def nodes(document: Document): Vector[SnapElement] = document.root +: document.root.descendants
-  private def python(state: ProgrammingState): String = state.toPythonStructured.toString
+  private def python(state: ProgrammingState): String = state.toPythonState.toString
 
   test("native exports and published projects read losslessly, and the history codec drops only generated images") {
     assert(published.nonEmpty, "The published Snap project fixtures must be present.")
@@ -82,7 +83,7 @@ class NativeSnapFormatSpec extends FunSuite {
   }
 
   test("the native editor keeps the meta information header, so types at function boundaries and of variables survive it") {
-    val java = nativeState("java-types.xml").toJavaStructured.toString
+    val java = nativeState("java-types.xml").toJavaState.toString
     Seq("int count = 3;", "double size = 2.5;", "static int twice(int n)", "static void koch(double laenge, int tiefe)")
       .foreach(signature => assert(java.contains(signature), s"$signature after the native editor saved it:\n$java"))
     val locals = python(nativeState("py-local-types.xml"))
@@ -92,11 +93,11 @@ class NativeSnapFormatSpec extends FunSuite {
 
   test("every native export draws the same turtle commands through its Python conversion") {
     def commands(state: ProgrammingState) =
-      ProgramAnalysis.of(state, ProgrammingEnvironment.all).turtle.map(_.commands)
+      ProgramAnalysis.of(state).turtle.map(_.commands)
     native.foreach { case (name, (_, state)) =>
-      val analysis = ProgramAnalysis.of(state, ProgrammingEnvironment.all)
+      val analysis = ProgramAnalysis.of(state)
       analysis.python.foreach { code =>
-        assertEquals(commands(ProgrammingState.fromRaw(code, Python)), analysis.turtle.map(_.commands), s"$name via Python:\n$code")
+        assertEquals(commands(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)), analysis.turtle.map(_.commands), s"$name via Python:\n$code")
       }
     }
   }

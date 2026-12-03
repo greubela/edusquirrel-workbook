@@ -10,11 +10,11 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.pythoncode.PythonProgramFacts.*
 
-/** Python's lowering: its Adjusted syntax tree (after [[PythonSourcePatterns]] and [[AdjustPythonUnsupported]]) becomes the language-neutral [[NeutralProgram]].
+/** Python's lowering: its Adjusted syntax tree (after Python's normalizing patterns and [[AdjustPythonUnsupported]]) becomes the language-neutral [[NeutralProgram]].
   * Module code is global code. Each node's text is its module's (`texts`, by its origin); unsupported constructs and
   * classes keep their (normalized) text. Imports between the program's own modules are dropped.
   */
-object PythonToNeutral {
+private[vm] object PythonToNeutral {
   def apply(texts: Map[ModuleId, String], program: Program[PythonModule[Adjusted]]): NeutralProgram = new PythonToNeutral(texts, program).program
 }
 

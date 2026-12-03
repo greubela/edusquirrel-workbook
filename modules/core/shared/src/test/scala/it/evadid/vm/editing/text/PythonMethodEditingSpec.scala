@@ -1,8 +1,9 @@
 package it.evadid.vm.editing.text
 
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.views.PythonUmlDiagram
-import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import munit.FunSuite
 
 class PythonMethodEditingSpec extends FunSuite {
@@ -35,7 +36,7 @@ class PythonMethodEditingSpec extends FunSuite {
   }
 
   test("Python classes and module functions populate the shared UML model") {
-    val state = ProgrammingStatePythonStructured.fromRaw("def main():\n    pass\nmain()\nclass Box:\n    count: int = 2\n    def __init__(self, value: float):\n        self.value = value\n    @staticmethod\n    def f(n: float) -> float:\n        return n\n")
+    val state = ProgrammingStateInternalRepresentation.fromRaw("def main():\n    pass\nmain()\nclass Box:\n    count: int = 2\n    def __init__(self, value: float):\n        self.value = value\n    @staticmethod\n    def f(n: float) -> float:\n        return n\n", Python)
     val diagram = PythonUmlDiagram(state)
     assertEquals(diagram.classes.head.functions.map(_.name), Seq("main"))
     val box = diagram.classes.find(_.name == "Box").get
@@ -49,12 +50,12 @@ class PythonMethodEditingSpec extends FunSuite {
   }
 
   test("source replacement distinguishes the module from class definitions") {
-    val state = ProgrammingStatePythonStructured.fromRaw("print(1)\nclass Box:\n    pass\n")
+    val state = ProgrammingStateInternalRepresentation.fromRaw("print(1)\nclass Box:\n    pass\n", Python)
     assertEquals(PythonMethodEditing.source(state, PythonMethodEditing.module), Some(state.mainScript))
     val absent = BeEntityName.fromCodeString("Missing")
     assertEquals(PythonMethodEditing.source(state, absent), None)
     val edited = PythonMethodEditing.updated(state, PythonMethodEditing.module, "print(2)\n")
-    assertEquals(edited.mainScript, "print(2)\n")
+    assertEquals(edited.mainScript, "print(2)", "the committed owners are read from the joined text")
     assertEquals(edited.definedClasses, state.definedClasses)
     assertEquals(PythonMethodEditing.ownerAfter(PythonMethodEditing.module, "class Other:\n    pass\n"), PythonMethodEditing.module)
     assertEquals(PythonMethodEditing.ownerAfter(absent, "print(3)"), absent)

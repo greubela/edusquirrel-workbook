@@ -3,7 +3,6 @@ package it.evadid.vm.conversion
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import munit.FunSuite
 
 class PipelinesSpec extends FunSuite {
@@ -11,16 +10,16 @@ class PipelinesSpec extends FunSuite {
     "            i++;\n        }\n    }\n}"
 
   test("raw Java reaches the shared tree through the composed steps, each named for its warnings") {
-    val steps = Pipelines.java.toNeutral.andThen(Pipelines.neutralReading(ProgrammingEnvironment.all)).steps.map(_.id.value)
+    val steps = Pipelines.java.toNeutral.andThen(Pipelines.neutralReading).steps.map(_.id.value)
     assertEquals(steps.distinct, steps)
     assert(steps.startsWith(Vector("java-syntax", "java-normalize")) && steps.last == "neutral-while-to-counting-for", steps)
-    val read = Pipelines.rawToBe(ProgrammingEnvironment.all)(it.evadid.vm.conversion.project.RawProgram(
-      it.evadid.vm.conversion.javacode.JavaFrontend.single(java))).orThrow
+    val read = Pipelines.rawToBe(it.evadid.vm.conversion.project.RawProgram(
+      it.evadid.vm.conversion.javacode.JavaFrontend.single(java), it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).orThrow
     assertEquals(read.program.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(1.0, 2.0))
   }
 
   test("Python's frontend supplies its layers in the assembled order, built-in spellings read before the neutral layer") {
-    val steps = Pipelines.python.toNeutral.andThen(Pipelines.neutralReading(ProgrammingEnvironment.all)).steps.map(_.id.value)
+    val steps = Pipelines.python.toNeutral.andThen(Pipelines.neutralReading).steps.map(_.id.value)
     def at(id: String) = steps.indexOf(id).ensuring(_ >= 0, s"$id in $steps")
     assert(at("python-syntax") < at("python-normalize") && at("python-normalize") < at("python-lowering"), steps)
     assert(at("python-lowering") < at("intrinsics-read-python") && at("intrinsics-read-python") < at("neutral-while-to-counting-for"), steps)
@@ -36,25 +35,22 @@ class PipelinesSpec extends FunSuite {
 
   test("a step's conversion failure keeps its kind, position and step") {
     // Readable code never fails a reading (its parts without a shared form are unsupported); a failing step still reports so.
-    val failingStep = Pipeline.syncFromFunction[Vector[it.evadid.vm.conversion.project.RawModule], String](PipelineStepInfo("failing-step", "Fail", "Scheitern"))(_ =>
+    val failingStep = Pipeline.syncFromFunction[Vector[it.evadid.vm.conversion.project.RawModule], String](PipelineStepInfo("failing-step", PipelineLayer.Raw, "Fail", "Scheitern"))(_ =>
       throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported("No shared form.", line = Some(3)))
     val failing = it.evadid.vm.conversion.pythoncode.PythonFrontend.libraryCode.andThen(failingStep)(it.evadid.vm.conversion.pythoncode.PythonFrontend.single("print(1)"))
     val error = failing.toEither.swap.toOption.get
     assertEquals(error.error.line, Some(3))
     assertEquals(error.error.kind, it.evadid.vm.code.errors.ProgrammingConversionKind.UnsupportedConstruct)
-    assertEquals(failing.asInstanceOf[PipelineResult.Failed].step.value, "failing-step")
+    assertEquals(failing.asInstanceOf[PipelineResult.Failed].step.id.value, "failing-step")
   }
 
-  test("every reading of a text is a pipeline step: tokens, structure, syntax and Snap's document") {
-    assertEquals(SourceSteps.javaStructure.steps.map(_.id.value), Vector("java-tokens", "java-structure"))
-    assertEquals(SourceSteps.pythonStructure.steps.map(_.id.value), Vector("python-tokens", "python-structure"))
-    val source = it.evadid.vm.parsing.source.SourceParsing.parse(java, it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Java)
-    assertEquals(source.structured.classes.map(_.name), Vector("Main"))
-    // The calls a text makes are read from the same cached tokens as its structure.
-    assert(SourceSteps.javaTokens(java).toOption.get eq SourceSteps.javaTokens(java).toOption.get)
-    assert(it.evadid.vm.parsing.source.SourceCalls.of(java, python = false).exists(_.path == Seq("Turtle", "forward")))
-    val snap = it.evadid.vm.parsing.source.SourceParsing.parse("<project name=\"p\"></project>",
-      it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Snap)
+  test("every reading of a text is a pipeline step: the editors' view, the syntax and Snap's document") {
+    assertEquals(SourceSteps.javaSourceView.steps.map(_.id.value).lastOption, Some("java-source-view"))
+    assertEquals(SourceSteps.pythonSourceView.steps.map(_.id.value).lastOption, Some("python-source-view"))
+    val view = ProgrammingStateConverter.source(java, it.evadid.core.datastructures.language.AppLanguage.Java)
+    assertEquals(view.declarations.classes.map(_.name), Vector("Main"))
+    assert(view eq ProgrammingStateConverter.source(java, it.evadid.core.datastructures.language.AppLanguage.Java), "views are kept per text")
+    val snap = it.evadid.vm.conversion.snapcode.SourceParsing.snap("<project name=\"p\"></project>")
     assert(snap.syntax.isRight, snap.syntax.toString)
   }
 }

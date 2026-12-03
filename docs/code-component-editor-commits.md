@@ -1,0 +1,76 @@
+# Code component editor: drafts and commits
+
+Status: implemented (stream S4 of [GOALS.md](../tmp/pipeline-refactor/GOALS.md)).
+
+The Java and Python structure editor (`CodeComponentEditor`) keeps what the student types apart from the answer.
+Typing never waits for parsing; the answer (central Var, `ProgrammingStateInternalRepresentation`) changes only when a
+draft is committed. The answer holds committed text only: it has no draft field and no TEMPORARY programming changes.
+
+## State
+
+```scala
+final case class CodeComponentEditorState(
+    fullProgram: ProgrammingStateInternalRepresentation, // the committed program, Parsed layer + texts
+    currentlyShowing: StructurePath,                     // what the editor shows: program, class, method
+    uncommittedChanges: Map[StructurePath, String])      // drafts by definition path
+```
+
+- `StructurePath` is a definition path, e.g. `[class Main, function draw(int)]` (parameter types tell overloads apart;
+  Python's module code is its own owner). Paths, not offsets, key drafts, so committing one draft does not move another.
+  A draft is a whole method, a whole owner (a class with the text before it, Python's module code) or the whole
+  program (owners added, removed or reordered); drafts are disjoint.
+- The state lives in one `Var` owned by the editor (`CodeComponentEditor.state`); its drafts are released on unmount.
+  A keystroke only updates `uncommittedChanges` (after CodeMirror's typing buffer), so writes return to the UI at once.
+- The editors read and change the shown owners (`owners`, `definedClasses`, `mainScript`): `fullProgram`'s owners with
+  the drafts in place, as written (`ProgramCommits.shown`); writing owners computes the drafts (`ProgramCommits.drafts`).
+- An outside change of the answer (another tab, reset, reload) replaces `fullProgram`; drafts of definitions it left
+  alone stay, the others are dropped (`ProgramCommits.rebased`).
+
+## Commits
+
+| Trigger | Commits | Rewritten drafts |
+| --- | --- | --- |
+| Pause in typing (1 s, automatic) | drafts of size `Easy` | held back, gutter and tab warnings |
+| Ctrl+S / Cmd+S, commit button (`forceCommit`) | drafts up to `Unreadable` | committed |
+| Switching mode or diagram entry, language tab, running, grading (`forceCommit`) | drafts up to `Unreadable` | committed; tabs and Run warn beforehand |
+| Unmount, page hidden (`forceCommit`) | drafts up to `Unreadable` | committed |
+
+- Sizes (`CommitSize`): `Easy` reads completely; `Unreadable` holds text the grammar cannot read; `Impossible` changes
+  how the rest of its owner reads (e.g. an unclosed brace) and never commits.
+- **Rewritten:** a draft whose reading applies a replacement pattern or makes a part unsupported that reading the
+  committed program does not (`ProgramCommits.rewrites`: the candidate's reading changes,
+  `conversionAnalysis(_, Nil).reading`, under the draft's path, minus the committed program's) is not committed
+  automatically; forced commits take it.
+- Timing: the automatic commit is computed in a Future 1 s after the drafts last changed (`debounce` + `flatMapSwitch`);
+  it is written only if the editor state and the answer are still those it was computed from (compare-and-set).
+- Each commit writes the central answer: `MAJOR` when no draft remains (the renderers' bound Var), `MINOR` when drafts
+  remain (`EvaEditorEnvironment.partialAnswer`).
+- Commit requests: `InteractionController.requestCommit` (grading on request, `ProgramTraceSource.run`) and Eva's
+  language switch (`EvaConversionController.commitRequests`) reach the editor as `EvaEditorContext.commitRequests`; a
+  switch converts the committed answer after that commit.
+
+## Marks
+
+- Drafts: background colour (added green, changed blue, removed a thin red marker); unreadable text: red wavy underline
+  (`UncommittedMarks`, `SourceDiff`, `UncommittedChanges`, `CodeMirrorChangeMarks`).
+- Rewrites: Eva analyses the answer as a forced commit would write it (`EvaCommitControls.forcedAnswer`), so the gutter
+  notes and class diagram notes cover drafts too. Language tabs (`Availability.Warned`), Run and the main methods' green
+  flags (`EvaEditorContext.runWarning`) warn with the list of what the forced commit rewrites
+  (`EvaCommitControls.forcedRewrites`, `EvaConversionTexts.committing`).
+
+## Key code
+
+- Pure commit logic: `modules/core/shared/.../vm/editing/commits/ProgramCommits.scala` (`shown`, `drafts`, `sizes`,
+  `automatic`, `forced`, `rewrites`, `pending`, `rebased`); tests in `ProgramCommitsSpec`.
+- Editor state and commits: `modules/client/.../ComponentEditor/CodeComponentEditorState.scala`,
+  `CodeComponentEditor.scala`; fragment editors through `FragmentSource`. Behaviour (drafts only on keystrokes, pause,
+  held-back rewrites, Ctrl+S, button, requests, unmount, MAJOR/MINOR, impossible drafts, Eva warnings and switch) in
+  `JavaCodeComponentEditorSpec`.
+- Eva: `EvaCommitControls`, `EvaConversionController.switchTo`, `EvaEditor` (tab and Run warnings),
+  `WorkbookEvaEditor.environment` (MINOR Var, commit requests).
+
+## Not kept
+
+Drafts left after a forced commit (`Impossible` ones, or typing within the last moment before a reload) are not
+saved: a reload loses them. Possible later: `ProgrammingStateWithUncommittedChanges(editorState)`, pushed as a
+TEMPORARY answer, restoring drafts on reload.

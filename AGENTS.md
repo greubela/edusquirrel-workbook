@@ -4,7 +4,7 @@ The full user requirements are retained in [tmp/interaction-refactor/USER_PROMPT
 
 # Active parsing pipeline refactor
 
-The agreed design for the parsing pipeline refactor is retained in [tmp/pipeline-refactor/DESIGN.md](tmp/pipeline-refactor/DESIGN.md). Follow it on this branch.
+The agreed design for the parsing pipeline refactor is retained in [tmp/pipeline-refactor/DESIGN.md](tmp/pipeline-refactor/DESIGN.md). Follow it on this branch. The user's goals for finishing it are retained in [tmp/pipeline-refactor/USER_PROMPT.txt](tmp/pipeline-refactor/USER_PROMPT.txt); their status, plan and open decisions are in [tmp/pipeline-refactor/GOALS.md](tmp/pipeline-refactor/GOALS.md).
 
 # Repository directory rules
 
@@ -22,8 +22,9 @@ Read the repository layout and content-placement guide in [README.md](README.md)
 
 Programming conversions (hard rule): there are only three converter kinds — raw text → language state
 (`ProgrammingState.fromRaw`), language state → `ProgrammingStateBeExpression`, and `ProgrammingStateBeExpression` →
-language state (`ProgrammingStateJavaStructured.of`, `…PythonStructured.of`, `…SnapScalaModel.of`, which record the
-meta information the expression implies; never print and re-read raw text) — with exactly one implementation of each per
+language state (`…SnapScalaModel.of` records the meta information the expression implies; the Java/Python
+`ProgrammingStateInternalRepresentation` is written as text by the language's writer and read by its parse step, see
+[GOALS.md](tmp/pipeline-refactor/GOALS.md) D2) — with exactly one implementation of each per
 language; never add direct language-to-language converters.
 `BeExpression` is the single source of truth: behavior is consistent across languages, what it cannot represent is not
 supported, and everything in a `ProgrammingStateBeExpression` must survive all round trips to any other language. States

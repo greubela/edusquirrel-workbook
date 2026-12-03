@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.others.BeStartProgram
@@ -20,7 +22,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.toBeExpression.convertToLanguage(language)
-    result.finalState.getOrElse(fail(s"no $language state: ${result.conversionInfo}\n$state"))
+    result.toOption.getOrElse(fail(s"no $language state: ${result.messages}\n$state"))
   }
   private def program(state: ProgrammingState) = state.toBeExpression.expression.asInstanceOf[BeStartProgram]
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
@@ -75,7 +77,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
       |    forward(size)
       |
       |main()
-      |""".stripMargin, Python)
+      |""".stripMargin, Python, KnownDependencies.libraries)
 
   private val javaClass = ProgrammingState.fromRaw(
     """class Main {
@@ -93,7 +95,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
       |        double size = step(y);
       |        Turtle.forward(size);
       |    }
-      |}""".stripMargin, Java)
+      |}""".stripMargin, Java, KnownDependencies.libraries)
 
   test("Python module code: program variables, locals of a function and of main, and the entry function") {
     assertEquals(places(python).map((variable, place, _) => variable -> place), Set("count" -> "program", "ratio" -> "program",
@@ -102,7 +104,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
   }
 
   test("Java module code (a converted Main) keeps the same places and entry function") {
-    val module = converted(python, Java).asInstanceOf[ProgrammingStateJavaStructured]
+    val module = converted(python, Java).asInstanceOf[ProgrammingStateInternalRepresentation]
     assertEquals(places(module), places(python))
     assertKept(module, "main()")
   }

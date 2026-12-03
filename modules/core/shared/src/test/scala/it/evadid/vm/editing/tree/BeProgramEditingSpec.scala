@@ -1,7 +1,9 @@
 package it.evadid.vm.editing.tree
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.ReadText
+
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Python}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
@@ -69,7 +71,7 @@ class BeProgramEditingSpec extends FunSuite {
     val program = programWith(repeat)
     assert(BeProgramEditing.move(program, statement(0), BeSequenceSlot(statement(0) / BodySequence(0), 0)).isLeft)
     assert(BeProgramEditing.insert(program, BeSequenceSlot(main, 5), forward).isLeft)
-    val whileLoop = SourceParsing.parse("while True:\n    forward(1)\n", SourceLanguage.Python).parsed().program
+    val whileLoop = ReadText.pythonProgram("while True:\n    forward(1)\n", KnownDependencies.libraries)
     val condition = BeNodePath.root / BodySequence(0) / ExpressionInSequence(0) / ConditionInControlStructure
     assert(!BeProgramEditing.accepts(whileLoop, BeSequenceSlot(condition, 0), forward))
     assert(BeProgramEditing.remove(program, main).isLeft)
@@ -110,7 +112,7 @@ class BeProgramEditingSpec extends FunSuite {
   }
 
   test("calls bind to the program's own functions and inputs may only use its variables") {
-    val program = SourceParsing.parse("def add(a: float, b: float) -> float:\n    return a + b\n\nforward(1)\n", SourceLanguage.Python).parsed().program
+    val program = ReadText.pythonProgram("def add(a: float, b: float) -> float:\n    return a + b\n\nforward(1)\n", KnownDependencies.libraries)
     val forwardPath = BeProgramEditing.slots(program).collectFirst { case slot if slot.sequence == main => slot }
       .map(slot => main / ExpressionInSequence(slot.index)).get
     val sequencePath = BeProgramEditing.find(program, main).collect { case seq: it.evadid.vm.code.controlStructures.BeSequence =>
@@ -142,10 +144,10 @@ class BeProgramEditingSpec extends FunSuite {
   }
 
   test("expression states are edited in the block representation") {
-    val state = ProgrammingState.fromRaw("forward(10)\n", Python).toBeExpression
+    val state = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries).toBeExpression
     assertEquals(state.associatedLanguage, EvaLanguage)
-    val converted = ProgrammingState.fromRaw("forward(10)\n", Python).convertToLanguage(EvaLanguage).finalState
+    val converted = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries).convertToLanguage(EvaLanguage).toOption
     assertEquals(converted, Some(state))
-    assert(state.convertToLanguage(Python).finalState.get.toString.contains("forward(10)"))
+    assert(state.convertToLanguage(Python).toOption.get.toString.contains("forward(10)"))
   }
 }

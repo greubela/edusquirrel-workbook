@@ -14,6 +14,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExerciseFullJava
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.sync.UpdateImportance
 
 /** A Java-only exercise: the shared programming line; beside the editor, the program's data and the comparison with
   * a target drawing, where the exercise has them.
@@ -27,7 +28,7 @@ case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFa
         new ProgramDataPreview(answer, view, id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(UiIcon.Data))
     } ++ element.gradingElements.collect { case grader: RecreateShapeGrader =>
       ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
-        CompareShapePreview(fullInfo, answer.signal, grader.desiredResult, grader.comparisonPolicy, element.environment).getDomElement(),
+        CompareShapePreview(fullInfo, answer.signal, grader.desiredResult, grader.comparisonPolicy).getDomElement(),
         icon = Some(UiIcon.Compare))
     }
 
@@ -35,7 +36,7 @@ case object HtmlProgrammingExerciseFullJavaRenderer extends LineBasedRenderingFa
     ProgrammingExerciseLine.editor(fullInfo, element, answer, config, element.instructionText, sideCards(fullInfo, element, answer))
 
   override protected def createRendering(fullInfo: FullInfo, element: ProgrammingExerciseFullJava): AtomarLineRendering = {
-    val answer = fullInfo.interactions.boundVar(element, ProgrammingState.importance)
+    val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
     ProgrammingExerciseLine(fullInfo, element, answer, config, element.instructionText,
       sideCards = () => sideCards(fullInfo, element, answer))
   }

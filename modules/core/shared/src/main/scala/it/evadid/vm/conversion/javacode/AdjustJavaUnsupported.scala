@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{PipelineLocation, PipelineMessage, PipelineStepId, StepResult}
+import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.PhaseRewrite
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized}
@@ -16,20 +16,31 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * A declaration in a typed place (a parameter, a loop variable) is rebuilt as it is: the method or loop around it
   * decides for it.
   */
-object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] {
-  private val step = PipelineStepId("java-adjust-unsupported")
-
+private[vm] object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] {
   override val id = "java-adjust-unsupported"
+
+  override val layer: PipelineLayer = PipelineLayer.Adjusted
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
     "Java without a shared form becomes an unsupported part with its reason.",
     "Java ohne gemeinsame Form wird ein nicht unterstützter Teil mit seinem Grund.")
 
+  val unsupportedStatement: PatternInfo = PatternInfo("java-unsupported-statement",
+    "A declaration or statement without a shared form becomes an unsupported part.",
+    "Eine Deklaration oder Anweisung ohne gemeinsame Form wird ein nicht unterstützter Teil.")
+  val unsupportedExpression: PatternInfo = PatternInfo("java-unsupported-expression",
+    "An expression without a shared form becomes an unsupported part.", "Ein Ausdruck ohne gemeinsame Form wird ein nicht unterstützter Teil.")
+
+  override val patterns: Vector[PatternInfo] = Vector(unsupportedStatement, unsupportedExpression)
+
+  /** Each unsupported part, reported with its reason. */
   override def rewrite(program: Program[JavaCompilationUnit[Normalized]]): StepResult[Program[JavaCompilationUnit[Adjusted]]] = {
     val adjusted = program.map(unit)
+    def reported(pattern: PatternInfo, origin: it.evadid.vm.conversion.layer.Origin, reason: String) =
+      AppliedPattern.diagnostic(pattern, PipelineMessage(s"Not supported: $reason", s"Nicht unterstützt: $reason"), PipelineLocation.of(origin))
     StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {
-      case node: JavaUnsupportedStatement => AppliedPattern.diagnostic(description, PipelineLocation.of(node.origin))
-      case node: JavaUnsupportedExpression => AppliedPattern.diagnostic(description, PipelineLocation.of(node.origin))
+      case node: JavaUnsupportedStatement => reported(unsupportedStatement, node.origin, node.reason)
+      case node: JavaUnsupportedExpression => reported(unsupportedExpression, node.origin, node.reason)
     })
   }
 
@@ -45,7 +56,7 @@ object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized
       value.varargs, value.bracketsAfterName)
 
   def statement(value: JavaStatement[Normalized]): JavaStatement[Adjusted] = JavaUnsupported.statement(value) match {
-    case Some(reason) => JavaUnsupportedStatement(value.origin.replacedBy(step), reason, value)
+    case Some(reason) => JavaUnsupportedStatement(value.origin.replacedBy(unsupportedStatement.id), reason, value)
     case None => value match {
       case JavaComment(span, text) => JavaComment(span, text)
       case JavaUnparsable(span, reason) => JavaUnparsable(span, reason)
@@ -70,12 +81,12 @@ object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized
       // Constructs that never have a shared form; JavaUnsupported gives each a reason, so these are not reached.
       case other @ (_: JavaThrow[?] | _: JavaYield[?] | _: JavaBreak[?] | _: JavaContinue[?] | _: JavaLabeled[?] | _: JavaAssert[?] |
           _: JavaSynchronized[?] | _: JavaBlockStatement[?] | _: JavaVariableDeclarations[?] | _: JavaDoWhile[?] | _: JavaSwitch[?] | _: JavaTry[?]) =>
-        JavaUnsupportedStatement(other.origin.replacedBy(step), "This statement has no shared form.", other)
+        JavaUnsupportedStatement(other.origin.replacedBy(unsupportedStatement.id), "This statement has no shared form.", other)
     }
   }
 
   def expression(value: JavaExpression[Normalized]): JavaExpression[Adjusted] = JavaUnsupported.expression(value) match {
-    case Some(reason) => JavaUnsupportedExpression(value.origin.replacedBy(step), reason, value)
+    case Some(reason) => JavaUnsupportedExpression(value.origin.replacedBy(unsupportedExpression.id), reason, value)
     case None => value match {
       case JavaLiteral(span, kind, raw) => JavaLiteral(span, kind, raw)
       case JavaName(span, name) => JavaName(span, name)
@@ -98,7 +109,7 @@ object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized
       case other @ (_: JavaCallOnValue[?] | _: JavaSuper[?] | _: JavaConstructorCall[?] | _: JavaClassLiteral[?] | _: JavaQualifiedThis[?] |
           _: JavaInstanceOf[?] | _: JavaPatternLabel[?] | _: JavaLambda[?] | _: JavaSwitchExpression[?] | _: JavaMethodReference[?] |
           _: JavaConditional[?] | _: JavaUpdate[?]) =>
-        JavaUnsupportedExpression(other.origin.replacedBy(step), "This expression has no shared form.", other)
+        JavaUnsupportedExpression(other.origin.replacedBy(unsupportedExpression.id), "This expression has no shared form.", other)
     }
   }
 }

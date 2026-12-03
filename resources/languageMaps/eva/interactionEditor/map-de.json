@@ -143,7 +143,9 @@
   "CodeComponentEditor-ChooseEntryHint": "Wähle sie im Diagramm aus. Ihr vollständiger Quelltext erscheint hier.",
   "CodeComponentEditor-DraftWarning": "Dein Entwurf bleibt erhalten. Schließe hier die Klammern oder Kommentare oder öffne den gesamten Quelltext, um weiterzuarbeiten.",
   "CodeComponentEditor-Unreadable": "Dieser Code kann noch nicht gelesen werden.",
-  "CodeComponentEditor-Transformation": "Beim Wechsel der Sprache oder des Editors ändert sich: {description}",
+  "CodeComponentEditor-Transformation": "Beim Übernehmen oder beim Wechsel der Sprache ändert sich: {description}",
+  "CodeComponentEditor-Commit": "Übernehmen",
+  "CodeComponentEditor-CommitHint": "Deine Änderungen jetzt übernehmen (Strg+S); lesbare Änderungen werden nach einer Pause von selbst übernommen.",
   "JavaEditor-ClassName": "Klassenname",
   "JavaEditor-FunctionName": "Funktionsname",
   "JavaEditor-ReturnType": "Rückgabetyp",
@@ -168,10 +170,14 @@
   "ProgramExecution-Stop": "Stopp",
   "ProgramExecution-Running": "Läuft…",
   "ProgramExecution-Stopped": "Angehalten.",
+  "ProgramExecution-StartedAt": "Gestartet bei {main}",
   "EvaEditor-ConversionUnparsable": "Ein Teil dieses Programms kann nicht gelesen werden",
   "EvaEditor-ConversionUnsupported": "Dieses Konstrukt kann nicht in die andere Sprache übertragen werden",
   "EvaEditor-ConversionLine": "Zeile {line}",
   "EvaEditor-ConversionWarnings": "Mit Änderungen übertragen:",
+  "EvaEditor-ConversionPending": "Es wird geprüft, wie sich das Programm in diese Sprache übertragen lässt …",
+  "EvaEditor-ConversionChanges": "Der Wechsel in diese Sprache ändert:",
+  "EvaEditor-CommitRewrites": "Beim Übernehmen deiner Änderungen wird Code umgeschrieben:",
   "SourceWarning-UnknownUse": "„{name}“ wird verwendet, aber nirgends definiert.",
   "SourceWarning-Unreadable": "„{name}“ kann nicht gelesen werden: Bitte die Syntax prüfen. Diese Anweisung lässt sich weder ausführen noch übertragen.",
   "SourceWarning-Unsupported": "„{name}“ ist gültiger Code, wird hier aber nicht unterstützt: Sein Verhalten kann das gemeinsame Programmmodell nicht darstellen.",
@@ -258,5 +264,6 @@
   "TurtleStitch-RedownloadProgram": "Deine Abgabe herunterladen",
   "ChatEditor-InputPlaceholder": "Frage hier eingeben",
   "ClassDiagram-ExpandClass": "Klasse aufklappen",
-  "ClassDiagram-CollapseClass": "Klasse minimieren"
+  "ClassDiagram-CollapseClass": "Klasse minimieren",
+  "ClassDiagram-RunMain": "Diese main-Methode ausführen"
 }

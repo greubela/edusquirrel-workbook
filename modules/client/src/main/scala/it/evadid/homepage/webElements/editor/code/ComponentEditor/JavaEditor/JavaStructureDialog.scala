@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.Jav
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import org.scalajs.dom
 
 import scala.collection.immutable.VectorMap
@@ -23,7 +23,7 @@ import scala.collection.immutable.VectorMap
   * A successful request writes the extended answer to `state` and passes the new entry to `show`.
   */
 final class JavaStructureDialog(
-    state: Var[ProgrammingStateJavaStructured],
+    state: Var[ProgrammingStateInternalRepresentation],
     labels: JavaEditorLabels,
     show: Observer[UmlEntityKey],
     removingShown: Signal[Boolean]
@@ -139,7 +139,7 @@ final class JavaStructureDialog(
     val current = state.now()
     val key = BeEntityName.fromCodeString(name)
     if !validName(name) then error.set(Some(Key.InvalidClassName))
-    else if current.definedClasses.keys.exists(it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentSource.sameName(_, key)) then error.set(Some(Key.ClassExists))
+    else if current.definedClasses.keys.exists(it.evadid.vm.editing.text.ProgramOwners.sameName(_, key)) then error.set(Some(Key.ClassExists))
     else {
       val next = current.withClasses(VectorMap.from(current.definedClasses) + (key -> s"class $name {\n}"))
       if parses(next.toString) then {

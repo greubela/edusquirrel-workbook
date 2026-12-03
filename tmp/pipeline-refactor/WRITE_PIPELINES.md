@@ -1,6 +1,6 @@
 # Write pipelines: implementation steps
 
-Status: in progress on `pipeline-writers` (PR into `andre-dev`). Done: Java (`BeToJava`, `javaWriting`, `javaFragment`,
+Status: merged into `andre-dev`; remaining items in [GOALS.md](GOALS.md). Done: Java (`BeToJava`, `javaWriting`, `javaFragment`,
 `javaNormalized`, `JavaWritingRoundTripSpec`) and Python (`BeToPython`, `pythonWriting`, `pythonForExecution`,
 `pythonFragment`, `pythonNormalized`, `PythonWritingRoundTripSpec`); the old Java and Python printers,
 `GenericJavaLikeStringPrinter` and `toStringInLanguage` are deleted and every fragment caller uses the writers. Snap:

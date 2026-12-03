@@ -6,7 +6,7 @@ import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.conversion.layer.{PipelineLocation, PipelineMessage}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
-import it.evadid.vm.conversion.layer.{ReplacementPattern, SameTypePattern}
+import it.evadid.vm.conversion.layer.SameTypePattern
 
 /** Module 4: a while loop that counts becomes a counting loop, in every language:
   *
@@ -24,7 +24,7 @@ import it.evadid.vm.conversion.layer.{ReplacementPattern, SameTypePattern}
   * past the bound. Startup code's scope is the whole program, as functions may read its variables. Every eligible loop
   * is replaced.
   */
-object WhileToCountingFor extends SameTypePattern[NeutralProgram] {
+private[vm] object WhileToCountingFor extends SameTypePattern[NeutralProgram] {
   override val id = "neutral-while-to-counting-for"
 
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
@@ -43,8 +43,6 @@ object WhileToCountingFor extends SameTypePattern[NeutralProgram] {
     origins(ast).filterNot(remaining).map(PipelineLocation(None, _))
   }
 
-  /** A counting loop has no single while form to return to: Java prints it as `for`, Python as `range`. */
-  override val inverter: Option[ReplacementPattern[NeutralProgram, NeutralProgram]] = None
 
   private def replaced(program: NeutralProgram): NeutralProgram = NeutralProgram(scope(program.statements, program.statements, Set.empty))
 

@@ -26,10 +26,44 @@ type UpToNormalized = Phase.Parsed | Phase.Normalized
 type FromNormalized = Phase.Normalized | Phase.Adjusted
 
 /** The only kind of step that changes a tree's phase: a total rewrite of a program, whose matches the compiler checks
-  * for every node the target phase drops. It reports what it rewrote as [[it.evadid.vm.conversion.layer.AppliedPattern]]s.
+  * for every node the target phase drops. It reports each change as an [[AppliedPattern]] of one of its
+  * [[patterns]], one per kind of change, and the nodes it creates name that pattern ([[Origin.Replaced]]).
   */
 trait PhaseRewrite[From <: GenericAstElement, To <: GenericAstElement] {
   def id: String
   def description: LanguageMap[HumanLanguage]
+
+  /** The layer the rewrite produces. */
+  def layer: PipelineLayer
+
+  /** The kinds of change the rewrite reports, in the order its documentation lists them. */
+  def patterns: Vector[PatternInfo]
+
   def rewrite(program: Program[From]): StepResult[Program[To]]
+}
+
+/** A same-layer pattern on a read program's trees, as a layer lists it; `of` gives the pattern for the program's
+  * module texts, which most patterns ignore ([[ProgramPattern.apply]]).
+  */
+final case class ProgramPattern[T <: GenericAstElement](info: PatternInfo, of: Map[it.evadid.vm.conversion.project.ModuleId, String] => SameTypePattern[Program[T]])
+
+object ProgramPattern {
+  /** A pattern that needs no module texts. */
+  def apply[T <: GenericAstElement](pattern: SameTypePattern[Program[T]]): ProgramPattern[T] = ProgramPattern(pattern.info, _ => pattern)
+}
+
+/** One layer of a text frontend as one ordered list: the same-layer patterns on the previous layer's trees
+  * (`before`), the phase rewrite into the layer, then the same-layer patterns on its trees (`after`). Its [[step]]
+  * applies them in this order, each pattern its own step of the layer; [[patterns]] lists them, the rewrite's kinds of
+  * change included, for documentation and the UI.
+  */
+final case class LayerRewrites[From <: GenericAstElement, To <: GenericAstElement](before: Vector[ProgramPattern[From]],
+    rewrite: PhaseRewrite[From, To], after: Vector[ProgramPattern[To]]) {
+  def layer: PipelineLayer = rewrite.layer
+
+  def patterns: LayerPatterns = LayerPatterns(layer, before.map(_.info) ++ rewrite.patterns ++ after.map(_.info))
+
+  def step: SyncPipeline[SourceProgram[From], SourceProgram[To]] =
+    before.map(PipelineSteps.onProgram(layer)).foldRight(after.map(PipelineSteps.onProgram(layer)).foldLeft(PipelineSteps.phase(rewrite))(_.andThen(_)))(
+      _.andThen(_))
 }

@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
   * Python's `print` is the shared name, and its `print(…, file=sys.stderr)` is a reading pattern. The binder reads
   * console output by name ([[it.evadid.vm.naming.KnownBeEntityNames.resolveSystemMethods]]).
   */
-object SystemIntrinsics extends IntrinsicTheme {
+private[vm] object SystemIntrinsics extends IntrinsicTheme {
   override val readByName: Boolean = true
 
 

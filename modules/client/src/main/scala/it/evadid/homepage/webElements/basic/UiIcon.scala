@@ -10,6 +10,8 @@ import it.evadid.facades.BrowserLoading
 enum UiIcon(val file: String, val logo: Boolean = false) {
   // Actions
   case Run extends UiIcon("run")
+  /** Runs a main method: a green flag, kept green like Snap's. */
+  case Flag extends UiIcon("flag", logo = true)
   case Stop extends UiIcon("stop")
   case Download extends UiIcon("download")
   case Chevron extends UiIcon("chevron")
@@ -37,6 +39,11 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Data extends UiIcon("data")
   /** Back to the start: the exercise's default code. */
   case Reset extends UiIcon("reset")
+  /** Takes over what was drafted: a structure editor's commit. */
+  case Commit extends UiIcon("commit")
+  // Notes
+  /** Something changes, such as the program when switching to a language tab. */
+  case Warning extends UiIcon("warning")
 
   /** The icon's file, served with the workbook. */
   def url: String = BrowserLoading.resource(s"icons/$file.svg")

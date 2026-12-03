@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.roundtrip
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
@@ -20,8 +22,8 @@ import scala.util.{Failure, Success, Try}
 object RoundTripChecks {
   def text(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): String = language match {
     // These state constructors use the writing routes, and compose their modules for export (imports before classes).
-    case Python => ProgrammingStatePythonStructured.of(program, English).toString
-    case Java => ProgrammingStateJavaStructured.of(program, English).toString
+    case Python => ProgrammingStateInternalRepresentation.of(program, Python, English).toString
+    case Java => ProgrammingStateInternalRepresentation.of(program, Java, English).toString
     case other => throw IllegalArgumentException(s"No round trip for $other")
   }
 
@@ -30,9 +32,8 @@ object RoundTripChecks {
     */
   def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): ProgrammingState = language match {
     case Python =>
-      val written = ProgrammingStatePythonStructured.of(program, English)
-      val read = ProgrammingStatePythonStructured.fromRaw(written.toString, program.availableDependencies)
-      read.copy(metaInformation = read.metaInformation.copy(visibilities = written.metaInformation.visibilities))
+      val written = ProgrammingStateInternalRepresentation.of(program, Python, English)
+      written.withText(written.text)
     case _ => ProgrammingState.fromRaw(text(program, language), language, program.availableDependencies)
   }
 
@@ -70,7 +71,7 @@ object RoundTripChecks {
         case Success(false) => found += message
         case Failure(error) => found += s"$message: ${error.getClass.getSimpleName} ${Option(error.getMessage).getOrElse("")}"
       }
-    Try(ProgrammingState.fromRaw(example.source, language).toBeExpression) match {
+    Try(ProgrammingState.fromRaw(example.source, language, KnownDependencies.libraries).toBeExpression) match {
       case Failure(error) => found += s"reading fails: ${error.getMessage}"
       case Success(first) =>
         val unsupported = unsupportedParts(first.expression)
@@ -107,7 +108,7 @@ object RoundTripChecks {
         if example.expected == Expected.Supported then {
           // The program's own text before the trip: printed once, or printed from its form through Java where given.
           val ownBefore = Try(example.normalizedThroughJava.filter(_ => language == Python)
-            .fold(second.get)(source => printed(ProgrammingState.fromRaw(source, language).toBeExpression, language)).toString)
+            .fold(second.get)(source => printed(ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression, language)).toString)
           found ++= crossProblems(first, language, other, ownBefore)
         }
     }
@@ -129,9 +130,7 @@ object RoundTripChecks {
         val otherText = converted.toString
         // The text read again as an editor keeps it: with the converted state's meta information.
         def reread: ProgrammingState = converted match {
-          case java: ProgrammingStateJavaStructured => java.withSource(otherText)
-          case python: ProgrammingStatePythonStructured =>
-            ProgrammingStatePythonStructured.fromRaw(otherText).copy(metaInformation = python.metaInformation)
+          case text: ProgrammingStateInternalRepresentation => text.withText(otherText)
           case state => throw IllegalStateException(s"No text state: $state")
         }
         Try(reread.toBeExpression).fold(error => found += s"reading the $other text fails: $error", second => {

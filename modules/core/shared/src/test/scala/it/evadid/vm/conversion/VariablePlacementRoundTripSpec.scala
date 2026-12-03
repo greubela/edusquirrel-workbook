@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
@@ -13,8 +15,8 @@ import java.util.regex.Pattern
 class VariablePlacementRoundTripSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.toBeExpression.convertToLanguage(language)
-    assert(!result.hasLostFunctionality, s"$language lost functionality: ${result.conversionInfo}")
-    result.finalState.getOrElse(fail(s"no $language state: ${result.conversionInfo}"))
+    assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}")
+    result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
   }
   private def route(state: ProgrammingState, languages: Seq[ProgrammingLanguage]) = languages.foldLeft(state)(converted)
   private def commands(state: ProgrammingState) =
@@ -61,7 +63,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     * are the program's variables.
     */
   private val java = {
-    val raw = ProgrammingStateJavaStructured.fromRaw(javaText)
+    val raw = ProgrammingStateInternalRepresentation.fromRaw(javaText, Java, KnownDependencies.libraries)
     raw
   }
 
@@ -100,8 +102,8 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     routes.foreach { languages =>
       val result = route(java, languages)
       val text = result match {
-        case state: ProgrammingStateJavaStructured => state.toString
-        case state => state.toPythonStructured.toString
+        case state: ProgrammingStateInternalRepresentation => state.toString
+        case state => state.toPythonState.toString
       }
       assertPlaced(text, languages.last, s"via ${languages.mkString(" -> ")}")
       assertEquals(commands(result), expected, s"via ${languages.mkString(" -> ")}")
@@ -110,14 +112,14 @@ class VariablePlacementRoundTripSpec extends FunSuite {
 
   test("char and byte variables are unsupported, as Python has neither type") {
     for declaration <- Seq("static char letter = 'x';", "static byte small = 2;") do {
-      val program = ProgrammingState.fromRaw(s"class Main {\n    $declaration\n    public static void main(String[] args) {\n        Turtle.forward(1);\n    }\n}\n", Java)
+      val program = ProgrammingState.fromRaw(s"class Main {\n    $declaration\n    public static void main(String[] args) {\n        Turtle.forward(1);\n    }\n}\n", Java, KnownDependencies.libraries)
       val result = program.toBeExpression.convertToLanguage(Python)
-      assert(result.hasLostFunctionality && result.conversionInfo.exists(_.warningMsg.contains("is not supported")), s"$declaration: ${result.conversionInfo}")
+      assert(result.losesFunctionality && result.messages.exists(_.text.contains("is not supported")), s"$declaration: ${result.messages}")
     }
     for declaration <- Seq("char letter = 'x';", "byte small = 2;", "List<Character> letters = new ArrayList<>();") do {
-      val program = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n        $declaration\n    }\n}\n", Java)
+      val program = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n        $declaration\n    }\n}\n", Java, KnownDependencies.libraries)
       val result = program.toBeExpression.convertToLanguage(SnapLanguage)
-      assert(result.hasLostFunctionality && result.conversionInfo.exists(_.warningMsg.contains("is not supported")), s"$declaration: ${result.conversionInfo}")
+      assert(result.losesFunctionality && result.messages.exists(_.text.contains("is not supported")), s"$declaration: ${result.messages}")
     }
   }
 
@@ -134,9 +136,9 @@ class VariablePlacementRoundTripSpec extends FunSuite {
         |    forward(y)
         |
         |main()
-        |""".stripMargin, Python)
+        |""".stripMargin, Python, KnownDependencies.libraries)
     for languages <- Seq(Seq(Python), Seq(SnapLanguage, Python), Seq(Java, Python), Seq(SnapLanguage, Java, Python), Seq(Java, SnapLanguage, Python)) do {
-      val text = route(python, languages).toPythonStructured.toString
+      val text = route(python, languages).toPythonState.toString
       val clue = s"via ${languages.mkString(" -> ")}\n$text"
       // The declaration stays, with its type, also when a route joins it with the initialization.
       assert(lines(text).exists(line => line == "x: int" || line.startsWith("x: int = ")), s"x stays the program's int: $clue")
@@ -147,7 +149,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
   }
 
   test("read as raw Java, Main's static fields are the program's variables and main's locals its locals") {
-    val raw = ProgrammingState.fromRaw(javaText, Java)
+    val raw = ProgrammingState.fromRaw(javaText, Java, KnownDependencies.libraries)
     val expected = commands(raw)
     assertEquals(expected, commands(java))
     for languages <- Seq(Seq(Java), Seq(Python), Seq(SnapLanguage, Java), Seq(Python, Java), Seq(SnapLanguage, Python), Seq(Python, SnapLanguage, Java)) do {
@@ -155,11 +157,11 @@ class VariablePlacementRoundTripSpec extends FunSuite {
       val clue = s"via ${languages.mkString(" -> ")}"
       assertEquals(commands(result), expected, clue)
       result match {
-        case state: ProgrammingStateJavaStructured =>
+        case state: ProgrammingStateInternalRepresentation if state.associatedLanguage == Java =>
           globals.foreach(variable => assert(lines(state.toString).exists(_.trim.startsWith(s"static ${variable.java} ${variable.name}")), s"$clue\n$state"))
           locals.foreach(variable => assert(lines(state.toString).exists(_.startsWith(s"        ${variable.java} ${variable.name}")), s"$clue\n$state"))
         case state =>
-          val text = state.toPythonStructured.toString
+          val text = state.toPythonState.toString
           globals.foreach(variable => assert(lines(text).exists(_.startsWith(s"${variable.name}: ${variable.python}")), s"$clue\n$text"))
           locals.foreach(variable => assert(lines(text).exists(_.startsWith(s"    ${variable.name}: ${variable.python}")), s"$clue\n$text"))
       }

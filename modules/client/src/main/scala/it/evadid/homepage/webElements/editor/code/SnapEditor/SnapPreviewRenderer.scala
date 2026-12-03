@@ -16,7 +16,7 @@ private[SnapEditor] object SnapPreviewRenderer:
       language: AppLanguage.HumanLanguage): Unit =
     Snap.useLanguage(language)
 
-    preserveKeyboardState {
+    preserveKeyboardState(keepingGlobalSceneSettings {
       val sourceCanvas = dom.document.createElement("canvas").asInstanceOf[Canvas]
       sourceCanvas.width = config.visuals.CanvasWidth
       sourceCanvas.height = config.visuals.CanvasHeight
@@ -44,7 +44,7 @@ private[SnapEditor] object SnapPreviewRenderer:
           CanvasVisibility.warnIfUnexpectedlyEmpty("SnapPreviewRenderer", xml, canvas)
         } finally ide.destroy()
       } finally world.destroy()
-    }
+    })
 
   private def createPreviewEditor(world: WorldMorph, xml: String): IDEMorph =
     val ide = Snap.editor(js.Dynamic.literal(

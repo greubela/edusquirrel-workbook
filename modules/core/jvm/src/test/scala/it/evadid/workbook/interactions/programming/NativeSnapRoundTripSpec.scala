@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.editing.tree.BeFreeScripts
@@ -15,16 +17,16 @@ import munit.FunSuite
   * functions `unused_code` and `unused_code_2`, which are separate free scripts in Snap again.
   */
 class NativeSnapRoundTripSpec extends FunSuite {
-  private val native = ProgrammingStateSnapScalaModel.fromRaw(NativeSnapFixtures.read("say-join-free-scripts.xml"))
+  private val native = ProgrammingStateSnapScalaModel.fromRaw(NativeSnapFixtures.read("say-join-free-scripts.xml"), KnownDependencies.libraries)
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.convertToLanguage(language)
-    assert(!result.hasLostFunctionality, s"$language lost functionality: ${result.conversionInfo}\n$state")
-    result.finalState.getOrElse(fail(s"no $language state for\n$state\n${result.conversionInfo}"))
+    assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
+    result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
   }
   private def text(state: ProgrammingState, language: ProgrammingLanguage): String = language match {
-    case Python => state.toPythonStructured.toString
-    case Java => state.toJavaStructured.toString
+    case Python => state.toPythonState.toString
+    case Java => state.toJavaState.toString
     case _ => state.toSnapXml
   }
   private def freeScripts(state: ProgrammingState): Seq[String] =

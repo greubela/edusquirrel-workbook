@@ -6,8 +6,9 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.Cod
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
-import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** What [[CodeComponentEditor]] needs to know about one language's structured answer `S`: its class diagram, its
   * entry point, its class and function editors and the dialogs that add classes and members.
@@ -22,8 +23,8 @@ trait CodeComponentLanguage[S] {
   def css: String
 
   def diagram(state: S): UmlClassDiagram
-  /** Read-only boxes of what the program uses without defining it: its `libraries` and its unknown dependency. */
-  def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram
+  /** Read-only boxes of the libraries a program depending on `dependencies` uses, as the language calls them. */
+  def libraries(dependencies: Set[BeDependency]): UmlClassDiagram
   /** Where the program starts, in the mode that shows it. */
   def entryPoint(state: S): CodeComponentNavigation.Position
   /** The whole program's edited `source` as the `current` answer's next state: read like raw text, keeping the answer's
@@ -50,6 +51,10 @@ trait CodeComponentLanguage[S] {
 }
 
 object CodeComponentLanguage {
+  /** The program `state` shows, for the structure dialogs: what they write becomes the shown owners (drafts). */
+  def shownProgram(state: Var[CodeComponentEditorState]): Var[ProgrammingStateInternalRepresentation] =
+    state.zoomLazy(_.program)((current, shown) => current.withProgram(shown))
+
   /** A button of the class diagram. */
   final case class Action(label: Signal[String], run: () => Unit)
 

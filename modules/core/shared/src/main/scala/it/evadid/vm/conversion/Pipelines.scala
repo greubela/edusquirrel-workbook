@@ -5,7 +5,8 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.binding.JavaToExpression
 import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.binding.PythonToExpression
@@ -14,7 +15,6 @@ import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.javacode.JavaFrontend
 import it.evadid.vm.conversion.layer.{LanguageFrontend, SourceProgram, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
-import it.evadid.vm.conversion.neutral.UnifyNames
 import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram}
 import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram}
@@ -26,17 +26,16 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
   * order is fixed here ([[afterParsing]]); a frontend only supplies its steps. Raw Java to the shared tree:
   *
   * {{{
-  * rawToBe(environment)
+  * rawToBe
   * // = each language's modules: parse andThen normalize andThen adjust andThen lower; merged;
-  * //   neutralReading(environment) on each part; bound by each part's language
+  * //   neutralReading on each part; bound by each part's language with the program's dependencies
   * }}}
   *
   * Each text reading keeps its Normalized layer and its neutral program per text ([[TextReading]]); the parsers keep
-  * their trees per text ([[it.evadid.vm.conversion.javacode.JavaProgramParser.parseModuleStep]]), and
-  * [[it.evadid.vm.parsing.source.SourceParsing]] each source's results.
+  * their trees per text ([[it.evadid.vm.conversion.javacode.JavaProgramParser.parseModuleStep]]).
   */
 private[vm] object Pipelines {
-  private val bindInfo = PipelineStepInfo("bind", "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden")
+  private val bindInfo = PipelineStepInfo("bind", PipelineLayer.BeExpression, "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden")
 
   /** A frontend's layers after reading, in their fixed order: Normalized, Adjusted, lowered. */
   def afterParsing(frontend: LanguageFrontend): SyncPipeline[frontend.Layer[Parsed], frontend.Lowered] =
@@ -63,24 +62,33 @@ private[vm] object Pipelines {
     /** A text as its layout-free Normalized program: two texts are the same program when these are equal; round trips
       * compare them.
       */
-    val comparable: SyncPipeline[Vector[RawModule], LayoutFreeProgram] = normalized.andThen(step(s"$id-comparable", s"Compare ${frontend.language}",
+    val comparable: SyncPipeline[Vector[RawModule], LayoutFreeProgram] = normalized.andThen(step(s"$id-comparable", PipelineLayer.Normalized, s"Compare ${frontend.language}",
       s"${frontend.language} vergleichen")((read: SourceProgram[frontend.Node[Normalized]]) => LayoutFreeProgram.of(read.program, read.texts)))
   }
 
   val java: TextReading[JavaFrontend.type] = TextReading(JavaFrontend)
   val python: TextReading[PythonFrontend.type] = TextReading(PythonFrontend)
 
-  /** Modules 5–6, the language-independent layer: the exercise's names, then the shared patterns. */
-  def neutralReading(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, NeutralProgram] =
-    (pattern(UnifyNames(environment)) +: NeutralPatterns.all.map(pattern)).reduce(_.andThen(_))
+  /** Modules 5–6, the language-independent layer: the shared patterns. */
+  val neutralReading: SyncPipeline[NeutralProgram, NeutralProgram] =
+    NeutralPatterns.all.map(pattern(PipelineLayer.LanguageIndependent)).reduce(_.andThen(_))
 
-  /** A read Snap program in `environment` bound to the shared tree: Snap's layers, the language-independent reading and
-    * binding, as [[rawToBe]] reads a program's Snap module.
+  /** A read Snap program bound to the shared tree with the dependencies of its meta information: Snap's layers, the
+    * language-independent reading and binding, as [[rawToBe]] reads a program's Snap module.
     */
-  def snapToBe(environment: ProgrammingEnvironment): SyncPipeline[SnapProgram[Parsed], BeStartProgram] =
-    afterParsing(SnapFrontend).andThen(neutralReading(environment)).andThen(
-      Pipeline.syncFromFunction(bindInfo)((program: NeutralProgram) =>
-        StepResult.Succeeded(BeStartProgram(ParsedProgramBuilder(AppLanguage.SnapLanguage, environment).build(program).expression))))
+  val snapToBe: SyncPipeline[SnapProgram[Parsed], BeStartProgram] = new SyncPipeline[SnapProgram[Parsed], BeStartProgram] {
+    private val reading = afterParsing(SnapFrontend).andThen(neutralReading)
+    override val steps: Vector[PipelineStepInfo] = reading.steps :+ bindInfo
+    override def apply(program: SnapProgram[Parsed]): PipelineResult[BeStartProgram] =
+      reading.andThen(Pipeline.syncFromFunction(bindInfo)((neutral: NeutralProgram) => StepResult.Succeeded(BeStartProgram(
+        ParsedProgramBuilder(AppLanguage.SnapLanguage).build(neutral, program.project.meta.availableDependencies).expression))))(program)
+  }
+
+  /** The patterns reading `language` may apply, per layer in pipeline order: its frontend's, then the shared ones of the
+    * language-independent layer ([[neutralReading]]), each layer's in the order they apply.
+    */
+  def readingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] =
+    LayerPatterns.joined(readings.map(_._1).filter(_.language == language).flatMap(_.patterns) :+ NeutralPatterns.patterns)
 
   /** The frontends that read a program's modules, each with its route to the neutral layer. */
   private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[RawModule], NeutralProgram])] = Vector(
@@ -107,7 +115,7 @@ private[vm] object Pipelines {
     else it.evadid.vm.conversion.neutral.NeutralTree.withVisibility(program)(it.evadid.vm.code.defining.BeVisibility.lookup(visibilities))
   }
 
-  private val mergeInfo = PipelineStepInfo("neutral-merge", "Merge the modules", "Die Module zusammenführen")
+  private val mergeInfo = PipelineStepInfo("neutral-merge", PipelineLayer.LanguageIndependent, "Merge the modules", "Die Module zusammenführen")
 
   /** Layer 4: a program's modules, each language's modules read by its frontend (cached per module texts), with what
     * their meta information holds ([[withMeta]]), merged into one neutral program, the languages in the order they first
@@ -119,7 +127,7 @@ private[vm] object Pipelines {
     override def apply(raw: RawProgram): PipelineResult[NeutralRead] = {
       val groups = raw.modules.groupBy(module => readings.indexWhere(_._1.kinds(module.format.kind)))
       groups.get(-1) match {
-        case Some(unread) => PipelineResult.Failed(mergeInfo.id, PipelineDiagnostic(PipelineMessage(
+        case Some(unread) => PipelineResult.Failed(mergeInfo, PipelineDiagnostic(PipelineMessage(
           s"No reader reads ${unread.map(_.format.kind.persistedName).distinct.mkString(", ")} modules.",
           s"Kein Leser liest Module der Art ${unread.map(_.format.kind.persistedName).distinct.mkString(", ")}.")))
         case None =>
@@ -132,13 +140,14 @@ private[vm] object Pipelines {
     }
   }.cached(Some(16))
 
-  /** Layer 5: a program in `environment`, read and merged ([[rawToNeutral]]), passed through the language-independent
-    * reading ([[neutralReading]], each part, as it renames and rewrites node by node) and bound, with the program's
-    * dependencies: a program of one language by its language's binder, one of several languages part by part in one
-    * context ([[ParsedProgramBuilder.bindParts]]).
+  /** Layer 5: a program read and merged ([[rawToNeutral]]), passed through the language-independent reading
+    * ([[neutralReading]], each part, as it rewrites node by node) and bound with the program's dependencies, which its
+    * library calls bind to: a program of one language by its language's binder, one of several languages part by part
+    * in one context ([[ParsedProgramBuilder.bindParts]]). The result lists the patterns reading applied and the
+    * libraries the program calls ([[ReadProgram.calledLibraries]]); kept per program.
     */
-  def rawToBe(environment: ProgrammingEnvironment): SyncPipeline[RawProgram, ReadProgram] = {
-    val reading = neutralReading(environment)
+  val rawToBe: SyncPipeline[RawProgram, ReadProgram] = {
+    val reading = neutralReading
     val independent = new SyncPipeline[NeutralRead, NeutralRead] {
       override val steps: Vector[PipelineStepInfo] = reading.steps
       override def apply(read: NeutralRead): PipelineResult[NeutralRead] =
@@ -147,33 +156,30 @@ private[vm] object Pipelines {
             PipelineResult.Succeeded(sofar.copy(parts = sofar.parts :+ (language -> program)))))
         }
     }
-    rawToNeutral.andThen(independent).andThen(Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
+    def calledLibraries(expression: it.evadid.vm.code.abstractions.BeExpression, missing: Set[BeDependency]): Set[BeDependency] =
+      KnownDependencies.calledIn(expression).toSet ++ missing
+    val binding = rawToNeutral.andThen(independent).andThen(Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
       case Vector() => StepResult.Failed(PipelineDiagnostic(PipelineMessage("The program has no modules.", "Das Programm hat keine Module.")))
       case Vector((language, program)) =>
-        val (expression, origins, functions) = bound(language, environment, program)
-        StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(expression, read.dependencies), Vector.empty, origins, functions))
+        val (expression, origins, functions, missing) = bound(language, read.dependencies, program)
+        StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(expression, read.dependencies), Vector.empty, origins, functions,
+          calledLibraries(expression, missing)))
       case parts =>
-        val built = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language, environment) -> program),
-          environment, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage))
+        val built = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
+          read.dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage))
         StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(BeStartProgram(built.expression), read.dependencies), Vector.empty,
-          built.sourceOrigins, built.sourceFunctions))
+          built.sourceOrigins, built.sourceFunctions, calledLibraries(built.expression, built.missingLibraries)))
     }))
+    new SyncPipeline[RawProgram, ReadProgram] {
+      override val steps: Vector[PipelineStepInfo] = binding.steps
+      override def apply(raw: RawProgram): PipelineResult[ReadProgram] = binding(raw) match {
+        case PipelineResult.Succeeded(read, warnings) => PipelineResult.Succeeded(read.copy(appliedPatterns = AppliedPattern.from(warnings)), warnings)
+        case failed: PipelineResult.Failed => failed
+      }
+    }.cached(Some(32))
   }
 
-  /** [[rawToBe]] in an environment, kept per program and environment (as many as [[it.evadid.vm.parsing.source.SourceParsing]]
-    * keeps sources, whose readers bind through it).
-    */
-  val rawToBeIn: SyncPipeline[(RawProgram, ProgrammingEnvironment), ReadProgram] =
-    new SyncPipeline[(RawProgram, ProgrammingEnvironment), ReadProgram] {
-      override val steps: Vector[PipelineStepInfo] = rawToBe(ProgrammingEnvironment.all).steps
-      override def apply(input: (RawProgram, ProgrammingEnvironment)): PipelineResult[ReadProgram] =
-        rawToBe(input._2)(input._1) match {
-          case PipelineResult.Succeeded(read, warnings) => PipelineResult.Succeeded(read.copy(appliedPatterns = AppliedPattern.from(warnings)), warnings)
-          case failed: PipelineResult.Failed => failed
-        }
-    }.cached(Some(32))
-
-  private[conversion] val textInfo = PipelineStepInfo("text-modules", "Take the text modules", "Die Textmodule nehmen")
+  private[conversion] val textInfo = PipelineStepInfo("text-modules", PipelineLayer.Raw, "Take the text modules", "Die Textmodule nehmen")
 
   /** The modules of a program in one text language, or why it is not one. */
   private[conversion] def textModules(raw: RawProgram): StepResult[(TextFrontend, Vector[RawModule])] =
@@ -181,30 +187,44 @@ private[vm] object Pipelines {
       .fold(StepResult.Failed(PipelineDiagnostic(PipelineMessage("Only programs of Java or Python modules of one language have a text layer.",
         "Nur Programme aus Java- oder Python-Modulen einer Sprache haben eine Textebene.")))) (frontend => StepResult.Succeeded(frontend -> raw.modules))
 
+  /** Layer 1: a program of one text language as written, its frontend's parse step (each module's tree is cached by
+    * its text), so states and the routes after it ([[TextReading.fromParsed]]) share the trees.
+    */
+  val parse: SyncPipeline[RawProgram, ParsedProgram] = new SyncPipeline[RawProgram, ParsedProgram] {
+    override val steps: Vector[PipelineStepInfo] = textInfo +: (JavaFrontend.parse.steps ++ PythonFrontend.parse.steps)
+    override def apply(raw: RawProgram): PipelineResult[ParsedProgram] =
+      Pipeline.continue(PipelineResult.of(textInfo, textModules(raw))) {
+        case (JavaFrontend, modules) => JavaFrontend.parse(modules).map(ParsedProgram.Java(_))
+        case (_, modules) => PythonFrontend.parse(modules).map(ParsedProgram.Python(_))
+      }
+  }
+
   /** A program of one text language as its layout-free Normalized program ([[TextReading.comparable]]). */
   val rawComparable: SyncPipeline[RawProgram, LayoutFreeProgram] = new SyncPipeline[RawProgram, LayoutFreeProgram] {
     override val steps: Vector[PipelineStepInfo] = textInfo +: java.comparable.steps
     override def apply(raw: RawProgram): PipelineResult[LayoutFreeProgram] =
-      Pipeline.continue(PipelineResult.of(textInfo.id, textModules(raw))) {
+      Pipeline.continue(PipelineResult.of(textInfo, textModules(raw))) {
         case (JavaFrontend, modules) => java.comparable(modules)
         case (_, modules) => python.comparable(modules)
       }
   }
 
-  /** `program` bound by `language`'s binder, with where its bound parts come from and its source functions. */
-  private def bound(language: ProgrammingLanguage, environment: ProgrammingEnvironment, program: NeutralProgram)
+  /** `program`, depending on `dependencies`, bound by `language`'s binder, with where its bound parts come from, its
+    * source functions and the libraries it calls without depending on them.
+    */
+  private def bound(language: ProgrammingLanguage, dependencies: Set[BeDependency], program: NeutralProgram)
       : (it.evadid.vm.code.abstractions.BeExpression, Map[it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], it.evadid.vm.parsing.source.SourceSpan],
-        Map[it.evadid.vm.parsing.source.SourceSpan, it.evadid.vm.code.defining.BeDefineFunction]) =
+        Map[it.evadid.vm.parsing.source.SourceSpan, it.evadid.vm.code.defining.BeDefineFunction], Set[BeDependency]) =
     language match {
       case AppLanguage.Java =>
-        val (state, result) = JavaToExpression.convert(program, environment)
-        (state.expression, result.sourceOrigins, result.sourceFunctions)
+        val (state, result) = JavaToExpression.convert(program, dependencies)
+        (state.expression, result.sourceOrigins, result.sourceFunctions, result.missingLibraries)
       case AppLanguage.Python =>
-        val (bound, details) = PythonToExpression.convert(program, environment)
-        (bound.fullProgram, details.sourceOrigins, details.sourceFunctions)
+        val (bound, details) = PythonToExpression.convert(program, dependencies)
+        (bound.fullProgram, details.sourceOrigins, details.sourceFunctions, details.missingLibraries)
       case _ =>
-        val built = ParsedProgramBuilder(language, environment).build(program)
-        (BeStartProgram(built.expression), built.sourceOrigins, built.sourceFunctions)
+        val built = ParsedProgramBuilder(language).build(program, dependencies)
+        (BeStartProgram(built.expression), built.sourceOrigins, built.sourceFunctions, built.missingLibraries)
     }
 
 }

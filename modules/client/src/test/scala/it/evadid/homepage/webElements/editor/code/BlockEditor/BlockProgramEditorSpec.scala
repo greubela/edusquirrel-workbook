@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.project.SourceKind
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
@@ -19,6 +19,8 @@ import org.scalajs.dom
 import scala.scalajs.js
 
 class BlockProgramEditorSpec extends EditorDomSuite {
+  private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
+    ProgrammingStateConverter.readText(source, SourceKind.PythonModule)).orThrow.expression)
   override def beforeAll(): Unit = {
     super.beforeAll()
     val context = js.Dynamic.literal(font = "", measureText = ((text: String) => js.Dynamic.literal(
@@ -28,7 +30,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
 
   private val labels = BlockEditorLabels.fromContent(id => Val(id.entryKey))
   private val main = BeNodePath.root / BodySequence(0)
-  private val program = SourceParsing.parse("forward(100)\nfor _ in range(4):\n    right(90)\n", SourceLanguage.Python).parsed().program
+  private val program = python("forward(100)\nfor _ in range(4):\n    right(90)\n")
   private def roles(of: BeProgram) = BlockElements.roles(BlockElements.layout(BeExpressionBlocks.program(of, BlockView())))
   private def centerOf(role: BlockRole) = roles(program).collectFirst { case (`role`, bounds) => bounds.centerPoint }.get
 
@@ -119,7 +121,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       js.Dynamic.literal(key = key, bubbles = true)).asInstanceOf[dom.Event])
 
   test("the body chooser opens a function's body, where a new variable starts with its default") {
-    val (state, _, unmount) = editor(SourceParsing.parse("def spin(n: int):\n    print(n)\nspin(1)\n", SourceLanguage.Python).parsed().program)
+    val (state, _, unmount) = editor(python("def spin(n: int):\n    print(n)\nspin(1)\n"))
     try {
       val chooser = root.querySelector(".block-editor__focus").asInstanceOf[dom.html.Select]
       assertEquals((0 until chooser.options.length).map(chooser.options(_).value), Seq("main", "spin"))
@@ -137,7 +139,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   }
 
   test("clicking an assignment's variable chooses among the known ones") {
-    val assigned = SourceParsing.parse("x = 0\nflag = True\nx = 5\n", SourceLanguage.Python).parsed().program
+    val assigned = python("x = 0\nflag = True\nx = 5\n")
     val (state, _, unmount) = editor(assigned)
     try {
       val target = roles(assigned).collect { case (BlockRole.Target(path), _) => path }
@@ -156,7 +158,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   test("the Eva tab edits the central answer's expression representation") {
     val tab = BlockProgramEditor.forEvaTab()
     assertEquals(tab.language, EvaLanguage)
-    val converted = tab.convert(ProgrammingState.fromRaw("forward(100)\n", Python), it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all).finalState.get
+    val converted = tab.convert(ProgrammingState.fromRaw("forward(100)\n", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).toOption.get
     assertEquals(converted.associatedLanguage, EvaLanguage)
     val state = Var[ProgrammingState](converted)
     val unmount = mount(tab.content(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab.Binding(state,

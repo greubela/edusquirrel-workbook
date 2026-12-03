@@ -19,11 +19,12 @@ toggle) is the only other code editor; SQL has its own `editor/sql` package.
 
 ## State and conversion
 
-Answers are `ProgrammingStateJavaStructured`, `ProgrammingStatePythonStructured`,
-`ProgrammingStateSnapScalaModel` or `ProgrammingStateBeExpression` (`EvaLanguage`).
-Text and XML enter only through the explicit `ProgrammingState.fromRaw(text, language)`;
-unfinished Java/Python remain in their structured states. See [programming conversions](programming-conversions.md) and
-[source parsing](source-parsing.md).
+Answers are `ProgrammingStateInternalRepresentation` (Java and Python), `ProgrammingStateSnapScalaModel` or
+`ProgrammingStateBeExpression` (`EvaLanguage`); answers saved as the legacy structured states are read as the internal
+representation. Text and XML enter only through the explicit `ProgrammingState.fromRaw(text, language)`; unfinished
+Java/Python stay as typed. The structure editors edit owners (`ProgramOwners`, from the Parsed tree): Java's top-level
+classes, each with the text before it; Python's top-level classes and its module code (`FragmentSource.java`/`python`). See [programming conversions](programming-conversions.md) and
+[reading text as written](programming-conversions.md#reading-text-as-written).
 
 The central Var is authoritative ([state rules](state-and-serialization.md)).
 
@@ -31,24 +32,35 @@ CodeMirror and Snap buffer typing locally and publish after a pause, focus loss,
 page hiding or unmount. Eva binds directly to the answer; there is no second buffer.
 External answer changes replace pending local text.
 
-Java and Python answers keep the committed sources apart from the sources as the editor shows them (`uncommitted`,
-`edited`/`withEdited`). `CodeComponentEditor` edits the shown sources and commits them by size
-(`vm/editing/commits`: `ProgramCommits`, `CommitSize`): whole methods, owners or the program, never less. What reads completely
-commits about a second after the last change; everything up to unreadable statements commits on unmount, page hiding,
-a language switch and before running. A method whose new text alone changes how the rest of its class reads stays
-uncommitted. Conversion, grading and analyses read only committed sources, and the importance of an answer change
-follows the states (`ProgrammingState.importance`): only shown sources changed is TEMPORARY, a partial commit MINOR, a
-complete one MAJOR.
+Java and Python answers hold committed text only. `CodeComponentEditor` keeps the student's drafts in its own state
+(`CodeComponentEditorState`, one Var per shown editor; not persisted, decision D4) and commits them by size
+(`vm/editing/commits`: `ProgramCommits`, `CommitSize`): whole methods, owners or the program, never less. What reads
+completely without rewriting code commits about a second after the last change; everything up to unreadable statements
+commits on Ctrl+S, the commit button, switching mode or entry, a language switch, before running or grading, on page
+hiding and unmount. A method whose new text alone changes how the rest of its class reads stays a draft. A commit
+leaving drafts is a MINOR answer change, a complete one MAJOR; there are no TEMPORARY programming answers. See
+[drafts and commits](code-component-editor-commits.md).
 
-While parts are uncommitted, the editors mark them, computed locally at most once per second while the answer changes
+While drafts exist, the editors mark them, computed locally at most once per second while the editor state changes
 (`SourceDiff`, `UncommittedChanges`): added characters with a faint green background, changed ones blue, a thin red
-marker where characters were removed, and a red wavy underline on unreadable code among them. Each MAJOR answer is
-annotated with what reading it into the shared tree changes (`ProgramTransformations`, from the patterns the reading
-applied, `ProgrammingStateDerivations.appliedPatterns`); the editors' gutter shows a warning on the first line of each
-affected element, mapped from the committed to the shown text.
+marker where characters were removed, and a red wavy underline on unreadable code among them.
 
-Conversions run asynchronously. Success commits the target representation; failure
-keeps the draft/editor. Source changes, newer requests and unmount invalidate stale
+The page's analysis worker analyses what a language switch converts (the answer as a forced commit of the drafts
+writes it, `EvaCommitControls.forcedAnswer`)
+for the tab languages: `ProgrammingStateConverter.conversionAnalysis` gives a `ConversionAnalysis` with what reading
+changes and, per language, `Blocked`, `Lossless` or `WithChanges`, each change located by its definition's
+`StructurePath` and span ([programming conversions](programming-conversions.md#conversion-analysis)).
+`EvaConversionController` requests it through `ProgramAnalyzer.conversionStatusOf`; a newer answer supersedes a pending
+analysis. Until it arrives the other language tabs are disabled (`aria-disabled`, not selectable); a blocked language
+stays disabled with its reason, and one converting with changes shows a warning icon whose tooltip and accessible
+description list them (`EvaConversionTexts.availability`, `HtmlTabbedElement.Availability`); tabs and Run also warn
+while the forced commit would rewrite drafts (`EvaCommitControls.forcedRewrites`). Without a worker the tabs
+are available and a switch reports its own failure. The structure editors note the reading changes of the latest
+analysis in their gutter, on the shown line of each change's first line, and on the class diagram entry whose definition
+holds it (`UncommittedMarks`).
+
+A switch first asks the editor to commit its drafts (`EvaConversionController.commitRequests`), then converts the
+committed answer asynchronously. Success replaces the answer with the target representation; failure keeps the editor. Source changes, newer requests and unmount invalidate stale
 conversion completions. `setActiveTab(language)` exposes this awaitable operation.
 
 ## Ownership and key locations
@@ -56,12 +68,12 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | Component | Responsibility |
 | --- | --- |
 | `EvaEditorTab`, `EvaEditorConfig` | Language tabs (`HtmlTabElement`s) and their factories; only the selected editor is created. The config holds the languages, the Snap config and the `FractionalCodeEditorConfig` |
-| `EvaConversionController` | Availability checks, requested switches and outcomes; no DOM |
-| `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click requests the conversion |
+| `EvaConversionController` | The conversion analysis of the answer as a forced commit writes it, each tab's target, requested switches (committing drafts first) and outcomes; no DOM |
+| `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click on an available tab requests the conversion |
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
 | `EvaConfigControls` | Selected editor's settings; `switch` is a Show/Hide pair over a Boolean view (the class diagram's private members, adding buttons) |
 | `EvaClassDiagramControls` | Selected editor's class diagram, shown by `EditorClassDiagramSideTab` with its classes on top of each other; choosing an entry opens it in the editor |
-| `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, exercise environment, appearance and diagnostics |
+| `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, display language, appearance and diagnostics (the answer carries its libraries) |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab`, `EditorClassDiagramSideTab` and `EditorProgramOutputSideTab` |
 | `EvaSideTab` | Base of Eva's side tabs (settings, class diagram, program output); the side panel supplies Eva's shell and theme |
@@ -105,13 +117,26 @@ beyond its declaration keeps its code and switches to the most local view that s
 (`FragmentCodeEditor.Scope`), never while brackets are open.
 
 Both languages share one UML model (`core.datastructures.uml`), derived by `JavaUmlDiagram` and
-`PythonUmlDiagram` (reached as `ProgrammingStateConverter.umlDiagram` and `externalUmlDiagram`) and rendered by
+`PythonUmlDiagram` (reached as `ProgrammingStateConverter.umlDiagram`) and rendered by
 `UmlStructureSelector`. Java's diagram comes from the syntax tree as written
 (`SourceSteps.javaUmlDiagram`: `JavaFrontend.parse` then the cached `pipeline/uml/JavaUmlClasses` step, built on the
 structure editors' `ProgramDeclarations`, which read unsupported declarations such as interfaces from their
-`JavaDeclarationOutline`). Program classes are editable; entries whose code a recorded transformation changes show a
-warning sign (`UmlClassDiagram.entityAt`);
-`ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
+`JavaDeclarationOutline`). Program classes are editable; classes and members carry their definition's `StructurePath`, and
+entries holding a change of the conversion analysis show a warning sign (`UmlClassDiagram.entityOf`);
+`ExternalUmlClasses` adds read-only «library» boxes of the answer's own dependencies (`libraryUmlDiagram`, shown also
+while the program does not compile) and, as the selector's separate `unknown` input, dashed «unknown» boxes of the worker
+analysis's unknown dependency (`unknownUmlDiagram`), which stay faded and `aria-busy` while the next analysis is pending.
+Each main method of the shown program (`ProgramAnalysis.mains`, the worker's `ProgrammingStateConverter.mainEntries`,
+[main methods](programming-conversions.md#main-methods)) ends its row in a green flag (`UiIcon.Flag`,
+`UmlStructureSelector.MainFlags`, matched by `StructurePath`) and has one in the editor's run gutter on its first line
+(`CodeMirrorEditor.RunFlag`, `CodeMirrorRunFlags`): the analysed text's line is mapped to the shown layouts as the
+reading notes are (`UncommittedMarks.joinedLines`/`printedLines`), and the fragment editors show those within their
+fragment. While drafts leave brackets or comments open, the last flags stay. Clicking a flag runs that main as the
+output tab's Run does (force-commit the drafts, then `ProgramTraceSource.run(AnnotationRequest.RunMain(path))`) through
+`EvaEditorContext.runMain`, and Eva shows the program output tab, whose status names the main a run started at
+(`ProgramTrace.main`); without a way to run the answer there are no flags. Like Run, the flags stay enabled while the diagram's entries wait for balanced source, and warn of what the forced
+commit rewrites (`EvaEditorContext.runWarning`). Gutter flags are pointer shortcuts outside the tab order (CodeMirror
+hides its gutters from assistive technology); the diagram's flags are the accessible ones.
 
 Design rule: UML classes are drawn with square corners; rounded corners are reserved for object cards.
 Hovering a diagram entry only tints its background: text does not move and no frame appears.

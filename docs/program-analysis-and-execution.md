@@ -6,7 +6,7 @@ Programs are handled in two ways, independently of the editor language:
 | --- | --- | --- |
 | Engine | shared BeExpression (bounded interpreter, no side effects) | Pyodide in the workbook worker |
 | Provides | turtle run, called libraries, unknown dependencies and unsupported source (located Java/Python `warnings`), the Python form of the program | console log (output, errors, traced turtle and program function calls), network access, real Python semantics |
-| Entry point | [`ProgramAnalysis.of`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/ProgramAnalysis.scala)`(state, environment)` (core), `worker.programAnalysis` | `worker.runPython` with `PythonTurtleCalls.Traced` |
+| Entry point | [`ProgramAnalysis.of`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/ProgramAnalysis.scala)`(state, main)` (core; library calls bind to the state's dependencies), `worker.programAnalysis` | `worker.runPython` with `PythonTurtleCalls.Traced` |
 | Client | [`ProgramAnalyzer`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramAnalyzer.scala) | the trace annotation of the answer, see below |
 
 Drawings are always static: previews, step panels, graders and
@@ -40,13 +40,22 @@ only requests, stops and shows it through a
 
 ```scala
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
+import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.control.InteractionSignals.*
 
 val feedback = fullInfo.interactions.feedback(exercise)
 feedback.getOrCalculateAnnotation(ProgramTraceFormat, force = true) // Run: reuses a completed run of the same answer
+feedback.getOrCalculateAnnotation(ProgramTraceFormat, force = true, AnnotationRequest.RunMain(entry.path)) // a chosen main
 feedback.stopAnnotation(ProgramTraceFormat)                         // Stop
 val trace = fullInfo.interactions.annotationSignal(exercise, ProgramTraceFormat) // running parts, else recorded
 ```
+
+A run starts at a [main method](programming-conversions.md#main-methods): the requested one
+(`AnnotationRequest.RunMain`), else the program's first (`ProgramTraceAnnotator.mainToRun`). The annotator passes it
+as `ProgramAnalysisRequest.main`, so the Python it runs and the static turtle run start there
+(`ProgrammingStateConverter.withEntry`); `ProgramTrace.main` records it, and with several mains the log starts with a
+warning naming the one that ran. A recorded run answers only requests of its main, so Run after a chosen main runs the
+first one again.
 
 Specs replace `worker.js` with `LocalWorker`, which answers the same protocol through local execution clients.
 

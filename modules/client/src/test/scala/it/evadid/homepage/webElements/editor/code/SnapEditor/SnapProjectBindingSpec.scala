@@ -135,7 +135,8 @@ class SnapProjectBindingSpec extends FunSuite {
   }
 
   test("converted projects and ordinary projects retain pose and source edits") {
-    val source = ProgrammingState.fromRaw("class Drawing { public static void main(String[] args) { Turtle.forward(12); } }", Java).toSnapXml
+    val source = ProgrammingState.fromRaw("class Drawing { public static void main(String[] args) { Turtle.forward(12); } }", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries).toSnapXml
     val moved = source.replace("x=\"0\" y=\"0\" heading=\"90\"", "x=\"12\" y=\"3\" heading=\"180\"")
     assert(moved != source)
     val (project, native, binding) = opened(source, source)

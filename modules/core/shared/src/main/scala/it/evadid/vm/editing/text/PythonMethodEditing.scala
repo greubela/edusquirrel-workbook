@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** Source ranges for Python's module, classes and functions, on the declarations of its syntax tree
   * ([[ProgramDeclarations]]).
@@ -14,17 +14,11 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonS
 object PythonMethodEditing {
   val module: BeEntityName = BeEntityName.fromCodeString("__main__")
 
-  def source(state: ProgrammingStatePythonStructured, owner: BeEntityName): Option[String] =
+  def source(state: ProgrammingStateInternalRepresentation, owner: BeEntityName): Option[String] =
     if owner == module then Some(state.mainScript) else state.definedClasses.get(owner)
 
-  def updated(state: ProgrammingStatePythonStructured, owner: BeEntityName, code: String): ProgrammingStatePythonStructured =
-    if owner == module then state.withSource(state.definedClasses, code)
-    else {
-      val key = ownerAfter(owner, code)
-      state.withSource(scala.collection.immutable.VectorMap.from(state.definedClasses.map { (existing, value) =>
-        if existing == owner then key -> code else existing -> value
-      }), state.mainScript)
-    }
+  def updated(state: ProgrammingStateInternalRepresentation, owner: BeEntityName, code: String): ProgrammingStateInternalRepresentation =
+    state.withOwners(state.owners.map((existing, value) => if existing == owner then ownerAfter(owner, code) -> code else existing -> value))
 
   /** The key of `owner`'s source once it is `code`: a class is stored under the name it declares. */
   def ownerAfter(owner: BeEntityName, code: String): BeEntityName =

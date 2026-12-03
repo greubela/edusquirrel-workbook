@@ -3,10 +3,12 @@ package it.evadid.vm.analysis
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.BeUnknownDependency
-import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, UnknownDependencies}
-import it.evadid.vm.code.errors.BeSourcePlaceholder
+import it.evadid.vm.conversion.dependencies.UnknownDependencies
+import it.evadid.vm.code.errors.{BeSourcePlaceholder, ProgrammingConversionException}
+import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
+import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 import upickle.default.ReadWriter
 
 import scala.util.Try
@@ -17,14 +19,15 @@ import scala.util.Try
   * side effects), the dependencies it calls without anything defining them and the source
   * it could not represent, with their located uses as `warnings` where the parser locates them (Java). Dynamic execution (console output, network access) runs in Pyodide, so the analysis
   * also carries the Python source: Python as written, other languages converted. A `Left` explains why a fact is
-  * unavailable.
+  * unavailable. `mains` are the program's main methods ([[mainsOf]]), whose green flags in the editors run them.
   */
 final case class ProgramAnalysis(
     python: Either[String, String],
     turtle: Either[String, ProgramAnalysis.TurtleRun],
     unknownDependency: Option[BeUnknownDependency],
     unsupportedSource: Seq[String],
-    warnings: Seq[SourceWarning]
+    warnings: Seq[SourceWarning],
+    mains: Vector[MainEntry]
 ) derives ReadWriter {
   /** The commands of a completed run, which graders compare. */
   def completedCommands: Either[String, Seq[TurtleCommand[Double]]] =
@@ -45,25 +48,43 @@ object ProgramAnalysis {
 
   private def reason(error: Throwable): String = Option(error.getMessage).filter(_.nonEmpty).getOrElse(error.getClass.getSimpleName)
 
-  /** The analysis of `state` in an exercise providing `environment`'s libraries. */
-  def of(state: ProgrammingState, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): ProgramAnalysis = {
-    val derivations = state.inEnvironment(environment)
-    val expression = Try(derivations.expression)
+  /** The main methods of a Java or Python state ([[ProgrammingStateConverter.mainEntries]]); none for other states and
+    * for text that does not parse.
+    */
+  def mainsOf(state: ProgrammingState): Vector[MainEntry] = state match {
+    case value: ProgrammingStateInternalRepresentation => ProgrammingStateConverter.mainEntries(value.raw).toOption.getOrElse(Vector.empty)
+    case _ => Vector.empty
+  }
+
+  /** The analysis of `state`, whose library calls bind to its own dependencies, run from its main method `main`
+    * ([[ProgrammingStateConverter.withEntry]]), by default from its first one. A Python state runs as written: it has at
+    * most one main method, its start.
+    */
+  def of(state: ProgrammingState, main: Option[StructurePath] = None): ProgramAnalysis = {
+    val derivations = state.derivations
+    val expression = main.fold(Try(derivations.expression))(path => Try(derivations.expression).flatMap(_ => state match {
+      case value: ProgrammingStateInternalRepresentation => ProgrammingStateConverter.withEntry(value.raw, path).toEither.toTry
+      case _ => scala.util.Failure(ProgrammingConversionException.unsupported(s"The program has no main method ${path.label}."))
+    }))
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
     val unsupported = placeholders.map(_.originalSource)
-    val python = state match {
-      case value: ProgrammingStatePythonStructured => Right(value.toString)
-      case _ => Try(derivations.pythonCode).toEither.left.map(reason)
+    val python = (state, main) match {
+      case (value: ProgrammingStateInternalRepresentation, None) if value.associatedLanguage == Python => Right(value.text)
+      case (value: ProgrammingStateInternalRepresentation, Some(path)) if value.associatedLanguage == Python =>
+        ProgrammingStateConverter.mainEntries(value.raw).toEither.left.map(reason).flatMap(mains =>
+          Either.cond(mains.exists(_.path == path), value.text, s"The program has no main method ${path.label}."))
+      case (_, None) => Try(derivations.pythonCode).toEither.left.map(reason)
+      case (_, Some(_)) => expression.flatMap(program => Try(ProgrammingStateInternalRepresentation.of(program, Python).text)).toEither.left.map(reason)
     }
     val turtle = expression.flatMap(value => Try(value.turtleCommandExecutionInfo)).toEither.left.map(reason)
       .map(info => TurtleRun(info.executedTurtleCommandsInOrder, info.executionStatus))
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet
     val warnings = state match {
-      case value: ProgrammingStateJavaStructured => JavaSourceWarnings.of(derivations.javaSource, unknownPaths)
-      case _: ProgrammingStatePythonStructured => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths)
+      case text: ProgrammingStateInternalRepresentation if text.associatedLanguage == Java => JavaSourceWarnings.of(text, unknownPaths)
+      case text: ProgrammingStateInternalRepresentation => PythonSourceWarnings.of(text, unknownPaths)
       case _ => Nil
     }
-    ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings)
+    ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings, mainsOf(state))
   }
 }

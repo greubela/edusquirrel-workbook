@@ -11,11 +11,11 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{LocalWorker, SharedWorker}
 import it.evadid.util.logging.BasicLogger
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
-import it.evadid.workbook.abstractions.annotation.{AnnotationState, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
@@ -36,17 +36,18 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   */
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
-  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("download"))
+  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("download"),
+    Val("started at {main}"))
   private val usage = UsageContext("program", "workbook", "student")
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
 
   /** One programming exercise starting at `program`; `python` stands in for Pyodide and may report parts. */
   private final class Fixture(program: ProgrammingState,
       python: (RunPythonRequest, ExecutionProgress) => Future[RunPythonResult] = (request, _) => console(request),
-      annotator: ProgramTraceAnnotator = ProgramTraceAnnotator(ProgrammingEnvironment.all)) {
+      annotator: ProgramTraceAnnotator = ProgramTraceAnnotator()) {
     val requests = State(Vector.empty[RunPythonRequest])
     private val executor = ExecutionClient(Seq(
-      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.environment))),
+      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
       WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => { requests.update(_ :+ request); python(request, progress) })))
     val runWorkers = LocalWorker.Factory(executor)
     private val analysisWorkers = LocalWorker.Factory(executor)
@@ -71,13 +72,13 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val answer: Signal[ProgrammingState] = interactions.answerSignal(interaction)
     def setAnswer(value: ProgrammingState): Unit = interactions.setStateFromUserInteraction(interaction, value, UpdateImportance.MAJOR)
     def history = interactions.currentHistory(interaction)
-    def panel(): Element = ProgrammingExecutionPanel(answer, ProgrammingEnvironment.all, labels,
+    def panel(): Element = ProgrammingExecutionPanel(answer, labels,
       ProgramTraceSource.of(interactions, interaction, BasicLogger()), ProgramAnalyzer(SharedWorker(() => analysisWorkers()))).getDomElement()
   }
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
-    val execution = ProgrammingState.fromRaw(request.code, Python).toBeExpression.programExecution
+    val execution = ProgrammingState.fromRaw(request.code, Python, KnownDependencies.libraries).toBeExpression.programExecution
     RunPythonResult(ujson.Null, ProgramLogEvent.printed(Instant.EPOCH, execution.stdout, execution.stderr), Nil)
   }
 
@@ -91,8 +92,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private def log(root: dom.Element) = text(root, "[role=log]")
 
   Seq[ProgrammingState](
-    ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }"),
-    ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python)
+    ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }", Java, KnownDependencies.libraries),
+    ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python, KnownDependencies.libraries)
   ).foreach { program =>
     test(s"${program.associatedLanguage} runs as a recorded trace annotation with exact console newlines") {
       val fixture = Fixture(program)
@@ -103,7 +104,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         eventually(log(panel.ref) == "hello\n\n", panel.ref.textContent)
       }.flatMap { _ =>
         assertEquals(fixture.requests.now().map(_.turtleCalls), Vector(PythonTurtleCalls.Traced))
-        program match { case python: ProgrammingStatePythonStructured => assertEquals(fixture.requests.now().head.code, python.toString, "Python runs as written"); case _ => () }
+        program match { case python: ProgrammingStateInternalRepresentation if python.associatedLanguage == Python => assertEquals(fixture.requests.now().head.code, python.toString, "Python runs as written"); case _ => () }
         val events = fixture.history.annotationEvents
         assertEquals(events.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1)
         assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
@@ -143,7 +144,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val fixture = Fixture(ProgrammingState.fromRaw("while True:\n    print('tick')\n", Python), (_, progress) => {
       progress.send(Seq(entry(ProgramLogKind.Output, "tick\n")))
       Promise[RunPythonResult]().future
-    }, ProgramTraceAnnotator(ProgrammingEnvironment.all, 200.millis))
+    }, ProgramTraceAnnotator(200.millis))
     val panel = fixture.panel()
     val close = mount(panel)
     eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>
@@ -202,6 +203,23 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }
   }
 
+  test("a main method's flag runs that main alone, after the commit, and its trace records which one ran") {
+    val source = "class First { public static void main(String[] args) { System.out.println(\"first\"); } }\n" +
+      "class Second { public static void main(String[] args) { System.out.println(\"second\"); } }"
+    val program = ProgrammingStateInternalRepresentation.fromRaw(source, Java, KnownDependencies.libraries)
+    val second = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(program.raw).orThrow(1).path
+    val fixture = Fixture(program)
+    val panel = fixture.panel()
+    val close = mount(panel)
+    ProgramTraceSource.of(fixture.interactions, fixture.interaction, BasicLogger()).run(AnnotationRequest.RunMain(second))
+    eventually(log(panel.ref).endsWith("second\n"), panel.ref.textContent).map { _ =>
+      assert(!log(panel.ref).contains("first\n"), log(panel.ref))
+      assertEquals(fixture.requests.now().size, 1)
+      assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(Some(second)))
+      assertEquals(panel.ref.querySelector(".programming-execution__main").textContent, "started at Second.main(String[])")
+    }.andThen(_ => close())
+  }
+
   test("a program without a Python form cannot run and says why") {
     val fixture = Fixture(ProgrammingState.fromRaw("class {", Java))
     val panel = fixture.panel()
@@ -217,7 +235,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   test("console lines: calls end the line before them, omitted entries are marked, a failure follows the entries") {
     import ProgrammingExecutionPanel.{Line, lines}
     val trace = ProgramTrace(Vector(entry(ProgramLogKind.Output, "a"), entry(ProgramLogKind.Call, "Turtle -> left(90)"),
-      entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"), entry(ProgramLogKind.Output, "b")), 7)
+      entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"), entry(ProgramLogKind.Output, "b")), 7, None)
     assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("boom"), trace, Instant.EPOCH))), Vector(
       Line(-1, ProgramLogKind.Call, "…\n"), Line(7, ProgramLogKind.Output, "a"), Line(8, ProgramLogKind.Call, "\nTurtle -> left(90)\n"),
       Line(9, ProgramLogKind.Call, "Turtle -> forward(1)\n"), Line(10, ProgramLogKind.Error, "warning\n"),

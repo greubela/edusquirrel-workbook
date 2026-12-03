@@ -19,16 +19,17 @@ import it.evadid.vm.conversion.SourceSteps.JavaDeclared
   * library definition (the generated `Turtle`) is a read-only library box without relations. A box's `sourceKey` is
   * its class name; callers that store classes under other keys replace it.
   */
-object JavaUmlClasses {
+private[vm] object JavaUmlClasses {
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
   val step: SyncPipeline[JavaDeclared, UmlClassDiagram] = Pipeline.syncFromFunction[JavaDeclared, UmlClassDiagram](
-    PipelineStepInfo("java-uml-classes", "Draw the Java classes", "Java-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
+    PipelineStepInfo("java-uml-classes", PipelineLayer.Parsed, "Draw the Java classes", "Java-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
   /** The boxes and relations of the program's declarations ([[ProgramDeclarations]], the structure editors' reading). */
   def apply(read: JavaDeclared): UmlClassDiagram = {
     val classes = read.declarations.classes
-    UmlClassDiagram(classes.map(box(read.source, _)), classes.filterNot(_.library).flatMap(relations).distinct)
+    val paths = StructurePath.definitions(read.declarations, it.evadid.core.datastructures.language.AppLanguage.Java)
+    UmlClassDiagram(classes.map(box(read.source, _, paths)), classes.filterNot(_.library).flatMap(relations).distinct)
   }
 
   private def label(member: MemberDeclaration): Option[(UmlEntityKind, String, String, DeclarationModifiers)] = member match {
@@ -39,17 +40,18 @@ object JavaUmlClasses {
     case _: OtherMemberDeclaration => None
   }
 
-  private def box(source: String, owner: ClassDeclaration): UmlClass = {
+  private def box(source: String, owner: ClassDeclaration, paths: Vector[StructurePath.Defined]): UmlClass = {
     val members = owner.members.flatMap(member => label(member).map(member -> _))
     def keyed(kind: UmlEntityKind): Vector[UmlMember] = members.filter(_._2._1 == kind).foldLeft(Vector.empty[UmlMember]) {
       case (done, (member, (_, name, text, modifiers))) =>
         val visible = DeclarationUml.visibility(modifiers.visibility)
         done :+ UmlMember(UmlEntityKey(owner.name, Some(UmlMemberKey(kind, name, done.count(_.name == name)))), s"${visible.symbol}$text", visible,
-          modifiers.isStatic, modifiers.isAbstract, member.code)
+          modifiers.isStatic, modifiers.isAbstract, member.code,
+          path = StructurePath.find(paths, DeclarationUml.structureType(kind), name, member.span))
     }
     UmlClass(BeEntityName.fromCodeString(owner.name), owner.name, owner.span.text(source).trim, owner.modifiers.isAbstract,
       keyed(UmlEntityKind.Attribute), keyed(UmlEntityKind.Function), if owner.library then UmlClassOrigin.Library else UmlClassOrigin.Program,
-      owner.isInterface)
+      owner.isInterface, Option.when(!owner.library)(StructurePath.find(paths, StructureType.Class, owner.name, owner.span)).flatten)
   }
 
   /** Supertypes, and associations to the classes the fields' types refer to (not to the class itself). */

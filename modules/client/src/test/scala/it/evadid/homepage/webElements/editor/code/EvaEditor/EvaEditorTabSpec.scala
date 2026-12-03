@@ -10,28 +10,28 @@ import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class EvaEditorTabSpec extends FunSuite {
   private val tabs = EvaEditorConfig.tabs(EvaEditorConfig.Default.enabledLanguages, EvaEditorConfig.Default.snapConfig)
   test("language choices convert raw matching drafts without parsing them") {
     val java = ProgrammingState.fromRaw("class Unfinished {", Java)
     val python = ProgrammingState.fromRaw("def unfinished(", Python)
-    assertEquals(tabs.find(_.language == Java).get.convert(java, ProgrammingEnvironment.all).finalState.get, java.toJavaStructured)
-    assertEquals(tabs.find(_.language == Python).get.convert(python, ProgrammingEnvironment.all).finalState.get, python.toPythonStructured)
+    assertEquals(tabs.find(_.language == Java).get.convert(java).toOption.get, java.toJavaState)
+    assertEquals(tabs.find(_.language == Python).get.convert(python).toOption.get, python.toPythonState)
   }
   test("Snap conversion preserves the full typed project and opaque assets") {
     val source = ProgrammingState.fromRaw("<project/>", SnapLanguage).toSnapScalaModel
-    assertEquals(tabs.find(_.language == SnapLanguage).get.convert(source, ProgrammingEnvironment.all).finalState.get, source)
+    assertEquals(tabs.find(_.language == SnapLanguage).get.convert(source).toOption.get, source)
   }
-  test("conversions read the draft in the exercise environment") {
-    val python = ProgrammingState.fromRaw("forward(10)\n", Python)
-    def java(environment: ProgrammingEnvironment) = tabs.find(_.language == Java).get.convert(python, environment).finalState.get
-    val turtle = it.evadid.vm.conversion.dependencies.KnownDependencies.turtle
-    assert(java(ProgrammingEnvironment.all).availableDependencies.contains(turtle), java(ProgrammingEnvironment.all).toString)
-    assert(!java(ProgrammingEnvironment.all).toString.contains("class Turtle"), "the library is a dependency, not program code")
-    assert(!java(ProgrammingEnvironment.of(ProgrammingLibrary.System)).toString.contains("Turtle.forward"),
-      "a call of an excluded library is not a library call: " + java(ProgrammingEnvironment.of(ProgrammingLibrary.System)).toString)
+  test("conversions bind the draft's library calls to its own dependencies") {
+    def java(dependencies: Set[it.evadid.vm.code.defining.BeDependency]) =
+      tabs.find(_.language == Java).get.convert(ProgrammingState.fromRaw("forward(10)\n", Python, dependencies)).toOption.get
+    val withTurtle = java(Set(KnownDependencies.turtle))
+    assert(withTurtle.availableDependencies.contains(KnownDependencies.turtle), withTurtle.toString)
+    assert(withTurtle.toString.contains("Turtle.forward"), withTurtle.toString)
+    assert(!withTurtle.toString.contains("class Turtle"), "the library is a dependency, not program code")
+    assert(!java(Set.empty).toString.contains("Turtle.forward"), "without the library the call is not a library call: " + java(Set.empty))
   }
   private def current(signal: Signal[String]): String = {
     val owner = new com.raquo.airstream.ownership.ManualOwner

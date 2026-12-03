@@ -15,30 +15,34 @@ import it.evadid.vm.conversion.SourceSteps.PythonDeclared
   * are static, `@abstractmethod` ones abstract. Base classes are inheritance relations. The module box is unnamed and a
   * class box keyed by its class name; callers that store them under other keys replace them.
   */
-object PythonUmlClasses {
+private[vm] object PythonUmlClasses {
   /** A text's module box and its classes. */
   final case class PythonUml(module: UmlClass, classes: UmlClassDiagram)
 
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
   val step: SyncPipeline[PythonDeclared, PythonUml] = Pipeline.syncFromFunction[PythonDeclared, PythonUml](
-    PipelineStepInfo("python-uml-classes", "Draw the Python classes", "Python-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
+    PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed, "Draw the Python classes", "Python-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
   def apply(read: PythonDeclared): PythonUml = {
     val declarations = read.declarations
     val classes = declarations.topLevelClasses
-    val boxes = classes.map(owner => box(owner.name, owner.span.text(read.source).trim, owner.attributes, owner.functions))
+    val paths = StructurePath.definitions(declarations, it.evadid.core.datastructures.language.AppLanguage.Python)
+    val boxes = classes.map(owner => box(owner.name, owner.span.text(read.source).trim, owner.attributes, owner.functions, paths,
+      StructurePath.find(paths, StructureType.Class, owner.name, owner.span)))
     val relations = classes.flatMap(owner => owner.baseTypes.filterNot(_ == "object")
       .map(base => UmlRelation(owner.name, base, UmlRelation.Kind.Inheritance)))
-    PythonUml(box("", read.source.trim, declarations.attributes, declarations.functions), UmlClassDiagram(boxes, relations))
+    PythonUml(box("", read.source.trim, declarations.attributes, declarations.functions, paths, Some(StructurePath.moduleCode)),
+      UmlClassDiagram(boxes, relations))
   }
 
-  private def box(name: String, code: String, attributes: Vector[AttributeDeclaration], functions: Vector[FunctionDeclaration]): UmlClass = {
+  private def box(name: String, code: String, attributes: Vector[AttributeDeclaration], functions: Vector[FunctionDeclaration],
+      paths: Vector[StructurePath.Defined], path: Option[StructurePath]): UmlClass = {
     val attributeMembers = attributes.map { attribute =>
       val visible = DeclarationUml.visibility(attribute.modifiers.visibility)
       UmlMember(UmlEntityKey(name, Some(UmlMemberKey(UmlEntityKind.Attribute, attribute.name, 0))),
         s"${visible.symbol}${attribute.name}${attribute.typeText.fold("")(": " + _)}", visible, attribute.modifiers.isStatic, isAbstract = false,
-        attribute.code)
+        attribute.code, path = StructurePath.find(paths, StructureType.Variable, attribute.name, attribute.span))
     }
     val functionMembers = functions.foldLeft(Vector.empty[UmlMember]) { (done, function) =>
       val parameters = function.parameters.filterNot(parameter => Set("self", "cls")(parameter.name)).map(_.text).mkString(", ")
@@ -47,9 +51,10 @@ object PythonUmlClasses {
       done :+ UmlMember(UmlEntityKey(name, Some(UmlMemberKey(UmlEntityKind.Function, function.name, done.count(_.name == function.name)))),
         s"${visible.symbol}${function.name}($parameters)$result", visible,
         function.modifiers.isStatic,
-        function.modifiers.isAbstract, function.code)
+        function.modifiers.isAbstract, function.code, path = StructurePath.find(paths, StructureType.Function, function.name, function.span))
     }
-    UmlClass(BeEntityName.fromCodeString(name), name, code, isAbstract = false, attributeMembers, functionMembers, UmlClassOrigin.Program)
+    UmlClass(BeEntityName.fromCodeString(name), name, code, isAbstract = false, attributeMembers, functionMembers, UmlClassOrigin.Program,
+      path = path)
   }
 
   /** `box` as the entry `key` stored as `code`: its name and its members' keys are the entry's. */

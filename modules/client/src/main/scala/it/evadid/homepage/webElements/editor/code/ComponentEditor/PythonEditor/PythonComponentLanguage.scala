@@ -8,29 +8,29 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditorState, FragmentCodeEditor, FragmentSource}
 import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.editing.text.{ProgramEntryPoint, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** Python in a [[CodeComponentEditor]]: its module (`__main__`) and classes, functions edited in a
   * [[PythonFunctionEditor]], the module and classes in a [[PythonClassEditor]], and the [[PythonStructureDialog]].
   */
-final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends CodeComponentLanguage[ProgrammingStatePythonStructured] {
+final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends CodeComponentLanguage[CodeComponentEditorState] {
   import PythonComponentLanguage.module
   override type Function = PythonFunctionEditor.Function
-  override def sources: FragmentSource[ProgrammingStatePythonStructured] = FragmentSource.python
+  override def sources: FragmentSource[CodeComponentEditorState] = FragmentSource.python
   override def labels: CodeComponentLabels = dialogLabels.component
   override def css: String = "python-component-editor"
 
-  override def diagram(state: ProgrammingStatePythonStructured): UmlClassDiagram = ProgrammingStateConverter.umlDiagram(state)
-  override def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
-    ProgrammingStateConverter.externalUmlDiagram(Python, libraries, unknown)
-  override def parse(source: String, current: ProgrammingStatePythonStructured): ProgrammingStatePythonStructured =
-    ProgrammingStatePythonStructured.fromRaw(source, current.availableDependencies)
+  override def diagram(state: CodeComponentEditorState): UmlClassDiagram = ProgrammingStateConverter.umlDiagram(state.program)
+  override def libraries(dependencies: Set[BeDependency]): UmlClassDiagram =
+    ProgrammingStateConverter.libraryUmlDiagram(Python, dependencies)
+  override def parse(source: String, current: CodeComponentEditorState): CodeComponentEditorState =
+    current.withText(source)
   /** The module's functions are shown by their name, the module itself by its diagram name. */
   override def heading(key: UmlEntityKey, ofFunction: Boolean): String = (ofFunction, key.member) match {
     case (true, Some(member)) => if key.className == module.className then member.name else s"${key.className}.${member.name}"
@@ -38,7 +38,8 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
   }
 
   /** Where the program starts ([[ProgramEntryPoint.python]]): its `main` function or its class's started `main`, else the whole program. */
-  override def entryPoint(state: ProgrammingStatePythonStructured): CodeComponentNavigation.Position =
+  override def entryPoint(shown: CodeComponentEditorState): CodeComponentNavigation.Position = {
+    val state = shown.program
     ProgramEntryPoint.python(state) match {
       case ProgramEntryPoint.Python.Function(function) => ProgrammingStateConverter.umlDiagram(state).classes.find(_.key == module)
         .flatMap(_.functions.find(_.name == function.name)).map(_.key)
@@ -49,26 +50,27 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
           .fold(CodeComponentNavigation.Position(Mode.Program, Some(module)))(key => CodeComponentNavigation.Position(Mode.Function, Some(key)))
       case ProgramEntryPoint.Python.Module => CodeComponentNavigation.Position(Mode.Program, Some(module))
     }
+  }
 
-  override def functionEditor(logger: Logger, state: Var[ProgrammingStatePythonStructured], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[ProgrammingStatePythonStructured, Function] =
+  override def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
+      config: Var[CodeMirrorEditorConfig], diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[CodeComponentEditorState, Function] =
     PythonFunctionEditor(logger, state, loading, config, diagnostics)
-  override def classEditor(logger: Logger, state: Var[ProgrammingStatePythonStructured], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[ProgrammingStatePythonStructured, BeEntityName] =
+  override def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
+      config: Var[CodeMirrorEditorConfig], diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[CodeComponentEditorState, BeEntityName] =
     PythonClassEditor(logger, state, loading, config, diagnostics)
 
-  override def function(state: ProgrammingStatePythonStructured, key: UmlEntityKey): Option[Function] =
-    for owner <- ProgrammingStateConverter.umlDiagram(state).sourceKey(key); member <- key.member
+  override def function(state: CodeComponentEditorState, key: UmlEntityKey): Option[Function] =
+    for owner <- diagram(state).sourceKey(key); member <- key.member
     yield PythonFunctionEditor.Function(owner, member.name, member.occurrence)
 
-  override def functionKey(state: ProgrammingStatePythonStructured, function: Function): Option[UmlEntityKey] =
-    ProgrammingStateConverter.umlDiagram(state).classes.find(_.sourceKey == function.owner).flatMap(_.functions.map(_.key).find(_.member.exists(member =>
+  override def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey] =
+    diagram(state).classes.find(_.sourceKey == function.owner).flatMap(_.functions.map(_.key).find(_.member.exists(member =>
       member.name == function.name && member.occurrence == function.occurrence)))
 
   /** Python's dialogs only add entries. */
-  override def structure(state: Var[ProgrammingStatePythonStructured], reveal: Observer[UmlEntityKey],
+  override def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey],
       removingShown: Signal[Boolean]): CodeComponentLanguage.Structure =
-    PythonStructureDialog(state, dialogLabels, reveal)
+    PythonStructureDialog(CodeComponentLanguage.shownProgram(state), dialogLabels, reveal)
 }
 
 object PythonComponentLanguage {
@@ -76,8 +78,8 @@ object PythonComponentLanguage {
   private val module = UmlEntityKey(PythonMethodEditing.module.spelling(), None)
 
   val forEvaTab: EvaEditorTab = CodeComponentEditor.evaTab(Python, "",
-    answer => ProgrammingStateView(answer, inactive = ProgrammingStatePythonStructured.fromRaw("")) {
-      case value: ProgrammingStatePythonStructured => value
+    answer => ProgrammingStateView(answer, inactive = ProgrammingStateInternalRepresentation.empty(Python)) {
+      case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == Python => value
     }((_, value) => value),
     context => PythonComponentLanguage(context.labels.python))
 }

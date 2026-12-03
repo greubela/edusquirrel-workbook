@@ -51,7 +51,8 @@ final case class FragmentRange(owner: BeEntityName, start: Int, end: Int) {
     for {
       from <- offset(diagnostic.line, diagnostic.fromCh, atEnd = false)
       to <- offset(diagnostic.endLine.getOrElse(diagnostic.line), diagnostic.toCh, atEnd = true)
-      if first <= from && to <= last
+      // A whole-line mark of a line before or after the fragment keeps nothing of it.
+      if first <= from && from <= to && to <= last
     } yield {
       val ((line, fromCh), (endLine, toCh)) = (local(from), local(to))
       diagnostic.copy(line = line, endLine = Some(endLine), fromCh = diagnostic.fromCh.map(_ => fromCh), toCh = diagnostic.toCh.map(_ => toCh))

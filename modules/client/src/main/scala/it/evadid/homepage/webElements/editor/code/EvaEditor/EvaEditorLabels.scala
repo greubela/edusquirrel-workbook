@@ -44,7 +44,9 @@ object EvaEditorLabels {
     reset = text(InteractionEditorLabel.CodeTaskToggle("Reset")),
     conversion = Signal.combine(text(InteractionEditorLabel.EvaEditor("ConversionUnparsable")),
       text(InteractionEditorLabel.EvaEditor("ConversionUnsupported")), text(InteractionEditorLabel.EvaEditor("ConversionLine")),
-      text(InteractionEditorLabel.EvaEditor("ConversionWarnings"))).map(EvaConversionTexts.apply),
+      text(InteractionEditorLabel.EvaEditor("ConversionWarnings")), text(InteractionEditorLabel.EvaEditor("ConversionPending")),
+      text(InteractionEditorLabel.EvaEditor("ConversionChanges")), text(InteractionEditorLabel.EvaEditor("CommitRewrites")))
+      .map(EvaConversionTexts.apply),
     execution = ProgrammingExecutionLabels.fromContent(text),
     sourceWarnings = SourceWarningLabels(text),
     blocks = BlockEditorLabels.fromContent(text),

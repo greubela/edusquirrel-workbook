@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.BeDataType
 
 /** Text operations share zero-based positions and literal (not regular-expression) separators. */
-object TextIntrinsics extends IntrinsicTheme {
+private[vm] object TextIntrinsics extends IntrinsicTheme {
   import BeDataType.{String as Text, Int as Index, Boolean as Truth, ListType}
   import BeIntrinsic.*
 

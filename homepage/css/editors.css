@@ -58,6 +58,23 @@
 .eva-editor__controls { display: contents; }
 .eva-editor__toolbar > .eva-editor__segments,
 .eva-editor__controls > .eva-editor__segments { margin-bottom: var(--space-xs); }
+/* A structure editor's commit button stands out while drafts wait to be committed. */
+.eva-editor__segments[role] .eva-editor__commit--pending:not(:disabled) {
+    border-color: var(--control-accent);
+    color: var(--control-accent);
+}
+/* Run warns while committing the drafts first would rewrite code; its tooltip and description list the rewrites. */
+.programming-execution__warning {
+    width: 14px;
+    height: 14px;
+    margin-left: -4px;
+    color: var(--editor-warning-ink, currentColor);
+}
+/* The status names the main method the shown run started at, on a line of its own. */
+.programming-execution__main {
+    display: block;
+    color: var(--color-text-secondary);
+}
 /* Conversion notices go above the tabs, which stay joined to the editor. */
 .eva-editor__toolbar > .eva-editor__error { order: -1; }
 .eva-editor__download { display: contents; }
@@ -255,6 +272,35 @@
     padding: 0 3px;
     color: rgb(var(--edusquirrel-diag-warning));
     cursor: help;
+}
+/* A main method's first line carries the green flag that runs it, as in the class diagram. */
+.edusquirrel-code-mirror .cm-edusquirrel-run-flags {
+    min-width: 0;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    margin: 0;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag:hover {
+    background: rgba(63, 191, 58, 0.18);
+}
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag > .ui-icon {
+    width: 1.1em;
+    height: 1.1em;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag--warning::after {
+    content: "⚠";
+    margin-left: -0.3em;
+    font-size: 0.75em;
+    align-self: flex-end;
+    color: rgb(var(--edusquirrel-diag-warning));
 }
 .edusquirrel-code-mirror .cm-scroller {
     font-family: var(--code-font-family, var(--font-code-family));

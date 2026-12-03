@@ -137,7 +137,8 @@ Reference commits: `73bb31be9`, `7d596318f`, `e11b3a7f9`, `ffb4dfea8`. The reaso
 ## 6. `andre-dev`'s own open items (from DESIGN.md / WRITE_PIPELINES.md)
 
 - Turtle and System as intrinsic themes (the binder still resolves them by name).
-- Editor commits: drafts by definition path, commit sizes, TEMPORARY states.
+- Editor commits: commit sizes and TEMPORARY states done; drafts by definition path in a local editor Var, see
+  [GOALS.md](GOALS.md) §3.
 - Snap: names in the human language (W9); sets and dictionaries unsupported.
 - Set algebra; `d.get(k)` without a default.
 - The worker constructor for pipelines.

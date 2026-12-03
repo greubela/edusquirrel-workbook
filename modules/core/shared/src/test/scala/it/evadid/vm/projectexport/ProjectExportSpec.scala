@@ -1,9 +1,11 @@
 package it.evadid.vm.projectexport
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.util.InfoUtil
 
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, Rust}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
@@ -84,7 +86,7 @@ class ProjectExportSpec extends FunSuite {
       |    private final String name;
       |    Hund(String name) { this.name = name; }
       |}
-      |""".stripMargin, Java)
+      |""".stripMargin, Java, KnownDependencies.libraries)
 
   private def files(project: ExportedProject): Map[String, String] = project.files.map(file => file.path -> file.content).toMap
 
@@ -99,8 +101,8 @@ class ProjectExportSpec extends FunSuite {
     }
     assert(byPath("Main.java").contains("public class Main {"))
     assert(byPath("Hund.java").contains("class Hund {"), byPath("Hund.java"))
-    // The structured Java state keeps comments between classes in the first class's preamble; they are not lost.
-    assert(byPath("Main.java").contains("// Ein Hund mit Namen."), byPath("Main.java"))
+    // A comment before a class is that class's: it is not lost.
+    assert(byPath("Hund.java").contains("// Ein Hund mit Namen.\n\nclass Hund {"), byPath("Hund.java"))
     assert(!byPath("Main.java").contains("class Hund"), "classes are split, not repeated")
   }
 
@@ -116,8 +118,8 @@ class ProjectExportSpec extends FunSuite {
   }
 
   test("library classes are added for the libraries a program calls") {
-    val program = ProgrammingStateJavaStructured.fromRaw("public class Main {\n    public static void main(String[] args) {\n" +
-      "        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}")
+    val program = ProgrammingStateInternalRepresentation.fromRaw("public class Main {\n    public static void main(String[] args) {\n" +
+      "        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}", Java, KnownDependencies.libraries)
     val exported = files(JavaProjectExport.blueJ(program, "s").toOption.get)
     assert(exported("Web.java").contains("class Web"), exported.keySet)
     assert(exported("README.TXT").contains("LIBRARIES:"), exported("README.TXT"))
@@ -125,20 +127,20 @@ class ProjectExportSpec extends FunSuite {
   }
 
   test("the turtle class answers to the spellings the program uses, and user classes win over libraries") {
-    val turtle = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Turtle.forward(100);\n        Turtle.right(90);\n        Turtle.fd(5);\n    }\n}", Java)
+    val turtle = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Turtle.forward(100);\n        Turtle.right(90);\n        Turtle.fd(5);\n    }\n}", Java, KnownDependencies.libraries)
     val library = files(JavaProjectExport.blueJ(turtle, "t").toOption.get)("Turtle.java")
     assert(library.contains("public static void right(double angle) {\n        turnRight(angle);"), library)
     assert(library.contains("public static void fd(double distance) {\n        forward(distance);"), library)
     assert(!library.contains("public static void left("), "only the spellings the program calls")
-    val own = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Web.fetchText(\"x\");\n    }\n}\n\nclass Web {\n    static String fetchText(String url) { return url; }\n}", Java)
+    val own = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Web.fetchText(\"x\");\n    }\n}\n\nclass Web {\n    static String fetchText(String url) { return url; }\n}", Java, KnownDependencies.libraries)
     val exported = files(JavaProjectExport.blueJ(own, "own").toOption.get)
     assert(exported("Web.java").contains("return url;"), "the student's own class is kept")
     assertEquals(exported.keySet.count(_.endsWith(".java")), 2)
   }
 
-  private val pythonSort = ProgrammingStatePythonStructured.fromRaw(
+  private val pythonSort = ProgrammingStateInternalRepresentation.fromRaw(
     "def sortiere(liste: list[int]):\n    n = len(liste)\n    for i in range(n):\n        for j in range(n - 1 - i):\n            if liste[j] > liste[j + 1]:\n" +
-      "                gemerkt = liste[j]\n                liste[j] = liste[j + 1]\n                liste[j + 1] = gemerkt\n\nsortiere([3, 1])\n")
+      "                gemerkt = liste[j]\n                liste[j] = liste[j + 1]\n                liste[j + 1] = gemerkt\n\nsortiere([3, 1])\n", Python, KnownDependencies.libraries)
 
   test("Python programs export as main.py, and convert to BlueJ projects") {
     val python = ProjectExport.forLanguage(pythonSort, Python, "Sortieren").toOption.get
@@ -150,17 +152,17 @@ class ProjectExportSpec extends FunSuite {
   }
 
   test("Snap exports the project XML, Eva the expression state; unfinished Java still exports; unsupported languages explain the problem") {
-    val snap = ProjectExport.forLanguage(ProgrammingState.fromRaw("forward(10)\n", Python), SnapLanguage, "Zeichnung").toOption.get
+    val snap = ProjectExport.forLanguage(ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), SnapLanguage, "Zeichnung").toOption.get
     assertEquals(snap.files.map(_.path), Seq("Zeichnung.xml"))
     assert(snap.files.head.content.contains("<project"))
-    val eva = ProjectExport.forLanguage(ProgrammingState.fromRaw("forward(10)\n", Python), EvaLanguage, "Zeichnung").toOption.get
+    val eva = ProjectExport.forLanguage(ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), EvaLanguage, "Zeichnung").toOption.get
     assertEquals(eva.files.map(_.path), Seq("Zeichnung.evacode"))
-    assertEquals(ProgrammingState.serializer.deserialize(eva.files.head.content), ProgrammingState.fromRaw("forward(10)\n", Python).toBeExpression)
+    assertEquals(ProgrammingState.serializer.deserialize(eva.files.head.content), ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries).toBeExpression)
     assert(ProjectExport.forLanguage(pythonSort, Rust, "x").left.exists(_.contains("not supported")))
     // Unfinished code still exports, so the student can finish it in the IDE.
-    val broken = JavaProjectExport.blueJ(ProgrammingState.fromRaw("public class Main { void broken( }", Java), "x")
+    val broken = JavaProjectExport.blueJ(ProgrammingState.fromRaw("public class Main { void broken( }", Java, KnownDependencies.libraries), "x")
     assert(broken.exists(project => files(project)("Main.java").contains("void broken(")), broken)
-    assert(JavaProjectExport.blueJ(ProgrammingState.fromRaw("", Java), "x").exists(project => files(project).contains("Main.java")),
+    assert(JavaProjectExport.blueJ(ProgrammingState.fromRaw("", Java, KnownDependencies.libraries), "x").exists(project => files(project).contains("Main.java")),
       "an empty program becomes an empty Main class")
   }
 }

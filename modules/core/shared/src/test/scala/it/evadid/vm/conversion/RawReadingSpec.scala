@@ -5,7 +5,6 @@ import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
 import munit.FunSuite
-import scala.concurrent.ExecutionContext.Implicits.global
 
 /** Reading Layer 0 to the shared tree through the public API: each language's modules by its frontend, merged at the
   * language-independent layer, then bound (each language's part by its builder).
@@ -39,7 +38,7 @@ class RawReadingSpec extends FunSuite {
 
   private def output[A](result: PipelineResult[A]): A = result match {
     case PipelineResult.Succeeded(value, _) => value
-    case failed: PipelineResult.Failed => fail(s"${failed.step.value}: ${failed.error.message.getInLanguage(English)}")
+    case failed: PipelineResult.Failed => fail(s"${failed.step.id.value}: ${failed.error.message.getInLanguage(English)}")
   }
 
   private def written(format: ProgrammingProjectFormat, of: ProgrammingStateBeExpression = program): RawProgram =
@@ -47,13 +46,13 @@ class RawReadingSpec extends FunSuite {
 
   /** `raw` read and written again as one file of `kind`, as a layout-free program. */
   private def readAgain(raw: RawProgram, kind: SourceKind) =
-    output(ProgrammingStateConverter.comparable(written(single(kind), output(ProgrammingStateConverter.toBeExpression(raw)))))
+    output(Pipelines.rawComparable(written(single(kind), output(ProgrammingStateConverter.toBeExpression(raw)))))
 
   for kind <- Seq(SourceKind.JavaCompilationUnit, SourceKind.PythonModule) do
     test(s"a ${kind.persistedName} archive with a module per class reads as the program it was written from") {
       val archive = written(perClass(kind))
       assert(archive.modules.size > 1, archive.modules.map(_.id.path))
-      assertEquals(readAgain(archive, kind), output(ProgrammingStateConverter.comparable(written(single(kind)))))
+      assertEquals(readAgain(archive, kind), output(Pipelines.rawComparable(written(single(kind)))))
     }
 
   test("a Snap project module reads as its state does") {
@@ -61,19 +60,13 @@ class RawReadingSpec extends FunSuite {
       .toBeExpression
     val project = written(single(SourceKind.SnapProject), script)
     val state = it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel.fromRaw(project.modules.head.text).toBeExpression
-    assertEquals(readAgain(project, SourceKind.PythonModule), output(ProgrammingStateConverter.comparable(written(single(SourceKind.PythonModule), state))))
+    assertEquals(readAgain(project, SourceKind.PythonModule), output(Pipelines.rawComparable(written(single(SourceKind.PythonModule), state))))
   }
 
-  test("reading is kept per program; the asynchronous form shares it") {
+  test("reading is kept per program") {
     val raw = written(single(SourceKind.PythonModule))
     val first = output(ProgrammingStateConverter.toBeExpression(raw))
     assert(output(ProgrammingStateConverter.toBeExpression(raw)) eq first)
-    ProgrammingStateConverter.toBeExpressionAsync(raw).map(result => assert(output(result) eq first))
-  }
-
-  test("declarations are each module's, in module order") {
-    val declarations = output(ProgrammingStateConverter.declarations(written(perClass(SourceKind.JavaCompilationUnit))))
-    assertEquals(declarations.classes.map(_.name).sorted, Vector("Counter", "Main"))
   }
 
   test("modules of several languages are bound part by part in one context") {
@@ -84,7 +77,7 @@ class RawReadingSpec extends FunSuite {
     assertEquals(program.programExecution.stdout.trim, "6")
     val python = written(single(SourceKind.PythonModule), program).modules.head.text
     assert(python.contains("def twice(x: int) -> int:") && python.contains("print(twice(3))"), python)
-    assertEquals(ProgrammingStateConverter.diagnostics(mixed).flatMap(_.diagnostics).filter(_.kind == it.evadid.vm.conversion.layer.PipelineDiagnosticKind.Message), Vector.empty)
+    assertEquals(ProgrammingStateConverter.toBeExpression(mixed).stepDiagnostics.flatMap(_.diagnostics).filter(_.kind == it.evadid.vm.conversion.layer.PipelineDiagnosticKind.Message), Vector.empty)
   }
 
   test("loose Java statements (.jsh) read as global code") {

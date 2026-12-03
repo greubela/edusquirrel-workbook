@@ -1,5 +1,7 @@
 package it.evadid.vm.analysis
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
@@ -7,10 +9,10 @@ import munit.FunSuite
 class ProgramAnalysisSpec extends FunSuite {
   test("Python runs as written; other languages are converted to Python for dynamic execution") {
     val python = "forward(10)\nprint('x', end='')\n"
-    assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw(python, Python)).python, Right(python.trim))
-    val java = ProgramAnalysis.of(ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }"))
+    assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries)).python, Right(python.trim))
+    val java = ProgramAnalysis.of(ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }", Java, KnownDependencies.libraries))
     assert(java.python.exists(_.contains("print(1)")), java.python)
-    assert(ProgramAnalysis.of(ProgrammingState.fromRaw("class {", Java)).python.isLeft)
+    assert(ProgramAnalysis.of(ProgrammingState.fromRaw("class {", Java, KnownDependencies.libraries)).python.isLeft)
   }
 
   test("comment-only Java blocks remain runnable Python suites") {
@@ -33,7 +35,7 @@ class ProgramAnalysisSpec extends FunSuite {
       |    System.out.println("#done");
       |  }
       |}""".stripMargin
-    val python = ProgramAnalysis.of(ProgrammingStateJavaStructured.fromRaw(source)).python.fold(fail(_), identity)
+    val python = ProgramAnalysis.of(ProgrammingStateInternalRepresentation.fromRaw(source, Java, KnownDependencies.libraries)).python.fold(fail(_), identity)
     assert(python.contains("class Marker:\n    pass"), python)
     // Main's static methods are global functions.
     assert(python.contains("def later():\n    # TODO\n    # keep both comments\n    pass"), python)
@@ -45,15 +47,15 @@ class ProgramAnalysisSpec extends FunSuite {
   }
 
   test("static facts come from the shared BeExpression") {
-    val drawing = ProgramAnalysis.of(ProgrammingState.fromRaw("for _ in range(2):\n    forward(10)\n    right(90)\n", Python))
+    val drawing = ProgramAnalysis.of(ProgrammingState.fromRaw("for _ in range(2):\n    forward(10)\n    right(90)\n", Python, KnownDependencies.libraries))
     assertEquals(drawing.drawing.map(_.size), Right(4))
     assertEquals(drawing.unknownDependency, None)
-    val unknown = ProgramAnalysis.of(ProgrammingState.fromRaw("helper(3)\n", Python))
+    val unknown = ProgramAnalysis.of(ProgrammingState.fromRaw("helper(3)\n", Python, KnownDependencies.libraries))
     assertEquals(unknown.unknownDependency.map(_.definedFunctions.map(_.functionTypeInfo.displayName.spelling())), Some(List("helper")))
   }
 
   test("the turtle run keeps the commands of an early stop with its status") {
-    val analysis = ProgramAnalysis.of(ProgrammingState.fromRaw("forward(10)\nwhile True:\n    right(1)\n", Python))
+    val analysis = ProgramAnalysis.of(ProgrammingState.fromRaw("forward(10)\nwhile True:\n    right(1)\n", Python, KnownDependencies.libraries))
     val run = analysis.turtle.toOption.get
     assertEquals(run.status, it.evadid.vm.simulation.turtle.TurtleExecutionStatus.LimitExceeded)
     assertEquals(run.commands.head, it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.Forward(10.0))
@@ -68,17 +70,17 @@ class ProgramAnalysisSpec extends FunSuite {
       (warning.subject, warning.startLine, warning.startColumn, warning.endLine, warning.endColumn))
     val expected = Seq(("System.out2.println", 3, 5, 3, 24), ("Config.screen.limit", 4, 16, 4, 35),
       ("Config.screen.limit", 5, 5, 5, 24), ("helper", 6, 5, 6, 11))
-    assertEquals(located(ProgrammingState.fromRaw(source, Java)), expected)
-    assertEquals(located(ProgrammingStateJavaStructured.fromRaw(source)), expected)
-    assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw("helper(3)\n", Python)).warnings.map(w => (w.subject, w.startLine, w.startColumn, w.endColumn)), Seq(("helper", 1, 1, 7)))
+    assertEquals(located(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)), expected)
+    assertEquals(located(ProgrammingStateInternalRepresentation.fromRaw(source, Java, KnownDependencies.libraries)), expected)
+    assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw("helper(3)\n", Python, KnownDependencies.libraries)).warnings.map(w => (w.subject, w.startLine, w.startColumn, w.endColumn)), Seq(("helper", 1, 1, 7)))
     val warned = ProgramAnalysis.of(ProgrammingState.fromRaw("class Main {\n  static void main(String[] a) {\n    int x = 1;\n" +
-      "    assert x > 0;\n    x +;\n  }\n}", Java)).warnings
+      "    assert x > 0;\n    x +;\n  }\n}", Java, KnownDependencies.libraries)).warnings
     assertEquals(warned.map(warning => (warning.kind, warning.startLine)),
       Seq((SourceWarning.Kind.Unreadable, 5), (SourceWarning.Kind.Unsupported, 4)))
   }
 
   test("unsupported source blocks the static drawing but not dynamic execution") {
-    val analysis = ProgramAnalysis.of(ProgrammingState.fromRaw("print('a', end='')\nforward(1)\n", Python))
+    val analysis = ProgramAnalysis.of(ProgrammingState.fromRaw("print('a', end='')\nforward(1)\n", Python, KnownDependencies.libraries))
     assertEquals(analysis.unsupportedSource.size, 1)
     assert(analysis.drawing.isLeft)
     assert(analysis.completedCommands.isLeft, "the interpreter stops at the unsupported line, as graders see it")

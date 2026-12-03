@@ -75,27 +75,48 @@ class HtmlTabbedElementSpec extends UiDomSuite {
     }
   }
 
-  test("an owner-controlled selection marks unavailable tabs and prepares them on focus") {
+  test("an owner-controlled selection disables tabs with their reason and marks warned ones; disabled tabs cannot be chosen") {
+    import HtmlTabbedElement.Availability
     val created = Var(Vector.empty[String])
     val mountedTabs = Var(Set.empty[String])
-    val tabs = Seq("ready", "blocked").map(Recording(_, created, mountedTabs))
+    val tabs = Seq("ready", "warned", "blocked").map(Recording(_, created, mountedTabs))
     val chosen = Var(Option.empty[Recording])
-    val prepared = Var(Vector.empty[String])
-    val tabbed = HtmlTabbedElement[String, Recording](Val(tabs), "Tab", chosen.signal, tab => if tab.tabKey == "ready" then chosen.set(Some(tab)),
-      Val("Owned"), unavailable = tab => Val(Option.when(tab.tabKey == "blocked")("Not possible")),
-      prepare = tab => prepared.update(_ :+ tab.tabKey), placeholder = () => div(cls := "spec-placeholder"))
+    val requested = Var(Vector.empty[String])
+    val blockedState = Var[Availability](Availability.Disabled("Checking"))
+    val tabbed = HtmlTabbedElement[String, Recording](Val(tabs), "Tab", chosen.signal, tab => { requested.update(_ :+ tab.tabKey); chosen.set(Some(tab)) },
+      Val("Owned"), availability = tab => tab.tabKey match {
+        case "warned" => Val(Availability.Warned("Changes:\n• a loop"))
+        case "blocked" => blockedState.signal
+        case _ => Val(Availability.Available)
+      }, placeholder = () => div(cls := "spec-placeholder"))
     mounted(tabbed.getDomElement()) { root =>
       assert(root.querySelector(".spec-placeholder") != null, "nothing is selected yet")
       val blocked = tabNamed(root, "blocked")
       assertEquals(blocked.getAttribute("aria-disabled"), "true")
-      assertEquals(blocked.getAttribute("title"), "Not possible")
-      assertEquals(tabNamed(root, "ready").getAttribute("aria-disabled"), "false")
-      blocked.asInstanceOf[dom.html.Element].focus()
-      assertEquals(prepared.now(), Vector("blocked"))
+      assertEquals(blocked.getAttribute("title"), "Checking")
+      assertEquals(blocked.querySelector(".sr-only").textContent, "Checking")
       click(blocked)
-      assertEquals(created.now(), Vector.empty[String])
-      click(tabNamed(root, "ready"))
-      assertEquals(created.now(), Vector("ready"))
+      assertEquals(requested.now(), Vector.empty[String], "a disabled tab is not selected")
+      blockedState.set(Availability.Disabled("Not possible"))
+      assertEquals(blocked.getAttribute("title"), "Not possible")
+      val ready = tabNamed(root, "ready")
+      assertEquals(ready.getAttribute("aria-disabled"), "false")
+      assertEquals(ready.getAttribute("title"), "Tab ready")
+      assertEquals(ready.querySelectorAll(".ui-icon").length, 1)
+      val warned = tabNamed(root, "warned")
+      assertEquals(warned.getAttribute("aria-disabled"), "false")
+      assertEquals(warned.querySelectorAll(".ui-icon").length, 2, "the warning icon stands beside the tab's icon")
+      assert(warned.querySelector(".html-tabs__warning") != null)
+      assertEquals(warned.getAttribute("title"), "Changes:\n• a loop")
+      assertEquals(warned.querySelector(".sr-only").textContent, "Changes:\n• a loop")
+      assertEquals(warned.getAttribute("aria-describedby"), warned.querySelector(".sr-only").id)
+      click(warned)
+      assertEquals(created.now(), Vector("warned"))
+      click(ready)
+      assertEquals(created.now(), Vector("warned", "ready"))
+      blockedState.set(Availability.Available)
+      click(blocked)
+      assertEquals(requested.now(), Vector("warned", "ready", "blocked"))
       assert(root.querySelector(".spec-placeholder") == null)
     }
   }

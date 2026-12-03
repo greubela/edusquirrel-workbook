@@ -2,7 +2,6 @@ package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
@@ -25,7 +24,7 @@ import scala.concurrent.Future
 import scala.util.Try
 import scala.util.control.NonFatal
 
-/** With `sharedProgramEnvironment`, tests can call `run_function("draw_side", [20])` using the
+/** With `sharedProgram`, tests can call `run_function("draw_side", [20])` using the
   * translated Python name. Each call initializes fresh module state. `run_program()` runs the entry point.
   * For either call, `trace_calls=True` records the called functions during that entry point. Each
   * record gives its name, its parent's record index (or None), and its half-open range of commands.
@@ -38,20 +37,17 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
                                      override val publishProgramObservation: Boolean = false,
                                      publishInvocationArguments: Boolean = false,
                                      publishCommandComparison: Boolean = false,
-                                     sharedProgramEnvironment: Option[ProgrammingEnvironment] = None,
+                                     sharedProgram: Boolean = false,
                                      drawingTest: Option[DrawingTest] = None)
   extends ProgrammingTestGrader {
   def persistedType: String = ProgrammingUnitTestGrader.codec.persistedType
 
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
   require(!publishCommandComparison || publishInvocationArguments, "A public command comparison requires its invocation arguments.")
-  require(drawingTest.isEmpty || sharedProgramEnvironment.nonEmpty, "A drawing test needs a shared program invocation.")
+  require(drawingTest.isEmpty || sharedProgram, "A drawing test needs a shared program invocation.")
 
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
-
-  override def inEnvironment(environment: ProgrammingEnvironment): ProgrammingUnitTestGrader =
-    if sharedProgramEnvironment.isDefined then copy(sharedProgramEnvironment = Some(environment)) else this
 
   override protected def handleGrading(state: ProgrammingState, contextInformation: ExecutionContextInformation): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
 
@@ -65,10 +61,7 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
 
   def gradeState(state: ProgrammingState, clients: Seq[ExecutionClient]): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = {
     val evaluation = Future {
-      sharedProgramEnvironment match {
-        case Some(environment) => ProgramForUnitTestExecution.fromSharedExpression(state, environment)
-        case None => ProgramForUnitTestExecution.fromState(state)
-      }
+      if sharedProgram then ProgramForUnitTestExecution.fromSharedExpression(state) else ProgramForUnitTestExecution.fromState(state)
     }.flatMap {
       case Right(program) => ProgrammingTestRunner.execute(program, pythonTestCode, clients,
         observeProgram = publishProgramObservation && importance != GradingImportance.HIDDEN_TEST,
@@ -146,12 +139,12 @@ object ProgrammingUnitTestGrader {
                              publishProgramObservation: Boolean = false,
                              publishInvocationArguments: Boolean = false,
                              publishCommandComparison: Boolean = false,
-                             sharedProgramEnvironment: Option[ProgrammingEnvironment] = None,
+                             sharedProgram: Boolean = false,
                              drawingTest: Option[DrawingTest] = None) derives ReadWriter
 
   given ReadWriter[ProgrammingUnitTestGrader] = readwriter[ujson.Value].bimap(
     grader => writeJs(Payload(grader.testId, grader.pythonTestCode, grader.importance, grader.publicDescription,
-      grader.publishProgramObservation, grader.publishInvocationArguments, grader.publishCommandComparison, grader.sharedProgramEnvironment,
+      grader.publishProgramObservation, grader.publishInvocationArguments, grader.publishCommandComparison, grader.sharedProgram,
       grader.drawingTest)),
     value => {
       val fields = value.obj.toMap
@@ -159,7 +152,7 @@ object ProgrammingUnitTestGrader {
         "Unexpected programming grader type.")
       val payload = {
         require(fields.keySet.subsetOf(Set("testId", "pythonTestCode", "importance", "publicDescription",
-          "publishProgramObservation", "publishInvocationArguments", "publishCommandComparison", "sharedProgramEnvironment",
+          "publishProgramObservation", "publishInvocationArguments", "publishCommandComparison", "sharedProgram",
           "drawingTest", "serializedType")),
           "Unexpected programming test fields.")
         require(fields.get("publishProgramObservation").forall(_.boolOpt.isDefined),
@@ -171,7 +164,7 @@ object ProgrammingUnitTestGrader {
         read[Payload](ujson.Obj.from(fields - "serializedType"))
       }
       ProgrammingUnitTestGrader(payload.testId, payload.pythonTestCode, payload.importance, payload.publicDescription,
-        payload.publishProgramObservation, payload.publishInvocationArguments, payload.publishCommandComparison, payload.sharedProgramEnvironment,
+        payload.publishProgramObservation, payload.publishInvocationArguments, payload.publishCommandComparison, payload.sharedProgram,
         payload.drawingTest)
     })
 }

@@ -8,6 +8,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.*
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
+import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
@@ -25,7 +27,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
     val exercise = ProgrammingExercise("reset-program")
     inOpenWorkbook(exercise) {
-      val changed = ProgrammingStatePythonStructured.fromRaw("print(42)")
+      val changed = ProgrammingStateInternalRepresentation.fromRaw("print(42)", Python)
       pageInfo.interactions.setStateFromUserInteraction(exercise, changed, UpdateImportance.TEMPORARY)
       val labels = specLabels.copy(reset = Val("reset"), execution = specLabels.execution.copy(download = Val("download")))
       val environment = WorkbookEvaEditor.environment(pageInfo, exercise).copy(labels = labels)
@@ -44,7 +46,8 @@ class EvaEditorSpec extends EditorDomSuite {
     }
   }
 
-  private class Fixture(source: ProgrammingState, languages: List[ProgrammingLanguage] = List(SnapLanguage, Python, Java)) {
+  private class Fixture(source: ProgrammingState, languages: List[ProgrammingLanguage] = List(SnapLanguage, Python, Java),
+      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
     val state = Var(source)
     val created = Var(Vector.empty[ProgrammingLanguage])
     val mounted = Var(Set.empty[ProgrammingLanguage])
@@ -67,7 +70,8 @@ class EvaEditorSpec extends EditorDomSuite {
         ))
       }
     }}
-    val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(specLabels), Some(choices))
+    val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(specLabels), Some(choices),
+      analyzer = analyzer)
     val close = mount(editor.getDomElement())
   }
 
@@ -87,9 +91,9 @@ class EvaEditorSpec extends EditorDomSuite {
   test("startup follows each state representation independently of tab order") {
     val sources = Seq[ProgrammingState](
       ProgrammingState.fromRaw("unfinished(", Python),
-      ProgrammingStatePythonStructured.fromRaw("forward(1)"),
+      ProgrammingStateInternalRepresentation.fromRaw("forward(1)", Python),
       ProgrammingState.fromRaw("class Unfinished {", Java),
-      ProgrammingStateJavaStructured.fromRaw("class Drawing {}"),
+      ProgrammingStateInternalRepresentation.fromRaw("class Drawing {}", Java),
       ProgrammingStateSnapScalaModel.mini,
       ProgrammingState.fromRaw("forward(1)", Python).toBeExpression)
     sources.foreach { source =>
@@ -104,7 +108,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
   test("language tabs appear only when there is more than one language") {
     def tabCount(languages: List[ProgrammingLanguage]): Int = {
-      val f = new Fixture(ProgrammingStateJavaStructured.fromRaw("class Drawing {}"), languages)
+      val f = new Fixture(ProgrammingStateInternalRepresentation.fromRaw("class Drawing {}", Java), languages)
       try dom.document.querySelectorAll(".eva-editor [role=tab]").length finally f.close()
     }
     assertEquals(tabCount(List(Java)), 0)
@@ -121,7 +125,7 @@ class EvaEditorSpec extends EditorDomSuite {
           override lazy val toolbarControls: Element = div(dataAttr("spec-controls") := lang.name)
         } else HtmlAppElement(div("plain"))
     }
-    val state = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw("class Drawing {}"))
+    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw("class Drawing {}", Java))
     val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(SnapLanguage, Java))), EvaTestContext.environment(specLabels),
       Some(List(tab(SnapLanguage, controls = false), tab(Java, controls = true))))
     val close = mount(editor.getDomElement())
@@ -134,14 +138,14 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("a missing native tab leaves the answer intact until an external entity selects one") {
-    val source = ProgrammingStatePythonStructured.fromRaw("forward(1)")
+    val source = ProgrammingStateInternalRepresentation.fromRaw("forward(1)", Python)
     val f = new Fixture(source, List(Java))
     assertEquals(f.state.now(), source)
     assertEquals(f.created.now(), Vector.empty)
     assertEquals(f.editor.selectedLanguage, None)
     f.editor.setActiveTab(Java).map { _ =>
       assertEquals(f.editor.selectedLanguage, Some(Java))
-      assertEquals(f.state.now(), source.toJavaStructured)
+      assertEquals(f.state.now(), source.toJavaState)
       assertEquals(f.created.now(), Vector(Java))
     }.andThen { case _ => f.close() }
   }
@@ -150,7 +154,7 @@ class EvaEditorSpec extends EditorDomSuite {
     val source = ProgrammingState.fromRaw("forward(12)", Python)
     val f = new Fixture(source)
     f.editor.setActiveTab(Java).flatMap { _ =>
-      assertEquals(f.state.now(), source.toJavaStructured)
+      assertEquals(f.state.now(), source.toJavaState)
       assertEquals(f.created.now(), Vector(Python, Java))
       assertEquals(f.mounted.now(), Set[ProgrammingLanguage](Java))
       f.editor.setActiveTab(Python)
@@ -161,7 +165,8 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
   test("switching tabs keeps a program built from reporters: Snap blocks, Java methods and back to Python") {
-    val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python)
+    val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
     def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
     val expected = drawing(source)
     assertEquals(expected.flatMap(_.args), List(10.0))
@@ -253,49 +258,85 @@ class EvaEditorSpec extends EditorDomSuite {
 
   private def click(element: dom.Element): Unit = element.asInstanceOf[js.Dynamic].click()
 
-  test("a blocked tab names the conversion failure and stays on the draft") {
+  test("other tabs stay disabled until the analysis arrives; a blocked tab then names its reason and cannot be chosen") {
     val source = ProgrammingState.fromRaw("class Unfinished {", Java)
-    val f = new Fixture(source)
-    tabsInDom.filterNot(_.getAttribute("aria-selected") == "true").foreach(
-      _.asInstanceOf[dom.html.Element].focus())
-    laterOnPage(50).flatMap { _ =>
-      val blocked = tabsInDom.filter { button =>
-        button.getAttribute("aria-disabled") == "true" && button.getAttribute("title") != button.getAttribute("aria-label")
-      }
-      assert(blocked.nonEmpty)
-      assert(blocked.forall(_.getAttribute("aria-pressed") == null))
-      click(blocked.head)
+    val f = new Fixture(source, analyzer = LocalWorker.analyzer())
+    val others = tabsInDom.filterNot(_.getAttribute("aria-selected") == "true")
+    assertEquals(others.map(_.getAttribute("aria-disabled")), Seq("true", "true"), "pending")
+    assertEquals(tab("Java").getAttribute("aria-disabled"), "false", "the answer's own language")
+    eventually(others.forall(_.getAttribute("title").contains(":")), "the analysis blocks the other tabs", attempts = 1000).flatMap { _ =>
+      assert(others.forall(_.getAttribute("aria-disabled") == "true"), "unreadable code converts to no other language")
+      assert(others.forall(button => button.querySelector(".sr-only").textContent == button.getAttribute("title")))
+      click(others.head)
       laterOnPage(50)
     }.map { _ =>
       assertEquals(f.state.now(), source)
-      assert(f.editor.error.nonEmpty)
-      assert(dom.document.querySelector(".eva-editor__error") != null)
+      assertEquals(f.editor.error, None, "a disabled tab starts no switch")
+      assertEquals(f.created.now(), Vector(Java))
+    }.andThen { case _ => f.close() }
+  }
+
+  test("a tab converting with changes is marked with a warning listing them by definition, and switches") {
+    val source = ProgrammingState.fromRaw(
+      """class Main {
+        |  static void draw(int size) {
+        |    size += 2;
+        |    forward(size);
+        |  }
+        |}""".stripMargin, Java)
+    val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer())
+    eventually(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
+      val python = tab("Python")
+      assert(python.querySelector(".html-tabs__warning") != null, "a warning icon beside the language icon")
+      val description = python.querySelector(".sr-only").textContent
+      assert(description.contains("Main.draw(int): "), description)
+      assertEquals(python.getAttribute("title"), description)
+      assertEquals(tab("Java").querySelector(".html-tabs__warning"), null)
+      click(python)
+      eventually(f.state.now().associatedLanguage == Python, "the switch converts", attempts = 1000)
     }.andThen { case _ => f.close() }
   }
 
   test("other tabs follow the current draft: enabled when it reads completely, blocked when unfinished, the latest draft decides") {
     val valid = ProgrammingState.fromRaw(
-      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n\n\t  ", Java)
+      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n\n\t  ", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
     val unfinished = ProgrammingState.fromRaw(
-      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n\n\t  ", Java)
-    val f = new Fixture(valid)
-    /** Whether Python and Snap! are offered once focusing them has prepared their conversions. */
-    def offered(): Future[Seq[Boolean]] = {
-      Seq("Python", "Snap!").foreach(label => tab(label).asInstanceOf[dom.html.Element].focus())
-      laterOnPage(50).map(_ => Seq("Python", "Snap!").map(label => tab(label).getAttribute("aria-disabled") != "true"))
-    }
-    offered().flatMap { enabled =>
-      assertEquals(enabled, Seq(true, true))
+      "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n\n\t  ", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val f = new Fixture(valid, analyzer = LocalWorker.analyzer())
+    def others = Seq("Python", "Snap!").map(tab)
+    /** Python and Snap! once the analysis of the current draft offers them, or blocks them naming its reason. */
+    def offered(enabled: Boolean, clue: String): Future[Unit] = eventually(others.forall(other =>
+      if enabled then other.getAttribute("aria-disabled") == "false"
+      else other.getAttribute("aria-disabled") == "true" && other.getAttribute("title").contains(":")), clue, attempts = 1000)
+    offered(enabled = true, "a draft that reads completely offers the other languages").flatMap { _ =>
       f.state.set(unfinished)
-      offered()
-    }.flatMap { enabled =>
-      assertEquals(enabled, Seq(false, false))
+      offered(enabled = false, "an unfinished draft blocks them")
+    }.flatMap { _ =>
       assertEquals(tab("Java").getAttribute("aria-selected"), "true")
       Seq(valid, unfinished, valid).foreach(f.state.set)
-      offered()
-    }.map { enabled =>
-      assertEquals(enabled, Seq(true, true))
+      offered(enabled = true, "the latest draft decides")
+    }.map { _ =>
       assertEquals(f.state.now(), valid)
+    }.andThen { case _ => f.close() }
+  }
+
+  test("after the first analysis, tabs keep the latest one while a newer answer is analysed, so a click still switches") {
+    val first = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(1);\n  }\n}\n", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val committed = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(2);\n  }\n}\n", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val f = new Fixture(first, List(Java, Python), analyzer = LocalWorker.analyzer())
+    eventually(tab("Python").getAttribute("aria-disabled") == "false", "the first analysis enables Python", attempts = 1000).flatMap { _ =>
+      // As pressing a tab commits an editor's pending input: the answer changes just before the click.
+      f.state.set(committed)
+      assertEquals(tab("Python").getAttribute("aria-disabled"), "false", "the pending analysis keeps the tab enabled")
+      click(tab("Python"))
+      eventually(f.state.now().associatedLanguage == Python, "the click converts the committed answer", attempts = 1000)
+    }.map { _ =>
+      assert(f.state.now().asInstanceOf[it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation].text
+        .contains("forward(2)"), "the switch converts the answer committed before it")
     }.andThen { case _ => f.close() }
   }
 

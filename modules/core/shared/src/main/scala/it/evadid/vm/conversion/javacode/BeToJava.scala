@@ -28,7 +28,7 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
   * ([[EntryFunction.entryClass]]) is just its classes. Each class is one part of the written program ([[JavaWriter]]);
   * the generated `Main` is its global code.
   */
-object BeToJava {
+private[vm] object BeToJava {
   /** `program`'s classes and `Main` as parts, names spelled in `humanLanguage`, with the imports they share; an
     * expression other than a program is a program of it.
     */

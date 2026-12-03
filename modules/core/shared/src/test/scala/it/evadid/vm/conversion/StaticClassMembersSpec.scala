@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.BeDefineClass
 import it.evadid.vm.naming.BeEntityName
@@ -13,7 +15,7 @@ import munit.FunSuite
 class StaticClassMembersSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.toBeExpression.convertToLanguage(language)
-    result.finalState.getOrElse(fail(s"no $language state: ${result.conversionInfo}"))
+    result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
   }
   private def drawn(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
   private def classes(state: ProgrammingState) = state.toBeExpression.expression.subtree.collect { case owner: BeDefineClass => owner }
@@ -37,7 +39,7 @@ class StaticClassMembersSpec extends FunSuite {
       |        Turtle.forward(Counter.start + start);
       |    }
       |}
-      |""".stripMargin, Java)
+      |""".stripMargin, Java, KnownDependencies.libraries)
 
   test("a Java class's static fields are its own variables, initialized in order and changed by its static methods") {
     val counter = classes(java).find(_.name.universalInterpretation() == BeEntityName.fromCodeString("Counter").universalInterpretation())
@@ -82,7 +84,7 @@ class StaticClassMembersSpec extends FunSuite {
         |    forward(Settings.double)
         |
         |main()
-        |""".stripMargin, Python)
+        |""".stripMargin, Python, KnownDependencies.libraries)
     val byName = classes(python).map(owner => owner.name.universalInterpretation() -> owner).toMap
     assertEquals(byName("settings").staticAttributes.map(_.name.universalInterpretation()), List("size", "double"))
     assertEquals(byName("box").staticAttributes, Nil)
