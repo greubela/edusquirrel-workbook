@@ -82,8 +82,8 @@ Refactor:
 Duplicates and leftovers (sweep of 2026-12-03):
 - *(Done in S1/S5.)* Raw text → state never ran the pipeline (`StructuredProgramConversions` split, loose Java wrapped
   into `Main.main`). `fromRaw` is now `readState`: the parse step on the text, no wrapping; Java's verbatim library
-  classes leave the text by their Parsed spans. Left as text: `PythonEmptyBodies.filled` gives block headers without
-  a body `pass` before parsing (a header without a body is not yet a statement the grammar reads).
+  classes leave the text by their Parsed spans, and Python's block headers without a body get `pass` where the Parsed
+  tree has them as unreadable lines or empty blocks (`PythonEmptyBodies`).
 - *(Done in S6.)* `KnownDependencies.detectedIn` and `SourceCalls` are deleted; `ProgrammingStateConverter.calledLibraries`
   reports the libraries a program calls from its reading.
 - Main detection: `ProgramEntryPoint.python` now reads the started class (`Main.main()`) from the Normalized tree, where
