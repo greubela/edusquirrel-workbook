@@ -199,10 +199,11 @@ abstract class FragmentCodeEditor[S, I](
       // Write after the transaction settles, so a newly selected fragment cannot receive the previous draft.
       local.signal.changes.distinct.foreach(draft => Future { if !lifetime.isKilled then write(draft) })(using ctx.owner)
     },
-    // Child CodeMirror commits buffered text during unmount, after these subscriptions may be gone.
+    // Child CodeMirror commits buffered text during unmount, after these subscriptions may be gone. It is written while
+    // the sources are those the fragment was shown in (the state may change otherwise, e.g. what its editor shows).
     onUnmountCallback { _ =>
-      val closingAnswer = state.now()
-      Future { if state.now() == closingAnswer then write(local.now()) }
+      val closingSources = sources.sources(state.now())
+      Future { if sources.sources(state.now()) == closingSources then write(local.now()) }
     },
     editor.getDomElement())
 }

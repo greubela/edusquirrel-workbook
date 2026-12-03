@@ -441,6 +441,18 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("an edit typed right before switching the mode reaches the next editor, though what the editor shows changed") {
+    val state = answer()
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
+      typeInto(field(root), "public static void main(String[] args) {\n  forward(70);\n}")
+      click(buttonNamed(root, "Full Mode"))
+      eventually(valueOf(field(root)).contains("forward(70)"), "the full source shows the edit")
+        .flatMap(_ => eventually(state.now().definedClasses(main).contains("forward(70)"), "the edit commits"))
+        .map(_ => assertEquals(component.state.now().currentlyShowing, it.evadid.vm.conversion.layer.StructurePath.program))
+    }
+  }
+
   test("a method that changes how the rest of its class reads never commits, not even by the commit button") {
     val central = Central()
     val component = central.editor()

@@ -71,16 +71,19 @@ final class CodeComponentEditor(
 
   private val drafted = state.signal.map(current => (current.fullProgram, current.uncommittedChanges)).distinct
 
-  /** Writes `commit` of `from`'s drafts while the state and the answer are still those it was computed from: MAJOR when
-    * no drafts are left, else MINOR. A stale commit (newer drafts, an outside change) is dropped.
+  /** Writes `commit` of `from`'s drafts while the committed program, the drafts and the answer are still those it was
+    * computed from (what the editor shows may have changed): MAJOR when no drafts are left, else MINOR. A stale commit
+    * (newer drafts, an outside change) is dropped.
     */
-  private def write(from: CodeComponentEditorState, commit: ProgramCommits.Commit): Unit =
-    if state.now() == from && answer.now() == from.fullProgram &&
-        (commit.program != from.fullProgram || commit.drafts != from.uncommittedChanges) then {
-      val next = from.committed(commit)
+  private def write(from: CodeComponentEditorState, commit: ProgramCommits.Commit): Unit = {
+    val current = state.now()
+    if current.fullProgram == from.fullProgram && current.uncommittedChanges == from.uncommittedChanges &&
+        answer.now() == from.fullProgram && (commit.program != from.fullProgram || commit.drafts != from.uncommittedChanges) then {
+      val next = current.committed(commit)
       state.set(next)
       if commit.program != from.fullProgram then (if next.pending then partialAnswer.getOrElse(answer) else answer).set(commit.program)
     }
+  }
 
   /** Commits every draft up to unreadable statements now ([[ProgramCommits.forced]]); impossible drafts stay. */
   def forceCommit(): Unit = {
