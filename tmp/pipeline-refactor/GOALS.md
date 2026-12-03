@@ -150,8 +150,9 @@ run, with warnings on those buttons) and D4 (drafts may be lost on reload for no
 **Done (S3).** `ProgrammingStateConverter.conversionAnalysis(state, targets)` (core, serializable `ConversionAnalysis`:
 reading changes, per target `Blocked`/`Lossless`/`WithChanges`, changes located by `StructurePath` and span) runs in
 the analysis worker (`WorkerCommands.conversionAnalysis`, `ProgramAnalyzer.conversionStatusOf`, stale requests
-dropped by `flatMapSwitch`). `EvaConversionController.target` gives each tab's status; tabs are disabled until it
-arrives, blocked ones keep their reason, ones with changes get `UiIcon.Warning` and the changes in their tooltip and
+dropped by `flatMapSwitch`). `EvaConversionController.target` gives each tab's status; tabs are disabled until the
+first analysis arrives and then keep the latest one while a newer one is pending (a commit caused by pressing a tab,
+such as Snap's input written on blur, must not disable it under the pointer), blocked ones keep their reason, ones with changes get `UiIcon.Warning` and the changes in their tooltip and
 accessible description (`HtmlTabbedElement.Availability`, `EvaConversionTexts.availability`). The hover/focus
 preparation is gone.
 

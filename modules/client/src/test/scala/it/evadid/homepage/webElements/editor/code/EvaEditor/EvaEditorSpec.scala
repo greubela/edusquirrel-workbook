@@ -322,6 +322,24 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
+  test("after the first analysis, tabs keep the latest one while a newer answer is analysed, so a click still switches") {
+    val first = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(1);\n  }\n}\n", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val committed = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(2);\n  }\n}\n", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val f = new Fixture(first, List(Java, Python), analyzer = LocalWorker.analyzer())
+    eventually(tab("Python").getAttribute("aria-disabled") == "false", "the first analysis enables Python", attempts = 1000).flatMap { _ =>
+      // As pressing a tab commits an editor's pending input: the answer changes just before the click.
+      f.state.set(committed)
+      assertEquals(tab("Python").getAttribute("aria-disabled"), "false", "the pending analysis keeps the tab enabled")
+      click(tab("Python"))
+      eventually(f.state.now().associatedLanguage == Python, "the click converts the committed answer", attempts = 1000)
+    }.map { _ =>
+      assert(f.state.now().asInstanceOf[it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation].text
+        .contains("forward(2)"), "the switch converts the answer committed before it")
+    }.andThen { case _ => f.close() }
+  }
+
   test("arrow keys move focus between tabs without switching the draft") {
     val source = ProgrammingState.fromRaw("forward(1)", Python)
     val f = new Fixture(source)
