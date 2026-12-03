@@ -7,7 +7,8 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.ModuleLayout
 import it.evadid.vm.parsing.source.{JavaSource, PythonSource, SourceParsing, SyntaxFailure}
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.conversion.layer.PipelineResult
+import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepResult}
+import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleId, ModuleMeta, RawModule, RawProgram, SourceKind}
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.workbook.interactions.programming.state.*
@@ -113,24 +114,36 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
   }
 
   /** This state in `language`, names of the exercise's dictionary spelled in `humanLanguage`: with a dictionary, the
-    * program is printed again also in its own language.
+    * program is printed again also in its own language. The result holds what reading a text state to the shared tree
+    * applied and reported (when the conversion goes through it), then the writing step of `language` with what that
+    * language cannot hold; a failure is the reading's or the writing step's.
     */
-  def convertToLanguage(language: ProgrammingLanguage, humanLanguage: HumanLanguage = English): ConversionResult = {
-    try {
-      if language != source.associatedLanguage then requireSharedForm(language)
-      val target = if environment.names.isEmpty then inLanguage(language) else spelledIn(language, humanLanguage)
-      val numericWarnings = Option.when(source.associatedLanguage == Java && language != Java && declaresIntegers) {
-        ConversionInfo("Java integer types stay whole numbers, but their fixed-width overflow is not preserved.",
-          it.evadid.util.logging.LoggingLevel.WARN, true)
-      }.toSeq
-      val droppedComments = Option.when(language == SnapLanguage && source.associatedLanguage != SnapLanguage &&
-          expression.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSingleLineComment])) {
-        ConversionInfo("Snap scripts have no comment statements; comments were not converted.", it.evadid.util.logging.LoggingLevel.INFO, false)
-      }.toSeq
-      ConversionResult(source, Some(target), numericWarnings ++ droppedComments)
+  def convertToLanguage(language: ProgrammingLanguage, humanLanguage: HumanLanguage = English): PipelineResult[ProgrammingState] = {
+    val throughExpression = language != source.associatedLanguage || environment.names.nonEmpty
+    val read = if throughExpression then reading.getOrElse(PipelineResult.Succeeded(())) else PipelineResult.Succeeded(())
+    val writing = LanguageWriter.forLanguage(language).map(_.stepInfo).getOrElse(stateInfo)
+    read match {
+      case failed: PipelineResult.Failed => failed
+      case _ => PipelineResult.of(writing, try {
+        if language != source.associatedLanguage then requireSharedForm(language)
+        val target = if environment.names.isEmpty then inLanguage(language) else spelledIn(language, humanLanguage)
+        StepResult.Succeeded(target, if language == source.associatedLanguage then Vector.empty else losses(language))
+      } catch { case scala.util.control.NonFatal(error) => StepResult.Failed(PipelineDiagnostic.fromException(error)) })
+        .afterWarnings(read.warnings)
     }
-    catch { case scala.util.control.NonFatal(error) => ConversionResult.failed(source, error) }
   }
+
+  /** The step of a conversion to a language without a writer: the shared tree itself, or a language that has none. */
+  private val stateInfo = PipelineStepInfo("be-expression-state", PipelineLayer.BeExpression, "Take the shared tree", "Den gemeinsamen Baum nehmen")
+
+  /** What writing this state's program in another `language` loses: Java's fixed-width integers, and what the
+    * language's writer reports ([[LanguageWriter.diagnostics]]).
+    */
+  private def losses(language: ProgrammingLanguage): Vector[PipelineDiagnostic] =
+    Option.when(source.associatedLanguage == Java && declaresIntegers)(PipelineDiagnostic(PipelineMessage(
+      "Java integer types stay whole numbers, but their fixed-width overflow is not preserved.",
+      "Javas Ganzzahltypen bleiben ganze Zahlen, ihr Überlauf fester Breite bleibt aber nicht erhalten."), kind = PipelineDiagnosticKind.Loss)).toVector ++
+      LanguageWriter.forLanguage(language).toVector.flatMap(_.diagnostics(expression))
 
   /** Whether the Java program declares a variable of a fixed-width integer type (`byte`, `short`, `int`, `long`) in its
     * syntax tree; the counters of `for` loops do not count.

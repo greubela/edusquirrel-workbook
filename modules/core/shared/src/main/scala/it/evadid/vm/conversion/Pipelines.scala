@@ -14,7 +14,6 @@ import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.javacode.JavaFrontend
 import it.evadid.vm.conversion.layer.{LanguageFrontend, SourceProgram, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
-import it.evadid.vm.conversion.neutral.UnifyNames
 import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram}
 import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram}
@@ -36,7 +35,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
   * [[it.evadid.vm.parsing.source.SourceParsing]] each source's results.
   */
 private[vm] object Pipelines {
-  private val bindInfo = PipelineStepInfo("bind", "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden")
+  private val bindInfo = PipelineStepInfo("bind", PipelineLayer.BeExpression, "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden")
 
   /** A frontend's layers after reading, in their fixed order: Normalized, Adjusted, lowered. */
   def afterParsing(frontend: LanguageFrontend): SyncPipeline[frontend.Layer[Parsed], frontend.Lowered] =
@@ -63,7 +62,7 @@ private[vm] object Pipelines {
     /** A text as its layout-free Normalized program: two texts are the same program when these are equal; round trips
       * compare them.
       */
-    val comparable: SyncPipeline[Vector[RawModule], LayoutFreeProgram] = normalized.andThen(step(s"$id-comparable", s"Compare ${frontend.language}",
+    val comparable: SyncPipeline[Vector[RawModule], LayoutFreeProgram] = normalized.andThen(step(s"$id-comparable", PipelineLayer.Normalized, s"Compare ${frontend.language}",
       s"${frontend.language} vergleichen")((read: SourceProgram[frontend.Node[Normalized]]) => LayoutFreeProgram.of(read.program, read.texts)))
   }
 
@@ -72,7 +71,7 @@ private[vm] object Pipelines {
 
   /** Modules 5–6, the language-independent layer: the exercise's names, then the shared patterns. */
   def neutralReading(environment: ProgrammingEnvironment): SyncPipeline[NeutralProgram, NeutralProgram] =
-    (pattern(UnifyNames(environment)) +: NeutralPatterns.all.map(pattern)).reduce(_.andThen(_))
+    NeutralPatterns.all(environment).map(pattern(PipelineLayer.LanguageIndependent)).reduce(_.andThen(_))
 
   /** A read Snap program in `environment` bound to the shared tree: Snap's layers, the language-independent reading and
     * binding, as [[rawToBe]] reads a program's Snap module.
@@ -81,6 +80,12 @@ private[vm] object Pipelines {
     afterParsing(SnapFrontend).andThen(neutralReading(environment)).andThen(
       Pipeline.syncFromFunction(bindInfo)((program: NeutralProgram) =>
         StepResult.Succeeded(BeStartProgram(ParsedProgramBuilder(AppLanguage.SnapLanguage, environment).build(program).expression))))
+
+  /** The patterns reading `language` may apply, per layer in pipeline order: its frontend's, then the shared ones of the
+    * language-independent layer ([[neutralReading]]), each layer's in the order they apply.
+    */
+  def readingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] =
+    LayerPatterns.joined(readings.map(_._1).filter(_.language == language).flatMap(_.patterns) :+ NeutralPatterns.patterns)
 
   /** The frontends that read a program's modules, each with its route to the neutral layer. */
   private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[RawModule], NeutralProgram])] = Vector(
@@ -107,7 +112,7 @@ private[vm] object Pipelines {
     else it.evadid.vm.conversion.neutral.NeutralTree.withVisibility(program)(it.evadid.vm.code.defining.BeVisibility.lookup(visibilities))
   }
 
-  private val mergeInfo = PipelineStepInfo("neutral-merge", "Merge the modules", "Die Module zusammenführen")
+  private val mergeInfo = PipelineStepInfo("neutral-merge", PipelineLayer.LanguageIndependent, "Merge the modules", "Die Module zusammenführen")
 
   /** Layer 4: a program's modules, each language's modules read by its frontend (cached per module texts), with what
     * their meta information holds ([[withMeta]]), merged into one neutral program, the languages in the order they first
@@ -119,7 +124,7 @@ private[vm] object Pipelines {
     override def apply(raw: RawProgram): PipelineResult[NeutralRead] = {
       val groups = raw.modules.groupBy(module => readings.indexWhere(_._1.kinds(module.format.kind)))
       groups.get(-1) match {
-        case Some(unread) => PipelineResult.Failed(mergeInfo.id, PipelineDiagnostic(PipelineMessage(
+        case Some(unread) => PipelineResult.Failed(mergeInfo, PipelineDiagnostic(PipelineMessage(
           s"No reader reads ${unread.map(_.format.kind.persistedName).distinct.mkString(", ")} modules.",
           s"Kein Leser liest Module der Art ${unread.map(_.format.kind.persistedName).distinct.mkString(", ")}.")))
         case None =>
@@ -173,7 +178,7 @@ private[vm] object Pipelines {
         }
     }.cached(Some(32))
 
-  private[conversion] val textInfo = PipelineStepInfo("text-modules", "Take the text modules", "Die Textmodule nehmen")
+  private[conversion] val textInfo = PipelineStepInfo("text-modules", PipelineLayer.Raw, "Take the text modules", "Die Textmodule nehmen")
 
   /** The modules of a program in one text language, or why it is not one. */
   private[conversion] def textModules(raw: RawProgram): StepResult[(TextFrontend, Vector[RawModule])] =
@@ -185,7 +190,7 @@ private[vm] object Pipelines {
   val rawComparable: SyncPipeline[RawProgram, LayoutFreeProgram] = new SyncPipeline[RawProgram, LayoutFreeProgram] {
     override val steps: Vector[PipelineStepInfo] = textInfo +: java.comparable.steps
     override def apply(raw: RawProgram): PipelineResult[LayoutFreeProgram] =
-      Pipeline.continue(PipelineResult.of(textInfo.id, textModules(raw))) {
+      Pipeline.continue(PipelineResult.of(textInfo, textModules(raw))) {
         case (JavaFrontend, modules) => java.comparable(modules)
         case (_, modules) => python.comparable(modules)
       }

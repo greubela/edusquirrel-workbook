@@ -23,34 +23,34 @@ private[vm] object SourceSteps {
     * Cached by the text.
     */
   val javaTokens: SyncPipeline[String, TokensRead] =
-    step("java-tokens", "Read the Java tokens", "Java-Tokens lesen")((text: String) =>
+    step("java-tokens", PipelineLayer.Parsed, "Read the Java tokens", "Java-Tokens lesen")((text: String) =>
       TokensRead(text, it.evadid.vm.parsing.source.SourceTokens.lex(text, python = false))).cachedBy(identity, Some(32))
 
   /** Python's tokens, cached by the text. */
   val pythonTokens: SyncPipeline[String, TokensRead] =
-    step("python-tokens", "Read the Python tokens", "Python-Tokens lesen")((text: String) =>
+    step("python-tokens", PipelineLayer.Parsed, "Read the Python tokens", "Python-Tokens lesen")((text: String) =>
       TokensRead(text, it.evadid.vm.parsing.source.SourceTokens.lex(text, python = true))).cachedBy(identity, Some(32))
 
   /** Step 1 for Java: tolerant declarations (classes, members, bracket balance) of text that may be unfinished, which
     * editors and the class hoisting of raw text read ([[it.evadid.vm.parsing.source.JavaSourceStructured]]).
     */
   val javaStructure: SyncPipeline[String, it.evadid.vm.parsing.source.JavaSourceStructured] = javaTokens.andThen(
-    step("java-structure", "Find the Java declarations", "Java-Deklarationen finden")((read: TokensRead) =>
+    step("java-structure", PipelineLayer.Parsed, "Find the Java declarations", "Java-Deklarationen finden")((read: TokensRead) =>
       it.evadid.vm.parsing.source.JavaStructureStep(read.source, read.tokens)))
 
   /** Step 1 for Python: tolerant lines and declarations ([[it.evadid.vm.parsing.source.PythonSourceStructured]]). */
   val pythonStructure: SyncPipeline[String, it.evadid.vm.parsing.source.PythonSourceStructured] = pythonTokens.andThen(
-    step("python-structure", "Find the Python declarations", "Python-Deklarationen finden")((read: TokensRead) =>
+    step("python-structure", PipelineLayer.Parsed, "Find the Python declarations", "Python-Deklarationen finden")((read: TokensRead) =>
       it.evadid.vm.parsing.source.PythonStructureStep(read.source, read.tokens)))
 
   /** Step 1 for Snap: the XML text's lexical structure ([[it.evadid.vm.parsing.source.SnapSourceStructured]]). */
   val snapStructure: SyncPipeline[String, it.evadid.vm.parsing.source.SnapSourceStructured] =
-    step("snap-structure", "Find the Snap XML structure", "Snap-XML-Struktur finden")(it.evadid.vm.parsing.source.SnapSourceStructured.lex)
+    step("snap-structure", PipelineLayer.Parsed, "Find the Snap XML structure", "Snap-XML-Struktur finden")(it.evadid.vm.parsing.source.SnapSourceStructured.lex)
 
   /** Step 2 for Snap: the document's XML nodes, or where the XML is broken. */
   val snapDocument: SyncPipeline[it.evadid.vm.parsing.source.SnapSourceStructured,
       Either[it.evadid.vm.parsing.source.SyntaxFailure, Vector[SnapScalaModel.Node]]] =
-    step("snap-document", "Read the Snap XML", "Snap-XML lesen")(it.evadid.vm.parsing.source.SnapDocumentStep(_))
+    step("snap-document", PipelineLayer.Parsed, "Read the Snap XML", "Snap-XML lesen")(it.evadid.vm.parsing.source.SnapDocumentStep(_))
 
   /** A text and the declarations its syntax tree holds. */
   final case class JavaDeclared(source: String, declarations: ProgramDeclarations)
@@ -58,7 +58,7 @@ private[vm] object SourceSteps {
   /** The classes, members and imports of a read Java text as written, which the structure editors and class diagrams
     * show. Cached by the text.
     */
-  val javaDeclarations: SyncPipeline[SourceProgram[JavaCompilationUnit[Parsed]], JavaDeclared] = step("java-declarations",
+  val javaDeclarations: SyncPipeline[SourceProgram[JavaCompilationUnit[Parsed]], JavaDeclared] = step("java-declarations", PipelineLayer.Parsed,
     "Read the Java declarations", "Java-Deklarationen lesen") { (read: SourceProgram[JavaCompilationUnit[Parsed]]) =>
     val unit = read.program.classDefinitions.head
     JavaDeclared(read.textOf(unit), Declarations.of(read.textOf(unit), unit))
@@ -74,7 +74,7 @@ private[vm] object SourceSteps {
   /** The classes, functions and module attributes of a read Python text, which the structure editors and class diagrams
     * show. Cached by the text.
     */
-  val pythonDeclarations: SyncPipeline[SourceProgram[PythonModule[Parsed]], PythonDeclared] = step("python-declarations",
+  val pythonDeclarations: SyncPipeline[SourceProgram[PythonModule[Parsed]], PythonDeclared] = step("python-declarations", PipelineLayer.Parsed,
     "Read the Python declarations", "Python-Deklarationen lesen") { (read: SourceProgram[PythonModule[Parsed]]) =>
     val module = read.program.globalCode.head
     PythonDeclared(read.textOf(module), Declarations.of(read.textOf(module), module))
@@ -88,7 +88,7 @@ private[vm] object SourceSteps {
   val rawDeclarations: SyncPipeline[RawProgram, ProgramDeclarations] = new SyncPipeline[RawProgram, ProgramDeclarations] {
     override val steps: Vector[PipelineStepInfo] = Pipelines.textInfo +: javaDeclarations.steps
     override def apply(raw: RawProgram): PipelineResult[ProgramDeclarations] =
-      Pipeline.continue(PipelineResult.of(Pipelines.textInfo.id, Pipelines.textModules(raw))) { (frontend, modules) =>
+      Pipeline.continue(PipelineResult.of(Pipelines.textInfo, Pipelines.textModules(raw))) { (frontend, modules) =>
         modules.foldLeft[PipelineResult[ProgramDeclarations]](PipelineResult.Succeeded(ProgramDeclarations(Vector.empty))) { (done, module) =>
           Pipeline.continue(done)(merged => Pipeline.continue(frontend match {
             case JavaFrontend => JavaFrontend.parse.andThen(javaDeclarations)(Vector(module)).map(_.declarations)

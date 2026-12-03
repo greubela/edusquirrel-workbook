@@ -36,13 +36,13 @@ class PipelinesSpec extends FunSuite {
 
   test("a step's conversion failure keeps its kind, position and step") {
     // Readable code never fails a reading (its parts without a shared form are unsupported); a failing step still reports so.
-    val failingStep = Pipeline.syncFromFunction[Vector[it.evadid.vm.conversion.project.RawModule], String](PipelineStepInfo("failing-step", "Fail", "Scheitern"))(_ =>
+    val failingStep = Pipeline.syncFromFunction[Vector[it.evadid.vm.conversion.project.RawModule], String](PipelineStepInfo("failing-step", PipelineLayer.Raw, "Fail", "Scheitern"))(_ =>
       throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported("No shared form.", line = Some(3)))
     val failing = it.evadid.vm.conversion.pythoncode.PythonFrontend.libraryCode.andThen(failingStep)(it.evadid.vm.conversion.pythoncode.PythonFrontend.single("print(1)"))
     val error = failing.toEither.swap.toOption.get
     assertEquals(error.error.line, Some(3))
     assertEquals(error.error.kind, it.evadid.vm.code.errors.ProgrammingConversionKind.UnsupportedConstruct)
-    assertEquals(failing.asInstanceOf[PipelineResult.Failed].step.value, "failing-step")
+    assertEquals(failing.asInstanceOf[PipelineResult.Failed].step.id.value, "failing-step")
   }
 
   test("every reading of a text is a pipeline step: tokens, structure, syntax and Snap's document") {

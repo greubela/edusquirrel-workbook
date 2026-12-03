@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.layer
 
 import it.evadid.vm.conversion.Pipelines
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineStepId}
+import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind}
 import it.evadid.vm.conversion.javacode.{JavaAssignment, JavaClassDef, JavaFrontend, JavaMethodDef}
 import it.evadid.vm.conversion.layer.AppliedPattern
 import munit.FunSuite
@@ -20,13 +20,13 @@ class OriginSpec extends FunSuite {
     assertEquals(assignment.origin match {
       case Origin.Replaced(by, Origin.Source(module, _)) => (by, module)
       case other => fail(s"unexpected $other")
-    }, (PipelineStepId("java-normalize"), JavaFrontend.module))
+    }, (PatternId("java-compound-assignment"), JavaFrontend.module))
   }
 
   test("applied patterns are located in their module") {
     val result = Pipelines.java.normalized(JavaFrontend.single(text))
-    val applied = AppliedPattern.from(result.warnings).filter(_.patternId == "java-normalize")
+    val applied = AppliedPattern.from(result.warnings).filter(_.patternId == PatternId("java-compound-assignment"))
     assertEquals(applied.map(pattern => (pattern.location.module, pattern.span.text(text))), Vector((Some(JavaFrontend.module), "x += 2;")))
-    assert(result.warnings.flatMap(_.diagnostics).forall(_.kind == PipelineDiagnosticKind.AppliedPattern))
+    assert(result.warnings.flatMap(_.diagnostics).forall(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]))
   }
 }

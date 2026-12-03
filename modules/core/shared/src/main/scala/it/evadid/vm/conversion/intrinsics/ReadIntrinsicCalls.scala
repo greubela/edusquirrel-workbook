@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.layer.PipelineMessage
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralProgram, NeutralTree}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
-import it.evadid.vm.conversion.layer.{ReplacementPattern, SameTypePattern}
+import it.evadid.vm.conversion.layer.SameTypePattern
 
 /** Module 5: calls `language` writes for a shared built-in or library function ([[IntrinsicSpellings]]) become their
   * shared meaning, e.g. Java's `Math.pow(a, b)` becomes `a ** b` and Python's `math.sqrt(x)` the shared `sqrt(x)`. A
@@ -23,7 +23,6 @@ final case class ReadIntrinsicCalls(language: ProgrammingLanguage) extends SameT
 
   override protected def astWithReplacement(in: NeutralProgram): NeutralProgram = replaced(in)
 
-  override val inverter: Option[ReplacementPattern[NeutralProgram, NeutralProgram]] = None
 
   private def replaced(program: NeutralProgram): NeutralProgram = {
     val defined = program.subtree.collect {

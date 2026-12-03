@@ -62,7 +62,7 @@ sealed trait ProgrammingState {
     */
   def convertToLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage,
       humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English)
-      : it.evadid.vm.conversion.ConversionResult = derivations.convertToLanguage(language, humanLanguage)
+      : it.evadid.vm.conversion.layer.PipelineResult[ProgrammingState] = derivations.convertToLanguage(language, humanLanguage)
   def toBeExpression: ProgrammingStateBeExpression = derivations.expression
   /** Java source text of this state. */
   def toJavaCode: String = derivations.javaCode

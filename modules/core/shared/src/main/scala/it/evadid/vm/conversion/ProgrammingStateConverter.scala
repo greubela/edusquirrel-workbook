@@ -9,7 +9,7 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.layer.ProgramDeclarations
-import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineMessage, PipelineResult, PipelineStepId, PipelineStepInfo, StepDiagnostics, StepResult}
+import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepDiagnostics, StepResult}
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.project.*
@@ -41,7 +41,7 @@ object ProgrammingStateConverter {
   /** `program` as the bytes of `format`: [[toRaw]], then [[writeProject]]. */
   def toBytes(program: ProgrammingStateBeExpression, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English)
       : PipelineResult[Array[Byte]] =
-    ProjectLayout.writing(format, humanLanguage).andThen(Pipeline.syncFromFunction(PipelineStepInfo("write-project-bytes",
+    ProjectLayout.writing(format, humanLanguage).andThen(Pipeline.syncFromFunction(PipelineStepInfo("write-project-bytes", PipelineLayer.Writing,
       "Pack the project", "Das Projekt packen"))((raw: RawProgram) => StepResult.Succeeded(writeProject(raw, format))))(program)
 
   /** `raw` in `environment` read to the shared tree, with the patterns reading applied and where the bound parts come
@@ -70,10 +70,12 @@ object ProgrammingStateConverter {
 
   /** What reading `raw` in `environment` reported, step by step: applied patterns, warnings and, last, a failure. */
   def diagnostics(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): Vector[StepDiagnostics] =
-    toBeExpression(raw, environment) match {
-      case PipelineResult.Succeeded(_, warnings) => warnings
-      case PipelineResult.Failed(step, error, warnings) => warnings :+ StepDiagnostics(step, Vector(error))
-    }
+    toBeExpression(raw, environment).stepDiagnostics
+
+  /** The patterns reading `language` may apply, per layer in pipeline order, each layer's in the order they apply: what
+    * an applied-pattern diagnostic's pattern id can name.
+    */
+  def readingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] = Pipelines.readingPatterns(language)
 
   /** One statement or value written in `language` (Java or Python), e.g. a block's or a flowchart node's label;
     * `withoutUnparsable` leaves unparsable source out.
@@ -90,7 +92,7 @@ object ProgrammingStateConverter {
     * `humanLanguage`: what the language's structured state holds.
     */
   def written(program: ProgrammingStateBeExpression, kind: SourceKind, humanLanguage: HumanLanguage = English): PipelineResult[WrittenProgram] =
-    LanguageWriter.forKind(kind).fold[PipelineResult[WrittenProgram]](PipelineResult.Failed(PipelineStepId("write-parts"),
+    LanguageWriter.forKind(kind).fold[PipelineResult[WrittenProgram]](PipelineResult.Failed(ProjectLayout.writeInfo,
       PipelineDiagnostic(PipelineMessage(s"No writer writes ${kind.persistedName}.", s"Kein Schreiber schreibt ${kind.persistedName}."))))(
       writer => writer.step(humanLanguage)(program))
 

@@ -46,7 +46,7 @@ object SnapExpressionSupport {
     expression match
       case _: BeDefineFunction => false
       case variable: BeDefineVariable => variable.initValue.nonEmpty
-      // Snap scripts have no comment statements; ConversionResult reports that comments are dropped.
+      // Snap scripts have no comment statements; the Snap writer reports the dropped comments as a loss (SnapWriter.losses).
       case _: it.evadid.vm.code.errors.BeSingleLineComment => false
       // The green-flag hat is Snap execution metadata, not Python source.
       case call: BeFunctionCall => snapSelectorOf(call) != "receiveGo"

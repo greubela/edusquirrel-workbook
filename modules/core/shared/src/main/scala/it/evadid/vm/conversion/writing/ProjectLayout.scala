@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, SnapLa
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleMeta, ModuleSplitting,
   ProgrammingProjectFormat, RawModule, RawProgram, SourceKind}
-import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineMessage, PipelineStepInfo, StepResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 import scala.collection.immutable.VectorMap
 
@@ -21,8 +21,8 @@ object ProjectLayout {
   /** The writers' output for one program, by source kind, in the order the format names the kinds. */
   final case class Written(program: ProgrammingStateBeExpression, byKind: VectorMap[SourceKind, WrittenProgram])
 
-  private val writeInfo = PipelineStepInfo("write-parts", "Write the program's parts", "Die Teile des Programms schreiben")
-  private val layoutInfo = PipelineStepInfo("project-layout", "Lay the parts out as modules", "Die Teile als Module anordnen")
+  private[conversion] val writeInfo = PipelineStepInfo("write-parts", PipelineLayer.Writing, "Write the program's parts", "Die Teile des Programms schreiben")
+  private val layoutInfo = PipelineStepInfo("project-layout", PipelineLayer.Writing, "Lay the parts out as modules", "Die Teile als Module anordnen")
 
   /** `program` as the modules of `format`, names spelled in `humanLanguage`. */
   def writing(format: ProgrammingProjectFormat, humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, RawProgram] =

@@ -77,7 +77,7 @@ class WritingRoundTripLawSpec extends FunSuite {
     }
     result match {
       case PipelineResult.Succeeded(_, warnings) => AppliedPattern.from(warnings)
-        .filterNot(_.patternId == reclassification)
+        .filterNot(_.patternId.value == reclassification)
       case failed: PipelineResult.Failed => fail(s"reading failed: $failed\n$text")
     }
   }

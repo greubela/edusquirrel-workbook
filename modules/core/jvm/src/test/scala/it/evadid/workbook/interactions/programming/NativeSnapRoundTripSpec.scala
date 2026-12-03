@@ -19,8 +19,8 @@ class NativeSnapRoundTripSpec extends FunSuite {
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.convertToLanguage(language)
-    assert(!result.hasLostFunctionality, s"$language lost functionality: ${result.conversionInfo}\n$state")
-    result.finalState.getOrElse(fail(s"no $language state for\n$state\n${result.conversionInfo}"))
+    assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
+    result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
   }
   private def text(state: ProgrammingState, language: ProgrammingLanguage): String = language match {
     case Python => state.toPythonStructured.toString

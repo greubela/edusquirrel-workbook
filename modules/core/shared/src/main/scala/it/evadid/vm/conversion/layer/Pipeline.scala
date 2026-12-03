@@ -93,7 +93,7 @@ object Pipeline {
   def syncFromFunction[I, O](info: PipelineStepInfo)(function: I => StepResult[O]): SyncPipeline[I, O] = new SyncPipeline[I, O] {
     override val steps: Vector[PipelineStepInfo] = Vector(info)
     override def apply(input: I): PipelineResult[O] =
-      PipelineResult.of(info.id, try function(input) catch { case NonFatal(error) => StepResult.Failed(PipelineDiagnostic.fromException(error)) })
+      PipelineResult.of(info, try function(input) catch { case NonFatal(error) => StepResult.Failed(PipelineDiagnostic.fromException(error)) })
   }
 
   /** An atomic step that answers with a `Future` (a worker request, a fetch); a failed `Future` fails the step. */
@@ -103,7 +103,7 @@ object Pipeline {
       override def apply(input: I): Future[PipelineResult[O]] =
         Future.fromTry(scala.util.Try(function(input))).flatten
           .recover { case NonFatal(error) => StepResult.Failed(PipelineDiagnostic.fromException(error)) }
-          .map(PipelineResult.of(info.id, _))
+          .map(PipelineResult.of(info, _))
     }
 
   private[conversion] def continue[O, T](result: PipelineResult[O])(next: O => PipelineResult[T]): PipelineResult[T] = result match {

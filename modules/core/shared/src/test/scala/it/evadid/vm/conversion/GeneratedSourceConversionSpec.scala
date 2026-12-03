@@ -25,10 +25,10 @@ class GeneratedSourceConversionSpec extends FunSuite {
         val placeholders = Try(state.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder])).getOrElse(false)
         Seq[ProgrammingLanguage](Python, Java, SnapLanguage, EvaLanguage).foreach { target =>
           val result = state.convertToLanguage(target)
-          assert(result.finalState.nonEmpty || result.hasLostFunctionality, clues(text, language, target))
-          if target == language then assert(result.finalState.nonEmpty, clues(text, result.conversionInfo))
-          if placeholders && target != language then assertEquals(result.finalState, None, clues(text, language, target))
-          result.conversionInfo.flatMap(_.sourceError).foreach { error =>
+          assert(result.toOption.nonEmpty || result.losesFunctionality, clues(text, language, target))
+          if target == language then assert(result.toOption.nonEmpty, clues(text, result.messages))
+          if placeholders && target != language then assertEquals(result.toOption, None, clues(text, language, target))
+          result.messages.flatMap(_.conversion).foreach { error =>
             assert(error.line.forall(_ >= 1), clues(text, error))
             assert(error.column.forall(_ >= 1), clues(text, error))
           }

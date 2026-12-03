@@ -17,16 +17,16 @@ class EvaEditorTabSpec extends FunSuite {
   test("language choices convert raw matching drafts without parsing them") {
     val java = ProgrammingState.fromRaw("class Unfinished {", Java)
     val python = ProgrammingState.fromRaw("def unfinished(", Python)
-    assertEquals(tabs.find(_.language == Java).get.convert(java, ProgrammingEnvironment.all).finalState.get, java.toJavaStructured)
-    assertEquals(tabs.find(_.language == Python).get.convert(python, ProgrammingEnvironment.all).finalState.get, python.toPythonStructured)
+    assertEquals(tabs.find(_.language == Java).get.convert(java, ProgrammingEnvironment.all).toOption.get, java.toJavaStructured)
+    assertEquals(tabs.find(_.language == Python).get.convert(python, ProgrammingEnvironment.all).toOption.get, python.toPythonStructured)
   }
   test("Snap conversion preserves the full typed project and opaque assets") {
     val source = ProgrammingState.fromRaw("<project/>", SnapLanguage).toSnapScalaModel
-    assertEquals(tabs.find(_.language == SnapLanguage).get.convert(source, ProgrammingEnvironment.all).finalState.get, source)
+    assertEquals(tabs.find(_.language == SnapLanguage).get.convert(source, ProgrammingEnvironment.all).toOption.get, source)
   }
   test("conversions read the draft in the exercise environment") {
     val python = ProgrammingState.fromRaw("forward(10)\n", Python)
-    def java(environment: ProgrammingEnvironment) = tabs.find(_.language == Java).get.convert(python, environment).finalState.get
+    def java(environment: ProgrammingEnvironment) = tabs.find(_.language == Java).get.convert(python, environment).toOption.get
     val turtle = it.evadid.vm.conversion.dependencies.KnownDependencies.turtle
     assert(java(ProgrammingEnvironment.all).availableDependencies.contains(turtle), java(ProgrammingEnvironment.all).toString)
     assert(!java(ProgrammingEnvironment.all).toString.contains("class Turtle"), "the library is a dependency, not program code")
