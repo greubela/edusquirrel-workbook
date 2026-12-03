@@ -63,7 +63,7 @@ Formatting identity is **not a required contract**. The current reader also reta
 ## Checks
 
 ```sh
-sbt 'coreJVM/testOnly *ProgrammingStateSnapScalaModelSpec *SnapScalaWorkbookProjectsSpec *NativeSnapFormatSpec'
+sbt 'coreJVM/testOnly *ProgrammingStateSnapScalaModelSpec *NativeSnapFormatSpec'
 sbt 'coreJS/testOnly *ProgrammingStateSnapScalaModelSpec'
 sbt 'client/testOnly *EvaEditorSpec *SnapCodeEditorSyncSpec'
 ```

@@ -55,8 +55,8 @@ Scala.js instrumentation; JavaScript adapters remain covered by functional tests
 For a narrow shared package:
 
 ```sh
-sbt 'coreJVM/testOnly *RemoteHistoryCacheSpec *InteractionHistoryPackageSpec'
-sbt 'coreJS/testOnly *RemoteHistoryCacheSpec *InteractionHistoryPackageSpec'
+sbt 'coreJVM/testOnly *RemoteHistoryCacheSpec *InteractionHistorySpec'
+sbt 'coreJS/testOnly *RemoteHistoryCacheSpec *InteractionHistorySpec'
 ```
 
 The [CI workflow](../.github/workflows/tests.yml) runs every Scala module, static
