@@ -179,7 +179,8 @@ writes text and parses it). Snap and BeExpression keep their states; `associated
   `inEnvironment`; graders, annotators, workbooks and the pipeline read dependencies from the state; library detection
   as a result instead of a text scan. Class diagrams draw the «library» boxes straight from the state's dependencies
   (no `KnownDependencies.providedIn(…, environment)` filter), whether or not the program parses; only the «unknown»
-  box still comes from the analysis.
+  box still comes from the analysis, as its own diagram input (not merged into the library boxes), so it renders in
+  its own style and can show a pending state while the analysis runs.
 - **S5 Clean-up (goal 1), after S1/S4:** text readers on the Parsed layer; delete the structure step
   (`vm/parsing/source` splitting, `StructuredProgramConversions`), `SourceTokens`, `detectedIn` re-tokenizing,
   `SnapCustomBlockMerge`; layers `private[conversion]` where possible.
