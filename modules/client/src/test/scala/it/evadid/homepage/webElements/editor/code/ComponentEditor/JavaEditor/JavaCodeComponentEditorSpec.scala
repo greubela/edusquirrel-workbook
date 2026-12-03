@@ -517,6 +517,50 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  /** The commit button's icon (its file's name), its label and whether it is disabled. */
+  private def commitShows(root: dom.Element) = {
+    val button = commitButton(root)
+    (all(button, ".ui-icon").map(_.getAttribute("style").split('/').last.takeWhile(_ != '.')), button.textContent, isDisabled(button))
+  }
+  /** The commit button's tooltip and accessible description. */
+  private def commitExplained(root: dom.Element) = {
+    val button = commitButton(root)
+    (button.getAttribute("title"), one(root, s"#${button.getAttribute("aria-describedby")}").textContent)
+  }
+
+  test("the commit button says what committing does: nothing left, analysing the drafts, rewriting code, or committing") {
+    val central = Central()
+    val component = central.editor()
+    val hint = english("codecomponenteditor-commithint")
+    /** Main's method `main` as `body` in the program the editor shows. */
+    def drafting(body: String): Unit = component.state.update(current => current.withText(current.fullProgram.text.replace("forward(10);", body)))
+    mountedAsync(view(component)) { root =>
+      assertEquals(commitShows(root), (List("commit"), "No unsaved changes", true))
+      assertEquals(commitExplained(root), (hint, ""))
+      drafting("int x = 1;\n    x += 2;\n    forward(x);")
+      // What a forced commit writes is computed in a Future: until then, the drafts are analysed; a click commits them.
+      assertEquals(commitShows(root), (List("commit"), "(Analysing changes)", false))
+      eventually(commitButton(root).textContent == "Commit with changes", "the analysis finds the rewrite").flatMap { _ =>
+        assertEquals(commitShows(root), (List("warning"), "Commit with changes", false))
+        assert(one(commitButton(root), ".ui-icon").classList.contains("eva-editor__commit-warning"))
+        val (tooltip, description) = commitExplained(root)
+        assert(tooltip.startsWith("Committing your changes rewrites code:\n• ") && tooltip.contains("main"), tooltip)
+        assertEquals(description, tooltip, "the description lists the rewrites as the tooltip does")
+        drafting("forward(20);")
+        assertEquals(commitShows(root)._2, "(Analysing changes)")
+        eventually(commitButton(root).textContent == "Commit", "the analysis finds nothing rewritten")
+      }.flatMap { _ =>
+        assertEquals(commitShows(root), (List("commit"), "Commit", false))
+        assertEquals(commitExplained(root), (hint, ""))
+        assertEquals(central.main, mainClass, "until the automatic commit")
+        eventually(commitButton(root).textContent == "No unsaved changes", "the automatic commit leaves nothing")
+      }.map { _ =>
+        assert(central.main.contains("forward(20);"), central.main)
+        assertEquals(commitShows(root), (List("commit"), "No unsaved changes", true))
+      }
+    }
+  }
+
   test("an edit typed right before switching the mode reaches the next editor, though what the editor shows changed") {
     val state = answer()
     val component = editor(state)
