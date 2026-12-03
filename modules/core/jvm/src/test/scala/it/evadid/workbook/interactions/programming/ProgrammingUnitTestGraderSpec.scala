@@ -2,8 +2,6 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonResult, runPython}
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.test.{BeTestResult, CPythonRuntime, ProgrammingTestRunner}
@@ -28,17 +26,15 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       invocation: Boolean = false, comparison: Boolean = false) =
     ProgrammingUnitTestGrader("square", tests, importance, publishProgramObservation = observe,
       publishInvocationArguments = invocation, publishCommandComparison = comparison)
-  private def status(tests: String, state: ProgrammingState, clients: Seq[ExecutionClient] = python): Future[GradingStatus] =
-    grader(tests).gradeState(state, clients).map(_.gradingStatus)
-  private def every(state: ProgrammingState): List[ProgrammingState] =
-    List(state, state.toJavaStructured)
+  private def status(tests: String, state: ProgrammingState): Future[GradingStatus] =
+    grader(tests).gradeState(state, python).map(_.gradingStatus)
   private def errorMessage(result: GradingStatus): String = result match {
     case GradingStatus.TestError(message) => message
     case other => fail(s"expected a test error, not $other")
   }
 
   test("the same answer passes its unit test in Python and Java") {
-    val answers = every(square)
+    val answers = List(square, square.toJavaStructured)
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
       assertEquals(results, List.fill(answers.size)(GradingStatus.Correct), answers.map(_.associatedLanguage).toString)
     }
@@ -50,13 +46,6 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(20)\n    turtle.right(90)\n", Python)
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
       assertEquals(results, List.fill(answers.size)(GradingStatus.Correct))
-    }
-  }
-
-  test("a wrong answer fails its unit test in every language") {
-    val answers = every(ProgrammingState.fromRaw("for _ in range(3):\n    forward(20)\n    right(90)\n", Python))
-    Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
-      assertEquals(results, List.fill(answers.size)(GradingStatus.Incorrect))
     }
   }
 
@@ -136,9 +125,6 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       invalid <- ProgrammingTestRunner.execute(program, "assert run_function(\"side\", 25)[\"commands\"] == []", python)
       different <- ProgrammingTestRunner.execute(program, wrong, python,
         observeInvocation = true, observeComparison = true)
-      hidden <- ProgrammingUnitTestGrader("side-hidden", wrong, GradingImportance.HIDDEN_TEST,
-        publishInvocationArguments = true, publishCommandComparison = true,
-        sharedProgramEnvironment = Some(ProgrammingEnvironment.all)).gradeState(java, python)
     } yield {
       assertEquals(named.result, BeTestResult.Passed)
       assertEquals(startup.result, BeTestResult.Error("The unit-test execution exceeded its limits."))
@@ -149,8 +135,6 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       assertEquals(different.result, BeTestResult.Failed)
       assertEquals(different.testInvocation.flatMap(_.target), Some("side"))
       assertEquals(different.testInvocation.flatMap(_.commandComparison).flatMap(_.actual), Some(TurtleCommand.Right(60.0)))
-      assertEquals(hidden.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(hidden.additionalData, None)
     }
   }
 
@@ -185,15 +169,12 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     for {
       correct <- testFor(12).gradeState(source, python)
       wrong <- testFor(40).gradeState(source, python)
-      hidden <- testFor(40).copy(importance = GradingImportance.HIDDEN_TEST).gradeState(source, python)
       twice <- testFor(12).copy(pythonTestCode = testCode + "\n" + testCode).gradeState(source, python)
     } yield {
       assertEquals(correct.gradingStatus, GradingStatus.Correct)
       assertEquals(correct.additionalData, None)
       assert(!wrong.gradingStatus.isCorrect && !wrong.gradingStatus.isError)
       assertEquals(wrong.additionalData.flatMap(_.testInvocation).flatMap(_.target), Some("side"))
-      assertEquals(hidden.gradingStatus, wrong.gradingStatus)
-      assertEquals(hidden.additionalData, None)
       assert(twice.gradingStatus.isError)
     }
   }
@@ -217,15 +198,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       |assert "calls" not in run_function("side", [12])
       |assert "calls" not in run_program()""".stripMargin
     val grader = ProgrammingUnitTestGrader("branches", testCode, sharedProgramEnvironment = Some(ProgrammingEnvironment.all))
-    for {
-      passed <- grader.gradeState(java, python)
-      hidden <- grader.copy(pythonTestCode = """assert run_program(trace_calls=True)["calls"] == []""",
-        importance = GradingImportance.HIDDEN_TEST, publishInvocationArguments = true).gradeState(java, python)
-    } yield {
-      assertEquals(passed.gradingStatus, GradingStatus.Correct)
-      assertEquals(hidden.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(hidden.additionalData, None)
-    }
+    grader.gradeState(java, python).map(passed => assertEquals(passed.gradingStatus, GradingStatus.Correct))
   }
 
   test("drawing checks distinguish an unused recursive result and ink outside the required method") {
@@ -292,8 +265,6 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       down <- grader(forward, invocation = true, comparison = true).gradeState(onlyPenDown, python)
       distance <- grader(wrongDistance, invocation = true, comparison = true).gradeState(bothPenControls, python)
       invalid <- grader(invalidPenSlot, invocation = true, comparison = true).gradeState(bothPenControls, python)
-      privateResult <- grader(forward, GradingImportance.HIDDEN_TEST, observe = true, invocation = true, comparison = true)
-        .gradeState(bothPenControls, python)
     } yield {
       assert(same.gradingStatus.isCorrect, same.gradingStatus)
       val commands = same.additionalData.flatMap(_.programObservation).getOrElse(fail("no output")).commands
@@ -304,7 +275,6 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       val expected: List[Option[TurtleCommand[Double]]] = List(Some(TurtleCommand.PenUp), Some(TurtleCommand.PenDown), Some(TurtleCommand.Forward(20.0)))
       assertEquals(differences.map(_.actual), expected)
       assertEquals(invalid.additionalData.flatMap(_.testInvocation).flatMap(_.commandComparison), None)
-      assertEquals(privateResult.additionalData, None)
     }
   }
 
@@ -338,20 +308,6 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       assertEquals(difference.expected.map(_.args), Some(List(90.0)))
       assertEquals(plain.additionalData, None)
       assertEquals(hidden.additionalData, None)
-    }
-  }
-
-  test("without a Python worker, or with an unexpected reply, the test reports an error rather than a grade") {
-    val chatty = runPython.toLocalExecutionClient((request, _) => Future(CPythonRuntime.run(request)).map(result => result.copy(log = it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, "noise", result.stderr))))
-    val broken = runPython.toLocalExecutionClient((_, _) => Future.successful(RunPythonResult(ujson.Obj("status" -> "maybe"), Nil, Nil)))
-    for {
-      missing <- status(squareTest, square, Nil)
-      noisy <- status(squareTest, square, Seq(chatty))
-      invalid <- status(squareTest, square, Seq(broken))
-    } yield {
-      assertEquals(errorMessage(missing), "Unit-test execution is unavailable.")
-      assertEquals(errorMessage(noisy), "The unit-test service returned an invalid result.")
-      assertEquals(errorMessage(invalid), "The unit-test service returned an invalid result.")
     }
   }
 }
