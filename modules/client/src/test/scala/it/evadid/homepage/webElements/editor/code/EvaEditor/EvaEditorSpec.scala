@@ -8,6 +8,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.*
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
+import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
@@ -44,7 +46,8 @@ class EvaEditorSpec extends EditorDomSuite {
     }
   }
 
-  private class Fixture(source: ProgrammingState, languages: List[ProgrammingLanguage] = List(SnapLanguage, Python, Java)) {
+  private class Fixture(source: ProgrammingState, languages: List[ProgrammingLanguage] = List(SnapLanguage, Python, Java),
+      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
     val state = Var(source)
     val created = Var(Vector.empty[ProgrammingLanguage])
     val mounted = Var(Set.empty[ProgrammingLanguage])
@@ -67,7 +70,8 @@ class EvaEditorSpec extends EditorDomSuite {
         ))
       }
     }}
-    val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(specLabels), Some(choices))
+    val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(specLabels), Some(choices),
+      analyzer = analyzer)
     val close = mount(editor.getDomElement())
   }
 
@@ -253,23 +257,42 @@ class EvaEditorSpec extends EditorDomSuite {
 
   private def click(element: dom.Element): Unit = element.asInstanceOf[js.Dynamic].click()
 
-  test("a blocked tab names the conversion failure and stays on the draft") {
+  test("other tabs stay disabled until the analysis arrives; a blocked tab then names its reason and cannot be chosen") {
     val source = ProgrammingState.fromRaw("class Unfinished {", Java)
-    val f = new Fixture(source)
-    tabsInDom.filterNot(_.getAttribute("aria-selected") == "true").foreach(
-      _.asInstanceOf[dom.html.Element].focus())
-    laterOnPage(50).flatMap { _ =>
-      val blocked = tabsInDom.filter { button =>
-        button.getAttribute("aria-disabled") == "true" && button.getAttribute("title") != button.getAttribute("aria-label")
-      }
-      assert(blocked.nonEmpty)
-      assert(blocked.forall(_.getAttribute("aria-pressed") == null))
-      click(blocked.head)
+    val f = new Fixture(source, analyzer = LocalWorker.analyzer())
+    val others = tabsInDom.filterNot(_.getAttribute("aria-selected") == "true")
+    assertEquals(others.map(_.getAttribute("aria-disabled")), Seq("true", "true"), "pending")
+    assertEquals(tab("Java").getAttribute("aria-disabled"), "false", "the answer's own language")
+    eventually(others.forall(_.getAttribute("title").contains(":")), "the analysis blocks the other tabs", attempts = 1000).flatMap { _ =>
+      assert(others.forall(_.getAttribute("aria-disabled") == "true"), "unreadable code converts to no other language")
+      assert(others.forall(button => button.querySelector(".sr-only").textContent == button.getAttribute("title")))
+      click(others.head)
       laterOnPage(50)
     }.map { _ =>
       assertEquals(f.state.now(), source)
-      assert(f.editor.error.nonEmpty)
-      assert(dom.document.querySelector(".eva-editor__error") != null)
+      assertEquals(f.editor.error, None, "a disabled tab starts no switch")
+      assertEquals(f.created.now(), Vector(Java))
+    }.andThen { case _ => f.close() }
+  }
+
+  test("a tab converting with changes is marked with a warning listing them by definition, and switches") {
+    val source = ProgrammingState.fromRaw(
+      """class Main {
+        |  static void draw(int size) {
+        |    size += 2;
+        |    forward(size);
+        |  }
+        |}""".stripMargin, Java)
+    val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer())
+    eventually(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
+      val python = tab("Python")
+      assert(python.querySelector(".html-tabs__warning") != null, "a warning icon beside the language icon")
+      val description = python.querySelector(".sr-only").textContent
+      assert(description.contains("Main.draw(int): "), description)
+      assertEquals(python.getAttribute("title"), description)
+      assertEquals(tab("Java").querySelector(".html-tabs__warning"), null)
+      click(python)
+      eventually(f.state.now().associatedLanguage == Python, "the switch converts", attempts = 1000)
     }.andThen { case _ => f.close() }
   }
 

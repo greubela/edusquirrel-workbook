@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
-import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, ProgramTransformationsAnnotator}
+import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
@@ -47,7 +47,7 @@ case class ProgrammingExerciseFullJava(
   /** The starting program, depending on the exercise's libraries (every library by default). */
   override val defaultValue: ProgrammingState = startingProgram.withDependencies(dependencies)
   override val gradingElements = testSuite.toList.flatMap(_.graders)
-  override val annotationElements = List(ProgramTraceAnnotator(), ProgramTransformationsAnnotator())
+  override val annotationElements = List(ProgramTraceAnnotator())
   override def withShownEditsCommitted(value: InteractionStateType) = ProgrammingState.withShownEditsCommitted(value)
   override val scaffoldingElement = hintTask.map(task =>
     new ProgrammingHintScaffolder(ProgrammingHintScaffolder.Exercise(defaultValue, gradingElements), task))

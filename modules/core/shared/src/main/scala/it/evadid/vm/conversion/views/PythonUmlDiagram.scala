@@ -12,7 +12,8 @@ private[vm] object PythonUmlDiagram {
   /** The module code's box, then each class's, keyed and named by the entry that stores it and holding its text. */
   def apply(state: ProgrammingStateInternalRepresentation): UmlClassDiagram = {
     val module = SourceSteps.pythonUmlDiagram(state.mainScript).toOption.map(_.module)
-      .getOrElse(UmlClass(PythonMethodEditing.module, "", "", isAbstract = false, Nil, Nil, UmlClassOrigin.Program))
+      .getOrElse(UmlClass(PythonMethodEditing.module, "", "", isAbstract = false, Nil, Nil, UmlClassOrigin.Program,
+        path = Some(it.evadid.vm.conversion.layer.StructurePath.moduleCode)))
     val classes = state.definedClasses.toVector.map { (key, code) =>
       val read = SourceSteps.pythonUmlDiagram(code).toOption.map(_.classes).getOrElse(UmlClassDiagram(Nil))
       PythonUmlClasses.named(read.classes.headOption.getOrElse(UmlClass(key, "", code, isAbstract = false, Nil, Nil, UmlClassOrigin.Program)), key, code) ->

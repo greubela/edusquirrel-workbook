@@ -41,12 +41,12 @@ structure editors (`CodeComponentEditor`); Snap and Eva's block editor keep publ
 - Uncommitted changes: `SourceDiff` (added, removed, changed regions with lines and columns on both sides) and
   `UncommittedChanges` (plus unreadable code among them), computed in a Future at most once per second while the
   answer changes; CodeMirror marks them (`CodeMirrorChangeMarks`) and underlines unreadable code (error diagnostics).
-- Transformations: patterns report `replacedSpans`; pattern steps return them as diagnostics; the
-  `ProgramTransformations` annotation (MAJOR answers, `RUN_ON_MAJOR`) records them; the editors' gutter
-  (`CodeMirrorLineNotes`) shows them on the first shown line of each affected element. Neutral `While` keeps its
+- Transformations: patterns report `replacedSpans`; pattern steps return them as diagnostics; the worker's conversion
+  analysis (S3, `ProgrammingStateConverter.conversionAnalysis`) locates them by definition path and span; the editors'
+  gutter (`CodeMirrorLineNotes`) shows them on the first shown line of each affected element. Neutral `While` keeps its
   `origin`, so only loops written as `while` are reported as becoming counting loops.
 
-- The class diagram marks the entries whose code a transformation changes (`UmlClassDiagram.entityAt`).
+- The class diagram marks the entries whose definition holds a change (`UmlClassDiagram.entityOf`).
 - Separation: `CommittedAnswer` (views, commit timing) and `UncommittedMarks` (marks, underlines, notes in the joined and
   the printed layout) beside `CodeComponentEditor`; elements commit shown edits through `withShownEditsCommitted`.
 

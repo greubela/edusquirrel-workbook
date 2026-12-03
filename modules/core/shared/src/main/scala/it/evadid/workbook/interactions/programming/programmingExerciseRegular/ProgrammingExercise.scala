@@ -1,5 +1,5 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
-import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, ProgramTransformationsAnnotator}
+import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
@@ -35,7 +35,7 @@ case class ProgrammingExercise(
   /** A small Snap project, depending on the exercise's libraries (every library by default). */
   override val defaultValue: ProgrammingState = ProgrammingStateSnapScalaModel.mini.withDependencies(dependencies)
   override val gradingElements = testSuite.toList.flatMap(_.graders)
-  override val annotationElements = List(ProgramTraceAnnotator(), ProgramTransformationsAnnotator())
+  override val annotationElements = List(ProgramTraceAnnotator())
   override def withShownEditsCommitted(value: InteractionStateType) = ProgrammingState.withShownEditsCommitted(value)
 
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()

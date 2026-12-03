@@ -37,6 +37,9 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Data extends UiIcon("data")
   /** Back to the start: the exercise's default code. */
   case Reset extends UiIcon("reset")
+  // Notes
+  /** Something changes, such as the program when switching to a language tab. */
+  case Warning extends UiIcon("warning")
 
   /** The icon's file, served with the workbook. */
   def url: String = BrowserLoading.resource(s"icons/$file.svg")

@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
-import it.evadid.workbook.interactions.programming.{ProgramTraceAnnotator, ProgramTransformationsAnnotator}
+import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
@@ -76,7 +76,7 @@ case class SortListExercise(
 
   override val gradingElements: Seq[WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo]] =
     sortTests ++ structureTests
-  override val annotationElements = List(ProgramTraceAnnotator(), ProgramTransformationsAnnotator())
+  override val annotationElements = List(ProgramTraceAnnotator())
   override def withShownEditsCommitted(value: InteractionStateType) = ProgrammingState.withShownEditsCommitted(value)
 }
 

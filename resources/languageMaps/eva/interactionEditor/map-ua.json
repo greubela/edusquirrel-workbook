@@ -49,6 +49,8 @@
   "EvaEditor-ConversionUnsupported": "Цю конструкцію неможливо перетворити на іншу мову",
   "EvaEditor-ConversionLine": "рядок {line}",
   "EvaEditor-ConversionWarnings": "Перетворено зі змінами:",
+  "EvaEditor-ConversionPending": "Перевіряємо, як програма перетворюється на цю мову …",
+  "EvaEditor-ConversionChanges": "Перехід на цю мову змінює:",
   "TurtleStitch-RecreateShapeInstruction": {"markdown": "Відтвори фігуру за допомогою програми!"},
   "TurtleStitch-ProvidedProject": "Підготовлений проєкт",
   "TurtleStitch-UploadedProject": "Завантажений проєкт (попередній перегляд коду)",

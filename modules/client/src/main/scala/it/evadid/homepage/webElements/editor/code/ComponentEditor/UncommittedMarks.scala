@@ -4,24 +4,26 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController
+import it.evadid.vm.conversion.ConversionChange
 import it.evadid.vm.editing.commits.{SourceDiff, UncommittedChanges}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.ProgramTransformations
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** What the structure editors mark on a structured answer `S`: its uncommitted changes (backgrounds), the unreadable code
-  * among them (underlined), and its recorded [[ProgramTransformations]] (gutter notes and diagram entries). The changes
-  * are computed locally in a Future at most once per second while the answer changes ([[intervalMillis]]), the last one
-  * after the changes stop.
+  * among them (underlined), and what reading it into the shared tree changes, from the latest `conversion` analysis
+  * (gutter notes and diagram entries). The uncommitted changes are computed locally in a Future at most once per second
+  * while the answer changes ([[intervalMillis]]), the last one after the changes stop.
   *
   * Positions come in two layouts of the program text: `joined` (the owners joined in order, as fragment editors locate
-  * fragments) and `printed` (the full source as shown; Python's puts its imports first). Recorded transformations refer
-  * to the committed printed program.
+  * fragments) and `printed` (the full source as shown; Python's puts its imports first). The analysis's spans refer to
+  * the program text it analysed, whose lines are mapped to the shown ones; diagram entries are found by definition path
+  * ([[UmlClassDiagram.entityOf]]).
   */
 final class UncommittedMarks[S](answer: Signal[S], current: () => S, diagram: S => UmlClassDiagram,
-    transformations: Signal[Option[ProgramTransformations]], humanLanguage: Signal[HumanLanguage],
+    conversion: Signal[Option[EvaConversionController.Analysed]], humanLanguage: Signal[HumanLanguage],
     unreadableText: Signal[String], transformationText: Signal[String])(using sources: FragmentSource[S]) {
   import UncommittedMarks.*
 
@@ -34,8 +36,7 @@ final class UncommittedMarks[S](answer: Signal[S], current: () => S, diagram: S 
     val (printedCommitted, printedShown) = (sources.printed(value), sources.printed(sources.edited(value)))
     Settled(UncommittedChanges.of(sources.language, committed, shown),
       UncommittedChanges.of(sources.language, Seq(printedProgram -> printedCommitted), Seq(printedProgram -> printedShown)),
-      SourceDiff.shownLine(printedCommitted, UncommittedChanges.text(shown)),
-      if printedCommitted == printedShown then identity else SourceDiff.shownLine(printedCommitted, printedShown))
+      UncommittedChanges.text(shown), printedShown)
   }
 
   /** The uncommitted changes in the joined layout, for fragment editors. */
@@ -53,38 +54,47 @@ final class UncommittedMarks[S](answer: Signal[S], current: () => S, diagram: S 
     changes(value).unreadable.map(region => CodeMirrorEditor.Diagnostic(region.start.line, Some(region.end.line),
       Some(region.start.column - 1), Some(region.end.column - 1), text, "error")))
 
-  /** What switching editors or languages changes, as gutter notes on the first shown line of each replaced element: in
+  /** What switching editors or languages changes, as gutter notes on the first shown line of each changed element: in
     * the joined layout and in the full source.
     */
-  val joinedNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = notes(_.joinedLine)
-  val printedNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = notes(_.printedLine)
+  val joinedNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = notes(_.joinedShown)
+  val printedNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = notes(_.printedShown)
 
-  private def described(transformation: it.evadid.workbook.interactions.programming.ProgramTransformation, human: HumanLanguage,
-      text: String): String = text.replace("{description}", transformation.description.getInLanguage(human))
+  private def described(change: ConversionChange, human: HumanLanguage, text: String): String =
+    text.replace("{description}", change.message.getInLanguage(human))
 
-  private def notes(line: Settled => Int => Int): Signal[Seq[CodeMirrorEditor.Diagnostic]] =
-    transformations.combineWith(settled, humanLanguage, transformationText).map((found, value, human, text) =>
-      found.toSeq.flatMap(_.transformations).map(transformation =>
-        CodeMirrorEditor.Diagnostic(line(value)(transformation.line), message = described(transformation, human, text))))
+  /** The located reading changes, each on the shown line (in `layout`) of its first line in the analysed text. */
+  private def notes(layout: Settled => String): Signal[Seq[CodeMirrorEditor.Diagnostic]] =
+    conversion.combineWith(settled, humanLanguage, transformationText).map { (found, value, human, text) =>
+      found.flatMap(analysed => analysed.text.map(_ -> analysed.analysis.reading.filter(_.location.nonEmpty))).filter(_._2.nonEmpty)
+        .toSeq.flatMap { (analysedText, changes) =>
+          val shown = layout(value)
+          val line = if analysedText == shown then identity[Int] else SourceDiff.shownLine(analysedText, shown)
+          changes.flatMap(change => change.location.map(at => line(at.span.startLine) -> described(change, human, text))).distinct
+            .map((at, message) => CodeMirrorEditor.Diagnostic(at, message = message))
+        }
+    }.distinct
 
-  /** The transformations on the class diagram's entries, located in the committed program they were recorded for. */
+  /** The reading changes on the class diagram's entries, found by the definition holding each. */
   val diagramNotes: Signal[Map[UmlEntityKey, Seq[String]]] =
-    transformations.combineWith(answer, humanLanguage, transformationText).map((found, value, human, text) =>
-      if found.forall(_.transformations.isEmpty) then Map.empty
+    conversion.combineWith(answer, humanLanguage, transformationText).map { (found, value, human, text) =>
+      val changes = found.toSeq.flatMap(_.analysis.reading).filter(_.path.nonEmpty)
+      if changes.isEmpty then Map.empty
       else {
-        val (program, committed) = (sources.printed(value), diagram(value))
-        found.toSeq.flatMap(_.transformations).flatMap(transformation => committed.entityAt(program, transformation.line)
-          .map(_ -> described(transformation, human, text))).groupMap(_._1)(_._2).view.mapValues(_.distinct).toMap
-      }).distinct
+        val committed = diagram(value)
+        changes.flatMap(change => change.path.flatMap(committed.entityOf).map(_ -> described(change, human, text)))
+          .groupMap(_._1)(_._2).view.mapValues(_.distinct).toMap
+      }
+    }.distinct
 }
 
 object UncommittedMarks {
   /** How often, at most, the marks follow a changing answer. */
   val intervalMillis: Int = 1000
 
-  /** The uncommitted changes in both layouts, and where each committed printed line is shown in them. */
-  private final case class Settled(changes: UncommittedChanges, printedChanges: UncommittedChanges, joinedLine: Int => Int,
-      printedLine: Int => Int)
+  /** The uncommitted changes in both layouts, and the shown text of each layout. */
+  private final case class Settled(changes: UncommittedChanges, printedChanges: UncommittedChanges, joinedShown: String,
+      printedShown: String)
 
   /** The key of the printed program as one source. */
   private val printedProgram = BeEntityName.fromCodeString("program")

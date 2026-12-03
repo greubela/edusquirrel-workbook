@@ -14,6 +14,9 @@ object WorkerCommands {
   case class ParseSnapXmlRequest(xml: String, tag: String) derives ReadWriter
   /** A program to analyse; its library calls bind to its own dependencies. */
   case class ProgramAnalysisRequest(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) derives ReadWriter
+  /** A program and the languages whose conversion of it to analyse. */
+  case class ConversionAnalysisRequest(state: it.evadid.workbook.interactions.programming.state.ProgrammingState,
+      targets: Seq[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage]) derives ReadWriter
   case class FlowchartRequest(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage, source: String) derives ReadWriter
   case class CalculateQrCodeRequest(text: String, errorCorrection: QrErrorCorrection = QrErrorCorrection.M,
                                     version: Option[Int] = None, mask: Option[Int] = None) derives ReadWriter
@@ -33,6 +36,11 @@ object WorkerCommands {
   lazy val parseSnapXml = ExecutionCommandFactory[ParseSnapXmlRequest, Seq[SnapScalaModel.Element]]("worker.parseSnapXml")
   /** Static analysis of a program through the shared BeExpression, off the page thread. */
   lazy val programAnalysis = ExecutionCommandFactory[ProgramAnalysisRequest, it.evadid.vm.analysis.ProgramAnalysis]("worker.programAnalysis")
+  /** What converting a program to other languages changes ([[it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis]]),
+    * off the page thread.
+    */
+  lazy val conversionAnalysis = ExecutionCommandFactory[ConversionAnalysisRequest, it.evadid.vm.conversion.ConversionAnalysis](
+    "worker.conversionAnalysis")
   /** The flowchart gutter of a source in a language ([[FlowchartGutter.of]]). */
   lazy val flowchart = ExecutionCommandFactory[FlowchartRequest, FlowchartGutter.Chart]("worker.flowchart")
   lazy val calculateQrCode = ExecutionCommandFactory[CalculateQrCodeRequest, CalculateQrCodeResult]("worker.calculateQrCode")
@@ -45,5 +53,5 @@ object WorkerCommands {
       ujson.Obj("redacted" -> true, "codeLength" -> length.fold[ujson.Value](ujson.Null)(ujson.Num(_)))
     })
   lazy val supportedCommands: Set[String] = Set(health.name, parseSnapXml.name, flowchart.name, programAnalysis.name,
-    calculateQrCode.name, runPython.name)
+    conversionAnalysis.name, calculateQrCode.name, runPython.name)
 }

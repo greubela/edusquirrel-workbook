@@ -172,6 +172,8 @@
   "EvaEditor-ConversionUnsupported": "Dieses Konstrukt kann nicht in die andere Sprache übertragen werden",
   "EvaEditor-ConversionLine": "Zeile {line}",
   "EvaEditor-ConversionWarnings": "Mit Änderungen übertragen:",
+  "EvaEditor-ConversionPending": "Es wird geprüft, wie sich das Programm in diese Sprache übertragen lässt …",
+  "EvaEditor-ConversionChanges": "Der Wechsel in diese Sprache ändert:",
   "SourceWarning-UnknownUse": "„{name}“ wird verwendet, aber nirgends definiert.",
   "SourceWarning-Unreadable": "„{name}“ kann nicht gelesen werden: Bitte die Syntax prüfen. Diese Anweisung lässt sich weder ausführen noch übertragen.",
   "SourceWarning-Unsupported": "„{name}“ ist gültiger Code, wird hier aber nicht unterstützt: Sein Verhalten kann das gemeinsame Programmmodell nicht darstellen.",

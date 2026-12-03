@@ -16,10 +16,3 @@ trait GenericAstElement {
     */
   def definitions: Seq[GenericAstElement] = children.flatMap(child => if child.asDefinition.nonEmpty then Seq(child) else child.definitions)
 }
-
-enum StructureType {
-  case Class, Function, Variable
-}
-
-/** What an element defines: the kind and the identifier as written in the source. */
-final case class StructureDefinition(typeToDefine: StructureType, identifierGiven: String)
