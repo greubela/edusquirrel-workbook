@@ -11,7 +11,7 @@ import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
 import it.evadid.core.datastructures.state.State
 import it.evadid.vm.simulation.python.ProgramTrace
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, AnnotationState, AnnotationStatus,
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationRequest, AnnotationRun, AnnotationState, AnnotationStatus,
   WorkbookInteractionAnnotator}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
@@ -159,6 +159,24 @@ class GdpDeployedDataSpec extends FunSuite {
       assert(plain.value.entries.nonEmpty, "the deployed run's log")
       assertEquals(chosen, plain)
     }
+  }
+
+  test("a deployed completed run supersedes a stopped run of the main it started at, not one of another main") {
+    import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
+    val (history, saved) = sample("ProgrammingExerciseFormat")
+    val event = saved("java")._1
+    assertEquals(history.completedAnnotation(AnnotationFormat.ProgramTraceFormat, event.newState).map(_.status), Some(AnnotationStatus.Completed))
+    val time = history.events.values.map(_.timestamp).max.plusSeconds(1)
+    def stopped(main: Option[StructurePath]) = AnnotationRecord(history.stateOf(event), AnnotationFormat.ProgramTraceFormat,
+      AnnotationStatus.Stopped, ProgramTrace(Vector.empty, 0, main), time)
+    // That version did not record the main method; its run started at the program's start.
+    val started = stopped(ProgramTraceAnnotator.startMain(event.newState))
+    val other = stopped(Some(StructurePath(Vector(StructureDefinition(StructureType.Class, "Other"),
+      StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))))
+    val records = history.addAnnotation(started).addAnnotation(other).cleanedHistory().annotationEvents.collect {
+      case generated: AnnotationGeneratedEvent[Program] => generated.record
+    }
+    assert(!records.contains(started) && records.contains(other), "the deployed main's stop goes, another main's stays")
   }
 
   // The current codecs write a set in one order; the deployed version wrote it in the order it kept it, and its feedback
