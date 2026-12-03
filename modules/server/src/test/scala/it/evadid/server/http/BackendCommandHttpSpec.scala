@@ -1,13 +1,12 @@
 package it.evadid.server.http
 
-import it.evadid.server.{BackendServer, ServerConfig as BackendConfig, TestServerConfig}
+import it.evadid.server.{BackendServer, ServerConfig as BackendConfig, TestPlayServerConfig, TestServerConfig}
 import it.evadid.server.events.submission.SubmissionFixtures
 
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.formats.ExecutionClientResponse
 import munit.{AnyFixture, FunSuite}
-import play.api.Mode
-import play.core.server.{Server, ServerConfig}
+import play.core.server.Server
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets.UTF_8
 import java.util.zip.GZIPOutputStream
@@ -26,7 +25,7 @@ class BackendCommandHttpSpec extends FunSuite {
     private var running: Option[Backend] = None
     def apply(): Backend = running.get
     override def beforeAll(): Unit = running = Some(Backend(
-      BackendServer.createServer(ServerConfig(port = Some(0), address = "127.0.0.1", mode = Mode.Test))(BackendServer.routes(TestServerConfig())),
+      BackendServer.createServer(TestPlayServerConfig())(BackendServer.routes(TestServerConfig())),
       HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(requestTimeout).build()))
     override def afterAll(): Unit = running.foreach { started =>
       started.client.close()
@@ -120,7 +119,7 @@ class BackendCommandHttpSpec extends FunSuite {
     assertEquals(BackendConfig.allowedOriginsFrom(Some(" http://localhost:8000/, http://127.0.0.1:8000 ,")),
       Set("http://localhost:8000", "http://127.0.0.1:8000"))
     assertEquals(BackendConfig.allowedOriginsFrom(None), Set.empty[String])
-    val server = BackendServer.createServer(ServerConfig(port = Some(0), address = "127.0.0.1", mode = Mode.Test))(
+    val server = BackendServer.createServer(TestPlayServerConfig())(
       BackendServer.routes(TestServerConfig("SERVER_ALLOWED_ORIGINS" -> "http://localhost:8000")))
     try {
       val client = HttpClient.newHttpClient()

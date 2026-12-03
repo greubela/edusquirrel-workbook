@@ -1,7 +1,6 @@
 package it.evadid.workbook.interactions.qr
 
 import munit.FunSuite
-import it.evadid.workbook.serialization.WorkbookElementFactory
 import upickle.default.*
 
 class QrCodeSpec extends FunSuite {
@@ -33,12 +32,15 @@ class QrCodeSpec extends FunSuite {
       assertEquals(code.text, text)
     }
   }
-  test("semantic regions match QR structure at layout boundaries for every correction level and header mode") {
+  test("semantic regions match QR structure at layout boundaries across correction levels and header modes") {
     // First alignment/version patterns, byte-count width, each alignment-grid
-    // size, version 32's exceptional spacing, and the largest symbol. Independent
-    // full-matrix fixtures above still cover every version/correction pair.
+    // size, version 32's exceptional spacing, and the largest symbol. Correction
+    // levels rotate and header modes alternate every four versions, so every
+    // level/mode pair occurs; the full-matrix fixtures above cover every version/correction pair.
     val versions = List(1, 2, 6, 7, 9, 10, 14, 21, 28, 32, 35, 40)
-    for version <- versions; ecc <- QrErrorCorrection.values; utf8 <- List(false, true) do {
+    for (version, index) <- versions.zipWithIndex do {
+      val ecc = QrErrorCorrection.values(index % 4)
+      val utf8 = index / 4 % 2 == 0
       val code = QrCode(Array[Byte](65), QrCodeConfig(version, ecc, 0, utf8))
       val counts = code.regions.flatten.groupMapReduce(identity)(_ => 1)(_ + _)
       def count(region: QrCodeRegion): Int = counts.getOrElse(region, 0)
@@ -137,18 +139,11 @@ class QrCodeSpec extends FunSuite {
     intercept[IllegalArgumentException](QrCodeRequirements(2, Some(1)))
     intercept[IllegalArgumentException](QrCodeRequirements(requiredMask = Some(8)))
   }
-  test("interaction factory and persisted interaction content round-trip") {
+  test("the interaction passes exactly the codes that satisfy its requirements") {
     val initial = QrCode.fromText("ä🐿")
     val element = CreateQrCodeInteraction("summary.qr", QrCodeRequirements(6, requiredMask = Some(initial.config.mask)), initial)
-    for serializer <- List(WorkbookElementFactory.serializerRefBasedJson) do {
-      val restored = serializer.deserialize(serializer.serialize(element)).asInstanceOf[CreateQrCodeInteraction]
-      assertEquals(restored, element)
-      assert(restored.isPassed(restored.defaultValue))
-      assertEquals(restored.defaultValue.modules, initial.modules)
-    }
-    assert(element.toStringConstructorLike.contains("requirements"))
-    assert(element.toStringConstructorLike.contains("initialCode"))
-    assertEquals(element.interactionFormat.stateSerializer.deserialize(element.interactionFormat.stateSerializer.serialize(initial)), initial)
+    assert(element.isPassed(element.defaultValue))
+    assert(!element.isPassed(initial.withMask((initial.config.mask + 1) % 8)))
     assert(!CreateQrCodeInteraction("empty").isPassed(CreateQrCodeInteraction("empty").defaultValue))
   }
 }

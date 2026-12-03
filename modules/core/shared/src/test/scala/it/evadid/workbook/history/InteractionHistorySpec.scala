@@ -13,6 +13,7 @@ import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.history.events.*
 import java.time.Instant
 import munit.FunSuite
+import upickle.default.{read, write}
 
 /** The projections every editor, renderer and cache reads from an event history. */
 class InteractionHistorySpec extends FunSuite {
@@ -131,6 +132,29 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(built.scaffoldingForState("b"), Some(hint("b", 4)))
   }
 
+  test("event identities survive codecs; an equal event or state is added once, different content under a known id never") {
+    val first = AnswerChangedEvent[F]("a", t(1), MAJOR)
+    val independent = AnswerChangedEvent[F]("a", t(1), MAJOR)
+    assertNotEquals(first.eventId, independent.eventId)
+    val original = history(first)
+    assertEquals(read[InteractionHistory[F]](write(original)), original)
+    assertEquals(original.addEvent(independent).size, 2)
+    assertEquals(original.addEvent(first), original, "adding an equal event is a no-op")
+    val published = original.addState(InteractionState("b", MAJOR, t(2)))
+    assertEquals(published.addState(InteractionState("b", MAJOR, t(2))), published, "publishing a state again keeps its event")
+    val revised = first.copy[F](newState = "revised")
+    intercept[IllegalArgumentException](original.addEvent(revised))
+    intercept[IllegalArgumentException](InteractionEvents[F](Set(first, revised)))
+    assertEquals(EventId(first.eventId.value), first.eventId)
+    intercept[IllegalArgumentException](EventId("7"))
+    val codec = format.codecs.eventSerializer
+    val malformed = ujson.read(codec.serialize(first))
+    malformed("eventId") = "not-a-uuid"
+    intercept[Exception](codec.deserialize(ujson.write(malformed)))
+    malformed.obj.remove("eventId")
+    intercept[Exception](codec.deserialize(ujson.write(malformed)))
+  }
+
   test("merging is idempotent, commutative and associative; a different event under a known id is rejected") {
     val a = history(answer("a", 1), gradingDone("a", 2))
     val b = history(answer("b", 3), hintStarted("b", 4))
@@ -145,6 +169,7 @@ class InteractionHistorySpec extends FunSuite {
     val revised = original.copy[F](newState = "revised")
     intercept[IllegalArgumentException](history(original).mergeWith(history(revised)))
     assertEquals(history().timestampLastChanged, None)
+    assertEquals(history().cleanedHistory(), history(), "an empty history stays empty")
   }
 
   test("cleaning drops superseded TEMPORARY answers with their own feedback and keeps the current answer") {
@@ -167,7 +192,7 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(returned.cleanedHistory(), returned, "returning to an earlier answer upgrades nothing")
   }
 
-  test("SYNC_MAJOR skips TEMPORARY answers; SYNC_LAST sends only the current answer") {
+  test("SYNC_MAJOR skips TEMPORARY answers; SYNC_LAST sends only the current answer; KEEP_LAST_MAJOR only the latest major one") {
     val typing = history(answer("start", 0, DEFAULT), answer("a", 1, MAJOR), gradingDone("a", 2), answer("b", 3),
       gradingDone("b", 4), answer("typing", 5, TEMPORARY), gradingStarted("typing", 6))
     assertEquals(values(typing.cleanWithStrategy(EventSyncStrategy.SYNC_MAJOR).events.values), refs("a", "b", "typing"),
@@ -177,6 +202,9 @@ class InteractionHistorySpec extends FunSuite {
     val untouched = history(answer("start", 0, DEFAULT), gradingDone("start", 1))
     assertEquals(untouched.cleanWithStrategy(EventSyncStrategy.SYNC_LAST), untouched)
     assertEquals(untouched.cleanWithStrategy(EventSyncStrategy.SYNC_MAJOR), untouched)
+    val major = answer("major", 2, MAJOR)
+    assertEquals(history(answer("typing", 1, TEMPORARY), major, answer("minor", 3)).cleanWithStrategy(EventSyncStrategy.KEEP_LAST_MAJOR),
+      history(major), "KEEP_LAST_MAJOR keeps the latest major answer, not newer minor ones")
   }
 
   test("every sync strategy is stable: selecting again keeps the same events") {

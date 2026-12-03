@@ -18,12 +18,10 @@ import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.distribution.commandTypes.SQLCommands.*
 import it.evadid.sql.DatabaseHistoryFormat
 import it.evadid.sql.DatabaseHistoryFormat.*
-import it.evadid.server.BackendServer
+import it.evadid.server.{BackendServer, TestPlayServerConfig}
 import it.evadid.core.datastructures.user.{User, UserTokenInfo}
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.formats.ExecutionClientResponse
-import play.api.Mode
-import play.core.server.ServerConfig
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets.UTF_8
 import java.util.zip.GZIPOutputStream
@@ -105,11 +103,8 @@ class InteractionHistoryMysqlSpec extends FunSuite {
 
   private def withHttpCommands(forwardedAddress: Option[String] = None, trustedProxy: String = "192.0.2.1")
                               (run: (ExecutionCommand => ExecutionClientResponse) => Unit): Unit = {
-    val properties = new java.util.Properties()
-    properties.setProperty("play.http.forwarded.version", "x-forwarded")
-    properties.setProperty("play.http.forwarded.trustedProxies.0", trustedProxy)
-    val server = BackendServer.createServer(ServerConfig(port = Some(0), address = "127.0.0.1", mode = Mode.Test,
-      properties = properties))(BackendServer.routes(MysqlTestDatabase.serverConfig))
+    val server = BackendServer.createServer(TestPlayServerConfig("play.http.forwarded.version" -> "x-forwarded",
+      "play.http.forwarded.trustedProxies.0" -> trustedProxy))(BackendServer.routes(MysqlTestDatabase.serverConfig))
     val client = HttpClient.newHttpClient()
     val user = User("Sync test", context.userId, "sync-test@example.test")
     MysqlTestDatabase.withConnection { connection =>
