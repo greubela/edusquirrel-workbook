@@ -52,8 +52,15 @@ class JavaProgramParserSpec extends FunSuite {
     val Vector(fields: JavaVariableDeclarations[?]) = unit("private int a, b[] = {2};").statements: @unchecked
     assertEquals(fields.declarations.map(field => (field.name, field.modifiers, field.bracketsAfterName)),
       Vector(("a", Vector(JavaModifier.Private), 0), ("b", Vector(JavaModifier.Private), 1)))
-    val Vector(method: JavaMethodDef[?]) = unit("@Override public <T extends Comparable<T>> void f(final String... rest) throws IOException { }").statements: @unchecked
-    assertEquals(method.annotations.map(_.name), Vector("Override"))
+    val annotated = "@Override @SuppressWarnings(\"all\") // why\npublic @Deprecated <T extends Comparable<T>> void f(final String... rest) throws IOException { }"
+    val Vector(method: JavaMethodDef[?]) = unit(annotated).statements: @unchecked
+    assertEquals(method.annotations.map(_.name), Vector("Override", "SuppressWarnings", "Deprecated"))
+    assertEquals(method.signature.text(annotated), "public @Deprecated <T extends Comparable<T>> void f(final String... rest) throws IOException",
+      "the signature follows the leading annotations")
+    assertEquals(method.span.start, 0)
+    val Vector(constructor: JavaClassDef[?]) = unit("record R(int x) { @Deprecated R { } }").statements: @unchecked
+    assertEquals(constructor.members.collect { case compact: JavaMethodDef[?] => compact.signature.text("record R(int x) { @Deprecated R { } }") },
+      Vector("R"))
     assertEquals(method.typeParameters, Vector(JavaTypeParameter("T", Vector(JavaType.Generic(None, "Comparable", Vector(JavaType.Named("T")))))))
     assertEquals(method.throws, Vector(JavaType.Named("IOException")))
     assertEquals(method.parameters.map(parameter => (parameter.varargs, parameter.modifiers)), Vector((true, Vector(JavaModifier.Final))))

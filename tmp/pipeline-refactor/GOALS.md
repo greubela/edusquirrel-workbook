@@ -271,11 +271,12 @@ the base; later streams get their own branch and PR into the base, which merges 
     (plain Run keeps `AnnotationRequest.OfAnswer`, the first main); the console may show `ProgramTrace.main`. Workers
     take `ProgramAnalysisRequest(state, main)`; `ProgrammingStateConverter.withEntry(raw, path)` is the
     selected BeExpression.
-  - Open: `cleanedHistory` drops a stopped/failed run superseded by a completed one of the same answer regardless of
-    its main. *(Fixed.)* A first Java class overloading `main` (with further global scripts) lowers its start to an
+  - Open: none. *(Fixed.)* A first Java class overloading `main` (with further global scripts) lowers its start to an
     entry function `main1` that startup calls, so a chosen later main skips it (`EntryFunction.startingAt` removes the
-    calls of `JavaToNeutral.firstStartNames`); a Python main's span starts at its `def` line, after decorators
-    (`PythonFunctionDef.signature`). A Java main's span still starts at its annotations.
+    calls of `JavaToNeutral.firstStartNames`); a main's span starts at its signature, after Java's annotations
+    (`JavaMethodDef.signature`) or Python's decorators (`PythonFunctionDef.signature`); `cleanedHistory` drops a
+    stopped/failed run only for a completed one of the same answer, format and request (`AnnotationFormat.sameRequest`:
+    the same main; deployed GdP runs compare by the start main they are given), and completion wins a time tie.
   - *UI part 1 done (class diagram):* `resources/icons/flag.svg` (`UiIcon.Flag`, keeps its green); the worker's
     `ProgramAnalysis.mains` (`ProgramAnalysis.mainsOf`, also the annotator's) reach `CodeComponentEditor` like the
     unknown boxes (`ProgramAnalyzer.latest`), and `UmlStructureSelector.MainFlags` ends each main's row in a flag

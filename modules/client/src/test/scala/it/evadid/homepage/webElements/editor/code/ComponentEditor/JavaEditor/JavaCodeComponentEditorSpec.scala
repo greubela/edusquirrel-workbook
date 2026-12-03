@@ -341,6 +341,29 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }.andThen { case _ => owner.killSubscriptions() }
   }
 
+  test("an annotated main's flag sits on its signature's line, in the printed program and in its function editor") {
+    val source = "public class Main {\n  @SuppressWarnings(\"unused\")\n  public static void main(String[] args) {\n    forward(1);\n  }\n}"
+    val state = answer(source)
+    val Vector(main) = ProgrammingStateConverter.mainEntries(state.now().raw).orThrow.map(_.path): @unchecked
+    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
+      runMain = Some(path => runs.update(_ :+ path)))
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val printed = component.printedFlags.observe(using owner)
+    mountedAsync(view(component)) { root =>
+      eventually(printed.now().map(flag => flag.line -> flag.main) == Seq(3 -> main), s"the signature's line is flagged: ${printed.now()}",
+        attempts = 600).map { _ =>
+        assertEquals(heading(root), "Main.main")
+        assert(valueOf(field(root)).startsWith("@SuppressWarnings(\"unused\")\npublic static void main"), valueOf(field(root)))
+        val editor = one(root, ".java-function-editor__editor-panel .code-mirror-editor")
+        clickRunFlag(editor, 1)
+        assertEquals(runs.now(), Vector.empty, "the annotation's line has no flag")
+        clickRunFlag(editor, 2)
+        assertEquals(runs.now(), Vector(main))
+      }
+    }.andThen { case _ => owner.killSubscriptions() }
+  }
+
   test("the answer's dependencies decide which libraries exist: a turtle it lacks is an unknown class, one it has a library") {
     val source = "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}"
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
