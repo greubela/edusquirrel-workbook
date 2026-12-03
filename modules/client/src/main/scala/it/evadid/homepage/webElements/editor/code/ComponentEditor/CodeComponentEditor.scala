@@ -303,8 +303,8 @@ final class CodeComponentEditor(
         onClick --> (_ => { switchTo(choice); modeChoices.emit(()) })) }),
     EvaToolbarControls.segments(labels(Key.Commit), "toolbar", Seq(
       button(typ := "button", cls := "eva-editor__commit", cls("eva-editor__commit--pending") <-- pending,
-        child <-- commitStatus.map(_.icon).distinct.map(icon =>
-          icon.element.amend(cls("eva-editor__commit-warning") := icon == UiIcon.Warning)),
+        child.maybe <-- commitStatus.map(_.icon).distinct.map(_.map(icon =>
+          icon.element.amend(cls("eva-editor__commit-warning") := icon == UiIcon.Warning))),
         span(child.text <-- labels.select(commitStatus)(_.label)),
         title <-- commitWarning.combineWith(labels(Key.CommitHint)).map((warning, hint) => warning.getOrElse(hint)),
         aria.describedBy := commitWarningId,
@@ -393,16 +393,18 @@ object CodeComponentEditor {
       else ProgramCommits.forced(from.program, from.drafts))
   }
 
-  /** What committing the drafts does, as the commit button shows it with `label` and `icon`. */
-  private enum CommitStatus(val label: Key, val icon: UiIcon) {
+  /** What committing the drafts does, as the commit button shows it with `label` and `icon`: the check mark only
+    * while everything is committed.
+    */
+  private enum CommitStatus(val label: Key, val icon: Option[UiIcon]) {
     /** No draft changes the program: the button is disabled. */
-    case Committed extends CommitStatus(Key.Committed, UiIcon.Commit)
+    case Committed extends CommitStatus(Key.Committed, Some(UiIcon.Commit))
     /** What the forced commit writes is still computed for the current drafts. */
-    case Analysing extends CommitStatus(Key.CommitAnalysing, UiIcon.Commit)
+    case Analysing extends CommitStatus(Key.CommitAnalysing, None)
     /** The forced commit rewrites code: `found`. */
-    case Rewriting(found: Seq[ConversionChange]) extends CommitStatus(Key.CommitWithChanges, UiIcon.Warning)
+    case Rewriting(found: Seq[ConversionChange]) extends CommitStatus(Key.CommitWithChanges, Some(UiIcon.Warning))
     /** The forced commit writes the drafts as typed, until the automatic commit does. */
-    case Ready extends CommitStatus(Key.Commit, UiIcon.Commit)
+    case Ready extends CommitStatus(Key.Commit, None)
   }
 
   private enum Panel(val status: Key) {

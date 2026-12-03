@@ -539,7 +539,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(commitExplained(root), (hint, ""))
       drafting("int x = 1;\n    x += 2;\n    forward(x);")
       // What a forced commit writes is computed in a Future: until then, the drafts are analysed; a click commits them.
-      assertEquals(commitShows(root), (List("commit"), "(Analysing changes)", false))
+      assertEquals(commitShows(root), (Nil, "(Analysing changes)", false))
       eventually(commitButton(root).textContent == "Commit with changes", "the analysis finds the rewrite").flatMap { _ =>
         assertEquals(commitShows(root), (List("warning"), "Commit with changes", false))
         assert(one(commitButton(root), ".ui-icon").classList.contains("eva-editor__commit-warning"))
@@ -550,7 +550,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(commitShows(root)._2, "(Analysing changes)")
         eventually(commitButton(root).textContent == "Commit", "the analysis finds nothing rewritten")
       }.flatMap { _ =>
-        assertEquals(commitShows(root), (List("commit"), "Commit", false))
+        assertEquals(commitShows(root), (Nil, "Commit", false))
         assertEquals(commitExplained(root), (hint, ""))
         assertEquals(central.main, mainClass, "until the automatic commit")
         eventually(commitButton(root).textContent == "No unsaved changes", "the automatic commit leaves nothing")

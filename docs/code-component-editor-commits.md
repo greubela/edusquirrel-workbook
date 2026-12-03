@@ -55,7 +55,8 @@ final case class CodeComponentEditorState(
   with the drafts it was computed from (`forced`); compared with the current drafts, the button shows «Keine
   ungespeicherten Änderungen» (check mark, disabled) while no draft changes the program, «(Änderungen werden
   analysiert)» while the result is of earlier drafts, «Mit Änderungen übernehmen» (warning icon; tooltip and
-  description list the rewrites) when the commit rewrites code, else «Übernehmen». Enabled, a click commits as Ctrl+S.
+  description list the rewrites) when the commit rewrites code, else «Übernehmen»; only the first shows the check
+  mark. Enabled, a click commits as Ctrl+S.
 - Commit requests: `InteractionController.requestCommit` (grading on request, `ProgramTraceSource.run`) and Eva's
   language switch (`EvaConversionController.commitRequests`) reach the editor as `EvaEditorContext.commitRequests`; a
   switch converts the committed answer after that commit.
