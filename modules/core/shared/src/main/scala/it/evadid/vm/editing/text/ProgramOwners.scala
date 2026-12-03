@@ -42,6 +42,20 @@ object ProgramOwners {
     case _ => owners.map(_._2.trim).filter(_.nonEmpty).mkString("\n\n")
   }
 
+  /** The key of the owner stored as `owner` once its text is `code`: a Java class is stored under the first class it
+    * declares, unless `owner` or one of `others` already has that name (so an edited declaration keeps its position
+    * under its new name); a Python class under the class it declares ([[PythonMethodEditing.ownerAfter]]); Python's
+    * module code stays.
+    */
+  def keyAfter(language: ProgrammingLanguage, owner: BeEntityName, code: String, others: Seq[BeEntityName]): BeEntityName =
+    if language == Python then PythonMethodEditing.ownerAfter(owner, code)
+    else it.evadid.vm.conversion.ProgrammingStateConverter.source(code, Java).declarations.classes.headOption
+      .map(declared => BeEntityName.fromCodeString(declared.name))
+      .filterNot(name => (owner +: others).exists(sameName(_, name))).getOrElse(owner)
+
+  /** Whether two owner names name the same class (by their parts). */
+  def sameName(left: BeEntityName, right: BeEntityName): Boolean = left.universalInterpretation() == right.universalInterpretation()
+
   /** Owners of a name already present (by its parts) join that owner, so nothing of the text is lost. */
   private def distinct(owners: Vector[(String, String)]): Owners =
     owners.foldLeft(Vector.empty[(BeEntityName, String)]) { case (done, (name, text)) =>

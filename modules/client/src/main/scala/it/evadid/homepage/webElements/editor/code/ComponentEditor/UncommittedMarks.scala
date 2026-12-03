@@ -12,28 +12,30 @@ import it.evadid.vm.naming.BeEntityName
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
-/** What the structure editors mark on a structured answer `S`: its uncommitted changes (backgrounds), the unreadable code
-  * among them (underlined), and what reading it into the shared tree changes, from the latest `conversion` analysis
-  * (gutter notes and diagram entries). The uncommitted changes are computed locally in a Future at most once per second
-  * while the answer changes ([[intervalMillis]]), the last one after the changes stop.
+/** What the structure editors mark on their state ([[CodeComponentEditorState]]): its drafts (backgrounds), the
+  * unreadable code among them (underlined), and what reading the program into the shared tree changes, from the latest
+  * `conversion` analysis of what a forced commit writes (gutter notes and diagram entries), drafts included. The drafts'
+  * changes are computed locally in a Future at most once per second while the state changes ([[intervalMillis]]), the
+  * last one after the changes stop.
   *
   * Positions come in two layouts of the program text: `joined` (the owners joined in order, as fragment editors locate
   * fragments) and `printed` (the full source as shown; Python's puts its imports first). The analysis's spans refer to
   * the program text it analysed, whose lines are mapped to the shown ones; diagram entries are found by definition path
   * ([[UmlClassDiagram.entityOf]]).
   */
-final class UncommittedMarks[S](answer: Signal[S], current: () => S, diagram: S => UmlClassDiagram,
-    conversion: Signal[Option[EvaConversionController.Analysed]], humanLanguage: Signal[HumanLanguage],
-    unreadableText: Signal[String], transformationText: Signal[String])(using sources: FragmentSource[S]) {
+final class UncommittedMarks(answer: Signal[CodeComponentEditorState], current: () => CodeComponentEditorState,
+    diagram: CodeComponentEditorState => UmlClassDiagram, conversion: Signal[Option[EvaConversionController.Analysed]],
+    humanLanguage: Signal[HumanLanguage], unreadableText: Signal[String], transformationText: Signal[String])
+    (using sources: FragmentSource[CodeComponentEditorState]) {
   import UncommittedMarks.*
 
   private val settled: Signal[Settled] = answer.changes.throttle(intervalMillis, leading = false)
     .flatMapSwitch(value => EventStream.fromFuture(Future(settledOf(value))))
     .startWith(settledOf(current()))
 
-  private def settledOf(value: S): Settled = {
-    val (committed, shown) = (sources.sources(value), sources.sources(sources.edited(value)))
-    val (printedCommitted, printedShown) = (sources.printed(value), sources.printed(sources.edited(value)))
+  private def settledOf(value: CodeComponentEditorState): Settled = {
+    val (committed, shown) = (sources.sources(value.copy(uncommittedChanges = Map.empty)), sources.sources(value))
+    val (printedCommitted, printedShown) = (value.fullProgram.text, sources.printed(value))
     Settled(UncommittedChanges.of(sources.language, committed, shown),
       UncommittedChanges.of(sources.language, Seq(printedProgram -> printedCommitted), Seq(printedProgram -> printedShown)),
       UncommittedChanges.text(shown), printedShown)
@@ -75,14 +77,14 @@ final class UncommittedMarks[S](answer: Signal[S], current: () => S, diagram: S 
         }
     }.distinct
 
-  /** The reading changes on the class diagram's entries, found by the definition holding each. */
+  /** The reading changes on the shown class diagram's entries, found by the definition holding each. */
   val diagramNotes: Signal[Map[UmlEntityKey, Seq[String]]] =
     conversion.combineWith(answer, humanLanguage, transformationText).map { (found, value, human, text) =>
       val changes = found.toSeq.flatMap(_.analysis.reading).filter(_.path.nonEmpty)
       if changes.isEmpty then Map.empty
       else {
-        val committed = diagram(value)
-        changes.flatMap(change => change.path.flatMap(committed.entityOf).map(_ -> described(change, human, text)))
+        val shown = diagram(value)
+        changes.flatMap(change => change.path.flatMap(shown.entityOf).map(_ -> described(change, human, text)))
           .groupMap(_._1)(_._2).view.mapValues(_.distinct).toMap
       }
     }.distinct

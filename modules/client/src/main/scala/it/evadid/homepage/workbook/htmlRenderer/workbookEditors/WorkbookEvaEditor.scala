@@ -8,6 +8,7 @@ import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
 import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 
@@ -15,14 +16,19 @@ import it.evadid.workbook.sync.UpdateImportance
   * exercise's id, which names project downloads.
   */
 object WorkbookEvaEditor {
-  def environment[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F])(using InteractionFormat.State[F] =:= ProgrammingState): EvaEditorEnvironment =
+  /** Eva's environment for `exercise`: structure editors write commits that leave drafts as MINOR changes and commit
+    * their drafts when the controller asks for the committed answer (before grading or running).
+    */
+  def environment[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F])(using programs: InteractionFormat.State[F] =:= ProgrammingState): EvaEditorEnvironment =
     EvaEditorEnvironment(
       fullInfo.loggerSystemInfo.uiAndDomLogger,
       EvaEditorLabels.fromContent(fullInfo.signals.textSignal),
       fullInfo.signals.currentLanguage,
       exercise.elementId,
       Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger)),
-      Some(() => fullInfo.interactions.setStateFromUserInteraction(exercise, exercise.defaultValue, UpdateImportance.MAJOR)))
+      Some(() => fullInfo.interactions.setStateFromUserInteraction(exercise, exercise.defaultValue, UpdateImportance.MAJOR)),
+      partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),
+      commitRequests = fullInfo.interactions.commitRequests(exercise))
 
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState], config: EvaEditorConfig)
       (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =

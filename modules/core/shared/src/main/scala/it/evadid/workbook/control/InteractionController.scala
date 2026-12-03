@@ -128,25 +128,32 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
         current.withUserChange(interaction, transform(current.currentValueOf(interaction)), _ => importance))),
       store.observable.deriveValue(_.currentValueOf(interaction)))
 
-  /** Commits what an editor shows of the current answer but has not committed
-    * ([[WorkbookInteractionElement.withShownEditsCommitted]]), e.g. before grading on request or running; whether there
-    * was something to commit.
-    */
-  def commitShownEdits[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Boolean =
-    interaction.withShownEditsCommitted(currentValue(interaction)) match {
-      case Some((committed, importance)) =>
-        applyUserChange(interaction, committed, _ => importance)
-        true
-      case None => false
-    }
+  /** How often each interaction's editors were asked to commit what they hold uncommitted, by key ([[requestCommit]]). */
+  private val commitRequests = State(Map.empty[String, Int])
 
-  /** Grades the current answer on request, after committing what an editor shows of it ([[commitShownEdits]]). A commit
+  /** Asks the editors of `interaction`'s answer to commit what they hold uncommitted (a structure editor's drafts),
+    * before an action that needs the committed answer, e.g. grading on request or running. Editors follow
+    * [[commitRequestsOf]] and write their commit while this request is delivered, so the answer read afterwards is
+    * committed; whether the answer changed.
+    */
+  def requestCommit[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Boolean = {
+    val before = currentValue(interaction)
+    val key = interaction.keyForSerialization
+    commitRequests.update(requests => requests.updated(key, requests.getOrElse(key, 0) + 1))
+    currentValue(interaction) != before
+  }
+
+  /** The number of commits requested of `interaction`'s editors ([[requestCommit]]); each change is a request. */
+  def commitRequestsOf(interaction: WorkbookInteractionElement[? <: InteractionFormat]): ObservableValue[Int] =
+    commitRequests.observable.deriveValue(_.getOrElse(interaction.keyForSerialization, 0))
+
+  /** Grades the current answer on request, after its editors committed what they hold ([[requestCommit]]). A commit
     * starts the automatic grading of the new answer; the forced grading follows it, as a forced request joining a
     * pending grading would not run the graders that run only on request.
     */
   def requestGrading[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): scala.concurrent.Future[?] = {
     val control = feedback(interaction)
-    if commitShownEdits(interaction) then
+    if requestCommit(interaction) then
       control.getOrCalculateGrading().transformWith(_ => control.getOrCalculateGrading(forceGrading = true))(using scala.concurrent.ExecutionContext.parasitic)
     else control.getOrCalculateGrading(forceGrading = true)
   }

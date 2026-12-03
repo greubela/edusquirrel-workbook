@@ -7,7 +7,6 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.conversion.{ConversionAnalysis, TargetConversion}
 import it.evadid.vm.conversion.layer.PipelineResult
-import it.evadid.vm.editing.commits.CommitSize
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 
 import scala.concurrent.Future
@@ -15,26 +14,34 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** Language switching of one Eva editor, independent of its DOM.
   *
-  * The page's analysis worker analyses what a switch converts ([[analysis]]) for the tabs' `languages`, so each tab
-  * knows before it is chosen whether converting is blocked, lossless or changes something ([[target]]); a newer
-  * draft supersedes a pending analysis. A switch converts in a Future; its result is dropped when the draft changed,
-  * a newer switch was requested or the editor was unmounted, and a successful one is passed to `commit`.
+  * The page's analysis worker analyses what a switch converts ([[analysis]]) for the tabs' `languages`: the answer as
+  * a forced commit of the editor's drafts would write it (`forced`, [[EvaCommitControls]]; the answer itself for other
+  * editors), so each tab knows before it is chosen whether converting is blocked, lossless or changes something
+  * ([[target]]); a newer draft supersedes a pending analysis. A switch first asks the editor to commit its drafts
+  * ([[commitRequests]]), then converts the committed answer in a Future; its result is dropped when the answer changed,
+  * a newer switch was requested or the editor was unmounted, and a successful one replaces the answer.
   */
-final class EvaConversionController(draft: Var[ProgrammingState], commit: ProgrammingState => Unit,
+final class EvaConversionController(answer: Var[ProgrammingState], forced: Signal[ProgrammingState],
     languages: Signal[Seq[ProgrammingLanguage]], analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
   import EvaConversionController.*
 
   private val request = Var(Option.empty[Request])
   private val lastSwitch = Var(Option.empty[PipelineResult[ProgrammingState]])
   private val mounted = Var(false)
+  private val commits = new EventBus[Unit]
 
-  private val requests: Signal[ConversionAnalysisRequest] = draft.signal.map(converted).distinct.combineWith(languages.map(_.distinct).distinct)
+  /** Asks the selected editor to commit its drafts (forced) before a switch converts the answer. */
+  val commitRequests: EventStream[Unit] = commits.events
+
+  private val requests: Signal[ConversionAnalysisRequest] = forced.distinct.combineWith(languages.map(_.distinct).distinct)
     .map(ConversionAnalysisRequest(_, _))
 
   /** The analysis of what switching the current draft converts: pending until it has arrived. */
   val analysis: Signal[Status[ConversionAnalysis]] = analyzer.conversionStatusOf(requests)
 
-  /** The latest analysed draft with its analysis, kept while the next one is pending, for the editors' notes. */
+  /** The latest analysed answer (as a forced commit writes it) with its analysis, kept while the next one is pending,
+    * for the editors' notes.
+    */
   val analysed: Signal[Option[Analysed]] =
     ProgramAnalyzer.latest(analysis.combineWith(requests).map[Status[Analysed]] {
       case (Status.Ready(result), current) => Status.Ready(Analysed(current.state, result))
@@ -42,18 +49,18 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
       case _ => Status.Pending
     }, Option.empty[Analysed])(Some(_)).distinct
 
-  /** What switching to `language` does with the current draft: pending until analysed; the draft's own language is
+  /** What switching to `language` does with the current answer: pending until analysed; the answer's own language is
     * lossless.
     */
   def target(language: ProgrammingLanguage): Signal[Status[TargetConversion]] =
-    analysis.combineWith(draft.signal.map(_.associatedLanguage).distinct).map[Status[TargetConversion]] {
+    analysis.combineWith(answer.signal.map(_.associatedLanguage).distinct).map[Status[TargetConversion]] {
       case (_, current) if current == language => Status.Ready(TargetConversion.Lossless)
       case (Status.Ready(found), _) => found.targets.get(language).fold[Status[TargetConversion]](Status.Pending)(Status.Ready(_))
       case (Status.Failed(reason), _) => Status.Failed(reason)
       case (Status.Pending, _) => Status.Pending
     }.distinct
 
-  /** The outcome of the last requested switch until the draft changes. */
+  /** The outcome of the last requested switch until the answer changes. */
   val lastOutcome: Signal[Option[PipelineResult[ProgrammingState]]] = lastSwitch.signal
 
   /** Why and where the last switch failed, for the editor to mark in its source. */
@@ -61,54 +68,57 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
 
   def error: Option[EvaConversionFailure] = lastSwitch.now().flatMap(EvaConversionFailure.of)
 
-  /** Converts the draft to `tab`'s language; the converted answer then selects that tab's editor. */
+  /** Converts the answer to `tab`'s language; the converted answer then selects that tab's editor. The editor's
+    * drafts are committed first, up to unreadable statements (drafts that cannot commit stay behind); the answer
+    * converts once that commit is written, after the current transaction. The request is registered after the commit
+    * (whose answer change forgets earlier requests), so any later change of the answer cancels the switch.
+    */
   def switchTo(tab: EvaEditorTab): Future[Unit] =
-    if draft.now().associatedLanguage == tab.language then {
+    if answer.now().associatedLanguage == tab.language then {
       request.set(None)
       lastSwitch.set(None)
       Future.unit
     } else {
-      // What the editor shows converts, up to unreadable statements; changes that cannot commit stay behind. The
-      // converted answer replaces the draft, so the commit is not written first (inside a transaction it would land
-      // only after this check and look like a newer draft).
-      val shown = draft.now()
-      val source = converted(shown)
       val token = Request()
+      commits.emit(())
       request.set(Some(token))
-      Future(tab.convert(source)).map { outcome =>
-        if mounted.now() && request.now().contains(token) && draft.now() == shown then {
-          outcome.toOption.foreach { converted =>
-            lastSwitch.set(None)
-            request.set(None)
-            commit(converted)
+      Future.unit.flatMap { _ =>
+        if !request.now().contains(token) then Future.unit
+        else {
+          val source = answer.now()
+          Future(tab.convert(source)).map { outcome =>
+            if mounted.now() && request.now().contains(token) && answer.now() == source then {
+              outcome.toOption.foreach { converted =>
+                lastSwitch.set(None)
+                request.set(None)
+                answer.set(converted)
+              }
+              lastSwitch.set(Some(outcome))
+            }
           }
-          lastSwitch.set(Some(outcome))
         }
       }
     }
 
   private def forget(): Unit = Var.set(request -> None, lastSwitch -> None)
 
-  /** Binds the controller's lifetime to the editor element: unmounting and draft changes drop pending work. */
+  /** Binds the controller's lifetime to the editor element: unmounting and answer changes drop pending work. */
   val binders: Seq[Modifier[HtmlElement]] = Seq(
     onMountCallback(_ => mounted.set(true)),
     onUnmountCallback { _ =>
       mounted.set(false)
       forget()
     },
-    draft.signal.changes --> (_ => forget()))
+    answer.signal.changes --> (_ => forget()))
 }
 
 object EvaConversionController {
   /** Identifies one requested switch; a newer request supersedes it. */
   private final class Request
 
-  /** What a switch converts: the draft with its uncommitted changes up to unreadable statements committed. */
-  def converted(shown: ProgrammingState): ProgrammingState = ProgrammingState.committed(shown, CommitSize.Unreadable)
-
-  /** An analysed draft (as a switch converts it) and its [[ConversionAnalysis]]. */
+  /** An analysed answer (as a switch converts it, after the forced commit) and its [[ConversionAnalysis]]. */
   final case class Analysed(state: ProgrammingState, analysis: ConversionAnalysis) {
-    /** The program text the analysis's locations refer to: the text of a Java or Python draft. */
+    /** The program text the analysis's locations refer to: the text of a Java or Python answer. */
     def text: Option[String] = state match {
       case value: ProgrammingStateInternalRepresentation => Some(value.text)
       case _ => None
