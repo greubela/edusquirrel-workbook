@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import fastparse.*
 import fastparse.NoWhitespace.*
 import it.evadid.vm.conversion.layer.CodeLexer.*
-import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
+import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.Origin
 import it.evadid.vm.conversion.layer.Phase.Parsed
@@ -324,10 +324,11 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   private def decorators[$: P](level: Int): P[Vector[String]] =
     P("@" ~~ SPACES.? ~~ expression.! ~~ trailingComment ~~ NEWLINE ~~ checkIndent(level)).map((decorator, _) => decorator.trim).rep.map(_.toVector)
 
-  private def functionDef[$: P](level: Int): P[PythonStatement[Parsed]] = P(captured(decorators(level) ~~ (ASYNC ~~ SPACES).!.? ~~ DEF ~~ SPACES ~~ NAME ~~
-    SPACES.? ~~ LPAR ~~ SPACES.? ~~ parameters ~~ SPACES.? ~~ (COMMA ~~ SPACES.?).? ~~ RPAR ~~ (SPACES.? ~~ RARROW ~~ SPACES.? ~~ typeHint).? ~~
-    SPACES.? ~~ COLON ~~ suite(level))).map { case (range, (decorators, async, name, parameterSeq, returnType, body)) =>
-    PythonFunctionDef[Parsed](range, name, parameterSeq.toVector, returnType, body, async.nonEmpty, decorators)
+  private def functionDef[$: P](level: Int): P[PythonStatement[Parsed]] = P(captured(decorators(level) ~~ captured((ASYNC ~~ SPACES).!.? ~~ DEF ~~
+    SPACES ~~ NAME ~~ SPACES.? ~~ LPAR ~~ SPACES.? ~~ parameters ~~ SPACES.? ~~ (COMMA ~~ SPACES.?).? ~~ RPAR ~~
+    (SPACES.? ~~ RARROW ~~ SPACES.? ~~ typeHint).? ~~ SPACES.? ~~ COLON) ~~ suite(level))).map {
+    case (range, (decorators, (signature, (async, name, parameterSeq, returnType)), body)) =>
+      PythonFunctionDef[Parsed](range, name, parameterSeq.toVector, returnType, body, async.nonEmpty, decorators, signature.span)
   }
 
   private def classDef[$: P](level: Int): P[PythonStatement[Parsed]] = P(captured(decorators(level) ~~ (ASYNC ~~ SPACES).!.? ~~ CLASS ~~ SPACES ~~ NAME ~~

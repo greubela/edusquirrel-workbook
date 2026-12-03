@@ -1,9 +1,11 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.layer.Program
+
 /** Module 3: which valid Java has no shared form, and why. The syntax tree holds the program as written; the adjusting
   * step ([[AdjustJavaUnsupported]]) asks here for each declaration, statement and expression and keeps those with a
   * reason as unsupported parts. The constructs that never have a shared form (their nodes exist up to Normalized) always
-  * have a reason here. Types are [[JavaTypeLowering.unsupported]]'s.
+  * have a reason here, and so do overloads with as many parameters ([[overloads]]). Types are [[JavaTypeLowering.unsupported]]'s.
   */
 object JavaUnsupported {
   private val sharedModifiers = Set(JavaModifier.Public, JavaModifier.Private, JavaModifier.Protected, JavaModifier.Static,
@@ -114,4 +116,42 @@ object JavaUnsupported {
     case _: JavaUpdate[?] => Some("Increments inside other expressions are not supported.")
     case _ => None
   }
+
+  /** A method without a shared form for overloading another of its class or global script with as many parameters, or
+    * a constructor overloading another, with the reason in English and German: the shared form tells functions of one
+    * name apart by their number of parameters, and a class has one constructor, as in Python.
+    */
+  private[javacode] final case class Overload(method: JavaMethodDef[?], english: String, german: String)
+
+  /** The methods of a program's classes (library classes excepted), its loose code and its global scripts that overload
+    * another with as many parameters, and the constructors that overload another. A global script's start ([[MoveMainMethodsToGlobalCode.startOf]]) is no function,
+    * so its further methods `main` are helpers like any other; its instance members have no shared form for being
+    * instance members, so they are not reported here.
+    */
+  private[javacode] def overloads[P](program: Program[JavaCompilationUnit[P]], library: JavaClassDef[P] => Boolean): Vector[Overload] = {
+    def methodsOf(statements: Seq[JavaStatement[P]]): Vector[JavaMethodDef[P]] = statements.toVector.collect { case method: JavaMethodDef[P] => method }
+    def sameArity(methods: Vector[JavaMethodDef[P]]): Vector[Overload] = methods.filter(method => methods.count(other =>
+      other.name == method.name && (method.isConstructor || other.parameters.size == method.parameters.size)) > 1).map(overloaded)
+    def classes(statements: Seq[JavaStatement[P]]): Vector[Overload] = statements.toVector.flatMap {
+      case owner: JavaClassDef[P] if !library(owner) => sameArity(methodsOf(owner.members)) ++ classes(owner.members)
+      case _ => Vector.empty
+    }
+    def script(members: Seq[JavaStatement[P]]): Vector[Overload] = {
+      val start = MoveMainMethodsToGlobalCode.startOf(members)
+      sameArity(methodsOf(members).filterNot(method => start.exists(_ eq method)))
+        .filterNot(overload => MoveMainMethodsToGlobalCode.isInstanceMember(overload.method))
+    }
+    val topLevel = program.classDefinitions.flatMap(_.statements)
+    classes(topLevel) ++ sameArity(methodsOf(topLevel)) ++ program.globalCode.flatMap(unit => script(unit.statements))
+  }
+
+  private def signature(method: JavaMethodDef[?]): String = s"${method.name}(${method.parameters.map(_.javaType.spelling).mkString(", ")})"
+
+  private def overloaded(method: JavaMethodDef[?]): Overload =
+    if method.isConstructor then Overload(method,
+      s"The constructor ${signature(method)} is overloaded; a class of the shared form has one constructor, as in Python.",
+      s"Der Konstruktor ${signature(method)} ist überladen; eine Klasse der gemeinsamen Form hat einen Konstruktor, wie in Python.")
+    else Overload(method,
+      s"The method ${signature(method)} has an overload with as many parameters; the shared form tells overloads apart by their number of parameters alone.",
+      s"Die Methode ${signature(method)} hat eine Überladung mit ebenso vielen Parametern; die gemeinsame Form unterscheidet Überladungen allein an der Zahl ihrer Parameter.")
 }

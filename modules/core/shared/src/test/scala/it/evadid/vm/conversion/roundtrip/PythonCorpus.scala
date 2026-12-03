@@ -198,6 +198,8 @@ object PythonCorpus {
     supported("list parameter", py("def total(items: list[int]) -> int:", "    s = 0", "    for v in items:", "        s += v", "    return s",
       "print(total([1, 2, 3]))")),
     unsupported("lambda", py("f = lambda y: y", "print(1)"), "lambda y: y"),
+    unsupported("redefining a function with other parameters", py("def f(a):", "    return a", "def f(a, b):", "    return a + b", "print(f(1, 2))"),
+      "def f(a, b):"),
     unsupported("star parameters", py("def f(*args):", "    pass"), "def f(*args)"),
     unsupported("default parameter", py("def f(x=1):", "    return x", "print(f())"), "def f(x=1)"),
     unsupported("keyword arguments", py("def f(a: int, b: int) -> int:", "    return a - b", "print(f(b=1, a=2))"), "f(b=1, a=2)"),

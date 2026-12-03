@@ -52,16 +52,9 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
     val events = EventTable.values.toSeq.flatMap { table =>
       statements.query(table.selectRange, (sync +: bounds)*) { row =>
         val eventId = row.getString("event_id")
-        scala.util.Try {
-          val event = InteractionFormat.codecsFor(format).eventSerializer.deserialize(row.getString("serialized_data"))
-          require(eventId == event.eventId.value, "Stored event_id must match the serialized client eventId")
-          require(row.getString("timestamp_nano") == timestampText(event.timestamp),
-            "timestamp_nano must match the serialized event as canonical nine-digit ISO 8601 UTC text")
-          require(table == EventTable.of(event), "Event stored in the wrong table")
-          require(annotationFormatOf(event).forall(_ == row.getString("annotation_format")),
-            "annotation_format must name the serialized annotation's format")
-          event
-        }.fold(error => { logger.logExceptionWarn(s"Discarded the unreadable ${table.name} row $eventId", error); None }, Some(_))
+        scala.util.Try(storedEvent(format, table.name, eventId, row.getString("timestamp_nano"), row.getString("serialized_data"),
+          row.getString("annotation_format")))
+          .fold(error => { logger.logExceptionWarn(s"Discarded the unreadable ${table.name} row $eventId", error); None }, Some(_))
       }.flatten
     }.toSet
     InteractionHistoryJson.fromHistory(format, InteractionHistory(format, InteractionEvents(events)))
@@ -81,6 +74,21 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
 }
 
 object RelationalHistoryStorage {
+  /** The event a row of the event table `table` holds, checked against the row's columns: its `event_id`, its
+    * `timestamp_nano` as canonical text, its table and, of an annotation, its `annotation_format` (read only for
+    * annotations). An unreadable or inconsistent row fails.
+    */
+  private[server] def storedEvent[F <: InteractionFormat](format: F, table: String, eventId: String, timestampNano: String,
+      serializedData: String, annotationFormat: => String): InteractionEvent[F] = {
+    val event = InteractionFormat.codecsFor(format).eventSerializer.deserialize(serializedData)
+    require(eventId == event.eventId.value, "Stored event_id must match the serialized client eventId")
+    require(timestampNano == timestampText(event.timestamp),
+      "timestamp_nano must match the serialized event as canonical nine-digit ISO 8601 UTC text")
+    require(table == EventTable.of(event).name, "Event stored in the wrong table")
+    require(annotationFormatOf(event).forall(_ == annotationFormat), "annotation_format must name the serialized annotation's format")
+    event
+  }
+
   /** The `annotation_format` column of an annotation event; other events have none. */
   private def annotationFormatOf(event: InteractionEvent[?]): Option[String] = event match {
     case annotation: AnnotationEvent[?] => Some(annotation.format.name)

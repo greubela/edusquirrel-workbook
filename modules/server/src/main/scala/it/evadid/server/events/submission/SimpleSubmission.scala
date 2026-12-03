@@ -20,12 +20,11 @@ case class SubmittedInteractionState(interaction: WorkbookElementReference, form
                                      lastStateSerialized: String, gradingStatus: Option[GradingStatus]) derives ReadWriter
 
 /** The identity claimed in the submitted session (unverified) and the address it was received from. */
-case class SubmittingUser(userName: String, userMail: String, userIp: InetAddress)
+case class SubmittingUser(userName: String, userMail: String, userIp: InetAddress) derives ReadWriter
 
 object SubmittingUser {
   /** Addresses are written as literals, without name lookups; reading accepts the same literals. */
   private given ReadWriter[InetAddress] = readwriter[String].bimap(_.getHostAddress, InetAddress.getByName)
-  given ReadWriter[SubmittingUser] = macroRW
 }
 
 /** Abbreviated submission sent to the learner: one entry per answered interaction, in workbook order.

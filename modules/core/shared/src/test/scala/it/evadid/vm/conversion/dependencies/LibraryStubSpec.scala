@@ -58,4 +58,12 @@ class LibraryStubSpec extends FunSuite {
       assertEquals(dependency.definition(Java), KnownDependencies.api(dependency, Java).filter(_.exported).map(_.text).headOption)
     }
   }
+
+  test("a library's Java class is the type its definition declares") {
+    val defined = KnownDependencies.all.filter(_.definition(Java).isDefined)
+    assert(defined.contains(KnownDependencies.turtle))
+    defined.foreach(dependency => assertEquals(KnownDependencies.javaClass(dependency),
+      ProgrammingStateConverter.source(dependency.definition(Java).get, Java).declarations.classes.headOption.map(_.name), dependency.toString))
+    assertEquals(KnownDependencies.javaClass(KnownDependencies.fetchText), Some("Web"))
+  }
 }

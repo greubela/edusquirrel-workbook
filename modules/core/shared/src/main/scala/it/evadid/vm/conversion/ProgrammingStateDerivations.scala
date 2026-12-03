@@ -2,10 +2,13 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionException, ProgrammingConversionKind}
+import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionError, ProgrammingConversionException,
+  ProgrammingConversionKind}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.ModuleLayout
-import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepResult}
+import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineLocation, PipelineMessage, PipelineResult,
+  PipelineStepInfo, SourceIdentity, SourceLines, StepResult}
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleId, ModuleMeta, RawModule, RawProgram, SourceKind}
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
@@ -24,13 +27,18 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     case _ => None
   }
 
+  /** A Snap project read to the shared tree by Snap's frontend, with the patterns its steps applied. None for other states. */
+  private lazy val snapReading: Option[PipelineResult[it.evadid.vm.code.others.BeStartProgram]] = source match {
+    case value: ProgrammingStateSnapScalaModel => Some(ProgrammingStateConverter.readSnap(value.model, value.metaInformation))
+    case _ => None
+  }
+
   /** Converter 2, state to BeExpression, through the conversion API: text states by their languages' frontends, Snap
     * projects by Snap's. The expression keeps the state's dependencies.
     */
   lazy val expression: ProgrammingStateBeExpression = withoutOwnLibraryClasses(source match {
     case value: ProgrammingStateBeExpression => value
-    case value: ProgrammingStateSnapScalaModel =>
-      ProgrammingStateBeExpression.of(ProgrammingStateConverter.readSnap(value.model, value.metaInformation).orThrow, value.availableDependencies)
+    case value: ProgrammingStateSnapScalaModel => ProgrammingStateBeExpression.of(snapReading.get.orThrow, value.availableDependencies)
     case _ => reading.get.orThrow.program
   })
 
@@ -79,18 +87,19 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }
   }
 
-  /** This state in `language`. The result holds what reading a text state to the shared tree applied and reported (when
-    * the conversion goes through it), then the writing step of `language` with what that language cannot hold; a
-    * failure is the reading's or the writing step's.
+  /** This state in `language`. The result holds what reading a text state or a Snap project to the shared tree applied
+    * and reported (when the conversion goes through it), then the writing step of `language` with what that language
+    * cannot hold; a failure is the reading's or the writing step's.
     */
   def convertToLanguage(language: ProgrammingLanguage): PipelineResult[ProgrammingState] = {
-    val read = if language != source.associatedLanguage then reading.getOrElse(PipelineResult.Succeeded(())) else PipelineResult.Succeeded(())
+    val converts = language != source.associatedLanguage
+    val read: PipelineResult[Any] = if converts then reading.orElse(snapReading).getOrElse(PipelineResult.Succeeded(())) else PipelineResult.Succeeded(())
     val writing = LanguageWriter.forLanguage(language).map(_.stepInfo).getOrElse(stateInfo)
     read match {
       case failed: PipelineResult.Failed => failed
       case _ => PipelineResult.of(writing, try {
-        if language != source.associatedLanguage then requireSharedForm(language)
-        StepResult.Succeeded(inLanguage(language), if language == source.associatedLanguage then Vector.empty else losses(language))
+        (if converts then sharedFormFailure(language) else None).fold[StepResult[ProgrammingState]](
+          StepResult.Succeeded(inLanguage(language), if converts then losses(language) else Vector.empty))(StepResult.Failed(_))
       } catch { case scala.util.control.NonFatal(error) => StepResult.Failed(PipelineDiagnostic.fromException(error)) })
         .afterWarnings(read.warnings)
     }
@@ -122,10 +131,12 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }
   }
 
-  /** Unfinished or unsupported source keeps its text within its own language, but has no form in
-    * another one. The first such part is reported with its kind and, for text sources, its position.
+  /** Unfinished or unsupported source keeps its text within its own language, but has no form in another one (`target`):
+    * the first such part, with its kind and, for text sources, its position. Where reading reported why, at the part or
+    * at the member that made it unsupported (an overloaded method of a class), that report's message in each language
+    * and its place describe the failure.
     */
-  private def requireSharedForm(target: ProgrammingLanguage): Unit = {
+  private def sharedFormFailure(target: ProgrammingLanguage): Option[PipelineDiagnostic] = {
     val text = source match {
       case value: ProgrammingStateInternalRepresentation => value.text
       case _ => ""
@@ -133,16 +144,18 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     def firstLine(fragment: String) = fragment.trim.linesIterator.nextOption().getOrElse("").trim
     expression.expression.subtree.collectFirst {
       case value @ BeExpressionUnparsable(fragment, reason, Some(origin)) if origin != target =>
-        (value, ProgrammingConversionKind.Unparsable, s"$reason: ${firstLine(fragment)}")
+        (value, ProgrammingConversionKind.Unparsable, reason, s"$reason: ${firstLine(fragment)}")
       case value @ BeExpressionUnsupported(fragment, Some(origin), reason, _) if origin != target =>
-        (value, ProgrammingConversionKind.UnsupportedConstruct,
+        (value, ProgrammingConversionKind.UnsupportedConstruct, reason,
           if reason.nonEmpty then s"$reason: ${firstLine(fragment)}" else s"${firstLine(fragment)} has no form in $target.")
-    }.foreach { (value, kind, message) =>
-      val identity = it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression](value)
-      val span = reading.flatMap(_.toOption).flatMap(_.sourceOrigins.get(identity))
-      val lines = it.evadid.vm.parsing.source.SourceLines(text)
-      throw new ProgrammingConversionException(message, it.evadid.vm.code.errors.ProgrammingConversionError(kind,
-        span.map(_.startLine), span.map(value => lines.column(value.start)), span))
+    }.map { (value, kind, reason, message) =>
+      val span = reading.flatMap(_.toOption).flatMap(_.sourceOrigins.get(SourceIdentity[it.evadid.vm.code.abstractions.BeExpression](value)))
+      val reported = reading.toVector.flatMap(_.diagnostics).find(diagnostic => reason.nonEmpty && diagnostic.text.endsWith(reason) &&
+        diagnostic.location.exists(found => span.exists(_.contains(found.span))))
+      val location = reported.flatMap(_.location).orElse(span.map(PipelineLocation(None, _)))
+      val lines = SourceLines(text)
+      PipelineDiagnostic(reported.fold(LanguageMap.universalMap[HumanLanguage](message))(_.message), location, conversion = Some(ProgrammingConversionError(kind,
+        location.map(_.span.startLine), location.map(found => lines.column(found.span.start)), location.map(_.span))))
     }
   }
 

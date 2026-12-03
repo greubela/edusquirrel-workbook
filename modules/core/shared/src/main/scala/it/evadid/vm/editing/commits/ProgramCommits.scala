@@ -3,9 +3,9 @@ package it.evadid.vm.editing.commits
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.vm.editing.text.{OwnerSources, ProgramOwners, PythonMethodEditing}
+import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** A structure editor's drafts of a Java or Python program and their commits: pure functions over the committed
@@ -16,9 +16,11 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateInterna
   * before it, `[class Main]`, or Python's module code, [[StructurePath.moduleCode]]) or of the whole program
   * ([[StructurePath.program]], when owners are added, removed or reordered). Drafts are disjoint: no draft's path lies
   * within another's. Owner and method drafts keep the text as the editor wrote it ([[shown]]), so committing never
-  * changes what an editor shows. Each draft has a [[CommitSize]]; automatic commits ([[automatic]]) take the `Easy` ones
-  * whose reading applies no replacement pattern and makes no part unsupported, forced ones ([[forced]]) everything up
-  * to `Unreadable`.
+  * changes what an editor shows, and a commit puts each owner back where it was read from
+  * ([[ProgramOwners.written]]), so the rest of the program stays as written. An owner's methods and their spans are its
+  * text's definitions ([[it.evadid.vm.conversion.SourceView.definitions]]). Each draft has a [[CommitSize]]; automatic
+  * commits ([[automatic]]) take the `Easy` ones whose reading applies no replacement pattern and makes no part
+  * unsupported, forced ones ([[forced]]) everything up to `Unreadable`.
   */
 object ProgramCommits {
   type Sources = Seq[(BeEntityName, String)]
@@ -47,7 +49,7 @@ object ProgramCommits {
       committed.indices.foldLeft(Vector.empty[(BeEntityName, String)]) { (done, index) =>
         val (owner, text) = committed(index)
         val path = ownerPath(owner)
-        done :+ drafts.get(path).fold(owner -> withMethods(language, text, methodDrafts(path, drafts))) { draft =>
+        done :+ drafts.get(path).fold(owner -> withMethods(language, path, text, methodDrafts(path, drafts))) { draft =>
           ProgramOwners.keyAfter(language, owner, draft, done.map(_._1) ++ committed.drop(index + 1).map(_._1)) -> draft
         }
       }
@@ -66,7 +68,7 @@ object ProgramCommits {
       if owner == key && before == after then Map.empty
       else {
         val path = ownerPath(owner)
-        Option.when(owner == key)(changedMethods(language, before, after)).flatten
+        Option.when(owner == key)(changedMethods(language, path, before, after)).flatten
           .fold(Map(path -> after))(_.map((definition, text) => (path / definition) -> text))
       }
     }.toMap).filter(found => shown(program, found) == owners).getOrElse {
@@ -75,12 +77,11 @@ object ProgramCommits {
     }
   }
 
-  /** Whether `drafts` change `program`'s text: drafts that differ from it only where owners are joined (whitespace
-    * around an owner) are none.
+  /** Whether committing `drafts` changes `program`'s text: drafts that differ from it only in the whitespace around an
+    * owner are none.
     */
   def pending(program: ProgrammingStateInternalRepresentation, drafts: Drafts): Boolean =
-    drafts.nonEmpty && ProgramOwners.joined(program.associatedLanguage, shown(program, drafts)) !=
-      ProgramOwners.joined(program.associatedLanguage, program.owners)
+    drafts.nonEmpty && program.withOwners(shown(program, drafts)).text != program.text
 
   /** The size of each draft: a method's by [[methodSize]], an owner's by whether it reads completely, the program's by
     * whether all its owners do. A draft of nothing `program` defines is `Impossible`.
@@ -92,8 +93,8 @@ object ProgramCommits {
         if withText(program, draft).owners.exists((_, text) => !readable(language, text)) then CommitSize.Unreadable else CommitSize.Easy
       else program.owners.find((owner, _) => path.startsWith(ownerPath(owner))) match {
         case Some((owner, _)) if path == ownerPath(owner) => if readable(language, draft) then CommitSize.Easy else CommitSize.Unreadable
-        case Some((_, before)) => outline(language, before).flatMap(old => old.methods.find(_._1 == path.definitions.last)
-          .map((_, span) => methodSize(language, before, old, span, draft))).getOrElse(CommitSize.Impossible)
+        case Some((owner, before)) => outline(language, ownerPath(owner), before).flatMap(old => old.methods.find(_._1 == path.definitions.last)
+          .map((_, span) => methodSize(language, ownerPath(owner), before, old, span, draft))).getOrElse(CommitSize.Impossible)
         case None => CommitSize.Impossible
       })
     }
@@ -165,7 +166,7 @@ object ProgramCommits {
   private def definitionText(program: ProgrammingStateInternalRepresentation, path: StructurePath): Option[String] =
     program.owners.find((owner, _) => path.startsWith(ownerPath(owner))).flatMap { (owner, text) =>
       if path == ownerPath(owner) then Some(text)
-      else outline(program.associatedLanguage, text).flatMap(_.methods.find(_._1 == path.definitions.last)).map(_._2.text(text))
+      else outline(program.associatedLanguage, ownerPath(owner), text).flatMap(_.methods.find(_._1 == path.definitions.last)).map(_._2.text(text))
     }
 
   /** `program` with `text` as its module text, read as it is. */
@@ -177,19 +178,19 @@ object ProgramCommits {
     case (path, draft) if path.definitions.size == owner.definitions.size + 1 && path.startsWith(owner) => path.definitions.last -> draft
   }
 
-  /** An owner's `text` with the methods of `drafts` replaced, from the last one, so earlier offsets stay. */
-  private def withMethods(language: ProgrammingLanguage, text: String, drafts: Map[StructureDefinition, String]): String =
+  /** The `text` of the owner at `owner` with the methods of `drafts` replaced, from the last one, so earlier offsets stay. */
+  private def withMethods(language: ProgrammingLanguage, owner: StructurePath, text: String, drafts: Map[StructureDefinition, String]): String =
     if drafts.isEmpty then text
-    else outline(language, text).fold(text)(found => found.methods.filter((definition, _) => drafts.contains(definition))
+    else outline(language, owner, text).fold(text)(found => found.methods.filter((definition, _) => drafts.contains(definition))
       .sortBy(-_._2.start).foldLeft(text)((done, method) => done.substring(0, method._2.start) + drafts(method._1) + done.substring(method._2.end)))
 
-  /** The methods whose text changed from `before` to `after`, both of one owner: each changed method where the owner
-    * keeps its text besides its methods and their definitions, else the one method holding every change (it may read
-    * differently now, [[methodSize]]); `None` when the change is the owner's.
+  /** The methods whose text changed from `before` to `after`, both texts of the owner at `owner`: each changed method
+    * where the owner keeps its text besides its methods and their definitions, else the one method holding every change
+    * (it may read differently now, [[methodSize]]); `None` when the change is the owner's.
     */
-  private def changedMethods(language: ProgrammingLanguage, before: String, after: String): Option[Map[StructureDefinition, String]] =
-    outline(language, before).filter(old => old.methods.map(_._1).distinct.size == old.methods.size).flatMap { old =>
-      outline(language, after).filter(now => now.skeleton == old.skeleton && now.methods.map(_._1) == old.methods.map(_._1))
+  private def changedMethods(language: ProgrammingLanguage, owner: StructurePath, before: String, after: String): Option[Map[StructureDefinition, String]] =
+    outline(language, owner, before).filter(old => old.methods.map(_._1).distinct.size == old.methods.size).flatMap { old =>
+      outline(language, owner, after).filter(now => now.skeleton == old.skeleton && now.methods.map(_._1) == old.methods.map(_._1))
         .map(now => old.methods.zip(now.methods).collect {
           case ((definition, span), (_, edited)) if span.text(before) != edited.text(after) => definition -> edited.text(after)
         }.toMap)
@@ -209,13 +210,15 @@ object ProgramCommits {
     old.methods.find((_, span) => span.start <= prefix && prefix < span.end && before.length - suffix <= span.end)
   }
 
-  /** `Easy` when the owner `before` (outlined as `old`) with its method at `span` replaced by `edited` keeps its other
-    * text and methods and the method reads completely, `Unreadable` when the method holds text the grammar cannot read,
-    * `Impossible` when it changes how the rest of the owner reads (e.g. an unclosed brace swallowing the next method).
+  /** `Easy` when the text `before` of the owner at `owner` (outlined as `old`) with its method at `span` replaced by
+    * `edited` keeps its other text and methods and the method reads completely, `Unreadable` when the method holds text
+    * the grammar cannot read, `Impossible` when it changes how the rest of the owner reads (e.g. an unclosed brace
+    * swallowing the next method).
     */
-  private def methodSize(language: ProgrammingLanguage, before: String, old: Outline, span: SourceSpan, edited: String): CommitSize = {
+  private def methodSize(language: ProgrammingLanguage, owner: StructurePath, before: String, old: Outline, span: SourceSpan,
+      edited: String): CommitSize = {
     val candidate = before.substring(0, span.start) + edited + before.substring(span.end)
-    outline(language, candidate) match {
+    outline(language, owner, candidate) match {
       case Some(read) if read.skeleton == old.skeleton && read.methods.map(_._1) == old.methods.map(_._1) =>
         if readable(language, edited, within = read.methods.find(_._2.start == span.start).map(_._2), whole = candidate)
         then CommitSize.Easy else CommitSize.Unreadable
@@ -225,11 +228,22 @@ object ProgramCommits {
 
   /** Whether `text`, or the part of `whole` at `within`, holds nothing the grammar cannot read. */
   private def readable(language: ProgrammingLanguage, text: String, within: Option[SourceSpan] = None, whole: String = ""): Boolean =
-    within.fold(OwnerSources.unreadableSpans(language, text).isEmpty)(span => !OwnerSources.unreadableSpans(language, whole).exists(span.contains))
+    within.fold(ProgrammingStateConverter.source(text, language).unreadable.isEmpty)(span =>
+      !ProgrammingStateConverter.source(whole, language).unreadable.exists(span.contains))
 
-  private def outline(language: ProgrammingLanguage, text: String): Option[Outline] =
-    OwnerSources.methods(language, text).map { found =>
+  /** The methods of the owner at `owner` in its `text`, the functions its text defines directly within it, by their
+    * definition paths and spans ([[it.evadid.vm.conversion.SourceView.definitions]]); `None` when the text does not
+    * define the owner (Python's module code it always does).
+    */
+  private def outline(language: ProgrammingLanguage, owner: StructurePath, text: String): Option[Outline] = {
+    val definitions = ProgrammingStateConverter.source(text, language).definitions
+    Option.when(owner == StructurePath.moduleCode || definitions.exists(_.path == owner)) {
+      val found = definitions.collect {
+        case StructurePath.Defined(path, span) if path.definitions.size == owner.definitions.size + 1 && path.startsWith(owner) &&
+            path.definitions.last.typeToDefine == StructureType.Function => path.definitions.last -> span
+      }.sortBy(_._2.start)
       val skeleton = found.foldRight(text)((method, rest) => rest.substring(0, method._2.start) + "\u0000" + rest.substring(method._2.end))
       Outline(skeleton, found)
     }
+  }
 }

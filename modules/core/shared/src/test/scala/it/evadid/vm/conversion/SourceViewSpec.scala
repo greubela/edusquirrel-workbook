@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, ProgrammingConversionException}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation}
 import munit.FunSuite
 
@@ -24,6 +24,16 @@ class SourceViewSpec extends FunSuite {
     assert(!unfinished.balanced)
     assertEquals(unfinished.declarations.functions.map(_.name), Vector("run"))
     intercept[ProgrammingConversionException](ProgrammingStateConverter.source("<project/>", SnapLanguage))
+  }
+
+  test("a text's definitions are named and placed as the definition paths of a program's module") {
+    val text = "class A {\n  int size;\n  void grow(int by) { size = size + by; }\n}"
+    val raw = ProgrammingStateConverter.readText(text, it.evadid.vm.conversion.project.SourceKind.JavaCompilationUnit)
+    val (_, paths) = ProgrammingStateConverter.definitionPaths(raw).orThrow.values.head
+    assertEquals(java(text).definitions, paths)
+    assertEquals(java(text).definitions.map(_.path.label), Vector("A", "A.size", "A.grow(int)"))
+    val module = python("def run():\n    pass\n").definitions.map(defined => defined.path.definitions.map(_.toString))
+    assertEquals(module, Vector(Vector("module __main__", "function run")))
   }
 
   test("class diagrams of Java and Python states hold the states' classes") {

@@ -16,8 +16,9 @@ import it.evadid.vm.conversion.views.{ExternalUmlClasses, JavaUmlDiagram, Python
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation, ProgrammingStateJavaStructured,
-  ProgrammingStateLegacy, ProgrammingStatePythonStructured, SnapStateMetaInformation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation,
+  SnapStateMetaInformation}
+import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 
 /** The public entry point of conversions: Layer 0 I/O, reading a program's modules to the shared tree, writing it back,
@@ -25,6 +26,9 @@ import scala.concurrent.{ExecutionContext, Future}
   * own dependencies.
   */
 object ProgrammingStateConverter {
+  /** The bytes of `format` as Layer 0, the counterpart of [[writeProject]]; malformed input is a Left, never a failed
+    * Future.
+    */
   def readProject(bytes: Array[Byte], format: ProgrammingProjectFormat)(using ExecutionContext): Future[Either[ProjectError, RawProgram]] =
     ProjectCodec.readProject(bytes, format)
 
@@ -32,17 +36,31 @@ object ProgrammingStateConverter {
   def readText(text: String, kind: SourceKind, dependencies: Set[BeDependency] = Set.empty): RawProgram =
     RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)), dependencies)
 
-  def writeProject(raw: RawProgram, format: ProgrammingProjectFormat): Array[Byte] = ProjectCodec.writeProject(raw, format)
+  /** `raw` as the bytes of `format`, an archive's entries modified at `modified`.
+    * @throws ProjectError when `format` cannot store `raw`
+    */
+  def writeProject(raw: RawProgram, format: ProgrammingProjectFormat, modified: Instant = ProjectCodec.fixedTime): Array[Byte] =
+    ProjectCodec.writeProject(raw, format, modified)
 
-  /** `program` as the modules of `format` ([[ProjectLayout]]), names spelled in `humanLanguage`. */
-  def toRaw(program: ProgrammingStateBeExpression, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English): PipelineResult[RawProgram] =
+  /** `program` as the modules of `format` ([[ProjectLayout]]: a single file of its own kind or a BlueJ project holds
+    * its text as written, other formats its shared tree as the writers write it), names spelled in `humanLanguage`.
+    */
+  def toRaw(program: ProgrammingState, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English): PipelineResult[RawProgram] =
     ProjectLayout.writing(format, humanLanguage)(program)
 
-  /** `program` as the bytes of `format`: [[toRaw]], then [[writeProject]]. */
-  def toBytes(program: ProgrammingStateBeExpression, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English)
-      : PipelineResult[Array[Byte]] =
+  /** `program` as the bytes of `format`: [[toRaw]], then [[writeProject]]; a [[ProjectError]] fails the packing step,
+    * its reason (English, as storage states it) in a localized message.
+    */
+  def toBytes(program: ProgrammingState, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English,
+      modified: Instant = ProjectCodec.fixedTime): PipelineResult[Array[Byte]] =
     ProjectLayout.writing(format, humanLanguage).andThen(Pipeline.syncFromFunction(PipelineStepInfo("write-project-bytes", PipelineLayer.Writing,
-      "Pack the project", "Das Projekt packen"))((raw: RawProgram) => StepResult.Succeeded(writeProject(raw, format))))(program)
+      "Pack the project", "Das Projekt packen")) { (raw: RawProgram) =>
+      try StepResult.Succeeded(writeProject(raw, format, modified))
+      catch {
+        case error: ProjectError => StepResult.Failed(PipelineDiagnostic.fromException(error).copy(message = PipelineMessage(
+          s"The project cannot be packed: ${error.message}", s"Das Projekt lässt sich nicht packen: ${error.message}")))
+      }
+    })(program)
 
   /** Layer 1: a program of Java or of Python modules as written, by its frontend's parse step (each module's tree cached
     * by its text): what a [[ProgrammingStateInternalRepresentation]] holds besides its text.
@@ -68,19 +86,10 @@ object ProgrammingStateConverter {
         val libraries = parsed.program.classDefinitions.flatMap(_.statements).collect { case owner: javacode.JavaClassDef[?] => owner.span }
           .flatMap(span => it.evadid.vm.conversion.dependencies.KnownDependencies.ofJavaDefinition(text.substring(span.start, span.end)).map(span -> _))
         PipelineResult.Succeeded(if libraries.isEmpty then state(text, Set.empty)
-          else state(it.evadid.vm.parsing.source.SourceText.remove(text, libraries.map((span, _) => span.start -> span.end)).trim,
+          else state(it.evadid.vm.conversion.layer.SourceText.remove(text, libraries.map((span, _) => span.start -> span.end)).trim,
             libraries.map(_._2).toSet))
       case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
     }
-  }
-
-  /** The one route from a Java or Python answer of an earlier schema: its program text (Java's classes, Python's module
-    * imports, classes and module code) read by [[readState]] with its libraries and Python's visibilities.
-    */
-  def fromLegacy(legacy: ProgrammingStateLegacy): PipelineResult[ProgrammingStateInternalRepresentation] = legacy match {
-    case java: ProgrammingStateJavaStructured => readState(java.definedClasses.values.mkString("\n\n"), AppLanguage.Java, java.availableDependencies)
-    case python: ProgrammingStatePythonStructured => readState(pythoncode.PythonModuleText.join(python.definedClasses.values.toSeq, python.mainScript),
-      AppLanguage.Python, python.availableDependencies, ModuleMeta(visibilities = python.visibilities))
   }
 
   /** `raw` read to the shared tree, with the patterns reading applied, where the bound parts come from and the libraries
@@ -129,7 +138,8 @@ object ProgrammingStateConverter {
         s"The program has no main method ${main.label}.", s"Das Programm hat keine main-Methode ${main.label}."))))(StepResult.Succeeded(_))))(index =>
       toBeExpression(raw).map(program => program.expression match {
         case start: BeStartProgram => program.copy(expression = EntryFunction.startingAt(start,
-          it.evadid.vm.naming.BeEntityName.fromCodeString(javacode.JavaToNeutral.startName(index))))
+          it.evadid.vm.naming.BeEntityName.fromCodeString(javacode.JavaToNeutral.startName(index)),
+          javacode.JavaToNeutral.firstStartNames.map(it.evadid.vm.naming.BeEntityName.fromCodeString)))
         case _ => program
       })))
 
@@ -185,7 +195,7 @@ object ProgrammingStateConverter {
     else written(program, SourceKind.PythonModule, humanLanguage).map { code =>
       val (classes, script) = pythoncode.PythonWriter.sources(code)
       pythoncode.PythonModuleText.join(classes.values.toSeq, if script.trim.isEmpty && classes.isEmpty then emptyPythonModule else script.trim) ->
-        ModuleMeta(visibilities = code.meta.visibilities)
+        code.meta
     }
 
   /** The empty program written as a Python module: an explicit entry function, called at the end. */
@@ -202,7 +212,7 @@ object ProgrammingStateConverter {
     SnapFrontend.parse.andThen(Pipelines.snapToBe)(document -> meta)
 
   /** Snap XML as its lossless document model, or where the XML is broken. */
-  def snapDocument(xml: String): Either[it.evadid.vm.parsing.source.SyntaxFailure, SnapScalaModel.Document] =
+  def snapDocument(xml: String): Either[it.evadid.vm.conversion.snapcode.SyntaxFailure, SnapScalaModel.Document] =
     SourceParsing.snap(xml).syntax
 
   /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance; kept per text.

@@ -10,9 +10,10 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 
 /** How Snap types values, read on the neutral layer. Snap's variables have no types: a value has the type its form
   * makes evident (Snap's arithmetic always reports a number, its comparisons a truth value) or the type of the variable
-  * or block it reads, as `variables` (by [[SnapValueTypes.key]]) and `results` (by block name) know them.
+  * or block it reads, as `variables` (by [[SnapValueTypes.key]]) and `results` (by block name and number of inputs,
+  * which tells overloads apart) know them.
   */
-final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map[String, BeDataType]) {
+final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map[(String, Int), BeDataType]) {
   import SnapValueTypes.*
 
   /** These types with the variables `typed` (by Snap name) added, hiding variables of their names. */
@@ -25,7 +26,7 @@ final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map
   def static(value: NeutralExpression): BeDataType = value match {
     case E.Literal(raw) => literal(raw)
     case E.Name(name) => variable(name)
-    case E.Call(path, _) => results.get(path.mkString(".")).orElse(library(path.mkString("."))).getOrElse(BeDataType.AnyType)
+    case E.Call(path, arguments) => results.get(path.mkString(".") -> arguments.size).orElse(library(path.mkString("."))).getOrElse(BeDataType.AnyType)
     case E.ListOf(items, _) => BeDataType.ListType(common(items))
     case E.ListFilled(_, item, _) => BeDataType.ListType(common(Seq(item)))
     case E.ListOperation(NeutralListOperation.Get, list, _) => static(list) match {

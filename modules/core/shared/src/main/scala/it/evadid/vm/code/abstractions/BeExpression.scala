@@ -35,6 +35,13 @@ object BeExpression {
 
   private[vm] given ReadWriter[BeDefineVariable] = macroRW
 
+  // Hand-written: maps are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalMap): a call's
+  // arguments by parameter, a library's definitions by language.
+  private given callArguments: ReadWriter[Map[BeDefineVariable, BeExpression]] =
+    it.evadid.core.util.io.serializer.DefaultSerializer.canonicalMap(readwriter[BeDefineVariable], rw)
+  private given libraryDefinitions: ReadWriter[Map[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage, String]] =
+    it.evadid.core.util.io.serializer.DefaultSerializer.canonicalMap(readwriter[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage], readwriter[String])
+
 
   // BeExpression is open, so its case-class codecs have no automatic sealed
   // parent tag. Explicitly tag them before merging the recursive expression codec.

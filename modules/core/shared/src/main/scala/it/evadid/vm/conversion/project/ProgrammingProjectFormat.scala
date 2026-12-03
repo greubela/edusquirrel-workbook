@@ -1,15 +1,18 @@
 package it.evadid.vm.conversion.project
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.naming.BeEntityName
 import upickle.default.*
 
-/** A grammar entry point, independent of how its text is packaged. */
+/** A grammar entry point, independent of how its text is packaged; Eva's text is the shared tree's state as JSON
+  * ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.serializer]]).
+  */
 enum SourceKind(val language: ProgrammingLanguage, val extension: String, val persistedName: String) {
   case JavaCompilationUnit extends SourceKind(Java, "java", "java-compilation-unit")
   case JavaStatements extends SourceKind(Java, "jsh", "java-statements")
   case PythonModule extends SourceKind(Python, "py", "python-module")
   case SnapProject extends SourceKind(SnapLanguage, "xml", "snap-project")
+  case EvaExpression extends SourceKind(EvaLanguage, "evacode", "eva-expression")
 }
 object SourceKind {
   given ReadWriter[SourceKind] = readwriter[String].bimap(_.persistedName,
@@ -64,7 +67,18 @@ object ArchiveLayout {
 
 enum ProgrammingProjectFormat derives ReadWriter {
   @upickle.implicits.key("single-file") case SingleFile(module: ModuleFormat)
+  /** A ZIP of the modules and the `project.json` manifest. */
   @upickle.implicits.key("archive") case Archive(layout: ArchiveLayout)
+  /** A ZIP of one BlueJ project: a folder named after `title` with a Java compilation unit per class (the program's
+    * libraries as classes too), `package.bluej` and `README.TXT`; no manifest.
+    */
+  @upickle.implicits.key("bluej") case BlueJ(title: String)
+
+  /** The extension of files in this format. */
+  def fileExtension: String = this match {
+    case SingleFile(module) => module.fileExtension
+    case _: Archive | _: BlueJ => "zip"
+  }
 }
 object ProgrammingProjectFormat {
   def forFileName(name: String): Option[ProgrammingProjectFormat] =

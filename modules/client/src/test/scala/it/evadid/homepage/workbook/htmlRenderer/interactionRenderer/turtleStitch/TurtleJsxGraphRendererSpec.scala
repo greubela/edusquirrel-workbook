@@ -14,6 +14,9 @@ import com.raquo.airstream.state.Var
 import scala.util.Try
 
 class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.code.EditorDomSuite {
+  private def reference(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) =
+    it.evadid.workbook.abstractions.InteractionFormat.referenceOf(it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat, state)
+
   private def coverage(commands: List[TurtleCommand[Double]], target: TurtleGraphic) =
     TurtleDrawingGrading.assess(commands, target, TurtleDrawingPolicy.Coverage)
 
@@ -58,9 +61,9 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
   test("preview conversion retains Java drafts it cannot display") {
     List("class Drawing {").foreach { code =>
       val state = ProgrammingState.fromRaw(code, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
-      val fingerprint = state.fingerprint()
+      val fingerprint = reference(state)
       assert(previewAssessment(state).isFailure)
-      assertEquals(state.fingerprint(), fingerprint)
+      assertEquals(reference(state), fingerprint)
       assertEquals(state.toJavaCode, code)
     }
   }

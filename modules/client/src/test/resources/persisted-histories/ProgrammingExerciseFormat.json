@@ -567,9 +567,9 @@
               "metaInformation": {
                 "$type": "SnapStateMetaInformation",
                 "availableDependencies": [
-                  "Turtle",
+                  "FetchText",
                   "System",
-                  "FetchText"
+                  "Turtle"
                 ]
               }
             }
@@ -580,7 +580,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:4c9ac836c2ed25941970dd33521f0ad9ff60f316145540fbe31b1046ff7dda0b)",
+          "state": "StateReference(sha256:b5a9599bc3814c85c29bb18d31360ce4c402e4d6b280eb50cc4efc219a60048a)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -588,7 +588,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:4c9ac836c2ed25941970dd33521f0ad9ff60f316145540fbe31b1046ff7dda0b)",
+            "state": "StateReference(sha256:b5a9599bc3814c85c29bb18d31360ce4c402e4d6b280eb50cc4efc219a60048a)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",

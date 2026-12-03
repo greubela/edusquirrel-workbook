@@ -7,7 +7,6 @@ import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
 import it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{SourceText}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 

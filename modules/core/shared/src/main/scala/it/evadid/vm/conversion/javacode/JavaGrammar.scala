@@ -6,7 +6,7 @@ import fastparse.*
 import fastparse.NoWhitespace.*
 import it.evadid.vm.conversion.layer.CodeLexer.{ASSIGN, COMMA, DOT, GREATER, LBRACE, LESS, LPAR, LSQB, RBRACE, RPAR, RSQB, SEMI}
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
+import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 import it.evadid.vm.conversion.layer.Origin
 import it.evadid.vm.conversion.layer.Phase.Parsed
 
@@ -537,7 +537,7 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
   private def literal[$: P]: P[JavaExpression[Parsed]] = captured(P(
     TEXT_BLOCK.map { raw =>
       val content = raw.substring(3, raw.length - 3).stripPrefix("\r\n").stripPrefix("\n")
-      Right(JavaLiteralKind.Text -> it.evadid.vm.types.StringLiteral.quote(it.evadid.vm.parsing.source.SourceText.dedent(content))): LiteralRead
+      Right(JavaLiteralKind.Text -> it.evadid.vm.types.StringLiteral.quote(it.evadid.vm.conversion.layer.SourceText.dedent(content))): LiteralRead
     } |
       STRING_LITERAL.map(raw => Right((if raw.startsWith("'") then JavaLiteralKind.Character else JavaLiteralKind.Text) -> raw): LiteralRead) |
       NUMBER_LITERAL.!.map(raw => Right(JavaNumberLiteral.read(raw).getOrElse(JavaLiteralKind.OutOfRange -> raw)): LiteralRead) |

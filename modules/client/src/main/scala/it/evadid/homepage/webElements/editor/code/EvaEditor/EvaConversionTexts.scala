@@ -12,14 +12,15 @@ import it.evadid.vm.conversion.{ConversionChange, TargetConversion}
   */
 final case class EvaConversionTexts(unparsable: String, unsupported: String, line: String, warnings: String, pending: String,
     changes: String, rewrites: String) {
-  /** E.g. "This construct cannot be converted (line 3): while-else". */
-  def describe(failure: EvaConversionFailure): String = {
+  /** E.g. "This construct cannot be converted (line 3): while-else", the converter's message in `human`. */
+  def describe(failure: EvaConversionFailure, human: HumanLanguage): String = {
     val summary = failure.error.kind match {
       case ProgrammingConversionKind.Unparsable => unparsable
       case ProgrammingConversionKind.UnsupportedConstruct => unsupported
     }
     val located = failure.error.line.fold(summary)(number => s"$summary (${line.replace("{line}", number.toString)})")
-    if failure.detail.isEmpty then located else s"$located: ${failure.detail}"
+    val detail = failure.message.getInLanguage(human)
+    if detail.isEmpty then located else s"$located: $detail"
   }
 
   /** A language tab for converting to `target`: disabled while pending and when blocked, warned with its changes and
@@ -30,7 +31,7 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
     val converting = target match {
       case Status.Pending => Availability.Disabled(pending)
       case Status.Failed(_) | Status.Ready(TargetConversion.Lossless) => Availability.Available
-      case Status.Ready(TargetConversion.Blocked(error, detail)) => Availability.Disabled(describe(EvaConversionFailure(error, detail)))
+      case Status.Ready(TargetConversion.Blocked(error, message)) => Availability.Disabled(describe(EvaConversionFailure(error, message), human))
       case Status.Ready(TargetConversion.WithChanges(found)) => Availability.Warned(listed(found, human))
     }
     committing(rewritten, human).fold(converting)(note => converting match {

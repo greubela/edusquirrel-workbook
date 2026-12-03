@@ -45,18 +45,17 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 
 | Responsibility | Location under `vm` |
 | --- | --- |
-| Editing API for the editors, on top of the conversion API (never frontends or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `JavaMethodEditing`, `PythonMethodEditing`, `OwnerSources`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
-| Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`), reading (`parse`, `readState`, `fromLegacy`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The step objects behind it are `private[vm]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
-| Layer 0: formats, `RawProgram`, `ProjectCodec`, manifest | `conversion.project` |
+| Editing API for the editors, on top of the conversion API (never frontends or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `ProgramOwners`, `JavaMethodEditing`, `PythonMethodEditing`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
+| Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`: the [project download](#project-downloads)), reading (`parse`, `readState`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The step objects behind it are `private[vm]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
+| Layer 0: formats (single file, archive, BlueJ), `RawProgram`, `ProjectCodec` (the one project writer; `ZipDirectory` reads and writes ZIPs), manifest | `conversion.project` |
 | Route assembly (`private[vm]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
 | Steps beside the route (`private[vm]`): a source as written (Snap's XML document, declarations, editors' `SourceView`s, class diagrams) and writing parts (fragments, Python to run, Snap documents) | `conversion` (`SourceSteps`, `WritingSteps`) |
-| Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations`; the one lexer `CodeLexer` | `conversion.layer` |
-| Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers; Snap's XML reader | `conversion.javacode` (`JavaFrontend`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` (`SourceParsing`) |
+| Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations`; the one lexer `CodeLexer`; positions as written (`SourceSpan`, `SourceLines`, `SourceIdentity`) and text operations (`SourceText`) | `conversion.layer` |
+| Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers; Java's input limits; Snap's XML reader and its `SyntaxFailure` | `conversion.javacode` (`JavaFrontend`, `JavaInputLimits`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` (`SourceParsing`) |
 | Language-independent layer: `NeutralProgram`, neutral patterns; built-in spellings | `conversion.neutral`, `conversion.intrinsics` |
 | Binding (neutral → `BeExpression`) | `conversion.binding` (`ParsedProgramBuilder`, `JavaToExpression`, `PythonToExpression`) |
 | Views: declaration queries, UML class diagrams (library boxes from `KnownDependencies.api`, `LibraryStubs`), layout-free comparison | `conversion.views`, `structure` |
 | Writing a project: `LanguageWriter`, `ProjectLayout`; module layout of printers | `conversion.writing`, `conversion.printing` |
-| Text utilities: spans, lines, Python's normalized text, syntax failures, Java's input limits | `parsing.source` |
 | Snap block validation and mapping | `conversion.snapexpression`, `turtlestitchexpression` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
@@ -265,6 +264,20 @@ blocks, with `report` ending the function. Unused reporter results, bare returns
 undeclared return types without a supported Snap form are rejected. See
 `ReturningFunctionConversionSpec` and `ParsedTypeInferenceSpec`.
 
+## Overloads
+
+As `BeDefineFunction`s, functions and methods of one name are told apart by their number of parameters: Java's
+overloads read as distinct functions, and each call binds to the overload of its number of arguments (the binder's
+`SymbolTable` and `CallBinding`, `ParsedTypeInference`, the interpreter). Overloads of as many parameters
+(`area(int)`, `area(double)`) and constructor overloads (Python has one `__init__`) are unsupported parts at their
+declarations (`JavaUnsupported.overloads`), as is a Python `def` replacing one of its name with other parameters.
+Java writes overloads natively; a Snap block's spec holds its inputs (`draw %size`, `draw`), and the meta information
+keys an overloaded block's signature by name and count (`draw/1`, `SnapMetaHeader.functionKey`). Python has one
+function per name: the writer (`PythonOverloads`) keeps the name for the overload of fewest parameters and writes the
+others as `name_<count>` (a name the program does not use), noting each as a writing message; the module meta
+information maps the written names back (`ModuleMeta.overloads`, `{"draw_1": "draw"}`), applied by `Pipelines.withMeta`,
+so Java → Python → Java keeps the tree and text. `OverloadedMethodsSpec` checks the round trips and runs.
+
 ## Unfinished and unsupported source
 
 `BeExpressionUnparsable` retains unreadable source; `BeExpressionUnsupported` retains
@@ -287,7 +300,7 @@ The Java and Python node families are typed by their layer
 narrowing as `JavaNarrowed`; Java's unsigned `>>>` is unsupported), Java's statement increments become assignments and
 Python's `a < b < c` becomes `a < b and b < c`. Adjusting (`AdjustJavaUnsupported`, `AdjustPythonUnsupported`) removes
 the nodes that never have a shared form, which exist only up to Normalized, so the lowering matches only what it can
-represent. Nested functions, overloaded methods and Java object-method
+represent. Nested functions, overloads of as many parameters ([overloads](#overloads)) and Java object-method
 overrides remain placeholders: the shared model does not provide their scope or dispatch semantics.
 Readable code never fails reading: what the lowering or the binder cannot represent (a local hiding a module field,
 program arguments, further `main` methods, instance members beside a start, types such as `char`, calls that do not
@@ -310,8 +323,8 @@ locals of `main`. Readers build it from each language's start:
 | program variables | module variables | static fields of `Main` (also `static` loose declarations) | project variables a custom block or loose script uses |
 | locals of `main` | `main`'s variables | `main`'s variables, loose declarations | all other project variables |
 
-A program has one `main`, its start: Java's `Main` may not overload it (rejected as unsupported), and Python defines it
-once. A `main` that is no entry function (it takes parameters, or is not called once, last) prints in Python and Snap,
+A program has one `main`, its start: a further Java `main` of other parameters is a helper function (an
+[overload](#overloads)), and Python defines it once. A `main` that is no entry function (it takes parameters, or is not called once, last) prints in Python and Snap,
 but Java, whose `main` is the start, rejects it. An empty `main` starts nothing, so an empty program stays empty.
 
 Printers follow this structure. `ModuleLayout` places startup: classes first, then the module variables with a literal
@@ -343,7 +356,8 @@ built-in, and Java uses `Math.*` where Python imports from `math`/`random`.
 A program's main methods are where a run can start (the green flags of the class diagram and the editor gutter).
 `ProgrammingStateConverter.mainEntries(raw)` lists them as [`MainEntry`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/MainEntry.scala)s
 (`path`, a [`StructurePath`](#conversion-analysis) such as `[class Second, function main(String[])]`, `module`, and
-the definition's `span` as `definitionPaths` gives it), in program order, from the cached layers:
+the definition's `span` as `definitionPaths` gives it, for Python from its `def` line after any decorators, where the
+flag sits), in program order, from the cached layers:
 
 - Java (decision D7): each class whose global script `MoveMainMethodsToGlobalCode` makes, at the method it starts
   (`startOf`: `static void main(String[])`, else a static parameterless `main`); an instance `main` never counts.
@@ -357,15 +371,19 @@ A run starts at the first main unless another one is chosen: `withEntry(raw, pat
 calling the chosen start last instead of the entry function (`EntryFunction.startingAt`, a pure selection), so the
 other mains do not run; their scripts' fields are still initialized. The interpreter (`ProgramAnalysis.turtle`) and
 the Python a run executes (`ProgramAnalysis.python`, written by converter 3) both start from it; a Python state runs as
-written, as its only main is its start. A first class that overloads `main` runs its start as startup code
-(`JavaToNeutral`), also when another main is chosen.
+written, as its only main is its start. A first class that overloads `main` (calling a `main` from its start) cannot
+name its start `main`: alone it runs the start as startup code; beside later mains its start is the entry function
+`main1`, so choosing another main skips it (`JavaToNeutral.firstStartNames`).
 
 ## Project downloads
 
-`ProjectExport` produces BlueJ Java projects, Python `main.py`, Snap XML or the Eva expression
-state (`ProgrammingState.serializer` JSON) with required libraries and exercise data; file endings
-are `ProgrammingLanguage.fileEnding` (`java`, `py`, `xml`, `evacode`). Single-file projects download
-as that file, others as a ZIP (`ZipArchive`). `InfoUtil.downloadName` names every download (time, then subject).
+The editor's download ([`ProjectDownload`](../modules/client/src/main/scala/it/evadid/homepage/webElements/download/ProjectDownload.scala))
+is Layer 0's writing API: `ProgrammingStateConverter.toBytes` in the format of the state's language — `BlueJ(title)`
+for Java, a single source file for Python (`.py`), Snap (`.xml`) and Eva (`.evacode`, the shared tree's
+`ProgrammingState.serializer` JSON) — saved as `InfoUtil.downloadName` (time, then subject) plus the format's
+extension; archive entries carry the download time. When nothing is saved, the failed step's message (localized; a
+`ProjectError` fails the packing step) is shown beside the button. `readProject` is the reading half; no editor
+uploads projects yet. `ProjectDownloadSpec` pins every language's download in a reference file.
 
 ## Applied patterns and diagnostics
 
@@ -392,14 +410,18 @@ Each frontend declares its layers' patterns as one ordered list (`LayerRewrites`
 trees, the phase rewrite, patterns on the new layer's trees); `ProgrammingStateConverter.readingPatterns(language)`
 lists them, in this order:
 
-| Layer | Java | Python |
-| --- | --- | --- |
-| Normalized | `java-compound-assignment`, `java-increment`, `java-move-main-methods-to-global-code` | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard`, `python-print-to-error-stream` |
-| Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | `python-unsupported-statement`, `python-unsupported-expression` |
-| Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | `intrinsics-read-python`, then the shared ones |
+| Layer | Java | Python | Snap |
+| --- | --- | --- | --- |
+| Normalized | `java-compound-assignment`, `java-increment`, `java-move-main-methods-to-global-code` | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard`, `python-print-to-error-stream` | `snap-variable-getter` |
+| Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | `python-unsupported-statement`, `python-unsupported-expression` | `snap-intrinsic-helper-definitions`, `snap-timed-speech`, `snap-unsupported-block` |
+| Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | `intrinsics-read-python`, then the shared ones | `intrinsics-read-snap`, then the shared ones |
 
-Snap applies `intrinsics-read-snap` and the shared ones; its normalizing and adjusting steps apply no pattern.
-`ConversionDiagnosticsSpec` pins these lists.
+Snap's patterns ([`SnapPatterns`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapPatterns.scala))
+report blocks, not spans: their applied patterns have no location. `snap-unsupported-block` reports each unsupported
+block with its reason before adjusting fails. `ConversionDiagnosticsSpec` and `SnapPhasesSpec` pin these lists.
+
+Diagnostics students see carry their text in English and German (`PipelineMessage`, a `LanguageMap`); editors show them
+in the page's language (`environment.humanLanguage`), also a blocked conversion's reason.
 
 ## Reading text as written
 
@@ -408,16 +430,24 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`. 
 analyses read a single text with `source(text, language)`, which gives a
 [`SourceView`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/SourceView.scala) and no syntax tree. The
 view holds the text's declarations, the spans the grammar cannot read, and whether brackets, strings and comments close
-(`balanced`). It also gives the code of a range without comments (`code`) and tells whether a range holds only
-comments and whitespace (`onlyTriviaAround`). Snap XML is read with `snapDocument`.
+(`balanced`). It also gives the code of a range without comments (`code`), tells whether a range holds only
+comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` with their paths and spans, as
+`definitionPaths` names those of a program's modules. Snap XML is read with `snapDocument`.
 
 - **One lexer.** [`layer.CodeLexer`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala)
   holds both grammars' tokens. It also checks the closure, trivia and comments of text the grammars cannot read.
   `JavaLexer` holds only the Java grammar's keyword and name rules on top of it. There is no token-level structure step.
 - **Unfinished and invalid text.** It stays in the Parsed layer as unparsable nodes: Java's per statement, or one
-  placeholder at the offset where an input limit stops reading (`JavaInputLimits`). Later layers keep them as
-  placeholders and never drop them. `ParsedProgram.classes` names an unfinished Java class by its header; the structure
-  editors' owners come from it (`ProgramOwners`).
+  placeholder at the offset where an input limit stops reading (`JavaInputLimits`, a character scan before the grammar
+  runs: the grammar lexes inline, so there is no token stream to bound instead). Later layers keep them as placeholders
+  and never drop them.
+- **Owners and definitions.** One way each: the structure editors' owners (Java's classes with the text before them,
+  Python's classes and module code) and the ranges they are read from come from the program's Parsed layer
+  (`ParsedProgram.classes`, which names an unfinished Java class by its header; `ProgramOwners`); a definition's path
+  and span within a text from `SourceView.definitions` (`StructurePath.definitions`). Editing an owner replaces only the
+  range it was read from (`ProgramOwners.written`), so the rest stays as written; owners added or removed are joined
+  anew, Python's imports before its classes (class bodies may use them). The written text tells where each owner's
+  pieces lie (`ProgramOwners.Written`), which places the editors' fragments, marks and flags.
 - **Libraries and models.** Java and Python library definitions are masked with spaces before parsing, so source
   offsets are preserved. Typed models enter converters directly: a `SnapScalaModel.Document` is never written to XML to
   be read again.
@@ -432,8 +462,8 @@ comments and whitespace (`onlyTriviaAround`). Snap XML is read with `snapDocumen
   logical lines) whose map back to the original offsets gives every node its span as written. Function definitions
   carry their spans into binding (`ReadProgram.sourceFunctions`). Positions are never recovered by searching for
   source fragments.
-- **Exceptions.** The flowchart gutters still read the Parsed node families (`ParsedProgram`). `parsing.source` holds
-  only text utilities: spans, lines, Python's normalized text, syntax failures, source identity and Java's input limits.
+- **Exceptions.** The flowchart gutters and the located source warnings (`vm.analysis`) still read the Parsed node
+  families (`ParsedProgram`), the warnings also the cached lowering (`Pipelines.*.fromParsed`).
 
 Tests: `SourceViewSpec`, `SourceTextSpec`, `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `SnapSourceSpec`,
 `PipelinesSpec`.
@@ -442,7 +472,7 @@ Tests: `SourceViewSpec`, `SourceTextSpec`, `SourceBindingSpec`, `LocatedSourceWa
 
 `ProgrammingStateConverter.conversionAnalysis(state, targets)` tells editors before a switch what converting does
 ([`ConversionAnalysis`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ConversionAnalysis.scala)):
-`reading`, the diagnostics of reading a Java or Python state into the shared tree (on the cached `read`), and per target a `TargetConversion`: `Blocked(error, detail)` when `convertToLanguage` fails, `Lossless`
+`reading`, the diagnostics of reading a Java or Python state into the shared tree (on the cached `read`), and per target a `TargetConversion`: `Blocked(error, message)` (the reason in each language) when `convertToLanguage` fails, `Lossless`
 without diagnostics, otherwise `WithChanges` with reading's and the writer's diagnostics. Each `ConversionChange` keeps
 its layer, step, kind and message, the span it was reported at (`location`; module-less spans lie in the only text
 module) and the path of the innermost definition holding it. It is serializable with literal tags (`blocked`,

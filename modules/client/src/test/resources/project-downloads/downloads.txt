@@ -1,0 +1,310 @@
+== 2026-11-27_13-05-09_Turtle_Quadrat.zip application/zip
+entries=6 bytes=10861
+-- 2026-11-27_13-05-09_Turtle_Quadrat/ made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=00000000 sizes=0/0 extra=0 comment=0 external=10
+
+-- 2026-11-27_13-05-09_Turtle_Quadrat/Main.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=c8dc41ff sizes=367/367 extra=0 comment=0 external=0
+import java.util.List;
+import java.util.ArrayList;
+
+// Draws a square.
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> sides = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Turtle.forward(100);
+            Turtle.right(90);
+            sides.add(i);
+        }
+        Turtle.fd(Helper.twice(5));
+    }
+}
+
+-- 2026-11-27_13-05-09_Turtle_Quadrat/Helper.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=41a04604 sizes=139/139 extra=0 comment=0 external=0
+import java.util.List;
+import java.util.ArrayList;
+
+/* Doubles numbers. */
+
+class Helper {
+    static int twice(int x) { return 2 * x; }
+}
+
+-- 2026-11-27_13-05-09_Turtle_Quadrat/Turtle.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=230f01fc sizes=8100/8100 extra=0 comment=0 external=0
+class Turtle {
+    // Turtle graphics for running this program on a regular JVM.
+    private record Mark(double x1, double y1, double x2, double y2, java.awt.Color color, float width, boolean dot) {}
+    private static final java.util.List<Mark> marks = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static double posX = 0;
+    private static double posY = 0;
+    private static double heading = 0;
+    private static boolean penIsDown = true;
+    private static java.awt.Color penColor = java.awt.Color.BLACK;
+    private static float penWidth = 1;
+    private static boolean turtleVisible = true;
+    private static int animationSpeed = 3;
+    private static javax.swing.JFrame window;
+
+    /** The drawn segments as {x1, y1, x2, y2}, with y pointing up. */
+    public static java.util.List<double[]> segments() {
+        return marks.stream().filter(mark -> !mark.dot()).map(mark -> new double[] {mark.x1(), mark.y1(), mark.x2(), mark.y2()}).toList();
+    }
+
+    private static void moveTo(double x, double y) {
+        if (penIsDown) marks.add(new Mark(posX, posY, x, y, penColor, penWidth, false));
+        posX = x;
+        posY = y;
+        repaint();
+    }
+
+    private static void move(double distance) {
+        double radians = Math.toRadians(heading);
+        moveTo(posX + distance * Math.cos(radians), posY + distance * Math.sin(radians));
+    }
+
+    public static void circle(double radius, double extent) {
+        int steps = 1 + (int) (Math.min(11 + Math.abs(radius) / 6.0, 59.0) * Math.abs(extent) / 360.0);
+        circle(radius, extent, steps);
+    }
+
+    /** CPython's turtle.circle: chords with a half turn at both ends. */
+    public static void circle(double radius, double extent, double stepsValue) {
+        if (!Double.isFinite(stepsValue) || stepsValue < 1 || stepsValue > Integer.MAX_VALUE || stepsValue != Math.rint(stepsValue))
+            throw new IllegalArgumentException("Circle steps must be a positive integer");
+        int steps = (int) stepsValue;
+        double turn = extent / steps;
+        double length = 2 * radius * Math.sin(Math.toRadians(turn / 2));
+        if (radius < 0) { length = -length; turn = -turn; }
+        heading += turn / 2;
+        for (int step = 0; step < steps; step++) {
+            move(length);
+            heading += turn;
+        }
+        heading -= turn / 2;
+    }
+
+    private static java.awt.Color parseColor(String value) {
+        String name = value.trim().toLowerCase(java.util.Locale.ROOT);
+        if (name.matches("#[0-9a-f]{3}"))
+            name = "#" + name.charAt(1) + name.charAt(1) + name.charAt(2) + name.charAt(2) + name.charAt(3) + name.charAt(3);
+        if (name.matches("#[0-9a-f]{6}")) return java.awt.Color.decode(name);
+        return switch (name) {
+            case "black" -> java.awt.Color.BLACK;
+            case "white" -> java.awt.Color.WHITE;
+            case "red" -> java.awt.Color.RED;
+            case "green" -> java.awt.Color.GREEN;
+            case "blue" -> java.awt.Color.BLUE;
+            case "yellow" -> java.awt.Color.YELLOW;
+            case "cyan" -> java.awt.Color.CYAN;
+            case "magenta" -> java.awt.Color.MAGENTA;
+            case "orange" -> new java.awt.Color(255, 165, 0);
+            case "purple" -> new java.awt.Color(160, 32, 240);
+            case "gray", "grey" -> new java.awt.Color(190, 190, 190);
+            default -> throw new IllegalArgumentException("Unsupported turtle color: " + value + "; use #RRGGBB");
+        };
+    }
+
+    private static void repaint() {
+        if (java.awt.GraphicsEnvironment.isHeadless()) return;
+        if (window == null) {
+            window = new javax.swing.JFrame("Turtle");
+            window.setDefaultCloseOperation(javax.swing.JFrame.DISPOSE_ON_CLOSE);
+            window.add(new javax.swing.JPanel() {
+                @Override
+                protected void paintComponent(java.awt.Graphics graphics) {
+                    super.paintComponent(graphics);
+                    double centerX = getWidth() / 2.0;
+                    double centerY = getHeight() / 2.0;
+                    java.awt.Graphics2D drawing = (java.awt.Graphics2D) graphics;
+                    for (Mark mark : marks) {
+                        drawing.setColor(mark.color());
+                        drawing.setStroke(new java.awt.BasicStroke(Math.max(0.1f, mark.width()), java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+                        if (mark.dot()) drawing.fill(new java.awt.geom.Ellipse2D.Double(centerX + mark.x1() - mark.width() / 2,
+                            centerY - mark.y1() - mark.width() / 2, mark.width(), mark.width()));
+                        else drawing.draw(new java.awt.geom.Line2D.Double(centerX + mark.x1(), centerY - mark.y1(), centerX + mark.x2(), centerY - mark.y2()));
+                    }
+                    if (turtleVisible) {
+                        double angle = Math.toRadians(heading);
+                        java.awt.geom.Path2D turtle = new java.awt.geom.Path2D.Double();
+                        turtle.moveTo(centerX + posX + 8 * Math.cos(angle), centerY - posY - 8 * Math.sin(angle));
+                        turtle.lineTo(centerX + posX + 6 * Math.cos(angle + 2.5), centerY - posY - 6 * Math.sin(angle + 2.5));
+                        turtle.lineTo(centerX + posX + 6 * Math.cos(angle - 2.5), centerY - posY - 6 * Math.sin(angle - 2.5));
+                        turtle.closePath();
+                        drawing.setColor(penColor);
+                        drawing.setStroke(new java.awt.BasicStroke(1));
+                        drawing.draw(turtle);
+                    }
+                }
+            });
+            window.setSize(800, 600);
+            window.setVisible(true);
+        }
+        window.repaint();
+        if (animationSpeed > 0) {
+            try { Thread.sleep((11 - animationSpeed) * 4L); }
+            catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+        }
+    }
+
+    public static void forward(double distance) {
+        move(distance);
+    }
+
+    public static void backward(double distance) {
+        move(-distance);
+    }
+
+    public static void turnLeft(double angle) {
+        heading += angle;
+    }
+
+    public static void turnRight(double angle) {
+        heading -= angle;
+    }
+
+    public static void penUp() {
+        penIsDown = false;
+    }
+
+    public static void penDown() {
+        penIsDown = true;
+    }
+
+    public static void circle(double radius) {
+        circle(radius, 360);
+    }
+
+    public static void setPosition(double x, double y) {
+        moveTo(x, y);
+    }
+
+    public static void setheading(double angle) {
+        heading = angle;
+    }
+
+    public static void speed(double value) {
+        animationSpeed = value >= 0.5 && value < 10.5 ? (int) Math.rint(value) : 0;
+    }
+
+    public static void color(String value) {
+        penColor = parseColor(value);
+    }
+
+    public static void pensize(double width) {
+        penWidth = (float) width;
+    }
+
+    public static void home() {
+        moveTo(0, 0);
+        heading = 0;
+    }
+
+    public static void setx(double x) {
+        moveTo(x, posY);
+    }
+
+    public static void sety(double y) {
+        moveTo(posX, y);
+    }
+
+    public static void dot(double size) {
+        marks.add(new Mark(posX, posY, posX, posY, penColor, (float) size, true));
+        repaint();
+    }
+
+    public static void showturtle() {
+        turtleVisible = true;
+        repaint();
+    }
+
+    public static void hideturtle() {
+        turtleVisible = false;
+        repaint();
+    }
+
+    public static void reset() {
+        marks.clear();
+        posX = 0;
+        posY = 0;
+        heading = 0;
+        penIsDown = true;
+        penColor = java.awt.Color.BLACK;
+        penWidth = 1;
+        turtleVisible = true;
+        animationSpeed = 3;
+        repaint();
+    }
+
+    public static void clear() {
+        marks.clear();
+        repaint();
+    }
+
+    public static void fd(double distance) {
+        forward(distance);
+    }
+
+    public static void right(double angle) {
+        turnRight(angle);
+    }
+}
+
+-- 2026-11-27_13-05-09_Turtle_Quadrat/package.bluej made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=715d51b8 sizes=725/725 extra=0 comment=0 external=0
+#BlueJ package file
+package.numDependencies=0
+package.numTargets=3
+package.editor.width=900
+package.editor.height=600
+package.editor.x=40
+package.editor.y=40
+project.charset=UTF-8
+readme.name=@README
+readme.x=10
+readme.y=10
+target1.name=Main
+target1.type=ClassTarget
+target1.showInterface=false
+target1.x=70
+target1.y=30
+target1.width=120
+target1.height=50
+target1.naviview.expanded=false
+target2.name=Helper
+target2.type=ClassTarget
+target2.showInterface=false
+target2.x=220
+target2.y=30
+target2.width=120
+target2.height=50
+target2.naviview.expanded=false
+target3.name=Turtle
+target3.type=ClassTarget
+target3.showInterface=false
+target3.x=370
+target3.y=30
+target3.width=120
+target3.height=50
+target3.naviview.expanded=false
+
+-- 2026-11-27_13-05-09_Turtle_Quadrat/README.TXT made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=1bc987e6 sizes=524/524 extra=0 comment=0 external=0
+------------------------------------------------------------------------
+This is the project README file.
+------------------------------------------------------------------------
+
+PROJECT TITLE: 2026-11-27_13-05-09_Turtle_Quadrat
+PURPOSE OF PROJECT: Exported from the EduSquirrel workbook to continue working in BlueJ.
+HOW TO START THIS PROJECT: Compile all classes, then call a class's static main method.
+
+LIBRARIES: Turtle provide the workbook's library outside the workbook. Their data and behaviour match the exercise.
+
+== 2026-11-27_13-05-09_Turtle_Quadrat.py text/x-python
+import turtle
+
+for i in range(4):
+    turtle.forward(100)
+    turtle.left(90)
+
+== 2026-11-27_13-05-09_Turtle_Quadrat.xml application/xml
+<project name="fromBeExpression" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="fromBeExpression"><notes></notes><hidden></hidden><headers><metaInformation>{&quot;$type&quot;:&quot;SnapStateMetaInformation&quot;,&quot;availableDependencies&quot;:[&quot;Turtle&quot;]}</metaInformation></headers><code></code><blocks></blocks><primitives></primitives><stage name="Stage" width="480" height="360" costume="0" color="255,255,255,1" tempo="60" threadsafe="false" penlog="false" volume="100" pan="0" lines="round" ternary="false" hyperops="true" codify="false" inheritance="true" sublistIDs="false" id="6"><costumes><list struct="atomic" id="7"></list></costumes><sounds><list struct="atomic" id="8"></list></sounds><variables></variables><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1" x="0" y="0" heading="90" scale="0.1" volume="100" pan="0" rotation="1" draggable="true" hidden="true" costume="0" color="0,0,0,1" pen="tip" id="13"><costumes><list struct="atomic" id="14"></list></costumes><sounds><list struct="atomic" id="15"></list></sounds><blocks></blocks><variables></variables><scripts><script x="156" y="66"><block s="receiveGo"></block><block s="forward"><l>100</l></block><block s="forward"><l>100</l></block></script></scripts></sprite></sprites></stage><variables></variables></scene></scenes><creator>anonymous</creator><origCreator></origCreator><origName></origName></project>
+== 2026-11-27_13-05-09_Turtle_Quadrat.evacode application/json
+{"$type":"Expression","value":{"$type":"ProgrammingStateBeExpression","expression":{"$type":"BeStartProgram","startSequence":{"body":[{"$type":"BeRepeatNr","amount":{"$type":"BeUseValue","value":{"$type":"BeDataValueLiteral","literalString":"4"},"contextIfKnown":null},"body":{"body":[{"$type":"BeFunctionCall","target":{"$type":"StaticMethod","definition":{"inputs":[{"name":{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","distance"]]},"variableType":"Numeric"}],"outputs":{"name":{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","result"]]},"variableType":"Unit"},"body":{"body":[{"$type":"BeSequence","body":[],"sequenceInfo":{"mustEvaluateTo":null}}],"sequenceInfo":{"mustEvaluateTo":null}},"functionTypeInfo":{"isMethodInClass":{"name":{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","turtle"]]},"attributes":[],"methods":[]},"isNamed":{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","forward"]]},"funcType":"StaticMethod"},"intrinsic":"Turtle"}},"parameterValueMap":[[{"name":{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","distance"]]},"variableType":"Numeric"},{"$type":"BeUseValue","value":{"$type":"BeDataValueLiteral","literalString":"100"},"contextIfKnown":null}]]},{"$type":"BeFunctionCall","target":{"$type":"StaticMethod","definition":{"inputs":[{"name":{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","angle"]]},"variableType":"Numeric"}],"outputs":{"name":{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","result"]]},"variableType":"Unit"},"body":{"body":[{"$type":"BeSequence","body":[],"sequenceInfo":{"mustEvaluateTo":null}}],"sequenceInfo":{"mustEvaluateTo":null}},"functionTypeInfo":{"isMethodInClass":{"name":{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","turtle"]]},"attributes":[],"methods":[]},"isNamed":{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","left"]]},"funcType":"StaticMethod"},"intrinsic":"Turtle"}},"parameterValueMap":[[{"name":{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","angle"]]},"variableType":"Numeric"},{"$type":"BeUseValue","value":{"$type":"BeDataValueLiteral","literalString":"90"},"contextIfKnown":null}]]}],"sequenceInfo":{"mustEvaluateTo":null}}}],"sequenceInfo":{"mustEvaluateTo":null}}},"availableDependencies":["FetchText","System","Turtle"]}}

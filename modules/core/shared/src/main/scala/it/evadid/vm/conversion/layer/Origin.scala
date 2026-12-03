@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.layer
 
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.parsing.source.SourceSpan
 
 /** Where a syntax node comes from: read from a module's text, or created by a pattern for the node it replaced. A node
   * a pattern creates keeps the origin of what it replaced, so diagnostics on rewritten code point at the source.

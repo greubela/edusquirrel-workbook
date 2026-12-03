@@ -104,6 +104,17 @@ final class FeedbackPresentationSpec extends FunSuite:
     }
   }
 
+  test("cleanup notes read the code's tree: the unused imported name, with never called functions left out") {
+    val source = "from math import floor, ceil\n\ndef unused():\n    return ceil(1)\n\n" +
+      "def pairs(xs):\n    # pairs.append(x)\n    result = []\n    for x in xs:\n        for y in xs:\n            result.append((x, y))\n    return result\n\nprint(pairs([floor(1.5)]))\n"
+    val script = request().copy(pythonSourceOverride = Some(source), config = BlockFeedbackConfig(enableUnitTests = true, isScriptExercise = true))
+    val hint = BlockFeedbackFeedbackBuilder.buildFeedback(script, plan, success, Nil, Nil).displayHints.mkString("\n")
+    assert(hint.contains("1. A small cleanup: Unused import on line 1: 'ceil'"), hint)
+    assert(hint.contains("2. You could simplify nested loops with list comprehensions"), hint)
+    val german = BlockFeedbackFeedbackBuilder.buildFeedback(script.copy(humanLanguage = AppLanguage.German), plan, success, Nil, Nil)
+    assert(german.displayHints.mkString.contains("Nicht verwendeter Import in Zeile 1: 'ceil'"), german.displayHints.mkString)
+  }
+
   test("passing test rows do not hide a runtime error") {
     val outcome = success.copy(runtimeError = Some("Execution stopped unexpectedly."))
     val feedback = BlockFeedbackFeedbackBuilder.buildFeedback(request(), plan, outcome, Nil, Nil)

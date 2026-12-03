@@ -69,8 +69,14 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
     owner.methods.find(_.functionTypeInfo.funcType == Constructor).getOrElse(
       BeDefineFunction(Nil, None, BeExpression.pass, BeFunctionTypeInfo(Some(owner.copy(methods = Nil)), None, Constructor)))
 
-  private def findMethod(owner: BeDefineClass, sourceName: String): Option[BeDefineFunction] =
-    owner.methods.find(_.functionTypeInfo.displayName.universalInterpretation() == it.evadid.vm.naming.BeEntityName.fromCodeString(sourceName).universalInterpretation())
+  /** The method `sourceName` of `owner`: of its overloads, the one of `arity` parameters, else the first, which a call
+    * with that many arguments cannot bind to ([[bind]]).
+    */
+  private def findMethod(owner: BeDefineClass, sourceName: String, arity: Int): Option[BeDefineFunction] = {
+    val overloads = owner.methods.filter(_.functionTypeInfo.displayName.universalInterpretation() ==
+      it.evadid.vm.naming.BeEntityName.fromCodeString(sourceName).universalInterpretation())
+    overloads.find(_.inputs.size == arity).orElse(overloads.headOption)
+  }
 
   /** `path(arguments)`, a call written by name: a class's constructor (`Player(…)`), a class's static method
     * (`Main.forward(…)`), a method of an object a variable or the current object holds (`team.add(…)`), or else a
@@ -85,7 +91,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
         val receiverSource = path.init.mkString(".")
         val methodName = path.last
         context.lookupClass(receiverSource).filter(_ => !isVariable(receiverSource)) match {
-          case Some(owner) => ParseStep.pure(findMethod(owner, methodName) match {
+          case Some(owner) => ParseStep.pure(findMethod(owner, methodName, arguments.size) match {
             case None => unbound(name, arguments, noMethod(owner, methodName))
             case Some(method) if method.functionTypeInfo.funcType != StaticMethod => unbound(name, arguments, s"Instance method '$name' needs an object.")
             case Some(method) => bind(name, BeCallTarget.StaticMethod(method), arguments)
@@ -154,7 +160,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
       case None => unsupportedMethod(instance, methodName, arguments)
       case Some(owner) =>
         val callee = s"${written(instance)}.$methodName"
-        findMethod(owner, methodName) match {
+        findMethod(owner, methodName, arguments.size) match {
           case None => unbound(callee, arguments, noMethod(owner, methodName))
           case Some(method) if method.functionTypeInfo.funcType != Method => unbound(callee, arguments, s"Static method '$name' must be called on its class.")
           case Some(method) => bind(callee, BeCallTarget.InstanceMethod(instance, method), arguments)

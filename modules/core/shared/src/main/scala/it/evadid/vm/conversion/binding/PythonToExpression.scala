@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.binding.{ParsedProgramBuilder, SymbolTable}
 import it.evadid.vm.conversion.printing.EntryFunction
-import it.evadid.vm.parsing.source.{SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
 import it.evadid.vm.conversion.neutral.NeutralProgram
 
 /** Python's binding: the neutral program ([[it.evadid.vm.conversion.pythoncode.PythonToNeutral]]) → shared expression

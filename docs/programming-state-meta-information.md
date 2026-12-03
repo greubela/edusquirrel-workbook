@@ -18,7 +18,7 @@ PythonStateMetaInformation(availableDependencies,
   visibilities: Map[String, BeVisibility])   // what the name prefixes cannot show (see Visibility)
 SnapStateMetaInformation(availableDependencies,
   variables: Map[String, VariableConfig],    // by Snap name: VariableConfig(name, associatedType, position)
-  functions: Map[String, FunctionConfig],    // by block name: parameter, result and own variable types
+  functions: Map[String, FunctionConfig],    // by block name (`name/count` for overloads): parameter, result and own variable types
   visibilities: Map[String, BeVisibility])   // Snap shows no visibility
 enum VariablePosition { Program; LocalOf(function); StaticOf(owner) }
 ```
@@ -37,11 +37,12 @@ libraries whose exact definitions the text holds; libraries the text merely call
 
 - Converter 2 reads a state with its meta information: `ProgrammingStateConverter.read` (a raw program), `ProgrammingStateConverter.readSnap` (model and meta).
 - Converter 3 records what the expression's structure implies: `ProgrammingStateInternalRepresentation.of` (Java's
-  global code written as `Main`; Python's visibilities as its module's `ModuleMeta`), `ProgrammingStateSnapScalaModel.of`
+  global code written as `Main`; Python's visibilities and the names it writes overloads under as its module's `ModuleMeta`,
+  see [overloads](programming-conversions.md#overloads)), `ProgrammingStateSnapScalaModel.of`
   (`BeToSnap.metaInformation`).
 
 Java's and Python's `ProgrammingStateInternalRepresentation` holds a `RawProgram` of one module: its text, its
-`ModuleMeta` (Python's visibilities) and the program's dependencies; `metaInformation` is derived from them. It is
+`ModuleMeta` (Python's visibilities and overload names) and the program's dependencies; `metaInformation` is derived from them. It is
 persisted as that program (`$type` `InternalRepresentation`; module `path`, `kind` literal, `text`, `meta` when not
 empty, `dependencies` by name), never as a tree; the tree is read again by the cached parse step.
 
@@ -73,18 +74,12 @@ The Snap state's meta information is an attribute; `projectXml` writes its depen
 scene header entry when the XML does not already hold them, and Snap's own editor keeps the entry, so a downloaded project
 keeps it and is self-contained: reading XML adds the header's dependencies to those it is given.
 
-## Legacy states
+## Deployed GdP states
 
-The one exception to the persisted-data policy, requested explicitly and limited to this codec: `ProgrammingState`'s
-reader first reads the current schema and, only if that fails, the schemas of `ProgrammingStateJavaStructured` and
-`…PythonStructured` (now `ProgrammingStateLegacy`, read only): with meta information and `uncommitted` sources
-(`MetaInformationPayload`; drafts are dropped), and before it (`usesDependencies`, `LegacyPayload`). Java and Python
-states of both are read again from their program text with their libraries and Python's visibilities through the one
-route `ProgrammingStateConverter.fromLegacy`; a Snap project's type headers become its meta information (`SnapLegacyHeaders`). Java states saved with
-the former `mainIsModule` read in the current schema (the field is ignored) and their text follows the current rules.
-States are always written in the current schema. Tests: `ProgrammingStateSerializationSpec` (legacy JSON of every state kind,
-hand-written for Java and Python), `LegacyProgrammingStateHistorySpec` (saved histories of that schema, with Java, Snap
-and BeExpression answers, in `core/jvm` test resources), `SnapMetaHeaderSpec` (a legacy Snap state's type headers).
+The only earlier schema read is that of answers [written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)
+(`usesDependencies`): Java and Python from their program text with their libraries, a Snap project's type headers
+(`name: type` lines, `def f(a: int) -> t:` block signatures) as its meta information. States are always written in the
+current schema.
 
 ## Edits
 
@@ -96,4 +91,4 @@ and BeExpression answers, in `core/jvm` test resources), `SnapMetaHeaderSpec` (a
   script variable named like a program variable (`k` → `k2`), which Snap keeps apart but Python and Java cannot.
 
 Tests: `JavaGlobalCodeSpec`, `SnapMetaHeaderSpec`, `ProgrammingStateEditsSpec`, `MetaInformationRoundTripSpec`,
-`ProgrammingStateSerializationSpec`, `LegacyProgrammingStateHistorySpec`, `VisibilityRoundTripSpec`.
+`ProgrammingStateSerializationSpec`, `GdpDeployedDataSpec`, `VisibilityRoundTripSpec`.

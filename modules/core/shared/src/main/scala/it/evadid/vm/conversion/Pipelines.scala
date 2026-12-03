@@ -107,12 +107,16 @@ private[vm] object Pipelines {
   }
 
   /** `program` with what its modules' meta information holds and their text cannot show: the visibilities of members
-    * and classes (Python's package-private members, [[it.evadid.vm.conversion.project.ModuleMeta]]).
+    * and classes (Python's package-private members, [[it.evadid.vm.conversion.project.ModuleMeta]]) and the names of
+    * overloads (Python's `draw_1` for `draw`).
     */
   private def withMeta(program: NeutralProgram, modules: Vector[RawModule]): NeutralProgram = {
     val visibilities = modules.flatMap(_.meta.visibilities).toMap
-    if visibilities.isEmpty then program
-    else it.evadid.vm.conversion.neutral.NeutralTree.withVisibility(program)(it.evadid.vm.code.defining.BeVisibility.lookup(visibilities))
+    val overloads = modules.flatMap(_.meta.overloads).toMap
+    val visible = if visibilities.isEmpty then program
+      else it.evadid.vm.conversion.neutral.NeutralTree.withVisibility(program)(it.evadid.vm.code.defining.BeVisibility.lookup(visibilities))
+    // Visibilities are kept by the names as written; overloads then take their shared names.
+    if overloads.isEmpty then visible else it.evadid.vm.conversion.neutral.NeutralTree.withFunctionNames(visible)(overloads)
   }
 
   private val mergeInfo = PipelineStepInfo("neutral-merge", PipelineLayer.LanguageIndependent, "Merge the modules", "Die Module zusammenführen")
@@ -213,8 +217,8 @@ private[vm] object Pipelines {
     * source functions and the libraries it calls without depending on them.
     */
   private def bound(language: ProgrammingLanguage, dependencies: Set[BeDependency], program: NeutralProgram)
-      : (it.evadid.vm.code.abstractions.BeExpression, Map[it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], it.evadid.vm.parsing.source.SourceSpan],
-        Map[it.evadid.vm.parsing.source.SourceSpan, it.evadid.vm.code.defining.BeDefineFunction], Set[BeDependency]) =
+      : (it.evadid.vm.code.abstractions.BeExpression, Map[it.evadid.vm.conversion.layer.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], it.evadid.vm.conversion.layer.SourceSpan],
+        Map[it.evadid.vm.conversion.layer.SourceSpan, it.evadid.vm.code.defining.BeDefineFunction], Set[BeDependency]) =
     language match {
       case AppLanguage.Java =>
         val (state, result) = JavaToExpression.convert(program, dependencies)

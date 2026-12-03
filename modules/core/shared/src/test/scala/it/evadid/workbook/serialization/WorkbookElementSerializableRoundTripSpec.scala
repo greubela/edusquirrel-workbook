@@ -187,6 +187,11 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     assertEquals(restored.interactionFormat.stateSerializer.serialize(source), original.interactionFormat.stateSerializer.serialize(source))
   }
 
+  test("turtle comparison policies are saved by their persisted names") {
+    assertEquals(TurtleDrawingPolicy.values.toList.map(write(_)), List("\"Segments\"", "\"Strokes\"", "\"Coverage\""))
+    TurtleDrawingPolicy.values.foreach(policy => assertEquals(read[TurtleDrawingPolicy](write(policy)), policy))
+  }
+
   test("turtle comparison policies roundtrip through both definition formats without rewriting drafts") {
     val sources: List[ProgrammingState] = List(
       ProgrammingState.fromRaw(" \r\ndef draw(\n\t ", Python),
@@ -213,8 +218,8 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         val saved = original.interactionFormat.stateSerializer.serialize(source)
         assertEquals(restored.interactionFormat.stateSerializer.serialize(source), saved)
         assertEquals(restored.interactionFormat.stateSerializer.deserialize(saved), source)
-        assertEquals(restored.interactionFormat.stateSerializer.deserialize(saved).fingerprint(),
-          source.fingerprint())
+        assertEquals(InteractionFormat.referenceOf(restored.interactionFormat, restored.interactionFormat.stateSerializer.deserialize(saved)),
+          InteractionFormat.referenceOf(original.interactionFormat, source))
       }
     }
   }

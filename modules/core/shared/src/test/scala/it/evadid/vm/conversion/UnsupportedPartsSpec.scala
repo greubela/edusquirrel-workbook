@@ -33,10 +33,11 @@ class UnsupportedPartsSpec extends FunSuite {
       "args" -> "Program arguments")
   }
 
-  test("extra methods main are unsupported; the start and one helper main convert") {
-    val overloaded = "class Main {\n    static void main(int a) { }\n    static void main(double b) { }\n" +
+  test("helper methods main of as many parameters are unsupported; the start and helpers of other numbers of parameters convert") {
+    val overloaded = "class Main {\n    static void main(int a) { }\n    static void main(double b) { }\n    static void main() { }\n" +
       "    public static void main(String[] args) { System.out.println(1); }\n}\n"
-    assertParts(java(overloaded), "static void main(double b) { }" -> "only one method main besides")
+    assertParts(java(overloaded), "static void main(int a) { }" -> "an overload with as many parameters",
+      "static void main(double b) { }" -> "an overload with as many parameters")
   }
 
   test("a static member declared by two classes with a start is unsupported in the later one") {

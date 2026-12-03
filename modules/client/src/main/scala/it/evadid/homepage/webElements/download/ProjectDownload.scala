@@ -1,8 +1,12 @@
 package it.evadid.homepage.webElements.download
 
 
-import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.vm.projectexport.{ExportedProject, ProjectExport}
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.util.InfoUtil
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.layer.{PipelineMessage, PipelineResult}
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import org.scalajs.dom
 
@@ -11,9 +15,9 @@ import scala.scalajs.js
 import scala.scalajs.js.typedarray.*
 
 /**
- * Saves programs from the editors in a form the student can open elsewhere: a single-file project as that file
- * (Snap XML, a Python script, an Eva expression), any other as a ZIP (a BlueJ project for Java).
- * The browser steps are injectable so the flow can be tested without a real download.
+ * Saves programs from the editors in a form the student can open elsewhere, written by the Layer 0 API
+ * ([[ProgrammingStateConverter.toBytes]]): a BlueJ project for Java, the program's file for Python and Snap, the shared
+ * tree's JSON for Eva. The browser steps are injectable so the flow can be tested without a real download.
  */
 object ProjectDownload {
   /** Starts a browser download of `bytes` named `fileName`. */
@@ -40,22 +44,38 @@ object ProjectDownload {
     }
   }
 
-  def supports(language: ProgrammingLanguage): Boolean = Seq(Java, Python, SnapLanguage, EvaLanguage).contains(language)
+  /** The project format of a download in `language` named `title`, if `language` has one. */
+  def format(language: ProgrammingLanguage, title: String): Option[ProgrammingProjectFormat] = {
+    def file(kind: SourceKind) = ProgrammingProjectFormat.SingleFile(ModuleFormat(kind, ModuleEncoding.Source))
+    language match {
+      case Java => Some(ProgrammingProjectFormat.BlueJ(title))
+      case Python => Some(file(SourceKind.PythonModule))
+      case SnapLanguage => Some(file(SourceKind.SnapProject))
+      case EvaLanguage => Some(file(SourceKind.EvaExpression))
+      case _ => None
+    }
+  }
 
-  private val mimeTypes = Map(Python.fileEnding -> "text/x-python", SnapLanguage.fileEnding -> "application/xml",
+  def supports(language: ProgrammingLanguage): Boolean = format(language, "").isDefined
+
+  private val mimeTypes = Map("zip" -> "application/zip", Python.fileEnding -> "text/x-python", SnapLanguage.fileEnding -> "application/xml",
     EvaLanguage.fileEnding -> "application/json")
 
-  /** Exports `state` in the format of `language` and saves it; Left explains why nothing was saved. */
+  /** Writes `state` in the format of `language` and saves it as `title` with the format's extension, an archive's
+    * entries modified `now`. Right is the saved file's name; Left why nothing was saved: the failed step's message
+    * (a [[it.evadid.vm.conversion.project.ProjectError]] fails the packing step).
+    */
   def download(state: ProgrammingState, language: ProgrammingLanguage, title: String,
-      saver: Saver = BrowserSaver, now: () => Instant = () => Instant.now()): Either[String, ExportedProject] =
-    ProjectExport.forLanguage(state, language, title).map { project =>
-      project.files match {
-        case Seq(file) =>
-          val extension = file.path.substring(file.path.lastIndexOf('.') + 1)
-          saver.save(s"${project.folder}.$extension", mimeTypes.getOrElse(extension, "text/plain"),
-            file.content.getBytes(java.nio.charset.StandardCharsets.UTF_8))
-        case _ => saver.save(project.fileName, "application/zip", project.zip(now()))
+      saver: Saver = BrowserSaver, now: () => Instant = () => Instant.now()): Either[LanguageMap[HumanLanguage], String] =
+    format(language, title).toRight(PipelineMessage(s"Downloading ${language.name} projects is not supported.",
+      s"${language.name}-Projekte können nicht heruntergeladen werden."))
+      .flatMap { format =>
+        ProgrammingStateConverter.toBytes(state, format, modified = now()) match {
+          case PipelineResult.Succeeded(bytes, _) =>
+            val fileName = s"${InfoUtil.fileNameSafe(title)}.${format.fileExtension}"
+            saver.save(fileName, mimeTypes.getOrElse(format.fileExtension, "text/plain"), bytes)
+            Right(fileName)
+          case failed: PipelineResult.Failed => Left(failed.error.message)
+        }
       }
-      project
-    }
 }

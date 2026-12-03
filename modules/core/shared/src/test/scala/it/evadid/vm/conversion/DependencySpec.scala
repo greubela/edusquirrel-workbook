@@ -6,7 +6,6 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.ModuleLayout
 import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.vm.naming.BeEntityName
 import munit.FunSuite
 
 class DependencySpec extends FunSuite {
@@ -61,11 +60,6 @@ class DependencySpec extends FunSuite {
     val edited = ProgrammingStateInternalRepresentation.fromRaw(program + "\n\n" +
       KnownDependencies.turtle.definition(Java).get.replace("move(distance);", "move(2 * distance);"), Java, KnownDependencies.libraries)
     assert(edited.toString.contains("class Turtle"), "an edited copy is the program's own class")
-    // A legacy answer saved with the library as one of its classes reads it as a dependency.
-    val saved = ProgrammingStateConverter.fromLegacy(ProgrammingStateJavaStructured(Map(BeEntityName.fromCodeString("Main") -> program,
-      BeEntityName.fromCodeString("Turtle") -> KnownDependencies.turtle.definition(Java).get), Set.empty)).orThrow
-    assertEquals(saved.toJavaState.toString, program)
-    assert(saved.toJavaState.availableDependencies.contains(KnownDependencies.turtle))
   }
 
   test("turtle methods whose name is reserved in Java use a turtle alias that reads back") {

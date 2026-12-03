@@ -16,7 +16,7 @@ case class ReorderInteractionState[T](
                                        currentOrder: Seq[Int],
                                        correctOrder: Seq[Int],
                                        elementType: ReorderType
-                                     ) {
+                                     ) derives ReadWriter {
 
   assert(elements.size == correctOrder.size, "elements and correct order must have the same size!")
   assert(elements.size == currentOrder.size, "elements and current order must have the same size!")
@@ -62,8 +62,6 @@ case class ReorderInteractionState[T](
 }
 
 object ReorderInteractionState {
-
-  given [T: ReadWriter]: ReadWriter[ReorderInteractionState[T]] = macroRW
 
   def initStateFromElementsAndSeed[T: ReadWriter](elementsInCorrectOrder: Seq[T], seed: Long, reorderType: ReorderType): ReorderInteractionState[T] = {
     val shuffled: Seq[Int] = Random(seed).shuffle(elementsInCorrectOrder.indices.toList)

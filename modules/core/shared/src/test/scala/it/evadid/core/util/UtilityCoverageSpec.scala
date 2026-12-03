@@ -57,6 +57,7 @@ class UtilityCoverageSpec extends FunSuite {
     val localFixed = localInstant(java.time.LocalDateTime.of(2024, 2, 3, 4, 5, 6))
     assertEquals(InfoUtil.datetimeFormattedForFilenames(localFixed), "2024-02-03_04-05-06")
     assertEquals(InfoUtil.downloadName("Würfel/Aufgabe 1", localFixed), "2024-02-03_04-05-06_Wuerfel_Aufgabe_1")
+    assertEquals(Seq("Sudoku Löser (GdP1)", "  ?? ", "Æble/../x").map(InfoUtil.fileNameSafe), Seq("Sudoku_Loeser_GdP1", "project", "Aeble_x"))
     val now = InfoUtil.localDateTime(Instant.now())
     assertEquals(InfoUtil.datetimeFormattedForHumans(localInstant(now)), f"${now.getHour}%02d:${now.getMinute}%02d")
     val previousYear = now.minusYears(1).withMonth(2).withDayOfMonth(3).withHour(4).withMinute(5)

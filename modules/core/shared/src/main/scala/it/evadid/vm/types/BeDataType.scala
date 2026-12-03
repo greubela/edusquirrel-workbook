@@ -160,6 +160,9 @@ object BeDataType {
     def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = AssigningPossibleWithSameType(this)
   }
 
+  // Hand-written: a union's members are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalSet).
+  private given ReadWriter[Set[BeDataType]] = it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(rw)
+
   @upickle.implicits.key("BeUnionAllowedTypes")
   case class BeUnionAllowedTypes(dataTypes: Set[BeDataType]) extends BeUnionType derives ReadWriter {
 

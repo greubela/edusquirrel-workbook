@@ -12,6 +12,9 @@ import munit.FunSuite
 import upickle.default.*
 
 class StructuredProgrammingStateSpec extends FunSuite {
+  private def reference(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) =
+    it.evadid.workbook.abstractions.InteractionFormat.referenceOf(it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat, state)
+
   private def name(value: String) = BeEntityName.fromCodeString(value)
   private val python = """x = 100
     |def doSomething():
@@ -224,7 +227,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     values.foreach { value =>
       assertEquals(read[ProgrammingState](write(value)), value)
       assertEquals(readBinary[ProgrammingState](writeBinary(value)), value)
-      assertEquals(read[ProgrammingState](write(value)).fingerprint(), value.fingerprint())
+      assertEquals(reference(read[ProgrammingState](write(value))), reference(value))
     }
     assertEquals(values.head.convertToLanguage(Python).toOption.get, values.head.toPythonState)
     assertEquals(values.last.convertToLanguage(Java).toOption.get, values.last.toJavaState)

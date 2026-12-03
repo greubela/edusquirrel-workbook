@@ -15,7 +15,7 @@ import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
-import it.evadid.vm.parsing.source.SourceText.indent
+import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
 
@@ -194,7 +194,7 @@ private[vm] object BeToJava {
         val main = s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}"
         val groups = Seq(parts.fields.mkString("\n")).filter(_.nonEmpty) ++ parts.methods :+ main
         // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
-        // `availableDependencies`, and a project download adds their files (JavaProjectExport.libraryFiles).
+        // `availableDependencies`, and a BlueJ project adds their files (ProjectLayout).
         parts.classes :+ part(None, s"class Main {\n${indent(groups.mkString("\n\n"))}\n}")
       }
     }

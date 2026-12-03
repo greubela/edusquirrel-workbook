@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.change
 
-import it.evadid.workbook.session.SessionData
+import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.user.*
 import it.evadid.core.datastructures.user.User.SingleAccessToken
@@ -77,13 +77,24 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     tryServerLoginWith(mail, Left(singleAccessToken))
   }
 
+  /** Continues a session file; one the version deployed for the GdP course wrote continues in the current definition of
+    * its workbook ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData.session]]).
+    */
   def tryContinueWithSessionFile(loadedFile: LoadedFile): Future[Unit] =
-    Future(read[SessionData](loadedFile.fileDataAsUtf8String)).transformWith {
+    Future(scala.util.Try(read[SessionData](loadedFile.fileDataAsUtf8String)).fold(failure =>
+      it.evadid.workbook.interactions.programming.state.GdpDeployedData.session(loadedFile.fileDataAsUtf8String, workbookOf)
+        .getOrElse(throw failure), identity)).transformWith {
       case Success(session) => continueWithSession(session)
       case Failure(error) =>
         logger.logExceptionWarn("The selected file is not a readable session file", error)
         Future.failed(error)
     }
+
+  /** The current definition of the workbook `id`: the open one, else the catalog's. */
+  private def workbookOf(id: String): Option[AllWorkbookInfo] =
+    fullInfo.current.workbookInfo.filter(_.loadedWorkbook.workbookId == id).orElse(
+      it.evadid.homepage.workbook.content.DigitalWorkbookCatalog.entries.flatMap(_.native).map(_.factory(fullInfo))
+        .find(_.workbookId == id).map(_.createEverything))
 
   /** Signs in as the session's user if needed, opens the session's workbook and restores its answers into it.
     * The returned future completes once the answers are restored.

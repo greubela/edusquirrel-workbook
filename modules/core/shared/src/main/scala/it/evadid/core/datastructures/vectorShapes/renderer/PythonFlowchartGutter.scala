@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter, Source
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.conversion.pythoncode.*
-import it.evadid.vm.parsing.source.SourceLines
+import it.evadid.vm.conversion.layer.SourceLines
 
 import scala.util.control.NonFatal
 

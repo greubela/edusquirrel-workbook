@@ -42,7 +42,7 @@ private[vm] object SnapToNeutral {
     val definitions = project.customDefinitions.toList
     val signatures = definitions.map(definition => SnapDefinitionLowering.signature(definition, project.functionTypes(definition))).toMap
     val results = definitions.flatMap(definition => SnapDefinitionLowering.callResult(definition, project.functionTypes(definition))
-      .map(SnapDefinitionLowering.name(definition) -> _)).toMap
+      .map((SnapDefinitionLowering.name(definition), SnapDefinitionLowering.arity(definition)) -> _)).toMap
     val types = SnapValueTypes(Map.empty, results).withVariables(project.variableTypes)
     val blocks = SnapBlockLowering(signatures, types)
     val prepared = definitions.map(definition =>

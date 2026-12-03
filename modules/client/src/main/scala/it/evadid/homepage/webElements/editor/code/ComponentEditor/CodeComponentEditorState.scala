@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
-import it.evadid.vm.editing.text.PythonMethodEditing
+import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
@@ -37,8 +37,13 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateInternalR
   lazy val program: ProgrammingStateInternalRepresentation =
     if uncommittedChanges.isEmpty then fullProgram else fullProgram.withOwners(owners)
 
+  /** The shown program's text with where each shown owner is written in it ([[ProgramOwners.written]], as [[program]]
+    * writes them): the fragment editors place their fragments, marks and flags through it.
+    */
+  lazy val written: ProgramOwners.Written = ProgramOwners.written(fullProgram.parsed, fullProgram.text, owners)
+
   /** The shown program's text. */
-  def text: String = program.text
+  def text: String = written.text
 
   /** Whether drafts change the committed text ([[ProgramCommits.pending]]): a commit leaving them is MINOR. */
   lazy val pending: Boolean = ProgramCommits.pending(fullProgram, uncommittedChanges)

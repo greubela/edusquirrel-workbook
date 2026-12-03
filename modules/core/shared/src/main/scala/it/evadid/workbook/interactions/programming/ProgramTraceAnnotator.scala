@@ -61,15 +61,19 @@ final case class ProgramTraceAnnotator(timeout: FiniteDuration = ProgramTraceAnn
 object ProgramTraceAnnotator {
   val defaultTimeout: FiniteDuration = 2.minutes
 
-  /** The main method a run for `request` starts at: the requested one, else the program's first one; none for a program
-    * without main methods, which runs from its start. A requested main method the program does not have is the reason
-    * the run fails.
+  /** The main method a run for `request` starts at: the requested one, else the program's start ([[startMain]]). A
+    * requested main method the program does not have is the reason the run fails.
     */
   def mainToRun(state: ProgrammingState, request: AnnotationRequest): Either[String, Option[StructurePath]] = request match {
-    case AnnotationRequest.OfAnswer => Right(ProgramAnalysis.mainsOf(state).headOption.map(_.path))
+    case AnnotationRequest.OfAnswer => Right(startMain(state))
     case AnnotationRequest.RunMain(main) => Either.cond(ProgramAnalysis.mainsOf(state).exists(_.path == main), Some(main),
       s"The program has no main method ${main.label}.")
   }
+
+  /** Where a plain Run of `state` starts: its first main method ([[ProgramAnalysis.mainsOf]]); none for a program
+    * without main methods (Python module code, Snap, block programs), which runs from its start.
+    */
+  def startMain(state: ProgrammingState): Option[StructurePath] = ProgramAnalysis.mainsOf(state).headOption.map(_.path)
 
   /** A warning before the output of a program with several main methods (Java classes holding a `main`): only `main`
     * ran.

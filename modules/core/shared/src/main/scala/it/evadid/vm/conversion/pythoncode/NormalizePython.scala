@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLayer, PipelineLocation, PipelineMessage, StepResult}
-import it.evadid.vm.conversion.layer.Program
+import it.evadid.vm.conversion.layer.{Program, SourceProgram}
 import it.evadid.vm.conversion.layer.PhaseRewrite
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.layer.AppliedPattern
@@ -29,8 +29,8 @@ private[vm] object NormalizePython extends PhaseRewrite[PythonModule[Parsed], Py
 
   override val patterns: Vector[PatternInfo] = Vector(augmentedAssignment, comparisonChain)
 
-  override def rewrite(program: Program[PythonModule[Parsed]]): StepResult[Program[PythonModule[Normalized]]] =
-    StepResult.Succeeded(program.map(module), program.subtree.toVector.collect {
+  override def rewrite(read: SourceProgram[PythonModule[Parsed]]): StepResult[Program[PythonModule[Normalized]]] =
+    StepResult.Succeeded(read.program.map(module), read.program.subtree.toVector.collect {
       case node: PythonAugmentedAssignment => AppliedPattern.diagnostic(augmentedAssignment, PipelineLocation.of(node.origin))
       case node: PythonComparison => AppliedPattern.diagnostic(comparisonChain, PipelineLocation.of(node.origin))
     })
@@ -69,8 +69,8 @@ private[vm] object NormalizePython extends PhaseRewrite[PythonModule[Parsed], Py
     case PythonTry(span, body, handlers, elseBlock, finallyBlock) => PythonTry(span, block(body), handlers.map(handler =>
       PythonExceptHandler(handler.origin, handler.exception.map(expression), handler.name, handler.isGroup, block(handler.body))),
       elseBlock.map(block), finallyBlock.map(block))
-    case PythonFunctionDef(span, name, parameters, returnType, body, isAsync, decorators) =>
-      PythonFunctionDef(span, name, parameters.map(parameter), returnType, block(body), isAsync, decorators)
+    case PythonFunctionDef(span, name, parameters, returnType, body, isAsync, decorators, signature) =>
+      PythonFunctionDef(span, name, parameters.map(parameter), returnType, block(body), isAsync, decorators, signature)
     case PythonClassDef(span, name, bases, body, isAsync, decorators) => PythonClassDef(span, name, bases.map(expression), block(body), isAsync, decorators)
     case PythonAssignment(span, target, hint, assigned) => PythonAssignment(span, expression(target), hint, assigned.map(expression))
     case PythonAugmentedAssignment(origin, target, operator, assigned) => PythonAssignment(origin.replacedBy(augmentedAssignment.id), expression(target), None,

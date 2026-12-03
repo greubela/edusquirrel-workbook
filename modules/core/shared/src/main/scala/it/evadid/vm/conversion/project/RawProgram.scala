@@ -15,9 +15,13 @@ object ModuleId {
   def forKind(kind: SourceKind): ModuleId = ModuleId(s"main.${kind.extension}")
 }
 
-/** Information absent from source, never a syntax tree. Libraries belong to the whole RawProgram. */
+/** Information absent from source, never a syntax tree. Libraries belong to the whole RawProgram. `overloads` holds the
+  * names a module writes overloads under, each with the name it overloads (Python's `draw_1` for `draw`,
+  * [[it.evadid.vm.conversion.pythoncode.PythonOverloads]]).
+  */
 final case class ModuleMeta(variables: Map[String, VariableConfig] = Map.empty,
-    functions: Map[String, FunctionConfig] = Map.empty, visibilities: Map[String, BeVisibility] = Map.empty) derives ReadWriter
+    functions: Map[String, FunctionConfig] = Map.empty, visibilities: Map[String, BeVisibility] = Map.empty,
+    overloads: Map[String, String] = Map.empty) derives ReadWriter
 object ModuleMeta {
   val empty: ModuleMeta = ModuleMeta()
 }

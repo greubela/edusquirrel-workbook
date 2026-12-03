@@ -12,7 +12,6 @@ import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceText
 
 /** Edits one function of the module or a method of a class, shown without its class indentation. Any code typed
   * before or after the function needs its module or class, which then shows the whole draft.

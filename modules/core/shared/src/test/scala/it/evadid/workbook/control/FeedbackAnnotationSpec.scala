@@ -13,6 +13,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.model.InteractionScope
 import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}
+import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
 
 import java.time.Instant
@@ -164,6 +165,43 @@ class FeedbackAnnotationSpec extends FunSuite {
       annotator.last.result.success(ran(main("First"), "1"))
       again
     }.map(record => assertEquals(record.value.main, Some(main("First"))))
+  }
+
+  test("a plain Run records the main method it starts at from its start; its record is found by that main once saved") {
+    import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
+    def main(owner: String) = StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
+      StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    val program = ProgrammingState.fromRaw("class First {\n    public static void main(String[] args) {\n    }\n}\n\n" +
+      "class Second {\n    public static void main(String[] args) {\n    }\n}", it.evadid.core.datastructures.language.AppLanguage.Java)
+    value.answer(program)
+    val plain = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    value.state(program) match {
+      case Some(AnnotationState.Running(partial, _)) => assertEquals(partial.main, Some(main("First")), "the running record names it")
+      case other => fail(s"expected the running run, got $other")
+    }
+    // Stopped before its first part.
+    value.control.stopAnnotation(ProgramTraceFormat)
+    plain.flatMap { stopped =>
+      assertEquals((stopped.status, stopped.value.main), (AnnotationStatus.Stopped, Some(main("First"))))
+      val saved = InteractionHistoryJson.deserialize(InteractionHistoryJson.fromHistory(ProgrammingExerciseFormat, value.history).serialized)
+        .typedAs(ProgrammingExerciseFormat)
+      assertEquals(saved.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(Some(main("First"))), "saved with its main")
+      value.control.getOrCalculateAnnotation(ProgramTraceFormat, request = AnnotationRequest.RunMain(main("First")))
+        .zip(value.control.getOrCalculateAnnotation(ProgramTraceFormat))
+    }.flatMap { (chosen, again) =>
+      assertEquals(annotator.runs.now().size, 1, "a Run of the main it ran, and a plain Run, find the recorded run")
+      assertEquals((chosen, again), (value.history.completedAnnotation(ProgramTraceFormat, program).get,
+        value.history.completedAnnotation(ProgramTraceFormat, program).get))
+      val other = value.control.getOrCalculateAnnotation(ProgramTraceFormat, request = AnnotationRequest.RunMain(main("Second")))
+      assertEquals(annotator.runs.now().size, 2, "another main method runs")
+      // Failed before its first part.
+      annotator.last.result.failure(RuntimeException("no worker"))
+      other
+    }.map { failed =>
+      assertEquals((failed.status, failed.value.main), (AnnotationStatus.Failed("no worker"), Some(main("Second"))))
+    }
   }
 
   test("a forced request generates a stopped result anew") {

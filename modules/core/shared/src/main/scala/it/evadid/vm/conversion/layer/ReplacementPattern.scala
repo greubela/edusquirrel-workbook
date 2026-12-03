@@ -32,6 +32,11 @@ trait ReplacementPattern[I <: GenericAstElement, O <: GenericAstElement] {
     */
   def replacedLocations(ast: I): Seq[PipelineLocation] = Nil
 
+  /** The diagnostics reporting this pattern's application to `ast` ([[AppliedPattern]]): one per replaced element at
+    * its [[replacedLocations]]. A pattern on trees without places (Snap's blocks) reports its elements unlocated.
+    */
+  def applications(ast: I): Seq[PipelineDiagnostic] = replacedLocations(ast).map(AppliedPattern.diagnostic(info, _))
+
   /** The replacement of `ast`, if the pattern matches it. */
   final def calcReplacementInfo(ast: I): Option[ReplacementInfo[I, O]] =
     Option.when(matchesPattern(ast))(ReplacementInfo(this, ast, astWithReplacement(ast)))

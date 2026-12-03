@@ -8,6 +8,7 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationR
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.history.events.*
+import it.evadid.workbook.interactions.programming.state.GdpDeployedData
 
 import java.time.Instant
 import upickle.default.*
@@ -28,11 +29,21 @@ case class InteractionHistory[F <: InteractionFormat](
 
   private lazy val answerReferences: Map[AnswerChangedEvent[F], StateReference] =
     answerEvents.map(event => event -> referenceOf(event.newState)).toMap
+  /** Answers written by the version deployed for the GdP course, by the reference its feedback uses for them. */
+  private lazy val gdpDeployedAnswers: Map[StateReference, AnswerChangedEvent[F]] =
+    answerEvents.flatMap(event => event.gdpDeployedReference.map(_ -> event)).toMap
+  /** The answer `reference` names: a deployed answer's current reference, else itself. */
+  private def answerOf(reference: StateReference): StateReference = gdpDeployedAnswers.get(reference).fold(reference)(answerReferences)
+  /** A generated annotation as its answer's: deployed feedback with what that version did not record, such as the main
+    * method a run started at ([[GdpDeployedData.annotation]]).
+    */
+  private def annotationRecord(event: AnnotationGeneratedEvent[F]): AnnotationRecord[?] =
+    gdpDeployedAnswers.get(event.record.state).fold(event.record)(answer => GdpDeployedData.annotation(event.record, answer.newState))
 
   /** The answer an event belongs to: an answer event's own, or the one a feedback event refers to. */
   def stateOf(event: InteractionEvent[F]): StateReference = event match {
     case answer: AnswerChangedEvent[F] => answerReferences.getOrElse(answer, referenceOf(answer.newState))
-    case feedback: FeedbackEvent[F] => feedback.state
+    case feedback: FeedbackEvent[F] => answerOf(feedback.state)
   }
 
   lazy val answerEvents: Set[AnswerChangedEvent[F]] = events.values.collect {
@@ -57,18 +68,18 @@ case class InteractionHistory[F <: InteractionFormat](
   def latestAnswer: Option[InteractionState[InteractionFormat.State[F]]] = answerStates.maxByOption(_.timestamp)
   /** Completed gradings per answer and grader, merged; readers resolve them with [[gradingForState]]. */
   lazy val gradingRecords: Map[StateReference, Map[GraderReference, GradingRecord[InteractionFormat.Grading[F]]]] =
-    gradingEvents.collect { case event: GradingCompletedEvent[F] => event.record }.groupBy(_.state).view
+    gradingEvents.collect { case event: GradingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
       .mapValues(_.groupBy(_.grader).view.mapValues(_.reduce(_.merge(_))).toMap).toMap
   /** Completed hints per answer, merged; readers resolve them with [[scaffoldingForState]]. */
   lazy val scaffoldingRecords: Map[StateReference, ScaffoldingRecord[InteractionFormat.Scaffolding[F]]] =
-    scaffoldingEvents.collect { case event: ScaffoldingCompletedEvent[F] => event.record }.groupBy(_.state).view
+    scaffoldingEvents.collect { case event: ScaffoldingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
       .mapValues(_.reduce(_.merge(_))).toMap
   /** Confirmation requires the latest answer (including ties) and every feedback event for it. */
   def latestAnswerEvents: Set[InteractionEvent[F]] = {
     val answers = InteractionEvents.latestTies(cleanedHistory().answerEvents)
     val states = answers.map(stateOf)
     answers.map(event => event: InteractionEvent[F]) ++
-      (gradingEvents ++ scaffoldingEvents ++ annotationEvents).filter(event => states(event.state))
+      (gradingEvents ++ scaffoldingEvents ++ annotationEvents).filter(event => states(stateOf(event)))
   }
 
   def timestampLastChanged: Option[Instant] = events.timestampLastChanged
@@ -139,16 +150,16 @@ case class InteractionHistory[F <: InteractionFormat](
     val obsolete = answerEvents.filterNot(event => states(InteractionState(event.newState, event.updateImportance, event.timestamp)))
     val obsoleteAnswers = obsolete.map(stateOf) -- states.map(state => referenceOf(state.value))
     val generated = annotationEvents.collect { case event: AnnotationGeneratedEvent[F] => event }
-    val completed = generated.collect { case event if event.record.status == AnnotationStatus.Completed => (event.record.state, event.record.format) }
+    val completed = generated.collect { case event if event.record.status == AnnotationStatus.Completed => (stateOf(event), event.format) }
     val superseded = generated.filter(event => event.record.status != AnnotationStatus.Completed &&
-      completed((event.record.state, event.record.format))).map(event => event: InteractionEvent[F])
+      completed((stateOf(event), event.format))).map(event => event: InteractionEvent[F])
     copy(events = InteractionEvents(events.values.filterNot(event => obsoleteAnswers(stateOf(event))) -- obsolete -- superseded))
   }
 
   /** Project the latest lifecycle event per configured grader identity. Completion wins a timestamp tie. */
   def gradingForState(knownGraders: Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]], state: InteractionFormat.State[F]): GradedState[InteractionFormat.State[F], InteractionFormat.Grading[F]] = {
     val answer = referenceOf(state)
-    val relevant = gradingEvents.filter(_.state == answer).groupBy(_.grader)
+    val relevant = gradingEvents.filter(stateOf(_) == answer).groupBy(_.grader)
     val results = knownGraders.distinctBy(_.key).map { grader =>
       val candidates = relevant.getOrElse(grader.reference, Set.empty)
       val latest = InteractionEvents.latestTies(candidates)
@@ -167,7 +178,7 @@ case class InteractionHistory[F <: InteractionFormat](
 
   def scaffoldingForState(state: InteractionFormat.State[F]): Option[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]] = {
     val answer = referenceOf(state)
-    val relevant = scaffoldingEvents.filter(_.state == answer)
+    val relevant = scaffoldingEvents.filter(stateOf(_) == answer)
     val latest = InteractionEvents.latestTies(relevant)
     if latest.exists(_.isInstanceOf[ScaffoldingCompletedEvent[F]]) then completedScaffolding(state)
     else latest.collectFirst { case event: ScaffoldingStartedEvent[F] =>
@@ -179,7 +190,7 @@ case class InteractionHistory[F <: InteractionFormat](
   def completedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F]): Option[AnnotationRecord[A]] = {
     val answer = referenceOf(state)
     // The format determines the value's type.
-    annotationEvents.collect { case event: AnnotationGeneratedEvent[F] if event.state == answer && event.format == format => event.record }
+    annotationEvents.collect { case event: AnnotationGeneratedEvent[F] if stateOf(event) == answer && event.format == format => annotationRecord(event) }
       .maxByOption(_.time).map(_.asInstanceOf[AnnotationRecord[A]])
   }
 
@@ -187,8 +198,8 @@ case class InteractionHistory[F <: InteractionFormat](
   def annotationForState[A](format: AnnotationFormat[InteractionFormat.State[F], A],
       state: InteractionFormat.State[F]): Option[AnnotationState[A]] = {
     val answer = referenceOf(state)
-    val latest = InteractionEvents.latestTies(annotationEvents.filter(event => event.state == answer && event.format == format))
-    latest.collect { case event: AnnotationGeneratedEvent[F] => event.record }.maxByOption(_.time) match {
+    val latest = InteractionEvents.latestTies(annotationEvents.filter(event => stateOf(event) == answer && event.format == format))
+    latest.collect { case event: AnnotationGeneratedEvent[F] => annotationRecord(event) }.maxByOption(_.time) match {
       // The format determines the value's type.
       case Some(record) => Some(AnnotationState.Generated(record.status, record.value.asInstanceOf[A], record.time))
       case None => latest.headOption.map(event => AnnotationState.Requested(event.timestamp))

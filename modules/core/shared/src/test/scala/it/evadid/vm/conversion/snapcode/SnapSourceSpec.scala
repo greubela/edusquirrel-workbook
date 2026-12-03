@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.parsing.source.SourceLines
+import it.evadid.vm.conversion.layer.SourceLines
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*

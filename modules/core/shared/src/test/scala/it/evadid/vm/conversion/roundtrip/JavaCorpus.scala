@@ -225,8 +225,10 @@ object JavaCorpus {
     unsupported("generic method", withMembers("static <T> T same(T value) {\n    return value;\n}")("System.out.println(1);"), "<T>"),
     unsupported("throws clause", withMembers("static void f() throws Exception {\n}")("System.out.println(1);"), "throws"),
     unsupported("method reference", main("Runnable r = System.out::println;"), "System.out::println"),
-    unsupported("overloading", withMembers("static int f(int a) {\n    return a;\n}", "static int f(int a, int b) {\n    return a + b;\n}")(
-      "System.out.println(f(1));"), "f("),
+    supported("overloading by number of parameters", withMembers("static int f(int a) {\n    return a;\n}", "static int f(int a, int b) {\n    return a + b;\n}")(
+      "System.out.println(f(1));", "System.out.println(f(1, 2));")),
+    unsupported("overloading with as many parameters", withMembers("static int f(int a) {\n    return a;\n}", "static double f(double a) {\n    return a;\n}")(
+      "System.out.println(f(1));"), "static double f(double a)"),
     unsupported("varargs", withMembers("static int sum(int... values) {\n    return 0;\n}")("System.out.println(sum(1, 2));"), "int... values"),
     unsupported("lambda", main("Runnable r = () -> System.out.println(1);"), "() -> System.out.println(1)")
   )
@@ -285,6 +287,8 @@ object JavaCorpus {
       "System.out.println(new Box().twice());")),
     supported("this in a method", withClasses("class P {\n    int v;\n    P(int v) {\n        this.v = v;\n    }\n    int plus(int w) {\n        return this.v + w;\n    }\n}")(
       "System.out.println(new P(1).plus(2));")),
+    supported("overloaded methods", withClasses("class Box {\n    int size = 2;\n    int scaled() {\n        return size;\n    }\n    int scaled(int factor) {\n        return size * factor;\n    }\n}")(
+      "Box b = new Box();", "System.out.println(b.scaled() + b.scaled(3));")),
     unsupported("two constructors", withClasses("class P {\n    int v;\n    P() {\n        v = 0;\n    }\n    P(int v) {\n        this.v = v;\n    }\n}")(
       "System.out.println(1);"), "class P"),
     unsupported("record", withClasses("record Point(int x, int y) {}")("System.out.println(1);"), "record Point"),

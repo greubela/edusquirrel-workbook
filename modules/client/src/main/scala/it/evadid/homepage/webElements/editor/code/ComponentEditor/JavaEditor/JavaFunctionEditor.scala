@@ -10,7 +10,6 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEd
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import it.evadid.vm.parsing.source.SourceText
 import it.evadid.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName
 

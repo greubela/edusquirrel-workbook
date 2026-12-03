@@ -6,7 +6,7 @@ import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConv
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.parsing.source.SourceLines
+import it.evadid.vm.conversion.layer.SourceLines
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
@@ -16,7 +16,8 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
 
 /** Java's lowering: its program, after [[MoveMainMethodsToGlobalCode]], becomes the language-neutral
   * [[NeutralProgram]]. Global code holds module variables and functions; the first global script's `main` is the entry
-  * function, further scripts' are the uncalled functions `main2`, `main3`, … Classes are object classes. Loose
+  * function (`main1` when that script overloads `main` and later scripts have starts), further scripts' are the
+  * uncalled functions `main2`, `main3`, … Classes are object classes. Loose
   * statements and methods outside any class are module code. Library classes (the generated `Turtle`, …) are provided
   * by their dependencies and skipped. Each node's text is its module's (`texts`, by its origin).
   */
@@ -27,6 +28,15 @@ private[vm] object JavaToNeutral {
     * uncalled `main2`, `main3`, … for later ones.
     */
   def startName(index: Int): String = if index == 0 then "main" else s"main${index + 1}"
+
+  /** The function the first global script's start becomes when that script overloads `main` (its helper is the function
+    * `main`) and later scripts have starts: startup calls it as it calls the entry function, so a run started at a later
+    * script does not run it.
+    */
+  val overloadedStartName: String = "main1"
+
+  /** The names the first global script's start may have: what startup calls unless a later script's start is chosen. */
+  val firstStartNames: Seq[String] = Seq(startName(0), overloadedStartName)
 }
 
 private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Program[JavaCompilationUnit[Adjusted]]) {
@@ -54,7 +64,12 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         line = Some(span.startLine), column = Some(SourceLines(source(node)).column(span.start))))
   }
 
-  private final case class Owner(name: String, fields: Map[String, JavaVariableDeclaration[Adjusted]], methods: Map[String, Boolean], isStatic: Boolean)
+  /** A class being read: its fields, and whether each of its methods is static, by name and number of parameters. */
+  private final case class Owner(name: String, fields: Map[String, JavaVariableDeclaration[Adjusted]], methods: Map[(String, Int), Boolean], isStatic: Boolean) {
+    /** Whether the method `name` a call passes `arity` arguments to is static: the overload of that many parameters, else the first. */
+    def isStaticMethod(name: String, arity: Int): Option[Boolean] =
+      methods.get(name -> arity).orElse(methods.collectFirst { case ((`name`, _), static) => static })
+  }
 
   /** What the lowering knows where it reads: the class it reads, its locals, the locals assigned again, and the names
     * without a shared form (`unsupported`, with the reason): a local hiding a module field, the program's arguments.
@@ -114,33 +129,27 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** A global script: its variables and functions, then its `main` as a function. The first script's `main` is the
     * program's entry function ([[it.evadid.vm.conversion.printing.EntryFunction]]), so its variables stay locals; later
     * scripts' are the uncalled functions `main2`, `main3`, … A script may overload main: `main(String[] args)` is the
-    * start, a `main` of other parameters a helper function `main`, and the start then runs as startup code. An empty
-    * `main` starts nothing, so an empty program stays empty.
+    * start, a `main` of other parameters a helper function `main` (helpers of different numbers of parameters are
+    * overloads). The first script's start then runs as startup code, or, when later scripts have starts that a run may
+    * choose instead, as the called function `main1` (unless the program declares a `main1` itself). An empty `main`
+    * starts nothing, so an empty program stays empty.
     */
   private def module(script: JavaCompilationUnit[Adjusted], index: Int, scope: Scope): Seq[NeutralStatement] = located(script) {
     val members = script.statements.filterNot(isTrivia)
     val mains = members.collect { case method: JavaMethodDef[Adjusted] if method.name == "main" => method }
     val main = MoveMainMethodsToGlobalCode.startOf(members).get
-    // A script may keep one further method main as a helper function `main`.
-    val extraMains = mains.filterNot(_ eq main).drop(1).toSet
     // Global scripts share one namespace: a static member an earlier script declares has no shared form here.
     val declaredBefore = javaProgram.globalCode.take(index).flatMap(declaredNames).toSet
     val startScope = main.parameters.headOption.filter(arguments => mentions(bodyOf(main), arguments.name)).fold(scope)(arguments =>
       scope.copy(unsupported = scope.unsupported.updated(arguments.name, "Program arguments cannot be represented by the shared startup expression.")))
-    val overloaded = members.collect { case method: JavaMethodDef[Adjusted] if method.name != "main" => method.name }.groupBy(identity).collect {
-      case (name, methods) if methods.size > 1 => name
-    }.toSet
     val declarations = members.filterNot(_ eq main).flatMap {
       // Instance members beside the static ones have no shared form: the class with the start is the program's module.
       case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => Seq(S.Unsupported(member.span.relativeText(source(member)),
         "Instance members beside static ones are not supported in the program's class.", unparsable = false, Some(member.span), member.asDefinition))
+      // Overloads with as many parameters as another are among them (AdjustJavaUnsupported).
       case member: JavaUnsupportedStatement => statement(member, scope)
-      case method: JavaMethodDef[Adjusted] if extraMains(method) => Seq(S.Unsupported(method.span.relativeText(source(method)),
-        "A class may define only one method main besides main(String[] args).", unparsable = false, Some(method.span), method.asDefinition))
       case member if declaredName(member).exists(declaredBefore) =>
         Seq(S.Unsupported(text(member), "The static member is declared in several classes with a main method.", unparsable = false))
-      case method: JavaMethodDef[Adjusted] if overloaded(method.name) => Seq(S.Unsupported(method.span.relativeText(source(method)),
-        "Overloaded functions have no shared dispatch.", unparsable = false, Some(method.span), method.asDefinition))
       case field: JavaVariableDeclaration[Adjusted] if unsupportedType(field.javaType).nonEmpty =>
         Seq(S.Unsupported(text(field), unsupportedType(field.javaType).get, unparsable = false))
       case field: JavaVariableDeclaration[Adjusted] =>
@@ -148,9 +157,11 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case method: JavaMethodDef[Adjusted] => Seq(moduleFunction(method, scope))
       case other => Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false))
     }
-    val name = JavaToNeutral.startName(index)
     val empty = main.statements.forall(isTrivia)
-    if index == 0 && (mains.size > 1 || empty) then declarations ++ block(bodyOf(main), startScope.copy(reassigned = assigned(bodyOf(main))))
+    val calledStart = index == 0 && mains.size > 1 && !empty && javaProgram.globalCode.size > 1 &&
+      !javaProgram.globalCode.flatMap(declaredNames).contains(JavaToNeutral.overloadedStartName)
+    val name = if calledStart then JavaToNeutral.overloadedStartName else JavaToNeutral.startName(index)
+    if index == 0 && (mains.size > 1 || empty) && !calledStart then declarations ++ block(bodyOf(main), startScope.copy(reassigned = assigned(bodyOf(main))))
     else if empty then declarations
     else {
       val entry = function(main.copy(name = name, parameters = Vector.empty), NeutralFunctionKind.Function, startScope)
@@ -200,7 +211,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       if members.exists(_.isInstanceOf[JavaUnparsable[Adjusted]]) then
         S.Unsupported(source, "This class contains unfinished syntax.", unparsable = true)
       else if members.size != fields.size + methods.size then S.Unsupported(source, "Class-body statements", unparsable = false)
-      else if methods.groupBy(_.name).exists((_, overloads) => overloads.size > 1) then S.Unsupported(source, "Overloaded methods have no shared dispatch.", unparsable = false)
       else if methods.exists(method => Set("toString", "equals", "hashCode")(method.name)) then S.Unsupported(source, "Overriding object methods has no shared semantics.", unparsable = false)
       else if fields.exists(field => unsupportedType(field.javaType).nonEmpty) then
         S.Unsupported(source, fields.flatMap(field => unsupportedType(field.javaType)).head, unparsable = false)
@@ -208,7 +218,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         S.Unsupported(source, methods.flatMap(unsupportedSignature).head, unparsable = false)
       else {
         val owner = Owner(definition.name, fields.map(field => field.name -> field).toMap,
-          methods.filterNot(_.name == definition.name).map(method => method.name -> method.isStatic).toMap, isStatic = false)
+          methods.filterNot(_.name == definition.name).map(method => (method.name, method.parameters.size) -> method.isStatic).toMap, isStatic = false)
         val parsedMethods = methods.map { method =>
           val kind = if method.returnType.isEmpty && method.name == definition.name then NeutralFunctionKind.Constructor
             else if method.isStatic then NeutralFunctionKind.StaticMethod else NeutralFunctionKind.Method
@@ -637,9 +647,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         else E.Unsupported(qualifiedPath.mkString("."), reason = "These arguments have no shared form.")
       // Other java.lang.Math methods have no shared built-in; a plain call would print as an unimported `math.…`.
       case (Seq("Math", name), _) => E.Unsupported(s"Math.$name(...)")
-      case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.methods.contains(name)) =>
+      case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.isStaticMethod(name, arguments.size).nonEmpty) =>
         val owner = scope.owner.get
-        if owner.methods(name) then E.Call(Seq(owner.name, name), arguments)
+        if owner.isStaticMethod(name, arguments.size).get then E.Call(Seq(owner.name, name), arguments)
         else if owner.isStatic then E.Unsupported(name, reason = s"Instance method '$name' needs an object.")
         else E.MethodCall(E.Self, name, arguments)
       case _ => E.Call(path, arguments)

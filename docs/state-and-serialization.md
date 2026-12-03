@@ -77,11 +77,12 @@ services instead of reaching into that global context.
 Use `bimap` when the two conversions express a valid view of the same value:
 
 ```scala
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
+import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
-def pythonView(program: Var[ProgrammingState]): Var[String] =
-  program.bimap(_.toPythonStructured.toString)(code => ProgrammingStatePythonStructured(code))
+def pythonView(program: Var[ProgrammingStateInternalRepresentation], libraries: Set[BeDependency]): Var[String] =
+  program.bimap(_.text)(code => ProgrammingStateInternalRepresentation.fromRaw(code, Python, libraries))
 ```
 
 This pattern is suitable when the selected editor is bound to its native
@@ -96,8 +97,17 @@ an edit or a restoration. Native library adapters can compare against their live
 document to avoid unnecessary redraws, but that comparison is not a second
 persistent state or an edit classification.
 
-`state.fingerprint()` identifies the stored representation; it is not a general
-semantic-equivalence test.
+An answer's fingerprint (`InteractionFormat.referenceOf`) is the content key of the JSON its format's codec writes
+(`ContentIdentity.key`: SHA-256 of the text with sorted object members and numbers in ECMAScript notation), so it is
+alike on the JVM and in the browser and in every run; never derive it from `toString`, object identity or iteration
+order. It identifies the stored representation, not semantic equivalence. Answer codecs are derived, but upickle writes
+a `Set` or a map without text keys in iteration order, so a type holding one gives its derived codec a canonical codec
+beside it (`DefaultSerializer.canonicalSet`, `canonicalMap`, ordered by the items' JSON text). The item codecs are
+explicit arguments, the type's own codec for a recursive type:
+
+```scala
+private given ReadWriter[Set[Int]] = DefaultSerializer.canonicalSet(readwriter[Int])
+```
 
 `State.biMap` composes pure forward/reverse functions against its backing store.
 Core `State` transitions are synchronous; a Var-backed view follows Airstream's
@@ -195,6 +205,49 @@ Only types crossing a [serialization boundary](serialization-boundaries.md) have
 that guide lists the boundaries and test expectations. History logic operates on typed
 events, never on JSON fields. Element definitions are covered in
 [session data](session-data-serialization.md). Keep current schemas strict; do not add
-migration readers or aliases for old fields and names. The single exception, requested explicitly, is the
-`ProgrammingState` codec's reader for states saved before meta information
-([legacy states](programming-state-meta-information.md#legacy-states)); no other codec reads an earlier schema.
+migration readers or aliases for old fields and names. The single exception, requested explicitly, is data written by
+the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version; no other earlier schema is read.
+
+### Data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version
+
+The version deployed for the GdP course (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit `9df5fe916`) wrote data that
+is still read. [`GdpDeployedData`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/GdpDeployedData.scala)
+has one reader per record kind whose schema changed since; each runs only after the current reader fails, and only the
+current format is written. The current codecs read everything else that version wrote unchanged.
+
+- **Answers** (`ProgrammingState`, saved with `usesDependencies`): taken to their plain program text (Java's classes,
+  Python's classes and module code, joined as that version joined them; Snap's project XML) and libraries, and built by
+  `ProgrammingState.fromRaw`. The text is kept; the current construction decides the structure (owners, main method).
+  Snap's type headers (scene `variables`, block `<header>` signatures) become its meta information; a block program
+  keeps its tree.
+- **Runs** (`ProgramTrace` without `main`): runs from the program's start; the history names the main method a plain
+  Run starts at (`GdpDeployedData.annotation`, `ProgramTraceAnnotator.startMain`), so they answer that request.
+- **Feedback**: deployed feedback refers to an answer by that version's fingerprint (programs: the text it printed; other
+  answers: the key of their JSON as written, whose sets were in that version's order). The converted answer's event
+  keeps it as `AnswerChangedEvent.gdpDeployedReference` where it differs from the current fingerprint, and
+  `InteractionHistory.stateOf` resolves it to the converted answer.
+- **Message authors** (in chats and LLM feedback transcripts): saved as their JSON text inside a string, read by
+  `GdpDeployedData.chatParticipant`; the current codec writes the author as an object.
+- **Session files**: the deployed copy of the workbook definition is not read; the session continues in the current
+  definition of its workbook (`GdpDeployedData.session`, used by `UserSessionControl`).
+
+Grading results stay in the history but show only for graders whose reference is unchanged. Tests: `GdpDeployedDataSpec`
+(core) and `GdpDeployedSessionSpec` (client) read that version's persisted-history and record references and samples it
+wrote, in [`gdp-deployed`](../modules/core/shared/src/test/resources/gdp-deployed).
+
+Before deploying, check a dump of the deployed database (HeidiSQL or `mysqldump` data, kept beside its outputs in ignored
+`tmp/work/`, never committed). [`GdpDeployedDumpCheck`](../modules/server/src/test/scala/it/evadid/server/database/history/GdpDeployedDumpCheck.scala)
+reads every row as the server and client do (event rows through `RelationalHistoryStorage.storedEvent`, histories as
+`fetch-events-from-db-request` returns them, user configurations, login codes, submitted sessions, the histories the
+audit logs recorded) and fails on an unread row, a discarded event, a last answer not read or a program text changed;
+[`GdpDeployedWorkbookCheck`](../modules/client/src/test/scala/it/evadid/homepage/workbook/content/GdpDeployedWorkbookCheck.scala)
+restores the histories the first wrote into the current workbook definitions (exercise, format, `validateState`, the
+last answer shown, gradings of current graders). Both are skipped without their variable:
+
+```bash
+GDP_DUMP=$PWD/tmp/work/gdp-legacy/dump.sql sbt "server/testOnly *GdpDeployedDumpCheck"
+GDP_FETCHED=$PWD/tmp/work/gdp-legacy/fetched.jsonl sbt "client/testOnly *GdpDeployedWorkbookCheck"
+```
+
+They write the counts to `dump-check.md` and `workbook-check.md` beside the dump; `fetched.jsonl` and
+`dump-check-details.log` there hold students' data.

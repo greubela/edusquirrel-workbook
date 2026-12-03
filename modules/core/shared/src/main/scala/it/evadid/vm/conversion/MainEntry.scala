@@ -6,12 +6,12 @@ import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.project.{ModuleId, RawProgram}
 import it.evadid.vm.conversion.pythoncode.{PythonAttribute, PythonCall, PythonClassDef, PythonComment, PythonExpressionStatement, PythonFunctionDef,
   PythonImport, PythonImportFrom, PythonModule, PythonName, PythonStatement}
-import it.evadid.vm.parsing.source.SourceSpan
 import upickle.default.ReadWriter
 
 /** A main method of a program: where a run of it can start ([[ProgrammingStateConverter.mainEntries]]). `path` names it
   * as definitions are named ([[StructurePath]], e.g. `[class Main, function main(String[])]`); `span` is its
-  * definition's span in the text of `module`, as [[ProgrammingStateConverter.definitionPaths]] gives it.
+  * definition's span in the text of `module`, as [[ProgrammingStateConverter.definitionPaths]] gives it, without
+  * Python's decorators: it starts on the line declaring it (`def main():`), where editors place its flag.
   */
 final case class MainEntry(path: StructurePath, module: ModuleId, span: SourceSpan) derives ReadWriter {
   /** What holds it: its class (`[class Main]`), or Python's module code. */
@@ -45,7 +45,13 @@ object MainEntry {
           found.flatMap(function => definitions.get(function.origin.module).map { (language, defined) =>
             val offset = function.span.start
             val path = StructurePath.at(defined, language, offset)
-            MainEntry(path, function.origin.module, defined.find(entry => entry.path == path && entry.span.contains(offset)).fold(function.span)(_.span))
+            val span = defined.find(entry => entry.path == path && entry.span.contains(offset)).fold(function.span)(_.span)
+            MainEntry(path, function.origin.module, function match {
+              case python: PythonFunctionDef[?] =>
+                val text = parsed.source.texts(function.origin.module)
+                SourceLines(text).span(SourceText.indentationStart(text, python.signature.start), span.end)
+              case _ => span
+            })
           })))
       }
   }.cached(Some(32))
