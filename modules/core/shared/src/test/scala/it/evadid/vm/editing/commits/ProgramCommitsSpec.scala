@@ -97,6 +97,33 @@ class ProgramCommitsSpec extends FunSuite {
     assert(!ProgramCommits.pending(committed.program, committed.drafts), "only the whitespace around the owner stays as written")
   }
 
+  test("a commit keeps the rest of the program as written") {
+    val written = "// Shapes\n\n\nclass Main {\n  void a() {\n    int x = 1;\n  }\n}\n\n\n\nclass Box {\n  int size;\n}"
+    val state = java(written)
+    val shownMain = state.owners.head._2.replace("int x = 1;", "int x = 2;")
+    val committed = ProgramCommits.automatic(state, ProgramCommits.drafts(state, Vector(main -> shownMain, state.owners(1))))
+    assertEquals(committed.program.text, written.replace("int x = 1;", "int x = 2;"))
+    assertEquals(committed.drafts, Map.empty)
+  }
+
+  test("Python owners are committed where they are written; only new owners are joined") {
+    val module = PythonMethodEditing.module
+    val box = BeEntityName.fromCodeString("Box")
+    val written = "import turtle\n\nSIZE = 50\n\n\nclass Box:\n    size = SIZE\n\n    def draw(self):\n        turtle.forward(self.size)\n\n\nBox().draw()"
+    val state = python(written)
+    assertEquals(state.owners.map(_._1), Vector(box, module))
+    def commit(owners: ProgramCommits.Owners) = ProgramCommits.forced(state, ProgramCommits.drafts(state, owners)).program.text
+    val method = state.owners.map((owner, text) => owner -> (if owner == box then text.replace("forward", "backward") else text))
+    assertEquals(commit(method), written.replace("forward", "backward"), "a method draft")
+    val constant = state.owners.map((owner, text) => owner -> (if owner == module then text.replace("SIZE = 50", "SIZE = 60") else text))
+    assertEquals(commit(constant), written.replace("SIZE = 50", "SIZE = 60"), "module code before the class stays before it")
+    val imported = state.owners.map((owner, text) => owner -> (if owner == module then text.replace("import turtle", "import turtle\nimport math") else text))
+    assertEquals(commit(imported), written.replace("import turtle", "import turtle\nimport math"), "an import joins the imports")
+    val added = state.owners.dropRight(1) :+ (BeEntityName.fromCodeString("Ball") -> "class Ball:\n    pass") :+ state.owners.last
+    val joined = commit(added)
+    assert(joined.startsWith("import turtle\n\nclass Box:") && joined.contains("class Ball:\n    pass"), s"an added class joins the owners, the imports first: $joined")
+  }
+
   test("an outside change keeps the drafts of definitions it leaves alone and drops the others") {
     val edited = original.replace("int x = 1;", "int x = 3;").replace("int y = 2;", "int y = 4;")
     val found = drafts(program, edited)

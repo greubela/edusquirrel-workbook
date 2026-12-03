@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.UncommittedChanges
-import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.vm.conversion.layer.SourceSpan
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -36,18 +36,18 @@ abstract class FragmentCodeEditor[S, I](
   /** The fragment text shown in the editor. */
   val local: Var[String] = Var("")
 
-  /** The program's uncommitted changes, in its program text ([[it.evadid.vm.editing.commits.UncommittedChanges]]); the editor
-    * marks those within its fragment.
+  /** The program's uncommitted changes, in the printed program ([[it.evadid.vm.editing.commits.UncommittedChanges]]); the
+    * editor marks those within its fragment.
     */
   val uncommitted: Var[UncommittedChanges] = Var(UncommittedChanges.none)
 
-  /** Notes on lines of the program text, e.g. what switching editors changes; the editor shows those within its
+  /** Notes on lines of the printed program, e.g. what switching editors changes; the editor shows those within its
     * fragment in its gutter.
     */
   val lineNotes: Var[Seq[CodeMirrorEditor.Diagnostic]] = Var(Nil)
 
-  /** Green flags on lines of the program text, each running a main method; the editor shows those within its fragment
-    * in its gutter and reports their clicks in [[mainRuns]].
+  /** Green flags on lines of the printed program, each running a main method; the editor shows those within its
+    * fragment in its gutter and reports their clicks in [[mainRuns]].
     */
   val runFlags: Var[Seq[CodeMirrorEditor.RunFlag]] = Var(Nil)
 
@@ -116,7 +116,8 @@ abstract class FragmentCodeEditor[S, I](
     current <- fragment.now()
     range <- current.range
     stored <- range.text(current.source)
-  } yield range.printedOffset(current.source, FragmentCodeEditor.mapOffset(present(stored), stored, offset))
+    printed <- range.printedOffset(current.source, FragmentCodeEditor.mapOffset(present(stored), stored, offset))
+  } yield printed
 
   /** Continues editing at the printed-program offset `printed` when this editor is shown next. */
   def placeCursor(printed: Int): Unit = pendingCursor.set(Some(printed))
@@ -190,13 +191,8 @@ abstract class FragmentCodeEditor[S, I](
   private def changeMarks(source: S, range: FragmentRange, changes: UncommittedChanges): Seq[CodeMirrorEditor.ChangeMark] =
     range.text(source).toSeq.flatMap { stored =>
       val presented = present(stored)
-      def local(printed: Int): Option[Int] = range.fragmentOffset(source, printed).map(FragmentCodeEditor.mapOffset(stored, presented, _))
-      changes.spans.flatMap { span =>
-        val first = range.printedOffset(source, 0)
-        val (from, to) = (span.shown.start.offset.max(first), span.shown.end.offset.min(first + stored.length))
-        Option.when(from <= to && (from < to || span.shown.isEmpty))(()).flatMap(_ =>
-          for { start <- local(from); end <- local(to) } yield CodeMirrorEditor.ChangeMark(start, end, span.kind))
-      }
+      range.changeMarks(source, changes).map(mark => mark.copy(from = FragmentCodeEditor.mapOffset(stored, presented, mark.from),
+        to = FragmentCodeEditor.mapOffset(stored, presented, mark.to)))
     }
 
   override def dismissOnOutsideClick: Boolean = false

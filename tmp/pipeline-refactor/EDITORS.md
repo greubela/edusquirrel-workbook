@@ -41,7 +41,7 @@ directly. The design and its key code locations are in [docs/code-component-edit
   `origin`, so only loops written as `while` are reported as becoming counting loops.
 
 - The class diagram marks the entries whose definition holds a change (`UmlClassDiagram.entityOf`).
-- Separation: `UncommittedMarks` (marks, underlines, notes in the joined and the printed layout) beside
+- Separation: `UncommittedMarks` (marks, underlines, notes in the shown program text) beside
   `CodeComponentEditor`, which owns the state and the commits.
 
 ## Later steps

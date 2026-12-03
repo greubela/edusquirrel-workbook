@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructureType}
 import munit.FunSuite
 

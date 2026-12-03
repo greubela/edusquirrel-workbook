@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.layer
 
-import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.conversion.layer.GenericAstElement
 import it.evadid.vm.conversion.layer.Origin
 

@@ -213,8 +213,8 @@ private[vm] object Pipelines {
     * source functions and the libraries it calls without depending on them.
     */
   private def bound(language: ProgrammingLanguage, dependencies: Set[BeDependency], program: NeutralProgram)
-      : (it.evadid.vm.code.abstractions.BeExpression, Map[it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], it.evadid.vm.parsing.source.SourceSpan],
-        Map[it.evadid.vm.parsing.source.SourceSpan, it.evadid.vm.code.defining.BeDefineFunction], Set[BeDependency]) =
+      : (it.evadid.vm.code.abstractions.BeExpression, Map[it.evadid.vm.conversion.layer.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], it.evadid.vm.conversion.layer.SourceSpan],
+        Map[it.evadid.vm.conversion.layer.SourceSpan, it.evadid.vm.code.defining.BeDefineFunction], Set[BeDependency]) =
     language match {
       case AppLanguage.Java =>
         val (state, result) = JavaToExpression.convert(program, dependencies)

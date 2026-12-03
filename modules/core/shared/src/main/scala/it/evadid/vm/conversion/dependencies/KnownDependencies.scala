@@ -7,7 +7,7 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.SystemFunctionality
-import it.evadid.vm.parsing.source.SourceText
+import it.evadid.vm.conversion.layer.SourceText
 import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 
 /** The libraries programs may depend on, and how printers and parsers treat their definitions.

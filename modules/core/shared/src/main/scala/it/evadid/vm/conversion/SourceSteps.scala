@@ -10,7 +10,7 @@ import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.pythoncode.{PythonFrontend, PythonModule}
 import it.evadid.vm.conversion.snapcode.{SnapDocumentStep, SnapSourceStructured}
 import it.evadid.vm.conversion.views.{JavaUmlClasses, PythonUmlClasses}
-import it.evadid.vm.parsing.source.SyntaxFailure
+import it.evadid.vm.conversion.snapcode.SyntaxFailure
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 /** The steps that read a source as written, beside the reading route ([[Pipelines]]): Snap's XML document, and the

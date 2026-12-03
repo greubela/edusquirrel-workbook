@@ -20,7 +20,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, 
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
-import it.evadid.vm.parsing.source.{SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, DictType, ListType, SetType}

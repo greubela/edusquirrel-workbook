@@ -68,7 +68,7 @@ object ProgrammingStateConverter {
         val libraries = parsed.program.classDefinitions.flatMap(_.statements).collect { case owner: javacode.JavaClassDef[?] => owner.span }
           .flatMap(span => it.evadid.vm.conversion.dependencies.KnownDependencies.ofJavaDefinition(text.substring(span.start, span.end)).map(span -> _))
         PipelineResult.Succeeded(if libraries.isEmpty then state(text, Set.empty)
-          else state(it.evadid.vm.parsing.source.SourceText.remove(text, libraries.map((span, _) => span.start -> span.end)).trim,
+          else state(it.evadid.vm.conversion.layer.SourceText.remove(text, libraries.map((span, _) => span.start -> span.end)).trim,
             libraries.map(_._2).toSet))
       case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
     }
@@ -202,7 +202,7 @@ object ProgrammingStateConverter {
     SnapFrontend.parse.andThen(Pipelines.snapToBe)(document -> meta)
 
   /** Snap XML as its lossless document model, or where the XML is broken. */
-  def snapDocument(xml: String): Either[it.evadid.vm.parsing.source.SyntaxFailure, SnapScalaModel.Document] =
+  def snapDocument(xml: String): Either[it.evadid.vm.conversion.snapcode.SyntaxFailure, SnapScalaModel.Document] =
     SourceParsing.snap(xml).syntax
 
   /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance; kept per text.

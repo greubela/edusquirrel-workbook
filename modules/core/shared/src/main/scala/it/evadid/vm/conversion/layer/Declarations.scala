@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.layer
 
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.conversion.javacode.JavaAstElement
 import it.evadid.vm.conversion.pythoncode.PythonAstElement
 import it.evadid.vm.conversion.views.{JavaDeclarationQueries, PythonDeclarationQueries}

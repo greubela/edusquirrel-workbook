@@ -1,7 +1,7 @@
 package it.evadid.vm.analysis
 
 import it.evadid.vm.conversion.{ParsedProgram, Pipelines, ProgrammingStateConverter, ReadProgram}
-import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.conversion.layer.{GenericAstElement, SourceProgram}
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation

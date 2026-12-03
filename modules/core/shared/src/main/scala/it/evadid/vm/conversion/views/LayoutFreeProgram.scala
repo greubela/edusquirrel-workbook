@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.views
 
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.conversion.layer.Origin
 import it.evadid.vm.conversion.layer.{UnparsableAstElement, UnsupportedAstElement}
 

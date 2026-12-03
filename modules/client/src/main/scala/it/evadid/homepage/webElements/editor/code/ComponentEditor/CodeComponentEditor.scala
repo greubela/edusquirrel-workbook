@@ -136,12 +136,15 @@ final class CodeComponentEditor(
   }
   private val marking = UncommittedMarks(state.signal, () => state.now(), language.diagram, conversion, humanLanguage,
     labels(Key.Unreadable), labels(Key.Transformation))
-  /** The flags in the fragment editors' joined layout and in the full source. */
-  private[code] lazy val joinedFlags = runFlags(marking.joinedLines)
-  private[code] lazy val printedFlags = runFlags(marking.printedLines)
-  /** Marks of the program; the fragment editors show those within their fragment, the full source its own layout's. */
-  private lazy val marks = diagnostics.combineWith(warnings, marking.joinedUnreadable).map(_ ++ _ ++ _)
-  private lazy val printedMarks = diagnostics.combineWith(warnings, marking.printedUnreadable).map(_ ++ _ ++ _)
+  /** The green flags on the first shown line of each main method in the printed program, none without `runMain`; the
+    * fragment editors show those within their fragment.
+    */
+  private[code] lazy val printedFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] =
+    if runMain.isEmpty then Val(Nil)
+    else mains.combineWith(marking.shownLines(located.map(_._2).distinct), labels.uml.runMain, runWarning).map((found, line, label, warning) =>
+      found.map(main => CodeMirrorEditor.RunFlag(line(main.span.startLine), main.path, label, warning))).distinct
+  /** Marks of the printed program; the fragment editors show those within their fragment. */
+  private lazy val marks = diagnostics.combineWith(warnings, marking.unreadable).map(_ ++ _ ++ _)
   /** Whether every source closes its brackets, strings and comments, so that its declarations can be read. */
   private val structureReady = state.signal.map(current => sources.sources(current).forall((_, code) => sources.balanced(code))).distinct
 
@@ -156,13 +159,6 @@ final class CodeComponentEditor(
       case _ => ProgramAnalyzer.Status.Pending
     }, (Vector.empty[MainEntry], ""))(identity).distinct
   private val mains: Signal[Vector[MainEntry]] = located.map(_._1).distinct
-  /** The green flags on the first shown line of each main method, as `lines` maps the analysed text's lines to a layout;
-    * none without `runMain`.
-    */
-  private def runFlags(lines: Signal[String] => Signal[Int => Int]): Signal[Seq[CodeMirrorEditor.RunFlag]] =
-    if runMain.isEmpty then Val(Nil)
-    else mains.combineWith(lines(located.map(_._2).distinct), labels.uml.runMain, runWarning).map((found, line, label, warning) =>
-      found.map(main => CodeMirrorEditor.RunFlag(line(main.span.startLine), main.path, label, warning))).distinct
 
   private val umlConfig = config.signal.map(_.umlConfig).distinct
   private val structureButtonsShown = umlConfig.map(_.showStructureButtons).distinct
@@ -199,13 +195,13 @@ final class CodeComponentEditor(
     mainFlags = runMain.map(run => UmlStructureSelector.MainFlags(mains.map(_.map(_.path).toSet).distinct, Observer(run), runWarning)))
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
-  private val source = state.zoomLazy(sources.printed)((current, text) => language.parse(text, current)).distinct
+  private val source = state.zoomLazy(_.text)((current, text) => language.parse(text, current)).distinct
   /** Where the full source continues after a draft widened into it. */
   private val sourceCaret = Var(Option.empty[Int])
   private lazy val sourceEditor = CodeMirrorEditor(logger, source, language = sources.language, config = editorConfig,
-    diagnostics = printedMarks, loadingLabel = loadingLabel, caret = sourceCaret,
-    lineNotes = marking.printedNotes,
-    changeMarks = marking.printedChangeMarks,
+    diagnostics = marks, loadingLabel = loadingLabel, caret = sourceCaret,
+    lineNotes = marking.notes,
+    changeMarks = marking.changeMarks,
     runFlags = printedFlags,
     sameSource = (left, right) => left == right || { val current = state.now(); language.parse(left, current) == language.parse(right, current) })
 
@@ -330,12 +326,12 @@ final class CodeComponentEditor(
       forceCommitSoon().foreach(_ => if !mounted.now() then state.set(CodeComponentEditorState.of(answer.now())))
     },
     currentlyShowing --> (path => if state.now().currentlyShowing != path then state.update(_.copy(currentlyShowing = path))),
-    marking.joinedChanges --> functionEditor.uncommitted.writer,
-    marking.joinedChanges --> classEditor.uncommitted.writer,
-    marking.joinedNotes --> functionEditor.lineNotes.writer,
-    marking.joinedNotes --> classEditor.lineNotes.writer,
-    joinedFlags --> functionEditor.runFlags.writer,
-    joinedFlags --> classEditor.runFlags.writer,
+    marking.changes --> functionEditor.uncommitted.writer,
+    marking.changes --> classEditor.uncommitted.writer,
+    marking.notes --> functionEditor.lineNotes.writer,
+    marking.notes --> classEditor.lineNotes.writer,
+    printedFlags --> functionEditor.runFlags.writer,
+    printedFlags --> classEditor.runFlags.writer,
     runMain.fold(emptyMod)(run => EventStream.merge(sourceEditor.mainRuns, functionEditor.mainRuns, classEditor.mainRuns) --> (run(_))),
     navigation.selection --> (_.foreach(open)),
     functionEditor.targetInAnswer --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),

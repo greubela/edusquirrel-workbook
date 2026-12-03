@@ -6,7 +6,6 @@ import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
 import it.evadid.vm.conversion.{Pipelines, SourceSteps}
 import it.evadid.vm.conversion.layer.PipelineResult
-import it.evadid.vm.parsing.source.SyntaxFailure
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import scala.util.Try
 

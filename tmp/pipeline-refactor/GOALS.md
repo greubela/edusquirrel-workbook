@@ -55,7 +55,8 @@ Done:
 - Done (S5): one reading front door. The token-level structure step (`JavaStructureStep`, `PythonStructureStep`,
   `SourceTokens`, `SyntaxTrivia`, `StructuredProgramConversions`, `JavaSource`/`PythonSource`/`ParsedSource`) is
   deleted; editing, analyses and gutters read the cached Parsed layer (`ParsedProgram`, `SourceView`). One lexer
-  (`layer/CodeLexer`). Snap's XML reader moved to `conversion/snapcode`; `vm/parsing/source` holds text utilities only.
+  (`layer/CodeLexer`). Snap's XML reader moved to `conversion/snapcode`; `vm/parsing` is gone (S5b: spans, lines,
+  source identity and `SourceText` in `conversion/layer`, `SyntaxFailure` in `conversion/snapcode`).
   Step objects in `vm/conversion` are `private[vm]`; `SnapCustomBlockMerge` became the writer's `SnapRendering`.
 
 Refactor:
@@ -95,7 +96,11 @@ Duplicates and leftovers (sweep of 2026-12-03):
 - *(Done in S5.)* Two lexers: `layer/CodeLexer` (grammars) and `parsing/source/SourceTokens` (structure step).
 - Done (S2): each frontend's layers are one ordered list (`LayerRewrites` in `JavaFrontend`/`PythonFrontend`, `patterns`;
   `NeutralPatterns.all(environment)`), listed by `ProgrammingStateConverter.readingPatterns`; inverters removed.
-- Client heuristics re-parse Python (`BlockFeedbackFeedbackBuilder` unused imports, `QualityGate` line prefixes).
+- Line heuristics over student text (no pipeline step, left as they are): the client's AI feedback
+  (`BlockFeedbackFeedbackBuilder` unused imports, which duplicates `PythonStaticRules.unusedImportsRule`; `QualityGate`
+  and `BlockFeedbackService` line prefixes), `PythonStaticRules`, `ProgrammingStateInternalRepresentation.mergeIntoPython`
+  (the final `main()` call; `mainEntries` gives the started function, not the call) and `PythonModuleText.splitImports`
+  (writer output, and owners joined anew). S5b moved `JavaProjectExport.classFiles` onto the Parsed tree.
 - API members unused outside `vm/conversion`: `readProject`, `toRaw`, `toBytes`, `writeProject` (Layer 0, a planned
   feature) and `readingPatterns` (the pattern catalogue). S5 removed `toBeExpressionAsync`, `comparable`,
   `declarations`, `diagnostics` and `readingChanges` (callers use `toBeExpression(raw).stepDiagnostics` and
@@ -180,8 +185,8 @@ owners from `ProgramOwners`) and tests use the new state; classes are no longer 
 function; a Python class defined twice reads as the last definition, as Python runs it).
 
 Left for later streams:
-- S4 (done): `uncommitted` and its lens moved to the editor's local state. Still open: `ProgramOwners.joined`
-  normalizes the blank lines between Python imports and the rest of the module when owners are committed.
+- S4 (done): `uncommitted` and its lens moved to the editor's local state. *(S5b)* Commits keep the text as written
+  (`ProgramOwners.written`); only owners added or removed are joined anew, Python's imports first.
 - *(Done in S5.)* S5: `StructuredProgramConversions` (only `repairEmptyBlocks` for `readState` and legacy hoisting remain),
   `KnownDependencies.detectedIn` re-tokenizing the text (`readState`, `withOwners`), `ProgrammingStateDerivations`'
   `javaSource`/`pythonSource` (for `ProgramAnalysis`), the token-structure fallback naming owners of unclosed Java
@@ -264,9 +269,8 @@ the base; later streams get their own branch and PR into the base, which merges 
     `tools/dev/main-flags.browser.test.mjs` (end to end, Pyodide).
   - *UI part 2 done (gutter, after S4):* running from Run or a flag force-commits through S4's `requestCommit`. A flag
     sits in the run gutter on each main's first line (`CodeMirrorRunFlags` gutter of `data-line` buttons, clicks
-    handled by `CodeMirrorEditor.mainRuns`; `CodeComponentEditor.joinedFlags`/`printedFlags` map the analysed text's
-    `span.startLine` to the shown layouts through `UncommittedMarks.joinedLines`/`printedLines`; fragment editors
-    localize them). Flags keep the last analysis's mains while drafts are unbalanced, stay enabled then (the diagram's
+    handled by `CodeMirrorEditor.mainRuns`; `CodeComponentEditor.printedFlags` maps the analysed text's
+    `span.startLine` to the shown text through `UncommittedMarks.shownLines`; fragment editors localize them). Flags keep the last analysis's mains while drafts are unbalanced, stay enabled then (the diagram's
     entries are disabled individually, `UmlStructureSelector.editable`), and carry Run's warning
     (`EvaEditorContext.runWarning`). The output tab's status names the main a run started at (`ProgramTrace.main`,
     `ProgramExecution-StartedAt`). Tests: `PythonEditorSpec` (gutter, click → path), the Java/Python component editor
@@ -280,7 +284,19 @@ the base; later streams get their own branch and PR into the base, which merges 
     Java owners, `SourceView` gives balance, trivia and code without comments through `CodeLexer`); Snap's reader in
     `conversion/snapcode`; step objects `private[vm]`; API trimmed (see §1); `docs/source-parsing.md` merged into
     `programming-conversions.md#reading-text-as-written`.
-  - Left for S5b: `vm/editing/commits` (`ProgramCommits`, `UncommittedChanges`) and the client `ComponentEditor`
-    (S4's files) still read owners through `OwnerSources`/`SourceView`; `JavaInputLimits` scans tokens itself (a
-    second, bounded scan before the grammar); the flowchart gutters read the Parsed node families, which keeps them
-    public; the `parsing.source` utilities could move to `conversion/layer`.
+  - *S5b done* (branch `worktree-agent-a31a8ed49864a4ee1`): one way to find owners and definitions. `OwnerSources` is
+    gone; `ProgramCommits`/`UncommittedChanges` read an owner's methods by `SourceView.definitions` (the
+    `StructurePath.definitions` that `definitionPaths` names) and unreadable parts through `source`; owners and the
+    ranges they are read from come from `ParsedProgram.classes` (`ProgramOwners`). `withOwners` puts edited owners back
+    where they were read from (`ProgramOwners.written`), so commits keep blank lines, imports and Python's module code
+    between classes as written; `joined` (Python's imports before classes, as class bodies may use them) is left for
+    owners added or removed. `JavaInputLimits` moved to `conversion.javacode` and stays a character scan (the grammar
+    lexes inline, so there is no token stream to reuse, and it must bound input before any grammar rule runs).
+    `JavaProjectExport.classFiles` reads imports from the Parsed tree.
+  - *S5b, after S7:* the fragment editors place fragments, line numbers, diagnostics, draft marks, notes and flags
+    through where `ProgramOwners.written` writes each owner (`ProgramOwners.Written.at`/`offsetIn`, the one mapping;
+    `CodeComponentEditorState.written`); the joined layout (`FragmentRange.preceding`, `UncommittedMarks`' joined marks,
+    `UncommittedChanges.text`) is gone, and `UncommittedChanges` reads each owner's unreadable code and places it
+    through its pieces.
+  - Left: the flowchart gutters and `vm.analysis` source warnings read the Parsed node families (and the cached
+    lowering), which keeps them public; `ProgrammingStateDerivations` stays the per-state memo behind the converter.

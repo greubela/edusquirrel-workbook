@@ -2,7 +2,6 @@ package it.evadid.vm.conversion.views
 
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.parsing.source.{SourceLines, SourceSpan, SourceText}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.pythoncode.*
 

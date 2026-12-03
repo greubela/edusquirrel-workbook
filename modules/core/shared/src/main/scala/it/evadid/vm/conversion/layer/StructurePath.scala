@@ -2,7 +2,6 @@ package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.parsing.source.SourceSpan
 import upickle.default.ReadWriter
 import upickle.implicits.key
 

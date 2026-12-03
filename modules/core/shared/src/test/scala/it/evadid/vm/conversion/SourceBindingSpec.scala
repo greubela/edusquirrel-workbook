@@ -1,6 +1,5 @@
-package it.evadid.vm.parsing.source
+package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.ReadText
 import it.evadid.vm.conversion.javacode.{JavaFrontend, JavaMethodDef}
 import it.evadid.vm.conversion.pythoncode.{PythonFrontend, PythonFunctionDef}
 import munit.FunSuite

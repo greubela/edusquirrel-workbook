@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.dependencies
 
 import it.evadid.vm.modules.TurtleFunctionality
-import it.evadid.vm.parsing.source.SourceText.indent
+import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.naming.NamingStyle

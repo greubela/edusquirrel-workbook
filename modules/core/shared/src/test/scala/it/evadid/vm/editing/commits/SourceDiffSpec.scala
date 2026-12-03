@@ -29,15 +29,29 @@ class SourceDiffSpec extends FunSuite {
 }
 
 class UncommittedChangesSpec extends FunSuite {
+  import it.evadid.core.datastructures.language.AppLanguage.Java
+  import it.evadid.vm.editing.text.ProgramOwners
+  import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+
+  /** The changes of `committed` once its owners are `edit`ed, as an editor shows them. */
+  private def changes(committed: String)(edit: String => String) = {
+    val program = ProgrammingStateInternalRepresentation.fromRaw(committed, Java)
+    val shown = program.owners.map((owner, source) => owner -> edit(source))
+    UncommittedChanges.of(Java, committed, shown, ProgramOwners.written(program.parsed, committed, shown))
+  }
+
   test("unreadable code is reported only where it was changed") {
-    import it.evadid.core.datastructures.language.AppLanguage.Java
-    import it.evadid.vm.naming.BeEntityName
-    val main = BeEntityName.fromCodeString("Main")
     val committed = "class Main {\n  void a() {\n    int x = 1;\n  }\n}"
-    val shown = committed.replace("int x = 1;", "int x = = 1;")
-    val changes = UncommittedChanges.of(Java, Seq(main -> committed), Seq(main -> shown))
-    assertEquals(changes.spans.map(_.kind), Vector(SourceDiff.Kind.Added))
-    assertEquals(changes.unreadable.map(_.start.line), Vector(3))
-    assertEquals(UncommittedChanges.of(Java, Seq(main -> shown), Seq(main -> shown)), UncommittedChanges.none)
+    val found = changes(committed)(_.replace("int x = 1;", "int x = = 1;"))
+    assertEquals(found.spans.map(_.kind), Vector(SourceDiff.Kind.Added))
+    assertEquals(found.unreadable.map(_.start.line), Vector(3))
+    assertEquals(changes(committed)(identity), UncommittedChanges.none)
+  }
+
+  test("unreadable code is placed on the line of the program text as written, not as its owners would be joined") {
+    val committed = "class A {\n}\n\n\n\nclass Main {\n  void a() {\n    int x = 1;\n  }\n}"
+    val found = changes(committed)(_.replace("int x = 1;", "int x = = 1;"))
+    assertEquals(found.unreadable.map(_.start.line), Vector(8))
+    assertEquals(found.spans.map(_.shown.start.line), Vector(8))
   }
 }

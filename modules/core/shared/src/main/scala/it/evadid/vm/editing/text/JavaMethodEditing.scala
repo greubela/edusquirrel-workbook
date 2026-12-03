@@ -4,7 +4,6 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.vm.parsing.source.SourceLines
 
 
 /** Editing one method of a Java class source at a time, on the declarations of its syntax tree

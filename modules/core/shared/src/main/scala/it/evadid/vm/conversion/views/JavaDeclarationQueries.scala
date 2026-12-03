@@ -2,7 +2,6 @@ package it.evadid.vm.conversion.views
 
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
 import it.evadid.vm.conversion.javacode.*
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.layer.Phase.Parsed

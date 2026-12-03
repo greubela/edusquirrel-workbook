@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.distribution.command.SerializedException
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.parsing.source.SourceSpan
 import upickle.default.{ReadWriter, readwriter}
 
 /** A step's stable identity: a literal, never a class name, as it also names the step to workers. */

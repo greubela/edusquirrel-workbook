@@ -23,6 +23,8 @@ final case class CodeComponentEditorState(
   A keystroke only updates `uncommittedChanges` (after CodeMirror's typing buffer), so writes return to the UI at once.
 - The editors read and change the shown owners (`owners`, `definedClasses`, `mainScript`): `fullProgram`'s owners with
   the drafts in place, as written (`ProgramCommits.shown`); writing owners computes the drafts (`ProgramCommits.drafts`).
+  Owners come from the program's Parsed layer (`ProgramOwners`, `ParsedProgram.classes`), an owner's methods and their
+  spans from its text's definitions (`SourceView.definitions`), as conversion changes and diagram entries are named.
 - An outside change of the answer (another tab, reset, reload) replaces `fullProgram`; drafts of definitions it left
   alone stay, the others are dropped (`ProgramCommits.rebased`).
 
@@ -41,6 +43,10 @@ final case class CodeComponentEditorState(
   committed program does not (`ProgramCommits.rewrites`: the candidate's reading changes,
   `conversionAnalysis(_, Nil).reading`, under the draft's path, minus the committed program's) is not committed
   automatically; forced commits take it.
+- **As written:** a commit puts each changed owner back into the range of the program text it was read from
+  (`ProgramOwners.written`), so blank lines, comments, imports and Python's module code between classes stay where the
+  student wrote them. Owners added or removed (a program draft) are joined anew (`ProgramOwners.joined`), Python's
+  imports before its classes, as class bodies may use them.
 - Timing: the automatic commit is computed in a Future 1 s after the drafts last changed (`debounce` + `flatMapSwitch`);
   it is written only if the editor state and the answer are still those it was computed from (compare-and-set).
 - Each commit writes the central answer: `MAJOR` when no draft remains (the renderers' bound Var), `MINOR` when drafts
@@ -53,6 +59,9 @@ final case class CodeComponentEditorState(
 
 - Drafts: background colour (added green, changed blue, removed a thin red marker); unreadable text: red wavy underline
   (`UncommittedMarks`, `SourceDiff`, `UncommittedChanges`, `CodeMirrorChangeMarks`).
+- Placement: marks, notes, diagnostics and flags are positions of the shown program text; a fragment editor shows those
+  within its fragment, placed through where its owner is written (`CodeComponentEditorState.written`,
+  `ProgramOwners.Written.at`/`offsetIn`, `FragmentRange`), also for line numbers.
 - Rewrites: Eva analyses the answer as a forced commit would write it (`EvaCommitControls.forcedAnswer`), so the gutter
   notes and class diagram notes cover drafts too. Language tabs (`Availability.Warned`), Run and the main methods' green
   flags (`EvaEditorContext.runWarning`) warn with the list of what the forced commit rewrites
@@ -61,7 +70,8 @@ final case class CodeComponentEditorState(
 ## Key code
 
 - Pure commit logic: `modules/core/shared/.../vm/editing/commits/ProgramCommits.scala` (`shown`, `drafts`, `sizes`,
-  `automatic`, `forced`, `rewrites`, `pending`, `rebased`); tests in `ProgramCommitsSpec`.
+  `automatic`, `forced`, `rewrites`, `pending`, `rebased`) and `vm/editing/text/ProgramOwners.scala` (`of`, `written`
+  with the owners' pieces, `joined`); tests in `ProgramCommitsSpec`, `ProgramOwnersSpec`.
 - Editor state and commits: `modules/client/.../ComponentEditor/CodeComponentEditorState.scala`,
   `CodeComponentEditor.scala`; fragment editors through `FragmentSource`. Behaviour (drafts only on keystrokes, pause,
   held-back rewrites, Ctrl+S, button, requests, unmount, MAJOR/MINOR, impossible drafts, Eva warnings and switch) in

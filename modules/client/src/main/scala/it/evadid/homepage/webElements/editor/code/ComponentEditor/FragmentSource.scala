@@ -4,16 +4,16 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.vm.conversion.layer.SourceSpan
 
 
 /** A structured answer `S` as the named sources a [[FragmentCodeEditor]] edits: Java's classes, Python's classes
-  * and module. The printed program joins `sources` with a blank line.
+  * and module. The printed program writes them where the program text holds them ([[written]]).
   */
 trait FragmentSource[S] {
   def language: ProgrammingLanguage
 
-  /** The sources in the order the printed program shows them. */
+  /** The sources in program order (Python's module last). */
   def sources(state: S): Seq[(BeEntityName, String)]
 
   def source(state: S, owner: BeEntityName): Option[String]
@@ -21,7 +21,8 @@ trait FragmentSource[S] {
   /** `state` with `owner`'s source replaced by `code`, and the owner's key afterwards (a renamed class). */
   def updated(state: S, owner: BeEntityName, code: String): (S, BeEntityName)
 
-  def printed(state: S): String
+  /** The printed program with where each source is written in it: fragments, marks and flags are placed through it. */
+  def written(state: S): ProgramOwners.Written
 
   /** Whether `[start, end)` of one owner's source `code` holds only whitespace and comments besides `spans`. */
   def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean
@@ -34,7 +35,7 @@ object FragmentSource {
     * their instance explicitly, as both share the state type.
     */
   private abstract class Owners(val language: ProgrammingLanguage) extends FragmentSource[CodeComponentEditorState] {
-    def printed(state: CodeComponentEditorState): String = state.text
+    def written(state: CodeComponentEditorState): ProgramOwners.Written = state.written
     def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
       ProgrammingStateConverter.source(code, language).onlyTriviaAround(start, end, spans)
     def balanced(code: String): Boolean = ProgrammingStateConverter.source(code, language).balanced

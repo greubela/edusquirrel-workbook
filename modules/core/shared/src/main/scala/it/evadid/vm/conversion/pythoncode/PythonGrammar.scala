@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import fastparse.*
 import fastparse.NoWhitespace.*
 import it.evadid.vm.conversion.layer.CodeLexer.*
-import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
+import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.Origin
 import it.evadid.vm.conversion.layer.Phase.Parsed

@@ -687,7 +687,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val marks = UncommittedMarks(shown.signal, () => shown.now(), language.diagram, Val(Some(analysed)), Val(English), Val("unreadable"),
       Val("Changes: {description}"))(using language.sources)
     val owner = com.raquo.airstream.ownership.ManualOwner()
-    val notes = marks.printedNotes.observe(using owner)
+    val notes = marks.notes.observe(using owner)
     assert(notes.now().nonEmpty && notes.now().forall(_.message.startsWith("Changes: ")), notes.now())
     assert(notes.now().exists(_.line == 4), notes.now().map(_.line))
     owner.killSubscriptions()
