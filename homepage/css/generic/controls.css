@@ -86,6 +86,15 @@
     cursor: not-allowed;
 }
 
+/* A tab whose selection changes something (a language switch converting with changes) shows a small warning icon
+   beside its own; its tooltip and accessible description list the changes. */
+.html-tabs__list[role] .html-tabs__warning {
+    width: 14px;
+    height: 14px;
+    margin-left: -4px;
+    color: var(--editor-warning-ink, currentColor);
+}
+
 /* Tabs are folder tabs: the selected one takes the panel's surface, joins the panel below it and is underlined. */
 .html-tabs__list[role] :is(button, button:hover, button:focus) {
     margin-bottom: -1px;

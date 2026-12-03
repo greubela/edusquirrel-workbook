@@ -57,7 +57,7 @@ test('Pyodide runs on the main thread and in a worker, with independent interpre
     });
     const health = await page.evaluate(() => request('health','worker.health',{}));
     assert.equal(result(health).service,'edusquirrel-worker');
-    assert.deepEqual(new Set(result(health).commands),new Set(['worker.health','worker.parseSnapXml','worker.flowchart','worker.programAnalysis','worker.calculateQrCode','worker.runPython']));
+    assert.deepEqual(new Set(result(health).commands),new Set(['worker.health','worker.parseSnapXml','worker.flowchart','worker.programAnalysis','worker.conversionAnalysis','worker.calculateQrCode','worker.runPython']));
     const replies = await page.evaluate(() => Promise.all([
       request('xml','worker.parseSnapXml',{xml:'<project><block s="Grüße"><block s="外"/></block></project>',tag:'block'}),
       request('qr','worker.calculateQrCode',{text:'Hello',version:2,mask:3})

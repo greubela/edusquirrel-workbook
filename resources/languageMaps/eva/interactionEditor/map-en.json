@@ -173,6 +173,8 @@
   "EvaEditor-ConversionUnsupported": "This construct cannot be converted to the other language",
   "EvaEditor-ConversionLine": "line {line}",
   "EvaEditor-ConversionWarnings": "Converted with changes:",
+  "EvaEditor-ConversionPending": "Checking how the program converts to this language …",
+  "EvaEditor-ConversionChanges": "Switching to this language changes:",
   "SourceWarning-UnknownUse": "“{name}” is used, but nothing defines it.",
   "SourceWarning-Unreadable": "“{name}” cannot be read: please check its syntax. This statement can neither run nor be converted.",
   "SourceWarning-Unsupported": "“{name}” is valid code, but not supported here: its behavior cannot be represented by the shared program model.",

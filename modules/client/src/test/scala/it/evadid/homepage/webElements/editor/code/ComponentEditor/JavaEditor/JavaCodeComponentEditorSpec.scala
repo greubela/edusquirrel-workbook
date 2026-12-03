@@ -4,14 +4,16 @@ import it.evadid.vm.editing.text.ProgramEntryPoint
 
 import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaTestContext
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorLabels}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, UncommittedMarks}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.util.logging.Logger
@@ -410,5 +412,29 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       close()
       AirstreamError.unregisterUnhandledErrorCallback(collectErrors)
     }
+  }
+  test("what reading the program changes is noted on the diagram entry of its definition and in the gutter of its shown line") {
+    val analysedText = "public class Main {\n  static void draw(int size) {\n    size += 2;\n    forward(size);\n  }\n}"
+    val analysedState = ProgrammingStateInternalRepresentation.fromRaw(analysedText, Java)
+    val analysed = EvaConversionController.Analysed(analysedState, ProgrammingStateConverter.conversionAnalysis(analysedState, Seq(Python)))
+    assert(analysed.analysis.reading.exists(_.location.exists(_.span.startLine == 3)), analysed.analysis.reading)
+    // The shown answer has a line more above the definition than the analysed one.
+    val state = answer("// shapes\n" + analysedText)
+    val prefix = english("codecomponenteditor-transformation").takeWhile(_ != '{')
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown,
+      conversion = Val(Some(analysed)))
+    mounted(view(component)) { root =>
+      val draw = all(root, ".uml-entry").find(_.textContent.contains("draw(")).get
+      assert(draw.querySelector(".uml-entry__note") != null, "the method's entry carries the note")
+      assert(draw.getAttribute("aria-description").startsWith(prefix), draw.getAttribute("aria-description"))
+    }
+    val language = JavaComponentLanguage(labels)
+    val marks = UncommittedMarks(state.signal, () => state.now(), language.diagram, Val(Some(analysed)), Val(English), Val("unreadable"),
+      Val("Changes: {description}"))(using language.sources)
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val notes = marks.printedNotes.observe(using owner)
+    assert(notes.now().nonEmpty && notes.now().forall(_.message.startsWith("Changes: ")), notes.now())
+    assert(notes.now().exists(_.line == 4), notes.now().map(_.line))
+    owner.killSubscriptions()
   }
 }

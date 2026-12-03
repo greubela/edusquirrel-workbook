@@ -29,19 +29,7 @@ object AnnotationFormat {
     def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
   }
 
-  /** What reading the program into the shared tree changes (the patterns it applies), located in the program's text. It
-    * arrives whole.
-    */
-  case object ProgramTransformationsFormat
-      extends Typed[ProgrammingState, it.evadid.workbook.interactions.programming.ProgramTransformations]("ProgramTransformations") {
-    def empty: it.evadid.workbook.interactions.programming.ProgramTransformations =
-      it.evadid.workbook.interactions.programming.ProgramTransformations(Vector.empty)
-    def append(current: it.evadid.workbook.interactions.programming.ProgramTransformations,
-        part: it.evadid.workbook.interactions.programming.ProgramTransformations): it.evadid.workbook.interactions.programming.ProgramTransformations =
-      current.copy(transformations = current.transformations ++ part.transformations)
-  }
-
-  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramTraceFormat, ProgramTransformationsFormat)
+  lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramTraceFormat)
 
   def fromName(name: String): AnnotationFormat[?, ?] =
     knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown annotation format '$name'"))

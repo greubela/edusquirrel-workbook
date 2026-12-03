@@ -46,10 +46,19 @@ complete one MAJOR.
 
 While parts are uncommitted, the editors mark them, computed locally at most once per second while the answer changes
 (`SourceDiff`, `UncommittedChanges`): added characters with a faint green background, changed ones blue, a thin red
-marker where characters were removed, and a red wavy underline on unreadable code among them. Each MAJOR answer is
-annotated with what reading it into the shared tree changes (`ProgramTransformations`, from the patterns the reading
-applied, `ProgrammingStateDerivations.appliedPatterns`); the editors' gutter shows a warning on the first line of each
-affected element, mapped from the committed to the shown text.
+marker where characters were removed, and a red wavy underline on unreadable code among them.
+
+The page's analysis worker analyses what a language switch converts (the draft committed up to unreadable statements)
+for the tab languages: `ProgrammingStateConverter.conversionAnalysis` gives a `ConversionAnalysis` with what reading
+changes and, per language, `Blocked`, `Lossless` or `WithChanges`, each change located by its definition's
+`StructurePath` and span ([programming conversions](programming-conversions.md#conversion-analysis)).
+`EvaConversionController` requests it through `ProgramAnalyzer.conversionStatusOf`; a newer draft supersedes a pending
+analysis. Until it arrives the other language tabs are disabled (`aria-disabled`, not selectable); a blocked language
+stays disabled with its reason, and one converting with changes shows a warning icon whose tooltip and accessible
+description list them (`EvaConversionTexts.availability`, `HtmlTabbedElement.Availability`). Without a worker the tabs
+are available and a switch reports its own failure. The structure editors note the reading changes of the latest
+analysis in their gutter, on the shown line of each change's first line, and on the class diagram entry whose definition
+holds it (`UncommittedMarks`).
 
 Conversions run asynchronously. Success commits the target representation; failure
 keeps the draft/editor. Source changes, newer requests and unmount invalidate stale
@@ -60,8 +69,8 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | Component | Responsibility |
 | --- | --- |
 | `EvaEditorTab`, `EvaEditorConfig` | Language tabs (`HtmlTabElement`s) and their factories; only the selected editor is created. The config holds the languages, the Snap config and the `FractionalCodeEditorConfig` |
-| `EvaConversionController` | Availability checks, requested switches and outcomes; no DOM |
-| `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click requests the conversion |
+| `EvaConversionController` | The conversion analysis of the draft, each tab's target, requested switches and outcomes; no DOM |
+| `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click on an available tab requests the conversion |
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
 | `EvaConfigControls` | Selected editor's settings; `switch` is a Show/Hide pair over a Boolean view (the class diagram's private members, adding buttons) |
 | `EvaClassDiagramControls` | Selected editor's class diagram, shown by `EditorClassDiagramSideTab` with its classes on top of each other; choosing an entry opens it in the editor |
@@ -113,8 +122,8 @@ Both languages share one UML model (`core.datastructures.uml`), derived by `Java
 `UmlStructureSelector`. Java's diagram comes from the syntax tree as written
 (`SourceSteps.javaUmlDiagram`: `JavaFrontend.parse` then the cached `pipeline/uml/JavaUmlClasses` step, built on the
 structure editors' `ProgramDeclarations`, which read unsupported declarations such as interfaces from their
-`JavaDeclarationOutline`). Program classes are editable; entries whose code a recorded transformation changes show a
-warning sign (`UmlClassDiagram.entityAt`);
+`JavaDeclarationOutline`). Program classes are editable; classes and members carry their definition's `StructurePath`, and
+entries holding a change of the conversion analysis show a warning sign (`UmlClassDiagram.entityOf`);
 `ExternalUmlClasses` adds read-only «library» and dashed «unknown» boxes from the worker analysis.
 
 Design rule: UML classes are drawn with square corners; rounded corners are reserved for object cards.

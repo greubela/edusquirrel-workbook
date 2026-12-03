@@ -361,7 +361,7 @@ reports each kind of change under its own pattern (`patterns`). Every Java and P
 when read, or `Replaced(pattern, of)` when a pattern creates it in place of another node, so its `span` still points at
 the source. Each step returns what its patterns replaced (`replacedLocations`) as diagnostics; `AppliedPattern.from`
 (`PipelineResult.appliedPatterns`) reads them back, `ProgrammingStateDerivations.appliedPatterns` gives them for a
-state, and the `ProgramTransformations` annotation records them for editors. There is no second pass over the
+state, and the [conversion analysis](#conversion-analysis) locates them by definition for editors. There is no second pass over the
 patterns, and patterns have no inverse: writers write the form they produce. The neutral layer and the binder keep only
 spans, so their locations have no module.
 
@@ -377,6 +377,25 @@ lists them, in this order:
 
 Snap applies `intrinsics-read-snap` and the shared ones; its normalizing and adjusting steps apply no pattern.
 `ConversionDiagnosticsSpec` pins these lists.
+
+## Conversion analysis
+
+`ProgrammingStateConverter.conversionAnalysis(state, targets)` tells editors before a switch what converting does
+([`ConversionAnalysis`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ConversionAnalysis.scala)):
+`reading`, the diagnostics of reading a Java or Python state into the shared tree (`readingChanges`, on the cached
+`read`), and per target a `TargetConversion`: `Blocked(error, detail)` when `convertToLanguage` fails, `Lossless`
+without diagnostics, otherwise `WithChanges` with reading's and the writer's diagnostics. Each `ConversionChange` keeps
+its layer, step, kind and message, the span it was reported at (`location`; module-less spans lie in the only text
+module) and the path of the innermost definition holding it. It is serializable with literal tags (`blocked`,
+`lossless`, `with-changes`) and runs in the page's analysis worker (`WorkerCommands.conversionAnalysis`).
+
+A [`StructurePath`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/StructurePath.scala) names a
+definition by its enclosing definitions, outermost first: `StructureDefinition`s of a `StructureType` (`module`,
+`class`, `function`, `variable`) with the identifier as written and, in Java, the parameter types that tell overloads
+apart, e.g. `[class Main, function draw(int)]`. Paths do not shift when other text changes. Python's module code is
+`[module __main__]` and holds the module's functions and variables. `definitionPaths(raw)` lists a program's
+definitions with their spans (`SourceSteps.rawModuleDeclarations`); class diagram entries carry their path
+(`UmlClassDiagram.entityOf`), and the changes within a definition are those whose path `startsWith` it.
 
 ## Intrinsics and corpus checks
 

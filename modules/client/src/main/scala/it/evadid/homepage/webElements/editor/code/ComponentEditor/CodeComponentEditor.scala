@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaClassDiagramControls, EvaConfigControls, EvaEditorContext, EvaEditorTab, EvaToolbarControls}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaClassDiagramControls, EvaConfigControls, EvaConversionController, EvaEditorContext, EvaEditorTab, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
@@ -17,7 +17,6 @@ import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.ProgramTransformations
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 
@@ -40,8 +39,8 @@ final class CodeComponentEditor[S](
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     environment: ProgrammingEnvironment = ProgrammingEnvironment.all,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
-    /** What reading the committed answer into the shared tree changes, recorded for its last MAJOR answer. */
-    transformations: Signal[Option[ProgramTransformations]] = Val(None),
+    /** The latest conversion analysis of the answer: what reading it into the shared tree changes. */
+    conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
     humanLanguage: Signal[HumanLanguage] = Val(English)
 )(using programming: S <:< ProgrammingState) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls {
   import CodeComponentEditor.*
@@ -69,7 +68,7 @@ final class CodeComponentEditor[S](
       CodeMirrorEditor.mark(warning, texts(warning.kind).replace("{name}", warning.subject)))
     case _ => Nil
   }
-  private val marking = UncommittedMarks(answer.signal, () => answer.now(), language.diagram, transformations, humanLanguage,
+  private val marking = UncommittedMarks(answer.signal, () => answer.now(), language.diagram, conversion, humanLanguage,
     labels(Key.Unreadable), labels(Key.Transformation))(using sources)
   /** Marks of the program; the fragment editors show those within their fragment, the full source its own layout's. */
   private lazy val marks = diagnostics.combineWith(warnings, marking.joinedUnreadable).map(_ ++ _ ++ _)
@@ -266,7 +265,7 @@ object CodeComponentEditor {
       val context = binding.context
       CodeComponentEditor(componentLanguage(context), context.logger, view(binding.answer), context.loading,
         appearance = Some(context.appearance), config = binding.fractionalConfig, diagnostics = context.conversionDiagnostics,
-        environment = context.environment.programming, transformations = context.environment.transformations,
+        environment = context.environment.programming, conversion = context.conversion,
         humanLanguage = context.environment.humanLanguage)
     }
   }

@@ -5,9 +5,14 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.distribution.command.SerializedException
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.parsing.source.SourceSpan
+import upickle.default.{ReadWriter, readwriter}
 
 /** A step's stable identity: a literal, never a class name, as it also names the step to workers. */
 final case class PipelineStepId(value: String)
+
+object PipelineStepId {
+  given ReadWriter[PipelineStepId] = readwriter[String].bimap(_.value, PipelineStepId(_))
+}
 
 /** The layer a step's output belongs to, in pipeline order ([LAYERED_PIPELINE.md](../../../../../../../../../../tmp/pipeline-refactor/LAYERED_PIPELINE.md)
   * B.1); results group their steps' diagnostics by it ([[PipelineResult.byLayer]]). A view of a layer (declarations,
@@ -23,13 +28,19 @@ enum PipelineLayer(val id: String) {
   case Writing extends PipelineLayer("writing")
 }
 
+object PipelineLayer {
+  /** Written as its id. */
+  given ReadWriter[PipelineLayer] = readwriter[String].bimap(_.id, id =>
+    values.find(_.id == id).getOrElse(throw IllegalArgumentException(s"Unknown pipeline layer: $id")))
+}
+
 /** An atomic step's identity, the layer it produces and its description for the UI. */
 final case class PipelineStepInfo(id: PipelineStepId, layer: PipelineLayer, description: LanguageMap[HumanLanguage])
 
 /** Where a diagnostic applies: a span of a module, when the step knows the module (syntax trees do through their nodes'
   * origins; the neutral layer and the binder only keep spans).
   */
-final case class PipelineLocation(module: Option[ModuleId], span: SourceSpan)
+final case class PipelineLocation(module: Option[ModuleId], span: SourceSpan) derives ReadWriter
 
 object PipelineLocation {
   /** The location of the text a node stands for. */
@@ -37,14 +48,17 @@ object PipelineLocation {
 }
 
 /** What a diagnostic reports. */
-enum PipelineDiagnosticKind {
+enum PipelineDiagnosticKind derives ReadWriter {
   /** A warning or error. */
+  @upickle.implicits.key("message")
   case Message
   /** Something of the input the step's output cannot hold (what a written language cannot express): the output
     * behaves differently ([[PipelineResult.losesFunctionality]]).
     */
+  @upickle.implicits.key("loss")
   case Loss
   /** An automatic transformation: the step applied the pattern `pattern` ([[it.evadid.vm.conversion.layer.AppliedPattern]]). */
+  @upickle.implicits.key("applied-pattern")
   case AppliedPattern(pattern: PatternId)
 }
 

@@ -9,7 +9,8 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.layer.ProgramDeclarations
-import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepDiagnostics, StepResult}
+import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepDiagnostics, StepResult,
+  StructurePath}
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.project.*
@@ -19,7 +20,7 @@ import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenPr
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation, ProgrammingStateJavaStructured,
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation, ProgrammingStateJavaStructured,
   ProgrammingStateLegacy, ProgrammingStatePythonStructured, SnapStateMetaInformation}
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -107,6 +108,38 @@ object ProgrammingStateConverter {
 
   /** The classes, functions and attributes the program declares as written. Programs of Java or of Python modules only. */
   def declarations(raw: RawProgram): PipelineResult[ProgramDeclarations] = SourceSteps.rawDeclarations(raw)
+
+  /** Every definition of each text module of `raw` with its path ([[it.evadid.vm.conversion.layer.StructurePath.definitions]]),
+    * and the module's language: how conversion changes, class diagram entries and editor drafts name what belongs to a
+    * definition. Programs of Java or of Python modules only.
+    */
+  def definitionPaths(raw: RawProgram): PipelineResult[Map[ModuleId, (ProgrammingLanguage, Vector[StructurePath.Defined])]] =
+    SourceSteps.rawModuleDeclarations(raw).map(_.map { (module, declarations) =>
+      val language = module.format.kind.language
+      module.id -> (language -> StructurePath.definitions(declarations, language))
+    }.toMap)
+
+  /** What reading `raw` into the shared tree changes ([[read]], sharing its cache): its steps' diagnostics before a
+    * failure (the patterns applied, the parts made unsupported), each located by the innermost definition holding it
+    * ([[definitionPaths]]). A change whose path lies within a definition (`path.startsWith(definition)`) rewrites it
+    * when the program is converted.
+    */
+  def readingChanges(raw: RawProgram): Vector[ConversionChange] =
+    ConversionAnalysis.changes(read(raw).warnings, ConversionAnalysis.definitionsOf(Some(raw)))
+
+  /** What converting `state` to each of `targets` does ([[ProgrammingState.convertToLanguage]]): blocked, lossless or
+    * with its changes located by definition, and what reading a Java or Python state changes ([[readingChanges]]). The
+    * state's own language converts losslessly. Workers compute it for editors ([[ConversionAnalysis]]).
+    */
+  def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage]): ConversionAnalysis = {
+    val raw = state match {
+      case value: ProgrammingStateInternalRepresentation => Some(value.raw)
+      case _ => None
+    }
+    val definitions = ConversionAnalysis.definitionsOf(raw)
+    ConversionAnalysis(raw.fold(Vector.empty)(program => ConversionAnalysis.changes(read(program).warnings, definitions)),
+      targets.distinct.map(language => language -> ConversionAnalysis.target(state.convertToLanguage(language), definitions)).toMap)
+  }
 
   /** What reading `raw` in `environment` reported, step by step: applied patterns, warnings and, last, a failure. */
   def diagnostics(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): Vector[StepDiagnostics] =
