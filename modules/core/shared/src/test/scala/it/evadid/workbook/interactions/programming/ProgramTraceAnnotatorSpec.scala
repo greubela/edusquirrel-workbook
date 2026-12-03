@@ -7,6 +7,7 @@ import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
@@ -46,12 +47,44 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     val isolated = Isolated((_, report) => { report(log.take(1)); report(log.drop(1)); Future.successful(RunPythonResult(ujson.Null, log, Nil)) })
     val parts = State(Vector.empty[ProgramTrace])
     val java = ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); Turtle.forward(10); } }", Java)
+    val main = Some(mainOf("Main"))
     annotator.annotate(java, AnnotationRequest.OfAnswer, isolated.execution, part => parts.update(_ :+ part)).result.map { trace =>
-      assertEquals(trace, ProgramTrace.of(log))
-      assertEquals(parts.now(), Vector(ProgramTrace.of(log.take(1)), ProgramTrace.of(log.drop(1))))
+      assertEquals(trace, ProgramTrace.of(log, main), "the run records the main method it started at")
+      assertEquals(parts.now(), Vector(ProgramTrace.of(log.take(1), main), ProgramTrace.of(log.drop(1), main)))
       val request = isolated.requests.now().head
       assertEquals(request.turtleCalls, PythonTurtleCalls.Traced)
       assertEquals(request.code, ProgramAnalysis.of(java, ProgrammingEnvironment.all).python.toOption.get, "the Python form of the shared BeExpression")
+      assertEquals(isolated.closed.now(), 1)
+    }
+  }
+
+  private val twoMains = ProgrammingState.fromRaw("class First {\n    public static void main(String[] args) {\n        System.out.println(1);\n    }\n}\n\n" +
+    "class Second {\n    public static void main(String[] args) {\n        System.out.println(2);\n    }\n}", Java)
+  private def mainOf(owner: String) = StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
+    StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
+
+  test("a run starts at the requested main method, else at the first one; a note names the one that ran") {
+    val isolated = Isolated((_, _) => Future.successful(RunPythonResult(ujson.Null, Nil, Nil)))
+    def run(request: AnnotationRequest) = annotator.annotate(twoMains, request, isolated.execution, _ => ()).result
+    assertEquals(ProgramTraceAnnotator.mainToRun(twoMains, AnnotationRequest.OfAnswer), Right(Some(mainOf("First"))))
+    assertEquals(ProgramTraceAnnotator.mainToRun(ProgrammingState.fromRaw("print(1)\n", Python), AnnotationRequest.OfAnswer), Right(None))
+    run(AnnotationRequest.OfAnswer).zip(run(AnnotationRequest.RunMain(mainOf("Second")))).map { (first, second) =>
+      assertEquals((first.main, second.main), (Some(mainOf("First")), Some(mainOf("Second"))))
+      assertEquals(first.entries.map(_.message), Vector("Several main methods were found (in First, Second); only First.main was run.\n"))
+      assertEquals(second.entries.map(_.message), Vector("Several main methods were found (in First, Second); only Second.main was run.\n"))
+      assertEquals(second.entries.map(_.kind), Vector(ProgramLogKind.Warning))
+      val codes = isolated.requests.now().map(_.code).toSet
+      assertEquals(codes, Set(ProgramAnalysis.of(twoMains).python.toOption.get, ProgramAnalysis.of(twoMains, main = Some(mainOf("Second"))).python.toOption.get))
+      assertEquals(ProgramTraceAnnotator.startNotes(ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n    }\n}", Java),
+        Some(mainOf("Main"))), Nil, "one main method needs no note")
+    }
+  }
+
+  test("a requested main method the program does not have fails without running") {
+    val isolated = Isolated((_, _) => Future.failed(AssertionError("must not run")))
+    annotator.annotate(twoMains, AnnotationRequest.RunMain(mainOf("Third")), isolated.execution, _ => ()).result.failed.map { error =>
+      assertEquals(error.getMessage, "The program has no main method Third.main(String[]).")
+      assert(isolated.requests.now().isEmpty)
       assertEquals(isolated.closed.now(), 1)
     }
   }

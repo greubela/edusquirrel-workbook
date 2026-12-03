@@ -102,6 +102,12 @@ class AnnotationHistorySpec extends FunSuite {
     val parts = ProgramTraceFormat.append(ProgramTraceFormat.append(ProgramTraceFormat.empty, ProgramTrace.of(many.take(5))), ProgramTrace.of(many.drop(5)))
     assertEquals(parts, trace)
     intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0, None))
+    // Parts name the main method their run started at; the trace keeps it.
+    val main = it.evadid.vm.conversion.layer.StructurePath.moduleCode / it.evadid.vm.conversion.layer.StructureDefinition(
+      it.evadid.vm.conversion.layer.StructureType.Function, "main")
+    val started = ProgramTraceFormat.append(ProgramTraceFormat.empty, ProgramTrace.of(many.take(5), Some(main)))
+    assertEquals(ProgramTraceFormat.append(started, ProgramTrace.of(many.drop(5), Some(main))), trace.copy(main = Some(main)))
+    assertEquals(read[ProgramTrace](write(trace.copy(main = Some(main)))).main, Some(main))
   }
 
   test("interaction formats list the annotations their histories may hold; others are rejected when added or read") {
