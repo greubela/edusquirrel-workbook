@@ -146,7 +146,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     serializer.deserialize(saved) match {
       case state: ProgrammingStateInternalRepresentation =>
         assertEquals(state.text, "import math\n\nclass Box:\n    size = 1\n\nb = Box()", "imports first, then classes, then module code")
-        assertEquals(state.metaInformation, PythonStateMetaInformation(Set.empty, Map("Box.size" -> it.evadid.vm.code.defining.BeVisibility.Package)))
+        assertEquals(state.metaInformation.asInstanceOf[PythonStateMetaInformation].visibilities, Map("Box.size" -> it.evadid.vm.code.defining.BeVisibility.Package))
         assertEquals(state.uncommitted, None)
       case other => fail(s"expected a Python state, read $other")
     }

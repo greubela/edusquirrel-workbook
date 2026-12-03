@@ -155,7 +155,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
       val clue = s"via ${languages.mkString(" -> ")}"
       assertEquals(commands(result), expected, clue)
       result match {
-        case state: ProgrammingStateInternalRepresentation =>
+        case state: ProgrammingStateInternalRepresentation if state.associatedLanguage == Java =>
           globals.foreach(variable => assert(lines(state.toString).exists(_.trim.startsWith(s"static ${variable.java} ${variable.name}")), s"$clue\n$state"))
           locals.foreach(variable => assert(lines(state.toString).exists(_.startsWith(s"        ${variable.java} ${variable.name}")), s"$clue\n$state"))
         case state =>

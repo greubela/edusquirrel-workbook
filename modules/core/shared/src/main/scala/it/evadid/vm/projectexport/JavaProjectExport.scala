@@ -4,7 +4,9 @@ import it.evadid.core.util.InfoUtil
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.conversion.ParsedProgram
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
+import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
@@ -23,7 +25,7 @@ object JavaProjectExport {
 
   def blueJ(state: ProgrammingState, title: String): Either[String, ExportedProject] =
     try {
-      val structured = state.toJavaState
+      val structured = inClasses(state.toJavaState)
       val own = classFiles(structured)
       if own.isEmpty then Left("The program has no Java class to export.")
       else {
@@ -38,6 +40,15 @@ object JavaProjectExport {
     } catch {
       case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
     }
+
+  /** `state`, or, when it holds loose code (statements of `main` outside a class), the program written as classes. */
+  private def inClasses(state: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation = state.parsed match {
+    case ParsedProgram.Java(read) if read.program.classDefinitions.flatMap(_.statements).exists {
+        case _: JavaClassDef[?] | _: JavaImport[?] | _: JavaPackage[?] | _: JavaComment[?] | _: JavaEmptyStatement[?] | _: JavaUnparsable[?] => false
+        case _ => true
+      } => ProgrammingStateInternalRepresentation.of(state.toBeExpression, Java)
+    case _ => state
+  }
 
   /** The program's classes, each with every import of the program and without `package` declarations. */
   def classFiles(structured: ProgrammingStateInternalRepresentation): Seq[JavaClassFile] = {

@@ -88,7 +88,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
       "a main called twice stays an ordinary function")
   }
 
-  test("Python class structure is inferred, hoisted and rendered before the main script") {
+  test("Python's top-level classes are its owners; nested classes stay where they are written") {
     val state = ProgrammingStateInternalRepresentation.fromRaw("""x = 1
       |def build():
       |    class Nested:
@@ -98,10 +98,9 @@ class StructuredProgrammingStateSpec extends FunSuite {
       |    pass
       |forward(x)
       |""".stripMargin, Python)
-    assertEquals(state.definedClasses.keySet, Set(name("Nested"), name("Other")))
-    assert(!state.mainScript.contains("class "))
-    assert(state.mainScript.contains("pass"), state.mainScript)
-    assert(state.toString.indexOf("class Other") < state.toString.indexOf("x = 1"))
+    assertEquals(state.definedClasses.keySet, Set(name("Other")))
+    assert(state.mainScript.contains("class Nested:"), state.mainScript)
+    assert(state.toString.indexOf("x = 1") < state.toString.indexOf("class Other"), "the text stays as written")
     assertEquals(ProgrammingStateInternalRepresentation.fromRaw(state.toString, Python), state)
   }
 
@@ -117,12 +116,13 @@ class StructuredProgrammingStateSpec extends FunSuite {
     }
   }
 
-  test("Java nested classes are hoisted without losing opaque or unfinished bodies") {
+  test("Java's top-level classes are its owners, keeping nested classes and unfinished bodies") {
     val state = ProgrammingStateInternalRepresentation.fromRaw("class Outer { void f() { class Inner { Object data; } } }", Java)
-    assertEquals(state.definedClasses.keySet, Set(name("Outer"), name("Inner")))
-    assert(!state.definedClasses(name("Outer")).contains("class Inner"))
+    assertEquals(state.definedClasses.keySet, Set(name("Outer")))
+    assert(state.definedClasses(name("Outer")).contains("class Inner"))
     val draft = "class Main { static void main(String[] args) { forward(\n\t "
-    assertEquals(ProgrammingStateInternalRepresentation.fromRaw(draft, Java).toString, draft)
+    assertEquals(ProgrammingStateInternalRepresentation.fromRaw(draft, Java).toString, draft.trim)
+    assertEquals(ProgrammingStateInternalRepresentation.fromRaw(draft, Java).definedClasses.keySet, Set(name("Main")))
   }
 
   test("duplicate classes retain only the first declaration and produce a warning") {
@@ -150,13 +150,14 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("loose Java code is a snippet of main: methods become static Main members, declarations locals of main") {
-    val state = ProgrammingStateInternalRepresentation.fromRaw("int y = 100; static int x = 100; void draw() { forward(x); } draw(); forward(y);", Java)
+    val loose = "int y = 100; static int x = 100; void draw() { forward(x); } draw(); forward(y);"
+    val state = ProgrammingStateInternalRepresentation.fromRaw(loose, Java)
+    assertEquals(state.toString, loose, "the text stays as written")
     assertEquals(state.definedClasses.keySet, Set(name("Main")))
-    assert(state.toString.contains("static int x;") && state.toString.contains("x = 100;"), "a static declaration stays a static field")
-    assert(state.toString.contains("int y = 100;") && !state.toString.contains("static int y"), state.toString)
-    assert(state.toString.contains("static void draw()"))
-    assert(state.toString.contains("static void main(String[] unusableArgs)"))
     assertEquals(distances(state), List(100.0, 100.0))
+    val written = ProgrammingStateInternalRepresentation.of(state.toBeExpression, Java).toString
+    assert(written.contains("static void draw()") && written.contains("static void main(String[] unusableArgs)"), written)
+    assert(written.contains("int y = 100;") && !written.contains("static int y"), written)
   }
 
   test("the requested Python example becomes a complete Java class with static globals and helpers") {

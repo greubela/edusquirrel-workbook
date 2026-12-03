@@ -50,14 +50,17 @@ object ProgrammingStateConverter {
     */
   def parse(raw: RawProgram): PipelineResult[ParsedProgram] = Pipelines.parse(raw)
 
-  /** Converter 1 for Java and Python: `text` read by the language's parse step as the program's only module with
-    * `meta`, keeping the reading's diagnostics. Its libraries are `allowedDependencies`, those it calls (detected also
+  /** Converter 1 for Java and Python: `typed` read by the language's parse step as the program's only module with
+    * `meta`, keeping the reading's diagnostics; the text is trimmed and Python's block headers without a body receive
+    * `pass`, as students type them; a blank text is the empty program ([[ProgrammingStateInternalRepresentation.emptyProgramText]]). Its libraries are `allowedDependencies`, those it calls (detected also
     * when it does not compile, [[dependencies.KnownDependencies.detectedIn]]) and, for Java, those whose verbatim
     * classes it holds (the `Turtle` of a downloaded project): such classes leave the text, as they are the library's,
     * not the program's; edited copies stay the program's.
     */
-  def readState(text: String, language: ProgrammingLanguage, allowedDependencies: Set[BeDependency] = Set.empty,
+  def readState(typed: String, language: ProgrammingLanguage, allowedDependencies: Set[BeDependency] = Set.empty,
       meta: ModuleMeta = ModuleMeta.empty): PipelineResult[ProgrammingStateInternalRepresentation] = {
+    val text = if typed.trim.isEmpty then ProgrammingStateInternalRepresentation.emptyProgramText(language)
+      else if language == AppLanguage.Python then structured.StructuredProgramConversions.repairEmptyBlocks(typed).trim else typed.trim
     def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateInternalRepresentation.single(language, program,
       allowedDependencies ++ libraries ++ dependencies.KnownDependencies.detectedIn(program, language, ProgrammingEnvironment.all), meta)
     val read = ProgrammingStateInternalRepresentation.single(language, text, allowedDependencies, meta)

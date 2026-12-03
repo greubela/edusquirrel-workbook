@@ -582,6 +582,13 @@ object ProgrammingStateInternalRepresentation {
   private lazy val emptyPythonModule: String =
     it.evadid.vm.conversion.ProgrammingStateConverter.written(ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram),
       it.evadid.vm.conversion.project.SourceKind.PythonModule).orThrow.globalCode.fold("")(_.text).trim
+  private lazy val emptyPrograms: Map[ProgrammingLanguage, String] = Seq(Java, Python).map(language =>
+    language -> of(ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram), language).text).toMap
+
+  /** The text of the empty program written in `language`, which a blank text reads as: Java's `Main` class with an
+    * empty entry point, Python's entry function, called at the end.
+    */
+  def emptyProgramText(language: ProgrammingLanguage): String = emptyPrograms(language)
 
   /** Converter 3 for Java and Python (D2): `program` written by `language`'s writer
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.written]]; Java's global code as `Main`, Python's classes before

@@ -18,18 +18,18 @@ class ConversionResultSpec extends FunSuite {
     assert(error.sourceError.get.line.nonEmpty)
   }
 
-  test("the first duplicate class wins when raw source becomes a structured state") {
+  test("a class defined again replaces the earlier definition, as in Python, when raw source is read") {
     val source = ProgrammingState.fromRaw("class Counter:\n    value: float = 1\nclass Counter:\n    value: float = 2\n", Python)
-    val target = source.convertToLanguage(Python).finalState.get.asInstanceOf[ProgrammingStateInternalRepresentation]
+    val target = source.toBeExpression.toPythonState
     assertEquals(target.definedClasses.size, 1)
-    assert(target.toString.contains("= 1"), target)
-    assert(!target.toString.contains("= 2"), target)
+    assert(target.toString.contains("= 2"), target)
+    assert(!target.toString.contains("= 1"), target)
   }
 
-  test("nested classes are hoisted and calls still bind to them") {
+  test("nested classes stay in their function and calls still bind to them") {
     val source = ProgrammingState.fromRaw("def build() -> Inner:\n    class Inner:\n        def read(self) -> float:\n            return 3\n    return Inner()\ninstance = build()\nresult = instance.read()\n", Python)
     val normalized = source.toBeExpression.toPythonState
-    assert(normalized.toPythonCode.startsWith("class Inner:"), normalized.toPythonCode)
+    assert(normalized.toPythonCode.contains("    class Inner:"), normalized.toPythonCode)
     assert(normalized.toPythonCode.contains("return Inner()"), normalized.toPythonCode)
     assertEquals(normalized.toJavaState.toPythonState, normalized)
   }

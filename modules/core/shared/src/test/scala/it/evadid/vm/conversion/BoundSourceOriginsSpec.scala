@@ -16,14 +16,13 @@ class BoundSourceOriginsSpec extends FunSuite {
     assertEquals(spans.map(_.startLine).distinct.sorted, Seq(2, 3))
   }
 
-  test("a hoisted Python class reports its own repeated rejection at its location in the structured source") {
-    val state = ProgrammingState.fromRaw("values = \"abc\"\nx = values[0]\nclass Box:\n    def f(self):\n        x = values[0]\n", Python)
+  test("a Python class after module code reports its rejection at its location in the source") {
+    val state = ProgrammingState.fromRaw("values = \"abc\"\nx = values[0]\nclass Box:\n    def f(self):\n        return \"abc\"[0:1]\n", Python)
     val text = state.toPythonCode
-    assert(text.startsWith("class Box:"), text)
-    val failure = state.convertToLanguage(Java).conversionInfo.flatMap(_.sourceError).head
-    assertEquals(failure.line, Some(3))
-    assertEquals(failure.column, Some(13))
-    assertEquals(failure.span.map(_.text(text)), Some("values[0]"))
+    val failures = state.convertToLanguage(Java).conversionInfo.flatMap(_.sourceError)
+    val failure = failures.headOption.getOrElse(fail(state.convertToLanguage(Java).conversionInfo.toString))
+    assertEquals((failure.line, failure.column), (Some(5), Some(16)))
+    assertEquals(failure.span.map(_.text(text)), Some("\"abc\"[0:1]"))
   }
 
   test("nested class hoisting maps tabs and CRLF to the hoisted body") {

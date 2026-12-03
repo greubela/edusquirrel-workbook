@@ -50,11 +50,13 @@ object ProgramCommits {
       case _ => if (if readable(language, after) then CommitSize.Easy else CommitSize.Unreadable) <= upTo then after else before
     }
 
-  /** The method of `old` (the outline of `before`) that holds all of the text changed in `after`, if one does. */
+  /** The method of `old` (the outline of `before`) that holds all of the text changed in `after`, if one does; text
+    * added right after a method (at the end of a Python class) is the owner's.
+    */
   private def changedWithin(before: String, after: String, old: Outline): Option[SourceSpan] = {
     val prefix = before.iterator.zip(after.iterator).takeWhile(_ == _).size
     val suffix = before.reverseIterator.zip(after.reverseIterator).takeWhile(_ == _).size.min(before.length - prefix).min(after.length - prefix)
-    old.methods.map(_._2).find(span => span.start <= prefix && before.length - suffix <= span.end)
+    old.methods.map(_._2).find(span => span.start <= prefix && prefix < span.end && before.length - suffix <= span.end)
   }
 
   private def methodSize(language: ProgrammingLanguage, before: String, old: Outline, span: SourceSpan, edited: String): CommitSize = {

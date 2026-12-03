@@ -99,8 +99,8 @@ class ProjectExportSpec extends FunSuite {
     }
     assert(byPath("Main.java").contains("public class Main {"))
     assert(byPath("Hund.java").contains("class Hund {"), byPath("Hund.java"))
-    // The structured Java state keeps comments between classes in the first class's preamble; they are not lost.
-    assert(byPath("Main.java").contains("// Ein Hund mit Namen."), byPath("Main.java"))
+    // A comment before a class is that class's: it is not lost.
+    assert(byPath("Hund.java").contains("// Ein Hund mit Namen.\n\nclass Hund {"), byPath("Hund.java"))
     assert(!byPath("Main.java").contains("class Hund"), "classes are split, not repeated")
   }
 
