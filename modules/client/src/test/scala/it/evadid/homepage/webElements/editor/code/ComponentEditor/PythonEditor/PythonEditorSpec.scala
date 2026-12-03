@@ -11,6 +11,8 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.Cod
 import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, FractionalCodeEditorConfig, FractionalEditorMode}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
@@ -28,6 +30,7 @@ class PythonEditorSpec extends EditorDomSuite {
     val doc = Var(config.doc)
     val writes = Var(Vector.empty[String])
     val diagnostics = Var(Vector.empty[js.Dynamic])
+    val runFlags = Var(Vector.empty[js.Dynamic])
     val destroyed = Var(false)
     /** What the user types in the native editor. */
     def type_(text: String): Unit = { doc.set(text); config.onDocChange(text) }
@@ -35,7 +38,8 @@ class PythonEditorSpec extends EditorDomSuite {
       getDoc = (() => doc.now()): js.Function0[String],
       setDoc = ((value: String) => { writes.update(_ :+ value); doc.set(value) }): js.Function1[String, Unit],
       setChangeMarks = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
-          setLineNotes = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
+      setLineNotes = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
+      setRunFlags = ((values: js.Array[js.Object]) => runFlags.set(values.toVector.map(_.asInstanceOf[js.Dynamic]))): js.Function1[js.Array[js.Object], Unit],
       setDiagnostics = ((values: js.Array[js.Object]) => diagnostics.set(values.toVector.map(_.asInstanceOf[js.Dynamic]))): js.Function1[js.Array[js.Object], Unit],
       setFirstLineNumber = ((_: Int) => ()): js.Function1[Int, Unit],
       focus = (() => ()): js.Function0[Unit],
@@ -44,7 +48,7 @@ class PythonEditorSpec extends EditorDomSuite {
   }
 
   private final class Fixture(source: String, sameSource: (String, String) => Boolean = _ == _,
-      diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)) {
+      diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil), runFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] = Val(Nil)) {
     val text = Var(source)
     val created = Var(Vector.empty[NativeEditor])
     val ready = Var(Option.empty[Promise[CodeMirror.CodeMirrorHandle]])
@@ -56,7 +60,7 @@ class PythonEditorSpec extends EditorDomSuite {
       promise.future.map(_ => native.handle)
     }
     val editor = CodeMirrorEditor(logger, text, Python, Var(CodeMirrorEditorConfig.Default), diagnostics = diagnostics,
-      createEditor = create, loadingLabel = Val("loading"), sameSource = sameSource)
+      createEditor = create, loadingLabel = Val("loading"), sameSource = sameSource, runFlags = runFlags)
     val close = mount(editor.getDomElement())
     def native: NativeEditor = created.now().last
     def loadNative(): Unit = ready.now().get.trySuccess(native.handle)
@@ -234,6 +238,33 @@ class PythonEditorSpec extends EditorDomSuite {
         assertEquals(fixture.native.diagnostics.now(), Vector.empty[js.Dynamic], "an error without a position marks nothing")
         marker.set(None)
         assertEquals(fixture.native.diagnostics.now(), Vector.empty[js.Dynamic])
+      }
+    }
+  }
+
+  test("the run gutter receives the green flags; a click on a flag the native gutter renders runs that flag's main") {
+    val source = "def main():\n    print(1)\n\nmain()\n"
+    val main = ProgrammingStateConverter.mainEntries(ProgrammingStateInternalRepresentation.fromRaw(source, Python).raw).orThrow.head.path
+    val flags = Var(Seq(CodeMirrorEditor.RunFlag(1, main, "Run this main method", Some("Committing rewrites: x"))))
+    val fixture = Fixture(source, runFlags = flags.signal)
+    val runs = Var(Vector.empty[StructurePath])
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    fixture.editor.mainRuns.foreach(path => runs.update(_ :+ path))(using owner)
+    def clickFlag(line: Int): Unit = clickRunFlag(dom.document.querySelector(".code-mirror-editor"), line)
+    finish(() => { owner.killSubscriptions(); fixture.close() }) {
+      fixture.nativeLoaded().map { _ =>
+        val shown = fixture.native.runFlags.now()
+        assertEquals(shown.map(flag => (flag.line.asInstanceOf[Int], flag.title.asInstanceOf[String], flag.label.asInstanceOf[String],
+          flag.warning.asInstanceOf[String])), Vector((1, "Run this main method", s"Run this main method: ${main.label}", "Committing rewrites: x")))
+        assert(shown.head.icon.asInstanceOf[String].endsWith("icons/flag.svg"), shown.head.icon)
+        clickFlag(1)
+        assertEquals(runs.now(), Vector(main))
+        clickFlag(3)
+        assertEquals(runs.now(), Vector(main), "a line without a flag runs nothing")
+        flags.set(Nil)
+        assertEquals(fixture.native.runFlags.now(), Vector.empty[js.Dynamic])
+        clickFlag(1)
+        assertEquals(runs.now(), Vector(main), "a removed flag runs nothing")
       }
     }
   }

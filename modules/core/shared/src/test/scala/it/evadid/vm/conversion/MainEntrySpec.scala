@@ -75,10 +75,13 @@ class MainEntrySpec extends FunSuite {
     assertEquals(chosen.drawing, Right(List(TurtleCommand.Forward(2.0))))
     assert(chosen.python.toOption.exists(_.trim.endsWith("main2()")), chosen.python.toString)
     assertEquals(ProgramAnalysis.of(state).drawing, Right(List(TurtleCommand.Forward(1.0))))
+    assertEquals(chosen.mains, mains(twoMains, Java), "the analysis lists every main method, whichever runs")
     assert(ProgramAnalysis.of(state, main = Some(javaMain("Third"))).python.isLeft)
     val python = ProgrammingStateInternalRepresentation.fromRaw("def main():\n    print(1)\n\nmain()\n", Python, KnownDependencies.libraries)
     assertEquals(ProgramAnalysis.of(python, main = Some(path((StructureType.Module, "__main__", None), (StructureType.Function, "main", None)))).python,
       Right(python.text))
     assert(ProgramAnalysis.of(python, main = Some(javaMain("Main"))).python.isLeft)
+    assertEquals(ProgramAnalysis.of(python).mains.map(_.path), Vector(path((StructureType.Module, "__main__", None), (StructureType.Function, "main", None))))
+    assertEquals(ProgramAnalysis.of(ProgrammingStateInternalRepresentation.fromRaw("class {", Java)).mains, Vector.empty, "text that does not parse has none")
   }
 }

@@ -55,6 +55,20 @@ trait EditorDomSuite extends FunSuite {
     promise.future
   }
 
+  /** Clicks the green flag of `line` as CodeMirror's run gutter renders it in `editor` (a `.code-mirror-editor`), on its
+    * icon: jsdom loads no CodeMirror, so the flag is added for the click and removed after it.
+    */
+  protected def clickRunFlag(editor: dom.Element, line: Int): Unit = {
+    val flag = dom.document.createElement("button")
+    flag.setAttribute("class", "cm-edusquirrel-run-flag")
+    flag.setAttribute("data-line", line.toString)
+    val icon = dom.document.createElement("span")
+    flag.appendChild(icon)
+    editor.appendChild(flag)
+    icon.asInstanceOf[dom.html.Element].click()
+    flag.remove()
+  }
+
   protected def mount(element: Element): () => Unit = {
     val host = dom.document.createElement("div")
     dom.document.body.appendChild(host)

@@ -13,13 +13,15 @@ final case class ProgrammingExecutionLabels(
     running: Signal[String],
     stopped: Signal[String],
     unavailable: Signal[String],
-    download: Signal[String]
+    download: Signal[String],
+    /** Which main method a run started at, its `{main}`. */
+    startedAt: Signal[String]
 )
 
 object ProgrammingExecutionLabels {
   def fromContent(text: LanguageMapContentId => Signal[String]): ProgrammingExecutionLabels = {
     def label(key: String) = text(InteractionEditorLabel.ProgramExecution(key))
     ProgrammingExecutionLabels(label("Console"), label("Run"), label("Stop"), label("Running"),
-      label("Stopped"), label("Unavailable"), label("DownloadProject"))
+      label("Stopped"), label("Unavailable"), label("DownloadProject"), label("StartedAt"))
   }
 }

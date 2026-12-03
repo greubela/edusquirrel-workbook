@@ -139,7 +139,6 @@
 .java-function-based-editor .java-function-editor__method-option input { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--editor-accent, var(--color-focus)); }
 .java-function-based-editor--with-reference { grid-template-columns: minmax(0, 1fr) minmax(280px, 320px); grid-template-areas: "workspace reference"; }
 .java-component-editor__diagram { min-width: 0; margin: 0; padding: 0; border: 0; }
-.java-component-editor__diagram:disabled { opacity: 0.55; }
 
 @media (max-width: 1024px) {
     .java-function-based-editor--with-reference { grid-template-columns: minmax(0, 1fr) 280px; }

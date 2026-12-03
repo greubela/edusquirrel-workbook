@@ -170,6 +170,7 @@
   "ProgramExecution-Stop": "Stopp",
   "ProgramExecution-Running": "Läuft…",
   "ProgramExecution-Stopped": "Angehalten.",
+  "ProgramExecution-StartedAt": "Gestartet bei {main}",
   "EvaEditor-ConversionUnparsable": "Ein Teil dieses Programms kann nicht gelesen werden",
   "EvaEditor-ConversionUnsupported": "Dieses Konstrukt kann nicht in die andere Sprache übertragen werden",
   "EvaEditor-ConversionLine": "Zeile {line}",
@@ -263,5 +264,6 @@
   "TurtleStitch-RedownloadProgram": "Deine Abgabe herunterladen",
   "ChatEditor-InputPlaceholder": "Frage hier eingeben",
   "ClassDiagram-ExpandClass": "Klasse aufklappen",
-  "ClassDiagram-CollapseClass": "Klasse minimieren"
+  "ClassDiagram-CollapseClass": "Klasse minimieren",
+  "ClassDiagram-RunMain": "Diese main-Methode ausführen"
 }
