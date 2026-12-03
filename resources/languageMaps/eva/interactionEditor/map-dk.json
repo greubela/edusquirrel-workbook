@@ -171,6 +171,7 @@
   "ProgramExecution-Stop": "Stop",
   "ProgramExecution-Running": "Kører…",
   "ProgramExecution-Stopped": "Stoppet.",
+  "ProgramExecution-StartedAt": "Startet ved {main}",
   "EvaEditor-ConversionUnparsable": "En del af dette program kan ikke læses",
   "EvaEditor-ConversionUnsupported": "Denne konstruktion kan ikke overføres til det andet sprog",
   "EvaEditor-ConversionLine": "linje {line}",

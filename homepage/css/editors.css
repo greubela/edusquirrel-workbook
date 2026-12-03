@@ -70,6 +70,11 @@
     margin-left: -4px;
     color: var(--editor-warning-ink, currentColor);
 }
+/* The status names the main method the shown run started at, on a line of its own. */
+.programming-execution__main {
+    display: block;
+    color: var(--color-text-secondary);
+}
 /* Conversion notices go above the tabs, which stay joined to the editor. */
 .eva-editor__toolbar > .eva-editor__error { order: -1; }
 .eva-editor__download { display: contents; }

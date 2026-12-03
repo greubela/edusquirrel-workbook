@@ -170,6 +170,7 @@
   "ProgramExecution-Stop": "Stopp",
   "ProgramExecution-Running": "Läuft…",
   "ProgramExecution-Stopped": "Angehalten.",
+  "ProgramExecution-StartedAt": "Gestartet bei {main}",
   "EvaEditor-ConversionUnparsable": "Ein Teil dieses Programms kann nicht gelesen werden",
   "EvaEditor-ConversionUnsupported": "Dieses Konstrukt kann nicht in die andere Sprache übertragen werden",
   "EvaEditor-ConversionLine": "Zeile {line}",

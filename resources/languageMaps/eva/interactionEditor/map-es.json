@@ -45,6 +45,7 @@
   "ProgramExecution-Stop": "Detener",
   "ProgramExecution-Running": "Ejecutando…",
   "ProgramExecution-Stopped": "Detenido.",
+  "ProgramExecution-StartedAt": "Iniciado en {main}",
   "EvaEditor-ConversionUnparsable": "Una parte de este programa no se puede leer",
   "EvaEditor-ConversionUnsupported": "Esta construcción no se puede convertir al otro lenguaje",
   "EvaEditor-ConversionLine": "línea {line}",

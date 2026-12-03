@@ -268,7 +268,8 @@ the base; later streams get their own branch and PR into the base, which merges 
     `span.startLine` to the shown layouts through `UncommittedMarks.joinedLines`/`printedLines`; fragment editors
     localize them). Flags keep the last analysis's mains while drafts are unbalanced, stay enabled then (the diagram's
     entries are disabled individually, `UmlStructureSelector.editable`), and carry Run's warning
-    (`EvaEditorContext.runWarning`). Tests: `PythonEditorSpec` (gutter, click → path), the Java/Python component editor
+    (`EvaEditorContext.runWarning`). The output tab's status names the main a run started at (`ProgramTrace.main`,
+    `ProgramExecution-StartedAt`). Tests: `PythonEditorSpec` (gutter, click → path), the Java/Python component editor
     specs (lines, shifts by drafts, fragment click, unbalanced drafts, warning), `main-flags.browser.test.mjs`.
 - **S5 Clean-up (goal 1), after S1/S4:** Java entry point by the start-of-program rule (D7); text readers on the Parsed layer; delete the structure step
   (`vm/parsing/source` splitting, `StructuredProgramConversions`), `SourceTokens`, `detectedIn` re-tokenizing,

@@ -83,6 +83,7 @@ test('each main method has a green flag at the far right of its class diagram ro
     const log = await panel.locator('.program-console').textContent();
     assert(!log.includes('first\n'), log);
     assert.match(log, /only Other\.main was run/);
+    assert.equal(await panel.locator('.programming-execution__main').textContent(), 'Started at Other.main(String[])');
     await panel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
     assert.deepEqual(await panel.locator('.uml-entry[aria-pressed=true]').allTextContents(), selectedBefore,
       'running a main does not choose its row');
@@ -109,6 +110,7 @@ test('each main method has a green flag at the far right of its class diagram ro
       undefined, {timeout: 120000});
     const rerun = await panel.locator('.program-console').textContent();
     assert(rerun.includes('first\n') && !rerun.includes('second\n'), rerun);
+    assert.equal(await panel.locator('.programming-execution__main').textContent(), 'Started at Drawing.main(String[])');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

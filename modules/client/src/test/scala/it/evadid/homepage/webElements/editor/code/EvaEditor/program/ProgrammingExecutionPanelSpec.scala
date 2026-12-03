@@ -36,7 +36,8 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   */
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
-  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("download"))
+  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("download"),
+    Val("started at {main}"))
   private val usage = UsageContext("program", "workbook", "student")
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
 
@@ -215,6 +216,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assert(!log(panel.ref).contains("first\n"), log(panel.ref))
       assertEquals(fixture.requests.now().size, 1)
       assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(Some(second)))
+      assertEquals(panel.ref.querySelector(".programming-execution__main").textContent, "started at Second.main(String[])")
     }.andThen(_ => close())
   }
 
