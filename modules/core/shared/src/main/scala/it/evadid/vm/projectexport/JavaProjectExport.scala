@@ -7,6 +7,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
+import it.evadid.vm.parsing.source.SourceText
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 
 import scala.util.control.NonFatal
@@ -48,24 +49,32 @@ object JavaProjectExport {
     case _ => state
   }
 
-  /** The program's classes, each with every import of the program and without `package` declarations. */
-  def classFiles(structured: ProgrammingStateInternalRepresentation): Seq[JavaClassFile] = {
-    val sources = structured.definedClasses.values.toSeq
-    val split = sources.flatMap { source =>
-      ProgrammingStateConverter.source(source, Java).declarations.classes.headOption.map { owner =>
-        val preamble = source.substring(0, owner.span.start)
-        (owner.name, preamble, source.substring(owner.span.start).trim)
+  /** The program's classes, each with every import of the program and the comments before it, without `package`
+    * declarations: read from the program's Parsed tree, as its owners are.
+    */
+  def classFiles(structured: ProgrammingStateInternalRepresentation): Seq[JavaClassFile] = structured.parsed match {
+    case ParsedProgram.Java(read) => read.program.classDefinitions.flatMap { unit =>
+      val text = read.textOf(unit)
+      val imports = unit.statements.collect { case value: JavaImport[?] => value.span.text(text).trim.replaceAll("\\s+", " ") }.distinct
+      val declarations = unit.statements.collect { case value @ (_: JavaImport[?] | _: JavaPackage[?]) => value.span }
+      val classes = unit.statements.collect { case owner: JavaClassDef[?] => owner }
+      classes.zip(0 +: classes.map(_.span.end)).map { (owner, from) =>
+        val preamble = SourceText.remove(text.substring(from, owner.span.start), declarations
+          .filter(span => from <= span.start && span.end <= owner.span.start).map(span => (span.start - from, span.end - from)))
+        val comments = preamble.linesIterator.filterNot(_.trim.isEmpty).mkString("\n")
+        val header = Seq(imports.mkString("\n"), comments).filter(_.nonEmpty).mkString("\n\n")
+        // The last class keeps the text after it, as its owner does.
+        val body = text.substring(owner.span.start, if owner eq classes.last then text.length else owner.span.end).trim
+        JavaClassFile(owner.name, (if header.isEmpty then body else s"$header\n\n$body") + "\n", library = false)
+      }
+    }.foldLeft(Vector.empty[JavaClassFile]) { (files, file) =>
+      // A class defined twice keeps both definitions in its one file.
+      files.indexWhere(_.name == file.name) match {
+        case -1 => files :+ file
+        case index => files.updated(index, files(index).copy(source = files(index).source + "\n" + file.source))
       }
     }
-    // Line-based: multiline regex flags are unavailable in Scala.js.
-    def isImport(line: String) = line.trim.startsWith("import ") && line.trim.endsWith(";")
-    def isPackage(line: String) = line.trim.startsWith("package ") && line.trim.endsWith(";")
-    val imports = split.flatMap((_, preamble, _) => preamble.linesIterator.filter(isImport).map(_.trim.replaceAll("\\s+", " "))).distinct
-    split.map { (name, preamble, body) =>
-      val comments = preamble.linesIterator.filterNot(line => isImport(line) || isPackage(line) || line.trim.isEmpty).mkString("\n")
-      val header = Seq(imports.mkString("\n"), comments).filter(_.nonEmpty).mkString("\n\n")
-      JavaClassFile(name, (if header.isEmpty then body else s"$header\n\n$body") + "\n", library = false)
-    }
+    case ParsedProgram.Python(_) => Nil
   }
 
   /** The shared expression of the program, to find the libraries it calls; none when it cannot be converted. */
