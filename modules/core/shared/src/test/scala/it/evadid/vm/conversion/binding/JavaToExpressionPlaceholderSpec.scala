@@ -1,9 +1,11 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.ReadText
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.core.datastructures.language.AppLanguage.Java
+import it.evadid.vm.conversion.ProgrammingStateConverter
 
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionException}
 import munit.FunSuite
@@ -12,12 +14,12 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
   private def program(body: String, members: String = "") =
     s"class Main {\n$members\n    public static void main(String[] args) {\n$body\n    }\n}\n"
   private def placeholders(java: String): Seq[String] =
-    SourceParsing.parse(java, SourceLanguage.Java).parsed(KnownDependencies.libraries).fold(error => throw error, _.expression).expression.subtree.collect {
+    ReadText.javaProgram(java, KnownDependencies.libraries).expression.subtree.collect {
       case BeExpressionUnsupported(source, _, reason, _) => s"$source | $reason"
       case BeExpressionUnparsable(source, reason, _) => s"$source | $reason"
     }.toSeq
   private def drawn(java: String): List[Double] =
-    SourceParsing.parse(java, SourceLanguage.Java).parsed(KnownDependencies.libraries).fold(error => throw error, _.expression).turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+    ReadText.javaProgram(java, KnownDependencies.libraries).turtleCommandExecutionInfo.completedCommands.map(_.args.head)
 
   test("statements and expressions without a shared form stay visible placeholders") {
     val cases = Seq(
@@ -38,23 +40,22 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
 
   test("class bodies with initializer blocks are placeholders; an entry class may mix static and instance members") {
     assert(placeholders("class Box { { Turtle.forward(1); } double size = 1; }").exists(_.contains("instance initializers are not supported")))
-    assert(SourceParsing.parse(program("Turtle.forward(1);", "    double size = 1;"), SourceLanguage.Java).parsed(KnownDependencies.libraries).isRight)
+    assert(ReadText.java(program("Turtle.forward(1);", "    double size = 1;"), KnownDependencies.libraries).toEither.isRight)
   }
 
   test("general for loops, compound updates and text emptiness translate to equivalent loops") {
     assertEquals(drawn(program("for (int i = 10; i > 0; i -= 4) { Turtle.forward(i); }")), List(10.0, 6.0, 2.0))
     assertEquals(drawn(program("int n = 0;\nfor (int i = 1; n < 3; i = i * 2) { Turtle.forward(i); n++; }")), List(1.0, 2.0, 4.0))
     assertEquals(drawn(program("for (int i = 0; i < 2; ) { Turtle.forward(i); i++; }")), List(0.0, 1.0))
-    val emptiness = SourceParsing.parse(program("String s = \"\";\nif (s.isEmpty()) { Turtle.forward(1); }"), SourceLanguage.Java).parsed(KnownDependencies.libraries).fold(error => throw error, _.expression).toPythonCode
+    val emptiness = ReadText.javaProgram(program("String s = \"\";\nif (s.isEmpty()) { Turtle.forward(1); }"), KnownDependencies.libraries).toPythonCode
     assert(emptiness.contains("s == \"\""), emptiness)
   }
 
   test("multidimensional arrays stay unsupported, while following executable statements survive") {
     Seq("new int[2][3]", "new int[][] {{1}, {2}}").foreach { array =>
       val source = program(s"Object data = $array;\nTurtle.forward(5);")
-      val parsed = SourceParsing.parse(source, SourceLanguage.Java)
-      assert(parsed.unreadable.isEmpty, source)
-      val expression = parsed.parsed(KnownDependencies.libraries).fold(error => throw error, _.expression)
+      assert(ProgrammingStateConverter.source(source, Java).unreadable.isEmpty, source)
+      val expression = ReadText.javaProgram(source, KnownDependencies.libraries)
       val unsupported = expression.expression.subtree.collect { case value: BeExpressionUnsupported => value }
       assert(unsupported.exists(_.originalSource.contains("new int[")), source)
       assert(!expression.expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]), source)

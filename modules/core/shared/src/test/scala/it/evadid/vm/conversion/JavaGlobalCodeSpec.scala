@@ -7,8 +7,6 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
 import it.evadid.vm.conversion.printing.{EntryFunction, StaticClassModule}
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
 
@@ -41,7 +39,7 @@ class JavaGlobalCodeSpec extends FunSuite {
   }
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
   private def program(state: ProgrammingState) = state.toBeExpression.expression.asInstanceOf[BeStartProgram]
-  private def parsed(java: String) = SourceParsing.parse(java, SourceLanguage.Java).parsed(KnownDependencies.libraries).fold(error => throw error, _.expression.expression)
+  private def parsed(java: String) = ReadText.javaProgram(java, KnownDependencies.libraries).expression
     .asInstanceOf[BeStartProgram]
 
   test("a class's start, static fields and static methods are global code, with main as the entry function") {
@@ -67,8 +65,8 @@ class JavaGlobalCodeSpec extends FunSuite {
   test("references through the class name global code; a hidden field keeps no shared form") {
     assertEquals(drawing(ProgrammingState.fromRaw("class Main {\n    static int n = 7;\n    static void draw(int size) {\n" +
       "        Turtle.forward(Main.n + size);\n    }\n\n    public static void main(String[] args) {\n        Main.draw(1);\n    }\n}", Java, KnownDependencies.libraries)), List(8.0))
-    val hidden = SourceParsing.parse("class Main {\n    static int n = 7;\n    static void draw(int n) {\n        Turtle.forward(Main.n + n);\n    }\n\n" +
-      "    public static void main(String[] args) {\n        draw(1);\n    }\n}", SourceLanguage.Java).parsed(KnownDependencies.libraries).fold(error => throw error, _.expression.expression)
+    val hidden = ReadText.javaProgram("class Main {\n    static int n = 7;\n    static void draw(int n) {\n        Turtle.forward(Main.n + n);\n    }\n\n" +
+      "    public static void main(String[] args) {\n        draw(1);\n    }\n}", KnownDependencies.libraries).expression
     assert(hidden.subtree.exists {
       case part: it.evadid.vm.code.errors.BeExpressionUnsupported => part.originalSource == "Main.n" && part.reason.contains("hides a module field")
       case _ => false

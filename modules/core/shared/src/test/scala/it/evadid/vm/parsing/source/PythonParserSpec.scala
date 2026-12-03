@@ -1,6 +1,6 @@
 package it.evadid.vm.parsing.source
 
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.ReadText
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Python}
 import it.evadid.vm.conversion.javacode.BeToJava
@@ -25,14 +25,14 @@ class PythonParserSpec extends FunSuite {
   /** Canonical Python text: the program as the converter reads and prints it. */
   private object normalizer {
     def normalizePython(source: String): String =
-      BeToPython.script(SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram, English)
+      BeToPython.script(ReadText.pythonProgram(source).fullProgram, English)
     def normalizeLineEndings(source: String): String = PythonSourceText.withNormalizedLineEndingsAndTabs(source)
   }
 
   /** The binder's details for `source`: its neutral program, read like a program's ([[it.evadid.vm.conversion.Pipelines.neutralReading]]), bound. */
   private def parsedPython(source: String): PythonToExpression.Details =
     PythonToExpression.convert(it.evadid.vm.conversion.Pipelines.neutralReading(
-      SourceParsing.parse(source, SourceLanguage.Python).neutral).orThrow, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)._2
+      it.evadid.vm.conversion.Pipelines.python.toNeutral(it.evadid.vm.conversion.pythoncode.PythonFrontend.single(source)).orThrow).orThrow, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)._2
 
   private def renderedPython(expression: BeExpression): String = BeToPython.fragment(expression, English)
 

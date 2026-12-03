@@ -7,13 +7,11 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.conversion.layer.ProgramDeclarations
 import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepDiagnostics, StepResult,
   StructurePath}
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.project.*
-import it.evadid.vm.conversion.views.LayoutFreeProgram
 import it.evadid.vm.conversion.views.{ExternalUmlClasses, JavaUmlDiagram, PythonUmlDiagram}
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
 import it.evadid.vm.parsing.source.SourceParsing
@@ -94,23 +92,11 @@ object ProgrammingStateConverter {
   /** `raw` as the shared tree ([[read]]). */
   def toBeExpression(raw: RawProgram): PipelineResult[ProgrammingStateBeExpression] = read(raw).map(_.program)
 
-  /** [[toBeExpression]] in a `Future`, sharing its cache. */
-  def toBeExpressionAsync(raw: RawProgram)(using ExecutionContext): Future[PipelineResult[ProgrammingStateBeExpression]] =
-    Pipelines.rawToBe.toAsync.apply(raw).map(_.map(_.program))
-
   /** The known libraries `raw`'s program calls, whether it depends on them or not ([[ReadProgram.calledLibraries]]);
     * none when it does not read. Reading never adds them: an editor or exercise reading text without a context adds
     * them explicitly ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.withDependencies]]).
     */
   def calledLibraries(raw: RawProgram): Set[BeDependency] = read(raw).toOption.fold(Set.empty)(_.calledLibraries)
-
-  /** The program at the Normalized layer without positions: two programs are the same when these are equal. Programs
-    * of Java or of Python modules only.
-    */
-  def comparable(raw: RawProgram): PipelineResult[LayoutFreeProgram] = Pipelines.rawComparable(raw)
-
-  /** The classes, functions and attributes the program declares as written. Programs of Java or of Python modules only. */
-  def declarations(raw: RawProgram): PipelineResult[ProgramDeclarations] = SourceSteps.rawDeclarations(raw)
 
   /** Every definition of each text module of `raw` with its path ([[it.evadid.vm.conversion.layer.StructurePath.definitions]]),
     * and the module's language: how conversion changes, class diagram entries and editor drafts name what belongs to a
@@ -169,9 +155,6 @@ object ProgrammingStateConverter {
       targets.distinct.map(language => language -> ConversionAnalysis.target(state.convertToLanguage(language), definitions)).toMap)
   }
 
-  /** What reading `raw` reported, step by step: applied patterns, warnings and, last, a failure. */
-  def diagnostics(raw: RawProgram): Vector[StepDiagnostics] = toBeExpression(raw).stepDiagnostics
-
   /** The patterns reading `language` may apply, per layer in pipeline order, each layer's in the order they apply: what
     * an applied-pattern diagnostic's pattern id can name.
     */
@@ -191,7 +174,7 @@ object ProgrammingStateConverter {
   /** `program` as the parts the writer of `kind` writes, its classes apart from its global code, names spelled in
     * `humanLanguage`: what the language's structured state holds.
     */
-  def written(program: ProgrammingStateBeExpression, kind: SourceKind, humanLanguage: HumanLanguage = English): PipelineResult[WrittenProgram] =
+  private def written(program: ProgrammingStateBeExpression, kind: SourceKind, humanLanguage: HumanLanguage = English): PipelineResult[WrittenProgram] =
     LanguageWriter.forKind(kind).fold[PipelineResult[WrittenProgram]](PipelineResult.Failed(ProjectLayout.writeInfo,
       PipelineDiagnostic(PipelineMessage(s"No writer writes ${kind.persistedName}.", s"Kein Schreiber schreibt ${kind.persistedName}."))))(
       writer => writer.step(humanLanguage)(program))

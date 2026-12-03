@@ -22,15 +22,20 @@ object ProgramOwners {
   def of(parsed: ParsedProgram, text: String): Owners = parsed match {
     case ParsedProgram.Java(read) =>
       // An unfinished class (not yet closed) is unreadable to the grammar: an unparsable statement starting with a class
-      // header names it, and its owner runs up to the next class.
+      // header names it, and its owner runs up to the next class. An unclosed string or comment marks only where reading
+      // stops, so the header is looked for in the text since the previous statement.
       val statements = read.program.classDefinitions.flatMap(_.statements)
-      val owners = statements.flatMap {
-        case owner: JavaClassDef[?] => Some((owner.name, owner.span, true))
-        case unreadable: JavaUnparsable[?] => JavaProgramParser.declaredType(unreadable.span.text(text)).map((_, unreadable.span, false))
+      val lines = SourceLines(text)
+      val owners = statements.zipWithIndex.flatMap {
+        case (owner: JavaClassDef[?], _) => Some((owner.name, owner.span, true))
+        case (unreadable: JavaUnparsable[?], index) =>
+          val after = statements.lift(index - 1).fold(0)(_.span.end)
+          val start = after + text.substring(after, unreadable.span.end).indexWhere(!_.isWhitespace).max(0)
+          JavaProgramParser.declaredType(text.substring(start, unreadable.span.end)).map((_, lines.span(start, unreadable.span.end), false))
         case _ => None
       }
       java(text, owners.zipWithIndex.map { case ((name, span, closed), index) =>
-        name -> (if closed then span else SourceLines(text).span(span.start, owners.lift(index + 1).fold(text.length)(_._2.start)))
+        name -> (if closed then span else lines.span(span.start, owners.lift(index + 1).fold(text.length)(_._2.start)))
       })
     case ParsedProgram.Python(read) => python(text, read.program.globalCode.flatMap(_.statements).collect {
       case owner: PythonClassDef[?] => owner.name -> owner.span

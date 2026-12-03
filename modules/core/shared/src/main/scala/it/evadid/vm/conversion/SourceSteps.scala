@@ -81,12 +81,4 @@ private[vm] object SourceSteps {
           }
         }
     }
-
-  /** The declarations of a program of one text language as written, each module's merged in module order. */
-  val rawDeclarations: SyncPipeline[RawProgram, ProgramDeclarations] = new SyncPipeline[RawProgram, ProgramDeclarations] {
-    override val steps: Vector[PipelineStepInfo] = rawModuleDeclarations.steps
-    override def apply(raw: RawProgram): PipelineResult[ProgramDeclarations] = rawModuleDeclarations(raw).map(_.map(_._2)
-      .foldLeft(ProgramDeclarations(Vector.empty))((merged, declarations) => ProgramDeclarations(merged.classes ++ declarations.classes,
-        merged.functions ++ declarations.functions, merged.attributes ++ declarations.attributes, merged.preamble ++ declarations.preamble)))
-  }
 }

@@ -1,6 +1,7 @@
 package it.evadid.vm.parsing.source
 
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.core.datastructures.language.AppLanguage.Java
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import munit.FunSuite
 
 /** The bounds that keep the one Java grammar's work and recursion bounded ([[JavaInputLimits]]). */
@@ -53,8 +54,8 @@ class JavaInputLimitsSpec extends FunSuite {
 
   test("an exceeded limit makes the source unreadable at that position") {
     val source = program("forward(" + "(" * MaxNesting + "1" + ")" * MaxNesting + ");")
-    val failure = SourceParsing.parse(source, SourceLanguage.Java).unreadable.headOption.getOrElse(fail("parsed despite the limit"))
-    assertEquals(failure.span.start, limit(source).offset)
-    assert(SourceParsing.parse(program("forward(1);"), SourceLanguage.Java).unreadable.isEmpty)
+    val failure = ProgrammingStateConverter.source(source, Java).unreadable.headOption.getOrElse(fail("parsed despite the limit"))
+    assertEquals(failure.start, limit(source).offset)
+    assert(ProgrammingStateConverter.source(program("forward(1);"), Java).unreadable.isEmpty)
   }
 }

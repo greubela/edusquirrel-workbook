@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage, EvaLanguage, ProgrammingLanguage}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
-import it.evadid.vm.parsing.source.{SourceParsing, SourceLines}
+import it.evadid.vm.parsing.source.SourceLines
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
 import scala.util.Try

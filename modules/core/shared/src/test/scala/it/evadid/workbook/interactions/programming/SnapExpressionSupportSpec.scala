@@ -1,9 +1,9 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.conversion.ReadText
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.pythoncode.BeToPython
@@ -32,11 +32,11 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   private def printedPython(source: String): String =
-    BeToPython.script(SourceParsing.parse(source, SourceLanguage.Python).parsed(KnownDependencies.libraries).program.fullProgram, English)
+    BeToPython.script(ReadText.pythonProgram(source, KnownDependencies.libraries).fullProgram, English)
 
   private def snapSelectors(source: String): List[String] =
     SnapExpressionSupport
-      .topLevelStatements(SourceParsing.parse(source, SourceLanguage.Python).parsed(KnownDependencies.libraries).program.fullProgram)
+      .topLevelStatements(ReadText.pythonProgram(source, KnownDependencies.libraries).fullProgram)
       .collect { case c: it.evadid.vm.code.usage.BeFunctionCall => c }
       .map(SnapExpressionSupport.snapSelectorOf)
 
@@ -55,7 +55,7 @@ class SnapExpressionSupportSpec extends FunSuite {
       SnapTurtleCatalog.AllowedPythonNames.contains("forward"),
       clue = SnapTurtleCatalog.AllowedPythonNames.toList.sorted.mkString(",")
     )
-    val program = SourceParsing.parse("forward(10)", SourceLanguage.Python).parsed(KnownDependencies.libraries).program
+    val program = ReadText.pythonProgram("forward(10)", KnownDependencies.libraries)
     val statements = SnapExpressionSupport.topLevelStatements(program.fullProgram)
     val call = statements.collectFirst { case c: it.evadid.vm.code.usage.BeFunctionCall => c }.get
     assertEquals(SnapExpressionSupport.pythonName(call), "forward")

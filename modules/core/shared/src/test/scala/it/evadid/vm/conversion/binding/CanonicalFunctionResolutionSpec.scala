@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.ReadText
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
 import it.evadid.vm.conversion.binding.SymbolTable
 import it.evadid.core.datastructures.language.AppLanguage.Python
@@ -22,7 +22,7 @@ import munit.FunSuite
 
 class CanonicalFunctionResolutionSpec extends FunSuite {
   private def calls(source: String): List[BeFunctionCall] = {
-    val tree = SourceParsing.parse(source, SourceLanguage.Python).parsed(KnownDependencies.libraries).program.fullProgram
+    val tree = ReadText.pythonProgram(source, KnownDependencies.libraries).fullProgram
       .recToTree(false, BeChildInfo(BeChildRole.NoRole, BeScope.GlobalScope()))
     tree.values.collect { case BeExpressionReference(_, call: BeFunctionCall) => call }.toList
   }
