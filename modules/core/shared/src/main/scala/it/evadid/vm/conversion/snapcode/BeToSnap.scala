@@ -249,16 +249,8 @@ object BeToSnap {
    * has to become a top-level `<block-definition>`; otherwise its calls would load
    * as `Undefined!`.
    */
-  def collectFunctionDefs(expression: BeExpression): List[BeDefineFunction] = expression match
-    case defn: BeDefineFunction => (if BeProgram.isUnusedCode(defn) then Nil else List(defn)) ++ collectFunctionDefs(defn.body)
-    case seq: BeSequence => seq.body.toList.flatMap(collectFunctionDefs)
-    case BeStartProgram(Some(seq)) => seq.body.toList.flatMap(collectFunctionDefs)
-    case ifElse: BeIfElse => (ifElse.thenBody.body ++ ifElse.elseBody.body).toList.flatMap(collectFunctionDefs)
-    case whileExpr: BeWhile => whileExpr.body.body.toList.flatMap(collectFunctionDefs)
-    case repeat: BeRepeatNr => collectFunctionDefs(repeat.amount) ++ repeat.body.body.toList.flatMap(collectFunctionDefs)
-    case forExpr: BeFor => forExpr.body.body.toList.flatMap(collectFunctionDefs)
-    case loop: BeForEach => loop.body.body.toList.flatMap(collectFunctionDefs)
-    case _ => Nil
+  def collectFunctionDefs(expression: BeExpression): List[BeDefineFunction] =
+    SnapControlFlow.definedFunctions(expression).filterNot(BeProgram.isUnusedCode)
 
   /** `<palette>` must list every category the definitions use, or `loadCustomBlocks` downgrades them to `other` and
     * they vanish from their palette tab.

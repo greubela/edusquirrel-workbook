@@ -58,24 +58,9 @@ object SnapExpressionSupport {
   def scriptStatementCount(expressions: List[BeExpression]): Int =
     scriptStatements(expressions).size
 
-  def collectUserFunctionArities(expression: BeExpression): Map[String, Int] = {
-    import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-    def all(nodes: Iterable[BeExpression], arities: Map[String, Int]): Map[String, Int] =
-      nodes.foldLeft(arities)((done, node) => walk(node, done))
-    def walk(node: BeExpression, arities: Map[String, Int]): Map[String, Int] = node match
-      case defn: BeDefineFunction =>
-        val name = pythonNameOf(defn)
-        walk(defn.body, if name.nonEmpty then arities.updated(name, defn.inputs.size) else arities)
-      case seq: BeSequence => all(seq.body, arities)
-      case start: it.evadid.vm.code.others.BeStartProgram => all(start.startSequence.toList.flatMap(_.body), arities)
-      case ifElse: BeIfElse => all(ifElse.thenBody.body ++ ifElse.elseBody.body, arities)
-      case whileExpr: BeWhile => all(whileExpr.body.body, arities)
-      case repeat: BeRepeatNr => all(repeat.body.body, walk(repeat.amount, arities))
-      case forExpr: BeFor => all(forExpr.body.body, arities)
-      case loop: BeForEach => all(loop.body.body, walk(loop.collection, arities))
-      case _ => arities
-    walk(expression, Map.empty)
-  }
+  /** The arity of each user function by its Python name; a later definition of a name replaces an earlier one. */
+  def collectUserFunctionArities(expression: BeExpression): Map[String, Int] =
+    SnapControlFlow.definedFunctions(expression).map(defn => pythonNameOf(defn) -> defn.inputs.size).filter(_._1.nonEmpty).toMap
 
   /**
    * Everything in `xml` that Python cannot represent, named so the message is actionable.

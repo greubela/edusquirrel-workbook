@@ -273,6 +273,20 @@ object SnapControlFlow {
           case _ => None
       case _ => None
 
+  /** Every function definition in the program, nested ones included, in walk order. Snap has no nested definitions, so
+    * the writer hoists them to top-level block definitions and the validator checks their names and arities.
+    */
+  def definedFunctions(expression: BeExpression): List[BeDefineFunction] = expression match
+    case defn: BeDefineFunction => defn :: definedFunctions(defn.body)
+    case seq: BeSequence => seq.body.toList.flatMap(definedFunctions)
+    case start: BeStartProgram => start.startSequence.toList.flatMap(_.body).flatMap(definedFunctions)
+    case ifElse: BeIfElse => (ifElse.thenBody.body ++ ifElse.elseBody.body).toList.flatMap(definedFunctions)
+    case whileExpr: BeWhile => whileExpr.body.body.toList.flatMap(definedFunctions)
+    case repeat: BeRepeatNr => definedFunctions(repeat.amount) ++ repeat.body.body.toList.flatMap(definedFunctions)
+    case forExpr: BeFor => forExpr.body.body.toList.flatMap(definedFunctions)
+    case loop: BeForEach => definedFunctions(loop.collection) ++ loop.body.body.toList.flatMap(definedFunctions)
+    case _ => Nil
+
   def collectVariableNames(expression: BeExpression): List[String] =
     declaredVariables(expression).map(_._1)
 
