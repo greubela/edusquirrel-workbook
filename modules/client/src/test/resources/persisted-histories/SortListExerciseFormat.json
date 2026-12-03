@@ -83,7 +83,22 @@
                   "message": "Error\n"
                 }
               ],
-              "omitted": 1
+              "omitted": 1,
+              "main": {
+                "definitions": [
+                  {
+                    "typeToDefine": "class",
+                    "identifierGiven": "Main"
+                  },
+                  {
+                    "typeToDefine": "function",
+                    "identifierGiven": "main",
+                    "parameterTypes": [
+                      "String[]"
+                    ]
+                  }
+                ]
+              }
             },
             "time": "2026-11-28T12:00:00.123456794Z"
           },
