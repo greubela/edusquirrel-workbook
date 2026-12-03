@@ -177,7 +177,9 @@ writes text and parses it). Snap and BeExpression keep their states; `associated
   size without rewrites, `forceCommit`; delete `uncommitted`, `CommittedAnswer`'s lens, TEMPORARY handling; doc.
 - **S6 Self-contained states (D6), after S1/S2:** remove `ProgrammingEnvironment`/`ProgrammingLibrary`/names and
   `inEnvironment`; graders, annotators, workbooks and the pipeline read dependencies from the state; library detection
-  as a result instead of a text scan.
+  as a result instead of a text scan. Class diagrams draw the «library» boxes straight from the state's dependencies
+  (no `KnownDependencies.providedIn(…, environment)` filter), whether or not the program parses; only the «unknown»
+  box still comes from the analysis.
 - **S5 Clean-up (goal 1), after S1/S4:** text readers on the Parsed layer; delete the structure step
   (`vm/parsing/source` splitting, `StructuredProgramConversions`), `SourceTokens`, `detectedIn` re-tokenizing,
   `SnapCustomBlockMerge`; layers `private[conversion]` where possible.
