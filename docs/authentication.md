@@ -77,7 +77,7 @@ installation only through [deployment](deployment.md); pushing source alone chan
 
 ```sh
 sbt 'server/test' 'client/test' buildJS
-npm run test:workbooks -- login-authentication saved-user-startup
+npm run test:workbooks -- account-session
 ```
 
 Tests use JDBC doubles and intercepted backend requests. They cover duplicate
