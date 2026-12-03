@@ -379,7 +379,8 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
     * Java's method of the class holding the program's start ([[it.evadid.vm.editing.text.ProgramEntryPoint]], `Main`
     * without one), replacing the method of that name and parameter list, or the only one of that name (other than
     * `main`), else added at the class's end; Python's module function, replacing the function of that name, else added
-    * before the module code's final call that starts the program (`main()`, `Main.main()`), or at its end. The meta
+    * before the module code's statement that starts the program's main (`main()`, `Main.main()` or the main guard
+    * holding it, [[it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries]]), or at its end. The meta
     * information stays.
     * @throws IllegalArgumentException when `fullFunctionDefinition` is no function named `functionName`
     */
@@ -438,11 +439,19 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
         val replaced = mainScript.substring(function.span.start, function.span.end)
         mainScript.substring(0, function.span.start) + draft + replaced.drop(replaced.stripTrailing.length) + mainScript.substring(function.span.end)
       case None =>
-        val lines = mainScript.linesIterator.toVector
-        val start = lines.lastIndexWhere(line => line.trim.nonEmpty && !line.startsWith(" ") && !line.startsWith("\t"))
-        val startsProgram = start >= 0 && lines(start).trim.matches("([A-Za-z_][A-Za-z0-9_]*\\.)?main\\(\\)")
-        if startsProgram then (lines.take(start).mkString("\n").stripTrailing + "\n\n" + draft + "\n\n" + lines.drop(start).mkString("\n")).trim + "\n"
-        else (mainScript.stripTrailing + "\n\n" + draft).trim + "\n"
+        import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
+        import it.evadid.vm.conversion.pythoncode.{PythonComment, PythonImport, PythonImportFrom}
+        val startsMain = ProgrammingStateConverter.mainEntries(raw).toOption.exists(_.nonEmpty)
+        // Then the module code's last statement besides comments and imports starts it: the call, or the main guard.
+        val start = if !startsMain then None
+          else ProgrammingStateConverter.parse(ProgrammingStateConverter.readText(mainScript, it.evadid.vm.conversion.project.SourceKind.PythonModule))
+            .toOption.collect { case ParsedProgram.Python(read) => read.program.globalCode.flatMap(_.statements) }
+            .flatMap(_.filterNot {
+              case _: PythonComment[?] | _: PythonImport[?] | _: PythonImportFrom[?] => true
+              case _ => false
+            }.lastOption).map(_.span.start)
+        start.fold((mainScript.stripTrailing + "\n\n" + draft).trim + "\n")(offset =>
+          (mainScript.substring(0, offset).stripTrailing + "\n\n" + draft + "\n\n" + mainScript.substring(offset)).trim + "\n")
     }
     withOwners(definedClasses.toVector :+ (it.evadid.vm.editing.text.PythonMethodEditing.module -> script))
   }

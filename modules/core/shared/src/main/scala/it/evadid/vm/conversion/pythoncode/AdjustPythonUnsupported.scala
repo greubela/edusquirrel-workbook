@@ -75,8 +75,8 @@ private[vm] object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Nor
         case several: PythonTuple[Normalized] => unsupported(several, PythonUnsupported.severalLoopVariables)
         case one => expression(one)
       }, expression(iterable), block(body), elseBlock.map(block), isAsync)
-      case PythonFunctionDef(span, name, parameters, returnType, body, isAsync, decorators) =>
-        PythonFunctionDef(span, name, parameters.map(parameter), returnType, block(body), isAsync, decorators)
+      case PythonFunctionDef(span, name, parameters, returnType, body, isAsync, decorators, signature) =>
+        PythonFunctionDef(span, name, parameters.map(parameter), returnType, block(body), isAsync, decorators, signature)
       case PythonClassDef(span, name, bases, body, isAsync, decorators) => PythonClassDef(span, name, bases.map(expression), block(body), isAsync, decorators)
       case PythonAssignment(span, target, hint, assigned) => PythonAssignment(span, expression(target), hint, assigned.map(expression))
       case PythonExpressionStatement(span, evaluated) => PythonExpressionStatement(span, expression(evaluated))

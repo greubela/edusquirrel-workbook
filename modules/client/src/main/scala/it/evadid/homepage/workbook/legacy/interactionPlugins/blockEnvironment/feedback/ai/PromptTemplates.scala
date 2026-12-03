@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai
 
+import it.evadid.vm.analysis.feedback.PythonSourceFacts
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.*
 
@@ -386,27 +387,7 @@ object PromptTemplates {
       val codeShort = if code.length <= 700 then code else code.take(700) + "…"
 
       val orphanedDefs: Seq[String] =
-        if !isScriptExercise then Seq.empty
-        else {
-          val codeLines = code.split("\n", -1).toIndexedSeq
-          val DefPat = """^def\s+([a-zA-Z_]\w*)\s*\(""".r
-          val topLevelDefs: Seq[(String, Int)] = codeLines.zipWithIndex.collect {
-            case (line, idx) if DefPat.findFirstMatchIn(line).isDefined =>
-              (DefPat.findFirstMatchIn(line).get.group(1), idx)
-          }
-          topLevelDefs.flatMap { case (name, defIdx) =>
-            val bodyEndRel = codeLines.drop(defIdx + 1).indexWhere { l =>
-              l.trim.nonEmpty && !l.headOption.exists(c => c == ' ' || c == '\t')
-            }
-            val bodyEndIdx = if bodyEndRel < 0 then codeLines.length else defIdx + 1 + bodyEndRel
-            val bodyRange = defIdx until bodyEndIdx
-            val callPat = s"""\\b${java.util.regex.Pattern.quote(name)}\\s*\\(""".r
-            val calledOutside = codeLines.zipWithIndex.exists { case (l, i) =>
-              !bodyRange.contains(i) && callPat.findFirstIn(l).isDefined
-            }
-            if calledOutside then None else Some(name)
-          }
-        }
+        if isScriptExercise then PythonSourceFacts.of(code).unusedFunctions.map(_.name) else Seq.empty
       val orphanedDefsNote =
         if orphanedDefs.nonEmpty then
           val names = orphanedDefs.mkString(", ")
@@ -645,8 +626,7 @@ object PromptTemplates {
     val hasDef = pythonFunctions(signals.rawPython).nonEmpty
     val isScript = isScriptExercise && !hasDef
     val noFunctionYet = !isScriptExercise && !hasDef
-    val meaningfulLineCount = signals.rawPython.linesIterator.count(l => l.trim.nonEmpty && !l.trim.startsWith("#"))
-    val trivialScriptSubmission = isScriptExercise && meaningfulLineCount < 2
+    val trivialScriptSubmission = isScriptExercise && PythonSourceFacts.of(signals.rawPython).statementLines < 2
     // Wrong function name: student has a function but it doesn't match the expected name.
     val wrongFunctionName: Option[(String, String)] =
       if isScriptExercise || !hasDef then None

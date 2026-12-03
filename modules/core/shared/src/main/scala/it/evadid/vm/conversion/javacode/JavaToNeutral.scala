@@ -16,7 +16,8 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
 
 /** Java's lowering: its program, after [[MoveMainMethodsToGlobalCode]], becomes the language-neutral
   * [[NeutralProgram]]. Global code holds module variables and functions; the first global script's `main` is the entry
-  * function, further scripts' are the uncalled functions `main2`, `main3`, … Classes are object classes. Loose
+  * function (`main1` when that script overloads `main` and later scripts have starts), further scripts' are the
+  * uncalled functions `main2`, `main3`, … Classes are object classes. Loose
   * statements and methods outside any class are module code. Library classes (the generated `Turtle`, …) are provided
   * by their dependencies and skipped. Each node's text is its module's (`texts`, by its origin).
   */
@@ -27,6 +28,15 @@ private[vm] object JavaToNeutral {
     * uncalled `main2`, `main3`, … for later ones.
     */
   def startName(index: Int): String = if index == 0 then "main" else s"main${index + 1}"
+
+  /** The function the first global script's start becomes when that script overloads `main` (its helper is the function
+    * `main`) and later scripts have starts: startup calls it as it calls the entry function, so a run started at a later
+    * script does not run it.
+    */
+  val overloadedStartName: String = "main1"
+
+  /** The names the first global script's start may have: what startup calls unless a later script's start is chosen. */
+  val firstStartNames: Seq[String] = Seq(startName(0), overloadedStartName)
 }
 
 private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Program[JavaCompilationUnit[Adjusted]]) {
@@ -114,8 +124,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** A global script: its variables and functions, then its `main` as a function. The first script's `main` is the
     * program's entry function ([[it.evadid.vm.conversion.printing.EntryFunction]]), so its variables stay locals; later
     * scripts' are the uncalled functions `main2`, `main3`, … A script may overload main: `main(String[] args)` is the
-    * start, a `main` of other parameters a helper function `main`, and the start then runs as startup code. An empty
-    * `main` starts nothing, so an empty program stays empty.
+    * start, a `main` of other parameters a helper function `main`. The first script's start then runs as startup code,
+    * or, when later scripts have starts that a run may choose instead, as the called function `main1` (unless the
+    * program declares a `main1` itself). An empty `main` starts nothing, so an empty program stays empty.
     */
   private def module(script: JavaCompilationUnit[Adjusted], index: Int, scope: Scope): Seq[NeutralStatement] = located(script) {
     val members = script.statements.filterNot(isTrivia)
@@ -148,9 +159,11 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case method: JavaMethodDef[Adjusted] => Seq(moduleFunction(method, scope))
       case other => Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false))
     }
-    val name = JavaToNeutral.startName(index)
     val empty = main.statements.forall(isTrivia)
-    if index == 0 && (mains.size > 1 || empty) then declarations ++ block(bodyOf(main), startScope.copy(reassigned = assigned(bodyOf(main))))
+    val calledStart = index == 0 && mains.size > 1 && !empty && javaProgram.globalCode.size > 1 &&
+      !javaProgram.globalCode.flatMap(declaredNames).contains(JavaToNeutral.overloadedStartName)
+    val name = if calledStart then JavaToNeutral.overloadedStartName else JavaToNeutral.startName(index)
+    if index == 0 && (mains.size > 1 || empty) && !calledStart then declarations ++ block(bodyOf(main), startScope.copy(reassigned = assigned(bodyOf(main))))
     else if empty then declarations
     else {
       val entry = function(main.copy(name = name, parameters = Vector.empty), NeutralFunctionKind.Function, startScope)

@@ -118,6 +118,19 @@ final class QualityGateSpec extends FunSuite {
       german = true, expected = false, message = "Set advice should be allowed when source uses set().", source = sourceWithSet)
   }
 
+  test("structure advice is checked against the code's tree: f-string braces build no dict, loops in turn are not nested") {
+    val dictAdvice = "Use a dict to store the values.\n1. Create a dict for the mapping.\n2. Return the largest value."
+    assertStructureHint(dictAdvice, german = false, expected = true, message = "f-string braces are no dict.",
+      source = "def show(x):\n    return f\"{x}\"")
+    assertStructureHint(dictAdvice, german = false, expected = false, message = "A dict display is a dict.",
+      source = "def show(x):\n    return {x: 1}")
+    val loopAdvice = "Your nested loops repeat work.\n1. Move the inner loop out.\n2. Compare once per element."
+    val inTurn = "def f(xs):\n    for x in xs:\n        print(x)\nfor y in [1]:\n    f([y])"
+    assertStructureHint(loopAdvice, german = false, expected = true, message = "Loops in turn are not nested.", source = inTurn)
+    val nested = "def f(xs):\n    for x in xs:\n        while x > 0:\n            x -= 1"
+    assertStructureHint(loopAdvice, german = false, expected = false, message = "A loop in a loop is nested.", source = nested)
+  }
+
   test("one evidenced correction stays numbered without padding") {
     val text = "Your comparison selects the smaller value.\n1. Change the comparison direction."
     val result = QualityGate.enforce(text, baseConstraints.copy(minSteps = 1, maxSteps = 4), Nil)

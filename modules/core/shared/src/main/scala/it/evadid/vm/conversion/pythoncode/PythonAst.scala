@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.layer.{GenericAstElement, StructureDefinition, StructureType}
-import it.evadid.vm.conversion.layer.{Origin, Phase, UpToNormalized}
+import it.evadid.vm.conversion.layer.{Origin, Phase, SourceSpan, UpToNormalized}
 import it.evadid.vm.conversion.layer.{ParsedAstElement, UnparsableAstElement, UnsupportedAstElement}
 
 /** Module 2: Python's syntax tree, indexed by its layer `P` ([[it.evadid.vm.conversion.layer.Phase]]). Every node has its
@@ -230,10 +230,11 @@ final case class PythonTry[P <: UpToNormalized](origin: Origin, body: PythonBloc
 }
 
 /** A function or method; its span starts at its first decorator, whose texts without `@` `decorators` holds
-  * (`staticmethod`, `lru_cache(None)`).
+  * (`staticmethod`, `lru_cache(None)`); `signature` spans its header after the decorators, from `def` (or `async`) to
+  * its colon, where its name is written.
   */
 final case class PythonFunctionDef[P](origin: Origin, name: String, parameters: Vector[PythonParameter[P]], returnType: Option[PythonTypeHint],
-    body: PythonBlock[P], isAsync: Boolean, decorators: Vector[String]) extends PythonStatement[P] {
+    body: PythonBlock[P], isAsync: Boolean, decorators: Vector[String], signature: SourceSpan) extends PythonStatement[P] {
   override def children: Seq[GenericAstElement] = parameters :+ body
   override def asDefinition: Option[StructureDefinition] = Some(StructureDefinition(StructureType.Function, name))
 }

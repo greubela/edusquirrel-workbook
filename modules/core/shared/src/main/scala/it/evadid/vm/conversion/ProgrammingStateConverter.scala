@@ -129,7 +129,8 @@ object ProgrammingStateConverter {
         s"The program has no main method ${main.label}.", s"Das Programm hat keine main-Methode ${main.label}."))))(StepResult.Succeeded(_))))(index =>
       toBeExpression(raw).map(program => program.expression match {
         case start: BeStartProgram => program.copy(expression = EntryFunction.startingAt(start,
-          it.evadid.vm.naming.BeEntityName.fromCodeString(javacode.JavaToNeutral.startName(index))))
+          it.evadid.vm.naming.BeEntityName.fromCodeString(javacode.JavaToNeutral.startName(index)),
+          javacode.JavaToNeutral.firstStartNames.map(it.evadid.vm.naming.BeEntityName.fromCodeString)))
         case _ => program
       })))
 

@@ -64,6 +64,13 @@ class ProgrammingStateEditsSpec extends FunSuite {
     assert(added.mainScript.contains("def main():\n    step(twice(10))\n\n") &&
       added.mainScript.trim.endsWith("def twice(x: float) -> float:\n    return 2 * x\n\nmain()"), added.mainScript)
     intercept[IllegalArgumentException](python.mergeInto("step", "x = 1"))
+    val guarded = ProgrammingStateInternalRepresentation.fromRaw("from turtle import *\n\ndef main():\n    forward(1)\n\n" +
+      "if __name__ == \"__main__\":\n    main()\n# end\n", Python, Set(KnownDependencies.system, KnownDependencies.turtle))
+    assert(guarded.mergeInto("twice", "def twice(x):\n    return 2 * x").mainScript
+      .contains("def twice(x):\n    return 2 * x\n\nif __name__ == \"__main__\":\n    main()\n# end"), "before the main guard")
+    val noStart = ProgrammingStateInternalRepresentation.fromRaw("def helper():\n    print(1)\n\nhelper()\n", Python, Set(KnownDependencies.system))
+    assert(noStart.mergeInto("twice", "def twice(x):\n    return 2 * x").mainScript.trim.endsWith("helper()\n\ndef twice(x):\n    return 2 * x"),
+      "a program without main gets the function at its end")
   }
 
   private val conflict = """<project name="p" app="Snap! 10" version="2"><scenes select="1"><scene name="p"><blocks><block-definition s="step" type="command" category="other"><inputs></inputs><script><block s="doDeclareVariables"><list><l>k</l></list></block><block s="doSetVar"><l>k</l><l>2</l></block><block s="forward"><block var="k"/></block></script></block-definition></blocks><stage name="Stage"><sprites select="1"><sprite name="S"><scripts><script><block s="receiveGo"/><block s="doSetVar"><l>k</l><l>5</l></block><custom-block s="step"></custom-block><block s="forward"><block var="k"/></block></script></scripts></sprite></sprites></stage><variables><variable name="k"><l>0</l></variable></variables></scene></scenes></project>"""
