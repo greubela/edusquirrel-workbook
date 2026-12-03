@@ -12,7 +12,7 @@ class ChatPackageSpec extends FunSuite {
   test("person conversions preserve identity, roles and normalized abbreviations") {
     assertEquals(author.abbreviation, Some("AD"))
     assertEquals(author.toBasic.personId, "id")
-    assertEquals(author.toSerializable.abbreviation, Some("AD"))
+    assertEquals(author.toBasic.abbreviation, Some("AD"))
     assertEquals(ChatParticipant("Ada", "id", SenderRole.USER, Some(" ")).abbreviation, None)
     assertEquals(ChatParticipant("Ada", "id", SenderRole.USER, Option(null)).abbreviation, None)
     assertEquals(ChatParticipant("Ada", "id", SenderRole.USER).abbreviation, None)
@@ -49,6 +49,11 @@ class ChatPackageSpec extends FunSuite {
     val single = read[Message](write(message))
     assertEquals(single.author.toBasic, author.toBasic)
     assertEquals(single.timestamp, time)
+  }
+  test("a message writes its author as a JSON object") {
+    val json = writeJs(Message("text", author, time))
+    assertEquals(json("author"), ujson.Obj("name" -> "Ada", "personId" -> "id", "role" -> "USER", "abbreviation" -> "AD"))
+    assertEquals(read[ChatParticipant](json("author")), author)
   }
   test("fresh messages explicitly persist their timestamps") {
     val message = Message("Fresh feedback", author)

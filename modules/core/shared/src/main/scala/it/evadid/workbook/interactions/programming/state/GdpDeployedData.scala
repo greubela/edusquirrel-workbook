@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.state
 
+import it.evadid.core.datastructures.chat.ChatParticipant
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.core.util.crypto.ContentIdentity
@@ -29,7 +30,8 @@ import upickle.default.*
   * its history names the main method it ran, the program's start ([[annotation]]). Deployed feedback refers to its
   * answer by the reference the deployed version derived from it ([[programReference]], [[writtenReference]]), which the
   * converted answer's event keeps ([[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]). A
-  * session file is continued in the current definition of its workbook ([[session]]).
+  * message names its author by JSON text inside a string ([[chatParticipant]]). A session file is continued in the
+  * current definition of its workbook ([[session]]).
   */
 object GdpDeployedData {
   /** The current answer state of a deployed answer `json`; `None` for any other JSON. */
@@ -76,6 +78,12 @@ object GdpDeployedData {
   }
 
   private final case class DeployedTrace(entries: Vector[ProgramLogEvent], omitted: Int) derives ReadWriter
+
+  /** A deployed message author `json` (in chats and in the transcripts of LLM feedback): that version wrote its
+    * [[ChatParticipant.BasicPerson]] as JSON text inside a string; `None` for any other JSON.
+    */
+  def chatParticipant(json: ujson.Value): Option[ChatParticipant] =
+    json.strOpt.flatMap(text => scala.util.Try(read[ChatParticipant.BasicPerson](text)).toOption)
 
   /** A session file `json` the deployed version wrote, continued in the current definition of its workbook (`workbook`,
     * by its id): its histories (whose answers and runs this exception reads), user, configuration, open section and
