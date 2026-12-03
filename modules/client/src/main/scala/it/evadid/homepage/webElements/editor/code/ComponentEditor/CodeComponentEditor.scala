@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaClassDiagramControls, EvaConfigControls, EvaConversionController, EvaEditorContext, EvaEditorTab, EvaToolbarControls}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaClassDiagramControls, EvaCommitControls, EvaConfigControls, EvaConversionController, EvaEditorContext, EvaEditorTab, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
@@ -14,51 +14,112 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{structureButtonsShownVar, codeMirrorConfigVar, modeVar, privateMembersShownVar}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
+import it.evadid.vm.conversion.{ConversionChange, MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.code.defining.BeUnknownDependency
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.vm.editing.commits.ProgramCommits
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
+import org.scalajs.dom
+
+import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 
 /** Edits a structured answer of `language` (Java or Python) by its components: its classes as a UML diagram in Eva's
   * class diagram tab, and the selection in the language's function editor or class editor, or the full source. The
-  * editors and the diagram observe the same answer Var. Its modes are Eva toolbar controls, the diagram's contents
-  * Eva settings; both and the CodeMirror settings are `config`.
+  * editors and the diagram observe the editor's own [[state]]. Its modes are Eva toolbar controls, the diagram's
+  * contents Eva settings; both and the CodeMirror settings are `config`.
   *
-  * The editors edit the answer's sources as shown, which [[CommittedAnswer]] commits by size; [[UncommittedMarks]]
-  * marks what is not committed yet and what switching editors or languages changes.
+  * The editors change only the drafts of [[state]] ([[CodeComponentEditorState]]); nothing reaches the central
+  * `answer` until a commit ([[ProgramCommits]]): automatically a second after the last change ([[commitDelayMillis]]),
+  * for the drafts that read completely without rewriting code, and forced, up to unreadable statements, on Ctrl+S, the
+  * commit button, switching the mode or entry, `commitRequests` (running, grading, switching languages), hiding the page
+  * and unmounting. A commit is written as `answer` (MAJOR) when no drafts are left, else as `partialAnswer` (MINOR),
+  * and only while the answer is still the one the drafts were made on; an outside change of the answer rebases the
+  * drafts. [[UncommittedMarks]] marks the drafts and what committing or switching languages changes.
   */
-final class CodeComponentEditor[S](
-    language: CodeComponentLanguage[S],
+final class CodeComponentEditor(
+    language: CodeComponentLanguage[CodeComponentEditorState],
     logger: Logger,
-    answer: Var[S],
+    answer: Var[ProgrammingStateInternalRepresentation],
     loadingLabel: Signal[String],
     reference: Option[() => Element] = None,
     appearance: Option[EditorAppearance] = None,
     config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
-    /** The latest conversion analysis of the answer: what reading it into the shared tree changes. */
+    /** The latest conversion analysis of what a forced commit writes: what reading it into the shared tree changes. */
     conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
     humanLanguage: Signal[HumanLanguage] = Val(English),
+    /** The central answer written as a MINOR change, for commits that leave drafts; `answer` without one. */
+    partialAnswer: Option[Var[ProgrammingStateInternalRepresentation]] = None,
+    /** Requests to commit the drafts up to unreadable statements at once, e.g. before running or switching languages. */
+    commitRequests: EventStream[Unit] = EventStream.empty,
     /** Runs the answer from its main method at a path ([[EvaEditorContext.runMain]]); without it, no main has a flag. */
     runMain: Option[StructurePath => Unit] = None
-)(using programming: S <:< ProgrammingState) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls {
+) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls with EvaCommitControls {
   import CodeComponentEditor.*
   import CodeComponentNavigation.isFunction
   private val labels = language.labels
-  private val sources = language.sources
+  private given sources: FragmentSource[CodeComponentEditorState] = language.sources
 
-  private val committed = CommittedAnswer(answer)(using sources)
+  /** The editor's own state: the committed answer, what it shows and its drafts. Released (its drafts dropped) once the
+    * editor is unmounted.
+    */
+  val state: Var[CodeComponentEditorState] = Var(CodeComponentEditorState.of(answer.now()))
+  /** Whether the editor's element is mounted; drafts are released only while it is not. */
+  private val mounted = Var(false)
 
-  /** The answer's sources as the editors show and change them ([[CommittedAnswer.shown]]). */
-  val state: Var[S] = committed.shown
+  private val drafted = state.signal.map(current => (current.fullProgram, current.uncommittedChanges)).distinct
+
+  /** Writes `commit` of `from`'s drafts while the committed program, the drafts and the answer are still those it was
+    * computed from (what the editor shows may have changed): MAJOR when no drafts are left, else MINOR. A stale commit
+    * (newer drafts, an outside change) is dropped.
+    */
+  private def write(from: CodeComponentEditorState, commit: ProgramCommits.Commit): Unit = {
+    val current = state.now()
+    if current.fullProgram == from.fullProgram && current.uncommittedChanges == from.uncommittedChanges &&
+        answer.now() == from.fullProgram && (commit.program != from.fullProgram || commit.drafts != from.uncommittedChanges) then {
+      val next = current.committed(commit)
+      state.set(next)
+      if commit.program != from.fullProgram then (if next.pending then partialAnswer.getOrElse(answer) else answer).set(commit.program)
+    }
+  }
+
+  /** Commits every draft up to unreadable statements now ([[ProgramCommits.forced]]); impossible drafts stay. */
+  def forceCommit(): Unit = {
+    val from = state.now()
+    if from.uncommittedChanges.nonEmpty then write(from, ProgramCommits.forced(from.fullProgram, from.uncommittedChanges))
+  }
+
+  /** Forces a commit once the fragment editors have written what they still buffer (they write in a Future). */
+  private def forceCommitSoon(): Future[Unit] = Future.unit.flatMap(_ => Future(forceCommit()))
+
+  /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it. */
+  private val automaticCommits: EventStream[(CodeComponentEditorState, ProgramCommits.Commit)] =
+    drafted.changes.filter(_._2.nonEmpty).debounce(commitDelayMillis).flatMapSwitch { _ =>
+      val from = state.now()
+      EventStream.fromFuture(Future(from -> ProgramCommits.automatic(from.fullProgram, from.uncommittedChanges)))
+    }
+
+  /** What a forced commit would write, computed in a Future; the last result stays while the next one is computed. */
+  private val forced: Signal[ProgramCommits.Commit] = {
+    def forcedOf(program: ProgrammingStateInternalRepresentation, drafts: ProgramCommits.Drafts) =
+      if drafts.isEmpty then ProgramCommits.Commit(program, drafts, Map.empty) else ProgramCommits.forced(program, drafts)
+    drafted.changes.flatMapSwitch((program, drafts) => EventStream.fromFuture(Future(forcedOf(program, drafts))))
+      .startWith(forcedOf(state.now().fullProgram, state.now().uncommittedChanges))
+  }
+  override def forcedAnswer: Signal[ProgrammingState] = forced.map(_.program).distinct
+  override def forcedRewrites: Signal[Seq[ConversionChange]] = forced.map(_.rewritten.values.flatten.toSeq.distinct).distinct
+
+  /** Whether the drafts change the committed program, for the commit button. */
+  private val pending = state.signal.map(_.pending).distinct
 
   private val diagramModel = state.signal.map(language.diagram)
-  private val analysis = analyzer.statusOf(state.signal.map(programming))
+  private val analysis = analyzer.statusOf(state.signal.map(_.program).distinct)
   /** The «library» boxes of the answer's own dependencies, shown also while the program does not compile. */
-  private val libraryClasses = state.signal.map(current => programming(current).availableDependencies).distinct.map(language.libraries)
+  private val libraryClasses = state.signal.map(_.availableDependencies).distinct.map(language.libraries)
   /** The «unknown» boxes of what the program uses without defining it, from the worker's analysis: the last result
     * stays, marked pending, while the next is analysed.
     */
@@ -75,8 +136,8 @@ final class CodeComponentEditor[S](
       CodeMirrorEditor.mark(warning, texts(warning.kind).replace("{name}", warning.subject)))
     case _ => Nil
   }
-  private val marking = UncommittedMarks(answer.signal, () => answer.now(), language.diagram, conversion, humanLanguage,
-    labels(Key.Unreadable), labels(Key.Transformation))(using sources)
+  private val marking = UncommittedMarks(state.signal, () => state.now(), language.diagram, conversion, humanLanguage,
+    labels(Key.Unreadable), labels(Key.Transformation))
   /** Marks of the program; the fragment editors show those within their fragment, the full source its own layout's. */
   private lazy val marks = diagnostics.combineWith(warnings, marking.joinedUnreadable).map(_ ++ _ ++ _)
   private lazy val printedMarks = diagnostics.combineWith(warnings, marking.printedUnreadable).map(_ ++ _ ++ _)
@@ -89,12 +150,20 @@ final class CodeComponentEditor[S](
 
   private def editableDiagram(): UmlClassDiagram = language.diagram(state.now()).editable
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), () => editableDiagram())
-  private val structure = language.structure(committed.committingActions, navigation.choose, structureButtonsShown)
+  private val structure = language.structure(state, navigation.choose, structureButtonsShown)
+
+  /** Switching the editor (its mode or entry) commits the drafts first. */
+  private def switchTo(mode: Mode): Unit = { forceCommit(); navigation.switchTo(mode) }
+  private val choose: Observer[UmlEntityKey] = Observer(key => { forceCommit(); navigation.choose.onNext(key) })
+
+  /** The definition the editor shows: what the diagram highlights, or the whole program. */
+  private val currentlyShowing: Signal[StructurePath] = navigation.highlighted.combineWith(diagramModel)
+    .map((key, diagram) => key.flatMap(diagram.pathOf).getOrElse(StructurePath.program)).distinct
 
   private def actionButton(action: CodeComponentLanguage.Action, modifiers: Modifier[HtmlElement]*): Element =
     button(typ := "button", cls := "java-function-editor__button", child.text <-- action.label, onClick --> (_ => action.run()), modifiers)
 
-  private val diagram = UmlStructureSelector(diagramModel.combineWith(libraryClasses).map(_.including(_)), navigation.highlighted, navigation.choose,
+  private val diagram = UmlStructureSelector(diagramModel.combineWith(libraryClasses).map(_.including(_)), navigation.highlighted, choose,
     classFooter = umlClass => div(
       children <-- navigation.highlighted.map(_.filter(key => key.className == umlClass.name && isFunction(key))).combineWith(structureButtonsShown)
         .map((selected, shown) => if shown then selected.toSeq.flatMap(structure.functionActions(umlClass, _)).map(actionButton(_)) else Nil),
@@ -140,7 +209,7 @@ final class CodeComponentEditor[S](
   }
 
   /** Shows a draft that outgrew the editor of `mode` in the next wider mode, continuing at the same place. */
-  private def widen(from: FragmentCodeEditor[S, ?], mode: Mode, scope: Scope): Unit = {
+  private def widen(from: FragmentCodeEditor[CodeComponentEditorState, ?], mode: Mode, scope: Scope): Unit = {
     // The next editor receives the cursor before the switch mounts it.
     from.printedCursor.foreach(offset => if mode == Mode.Function && scope == Scope.Owner then classEditor.placeCursor(offset)
       else sourceCaret.set(Some(offset)))
@@ -190,13 +259,19 @@ final class CodeComponentEditor[S](
   private val modeChoices = new EventBus[Unit]
   override def diagramRequests: EventStream[Unit] = modeChoices.events
 
-  /** The mode tabs. */
+  /** The mode tabs and the commit button, enabled while drafts change the program. */
   override lazy val toolbarControls: Element = div(cls := "eva-editor__controls",
     EvaToolbarControls.segments(labels.modes, "tablist", Mode.values.toSeq.map { choice =>
       button(typ := "button", role := "tab", modeIcon(choice).element, span(child.text <-- labels(modeLabel(choice))),
         aria.selected <-- navigation.mode.map(_ == choice),
         disabled <-- structureReady.map(ready => !ready && choice != Mode.Program),
-        onClick --> (_ => { navigation.switchTo(choice); modeChoices.emit(()) })) }))
+        onClick --> (_ => { switchTo(choice); modeChoices.emit(()) })) }),
+    EvaToolbarControls.segments(labels(Key.Commit), "toolbar", Seq(
+      button(typ := "button", cls := "eva-editor__commit", cls("eva-editor__commit--pending") <-- pending,
+        UiIcon.Commit.element, span(child.text <-- labels(Key.Commit)),
+        title <-- labels(Key.CommitHint),
+        disabled <-- pending.map(!_),
+        onClick --> (_ => forceCommitSoon())))))
 
   /** Every option of `config`: the mode (as the toolbar sets it, but without leaving the settings), the class
     * diagram's private members and adding buttons, and the fragment editors' flowchart.
@@ -206,19 +281,32 @@ final class CodeComponentEditor[S](
       EvaConfigControls.switch(name, labels(key), value, labels(Key.Shown), labels(Key.Hidden))
     div(
       EvaConfigControls.choice("mode", labels.modes, navigation.mode, Mode.values.toSeq.map(mode => mode -> labels(modeLabel(mode))),
-        navigation.switchTo, mode => structureReady.map(_ || mode == Mode.Program)),
+        switchTo, mode => structureReady.map(_ || mode == Mode.Program)),
       shownOrHidden("private-members", Key.PrivateMembers, config.privateMembersShownVar),
       shownOrHidden("structure-buttons", Key.StructureButtons, config.structureButtonsShownVar),
       shownOrHidden("flowchart", Key.FlowchartGutter,
         editorConfig.zoomLazy(_.showFlowchartGutter)((current, shown) => current.copy(showFlowchartGutter = shown))))
   }
 
-  /** The editors follow the selection; the selection follows the function edited in Function Mode, and the mode
-    * widens to show a draft that holds several declarations.
+  /** The commits, the state's sync with the answer, and the editors following the selection: the selection follows the
+    * function edited in Function Mode, and the mode widens to show a draft that holds several declarations.
     */
   private val binders: Seq[Modifier[HtmlElement]] = Seq(
-    onMountCallback(ctx => presentation.watch(ctx.owner)),
-    committed.binders,
+    onMountCallback { ctx =>
+      mounted.set(true)
+      presentation.watch(ctx.owner)
+    },
+    answer.signal --> (next => if next != state.now().fullProgram then state.update(_.rebasedOn(next))),
+    automaticCommits --> ((from, commit) => write(from, commit)),
+    commitRequests --> (_ => forceCommit()),
+    documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => forceCommitSoon()),
+    onKeyDown.filter(CodeMirrorEditor.isSaveShortcut) --> { event => event.preventDefault(); forceCommitSoon() },
+    // After the fragment editors have written what they still buffer; a remounted editor keeps its drafts.
+    onUnmountCallback { _ =>
+      mounted.set(false)
+      forceCommitSoon().foreach(_ => if !mounted.now() then state.set(CodeComponentEditorState.of(answer.now())))
+    },
+    currentlyShowing --> (path => if state.now().currentlyShowing != path then state.update(_.copy(currentlyShowing = path))),
     marking.joinedChanges --> functionEditor.uncommitted.writer,
     marking.joinedChanges --> classEditor.uncommitted.writer,
     marking.joinedNotes --> functionEditor.lineNotes.writer,
@@ -243,8 +331,8 @@ final class CodeComponentEditor[S](
 }
 
 object CodeComponentEditor {
-
-
+  /** The pause in typing after which drafts that read completely without rewriting code commit. */
+  val commitDelayMillis: Int = 1000
 
   private enum Panel(val status: Key) {
     case Function extends Panel(Key.ViewFunction)
@@ -265,9 +353,12 @@ object CodeComponentEditor {
     case Mode.Program => Key.ModeFull
   }
 
-  /** The Eva tab of `tabLanguage`, editing the answer as `S` (its `view` of Eva's answer) with `componentLanguage`. */
-  def evaTab[S](tabLanguage: ProgrammingLanguage, tabCss: String, view: Var[ProgrammingState] => Var[S],
-      componentLanguage: EvaEditorContext => CodeComponentLanguage[S])(using S <:< ProgrammingState): EvaEditorTab = new EvaEditorTab {
+  /** The Eva tab of `tabLanguage`, editing the answer as Java or Python (its `view` of Eva's answer) with
+    * `componentLanguage`; commits that leave drafts are written to the view of Eva's partial answer.
+    */
+  def evaTab(tabLanguage: ProgrammingLanguage, tabCss: String,
+      view: Var[ProgrammingState] => Var[ProgrammingStateInternalRepresentation],
+      componentLanguage: EvaEditorContext => CodeComponentLanguage[CodeComponentEditorState]): EvaEditorTab = new EvaEditorTab {
     override val language: ProgrammingLanguage = tabLanguage
     override val css: String = tabCss
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
@@ -276,6 +367,7 @@ object CodeComponentEditor {
         appearance = Some(context.appearance), config = binding.fractionalConfig, diagnostics = context.conversionDiagnostics,
         conversion = context.conversion,
         humanLanguage = context.environment.humanLanguage,
+        partialAnswer = context.environment.partialAnswer.map(view), commitRequests = context.commitRequests,
         runMain = context.runMain)
     }
   }

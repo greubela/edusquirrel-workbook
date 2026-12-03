@@ -58,6 +58,18 @@
 .eva-editor__controls { display: contents; }
 .eva-editor__toolbar > .eva-editor__segments,
 .eva-editor__controls > .eva-editor__segments { margin-bottom: var(--space-xs); }
+/* A structure editor's commit button stands out while drafts wait to be committed. */
+.eva-editor__segments[role] .eva-editor__commit--pending:not(:disabled) {
+    border-color: var(--control-accent);
+    color: var(--control-accent);
+}
+/* Run warns while committing the drafts first would rewrite code; its tooltip and description list the rewrites. */
+.programming-execution__warning {
+    width: 14px;
+    height: 14px;
+    margin-left: -4px;
+    color: var(--editor-warning-ink, currentColor);
+}
 /* Conversion notices go above the tabs, which stay joined to the editor. */
 .eva-editor__toolbar > .eva-editor__error { order: -1; }
 .eva-editor__download { display: contents; }

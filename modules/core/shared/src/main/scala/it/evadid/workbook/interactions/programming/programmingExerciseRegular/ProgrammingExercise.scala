@@ -36,7 +36,6 @@ case class ProgrammingExercise(
   override val defaultValue: ProgrammingState = ProgrammingStateSnapScalaModel.mini.withDependencies(dependencies)
   override val gradingElements = testSuite.toList.flatMap(_.graders)
   override val annotationElements = List(ProgramTraceAnnotator())
-  override def withShownEditsCommitted(value: InteractionStateType) = ProgrammingState.withShownEditsCommitted(value)
 
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
 

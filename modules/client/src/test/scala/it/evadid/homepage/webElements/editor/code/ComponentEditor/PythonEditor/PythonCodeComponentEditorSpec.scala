@@ -20,7 +20,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
 
   /** The editor below the toolbar controls Eva shows above it. */
-  private def view(component: CodeComponentEditor[?]) = div(component.toolbarControls, component.configControls, component.classDiagram, component.getDomElement())
+  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.configControls, component.classDiagram, component.getDomElement())
   private lazy val english = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
     .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
@@ -39,17 +39,19 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       def field = one(root, "textarea.code-mirror-editor__fallback")
       assert(valueOf(field).startsWith("def main():"))
       typeInto(field, "def main():\n    forward(")
-      eventually(state.now().mainScript.contains("forward("), "the unfinished Python answer is retained").map { _ =>
+      eventually(component.state.now().mainScript.contains("forward("), "the unfinished Python draft is retained").map { _ =>
+        assert(!state.now().mainScript.contains("forward(\n"), "an unreadable draft does not commit by itself")
         click(buttonNamed(root, "Full Mode"))
         assert(valueOf(field).contains("class Box:"))
         assert(valueOf(field).contains("def helper():"))
-        assert(state.now().definedClasses.contains(BeEntityName.fromCodeString("Box")))
+        assert(component.state.now().definedClasses.contains(BeEntityName.fromCodeString("Box")))
       }
     }
   }
   test("code typed next to a function opens its module or class; code next to a class the full program") {
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
-    mountedAsync(view(editor(state))) { root =>
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
       def selected(mode: String) = buttonNamed(root, mode).getAttribute("aria-selected") == "true"
       typeInto(field, "def main():\n    forward(10)\n\ndef helper():\n    return 2")
@@ -59,7 +61,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         typeInto(field, "def f(self):\n    return 1\n\nsize = 3")
         eventually(selected("Class Mode"), "Class Mode shows the method and the attribute")
       }.flatMap { _ =>
-        assert(state.now().edited.definedClasses(BeEntityName.fromCodeString("Box")).contains("    size = 3"))
+        assert(component.state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("    size = 3"))
         assert(valueOf(field).startsWith("class Box:"), valueOf(field))
         typeInto(field, valueOf(field) + "\nclass Crate:\n    pass\n")
         eventually(selected("Full Mode"), "Full Mode shows both classes")
@@ -128,7 +130,9 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
 
   test("member dialogs validate names, add static functions and generate constructor assignments") {
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw("print(1)", Python))
-    mountedAsync(view(editor(state))) { root =>
+    val component = editor(state)
+    def shown = component.state.now()
+    mountedAsync(view(component)) { root =>
       def dialog = one(root, "dialog")
       def field(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head
       def box = all(root, ".uml-class").find(_.getAttribute("data-uml-class") == "Box").get
@@ -145,19 +149,21 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       typeInto(field("Type (optional)"), "float")
       click(one(dialog, "input[type=checkbox]"))
       click(buttonNamed(dialog, "Add function"))
-      assert(state.now().definedClasses(key).contains("@staticmethod\n    def size(n: float) -> float:"))
+      assert(shown.definedClasses(key).contains("@staticmethod\n    def size(n: float) -> float:"))
       click(buttonNamed(box, "Add attribute"))
       typeInto(field("Name"), "count")
       typeInto(field("Type (optional)"), "int")
       typeInto(field("Initial value"), "5")
       click(buttonNamed(dialog, "Add attribute"))
-      assert(state.now().definedClasses(key).contains("count: int = 5"), state.now().definedClasses(key))
+      assert(shown.definedClasses(key).contains("count: int = 5"), shown.definedClasses(key))
       click(buttonNamed(box, "Add constructor"))
       typeInto(field("Parameters"), "value: float")
       click(buttonNamed(dialog, "Add constructor"))
-      assert(state.now().definedClasses(key).contains("self.value = value"))
-      assertEquals(state.now().mainScript, "print(1)")
-      Future.unit
+      assert(shown.definedClasses(key).contains("self.value = value"))
+      assertEquals(shown.mainScript, "print(1)")
+      click(one(root, "button.eva-editor__commit"))
+      eventually(state.now().definedClasses.get(key).exists(_.contains("self.value = value")), "the commit button commits the dialogs' drafts")
+        .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
     }
   }
 

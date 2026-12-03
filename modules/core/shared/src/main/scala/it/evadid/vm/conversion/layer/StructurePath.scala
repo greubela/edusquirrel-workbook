@@ -66,8 +66,7 @@ object StructurePath {
     final case class Node(definition: StructureDefinition, span: SourceSpan, container: Boolean)
     val overloads = language != AppLanguage.Python
     def function(value: FunctionDeclaration): Vector[Node] =
-      Node(StructureDefinition(StructureType.Function, value.name, Option.when(overloads)(value.parameters.filterNot(_.isMarker)
-        .map(_.typeText.getOrElse("").replaceAll("\\s+", "")))), value.span, container = true) +: value.nestedFunctions.flatMap(function)
+      Node(functionDefinition(value, language), value.span, container = true) +: value.nestedFunctions.flatMap(function)
     def member(value: MemberDeclaration): Vector[Node] = value match {
       case value: FunctionDeclaration => function(value)
       case value: AttributeDeclaration => Vector(Node(StructureDefinition(StructureType.Variable, value.name), value.span, container = false))
@@ -83,6 +82,13 @@ object StructurePath {
         StructurePath(moduleCode.definitions ++ path.definitions) else path, node.span)
     }.distinct
   }
+
+  /** The step defining the function `value` of a module of `language`: its name and, where overloads exist (Java), its
+    * parameters' types as written without whitespace.
+    */
+  def functionDefinition(value: FunctionDeclaration, language: ProgrammingLanguage): StructureDefinition =
+    StructureDefinition(StructureType.Function, value.name, Option.when(language != AppLanguage.Python)(value.parameters.filterNot(_.isMarker)
+      .map(_.typeText.getOrElse("").replaceAll("\\s+", ""))))
 
   /** The path of the definition of `kind` named `name` that spans `span` among `definitions`. */
   def find(definitions: Vector[Defined], kind: StructureType, name: String, span: SourceSpan): Option[StructurePath] =

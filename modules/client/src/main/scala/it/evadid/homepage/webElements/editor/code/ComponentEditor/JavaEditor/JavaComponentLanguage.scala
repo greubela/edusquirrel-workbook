@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditorState, FragmentCodeEditor, FragmentSource}
 import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.util.logging.Logger
 import it.evadid.vm.code.defining.BeDependency
@@ -19,21 +19,22 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateInterna
 /** Java in a [[CodeComponentEditor]]: its classes, methods edited in a [[JavaFunctionEditor]], classes in a
   * [[JavaClassEditor]], and the [[JavaStructureDialog]].
   */
-final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeComponentLanguage[ProgrammingStateInternalRepresentation] {
+final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeComponentLanguage[CodeComponentEditorState] {
   override type Function = JavaFunctionEditor.Function
-  override def sources: FragmentSource[ProgrammingStateInternalRepresentation] = FragmentSource.java
+  override def sources: FragmentSource[CodeComponentEditorState] = FragmentSource.java
   override def labels: CodeComponentLabels = dialogLabels.component
   override def css: String = "java-component-editor"
 
-  override def diagram(state: ProgrammingStateInternalRepresentation): UmlClassDiagram = ProgrammingStateConverter.umlDiagram(state)
+  override def diagram(state: CodeComponentEditorState): UmlClassDiagram = ProgrammingStateConverter.umlDiagram(state.program)
   override def libraries(dependencies: Set[BeDependency]): UmlClassDiagram =
     ProgrammingStateConverter.libraryUmlDiagram(Java, dependencies)
-  override def parse(source: String, current: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation = current.withText(source)
+  override def parse(source: String, current: CodeComponentEditorState): CodeComponentEditorState = current.withText(source)
   override def heading(key: UmlEntityKey, ofFunction: Boolean): String =
     if ofFunction then key.member.fold("")(member => s"${key.className}.${member.name}") else s"class ${key.className}"
 
   /** Where the program starts ([[ProgramEntryPoint.java]]): its `main` method, else its main class. */
-  override def entryPoint(state: ProgrammingStateInternalRepresentation): CodeComponentNavigation.Position = {
+  override def entryPoint(shown: CodeComponentEditorState): CodeComponentNavigation.Position = {
+    val state = shown.program
     def at(mode: Mode, key: Option[UmlEntityKey]) =
       key.fold(CodeComponentNavigation.Position(Mode.Program, None))(found => CodeComponentNavigation.Position(mode, Some(found)))
     ProgramEntryPoint.java(state) match {
@@ -44,27 +45,27 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
     }
   }
 
-  override def functionEditor(logger: Logger, state: Var[ProgrammingStateInternalRepresentation], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[ProgrammingStateInternalRepresentation, Function] =
+  override def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
+      config: Var[CodeMirrorEditorConfig], diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[CodeComponentEditorState, Function] =
     JavaFunctionEditor(logger, state, loading, config, diagnostics)
-  override def classEditor(logger: Logger, state: Var[ProgrammingStateInternalRepresentation], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[ProgrammingStateInternalRepresentation, BeEntityName] =
+  override def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
+      config: Var[CodeMirrorEditorConfig], diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[CodeComponentEditorState, BeEntityName] =
     JavaClassEditor(logger, state, loading, config, diagnostics)
 
-  override def function(state: ProgrammingStateInternalRepresentation, key: UmlEntityKey): Option[Function] = {
-    val classes = ProgrammingStateConverter.umlDiagram(state)
+  override def function(state: CodeComponentEditorState, key: UmlEntityKey): Option[Function] = {
+    val classes = diagram(state)
     for className <- classes.sourceKey(key); entity <- classes.entity(key); function <- JavaFunctionEditor.find(state, className, entity.fullCode)
     yield function
   }
 
-  override def functionKey(state: ProgrammingStateInternalRepresentation, function: Function): Option[UmlEntityKey] = {
+  override def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey] = {
     val code = state.definedClasses.get(function.className).filter(_.length >= function.method.span.end).map(function.method.span.text)
-    code.flatMap(found => ProgrammingStateConverter.umlDiagram(state).key(function.className, Some(found)))
+    code.flatMap(found => diagram(state).key(function.className, Some(found)))
   }
 
-  override def structure(state: Var[ProgrammingStateInternalRepresentation], reveal: Observer[UmlEntityKey],
+  override def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey],
       removingShown: Signal[Boolean]): CodeComponentLanguage.Structure =
-    JavaStructureDialog(state, dialogLabels, reveal, removingShown)
+    JavaStructureDialog(CodeComponentLanguage.shownProgram(state), dialogLabels, reveal, removingShown)
 }
 
 object JavaComponentLanguage {

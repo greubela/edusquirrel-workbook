@@ -1,39 +1,33 @@
 # Editor commits: implementation steps
 
-Status: implemented on the current state model (drafts in the answer's `uncommitted` field, TEMPORARY pushes). To be
-replaced: [GOALS.md](GOALS.md) §3 and §6 move drafts into a local editor Var and the answer to
-`ProgrammingStateInternalRepresentation`; this file then describes what is removed. Implements "Editor commits" of [DESIGN.md](DESIGN.md) for the Java and Python
-structure editors (`CodeComponentEditor`); Snap and Eva's block editor keep publishing directly.
+Status: implemented with the editor's local state (stream S4). Implements "Editor commits" of [DESIGN.md](DESIGN.md)
+for the Java and Python structure editors (`CodeComponentEditor`); Snap and Eva's block editor keep publishing
+directly. The design and its key code locations are in [docs/code-component-editor-commits.md](../../docs/code-component-editor-commits.md).
 
 ## Model
 
-- **The answer holds the committed program and the edited view.** `ProgrammingStateJavaStructured` and
-  `…PythonStructured` gain `uncommitted`: the sources as edited (Java: classes; Python: classes and module), present
-  only while they differ from the committed sources. Conversion, grading, analysis of the committed answer and the
-  fingerprint use the committed sources; editors edit the view (`edited` / `withEdited`). Storing the whole view instead of
-  offset-keyed changes keeps drafts valid when other parts commit; changes are derived by comparing the two
-  (`ProgramCommits`).
-- **Changes and their sizes** (`vm/editing/ProgramCommits`), derived from committed vs. view per owner (class, Python
-  module):
-  - same owners in the same order, owner skeleton (text without its methods) and method list unchanged → one change per
-    edited method (definition path `[owner, method]`);
-  - otherwise one change of the owner;
-  - other owners (a class added, removed or renamed) → one change of the whole program.
-
-  Size: `Impossible` when the method's new text alone changes how the rest of its owner reads (an unclosed brace
-  swallowing the next method); `Unreadable` when the change holds statements the grammar cannot read; else `Easy`.
-  `committed(upTo)` applies the changes up to a size; what remains stays uncommitted.
-- **Importance follows the states** (`ProgrammingState.importance`): only the view changed → `TEMPORARY`; committed
-  sources changed and part of the view still uncommitted → `MINOR`; everything committed → `MAJOR`. Programming answers
-  are bound with it instead of a fixed `MAJOR`.
+- **The answer holds the committed program only** (`ProgrammingStateInternalRepresentation`). The editor holds its
+  drafts in `CodeComponentEditorState(fullProgram, currentlyShowing, uncommittedChanges: Map[StructurePath, String])`,
+  one Var created with the editor and released on unmount.
+- **Drafts and their sizes** (`vm/editing/commits/ProgramCommits`, pure functions): writing shown owners derives drafts
+  (`drafts`): per owner, each changed method (`[owner, method]`) where the owner's skeleton and method list stay, else
+  the owner; other owners (a class added, removed or renamed by the full source) → the whole program. `shown` applies
+  them as written. Size: `Impossible` when a method's new text alone changes how the rest of its owner reads (an
+  unclosed brace swallowing the next method); `Unreadable` when it holds statements the grammar cannot read; else `Easy`.
+- **Automatic and forced commits**: `automatic` takes `Easy` drafts without new reading changes (`rewrites`), `forced`
+  everything up to `Unreadable`; `rebased` keeps drafts across outside changes of the answer.
+- **Importance is decided by the editor when it writes**: `MAJOR` when no drafts remain, `MINOR` otherwise
+  (`EvaEditorEnvironment.partialAnswer`). Removed: the `uncommitted` field, `ProgrammingState.importance`,
+  `withShownEditsCommitted`, `CommittedAnswer`.
 
 ## Client
 
-- `CodeComponentEditor` binds its editors, diagram and source view to the edited view (a zoomed Var of the answer).
-- Commits: about a second after the last change, what is `Easy` (debounced answer signal); on unmount, page hiding, a
-  language switch (`EvaConversionController`) and before running, everything up to `Unreadable`.
-- CodeMirror keeps its short typing buffer (400 ms) before writing the view; the view is a `TEMPORARY` answer, so no
-  grading runs while typing.
+- `CodeComponentEditor` binds its fragment editors, diagram and source view to its state (`FragmentSource` over
+  `CodeComponentEditorState`); structure dialogs edit the shown program (`CodeComponentLanguage.shownProgram`).
+- Commits: automatically 1 s after the drafts last changed (`debounce` + `flatMapSwitch`, compare-and-set); forced on
+  Ctrl+S, the commit button, mode/entry switches, `commitRequests` (language switch, running, grading), page hiding and
+  unmount.
+- CodeMirror keeps its short typing buffer (400 ms) before writing the drafts; Ctrl+S flushes it.
 - The draft warning tells when parts are not yet committed (`Impossible` or `Unreadable` ones).
 
 ## Marks and transformations (done)
@@ -47,8 +41,8 @@ structure editors (`CodeComponentEditor`); Snap and Eva's block editor keep publ
   `origin`, so only loops written as `while` are reported as becoming counting loops.
 
 - The class diagram marks the entries whose definition holds a change (`UmlClassDiagram.entityOf`).
-- Separation: `CommittedAnswer` (views, commit timing) and `UncommittedMarks` (marks, underlines, notes in the joined and
-  the printed layout) beside `CodeComponentEditor`; elements commit shown edits through `withShownEditsCommitted`.
+- Separation: `UncommittedMarks` (marks, underlines, notes in the joined and the printed layout) beside
+  `CodeComponentEditor`, which owns the state and the commits.
 
 ## Later steps
 

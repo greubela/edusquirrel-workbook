@@ -15,6 +15,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic, TurtleRecreateShapeInteraction}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.sync.UpdateImportance
 
 /** A turtle drawing to recreate: the shared programming line with the comparison of the answer's drawing and the
   * target, and in the editor also a step-by-step replay of the drawing.
@@ -32,7 +33,7 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
     scala.util.Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)
 
   override protected def createRendering(fullInfo: FullInfo, element: TurtleRecreateShapeInteraction): AtomarLineRendering = {
-    val answer = fullInfo.interactions.boundVar(element, ProgrammingState.importance)
+    val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
     val shapeGrader = element.gradingElements.collectFirst { case grader: RecreateShapeGrader => grader }
       .getOrElse(throw IllegalArgumentException("A shape exercise needs its shape grader."))
     // Drawings and the shape comparison follow the answer itself, after a short pause in typing.

@@ -66,11 +66,6 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
 
   def validateState(value: InteractionStateType): Unit = ()
 
-  /** `value` with what an editor shows of it but has not committed yet committed, and the importance of that change;
-    * `None` when nothing is uncommitted (most answers: their editors commit every change).
-    */
-  def withShownEditsCommitted(value: InteractionStateType): Option[(InteractionStateType, it.evadid.workbook.sync.UpdateImportance)] = None
-
   /** Wrong parts of an answer, as indices whose meaning the interaction defines (an option, an editable cell, ...).
    * Parts left unanswered are not wrong. Renderers permanently mark the parts that a failed check found wrong, see
    * [[it.evadid.workbook.reports.CheckReport]]; interactions without such parts, like programming tasks, keep the default. */

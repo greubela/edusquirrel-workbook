@@ -11,11 +11,11 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.ExecutionContext
 
-/** How Eva runs the program: `run` commits what the editor shows (up to unreadable statements,
-  * [[it.evadid.vm.editing.commits.CommitSize]]) and requests a new trace annotation of the exercise's current answer,
-  * from its first main method (the output tab's Run, [[AnnotationRequest.OfAnswer]]) or a chosen one (a main method's
-  * green flag, [[AnnotationRequest.RunMain]]); `stop` stops it, and `annotation` is that answer's trace, running or
-  * recorded. The feedback control owns the run; the tab only shows it.
+/** How Eva runs the program: `run` asks the editors to commit their drafts ([[InteractionController.requestCommit]]: up
+  * to unreadable statements, [[it.evadid.vm.editing.commits.CommitSize]]) and requests a new trace annotation of the
+  * exercise's current answer, from its first main method (the output tab's Run, [[AnnotationRequest.OfAnswer]]) or a
+  * chosen one (a main method's green flag, [[AnnotationRequest.RunMain]]); `stop` stops it, and `annotation` is that
+  * answer's trace, running or recorded. The feedback control owns the run; the tab only shows it.
   */
 final case class ProgramTraceSource(annotation: Signal[Option[AnnotationState[ProgramTrace]]], run: AnnotationRequest => Unit, stop: () => Unit)
 
@@ -25,7 +25,7 @@ object ProgramTraceSource {
       (using programs: InteractionFormat.State[F] =:= ProgrammingState): ProgramTraceSource = {
     val format = programs.substituteContra[[S] =>> AnnotationFormat[S, ProgramTrace]](AnnotationFormat.ProgramTraceFormat)
     def run(request: AnnotationRequest): Unit = {
-      interactions.commitShownEdits(exercise)
+      interactions.requestCommit(exercise)
       interactions.feedback(exercise).getOrCalculateAnnotation(format, force = true, request).failed
         .foreach(error => logger.logExceptionWarn(s"The program of ${exercise.elementId} did not run", error))(using ExecutionContext.parasitic)
     }
