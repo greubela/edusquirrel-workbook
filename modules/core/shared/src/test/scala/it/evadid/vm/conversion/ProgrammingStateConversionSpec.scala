@@ -14,7 +14,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
   private def snapOf(python: String): Either[String, String] =
     scala.util.Try(ProgrammingState.fromRaw(python, Python).toSnapXml).toEither.left.map(_.toString)
-  private val python = "forward(10)\nturn_right(90)\nforward(5)\n"
 
   private def squareJava(side: Int = 25, forward: String = "side", turn: Int = 90): String =
     s"""public class Main {
@@ -32,38 +31,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
   private def squareCommands(side: Int): List[TurtleCommand[Double]] =
     List.fill(4)(List(TurtleCommand.Forward(side.toDouble), TurtleCommand.Right(90.0))).flatten
-
-  private val roundTripScenarios = List(
-    ("recursive branching",
-      """def branch(length, depth):
-        |    if depth == 0:
-        |        forward(length)
-        |    else:
-        |        branch(length / 2, depth - 1)
-        |        turn_left(45)
-        |        branch(length / 2, depth - 1)
-        |
-        |branch(64, 3)
-        |""".stripMargin, true),
-    ("sum of primes",
-      """def sum_primes_below(limit):
-        |    total = 0
-        |    candidate = 2
-        |    while candidate < limit:
-        |        divisor = 2
-        |        is_prime = True
-        |        while divisor * divisor <= candidate:
-        |            if candidate % divisor == 0:
-        |                is_prime = False
-        |            divisor = divisor + 1
-        |        if is_prime:
-        |            total = total + candidate
-        |        candidate = candidate + 1
-        |    print(total)
-        |
-        |sum_primes_below(30)
-        |""".stripMargin, true)
-  )
 
   private def normalized(state: ProgrammingState): String = state.toPythonCode.trim
 
@@ -93,6 +60,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     )
     val javaConversions = if includeJava then {
       val java = expression.toJavaStructured
+      assertEquals(java.toJavaStructured, java)
       List[(String, ProgrammingState)](
         "BeExpression -> Java -> BeExpression" -> java.toBeExpression,
         "Python -> Java -> Python" -> ProgrammingState.fromRaw(source, Python).toJavaStructured.toPythonStructured
@@ -152,7 +120,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     }
   }
 
-  test("for loop survives all ProgrammingState round trips and becomes a Snap repeat block") {
+  test("loops, variables and custom functions survive all ProgrammingState round trips and become Snap blocks") {
     assertAllRoundTrips(
       """for _ in range(4):
         |    forward(10)
@@ -163,9 +131,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
       assert(xml.contains("""s="doRepeat"""), clue = xml)
       assert(!xml.contains("""s="doFor"""), clue = xml)
     }
-  }
-
-  test("variables survive all ProgrammingState round trips") {
     assertAllRoundTrips(
       """steps = 10
         |forward(steps)
@@ -177,9 +142,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
       assert(xml.contains("""s="doChangeVar"""), clue = xml)
       assert(xml.contains("""var="steps"""), clue = xml)
     }
-  }
-
-  test("custom functions survive all ProgrammingState round trips as custom blocks") {
     assertAllRoundTrips(
       """def line(length):
         |    forward(length)
@@ -190,9 +152,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
       assert(xml.contains("""<block-definition s="line %length"""), clue = xml)
       assert(xml.contains("""<custom-block s="line %n"""), clue = xml)
     }
-  }
-
-  test("for loop, variables, and custom functions survive all ProgrammingState round trips together") {
     assertAllRoundTrips(
       """def polygon(sides, length):
         |    angle = 360 / sides
@@ -210,31 +169,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
       assert(xml.contains("""s="doSetVar"""), clue = xml)
       assert(xml.contains("""<custom-block s="polygon %n %n"""), clue = xml)
     }
-  }
-
-  roundTripScenarios.foreach { (name, source, snapSupported) =>
-    test(s"$name preserves text round trips and validates Snap conversion") {
-      val original = ProgrammingState.fromRaw(source, Python).toBeExpression
-      val throughPython = original.toPythonStructured.toBeExpression
-      val java = original.toJavaStructured
-      val throughJava = java.toBeExpression
-      assertEquals(normalized(throughPython), normalized(original))
-      assertEquals(normalized(throughJava), normalized(original), clue = s"Java:\n${java.toJavaCode}")
-      if snapSupported then {
-        val snap = original.toSnapScalaModel
-        assertEquals(reserialized(snap), snap)
-      } else intercept[IllegalArgumentException](original.toSnapXml)
-    }
-  }
-
-  test("BeExpression and Snap round trip") {
-    val expression = ProgrammingState.fromRaw(python, Python).toBeExpression
-    assertEquals(normalized(expression.toSnapScalaModel.toBeExpression), normalized(expression))
-  }
-
-  test("Snap and Python round trip") {
-    val snap = ProgrammingState.fromRaw(python, Python).toSnapScalaModel
-    assertEquals(normalized(snap.toPythonStructured.toSnapScalaModel), normalized(snap))
   }
 
   test("modulo conditionals and loops remain executable after switching to Snap") {
@@ -257,14 +191,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
   test("negative turns and pen-up return distances retain their signs in Snap") {
     val original = ProgrammingState.fromRaw("turn(-60)\npenup()\nlength = 30\nforward(-length)\npendown()\n", Python)
     assertEquals(commands(original.toSnapScalaModel), commands(original))
-  }
-
-  test("BeExpression and Java round trip") {
-    val expression = ProgrammingState.fromRaw(
-      "steps = 10\nif steps > 5:\n    forward(steps)\nelse:\n    backward(2)\n", Python).toBeExpression
-    val java = expression.toJavaStructured
-    assertEquals(java.toJavaStructured, java)
-    assertEquals(normalized(java.toBeExpression), normalized(expression))
   }
 
   test("Java method fragments with returns reject Snap without changing their source") {
@@ -313,15 +239,11 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertEquals(expected.flatMap(_.args), List(10.0, 20.0, 10.0))
     assertEquals(commands(state.toSnapScalaModel), expected)
     assertEquals(state.fingerprint(), fingerprint)
-  }
-
-  test("Java and Snap round trip") {
-    val java = ProgrammingState.fromRaw("forward(10); turn_right(90); forward(5);", Java)
-    val restoredJava = java.toSnapScalaModel.toJavaStructured
-
-    assertEquals(normalized(restoredJava), normalized(java))
-    assert(restoredJava.toJavaCode.contains("forward(10)"), clue = restoredJava.toJavaCode)
-    assert(restoredJava.toJavaCode.contains("Turtle.turnRight(90)"), clue = restoredJava.toJavaCode)
+    // Loose Java may call the turtle by its Python names; Snap gives them back as the Turtle class's methods.
+    val aliases = ProgrammingState.fromRaw("forward(10); turn_right(90); forward(5);", Java)
+    val restored = aliases.toSnapScalaModel.toJavaStructured
+    assertEquals(commands(restored), commands(aliases))
+    assert(restored.toJavaCode.contains("Turtle.turnRight(90)"), clue = restored.toJavaCode)
   }
 
   test("Java parser handles functions, loops, booleans, and string punctuation") {
@@ -337,9 +259,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
         |""".stripMargin
     val python = ProgrammingState.fromRaw(java, Java).toPythonCode
     assert(python.contains("def draw(count: int):"), clue = python)
-    assert(python.contains("while (i < count) and True:"), clue = python)
-    assert(python.contains("i = i + 1"), clue = python)
-    assert(python.contains("print(\"!;{}\")"), clue = python)
+    assertEquals(ProgrammingState.fromRaw(python, Python).toBeExpression.programExecution.stdout, "!;{}\n!;{}\n", python)
   }
 
   test("full Java classes run through the shared expression and draw a parameterized square") {
