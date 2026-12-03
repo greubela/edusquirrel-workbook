@@ -53,9 +53,6 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     val hidden = ProgrammingStateInternalRepresentation.single(Python, "class Box:\n    size = 1", Set.empty,
       it.evadid.vm.conversion.project.ModuleMeta(visibilities = Map("Box.size" -> it.evadid.vm.code.defining.BeVisibility.Package)))
     assertEquals(serializer.deserialize(serializer.serialize(hidden)), hidden, "Python's module meta information survives")
-    val drafted = hidden.withEdited(hidden.withOwners(Vector(it.evadid.vm.naming.BeEntityName.fromCodeString("Box") -> "class Box:\n    size = 2")))
-    assert(drafted.uncommitted.nonEmpty)
-    assertEquals(serializer.deserialize(serializer.serialize(drafted)), hidden, "uncommitted drafts are not saved")
   }
 
   test("unfinished drafts, Unicode, line separators and expressions round-trip as JSON, MessagePack and interaction content") {
@@ -147,7 +144,6 @@ class ProgrammingStateSerializationSpec extends FunSuite {
       case state: ProgrammingStateInternalRepresentation =>
         assertEquals(state.text, "import math\n\nclass Box:\n    size = 1\n\nb = Box()", "imports first, then classes, then module code")
         assertEquals(state.metaInformation.asInstanceOf[PythonStateMetaInformation].visibilities, Map("Box.size" -> it.evadid.vm.code.defining.BeVisibility.Package))
-        assertEquals(state.uncommitted, None)
       case other => fail(s"expected a Python state, read $other")
     }
   }

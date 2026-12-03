@@ -75,7 +75,6 @@ case class SortListExercise(
   override val gradingElements: Seq[WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo]] =
     ProgrammingTestGrader.inEnvironment(sortTests ++ structureTests, environment)
   override val annotationElements = List(ProgramTraceAnnotator(environment))
-  override def withShownEditsCommitted(value: InteractionStateType) = ProgrammingState.withShownEditsCommitted(value)
 }
 
 object SortListExercise {

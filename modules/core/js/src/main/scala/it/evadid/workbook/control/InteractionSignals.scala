@@ -47,6 +47,14 @@ object InteractionSignals {
     def boundVar[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], importance: UpdateImportance): Var[InteractionFormat.State[F]] =
       boundVar(interaction, _ => importance)
 
+    /** Each request to commit what editors of `interaction` hold uncommitted ([[InteractionController.requestCommit]]),
+      * from when it is observed on.
+      */
+    def commitRequests(interaction: WorkbookInteractionElement[? <: InteractionFormat]): EventStream[Unit] = {
+      val requests = controller.commitRequestsOf(interaction)
+      requests.toSignal(requests.now().getOrElse(0)).distinct.changes.mapToUnit
+    }
+
     /** The annotation of `format` for the current answer: its parts while it runs in this session, else as the
       * history records it; `None` when none was requested. It follows the session's [[FeedbackControl]].
       */

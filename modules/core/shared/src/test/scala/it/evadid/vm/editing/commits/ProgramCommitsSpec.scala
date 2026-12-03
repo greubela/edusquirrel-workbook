@@ -1,90 +1,107 @@
 package it.evadid.vm.editing.commits
 
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.history.InteractionState
-import it.evadid.workbook.history.InteractionState.{DesignatedInteractionState, InteractionStateChange}
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import munit.FunSuite
-
-import java.time.Instant
-import scala.collection.immutable.VectorMap
 
 class ProgramCommitsSpec extends FunSuite {
   private val main = BeEntityName.fromCodeString("Main")
   private def java(source: String) = ProgrammingStateInternalRepresentation.single(Java, source, Set.empty)
-  private def edit(state: ProgrammingStateInternalRepresentation, source: String) = state.withEdited(java(source))
+  private def python(source: String) = ProgrammingStateInternalRepresentation.single(Python, source, Set.empty)
+  private def drafts(program: ProgrammingStateInternalRepresentation, source: String) =
+    ProgramCommits.drafts(program, Vector(main -> source))
 
+  private val mainClass = ProgramCommits.ownerPath(main)
+  private def method(name: String) = mainClass / StructureDefinition(StructureType.Function, name, Some(Vector.empty))
   private val original = "class Main {\n  void a() {\n    int x = 1;\n  }\n\n  void b() {\n    int y = 2;\n  }\n}"
+  private val program = java(original)
 
-  test("an edited view is kept apart from the committed classes") {
-    val edited = edit(java(original), original.replace("int x = 1", "int x = 3"))
-    assertEquals(edited.definedClasses, java(original).definedClasses)
-    assertEquals(edited.edited.definedClasses(main), original.replace("int x = 1", "int x = 3"))
-    assertEquals(edit(edited, original).uncommitted, None, "a view equal to the committed classes is no change")
+  test("drafts are keyed by the committed methods they change and show the owners as written") {
+    val edited = original.replace("int x = 1", "int x = 3")
+    val found = drafts(program, edited)
+    assertEquals(found.keySet, Set(method("a")))
+    assertEquals(ProgramCommits.shown(program, found), Vector(main -> edited))
+    assertEquals(drafts(program, original), Map.empty, "the committed owners are no drafts")
+    assert(ProgramCommits.pending(program, found))
   }
 
-  test("methods commit one by one: easy ones first, unreadable ones later") {
-    val view = original.replace("int x = 1;", "int x = 3;").replace("int y = 2;", "int y = = ;")
-    val edited = edit(java(original), view)
-    val easy = edited.committed(CommitSize.Easy)
-    assertEquals(easy.definedClasses(main), original.replace("int x = 1;", "int x = 3;"))
-    assertEquals(easy.uncommitted.map(_.toMap.apply(main)), Some(view), "the unreadable method stays uncommitted")
-    val all = edited.committed(CommitSize.Unreadable)
-    assertEquals(all.definedClasses(main), view)
-    assertEquals(all.uncommitted, None)
+  test("a change outside the methods is a draft of its owner; a new class one of the whole program") {
+    val renamed = original.replace("class Main {", "class Main extends Object {")
+    assertEquals(drafts(program, renamed).keySet, Set(mainClass))
+    val added = ProgramCommits.drafts(program, Vector(main -> original, BeEntityName.fromCodeString("Box") -> "\n\nclass Box {\n}"))
+    assertEquals(added.keySet, Set(StructurePath.program))
+    val (committed, left) = ProgramCommits.committed(program, added, added.keySet)
+    assertEquals(committed.definedClasses.keys.toSeq.map(_.spelling()), Seq("Main", "Box"))
+    assertEquals(left, Map.empty)
   }
 
-  test("a method that changes how the rest of its class reads does not commit") {
-    val view = original.replace("int x = 1;\n  }", "int x = 1;\n  if (true) {\n  }")
-    val edited = edit(java(original), view)
-    assertEquals(ProgramCommits.largest(it.evadid.core.datastructures.language.AppLanguage.Java,
-      edited.definedClasses.toSeq, edited.uncommitted.get.toSeq), Some(CommitSize.Impossible))
-    assertEquals(edited.committed(CommitSize.Unreadable).definedClasses(main), original)
+  test("forced commits take easy and unreadable drafts; automatic ones only the easy ones") {
+    val edited = original.replace("int x = 1;", "int x = 3;").replace("int y = 2;", "int y = = ;")
+    val found = drafts(program, edited)
+    assertEquals(ProgramCommits.sizes(program, found), Map(method("a") -> CommitSize.Easy, method("b") -> CommitSize.Unreadable))
+    val automatic = ProgramCommits.automatic(program, found)
+    assertEquals(automatic.program.definedClasses(main), original.replace("int x = 1;", "int x = 3;"))
+    assertEquals(automatic.drafts.keySet, Set(method("b")), "the unreadable method stays a draft, keyed in the committed program")
+    assertEquals(ProgramCommits.shown(automatic.program, automatic.drafts), Vector(main -> edited), "a commit keeps what the editor shows")
+    val forced = ProgramCommits.forced(program, found)
+    assertEquals(forced.program.definedClasses(main), edited)
+    assertEquals(forced.drafts, Map.empty)
   }
 
-  test("a new class commits the whole program") {
-    val view = ProgrammingStateInternalRepresentation.single(Java, original + "\n\nclass Box {\n}", Set.empty)
-    val committed = java(original).withEdited(view).committed(CommitSize.Easy)
-    assertEquals(committed.definedClasses.keys.toSeq.map(_.universalInterpretation()), view.definedClasses.keys.toSeq.map(_.universalInterpretation()))
-    assertEquals(committed.uncommitted, None)
+  test("a method that changes how the rest of its class reads is impossible and never commits") {
+    val edited = original.replace("int x = 1;\n  }", "int x = 1;\n  if (true) {\n  }")
+    val found = drafts(program, edited)
+    assertEquals(ProgramCommits.sizes(program, found).values.toSet, Set(CommitSize.Impossible))
+    val forced = ProgramCommits.forced(program, found)
+    assertEquals(forced.program, program)
+    assertEquals(forced.drafts, found)
   }
 
-  test("Python functions commit like Java methods") {
-    val source = "def a():\n    x = 1\n\ndef b():\n    y = 2\n\na()\n"
-    val state = ProgrammingStateInternalRepresentation.single(Python, source, Set.empty)
-    val view = source.replace("x = 1", "x = 3").replace("y = 2", "y = = 2").trim
-    val edited = state.withEdited(state.withOwners(Vector(PythonMethodEditing.module -> view)))
-    assertEquals(edited.committed(CommitSize.Easy).mainScript, source.replace("x = 1", "x = 3").trim)
-    assertEquals(edited.committed(CommitSize.Unreadable).mainScript, view)
-    assertEquals(edited.committed(CommitSize.Unreadable).uncommitted, None)
+  test("automatic commits hold back drafts whose reading applies a new replacement pattern") {
+    val compound = original.replace("int x = 1;", "int x = 1;\n    x += 2;")
+    val found = drafts(program, compound)
+    val automatic = ProgramCommits.automatic(program, found)
+    assertEquals(automatic.program, program)
+    assertEquals(automatic.drafts, found)
+    assertEquals(automatic.rewritten.keySet, Set(method("a")))
+    assert(automatic.rewritten(method("a")).nonEmpty)
+    val committed = ProgramCommits.forced(program, found).program
+    assertEquals(committed.definedClasses(main), compound, "a forced commit takes it")
+    val again = drafts(committed, compound.replace("x += 2;", "x += 3;"))
+    assertEquals(ProgramCommits.automatic(committed, again).drafts, Map.empty, "a pattern applied before is no new rewrite")
   }
 
-  test("the importance follows what was committed") {
-    def change(before: ProgrammingState, after: ProgrammingState) = ProgrammingState.importance(
-      InteractionStateChange(InteractionState(before, UpdateImportance.MAJOR, Instant.EPOCH), DesignatedInteractionState(after, Instant.EPOCH)))
-    val view = original.replace("int x = 1;", "int x = 3;").replace("int y = 2;", "int y = = ;")
-    val edited = edit(java(original), view)
-    assertEquals(change(java(original), edited), UpdateImportance.TEMPORARY)
-    assertEquals(change(edited, edited.committed(CommitSize.Easy)), UpdateImportance.MINOR)
-    assertEquals(change(edited, edited.committed(CommitSize.Unreadable)), UpdateImportance.MAJOR)
+  test("Python functions are drafts within the module code") {
+    val source = "def a():\n    x = 1\n\ndef b():\n    y = 2\n\na()"
+    val state = python(source)
+    val edited = source.replace("x = 1", "x = 3").replace("y = 2", "y = = 2")
+    val found = ProgramCommits.drafts(state, Vector(PythonMethodEditing.module -> edited))
+    val function = (name: String) => StructurePath.moduleCode / StructureDefinition(StructureType.Function, name)
+    assertEquals(found.keySet, Set(function("a"), function("b")))
+    assertEquals(ProgramCommits.automatic(state, found).program.mainScript, source.replace("x = 1", "x = 3"))
+    assertEquals(ProgramCommits.forced(state, found).program.mainScript, edited)
   }
 
-  test("saved answers keep their committed text; uncommitted drafts are not saved") {
-    val edited = edit(java(original), original.replace("1", "3"))
-    assertEquals(upickle.default.read[ProgrammingState](upickle.default.write[ProgrammingState](edited)), edited.copy(uncommitted = None))
-    assert(!upickle.default.write[ProgrammingState](edited).contains("uncommitted"))
-  }
-  test("adding an attribute after the final Python method commits as an owner change") {
+  test("adding an attribute after the final Python method is an owner draft") {
     val key = BeEntityName.fromCodeString("Box")
     val code = "class Box:\n    @staticmethod\n    def size(n: float) -> float:\n        pass\n"
-    val before = ProgrammingStateInternalRepresentation.single(Python, code, Set.empty)
-    val after = before.withClasses(Vector(key -> PythonMethodEditing.insert(code, "count: int = 5", false)))
-    val committed = before.withEdited(after).committed(CommitSize.Easy)
-    assertEquals(committed.definedClasses, after.definedClasses)
-    assert(!committed.hasDrafts, "the owners stay as shown, all committed")
+    val before = python(code)
+    val after = PythonMethodEditing.insert(code, "count: int = 5", false)
+    val found = ProgramCommits.drafts(before, Vector(key -> after, PythonMethodEditing.module -> ""))
+    assertEquals(found.keySet, Set(ProgramCommits.ownerPath(key)))
+    val committed = ProgramCommits.automatic(before, found)
+    assertEquals(committed.program.definedClasses(key), after.trim)
+    assert(!ProgramCommits.pending(committed.program, committed.drafts), "only the whitespace around the owner stays as written")
   }
 
+  test("an outside change keeps the drafts of definitions it leaves alone and drops the others") {
+    val edited = original.replace("int x = 1;", "int x = 3;").replace("int y = 2;", "int y = 4;")
+    val found = drafts(program, edited)
+    val outside = java(original.replace("int y = 2;", "int y = 5;"))
+    assertEquals(ProgramCommits.rebased(program, outside, found), Map(method("a") -> "void a() {\n    int x = 3;\n  }"))
+    assertEquals(ProgramCommits.rebased(program, program, found), found)
+  }
 }
