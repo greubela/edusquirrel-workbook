@@ -232,3 +232,20 @@ current format is written. The current codecs read everything else that version 
 Grading results stay in the history but show only for graders whose reference is unchanged. Tests: `GdpDeployedDataSpec`
 (core) and `GdpDeployedSessionSpec` (client) read that version's persisted-history and record references and samples it
 wrote, in [`gdp-deployed`](../modules/core/shared/src/test/resources/gdp-deployed).
+
+Before deploying, check a dump of the deployed database (HeidiSQL or `mysqldump` data, kept beside its outputs in ignored
+`tmp/work/`, never committed). [`GdpDeployedDumpCheck`](../modules/server/src/test/scala/it/evadid/server/database/history/GdpDeployedDumpCheck.scala)
+reads every row as the server and client do (event rows through `RelationalHistoryStorage.storedEvent`, histories as
+`fetch-events-from-db-request` returns them, user configurations, login codes, submitted sessions, the histories the
+audit logs recorded) and fails on an unread row, a discarded event, a last answer not read or a program text changed;
+[`GdpDeployedWorkbookCheck`](../modules/client/src/test/scala/it/evadid/homepage/workbook/content/GdpDeployedWorkbookCheck.scala)
+restores the histories the first wrote into the current workbook definitions (exercise, format, `validateState`, the
+last answer shown, gradings of current graders). Both are skipped without their variable:
+
+```bash
+GDP_DUMP=$PWD/tmp/work/gdp-legacy/dump.sql sbt "server/testOnly *GdpDeployedDumpCheck"
+GDP_FETCHED=$PWD/tmp/work/gdp-legacy/fetched.jsonl sbt "client/testOnly *GdpDeployedWorkbookCheck"
+```
+
+They write the counts to `dump-check.md` and `workbook-check.md` beside the dump; `fetched.jsonl` and
+`dump-check-details.log` there hold students' data.
