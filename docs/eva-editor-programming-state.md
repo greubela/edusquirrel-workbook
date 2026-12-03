@@ -51,7 +51,8 @@ for the tab languages: `ProgrammingStateConverter.conversionAnalysis` gives a `C
 changes and, per language, `Blocked`, `Lossless` or `WithChanges`, each change located by its definition's
 `StructurePath` and span ([programming conversions](programming-conversions.md#conversion-analysis)).
 `EvaConversionController` requests it through `ProgramAnalyzer.conversionStatusOf`; a newer answer supersedes a pending
-analysis. Until it arrives the other language tabs are disabled (`aria-disabled`, not selectable); a blocked language
+analysis. While the current answer is analysed, at first and after every change, the other language tabs are disabled
+(`aria-disabled`, greyed out, clicks ignored); a blocked language
 stays disabled with its reason, and one converting with changes shows a warning icon whose tooltip and accessible
 description list them (`EvaConversionTexts.availability`, `HtmlTabbedElement.Availability`); tabs and Run also warn
 while the forced commit would rewrite drafts (`EvaCommitControls.forcedRewrites`). Without a worker the tabs

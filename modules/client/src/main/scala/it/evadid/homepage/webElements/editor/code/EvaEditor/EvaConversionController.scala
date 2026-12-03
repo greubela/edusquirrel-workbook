@@ -49,18 +49,12 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
       case _ => Status.Pending
     }, Option.empty[Analysed])(Some(_)).distinct
 
-  /** [[analysis]], keeping the last result while a newer one is pending: only the first analysis gates the tabs. A
-    * commit caused by pressing a tab (e.g. Snap's pending input, written when its field loses focus) therefore does not
-    * disable that tab before the click completes.
-    */
-  private val settled: Signal[Status[ConversionAnalysis]] =
-    analysis.scanLeft(identity)((last, next) => if next == Status.Pending then last else next)
-
-  /** What switching to `language` does with the answer: pending until first analysed, then the latest analysis; the
+  /** What switching to `language` does with the answer: pending while the current answer is analysed (every
+    * re-analysis included, so the tabs offer only what the current answer converts to), then that analysis; the
     * answer's own language is lossless.
     */
   def target(language: ProgrammingLanguage): Signal[Status[TargetConversion]] =
-    settled.combineWith(answer.signal.map(_.associatedLanguage).distinct).map[Status[TargetConversion]] {
+    analysis.combineWith(answer.signal.map(_.associatedLanguage).distinct).map[Status[TargetConversion]] {
       case (_, current) if current == language => Status.Ready(TargetConversion.Lossless)
       case (Status.Ready(found), _) => found.targets.get(language).fold[Status[TargetConversion]](Status.Pending)(Status.Ready(_))
       case (Status.Failed(reason), _) => Status.Failed(reason)

@@ -338,7 +338,7 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
-  test("after the first analysis, tabs keep the latest one while a newer answer is analysed, so a click still switches") {
+  test("every re-analysis disables the other tabs and a click meanwhile is ignored; once analysed, a click switches") {
     val first = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(1);\n  }\n}\n", Java,
       it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
     val committed = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(2);\n  }\n}\n", Java,
@@ -347,7 +347,15 @@ class EvaEditorSpec extends EditorDomSuite {
     eventually(tab("Python").getAttribute("aria-disabled") == "false", "the first analysis enables Python", attempts = 1000).flatMap { _ =>
       // As pressing a tab commits an editor's pending input: the answer changes just before the click.
       f.state.set(committed)
-      assertEquals(tab("Python").getAttribute("aria-disabled"), "false", "the pending analysis keeps the tab enabled")
+      assertEquals(tab("Python").getAttribute("aria-disabled"), "true", "the re-analysis disables the tab")
+      assertEquals(tab("Java").getAttribute("aria-disabled"), "false", "the answer's own language stays selected")
+      click(tab("Python"))
+      laterOnPage(50)
+    }.flatMap { _ =>
+      assertEquals(f.state.now(), committed, "a click on a tab being analysed is ignored")
+      assertEquals(f.created.now(), Vector(Java))
+      eventually(tab("Python").getAttribute("aria-disabled") == "false", "the re-analysis enables Python again", attempts = 1000)
+    }.flatMap { _ =>
       click(tab("Python"))
       eventually(f.state.now().associatedLanguage == Python, "the click converts the committed answer", attempts = 1000)
     }.map { _ =>
