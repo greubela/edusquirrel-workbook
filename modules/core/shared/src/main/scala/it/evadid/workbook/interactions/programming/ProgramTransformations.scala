@@ -2,7 +2,6 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRun, WorkbookInteractionAnnotator}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -21,15 +20,14 @@ final case class ProgramTransformations(transformations: Vector[ProgramTransform
 /** Annotates each MAJOR answer with the patterns converter 2 applies to it ([[ProgramTransformations]]), from the same
   * reading that converts it ([[it.evadid.vm.conversion.ProgrammingStateDerivations.appliedPatterns]]).
   */
-final case class ProgramTransformationsAnnotator(environment: ProgrammingEnvironment,
-    override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_MAJOR)
+final case class ProgramTransformationsAnnotator(override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_MAJOR)
     extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTransformations] {
   val format: AnnotationFormat[ProgrammingState, ProgramTransformations] = AnnotationFormat.ProgramTransformationsFormat
 
   def annotate(state: ProgrammingState, execution: ExecutionContextInformation,
       partial: ProgramTransformations => Unit): it.evadid.workbook.abstractions.annotation.AnnotationRun[ProgramTransformations] = {
     given ExecutionContext = execution.futureExecutionContext
-    AnnotationRun(Future(ProgramTransformations(state.inEnvironment(environment).appliedPatterns.map(applied =>
+    AnnotationRun(Future(ProgramTransformations(state.derivations.appliedPatterns.map(applied =>
       ProgramTransformation(applied.patternId.value, applied.description, applied.span.startLine)).distinct)), () => ())
   }
 }

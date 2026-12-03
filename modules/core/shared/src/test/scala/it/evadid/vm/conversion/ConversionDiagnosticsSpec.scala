@@ -77,7 +77,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assertEquals(ProgrammingStateConverter.readingPatterns(Java).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("java-compound-assignment", "java-increment", "java-move-main-methods-to-global-code"),
       PipelineLayer.Adjusted -> Vector("java-text-comparisons-to-operators", "java-unsupported-statement", "java-unsupported-expression"),
-      PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "names-unify-dictionary-spellings", "neutral-while-to-counting-for")))
+      PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for")))
     assertEquals(ProgrammingStateConverter.readingPatterns(Python).head.patterns.map(_.id.value),
       Vector("python-augmented-assignment", "python-comparison-chain", "python-remove-main-guard", "python-print-to-error-stream"))
   }

@@ -2,7 +2,6 @@ package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
@@ -36,19 +35,16 @@ case class ProgramStructureGrader(
     requirement: ProgramStructureRequirement,
     testId: String,
     publicDescription: LanguageMapContentId,
-    importance: GradingImportance = GradingImportance.REQUIRED_TEST,
-    /** The libraries the exercise provides; its exercise sets it ([[ProgrammingTestGrader.inEnvironment]]). */
-    environment: ProgrammingEnvironment = ProgrammingEnvironment.all
+    importance: GradingImportance = GradingImportance.REQUIRED_TEST
 ) extends ProgrammingTestGrader derives ReadWriter {
   def persistedType: String = ProgramStructureGrader.codec.persistedType
   require(testId.nonEmpty && testId == testId.trim, "A structure test needs a nonempty ID.")
-  override def inEnvironment(environment: ProgrammingEnvironment): ProgramStructureGrader = copy(environment = environment)
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
       : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
-    val passed = satisfies(state.inEnvironment(environment).expression.expression)
+    val passed = satisfies(state.toBeExpression.expression)
     GradingResult(this, state, if passed then GradingStatus.Correct else GradingStatus.Incorrect)
   }(using context.futureExecutionContext)
 

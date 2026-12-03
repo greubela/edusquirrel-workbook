@@ -50,9 +50,7 @@ class PipelinesSpec extends FunSuite {
     assertEquals(SourceSteps.pythonStructure.steps.map(_.id.value), Vector("python-tokens", "python-structure"))
     val source = it.evadid.vm.parsing.source.SourceParsing.parse(java, it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Java)
     assertEquals(source.structured.classes.map(_.name), Vector("Main"))
-    // The calls a text makes are read from the same cached tokens as its structure.
     assert(SourceSteps.javaTokens(java).toOption.get eq SourceSteps.javaTokens(java).toOption.get)
-    assert(it.evadid.vm.parsing.source.SourceCalls.of(java, python = false).exists(_.path == Seq("Turtle", "forward")))
     val snap = it.evadid.vm.parsing.source.SourceParsing.parse("<project name=\"p\"></project>",
       it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Snap)
     assert(snap.syntax.isRight, snap.syntax.toString)

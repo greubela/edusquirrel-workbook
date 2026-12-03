@@ -12,9 +12,8 @@ object WorkerCommands {
   case class HealthRequest() derives ReadWriter
   case class HealthResult(service: String, commands: Seq[String]) derives ReadWriter
   case class ParseSnapXmlRequest(xml: String, tag: String) derives ReadWriter
-  /** A program and the libraries its exercise provides. */
-  case class ProgramAnalysisRequest(state: it.evadid.workbook.interactions.programming.state.ProgrammingState,
-      environment: it.evadid.vm.conversion.dependencies.ProgrammingEnvironment) derives ReadWriter
+  /** A program to analyse; its library calls bind to its own dependencies. */
+  case class ProgramAnalysisRequest(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) derives ReadWriter
   case class FlowchartRequest(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage, source: String) derives ReadWriter
   case class CalculateQrCodeRequest(text: String, errorCorrection: QrErrorCorrection = QrErrorCorrection.M,
                                     version: Option[Int] = None, mask: Option[Int] = None) derives ReadWriter

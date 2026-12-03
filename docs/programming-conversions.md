@@ -373,7 +373,7 @@ lists them, in this order:
 | --- | --- | --- |
 | Normalized | `java-compound-assignment`, `java-increment`, `java-move-main-methods-to-global-code` | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard`, `python-print-to-error-stream` |
 | Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | `python-unsupported-statement`, `python-unsupported-expression` |
-| Language independent | `intrinsics-read-java`, then the shared `names-unify-dictionary-spellings`, `neutral-while-to-counting-for` | `intrinsics-read-python`, then the shared ones |
+| Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | `intrinsics-read-python`, then the shared ones |
 
 Snap applies `intrinsics-read-snap` and the shared ones; its normalizing and adjusting steps apply no pattern.
 `ConversionDiagnosticsSpec` pins these lists.

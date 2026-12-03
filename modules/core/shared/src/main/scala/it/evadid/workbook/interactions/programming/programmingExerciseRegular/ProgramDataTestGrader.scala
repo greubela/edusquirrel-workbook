@@ -2,7 +2,6 @@ package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument, SudokuGrid}
@@ -76,12 +75,9 @@ case class ProgramDataTestGrader(
                                   limits: TurtleExecutionLimits = ProgramDataTestGrader.defaultLimits,
 
                                   /** Values for `{name}` placeholders in the description, e.g. the list a generated test sorts. */
-                                  publicDescriptionArguments: Map[String, String] = Map.empty,
-    /** The libraries the exercise provides; its exercise sets it ([[ProgrammingTestGrader.inEnvironment]]). */
-    environment: ProgrammingEnvironment = ProgrammingEnvironment.all
+                                  publicDescriptionArguments: Map[String, String] = Map.empty
                                 ) extends ProgrammingTestGrader derives ReadWriter {
   def persistedType: String = ProgramDataTestGrader.codec.persistedType
-  override def inEnvironment(environment: ProgrammingEnvironment): ProgramDataTestGrader = copy(environment = environment)
   require(testId.nonEmpty && testId == testId.trim, "A data test needs a nonempty ID.")
   require(expectations.nonEmpty, "A data test needs at least one expectation.")
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
@@ -103,7 +99,7 @@ case class ProgramDataTestGrader(
   def evaluate(state: ProgrammingState): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = {
     import ProgramDataTestGrader.text
     val execution = try {
-      val program = state.inEnvironment(environment).expression
+      val program = state.toBeExpression
       if program.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSourcePlaceholder]) then
         Left("The program contains unsupported or unfinished source.")
       else Right(program.execute(ProgramEntry.Call(function, arguments), limits))
