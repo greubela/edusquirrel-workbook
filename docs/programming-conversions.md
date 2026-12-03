@@ -247,6 +247,7 @@ provides the shared turtle status and commands used by drawing and grading.
 ## Types of untyped functions
 
 `ParsedTypeInference` combines call-site and usage evidence for unannotated parameters
+(of functions, methods and constructors; an instance field assigned from a parameter takes its type)
 and return values. Explicit annotations survive; conflicting evidence remains `Any`
 (Java `Object`). Compatible integer and decimal evidence widens to `Numeric`. Snap's type headers retain the distinction.
 A function only tests call (`sortiere(liste)`) has no call site to learn from, so its list parameters are annotated

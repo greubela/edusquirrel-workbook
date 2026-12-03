@@ -13,8 +13,10 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 /** Fills in the types an untyped source leaves out, before the shared tree is built, so that typed targets
   * such as Java receive compilable signatures.
   *
-  *  - An unannotated parameter of a function takes the one type its evidence agrees on: the arguments
-  *    passed to it, and its own direct uses as an argument of a typed function or an operand of arithmetic.
+  *  - An unannotated parameter of a function, method or constructor takes the one type its evidence agrees on:
+  *    the arguments passed to it (a constructor's through `Owner(…)`, a method's through any `….name(…)` call),
+  *    and its own direct uses as an argument of a typed function or an operand of arithmetic.
+  *    An instance field assigned from such a parameter takes its type.
   *  - A function that returns a value without declaring a result takes the one type its returned values
   *    share, otherwise `AnyValue`; it never stays a function returning nothing.
   *
@@ -34,23 +36,47 @@ object ParsedTypeInference {
   private def round(program: NeutralProgram, fallback: Boolean): NeutralProgram = {
     val functions = definitions(program.statements).map(definition => definition.name -> definition).toMap
     val calls = callsIn(program.statements)
+    val memberCalls = expressionsIn(program.statements, nested = true).flatMap(subexpressions).collect {
+      case call @ (_: E.Call | _: E.Construct | _: E.MethodCall) => call
+    }
     val moduleTypes = variableTypes(program.statements, Map.empty, functions)
-    NeutralProgram(program.statements.map(rewrite(_, functions, calls, fallback, moduleTypes)))
+    NeutralProgram(program.statements.map(rewrite(_, functions, calls, memberCalls, fallback, moduleTypes)))
   }
 
   private def rewrite(statement: NeutralStatement, functions: Map[String, S.FunctionDef], calls: Seq[E.Call],
-      fallback: Boolean, moduleTypes: Map[String, NeutralType]): NeutralStatement =
+      memberCalls: Seq[NeutralExpression], fallback: Boolean, moduleTypes: Map[String, NeutralType]): NeutralStatement =
     statement match {
       case definition: S.FunctionDef if definition.kind == NeutralFunctionKind.Function =>
         val parameters = definition.parameters.zipWithIndex.map { (parameter, index) =>
           parameter.typeHint.fold(parameter.copy(typeHint = parameterType(definition, parameter.name, index, functions, calls, moduleTypes)))(_ => parameter)
         }
-        val typed = definition.copy(parameters = parameters, body = definition.body.map(rewrite(_, functions, calls, fallback, moduleTypes)))
+        val typed = definition.copy(parameters = parameters, body = definition.body.map(rewrite(_, functions, calls, memberCalls, fallback, moduleTypes)))
         if typed.returnType.nonEmpty || !returnsValue(typed.body) then typed
         else returnedType(typed, functions, moduleTypes).orElse(Option.when(fallback)(NeutralType.AnyValue))
           .fold(typed)(result => typed.copy(returnType = Some(result)))
-      case other => mapBodies(other, rewrite(_, functions, calls, fallback, moduleTypes))
+      case definition: S.ClassDef =>
+        val methods = definition.methods.map(method => method.copy(parameters = method.parameters.zipWithIndex.map { (parameter, index) =>
+          parameter.typeHint.fold(parameter.copy(typeHint = memberParameterType(definition.name, method, parameter.name, index, functions, memberCalls, moduleTypes)))(_ => parameter)
+        }))
+        val retyped = definition.methods.map(_.parameters).zip(methods.map(_.parameters)).toMap
+        definition.copy(methods = methods, fields = definition.fields.map(field =>
+          field.copy(assigned = field.assigned.map((value, parameters) => (value, retyped.getOrElse(parameters, parameters))))))
+      case other => mapBodies(other, rewrite(_, functions, calls, memberCalls, fallback, moduleTypes))
     }
+
+  private def memberParameterType(owner: String, method: S.FunctionDef, name: String, index: Int, functions: Map[String, S.FunctionDef],
+      calls: Seq[NeutralExpression], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
+    val passed = calls.flatMap {
+      case E.Construct(`owner`, arguments) if method.kind == NeutralFunctionKind.Constructor => arguments.lift(index)
+      case E.Call(Seq(`owner`), arguments) if method.kind == NeutralFunctionKind.Constructor => arguments.lift(index)
+      case E.Call(path, arguments) if method.kind != NeutralFunctionKind.Constructor && path.size > 1 && path.last == method.name =>
+        arguments.lift(index)
+      case E.MethodCall(_, method.name, arguments) if method.kind != NeutralFunctionKind.Constructor => arguments.lift(index)
+      case _ => None
+    }.map(typeOf(_, moduleTypes, functions))
+    val used = expressionsIn(method.body).flatMap(usesAs(name, _, functions))
+    agreed(passed).orElse(agreed(used))
+  }
 
   private def parameterType(definition: S.FunctionDef, name: String, index: Int, functions: Map[String, S.FunctionDef],
       calls: Seq[E.Call], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {

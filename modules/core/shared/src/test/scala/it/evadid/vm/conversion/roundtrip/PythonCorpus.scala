@@ -278,9 +278,8 @@ object PythonCorpus {
       "        return self.size * 2", "print(Box(3).double())")),
     supported("changing a field", py("class Counter:", "    def __init__(self):", "        self.n = 0", "    def inc(self):", "        self.n += 1",
       "c = Counter()", "c.inc()", "c.inc()", "print(c.n)")),
-    // Not run externally: Java declares the untyped parameters and field as Object, which javac rejects for `*`.
     RoundTripCase("untyped constructor and method parameters", py("class Walker:", "    def __init__(self, step):", "        self.step = step",
-      "    def walk(self, times):", "        print(self.step * times)", "w = Walker(15)", "w.walk(3)"), RoundTripCase.Expected.Supported, external = false),
+      "    def walk(self, times):", "        print(self.step * times)", "w = Walker(15)", "w.walk(3)"), RoundTripCase.Expected.Supported),
     supported("static method", py("class Calc:", "    @staticmethod", "    def twice(n: int) -> int:", "        return 2 * n", "print(Calc.twice(4))")),
     supported("class variable", py("from typing import ClassVar", "class Club:", "    members: ClassVar[int] = 0", "Club.members += 1", "print(Club.members)")),
     supported("private method", py("class Box:", "    def __secret(self) -> int:", "        return 1", "    def show(self) -> int:",
