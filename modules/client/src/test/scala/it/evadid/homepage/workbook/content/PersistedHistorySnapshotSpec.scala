@@ -72,9 +72,6 @@ class PersistedHistorySnapshotSpec extends EditorDomSuite {
   private def sampleAnnotation[A](format: AnnotationFormat[?, A]): A = format match {
     case AnnotationFormat.ProgramTraceFormat => ProgramTrace(Vector(ProgramLogEvent(time, ProgramLogKind.Output, "Output\n"),
       ProgramLogEvent(time, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(time, ProgramLogKind.Error, "Error\n")), 1)
-    case AnnotationFormat.ProgramTransformationsFormat => it.evadid.workbook.interactions.programming.ProgramTransformations(Vector(
-      it.evadid.workbook.interactions.programming.ProgramTransformation("neutral-while-to-counting-for",
-        LanguageMap.mapBasedLanguageMap(Map(English -> "A while loop becomes a counting loop.")), 3)))
   }
 
   test("published formats are covered") {

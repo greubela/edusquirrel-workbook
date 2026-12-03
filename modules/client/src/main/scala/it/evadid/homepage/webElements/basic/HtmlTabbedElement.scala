@@ -11,9 +11,9 @@ import java.util.UUID
   * the selected tab's content. Only that content exists; it is created once per selection.
   *
   * The owner decides what is selected: `selected` may follow authoritative state (Eva derives it from the answer) and
-  * `select` may complete asynchronously. A tab with an `unavailable` reason is marked disabled and explains why;
-  * hovering or focusing a tab lets the owner `prepare` its selection. [[HtmlTabbedElement.selectable]] keeps the
-  * selection itself.
+  * `select` may complete asynchronously. Each tab's [[HtmlTabbedElement.Availability]] comes from the owner: a disabled
+  * tab is marked so, cannot be selected and explains why; a warned one shows a warning icon beside its own and lists
+  * the warnings in its tooltip and accessible description. [[HtmlTabbedElement.selectable]] keeps the selection itself.
   */
 final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
     tabs: Signal[Seq[T]],
@@ -21,8 +21,7 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
     selected: Signal[Option[T]],
     select: T => Unit,
     label: Signal[String],
-    unavailable: T => Signal[Option[String]] = (_: T) => Val(None),
-    prepare: T => Unit = (_: T) => (),
+    availability: T => Signal[HtmlTabbedElement.Availability] = (_: T) => Val(HtmlTabbedElement.Availability.Available),
     placeholder: () => Element = () => div()
 ) extends HtmlAppElement {
   private val listId = s"tabs-${UUID.randomUUID()}"
@@ -46,20 +45,22 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
   }
 
   private def tabButton(tab: T, all: Seq[T], active: Signal[Option[String]]): Element = {
-    val reason = unavailable(tab)
+    val state = availability(tab)
     val reasonId = s"${tabId(tab)}-reason"
     val caption = tab.caption(context)
     button(
       typ := "button", role := "tab", cls := "html-tabs__tab", idAttr := tabId(tab),
       aria.label <-- caption,
-      title <-- reason.combineWith(caption).map((blocked, text) => blocked.getOrElse(text)),
+      title <-- state.combineWith(caption).map((value, text) => value.explanation.getOrElse(text)),
       aria.selected <-- current.map(_.exists(_.tabKey == tab.tabKey)),
       aria.controls := panelId,
-      aria.disabled <-- reason.map(_.nonEmpty),
+      aria.disabled <-- state.map(_.disabled),
       aria.describedBy := reasonId,
       tabIndex <-- active.map(key => if key.contains(tab.tabKey) then 0 else -1),
-      tab.icon.element, span(cls := "html-tabs__caption", child.text <-- caption),
-      span(idAttr := reasonId, cls := "sr-only", child.text <-- reason.map(_.getOrElse(""))),
+      tab.icon.element,
+      child.maybe <-- state.map(_.warned).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := "html-tabs__warning"))),
+      span(cls := "html-tabs__caption", child.text <-- caption),
+      span(idAttr := reasonId, cls := "sr-only", child.text <-- state.map(_.explanation.getOrElse(""))),
       onKeyDown.compose(_.withCurrentValueOf(active)) --> { (event, key) =>
         val from = key.getOrElse(tab.tabKey)
         event.key match {
@@ -70,9 +71,7 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
           case _ => ()
         }
       },
-      onFocus --> (_ => prepare(tab)),
-      onPointerEnter --> (_ => prepare(tab)),
-      onClick --> (_ => select(tab)))
+      onClick.compose(_.sample(state).filterNot(_.disabled)) --> (_ => select(tab)))
   }
 
   /** The width the tab list needs with every caption, measured while it was too narrow for them; `None` while they fit. */
@@ -138,6 +137,31 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
 }
 
 object HtmlTabbedElement {
+  /** Whether a tab can be selected now, and what its tooltip and accessible description say instead of its caption. */
+  enum Availability {
+    case Available
+    /** Selectable, with `warnings` about what selecting it does. */
+    case Warned(warnings: String)
+    /** Not selectable: `reason` says why (for now, or for good). */
+    case Disabled(reason: String)
+
+    def disabled: Boolean = this match {
+      case Disabled(_) => true
+      case _ => false
+    }
+
+    def warned: Boolean = this match {
+      case Warned(_) => true
+      case _ => false
+    }
+
+    def explanation: Option[String] = this match {
+      case Available => None
+      case Warned(warnings) => Some(warnings)
+      case Disabled(reason) => Some(reason)
+    }
+  }
+
   /** Fixed tabs that are selected by a click, the first one initially. */
   def selectable[C, T <: HtmlTabElement[C]](tabs: Seq[T], context: C, label: Signal[String]): HtmlTabbedElement[C, T] = {
     val chosen = Var(tabs.headOption)

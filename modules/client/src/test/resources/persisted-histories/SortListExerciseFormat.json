@@ -88,40 +88,6 @@
             "time": "2026-11-28T12:00:00.123456794Z"
           },
           "eventId": "00000000-0000-4000-8000-000000000006"
-        },
-        {
-          "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:8621771125d36f8414afb2d56db3201452ca0c7e71d2958f079883eab59c5f5d)",
-          "timestamp": "2026-11-28T12:00:00.123456793Z",
-          "format": "ProgramTransformations",
-          "eventId": "00000000-0000-4000-8000-000000000007"
-        },
-        {
-          "$type": "AnnotationGeneratedEvent",
-          "record": {
-            "state": "StateReference(sha256:8621771125d36f8414afb2d56db3201452ca0c7e71d2958f079883eab59c5f5d)",
-            "format": "ProgramTransformations",
-            "status": {
-              "$type": "Failed",
-              "message": "Error"
-            },
-            "value": {
-              "transformations": [
-                {
-                  "patternId": "neutral-while-to-counting-for",
-                  "description": [
-                    [
-                      "English",
-                      "A while loop becomes a counting loop."
-                    ]
-                  ],
-                  "line": 3
-                }
-              ]
-            },
-            "time": "2026-11-28T12:00:00.123456794Z"
-          },
-          "eventId": "00000000-0000-4000-8000-000000000008"
         }
       ]
     }

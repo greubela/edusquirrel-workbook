@@ -49,6 +49,8 @@
   "EvaEditor-ConversionUnsupported": "Bu yapı diğer dile dönüştürülemiyor",
   "EvaEditor-ConversionLine": "satır {line}",
   "EvaEditor-ConversionWarnings": "Değişikliklerle dönüştürüldü:",
+  "EvaEditor-ConversionPending": "Programın bu dile nasıl dönüştürüleceği denetleniyor …",
+  "EvaEditor-ConversionChanges": "Bu dile geçmek şunları değiştirir:",
   "TurtleStitch-RecreateShapeInstruction": {"markdown": "Şekli bir programla yeniden oluştur!"},
   "TurtleStitch-ProvidedProject": "Hazır proje",
   "TurtleStitch-UploadedProject": "Yüklenen proje (kod önizleme)",

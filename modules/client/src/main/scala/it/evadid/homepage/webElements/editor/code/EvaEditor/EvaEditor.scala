@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.Future
@@ -15,7 +16,9 @@ import scala.concurrent.Future
   * download ([[EditorProgramOutputSideTab]]).
   *
   * Each typing editor publishes after a pause, focus loss, page hiding or unmount. The selected tab follows the
-  * answer's representation; choosing another one is [[EvaConversionController]]'s conversion. The configured
+  * answer's representation; choosing another one is [[EvaConversionController]]'s conversion. The other tabs stay
+  * disabled until `analyzer` has analysed what converting the answer does: a blocked language stays disabled with its
+  * reason, one converting with changes is marked with a warning listing them. The configured
   * languages and Snap's configuration determine the tabs, whose change rebuilds the tabs and the editor; the
   * structure editors observe and change their part of the configuration without being rebuilt.
   */
@@ -27,11 +30,10 @@ final case class EvaEditor(
     /** The workbook's programming language: the editor converts the answer to it when it offers that language, and
       * its tabs set it. Without one, a tab converts the answer directly.
       */
-    language: Option[Var[ProgrammingLanguage]] = None
+    language: Option[Var[ProgrammingLanguage]] = None,
+    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
 ) extends SimpleWebEditor[ProgrammingState, EvaEditorConfig] {
   val appearance: EditorAppearance = EditorAppearance()
-  private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, environment.programming, environment.humanLanguage)
-  private val context = EvaEditorContext(environment, appearance, conversion.marker)
 
   /** The structure editors' part of the configuration, which they observe and change while they are shown. */
   private val fractionalConfig = config.zoomLazy(_.fractionalConfig)((current, fractional) => current.copy(fractionalConfig = fractional))
@@ -43,13 +45,16 @@ final case class EvaEditor(
   /** For lookups by language; the rendered tabs come from `tabsSignal`, whose identity selects the editor. */
   private def tabs: Seq[EvaEditorTab] = tabsFor(config.now())
   private val tabsSignal = config.signal.distinctBy(current => (current.enabledLanguages, current.snapConfig)).map(tabsFor)
+  private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, environment.programming, environment.humanLanguage,
+    tabsSignal.map(_.map(_.language)), analyzer)
+  private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed)
   private val selected = underlyingVar.signal.combineWith(tabsSignal).map((source, current) =>
     current.find(_.language == source.associatedLanguage)).distinct
 
   private val languageTabs = HtmlTabbedElement[EvaEditorTab.Binding, EvaEditorTab](
     tabsSignal, EvaEditorTab.Binding(underlyingVar, fractionalConfig, snapConfig, context), selected, choose, environment.labels.languages,
-    unavailable = tab => conversion.blockedBy(tab).combineWith(environment.labels.conversion).map((failure, texts) => failure.map(texts.describe)),
-    prepare = conversion.check(_),
+    availability = tab => conversion.target(tab.language).combineWith(environment.labels.conversion, environment.humanLanguage)
+      .map((target, texts, human) => texts.availability(target, human)).distinct,
     placeholder = () => div(child.text <-- environment.labels.unavailable))
 
   /** The selected tab's editor, created once per selection and shared by the toolbar, the workspace and the
