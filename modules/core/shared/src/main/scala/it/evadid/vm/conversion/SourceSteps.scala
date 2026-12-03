@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.uml.UmlClassDiagram
-import it.evadid.vm.conversion.project.RawProgram
+import it.evadid.vm.conversion.project.{RawModule, RawProgram}
 import it.evadid.vm.conversion.layer.PipelineSteps.step
 import it.evadid.vm.conversion.javacode.{JavaCompilationUnit, JavaFrontend}
 import it.evadid.vm.conversion.layer.Phase.Parsed
@@ -84,18 +84,26 @@ private[vm] object SourceSteps {
   val pythonUmlDiagram: SyncPipeline[String, PythonUmlClasses.PythonUml] =
     PythonFrontend.parse.andThen(pythonDeclarations).andThen(PythonUmlClasses.step).adaptedFrom(PythonFrontend.single)
 
+  /** The declarations of each module of a program in one text language as written, in module order. */
+  val rawModuleDeclarations: SyncPipeline[RawProgram, Vector[(RawModule, ProgramDeclarations)]] =
+    new SyncPipeline[RawProgram, Vector[(RawModule, ProgramDeclarations)]] {
+      override val steps: Vector[PipelineStepInfo] = Pipelines.textInfo +: javaDeclarations.steps
+      override def apply(raw: RawProgram): PipelineResult[Vector[(RawModule, ProgramDeclarations)]] =
+        Pipeline.continue(PipelineResult.of(Pipelines.textInfo, Pipelines.textModules(raw))) { (frontend, modules) =>
+          modules.foldLeft[PipelineResult[Vector[(RawModule, ProgramDeclarations)]]](PipelineResult.Succeeded(Vector.empty)) { (done, module) =>
+            Pipeline.continue(done)(sofar => frontend match {
+              case JavaFrontend => JavaFrontend.parse.andThen(javaDeclarations)(Vector(module)).map(read => sofar :+ (module -> read.declarations))
+              case _ => PythonFrontend.parse.andThen(pythonDeclarations)(Vector(module)).map(read => sofar :+ (module -> read.declarations))
+            })
+          }
+        }
+    }
+
   /** The declarations of a program of one text language as written, each module's merged in module order. */
   val rawDeclarations: SyncPipeline[RawProgram, ProgramDeclarations] = new SyncPipeline[RawProgram, ProgramDeclarations] {
-    override val steps: Vector[PipelineStepInfo] = Pipelines.textInfo +: javaDeclarations.steps
-    override def apply(raw: RawProgram): PipelineResult[ProgramDeclarations] =
-      Pipeline.continue(PipelineResult.of(Pipelines.textInfo, Pipelines.textModules(raw))) { (frontend, modules) =>
-        modules.foldLeft[PipelineResult[ProgramDeclarations]](PipelineResult.Succeeded(ProgramDeclarations(Vector.empty))) { (done, module) =>
-          Pipeline.continue(done)(merged => Pipeline.continue(frontend match {
-            case JavaFrontend => JavaFrontend.parse.andThen(javaDeclarations)(Vector(module)).map(_.declarations)
-            case _ => PythonFrontend.parse.andThen(pythonDeclarations)(Vector(module)).map(_.declarations)
-          })(declarations => PipelineResult.Succeeded(ProgramDeclarations(merged.classes ++ declarations.classes,
-            merged.functions ++ declarations.functions, merged.attributes ++ declarations.attributes, merged.preamble ++ declarations.preamble))))
-        }
-      }
+    override val steps: Vector[PipelineStepInfo] = rawModuleDeclarations.steps
+    override def apply(raw: RawProgram): PipelineResult[ProgramDeclarations] = rawModuleDeclarations(raw).map(_.map(_._2)
+      .foldLeft(ProgramDeclarations(Vector.empty))((merged, declarations) => ProgramDeclarations(merged.classes ++ declarations.classes,
+        merged.functions ++ declarations.functions, merged.attributes ++ declarations.attributes, merged.preamble ++ declarations.preamble)))
   }
 }

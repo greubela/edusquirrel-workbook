@@ -9,6 +9,10 @@ import it.evadid.vm.parsing.source.SourceSpan
   */
 final case class PatternId(value: String)
 
+object PatternId {
+  given upickle.default.ReadWriter[PatternId] = upickle.default.readwriter[String].bimap(_.value, PatternId(_))
+}
+
 /** A pattern as documentation and the UI list it: its identity and what it changes. A phase rewrite reports several
   * patterns ([[PhaseRewrite.patterns]]), one per kind of change.
   */
