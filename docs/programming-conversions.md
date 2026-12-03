@@ -130,9 +130,11 @@ stubs make the exported structure compile; they do not implement unknown behavio
 Every state carries its dependencies (`availableDependencies`; persisted by name, Snap also in its scene header), and
 its library calls bind to these only, in `Pipelines.rawToBe`: a call of a library the program does not depend on binds
 to its `BeUnknownDependency` like any unresolved name. Language operators and built-ins, console output included, always
-exist; the optional libraries (`KnownDependencies.libraries`: turtle, `fetchText`) only through a dependency. Nothing
-else selects libraries: graders, previews, annotators, Eva's conversions and the worker's analysis take the state alone,
-and caches are keyed by the program, which holds its dependencies. Snap's palette controls available blocks.
+exist; the optional libraries' functions (turtle, `fetchText`; `KnownDependencies.libraryOf`) only through a
+dependency. Exercises configure their answers' dependencies (`KnownDependencies.libraries`, these and console output,
+for general programming exercises; drawing and sorting tasks give fewer). Nothing else selects libraries: graders,
+previews, annotators, Eva's conversions and the worker's analysis take the state alone, and caches are keyed by the
+program, which holds its dependencies. Snap's palette controls available blocks.
 
 Text read without a context (`fromRaw(text, language)`) depends on no library, so a lone `forward(10)` is an unknown
 call. Reading reports the known libraries a program calls without adding them (`ReadProgram.calledLibraries`,

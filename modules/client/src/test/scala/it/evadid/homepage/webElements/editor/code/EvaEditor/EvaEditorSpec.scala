@@ -304,23 +304,20 @@ class EvaEditorSpec extends EditorDomSuite {
     val unfinished = ProgrammingState.fromRaw(
       "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n\n\t  ", Java,
       it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
-    val f = new Fixture(valid)
-    /** Whether Python and Snap! are offered once focusing them has prepared their conversions. */
-    def offered(): Future[Seq[Boolean]] = {
-      Seq("Python", "Snap!").foreach(label => tab(label).asInstanceOf[dom.html.Element].focus())
-      laterOnPage(50).map(_ => Seq("Python", "Snap!").map(label => tab(label).getAttribute("aria-disabled") != "true"))
-    }
-    offered().flatMap { enabled =>
-      assertEquals(enabled, Seq(true, true))
+    val f = new Fixture(valid, analyzer = LocalWorker.analyzer())
+    def others = Seq("Python", "Snap!").map(tab)
+    /** Python and Snap! once the analysis of the current draft offers them, or blocks them naming its reason. */
+    def offered(enabled: Boolean, clue: String): Future[Unit] = eventually(others.forall(other =>
+      if enabled then other.getAttribute("aria-disabled") == "false"
+      else other.getAttribute("aria-disabled") == "true" && other.getAttribute("title").contains(":")), clue, attempts = 1000)
+    offered(enabled = true, "a draft that reads completely offers the other languages").flatMap { _ =>
       f.state.set(unfinished)
-      offered()
-    }.flatMap { enabled =>
-      assertEquals(enabled, Seq(false, false))
+      offered(enabled = false, "an unfinished draft blocks them")
+    }.flatMap { _ =>
       assertEquals(tab("Java").getAttribute("aria-selected"), "true")
       Seq(valid, unfinished, valid).foreach(f.state.set)
-      offered()
-    }.map { enabled =>
-      assertEquals(enabled, Seq(true, true))
+      offered(enabled = true, "the latest draft decides")
+    }.map { _ =>
       assertEquals(f.state.now(), valid)
     }.andThen { case _ => f.close() }
   }
