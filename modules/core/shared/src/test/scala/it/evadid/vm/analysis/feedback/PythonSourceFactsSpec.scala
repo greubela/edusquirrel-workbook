@@ -38,5 +38,8 @@ final class PythonSourceFactsSpec extends FunSuite {
     assertEquals(facts.underscoreVariables, Vector(PythonSourceFacts.Named("_tmp", 3)))
     assertEquals(facts.statementLines, 5)
     assertEquals(PythonSourceFacts.of(null).statementLines, 0)
+    val imported = PythonSourceFacts.of("from random import choice as pick\nimport time as t\nfrom time import sleep\n" +
+      "pick([1])\nt.sleep(1)\nsleep(2)\nif pick([2]):\n    pass\n")
+    assertEquals((imported.randomUses, imported.sleepCalls, imported.passStatements), (2, 2, 1), "through aliases and imported names")
   }
 }

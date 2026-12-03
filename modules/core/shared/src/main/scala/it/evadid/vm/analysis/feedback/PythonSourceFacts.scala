@@ -20,8 +20,9 @@ import it.evadid.vm.conversion.pythoncode.*
   * @param functions            the module's functions (top-level `def`s), in source order
   * @param printCalls           calls of `print`
   * @param inputCalls           calls of `input`
-  * @param sleepCalls           calls of `time.sleep`
-  * @param randomUses           members of `random` used (`random.choice`)
+  * @param sleepCalls           calls of `time.sleep` (also through an alias or as an imported `sleep`)
+  * @param randomUses           uses of `random`'s members (`random.choice`, or `choice` imported from it)
+  * @param passStatements       `pass` statements
   * @param endlessLoops         `while True:` loops
   * @param loopDepth            the deepest nesting of `for` and `while` loops (1 for a loop without a loop inside)
   * @param appendingNestedFor   whether a `for` loop holds a `for` loop that appends once and does not `break`
@@ -33,7 +34,7 @@ import it.evadid.vm.conversion.pythoncode.*
   */
 final case class PythonSourceFacts(imports: Vector[PythonSourceFacts.Import], unusedImports: Vector[PythonSourceFacts.Named],
     functions: Vector[PythonSourceFacts.ModuleFunction], printCalls: Int, inputCalls: Int, sleepCalls: Int, randomUses: Int,
-    endlessLoops: Int, loopDepth: Int, appendingNestedFor: Boolean, listComprehensions: Boolean, dictionariesOrSets: Boolean,
+    passStatements: Int, endlessLoops: Int, loopDepth: Int, appendingNestedFor: Boolean, listComprehensions: Boolean, dictionariesOrSets: Boolean,
     underscoreVariables: Vector[PythonSourceFacts.Named], statementLines: Int) {
   /** The module's functions no code outside their own definition uses. */
   def unusedFunctions: Vector[PythonSourceFacts.ModuleFunction] = functions.filterNot(_.used)
@@ -84,6 +85,20 @@ object PythonSourceFacts {
       case PythonName(_, `name`) => true
       case _ => false
     }
+    // A module's members, as `module.member`, through an alias, or imported by name.
+    def member(module: String, wanted: String => Boolean): PythonExpression[Parsed] => Boolean = {
+      val modules = nodes.collect { case PythonImport(_, first, alias, others) =>
+        ((first -> alias) +: others).collect { case (`module`, Some(alias)) => alias }
+      }.flatten.toSet + module
+      val members = nodes.collect { case statement: PythonImportFrom[Parsed] if statement.module == module && statement.level == 0 =>
+        statement.names.zipWithIndex.map((name, index) => statement.aliases.lift(index).flatten.getOrElse(name) -> name)
+      }.flatten.toMap
+      {
+        case PythonAttribute(_, PythonName(_, owner), name) => modules(owner) && wanted(name)
+        case PythonName(_, name) => members.get(name).exists(wanted)
+        case _ => false
+      }
+    }
     val buildsCollection = Set("dict", "set", "frozenset", "defaultdict", "Counter")
     PythonSourceFacts(
       imports = imports,
@@ -99,14 +114,15 @@ object PythonSourceFacts {
       },
       printCalls = calls(named("print")),
       inputCalls = calls(named("input")),
-      sleepCalls = calls {
-        case PythonAttribute(_, PythonName(_, "time"), "sleep") => true
-        case _ => false
+      sleepCalls = calls(member("time", _ == "sleep")),
+      randomUses = {
+        val random = member("random", _ => true)
+        nodes.count {
+          case expression: PythonExpression[Parsed] @unchecked => random(expression)
+          case _ => false
+        }
       },
-      randomUses = nodes.count {
-        case PythonAttribute(_, PythonName(_, "random"), _) => true
-        case _ => false
-      },
+      passStatements = nodes.count(_.isInstanceOf[PythonPass[?]]),
       endlessLoops = nodes.count {
         case PythonWhile(_, PythonLiteral(_, PythonLiteralKind.Boolean, "True"), _, _) => true
         case _ => false
