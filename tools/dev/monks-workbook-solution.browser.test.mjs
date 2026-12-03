@@ -11,15 +11,6 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.js
 const readMap = file => readFile(path.join(root, 'resources/languageMaps/eva', file), 'utf8').then(JSON.parse);
 
 /* Sample solutions of the Java editor tasks, written as complete classes (see CreateMonksWorkbook.EditorCode). */
-const helpers = `
-  static void stein(double breite) {
-    Turtle.forward(breite); Turtle.turnLeft(90); Turtle.forward(20); Turtle.turnLeft(90);
-    Turtle.forward(breite); Turtle.turnLeft(90); Turtle.forward(20); Turtle.turnLeft(90);
-  }
-  static void hoch() { Turtle.penUp(); Turtle.turnLeft(90); Turtle.forward(20); Turtle.turnRight(90); Turtle.penDown(); }
-  static void runter() { Turtle.penUp(); Turtle.turnRight(90); Turtle.forward(20); Turtle.turnLeft(90); Turtle.penDown(); }
-  static void springe(double weite) { Turtle.penUp(); Turtle.forward(weite); Turtle.penDown(); }
-`;
 const koch = `
   static void koch(double laenge, int tiefe) {
     if (tiefe == 0) { Turtle.forward(laenge); return; }
@@ -30,38 +21,14 @@ const koch = `
   }
 `;
 const program = (body, main) => `public class Zeichnung {\n${body}\n  public static void main(String[] args) {\n    ${main}\n  }\n}\n`;
-const stairs = `
-  static void zeichneTreppe(int n) {
-    if (n == 0) { return; }
-    stein(n * 20); hoch(); zeichneTreppe(n - 1); runter();
-  }
-`;
+// Every sample solution is graded in MonksWorkbookSpec; the browser solves one plain task and the snowflake's hidden test.
 const editorSolutions = {
   e1: program('', 'Turtle.forward(60); Turtle.turnLeft(90); Turtle.forward(20); Turtle.turnLeft(90); ' +
     'Turtle.forward(60); Turtle.turnLeft(90); Turtle.forward(20);'),
-  e3: program(`
-  static void vieleck(int ecken, double laenge) {
-    for (int i = 0; i < ecken; i++) { Turtle.forward(laenge); Turtle.turnLeft(360.0 / ecken); }
-  }
-  static void springe(double weite) { Turtle.penUp(); Turtle.forward(weite); Turtle.penDown(); }
-`, 'vieleck(4, 60); springe(100); vieleck(6, 40);'),
-  e4: program(helpers + `
-  static void zeichneTurm(int n) {
-    if (n == 0) { return; }
-    stein(40); hoch(); zeichneTurm(n - 1);
-  }
-`, 'zeichneTurm(5);'),
-  e5: program(helpers + `
-  static void zeichnePyramide(int n) {
-    if (n == 0) { return; }
-    stein(n * 20); hoch(); springe(10); zeichnePyramide(n - 1); springe(-10); runter();
-  }
-`, 'zeichnePyramide(4); springe(100); zeichnePyramide(3);'),
-  e6b: program(helpers + stairs, 'zeichneTreppe(4); springe(120); zeichneTreppe(3);'),
   k4: program(koch, 'for (int i = 0; i < 3; i++) { koch(270, 2); Turtle.turnRight(120); }')
 };
 
-test('the monk workbook can be solved section by section with every interaction turning green', async () => {
+test('the monk workbook\'s interaction types can be solved through the UI and turn green', async () => {
   const browser = await chromium.launch({chromiumSandbox:true,
     executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
   try {
@@ -177,7 +144,7 @@ test('the monk workbook can be solved section by section with every interaction 
       await solved(id);
     };
 
-    // ---- the workbook in navigation order; every interaction of a section must be listed here
+    // ---- the workbook in navigation order; every interaction of a complete section must be listed here
     const sections = [
       {title: 'welcomeTitle', tasks: {}},
       {title: 'sec1Title', tasks: {
@@ -190,15 +157,9 @@ test('the monk workbook can be solved section by section with every interaction 
         'monks-a8b': cells('6'), 'monks-a8c': choice(2),
         'monks-a7': choice(1, 3, 5),
         'monks-a6': choice(1, 3, 5)}},
-      {title: 'sec2Title', tasks: {
-        'monks-counting-story': slideshow(4),
-        'monks-c1-match': matching('Simplify', 'Call', 'Abort', 'None'),
-        'monks-c2': cells('2', '1', '1', '1', '2', '2', '0', '3', '3'), 'monks-c2b': cells('4'),
-        'monks-towerCode': choice(0),
-        'monks-strichliste': choice(1, 2, 3, 5)}},
-      {title: 'sec3Title', tasks: {
-        'monks-e1': editorTask('e1'), 'monks-e3': editorTask('e3'),
-        'monks-e4': editorTask('e4'), 'monks-e5': editorTask('e5'), 'monks-e6b': editorTask('e6b')}},
+      // Section 1 already solves each of these interaction types through the UI.
+      {title: 'sec2Title', partial: true, tasks: {}},
+      {title: 'sec3Title', partial: true, tasks: {'monks-e1': editorTask('e1')}},
       {title: 'sec4Title', tasks: {
         'monks-k1': cells('1', '270', '4', '90', '16', '30', '64', '10'),
         'monks-k4': editorTask('k4')}},
@@ -211,13 +172,13 @@ test('the monk workbook can be solved section by section with every interaction 
     assert.equal(await page.locator('.section-block').count(), sections.length);
     await page.locator('.section-block').first().click();
     const next = page.locator('.section-navigation button').last();
-    for (const [index, {title, tasks}] of sections.entries()) {
+    for (const [index, {title, tasks, partial}] of sections.entries()) {
       await page.locator('.section-block.active .section-block-description').getByText(labels[title], {exact: true}).waitFor();
       const ids = await body.locator('.interaction-element').evaluateAll(nodes => nodes.map(node => node.dataset.elementId));
       // Every gradable interaction of the section has a solution, and every solution has its interaction.
       const gradable = [];
       for (const id of ids) if (await interaction(id).locator('.feedback-score-chip, button.feedback-action--primary').count() > 0) gradable.push(id);
-      assert.deepEqual(gradable.filter(id => !(id in tasks)), [], `section ${title}: unsolved gradable interactions`);
+      if (!partial) assert.deepEqual(gradable.filter(id => !(id in tasks)), [], `section ${title}: unsolved gradable interactions`);
       assert.deepEqual(Object.keys(tasks).filter(id => !ids.includes(id)), [], `section ${title}: missing interactions`);
       for (const [id, solve] of Object.entries(tasks)) {
         console.log(`solving ${id}`);

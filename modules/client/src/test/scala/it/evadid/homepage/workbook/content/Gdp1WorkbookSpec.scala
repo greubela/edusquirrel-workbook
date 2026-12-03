@@ -186,21 +186,22 @@ class Gdp1WorkbookSpec extends FunSuite {
   private val solveStub = "static boolean loese(List<Integer> feld) {\n        return false;\n    }"
   private val sudokuSolution = solved(CreateGdp1Workbook.sudokuProgram, fitsStub -> fitsBody, solveStub -> solveBody)
 
-  private def failedTests(task: ProgrammingExerciseFullJava, source: String): Future[Seq[String]] =
-    grade(task.gradingElements, ProgrammingStateInternalRepresentation.fromRaw(source, Java)).map { results =>
+  private def entryKey(grader: WorkbookInteractionGrader[?, ?]): String =
+    grader.asInstanceOf[ProgramDataTestGrader].publicDescription.entryKey
+  /** The tests of `task` (those `selected`) that `source` fails. */
+  private def failedTests(task: ProgrammingExerciseFullJava, source: String, selected: String => Boolean = _ => true): Future[Seq[String]] =
+    grade(task.gradingElements.filter(grader => selected(entryKey(grader))), ProgrammingStateInternalRepresentation.fromRaw(source, Java)).map { results =>
       results.foreach(result => assert(result.gradingStatus.isCorrect || result.gradingStatus == GradingStatus.Incorrect,
         clues(task.elementId, result.grader, result.gradingStatus, result.feedbackInformation)))
-      results.filterNot(_.gradingStatus.isCorrect).map(_.grader.asInstanceOf[ProgramDataTestGrader].publicDescription.entryKey)
+      results.filterNot(_.gradingStatus.isCorrect).map(result => entryKey(result.grader))
     }
 
-  test("Java section: reference solutions pass every unit test, as structured and as raw Java") {
+  test("Java section: reference solutions pass every unit test, as structured and (one of them) as raw Java") {
     val cases = Seq("swap" -> swapSolution, "bubble" -> bubbleSolution, "sudoku" -> sudokuSolution)
-    Future.traverse(cases) { (name, source) =>
-      val task = javaTask(name)
-      failedTests(task, source).map(failed => assertEquals(failed, Nil, name)).flatMap { _ =>
-        grade(task.gradingElements, ProgrammingState.fromRaw(source, Java))
-          .map(results => assert(results.forall(_.gradingStatus.isCorrect), name))
-      }
+    Future.traverse(cases)((name, source) => failedTests(javaTask(name), source).map(failed => assertEquals(failed, Nil, name))).flatMap { _ =>
+      // Raw Java reaches the graders through the same structured conversion for every task.
+      grade(javaTask("swap").gradingElements, ProgrammingState.fromRaw(swapSolution, Java))
+        .map(results => assert(results.forall(_.gradingStatus.isCorrect)))
     }
   }
 
@@ -238,7 +239,8 @@ class Gdp1WorkbookSpec extends FunSuite {
     for {
       forgetfulFailures <- failedTests(javaTask("swap"), forgetful)
       bubbleFailures <- failedTests(javaTask("bubble"), selectionSort)
-      blockFailures <- failedTests(javaTask("sudoku"), noBlock)
+      // A solver with a broken `passt` backtracks for long; only the fit tests are needed here.
+      blockFailures <- failedTests(javaTask("sudoku"), noBlock, _.startsWith("testfits"))
       undoFailures <- failedTests(javaTask("sudoku"), noUndo)
     } yield {
       assert(forgetfulFailures.contains("testswapmiddle"))

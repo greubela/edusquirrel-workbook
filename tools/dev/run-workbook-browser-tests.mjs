@@ -54,15 +54,19 @@ const rank = file => {
   const index = longest.findIndex(name => path.basename(file).startsWith(name));
   return index < 0 ? longest.length : index;
 };
-const queue = [...files].sort((a, b) => rank(a) - rank(b));
+// WORKBOOK_TEST_SHARD=i/n runs every n-th suite of the longest-first order, so CI shards stay balanced.
+const [shard, shards] = (process.env.WORKBOOK_TEST_SHARD ?? '1/1').split('/').map(Number);
+if (!(shards >= 1 && shard >= 1 && shard <= shards)) throw new Error('WORKBOOK_TEST_SHARD must be i/n with 1 <= i <= n');
+const queue = [...files].sort((a, b) => rank(a) - rank(b)).filter((_, index) => index % shards === shard - 1);
+const scheduled = queue.length;
 async function consume() {
   while (queue.length) await run(queue.shift());
 }
-await Promise.all(Array.from({length: Math.min(concurrency, files.length)}, consume));
+await Promise.all(Array.from({length: Math.min(concurrency, scheduled)}, consume));
 
 if (failures.length) {
-  console.error(`\nWorkbook browser checks failed (${failures.length}/${files.length} files):\n${failures.join('\n')}`);
+  console.error(`\nWorkbook browser checks failed (${failures.length}/${scheduled} files):\n${failures.join('\n')}`);
   process.exitCode = 1;
 } else {
-  console.log(`\nWorkbook browser checks passed (${files.length} file${files.length === 1 ? '' : 's'}, ${((performance.now() - suiteStarted) / 1000).toFixed(1)}s).`);
+  console.log(`\nWorkbook browser checks passed (${scheduled} file${scheduled === 1 ? '' : 's'}, ${((performance.now() - suiteStarted) / 1000).toFixed(1)}s).`);
 }

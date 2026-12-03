@@ -7,24 +7,14 @@ object PythonCorpus {
   private def py(lines: String*): String = lines.mkString("", "\n", "\n")
 
   val literals: Seq[RoundTripCase] = Seq(
-    supported("int literal", py("print(3)")),
-    supported("float literal", py("print(2.5)")),
-    supported("negative literal", py("print(-4)")),
-    supported("hex literal", py("print(0x1F)")),
-    supported("binary literal", py("print(0b101)")),
-    supported("underscore literal", py("print(1_000)")),
-    supported("exponent literal", py("print(1e3)")),
+    // One program for the single expressions: int literal, float literal, negative literal, hex literal, binary literal, underscore literal, exponent literal.
+    supported("literals: single expressions 1", py("print(3)", "print(2.5)", "print(-4)", "print(0x1F)", "print(0b101)", "print(1_000)", "print(1e3)")),
     supported("bool literals", py("print(True)", "print(False)")),
-    supported("double-quoted text", py("print(\"hi\")")),
-    supported("single-quoted text", py("print('hi')")),
-    supported("text escapes", py("print(\"a\\tb\\\\c\")")),
-    supported("escaped double quote", py("print(\"say \\\"hi\\\"\")")),
-    supported("escaped single quote", py("print('it\\'s')")),
-    supported("single quote in double quotes", py("print(\"it's\")")),
-    supported("triple-quoted text", py("print('''abc''')")),
+    // One program for the single expressions: double-quoted text, single-quoted text, text escapes, escaped double quote, escaped single quote, single quote in double quotes, triple-quoted text.
+    supported("literals: single expressions 2", py("print(\"hi\")", "print('hi')", "print(\"a\\tb\\\\c\")", "print(\"say \\\"hi\\\"\")", "print('it\\'s')", "print(\"it's\")", "print('''abc''')")),
     supported("multi-line triple-quoted text", py("print(\"\"\"a", "b\"\"\")")),
-    supported("empty text", py("print(\"\")")),
-    supported("adjacent texts", py("print(\"a\" \"b\")")),
+    // One program for the single expressions: empty text, adjacent texts.
+    supported("literals: single expressions 3", py("print(\"\")", "print(\"a\" \"b\")")),
     supported("none", py("x = None", "print(x is None)", "print(x is not None)")),
     supported("comparing with none", py("x = None", "print(x == None)"))
   )
@@ -42,50 +32,27 @@ object PythonCorpus {
   )
 
   val arithmetic: Seq[RoundTripCase] = Seq(
-    supported("precedence", py("print(1 + 2 * 3)")),
-    supported("parentheses", py("print((1 + 2) * 3)")),
-    supported("subtraction", py("print(7 - 10)")),
-    supported("true division", py("print(7 / 2)")),
-    supported("floor division", py("print(7 // 2)")),
-    supported("negative floor division", py("print(-7 // 2)")),
-    supported("remainder", py("print(7 % 3)")),
-    supported("negative remainder", py("print(-7 % 3)")),
-    supported("power", py("print(2 ** 10)")),
-    supported("float power", py("print(2 ** 0.5)")),
-    supported("negative integer power", py("print(2 ** -1)")),
+    // One program for the single expressions: precedence, parentheses, subtraction, true division, floor division, negative floor division, remainder, negative remainder, power, float power, negative integer power.
+    supported("arithmetic: single expressions 1", py("print(1 + 2 * 3)", "print((1 + 2) * 3)", "print(7 - 10)", "print(7 / 2)", "print(7 // 2)", "print(-7 // 2)", "print(7 % 3)", "print(-7 % 3)", "print(2 ** 10)", "print(2 ** 0.5)", "print(2 ** -1)")),
     supported("math power always returns float", py("import math", "print(math.pow(2, 3))")),
     supported("math remainder always returns float", py("import math", "print(math.fmod(7, 3))")),
-    supported("float product", py("print(2.5 * 2)")),
-    supported("negated sum", py("print(-(3 + 4))")),
-    supported("division chain", py("print(10 / 4 * 2)")),
+    // One program for the single expressions: float product, negated sum, division chain.
+    supported("arithmetic: single expressions 2", py("print(2.5 * 2)", "print(-(3 + 4))", "print(10 / 4 * 2)")),
     supported("float sum", py("x = 0.1 + 0.2", "print(x)")),
     supported("int and float", py("print(3 + 0.5)"))
   )
 
   val comparisons: Seq[RoundTripCase] = Seq(
-    supported("less", py("print(1 < 2)")),
-    supported("less or equal", py("print(2 <= 2)")),
-    supported("greater", py("print(3 > 4)")),
-    supported("greater or equal", py("print(3 >= 4)")),
-    supported("equal", py("print(3 == 3)")),
-    supported("not equal", py("print(3 != 3)")),
-    supported("chained comparison", py("print(1 < 2 < 3)")),
-    supported("and", py("print(True and False)")),
-    supported("or", py("print(True or False)")),
-    supported("not", py("print(not True)")),
-    supported("boolean precedence", py("print(not 1 < 2 or 3 > 2 and True)")),
+    // One program for the single expressions: less, less or equal, greater, greater or equal, equal, not equal, chained comparison, and, or, not, boolean precedence.
+    supported("comparisons: single expressions", py("print(1 < 2)", "print(2 <= 2)", "print(3 > 4)", "print(3 >= 4)", "print(3 == 3)", "print(3 != 3)", "print(1 < 2 < 3)", "print(True and False)", "print(True or False)", "print(not True)", "print(not 1 < 2 or 3 > 2 and True)")),
     supported("text equality", py("print(\"a\" == \"a\")", "print(\"a\" != \"b\")")),
     supported("text order", py("print(\"apple\" < \"banana\")")),
     supported("range check", py("x = 3", "print(x > 2 and x < 5)"))
   )
 
   val bitwise: Seq[RoundTripCase] = Seq(
-    supported("bitwise and", py("print(6 & 3)")),
-    supported("bitwise or", py("print(6 | 3)")),
-    supported("bitwise xor", py("print(6 ^ 3)")),
-    supported("shift left", py("print(1 << 4)")),
-    supported("shift right", py("print(64 >> 2)")),
-    supported("bitwise not", py("print(~5)"))
+    // One program for the single expressions: bitwise and, bitwise or, bitwise xor, shift left, shift right, bitwise not.
+    supported("bitwise: single expressions", py("print(6 & 3)", "print(6 | 3)", "print(6 ^ 3)", "print(1 << 4)", "print(64 >> 2)", "print(~5)"))
   )
 
   val variables: Seq[RoundTripCase] = Seq(
