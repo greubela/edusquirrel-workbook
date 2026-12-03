@@ -66,12 +66,6 @@ sealed trait ProgrammingState {
     case state: ProgrammingStateInternalRepresentation => state.raw.modules.head.format.kind.language
     case _: ProgrammingStateBeExpression => EvaLanguage
   }
-
-  def fingerprint(): String = this match {
-    case ProgrammingStateBeExpression(expression, _) => s"expression:${expression.toString}"
-    case snap: ProgrammingStateSnapScalaModel => s"snap:${snap.projectXml}"
-    case state: ProgrammingStateInternalRepresentation => s"${state.associatedLanguage.name.toLowerCase}:${state.text}"
-  }
 }
 
 /** A program in a language's own source: Java, Python or Snap, with the meta information its conversions need. */

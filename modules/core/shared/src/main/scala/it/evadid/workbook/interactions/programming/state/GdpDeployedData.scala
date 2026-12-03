@@ -2,6 +2,7 @@ package it.evadid.workbook.interactions.programming.state
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineVariable, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
@@ -10,6 +11,9 @@ import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramTrace}
 import it.evadid.vm.types.BeDataType
+import it.evadid.workbook.abstractions.StateReference
+import it.evadid.workbook.abstractions.annotation.AnnotationRecord
+import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
@@ -21,8 +25,9 @@ import upickle.default.*
   * module as that version joined them, Snap's project XML with its type headers as meta information) and libraries, and
   * built anew by the current raw-to-state converter ([[ProgrammingState.fromRaw]]): the program text is kept, and the
   * current construction decides its structure (owners, main method), not that version's layout. A block program's tree
-  * is read by the current tree codec, whose schema extends the deployed one. A run keeps its log ([[programTrace]]). Deployed
-  * feedback refers to its answer by the reference the deployed version derived from it ([[fingerprint]]), which the
+  * is read by the current tree codec, whose schema extends the deployed one. A run keeps its log ([[programTrace]]), and
+  * its history names the main method it ran, the program's start ([[annotation]]). Deployed feedback refers to its
+  * answer by the reference the deployed version derived from it ([[programReference]], [[writtenReference]]), which the
   * converted answer's event keeps ([[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]). A
   * session file is continued in the current definition of its workbook ([[session]]).
   */
@@ -35,11 +40,40 @@ object GdpDeployedData {
     */
   def fingerprint(json: ujson.Value): Option[String] = deployed(json).map(_.fingerprint)
 
-  /** A deployed run `json` (its log without the main method it ran, which that version did not record) as a run of the
-    * program from its start; `None` for any other JSON.
+  /** The reference deployed feedback uses for a program the deployed version wrote as `json`: the key of its
+    * [[fingerprint]], as that version derived it; `None` for a program in the current schema, written as `current`.
+    */
+  def programReference(json: ujson.Value, current: => ujson.Value): Option[StateReference] =
+    fingerprint(json).map(text => deployedKey(ujson.Str(text)))
+
+  /** The reference deployed feedback uses for an answer of another format the deployed version wrote as `json`, where
+    * the current codec writes it otherwise, as `current`: that version named the answer by the key of its JSON as
+    * written, which lists a set (a slideshow's events, a floor's people) in the order that version kept it, while the
+    * current codecs write sets in one order. `None` where the two agree but for the order of object members, as for
+    * every answer the current version wrote.
+    */
+  def writtenReference(json: ujson.Value, current: => ujson.Value): Option[StateReference] =
+    Option.when(json != current)(deployedKey(json))
+
+  // The deployed version's key of JSON: computed in the browser, whose number notation the canonical text follows.
+  private def deployedKey(json: ujson.Value): StateReference = StateReference(ContentIdentity.key(json))
+
+  /** A deployed run `json`: its log, without the main method it ran, which that version did not record ([[annotation]]
+    * names it); `None` for any other JSON.
     */
   def programTrace(json: ujson.Value): Option[ProgramTrace] =
     scala.util.Try(read[DeployedTrace](json)).toOption.map(trace => ProgramTrace(trace.entries, trace.omitted, None))
+
+  /** `record`, which deployed feedback holds for its answer `answer` (as converted), with what that version did not
+    * record: a run started at the program's start, the main method a plain Run starts at
+    * ([[ProgramTraceAnnotator.startMain]]); none for a program without main methods.
+    */
+  def annotation[A](record: AnnotationRecord[A], answer: Any): AnnotationRecord[A] = (record.value, answer) match {
+    // The record's format determines its value's type.
+    case (trace: ProgramTrace, state: ProgrammingState) =>
+      record.copy(value = trace.copy(main = ProgramTraceAnnotator.startMain(state)).asInstanceOf[A])
+    case _ => record
+  }
 
   private final case class DeployedTrace(entries: Vector[ProgramLogEvent], omitted: Int) derives ReadWriter
 

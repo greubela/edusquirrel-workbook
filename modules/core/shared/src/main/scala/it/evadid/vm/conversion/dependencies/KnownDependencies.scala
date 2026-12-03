@@ -212,6 +212,9 @@ object KnownDependencies {
       .getOrElse(throw IllegalArgumentException(s"Dependency ${dependency.structureName.universalInterpretation()} has no persisted name.")),
     key => entries.find(_.key == key).map(_.dependency).getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'.")))
 
+  /** A program's libraries persist by name, in one order ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]). */
+  given upickle.default.ReadWriter[Set[BeDependency]] = it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet
+
   /** The dependency whose Java definition `classSource` is verbatim, ignoring layout. */
   def ofJavaDefinition(classSource: String): Option[BeDependency] = javaDefinitions.get(SourceText.compact(classSource))
 

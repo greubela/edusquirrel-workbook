@@ -91,8 +91,8 @@ and its causes; stack traces stay in logs. State/feedback history views are deri
 not separate persisted stores. A newer grading start represents a retry in progress;
 completion wins a timestamp tie. Feedback events never copy their grader or answer. They refer to the grader by its content key
 (a hash of the persisted grader type and its parameters, so two unit tests differ) and to the
-answer by the fingerprint its format derives (`Typed(name, stateFingerprint)`; by default the
-canonical JSON of the state codec, for programs their source text). Each history carries its
+answer by its fingerprint, the content key of the JSON its format's codec writes, alike on every platform
+([state and serialization](state-and-serialization.md)). Each history carries its
 format to resolve them; readers pass the current graders and the answer they ask about
 (`gradingForState`, `completedScaffolding`), so results of removed graders are not shown.
 
@@ -131,7 +131,9 @@ one. `StreamedResults` is generic, so hints can adopt it once they stream.
 An [`AnnotationRequest`](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/Annotation.scala)
 says what a request asks besides the answer: `OfAnswer` (the default; automatic runs), or `RunMain(path)`, a program
 run from a chosen main method. Requests are not saved; the format decides whether a recorded value answers one
-(`AnnotationFormat.answers`: a `ProgramTrace` records the main method it ran). A request that the latest record does
+(`AnnotationFormat.answers`: a `ProgramTrace` records the main method it ran, from the run's start (`empty(state,
+request)`), for a plain Run the program's first main method; `None` only for programs without one: Python module code,
+Snap and block programs). A request that the latest record does
 not answer generates anew, and starting it stops a running annotation of the same answer for another request.
 
 ## Verification

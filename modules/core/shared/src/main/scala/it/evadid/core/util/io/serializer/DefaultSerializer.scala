@@ -1,5 +1,6 @@
 package it.evadid.core.util.io.serializer
 
+import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.Serializer
 import it.evadid.distribution.command.*
 import upickle.ReadWriter
@@ -21,6 +22,28 @@ object DefaultSerializer {
   /** The one codec of points in time, written as [[instantText]]. */
   given instantReadWriter: ReadWriter[Instant] =
     upickle.default.readwriter[String].bimap[Instant](instantText, Instant.parse)
+
+  /** A set written as an array in one order, by the canonical text of its items' JSON
+    * ([[ContentIdentity.text]]), so that equal sets are written alike wherever and however
+    * they were built: an answer's fingerprint is its written JSON ([[it.evadid.workbook.abstractions.InteractionFormat]]).
+    * Read in any order. Answer states hold their sets with it. `item` is taken by name, so that a type's own sets can
+    * be written by its codec (a union of data types); pass a codec upickle joins from a reader and a writer (numbers,
+    * text) explicitly, `canonicalSet(using readwriter[Int])`, which a search by name would join with itself.
+    */
+  def canonicalSet[T](using item: => ReadWriter[T]): ReadWriter[Set[T]] =
+    upickle.default.readwriter[ujson.Value].bimap[Set[T]](
+      set => ujson.Arr.from(set.toSeq.map(writeJs(_)(using item)).sortBy(ContentIdentity.text)),
+      json => json.arr.iterator.map(read[T](_)(using item)).toSet)
+
+  /** A map whose keys are not text, written as upickle writes it (an array of `[key, value]` pairs) in one order, by
+    * the canonical text of the keys' JSON, as [[canonicalSet]]. Maps with text keys are JSON objects, whose canonical
+    * text orders their members itself. Codecs are passed as to [[canonicalSet]].
+    */
+  def canonicalMap[K, V](using key: => ReadWriter[K], value: => ReadWriter[V]): ReadWriter[Map[K, V]] =
+    upickle.default.readwriter[ujson.Value].bimap[Map[K, V]](
+      map => ujson.Arr.from(map.toSeq.map((k, v) => (writeJs(k)(using key), v)).sortBy((k, _) => ContentIdentity.text(k))
+        .map((k, v) => ujson.Arr(k, writeJs(v)(using value)))),
+      json => json.arr.iterator.map(pair => read[K](pair(0))(using key) -> read[V](pair(1))(using value)).toMap)
 
   lazy val serializerExceptionS: Serializer[SerializedException] = Serializer.fromUpickleJson(using SerializedException.derived$ReadWriter)
   /** Any error as its saved [[SerializedException]] (messages only). */

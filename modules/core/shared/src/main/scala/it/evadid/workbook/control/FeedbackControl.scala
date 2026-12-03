@@ -197,7 +197,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
           .flatMap(running => annotationStops.now().get(running.request)).foreach(_())
         val requested = Instant.now()
         publishFor(forState)(_.addAnnotationRequest(forState, format, requested))
-        val running = buffer.start(forState, format.empty, requested)
+        val running = buffer.start(forState, format.empty(forState, request), requested)
         val result = Promise[AnnotationRecord[A]]()
         /** Claimed by the first of completion, failure and stop. */
         val outcome = Promise[Unit]()

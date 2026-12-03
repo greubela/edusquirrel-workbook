@@ -8,7 +8,15 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationState, AnnotationStatus}
+import it.evadid.core.datastructures.state.State
+import it.evadid.vm.simulation.python.ProgramTrace
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, AnnotationState, AnnotationStatus,
+  WorkbookInteractionAnnotator}
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
+import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
+import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.session.SessionData
@@ -88,7 +96,9 @@ class GdpDeployedDataSpec extends FunSuite {
         assert(history.scaffoldingRecords.contains(reference) == history.scaffoldingEvents.nonEmpty, s"$format $name: hint")
         history.annotationForState(AnnotationFormat.ProgramTraceFormat, event.newState) match {
           case Some(AnnotationState.Generated(status, trace, _)) =>
-            assertEquals(trace.main, None, "a deployed run did not record its main method")
+            // That version did not record the main method; its run started at the program's start.
+            assertEquals(trace.main, ProgramTraceAnnotator.startMain(event.newState), s"$format $name: main")
+            assertEquals(trace.main.isDefined, name.startsWith("java"), s"$format $name: a Java program has a main method")
             assert(trace.entries.nonEmpty, s"$format $name: run log")
             assert(status == AnnotationStatus.Completed || status.isInstanceOf[AnnotationStatus.Failed], status.toString)
           case other => fail(s"$format $name: run $other")
@@ -115,6 +125,69 @@ class GdpDeployedDataSpec extends FunSuite {
     val current = AnswerChangedEvent[Program](ProgrammingState.fromRaw("forward(1)", Python, turtle), java.time.Instant.EPOCH,
       it.evadid.workbook.sync.UpdateImportance.MAJOR)
     assertEquals(codec.deserialize(codec.serialize(current)), current)
+  }
+
+  test("a deployed run of a program with a main method answers a plain Run and a Run of that main without running again") {
+    val (history, saved) = sample("ProgrammingExerciseFormat")
+    val java = saved("java")._1.newState
+    val main = ProgramTraceAnnotator.startMain(java).getOrElse(fail("the deployed Java answer has a main method"))
+    val runs = State(0)
+    val annotator = new WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
+      val format: AnnotationFormat[ProgrammingState, ProgramTrace] = AnnotationFormat.ProgramTraceFormat
+      def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
+          partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] = {
+        runs.update(_ + 1)
+        AnnotationRun(scala.concurrent.Promise[ProgramTrace]().future, () => ())
+      }
+    }
+    val interaction: WorkbookInteractionElement[Program] = new WorkbookInteractionElement[Program] {
+      override val elementId = "program"
+      override val defaultValue = java
+      override lazy val childrenOfThisElement = List.empty[WorkbookElement]
+      override val associatedFactory = TextInteraction.factory
+      override val annotationElements = List(annotator)
+    }
+    val controller = OfflineController.of(TestExecutionContext(), interaction)
+    controller.updateHistory(interaction)(_ => history)
+    controller.setStateFromUserInteraction(interaction, java, UpdateImportance.MAJOR, _root_.java.time.Instant.now())
+    val feedback = controller.feedback(interaction)
+    given scala.concurrent.ExecutionContext = scala.concurrent.ExecutionContext.global
+    feedback.getOrCalculateAnnotation(AnnotationFormat.ProgramTraceFormat).zip(
+      feedback.getOrCalculateAnnotation(AnnotationFormat.ProgramTraceFormat, force = true, AnnotationRequest.RunMain(main))).map { (plain, chosen) =>
+      assertEquals(runs.now(), 0, "the deployed run is reused")
+      assertEquals(plain.value.main, Some(main))
+      assert(plain.value.entries.nonEmpty, "the deployed run's log")
+      assertEquals(chosen, plain)
+    }
+  }
+
+  // The current codecs write a set in one order; the deployed version wrote it in the order it kept it, and its feedback
+  // names the answer by the key of that JSON.
+  test("deployed feedback finds an answer whose sets that version wrote in another order") {
+    import it.evadid.workbook.interactions.slideshow.{SlideshowGrader, SlideshowState}
+    import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+    val format = InteractionFormat.SlideshowFormat
+    val panels = (1 to 3).map(index => it.evadid.workbook.serialization.WorkbookElementReference(s"panel-$index", None))
+    val answer = SlideshowState(panels, Set.empty).recordTransitionByIndex(0, 1, java.time.Instant.EPOCH)
+      .recordTransitionByIndex(1, 2, java.time.Instant.EPOCH.plusSeconds(1))
+    val grader = SlideshowGrader(false)
+    val time = java.time.Instant.parse("2026-11-28T12:00:00Z")
+    val current = ujson.read(InteractionHistoryJson.fromHistory(format, InteractionHistory.empty(format)
+      .addState(it.evadid.workbook.history.InteractionState(answer, it.evadid.workbook.sync.UpdateImportance.MAJOR, time))
+      .addGrading(GradingResult(grader, answer, GradingStatus.Correct, None, None, time))).serialized)
+    val events = current("historyJson")("events")("values").arr
+    val written = events.find(_.obj.contains("newState")).get("newState")
+    written("events") = ujson.Arr.from(written("events").arr.reverse)
+    val deployedKey = it.evadid.core.util.crypto.ContentIdentity.key(written)
+    val currentKey = InteractionFormat.referenceOf(format, answer).fingerprint
+    assertNotEquals(deployedKey, currentKey)
+    val deployed = current.render().replace(currentKey, deployedKey)
+    val history = InteractionHistoryJson.deserialize(deployed).typedAs(format)
+    assertEquals(history.answerEvents.map(_.gdpDeployedReference), Set(Option(StateReference(deployedKey))))
+    assertEquals(history.gradingForState(Seq(grader), answer).graderResultMap(grader).gradingStatus, GradingStatus.Correct)
+    // Written again, the answer is in the current order, and its feedback still finds it.
+    val again = InteractionHistoryJson.deserialize(InteractionHistoryJson.fromHistory(format, history).serialized).typedAs(format)
+    assertEquals(again.gradingForState(Seq(grader), answer).graderResultMap(grader).gradingStatus, GradingStatus.Correct)
   }
 
   // The source text is kept; the current construction from it decides the structure (owners, main method).

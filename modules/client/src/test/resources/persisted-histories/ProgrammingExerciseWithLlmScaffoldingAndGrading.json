@@ -16,9 +16,9 @@
                 }
               ],
               "dependencies": [
-                "Turtle",
+                "FetchText",
                 "System",
-                "FetchText"
+                "Turtle"
               ]
             }
           },
@@ -29,7 +29,7 @@
         {
           "$type": "ScaffoldingCompletedEvent",
           "record": {
-            "state": "StateReference(sha256:b537c047faa57e77599d48bd6c366a886b1d140eb5668bd672c0474caa60f900)",
+            "state": "StateReference(sha256:df2ba3bdb048286308a9f141d1cc13368f733b7e5e3fb081cfbcadbfec513982)",
             "scaffoldingStatus": {
               "$type": "ScaffoldingFeedback",
               "feedback": [
@@ -47,7 +47,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:b537c047faa57e77599d48bd6c366a886b1d140eb5668bd672c0474caa60f900)",
+          "state": "StateReference(sha256:df2ba3bdb048286308a9f141d1cc13368f733b7e5e3fb081cfbcadbfec513982)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -55,7 +55,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:b537c047faa57e77599d48bd6c366a886b1d140eb5668bd672c0474caa60f900)",
+            "state": "StateReference(sha256:df2ba3bdb048286308a9f141d1cc13368f733b7e5e3fb081cfbcadbfec513982)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",
