@@ -256,4 +256,39 @@ class GdpDeployedDataSpec extends FunSuite {
     ujson.read(gdp)("knownUsageData").arr.foreach(entry => assertEquals(upickle.default.read[InteractionHistoryJson](entry(1)).toTyped.size,
       entry(1)("historyJson")("events")("values").arr.size))
   }
+
+  // That version wrote a message's author as its JSON text inside a string; its references hold no messages.
+  test("deployed chats and LLM feedback transcripts keep their authors, written again as objects") {
+    import it.evadid.core.datastructures.chat.{Message, MessengerModel}
+    import it.evadid.workbook.interactions.basic.MessagingInteraction.MessengerModelScaffolding
+    val messages = ujson.Arr(ujson.Obj("text" -> "Hint",
+      "author" -> """{"name":"AI Agent","personId":"turtle-stitch-helper","role":"AGENT","abbreviation":"AI"}""",
+      "timestamp" -> "2026-11-28T12:00:00.123456793Z"))
+    val transcript = MessengerModel(List(Message("Hint", MessengerModel.pAgent, java.time.Instant.parse("2026-11-28T12:00:00.123456793Z"))))
+    def deployed(format: String)(edit: ujson.Value => Unit): String = {
+      val json = ujson.read(GdpDeployedFixtures.read(s"persisted-histories/$format.json"))
+      json("historyJson")("events")("values").arr.foreach(edit)
+      json.render()
+    }
+    def writtenAgain(json: String): String = {
+      val read = InteractionHistoryJson.deserialize(json)
+      val written = InteractionHistoryJson.fromHistory(read.format, read.toTyped).serialized
+      assert(!written.contains("\\\"personId\\\""), s"${read.format.name}: an author is an object")
+      assertEquals(InteractionHistoryJson.deserialize(written).toTyped.events.values: Set[?], read.toTyped.events.values: Set[?])
+      written
+    }
+
+    val text = deployed("TextInputWithLlmGradingAndScaffoldingFormat")(_.obj.get("record").foreach(record =>
+      Seq("additionalData", "additionalInformation").filter(record.obj.contains).foreach(key => record(key) = ujson.Obj("messages" -> messages))))
+    val feedback = InteractionHistoryJson.deserialize(writtenAgain(text)).typedAs(InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat)
+    assertEquals(feedback.gradingRecords.values.flatMap(_.values).map(_.additionalData).toList, List(Some(transcript)))
+    assertEquals(feedback.scaffoldingRecords.values.map(_.additionalInformation).toList, List(Some(transcript)))
+
+    val chat = deployed("MessagingInteractionFormat")(_.obj.get("newState").foreach(state => state("messengerModel")("messages") = messages))
+    val answer = InteractionHistoryJson.deserialize(chat).typedAs(InteractionFormat.MessagingInteractionFormat).answerEvents.head
+    assertEquals(answer.newState, MessengerModelScaffolding(transcript))
+    // Feedback names it by the key of its JSON as that version wrote it.
+    assertEquals(answer.gdpDeployedReference, Some(StateReference(it.evadid.core.util.crypto.ContentIdentity.key(eventsOf(chat).head("newState")))))
+    writtenAgain(chat)
+  }
 }

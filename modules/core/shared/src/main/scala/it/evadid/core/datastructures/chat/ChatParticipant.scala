@@ -1,8 +1,7 @@
 package it.evadid.core.datastructures.chat
 
 import upickle.default.*
-import it.evadid.core.datastructures.chat.ChatParticipant.{BasicPerson, *}
-import it.evadid.core.util.io.Serializer
+import it.evadid.core.datastructures.chat.ChatParticipant.BasicPerson
 
 trait ChatParticipant {
   def name: String
@@ -10,19 +9,16 @@ trait ChatParticipant {
   def role: SenderRole
   def abbreviation: Option[String]
   def toBasic: BasicPerson = BasicPerson(name, personId, role, abbreviation)
-  def toSerializable: BasicPerson = BasicPerson(name, personId, role, abbreviation)
 }
 
 object ChatParticipant {
 
-  given rwPerson: ReadWriter[ChatParticipant] = new Serializer[ChatParticipant] {
-    override def serialize(obj: ChatParticipant): String = {
-      write(obj.toSerializable)(using BasicPerson.derived$ReadWriter)
-    }
-    override def deserialize(str: String): ChatParticipant = {
-      read(str)(using BasicPerson.derived$ReadWriter)
-    }
-  }.uPickleReadWrite
+  /** Writes a participant as its [[BasicPerson]]; reads that, or else a participant written by the version deployed for
+    * the GdP course ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData.chatParticipant]]).
+    */
+  given ReadWriter[ChatParticipant] = readwriter[ujson.Value].bimap[ChatParticipant](participant => writeJs(participant.toBasic),
+    json => scala.util.Try(read[BasicPerson](json)).fold(failure =>
+      it.evadid.workbook.interactions.programming.state.GdpDeployedData.chatParticipant(json).getOrElse(throw failure), identity))
 
   case class BasicPerson(name: String, personId: String, role: SenderRole, abbreviation: Option[String]) extends ChatParticipant derives ReadWriter {
   }

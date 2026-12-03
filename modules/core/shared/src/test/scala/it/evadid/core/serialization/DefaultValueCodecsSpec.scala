@@ -32,7 +32,7 @@ class DefaultValueCodecsSpec extends FunSuite {
     val serializable = ChatParticipant.BasicPerson("Agent", "agent", SenderRole.AGENT, Some("AI"))
     roundTrip(basic)
     roundTrip(serializable)
-    assertEquals(basic.toSerializable.abbreviation, basic.abbreviation)
+    assertEquals(basic.toBasic.abbreviation, basic.abbreviation)
     assertEquals(serializable.toBasic.abbreviation, Some("AI"))
   }
   test("numeric constraint snapshots and Turtle project state have default codecs") {

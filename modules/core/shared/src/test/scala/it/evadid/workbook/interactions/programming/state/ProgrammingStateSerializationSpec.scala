@@ -64,6 +64,8 @@ class ProgrammingStateSerializationSpec extends FunSuite {
         it.evadid.vm.types.BeDataType.Int, VariablePosition.StaticOf(it.evadid.vm.naming.BeEntityName.fromCodeString("Main")))),
         Map("main.twice" -> FunctionConfig(Map("n" -> it.evadid.vm.types.BeDataType.Int), Some(it.evadid.vm.types.BeDataType.Int)))))
     all.foreach(meta => assertEquals(upickle.default.read[ProgrammingStateMetaInformation](upickle.default.write(meta)), meta))
+    assertEquals(all.map(meta => upickle.default.writeJs(meta).obj("$type").str),
+      Seq("JavaStateMetaInformation", "PythonStateMetaInformation", "SnapStateMetaInformation"))
     Seq(VariablePosition.Program, VariablePosition.LocalOf(it.evadid.vm.naming.BeEntityName.fromCodeString("main")))
       .foreach(position => assertEquals(upickle.default.read[VariablePosition](upickle.default.write(position)), position))
   }

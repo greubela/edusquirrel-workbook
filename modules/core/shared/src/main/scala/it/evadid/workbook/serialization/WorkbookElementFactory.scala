@@ -88,11 +88,11 @@ object WorkbookElementFactory {
   val serializerRefBasedJson: Serializer[WorkbookElement] = new Serializer[WorkbookElement]() {
     override def serialize(obj: WorkbookElement): String = {
       val ser = obj.associatedFactory.toSelfContainedElementUnsafe(obj)
-      write(ser)(using WorkbookElementSerializable.regularSerializer)
+      write(ser)
     }
 
     override def deserialize(str: String): WorkbookElement = {
-      val ser = read(str)(using WorkbookElementSerializable.regularSerializer)
+      val ser = read[WorkbookElementSerializable](str)
       parse(ser, Map())
     }
   }
