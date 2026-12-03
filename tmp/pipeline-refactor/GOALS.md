@@ -165,6 +165,10 @@ writes text and parses it). Snap and BeExpression keep their states; `associated
 
 ## Order of work (streams)
 
+PRs (stacked, drafts): base `claude/relaxed-gates-hky99j` → `andre-dev` (greubela/edusquirrel-workbook#766);
+S1 `claude/pipeline-s1-internal-representation` (#767) and S2 `claude/pipeline-s2-layered-diagnostics` (#768) into
+the base; later streams get their own branch and PR into the base, which merges each finished stream.
+
 - **S1 State (goal 6):** `ProgrammingStateInternalRepresentation` with its text codec and snapshot spec; legacy schemas
   read-only and converted via `ProgrammingStateConverter`; `fromRaw` and the three converters on the pipeline;
   derivations, graders, workbooks and editors' state views switched to the new state.
