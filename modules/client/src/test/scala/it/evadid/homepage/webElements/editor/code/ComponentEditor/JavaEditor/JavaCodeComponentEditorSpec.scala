@@ -257,6 +257,29 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("the class diagram flags the main methods of the worker's analysis; a flag runs its main without opening it") {
+    val source = "public class First {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}\n\n" +
+      "class Second {\n  public static void main(String[] args) {\n    forward(2);\n  }\n\n  static void helper() {}\n}"
+    val state = answer(source)
+    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
+      runMain = Some(main => runs.update(_ :+ main)))
+    mountedAsync(view(component)) { root =>
+      def flags = all(root, ".uml-entry__run")
+      eventually(flags.size == 2, "the analysis finds both main methods").flatMap { _ =>
+        assertEquals(flags.map(_.getAttribute("aria-label")),
+          List("Run this main method: First.main(String[])", "Run this main method: Second.main(String[])"))
+        assertEquals(flags.map(_.getAttribute("title")).distinct, List(english("classdiagram-runmain")))
+        val opened = heading(root)
+        click(flags(1))
+        assertEquals(runs.now(), Vector(ProgrammingStateConverter.mainEntries(state.now().raw).orThrow(1).path))
+        assertEquals(heading(root), opened, "the flag does not open its method")
+        state.set(read(source.replace("public static void main(String[] args) {\n    forward(2);", "static void draw() {\n    forward(2);")))
+        eventually(flags.size == 1, "the next analysis finds one main method")
+      }.map(_ => assertEquals(flags.map(_.getAttribute("aria-label")), List("Run this main method: First.main(String[])")))
+    }
+  }
+
   test("the answer's dependencies decide which libraries exist: a turtle it lacks is an unknown class, one it has a library") {
     val source = "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}"
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
@@ -357,7 +380,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   test("the Eva Java tab projects raw transport and publishes structured method edits") {
     val state = Var[ProgrammingState](read(mainClass))
-    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), () => (), () => ())
+    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), _ => (), () => ())
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels).copy(trace = Some(trace)))
     assertEquals(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = Seq(Java))), EvaTestContext.environment(evaLabels)).sideTabs.size, 2,
       "without a way to run the answer, Eva has no program output tab")

@@ -10,6 +10,8 @@ import it.evadid.facades.BrowserLoading
 enum UiIcon(val file: String, val logo: Boolean = false) {
   // Actions
   case Run extends UiIcon("run")
+  /** Runs a main method: a green flag, kept green like Snap's. */
+  case Flag extends UiIcon("flag", logo = true)
   case Stop extends UiIcon("stop")
   case Download extends UiIcon("download")
   case Chevron extends UiIcon("chevron")

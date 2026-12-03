@@ -255,6 +255,13 @@ the base; later streams get their own branch and PR into the base, which merges 
   - Open: `cleanedHistory` drops a stopped/failed run superseded by a completed one of the same answer regardless of
     its main; a first Java class overloading `main` runs its start as startup code also when another main is chosen;
     a Python main's span starts at its decorators.
+  - *UI part 1 done (class diagram):* `resources/icons/flag.svg` (`UiIcon.Flag`, keeps its green); the worker's
+    `ProgramAnalysis.mains` (`ProgramAnalysis.mainsOf`, also the annotator's) reach `CodeComponentEditor` like the
+    unknown boxes (`ProgramAnalyzer.latest`), and `UmlStructureSelector.MainFlags` ends each main's row in a flag
+    (matched by `MainEntry.path`; tooltip `ClassDiagram-RunMain`). A click calls `EvaEditorContext.runMain`:
+    `ProgramTraceSource.run(AnnotationRequest.RunMain(path))` (the output tab's Run passes `OfAnswer`; both commit
+    first), and Eva shows the program output tab. The Eva class-diagram tab is the only class-diagram view.
+    Part 2 (gutter, after S4): `CodeComponentEditor.mains` (`module` + `span.start` → line) and its `runMain`.
 - **S5 Clean-up (goal 1), after S1/S4:** Java entry point by the start-of-program rule (D7); text readers on the Parsed layer; delete the structure step
   (`vm/parsing/source` splitting, `StructuredProgramConversions`), `SourceTokens`, `detectedIn` re-tokenizing,
   `SnapCustomBlockMerge`; layers `private[conversion]` where possible.

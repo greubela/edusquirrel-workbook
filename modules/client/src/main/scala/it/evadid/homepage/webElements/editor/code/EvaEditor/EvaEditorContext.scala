@@ -5,13 +5,15 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.Cod
 
 /** Everything a language editor receives from Eva besides the answer: the page environment, Eva's appearance,
   * the last failed conversion, which editors mark in their source, and the latest conversion analysis of the answer,
-  * whose reading changes the structure editors note in their gutters and class diagram.
+  * whose reading changes the structure editors note in their gutters and class diagram. `runMain` runs the answer from
+  * one of its main methods, chosen in an editor by its green flag, and shows the run; none without a way to run it.
   */
 final case class EvaEditorContext(
     environment: EvaEditorEnvironment,
     appearance: EditorAppearance,
     conversionMarker: Signal[Option[EvaConversionFailure]],
-    conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None)
+    conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
+    runMain: Option[it.evadid.vm.conversion.layer.StructurePath => Unit] = None
 ) {
   def labels: EvaEditorLabels = environment.labels
   def logger: it.evadid.util.logging.Logger = environment.logger

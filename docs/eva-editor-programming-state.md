@@ -127,6 +127,11 @@ entries holding a change of the conversion analysis show a warning sign (`UmlCla
 `ExternalUmlClasses` adds read-only «library» boxes of the answer's own dependencies (`libraryUmlDiagram`, shown also
 while the program does not compile) and, as the selector's separate `unknown` input, dashed «unknown» boxes of the worker
 analysis's unknown dependency (`unknownUmlDiagram`), which stay faded and `aria-busy` while the next analysis is pending.
+Each main method of the committed program (`ProgramAnalysis.mains`, the worker's `ProgrammingStateConverter.mainEntries`,
+[main methods](programming-conversions.md#main-methods)) ends its row in a green flag (`UiIcon.Flag`,
+`UmlStructureSelector.MainFlags`, matched by `StructurePath`). Clicking it runs that main as the output tab's Run does
+(commit what the editor shows, then `ProgramTraceSource.run(AnnotationRequest.RunMain(path))`) through
+`EvaEditorContext.runMain`, and Eva shows the program output tab; without a way to run the answer there are no flags.
 
 Design rule: UML classes are drawn with square corners; rounded corners are reserved for object cards.
 Hovering a diagram entry only tints its background: text does not move and no frame appears.

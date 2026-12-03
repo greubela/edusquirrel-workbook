@@ -260,5 +260,6 @@
   "TurtleStitch-DownloadButton": "Download det viste projekt",
   "TurtleStitch-RedownloadProgram": "Download din afgift",
   "ClassDiagram-ExpandClass": "Udvid klasse",
-  "ClassDiagram-CollapseClass": "Minimer klasse"
+  "ClassDiagram-CollapseClass": "Minimer klasse",
+  "ClassDiagram-RunMain": "Kør denne main-metode"
 }

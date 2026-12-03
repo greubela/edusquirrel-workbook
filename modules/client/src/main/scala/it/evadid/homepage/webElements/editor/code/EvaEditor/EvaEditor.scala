@@ -6,6 +6,8 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
+import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.Future
@@ -46,7 +48,13 @@ final case class EvaEditor(
   private def tabs: Seq[EvaEditorTab] = tabsFor(config.now())
   private val tabsSignal = config.signal.distinctBy(current => (current.enabledLanguages, current.snapConfig)).map(tabsFor)
   private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, tabsSignal.map(_.map(_.language)), analyzer)
-  private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed)
+  /** Runs of a main method chosen in the editor (its green flag), which the program output tab then shows. */
+  private val mainRuns = new EventBus[StructurePath]
+  private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
+    runMain = environment.trace.map(trace => main => {
+      trace.run(AnnotationRequest.RunMain(main))
+      mainRuns.emit(main)
+    }))
   private val selected = underlyingVar.signal.combineWith(tabsSignal).map((source, current) =>
     current.find(_.language == source.associatedLanguage)).distinct
 
@@ -72,11 +80,13 @@ final case class EvaEditor(
   /** A tab click sets the workbook's language when there is one (which then converts the answer), else converts. */
   private def choose(tab: EvaEditorTab): Unit = language.fold(conversion.switchTo(tab))(_.set(tab.language))
 
-  /** Choosing an editing mode shows the class diagram, which highlights what the mode edits. */
-  override def sideTabRequests: EventStream[String] = editor.flatMapSwitch {
+  /** Choosing an editing mode shows the class diagram, which highlights what the mode edits; running a main method
+    * shows the program output.
+    */
+  override def sideTabRequests: EventStream[String] = EventStream.merge(editor.flatMapSwitch {
     case Some(diagram: EvaClassDiagramControls) => diagram.diagramRequests.mapTo(EditorClassDiagramSideTab.key)
     case _ => EventStream.empty
-  }
+  }, mainRuns.events.mapTo(EditorProgramOutputSideTab.key))
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     Seq(EditorConfigSideTab(editor, environment.labels), EditorClassDiagramSideTab(editor, environment.labels)) ++

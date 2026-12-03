@@ -260,5 +260,6 @@
   "TurtleStitch-RedownloadProgram": "Deine Abgabe herunterladen",
   "ChatEditor-InputPlaceholder": "Frage hier eingeben",
   "ClassDiagram-ExpandClass": "Klasse aufklappen",
-  "ClassDiagram-CollapseClass": "Klasse minimieren"
+  "ClassDiagram-CollapseClass": "Klasse minimieren",
+  "ClassDiagram-RunMain": "Diese main-Methode ausführen"
 }

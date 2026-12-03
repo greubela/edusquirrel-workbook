@@ -10,7 +10,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   * keystrokes of an unfinished token; the run belongs to the answer, so leaving the tab keeps it.
   */
 final class EditorProgramOutputSideTab(answer: Signal[ProgrammingState], environment: EvaEditorEnvironment, trace: ProgramTraceSource) extends EvaSideTab {
-  override val tabKey: String = "eva-program-output"
+  override val tabKey: String = EditorProgramOutputSideTab.key
   override def caption(context: Any): Signal[String] = environment.labels.outputTab
   override def icon: UiIcon = UiIcon.Console
 
@@ -19,4 +19,8 @@ final class EditorProgramOutputSideTab(answer: Signal[ProgrammingState], environ
       actions = Seq(ProjectDownloadButton(answer, environment.labels.execution, environment.projectName)) ++
         environment.resetToDefault.toSeq.map(reset => button(typ := "button", title <-- environment.labels.reset,
           UiIcon.Reset.element, span(child.text <-- environment.labels.reset), onClick --> (_ => reset())))).getDomElement()
+}
+
+object EditorProgramOutputSideTab {
+  val key: String = "eva-program-output"
 }

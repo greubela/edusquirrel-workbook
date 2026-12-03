@@ -14,7 +14,8 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{structureButtonsShownVar, codeMirrorConfigVar, modeVar, privateMembersShownVar}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
+import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
@@ -40,7 +41,9 @@ final class CodeComponentEditor[S](
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
     /** The latest conversion analysis of the answer: what reading it into the shared tree changes. */
     conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
-    humanLanguage: Signal[HumanLanguage] = Val(English)
+    humanLanguage: Signal[HumanLanguage] = Val(English),
+    /** Runs the answer from the main method at a path, after committing what the editor shows; without it, no flags. */
+    runMain: Option[StructurePath => Unit] = None
 )(using programming: S <:< ProgrammingState) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls {
   import CodeComponentEditor.*
   import CodeComponentNavigation.isFunction
@@ -62,6 +65,10 @@ final class CodeComponentEditor[S](
   private val unknownClasses = ProgramAnalyzer.latest(analysis, Option.empty[BeUnknownDependency])(_.unknownDependency)
     .combineWith(analysis.map(_ == ProgramAnalyzer.Status.Pending))
     .map((unknown, pending) => UmlStructureSelector.Unknown(unknown.fold(UmlClassDiagram(Nil))(ProgrammingStateConverter.unknownUmlDiagram), pending))
+  /** The committed program's main methods ([[ProgrammingStateConverter.mainEntries]]) from the worker's analysis, the
+    * last ones kept while the next is analysed: their green flags run them.
+    */
+  private val mains: Signal[Vector[MainEntry]] = ProgramAnalyzer.latest(analysis, Vector.empty[MainEntry])(_.mains).distinct
   /** Located warnings (unknown dependencies, unreadable statements), only while the analysis describes the current source. */
   private[code] val warnings = analysis.combineWith(labels.warnings.all).map {
     case (ProgramAnalyzer.Status.Ready(result), texts) => result.warnings.map(warning =>
@@ -97,7 +104,8 @@ final class CodeComponentEditor[S](
     showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers),
     labels = labels.uml,
     notes = marking.diagramNotes,
-    unknown = unknownClasses)
+    unknown = unknownClasses,
+    mainFlags = runMain.map(run => UmlStructureSelector.MainFlags(mains.map(_.map(_.path).toSet).distinct, Observer(run))))
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
   private val source = state.zoomLazy(sources.printed)((current, text) => language.parse(text, current)).distinct
@@ -267,7 +275,8 @@ object CodeComponentEditor {
       CodeComponentEditor(componentLanguage(context), context.logger, view(binding.answer), context.loading,
         appearance = Some(context.appearance), config = binding.fractionalConfig, diagnostics = context.conversionDiagnostics,
         conversion = context.conversion,
-        humanLanguage = context.environment.humanLanguage)
+        humanLanguage = context.environment.humanLanguage,
+        runMain = context.runMain)
     }
   }
 }

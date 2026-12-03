@@ -15,7 +15,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
-import it.evadid.workbook.abstractions.annotation.{AnnotationState, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
@@ -200,6 +200,22 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       val closeAgain = mount(again)
       eventually(log(again.ref) == "old\nend\n", "a new panel shows the recorded trace").andThen(_ => closeAgain())
     }
+  }
+
+  test("a main method's flag runs that main alone, after the commit, and its trace records which one ran") {
+    val source = "class First { public static void main(String[] args) { System.out.println(\"first\"); } }\n" +
+      "class Second { public static void main(String[] args) { System.out.println(\"second\"); } }"
+    val program = ProgrammingStateInternalRepresentation.fromRaw(source, Java, KnownDependencies.libraries)
+    val second = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(program.raw).orThrow(1).path
+    val fixture = Fixture(program)
+    val panel = fixture.panel()
+    val close = mount(panel)
+    ProgramTraceSource.of(fixture.interactions, fixture.interaction, BasicLogger()).run(AnnotationRequest.RunMain(second))
+    eventually(log(panel.ref).endsWith("second\n"), panel.ref.textContent).map { _ =>
+      assert(!log(panel.ref).contains("first\n"), log(panel.ref))
+      assertEquals(fixture.requests.now().size, 1)
+      assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(Some(second)))
+    }.andThen(_ => close())
   }
 
   test("a program without a Python form cannot run and says why") {

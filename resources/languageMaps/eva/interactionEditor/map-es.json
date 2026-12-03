@@ -60,5 +60,6 @@
   "TurtleStitch-UploadButton": "Subir proyecto de TurtleStitch (XML)",
   "TurtleStitch-DownloadButton": "Descargar el proyecto mostrado",
   "ClassDiagram-ExpandClass": "Expandir clase",
-  "ClassDiagram-CollapseClass": "Minimizar clase"
+  "ClassDiagram-CollapseClass": "Minimizar clase",
+  "ClassDiagram-RunMain": "Ejecutar este método main"
 }

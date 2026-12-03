@@ -111,6 +111,21 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("the function the module code starts has a green flag on its row, which runs it") {
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def helper():\n    return 2\n\ndef main():\n    forward(helper())\n\nmain()\n", Python))
+    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
+      analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
+    mountedAsync(view(component)) { root =>
+      eventually(all(root, ".uml-entry__run").nonEmpty, "the analysis finds the main function").map { _ =>
+        assertEquals(all(root, ".uml-class__member--main").map(row => row.closest(".uml-class").getAttribute("data-uml-class") -> row.firstElementChild.textContent),
+          List("__main__" -> "+main()"))
+        click(one(root, ".uml-entry__run"))
+        assertEquals(runs.now(), Vector(it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(state.now().raw).orThrow.head.path))
+      }
+    }
+  }
+
   test("member dialogs validate names, add static functions and generate constructor assignments") {
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw("print(1)", Python))
     mountedAsync(view(editor(state))) { root =>

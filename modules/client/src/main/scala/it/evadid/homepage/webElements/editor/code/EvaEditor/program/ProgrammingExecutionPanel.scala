@@ -5,7 +5,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.simulation.python.{ProgramLogKind, ProgramTrace}
-import it.evadid.workbook.abstractions.annotation.{AnnotationState, AnnotationStatus}
+import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 /** Eva's console, shown in its program output side tab: the trace annotation of the current answer
@@ -50,7 +50,7 @@ final class ProgrammingExecutionPanel(
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
         button(typ := "button", UiIcon.Run.element, span(child.text <-- labels.run),
           disabled <-- runnable.combineWith(running).map((can, busy) => busy || !can),
-          onClick --> (_ => trace.run())),
+          onClick --> (_ => trace.run(AnnotationRequest.OfAnswer))),
         button(typ := "button", UiIcon.Stop.element, span(child.text <-- labels.stop),
           disabled <-- running.map(!_),
           onClick --> (_ => trace.stop())),

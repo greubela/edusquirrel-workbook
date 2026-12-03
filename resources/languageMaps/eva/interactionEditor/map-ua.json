@@ -60,5 +60,6 @@
   "TurtleStitch-UploadButton": "Завантажити проєкт TurtleStitch (XML)",
   "TurtleStitch-DownloadButton": "Завантажити показаний проєкт",
   "ClassDiagram-ExpandClass": "Розгорнути клас",
-  "ClassDiagram-CollapseClass": "Згорнути клас"
+  "ClassDiagram-CollapseClass": "Згорнути клас",
+  "ClassDiagram-RunMain": "Запустити цей метод main"
 }

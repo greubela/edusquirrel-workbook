@@ -60,5 +60,6 @@
   "TurtleStitch-UploadButton": "TurtleStitch projesi yükle (XML)",
   "TurtleStitch-DownloadButton": "Gösterilen projeyi indir",
   "ClassDiagram-ExpandClass": "Sınıfı genişlet",
-  "ClassDiagram-CollapseClass": "Sınıfı küçült"
+  "ClassDiagram-CollapseClass": "Sınıfı küçült",
+  "ClassDiagram-RunMain": "Bu main metodunu çalıştır"
 }
