@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.naming.BeEntityName
 
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
-import it.evadid.vm.conversion.Pipelines.PythonDeclared
+import it.evadid.vm.conversion.SourceSteps.PythonDeclared
 
 /** A Python text in the language-independent UML model, read from its declarations ([[ProgramDeclarations]], the
   * structure editors' reading): a box for its module code (functions and module variables, all static) and one per

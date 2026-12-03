@@ -11,8 +11,8 @@ There are exactly three kinds of converters, and exactly **one implementation of
    `ProgrammingStateSnapScalaModel.fromRaw`; nothing else turns text into a state.
 2. **State → `ProgrammingStateBeExpression`**: each language's one parser (`ProgrammingStateDerivations.expression`),
    guided by the state's meta information (Snap's variable places and types). A text state reads as a `RawProgram`
-   through `ProgrammingStateConverter.read` (Java's text as one compilation unit, Python's with its classes hoisted and
-   its visibilities as module meta); a Snap state through `readSnap`. The per-source readers' `parsed`
+   through `ProgrammingStateConverter.read` (Java's text as one compilation unit, Python's as one module, its classes
+   printed first, with its visibilities as module meta); a Snap state through `readSnap`. The per-source readers' `parsed`
    (`parsing.source`, for analyses and editors) read their text as one module through `read` too, so `Pipelines.rawToBe`
    is the only place that binds.
 3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateJavaStructured.of`, `ProgrammingStatePythonStructured.of`
@@ -46,6 +46,7 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`, `written`, `fragment`), views (`comparable`, `declarations`, `diagnostics`, `source`, `umlDiagram`, `externalUmlDiagram`), the entry function for the block editor (`withoutEntryFunction`, `withEntryFunction`) | `conversion` (`ProgrammingStateConverter`) |
 | Layer 0: formats, `RawProgram`, `ProjectCodec`, manifest | `conversion.project` |
 | Route assembly (`private[vm]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
+| Steps beside the route (`private[vm]`): a source as written (tokens, tolerant structure, Snap's XML document, declarations, class diagrams) and writing parts (fragments, Python to run, Snap documents) | `conversion` (`SourceSteps`, `WritingSteps`) |
 | Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations` | `conversion.layer` |
 | Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers | `conversion.javacode` (`JavaFrontend`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` |
 | Language-independent layer: `NeutralProgram`, `UnifyNames`, neutral patterns; built-in spellings | `conversion.neutral`, `conversion.intrinsics` |
@@ -54,7 +55,7 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Writing a project: `LanguageWriter`, `ProjectLayout`; module layout of printers | `conversion.writing`, `conversion.printing` |
 | Source stages for Java, Python and Snap (editors' per-source readers) | `parsing.source` |
 | Snap block validation and mapping | `conversion.snapexpression`, `turtlestitchexpression` |
-| Class hoisting / structured states | `conversion.structured` |
+| Raw text to structured states (class hoisting) | `conversion.structured` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
 

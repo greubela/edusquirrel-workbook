@@ -32,7 +32,7 @@ import it.evadid.vm.conversion.snapcode.SnapCustomBlockMerge.{CustomBlockPlan, C
 
 /**
  * The one writer of Snap: a `BeExpression` as a Snap/TurtleStitch project ([[document]], used by
- * [[it.evadid.vm.conversion.Pipelines.snapWriting]]). Live Snap edits persist `getProjectXML()` instead of going
+ * [[it.evadid.vm.conversion.WritingSteps.snapWriting]]). Live Snap edits persist `getProjectXML()` instead of going
  * through this path.
  *
  * Each function becomes a custom block ([[SnapCustomBlockMerge]]); calls take their `s` from the definition that is
@@ -249,16 +249,8 @@ object BeToSnap {
    * has to become a top-level `<block-definition>`; otherwise its calls would load
    * as `Undefined!`.
    */
-  def collectFunctionDefs(expression: BeExpression): List[BeDefineFunction] = expression match
-    case defn: BeDefineFunction => (if BeProgram.isUnusedCode(defn) then Nil else List(defn)) ++ collectFunctionDefs(defn.body)
-    case seq: BeSequence => seq.body.toList.flatMap(collectFunctionDefs)
-    case BeStartProgram(Some(seq)) => seq.body.toList.flatMap(collectFunctionDefs)
-    case ifElse: BeIfElse => (ifElse.thenBody.body ++ ifElse.elseBody.body).toList.flatMap(collectFunctionDefs)
-    case whileExpr: BeWhile => whileExpr.body.body.toList.flatMap(collectFunctionDefs)
-    case repeat: BeRepeatNr => collectFunctionDefs(repeat.amount) ++ repeat.body.body.toList.flatMap(collectFunctionDefs)
-    case forExpr: BeFor => forExpr.body.body.toList.flatMap(collectFunctionDefs)
-    case loop: BeForEach => loop.body.body.toList.flatMap(collectFunctionDefs)
-    case _ => Nil
+  def collectFunctionDefs(expression: BeExpression): List[BeDefineFunction] =
+    SnapControlFlow.definedFunctions(expression).filterNot(BeProgram.isUnusedCode)
 
   /** `<palette>` must list every category the definitions use, or `loadCustomBlocks` downgrades them to `other` and
     * they vanish from their palette tab.

@@ -13,43 +13,37 @@ import scala.collection.immutable.VectorMap
   */
 object StructuredProgramConversions {
   /** Classes hoisted out of a source (first definition per name) and the code that remains. */
-  final case class Parts(definedClasses: Map[BeEntityName, String], remaining: String,
-      prepared: Option[SourceTextWithOrigins] = None)
+  final case class Parts(definedClasses: Map[BeEntityName, String], remaining: String)
 
   private val logger = Logger.withNameAndPrefixes(Some("StructuredProgramConversions"))
   private val mainName = BeEntityName.fromCodeString("Main")
   private def join(parts: Iterable[String]): String = parts.filter(_.trim.nonEmpty).mkString("\n\n")
 
   private def hoist(source: String, blocks: Vector[(String, SourceSpan)], python: Boolean, warn: String => Unit): Parts = {
-    val original = SourceTextWithOrigins(source)
-    val classes = blocks.foldLeft(VectorMap.empty[BeEntityName, SourceTextWithOrigins]) { case (saved, (name, span)) =>
+    val classes = blocks.foldLeft(VectorMap.empty[BeEntityName, String]) { case (saved, (name, span)) =>
       val entity = BeEntityName.fromCodeString(name)
       if saved.keys.exists(_.universalInterpretation() == entity.universalInterpretation()) then {
         warn(s"Duplicate class '$name' ignored; keeping the first definition."); saved
       } else {
         val children = blocks.map(_._2).filter(child => child.start > span.start && child.end <= span.end)
-        val text = original.slice(span.start, span.end).without(children.map(child => (child.start - span.start, child.end - span.start)))
-        saved.updated(entity, if python then repairEmptyBlocks(text.dedented) else text)
+        val text = SourceText.remove(source.slice(span.start, span.end), children.map(child => (child.start - span.start, child.end - span.start)))
+        saved.updated(entity, if python then repairEmptyBlocks(SourceText.dedent(text)) else text)
       }
     }
-    val rest = original.without(blocks.map((_, span) => span.start -> span.end))
-    val remaining = (if python then repairEmptyBlocks(rest) else rest).trimmed
-    val prepared = SourceTextWithOrigins.join((classes.values.toSeq :+ remaining).filter(_.text.nonEmpty), "\n\n")
-    Parts(VectorMap.from(classes.map((key, value) => key -> value.text)), remaining.text, Option.when(python)(prepared))
+    val rest = SourceText.remove(source, blocks.map((_, span) => span.start -> span.end))
+    Parts(classes, (if python then repairEmptyBlocks(rest) else rest).trim)
   }
 
-  /** A block header left without a body after hoisting receives `pass`, anchored to that header. */
-  private def repairEmptyBlocks(source: SourceTextWithOrigins): SourceTextWithOrigins = {
-    val lines = SourceParsing.parse(source.text, SourceLanguage.Python).structured.lines
-    val newline = if source.text.contains("\r\n") then "\r\n" else if source.text.contains("\r") then "\r" else "\n"
+  /** A block header left without a body after hoisting receives `pass`. */
+  private def repairEmptyBlocks(source: String): String = {
+    val lines = SourceParsing.parse(source, SourceLanguage.Python).structured.lines
+    val newline = if source.contains("\r\n") then "\r\n" else if source.contains("\r") then "\r" else "\n"
     // Insert only the missing bodies: rebuilding logical lines can add blank lines inside opaque imports/strings.
     lines.zipWithIndex.reverse.foldLeft(source) { case (current, (line, index)) =>
       val next = lines.drop(index + 1).find(_.code.nonEmpty)
       if line.opensBlock && next.forall(_.indent <= line.indent) then {
-        val at = if source.text.lift(line.span.end - 1).contains('\r') then line.span.end - 1 else line.span.end
-        val pass = newline + " " * (line.indent + 4) + "pass"
-        val inserted = SourceTextWithOrigins(pass, Vector.fill(pass.length)(source.offsets.lift(at - 1).getOrElse(0)))
-        SourceTextWithOrigins.join(Seq(current.slice(0, at), inserted, current.slice(at, current.text.length)), "")
+        val at = if source.lift(line.span.end - 1).contains('\r') then line.span.end - 1 else line.span.end
+        current.take(at) + newline + " " * (line.indent + 4) + "pass" + current.drop(at)
       } else current
     }
   }

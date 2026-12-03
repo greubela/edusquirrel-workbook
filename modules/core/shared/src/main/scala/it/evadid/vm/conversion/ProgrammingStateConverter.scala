@@ -66,7 +66,7 @@ object ProgrammingStateConverter {
   def comparable(raw: RawProgram): PipelineResult[LayoutFreeProgram] = Pipelines.rawComparable(raw)
 
   /** The classes, functions and attributes the program declares as written. Programs of Java or of Python modules only. */
-  def declarations(raw: RawProgram): PipelineResult[ProgramDeclarations] = Pipelines.rawDeclarations(raw)
+  def declarations(raw: RawProgram): PipelineResult[ProgramDeclarations] = SourceSteps.rawDeclarations(raw)
 
   /** What reading `raw` in `environment` reported, step by step: applied patterns, warnings and, last, a failure. */
   def diagnostics(raw: RawProgram, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): Vector[StepDiagnostics] =
@@ -81,8 +81,8 @@ object ProgrammingStateConverter {
     */
   def fragment(expression: BeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English,
       withoutUnparsable: Boolean = false): String = language match {
-    case AppLanguage.Java => Pipelines.javaFragment(humanLanguage)(expression).orThrow
-    case AppLanguage.Python => Pipelines.pythonFragment(humanLanguage, withoutUnparsable)(expression).orThrow
+    case AppLanguage.Java => WritingSteps.javaFragment(humanLanguage)(expression).orThrow
+    case AppLanguage.Python => WritingSteps.pythonFragment(humanLanguage, withoutUnparsable)(expression).orThrow
     case other => throw ProgrammingConversionException.unsupported(s"$other has no fragments.")
   }
 
@@ -97,12 +97,16 @@ object ProgrammingStateConverter {
   /** `program` as a Snap document with the meta information its structure implies, names spelled in `humanLanguage`. */
   def toSnapDocument(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage = English)
       : PipelineResult[(SnapScalaModel.Document, SnapStateMetaInformation)] =
-    Pipelines.snapWriting(humanLanguage)(program)
+    WritingSteps.snapWriting(humanLanguage)(program)
 
   /** A Snap document with its meta information read to the shared tree in `environment`. */
   def readSnap(document: SnapScalaModel.Document, meta: SnapStateMetaInformation,
       environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PipelineResult[BeStartProgram] =
     SnapFrontend.parse.andThen(Pipelines.snapToBe(environment))(document -> meta)
+
+  /** Snap XML as its lossless document model, or where the XML is broken. */
+  def snapDocument(xml: String): Either[it.evadid.vm.parsing.source.SyntaxFailure, SnapScalaModel.Document] =
+    SourceParsing.parse(xml, SourceLanguage.Snap).syntax
 
   /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance.
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for another language

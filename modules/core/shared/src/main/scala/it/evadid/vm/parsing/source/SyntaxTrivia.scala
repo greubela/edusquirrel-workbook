@@ -28,7 +28,7 @@ private[source] object SyntaxTrivia {
   def balanced(source: String, unreadable: Seq[ParsedAstElement], python: Boolean): Boolean =
     {
       val text = unreadable.map(_.span.text(source)).mkString("\n")
-      val tokens = if python then it.evadid.vm.conversion.Pipelines.pythonTokens(text) else it.evadid.vm.conversion.Pipelines.javaTokens(text)
+      val tokens = if python then it.evadid.vm.conversion.SourceSteps.pythonTokens(text) else it.evadid.vm.conversion.SourceSteps.javaTokens(text)
       tokens.toOption.forall(read => SourceTokens.balanced(read.tokens))
     }
 }

@@ -1,5 +1,7 @@
 package it.evadid.vm.parsing.source
 
+import it.evadid.vm.conversion.{Pipelines, SourceSteps}
+
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
@@ -18,7 +20,7 @@ import it.evadid.vm.conversion.pythoncode.{PythonFrontend, PythonFunctionDef, Py
 final class PythonSource private[source] (val source: String) extends ParsedSource {
   override def language: ProgrammingLanguage = AppLanguage.Python
 
-  lazy val structured: PythonSourceStructured = Pipelines.pythonStructure(source).toOption
+  lazy val structured: PythonSourceStructured = SourceSteps.pythonStructure(source).toOption
     .getOrElse(throw IllegalStateException("Reading the Python structure failed."))
 
   /** Step 2: the syntax tree ([[PythonProgramParser]]) of the source with its library definitions blanked
@@ -34,7 +36,7 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   lazy val unreadable: Vector[PythonUnparsable[Parsed]] = syntax.subtree.collect { case node: PythonUnparsable[Parsed] @unchecked => node }.toVector
 
   /** The classes, methods and functions the structure editors work with. */
-  lazy val declarations: ProgramDeclarations = Pipelines.pythonDeclarations(read).toOption.map(_.declarations)
+  lazy val declarations: ProgramDeclarations = SourceSteps.pythonDeclarations(read).toOption.map(_.declarations)
     .getOrElse(throw IllegalStateException("Reading the Python declarations failed."))
 
   /** Whether every bracket, string and comment is closed. */

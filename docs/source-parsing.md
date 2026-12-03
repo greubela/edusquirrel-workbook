@@ -5,9 +5,10 @@ All textual `ProgrammingState` parsing enters through
 Java, Python and Snap own separate, lazy stages behind this entry point. Recent small
 sources are reused globally; large projects stay with their owner. Java/Python binding
 results are cached per `ProgrammingEnvironment`.
-Editors and analyses read these stages instead of invoking grammars themselves. Code outside `vm` (the client's
-editors) reads a text through `ProgrammingStateConverter.source(text, language)`, a `SourceView` of the same stages
-with the declarations, unreadable parts and balance, and no syntax tree.
+Editors and analyses read these stages instead of invoking grammars themselves. Code outside `vm` (editors, states,
+graders, the worker) reads a text through `ProgrammingStateConverter.source(text, language)`, a `SourceView` of the
+same stages with the declarations, unreadable parts, balance and Java's entry classes, and no syntax tree, and Snap XML
+through `ProgrammingStateConverter.snapDocument`. Only the flowchart gutters read language-specific syntax trees.
 
 | Stage | Java / Python | Snap |
 | --- | --- | --- |
@@ -55,7 +56,7 @@ grammar reads a normalized text (`PythonSourceText`: tabs, dedenting, line endin
 joined logical lines) whose map back to original UTF-16 offsets gives every node of the
 Python tree its span in the text as written; positions are never recovered by searching
 for source fragments. Bound placeholders
-retain their syntax identity; preparation carries offsets through class hoisting.
+retain their syntax identity. A state's text is read as it is printed, so the bound locations are its own.
 
 Tests: `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `JavaStructuredSpec`, `PythonStructuredSpec`, `SnapSourceSpec` and
 `SourceParsingSpec`. See [programming conversions](programming-conversions.md)
