@@ -3,8 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
-import it.evadid.core.datastructures.uml.UmlClassDiagram
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.binding.JavaToExpression
@@ -13,14 +12,13 @@ import it.evadid.vm.conversion.binding.PythonToExpression
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.conversion.project.{RawModule, RawProgram}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
-import it.evadid.vm.conversion.javacode.{BeToJava, JavaCompilationUnit, JavaFrontend}
-import it.evadid.vm.conversion.layer.{Declarations, LanguageFrontend, ProgramDeclarations, SourceProgram, TextFrontend}
+import it.evadid.vm.conversion.javacode.JavaFrontend
+import it.evadid.vm.conversion.layer.{LanguageFrontend, SourceProgram, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.UnifyNames
 import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram}
-import it.evadid.vm.conversion.pythoncode.{BeToPython, PythonFrontend, PythonModule}
-import it.evadid.vm.conversion.snapcode.{BeToSnap, SnapFrontend, SnapProgram, SnapToNeutral}
-import it.evadid.vm.conversion.views.{JavaUmlClasses, PythonUmlClasses}
+import it.evadid.vm.conversion.pythoncode.PythonFrontend
+import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram, SnapToNeutral}
 import it.evadid.vm.conversion.views.LayoutFreeProgram
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapScalaModel}
