@@ -1,6 +1,5 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.distribution.commandTypes.WorkerCommands.ConversionAnalysisRequest
@@ -10,7 +9,6 @@ import it.evadid.vm.conversion.{ConversionAnalysis, TargetConversion}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.editing.commits.CommitSize
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
-import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -22,12 +20,10 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * draft supersedes a pending analysis. A switch converts in a Future; its result is dropped when the draft changed,
   * a newer switch was requested or the editor was unmounted, and a successful one is passed to `commit`.
   */
-final class EvaConversionController(draft: Var[ProgrammingState], commit: ProgrammingState => Unit, environment: ProgrammingEnvironment,
-    humanLanguage: Signal[HumanLanguage], languages: Signal[Seq[ProgrammingLanguage]], analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
+final class EvaConversionController(draft: Var[ProgrammingState], commit: ProgrammingState => Unit,
+    languages: Signal[Seq[ProgrammingLanguage]], analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
   import EvaConversionController.*
 
-  /** The page's language, in which converted programs spell the exercise's dictionary names. */
-  private val human = Var[HumanLanguage](English)
   private val request = Var(Option.empty[Request])
   private val lastSwitch = Var(Option.empty[PipelineResult[ProgrammingState]])
   private val mounted = Var(false)
@@ -78,9 +74,8 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
       val shown = draft.now()
       val source = converted(shown)
       val token = Request()
-      val language = human.now()
       request.set(Some(token))
-      Future(tab.convert(source, environment, language)).map { outcome =>
+      Future(tab.convert(source)).map { outcome =>
         if mounted.now() && request.now().contains(token) && draft.now() == shown then {
           outcome.toOption.foreach { converted =>
             lastSwitch.set(None)
@@ -97,7 +92,6 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
   /** Binds the controller's lifetime to the editor element: unmounting and draft changes drop pending work. */
   val binders: Seq[Modifier[HtmlElement]] = Seq(
     onMountCallback(_ => mounted.set(true)),
-    humanLanguage --> human.writer,
     onUnmountCallback { _ =>
       mounted.set(false)
       forget()

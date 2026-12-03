@@ -165,7 +165,8 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
   test("switching tabs keeps a program built from reporters: Snap blocks, Java methods and back to Python") {
-    val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python)
+    val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
     def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
     val expected = drawing(source)
     assertEquals(expected.flatMap(_.args), List(10.0))

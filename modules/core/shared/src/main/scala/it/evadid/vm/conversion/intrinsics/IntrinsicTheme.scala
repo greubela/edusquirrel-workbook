@@ -19,7 +19,7 @@ trait IntrinsicTheme {
   def spellings: Seq[IntrinsicSpelling]
 
   /** Whether the binder reads this theme's calls by name (with aliases, and keeping the written name where the
-    * environment lacks the library), so only the writers use its spellings.
+    * program does not depend on the library), so only the writers use its spellings.
     */
   def readByName: Boolean = false
   def definitions: Seq[(String, it.evadid.vm.code.defining.BeDefineFunction)] = Seq.empty

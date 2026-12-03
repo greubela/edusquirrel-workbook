@@ -41,6 +41,10 @@ class Gdp1WorkbookSpec extends FunSuite {
       parameterAdvance + "if distanz == 100:\n    distanz = 200\nelse:\n    distanz = 100\n")
   private val solutions = Seq(square, loop, squares, withFunction, increasing, alternating, oriented)
 
+  /** `code` as an answer of the drawing `task`, with the task's libraries. */
+  private def answer(task: TurtleRecreateShapeInteraction, code: String): ProgrammingStateInternalRepresentation =
+    ProgrammingStateInternalRepresentation.fromRaw(code, Python, task.dependencies)
+
   /** Requests every grader of a programming task for `state`, as the check button does. */
   private def grade(graders: Seq[WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo]], state: ProgrammingState)
       : Future[Seq[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]]] =
@@ -48,7 +52,7 @@ class Gdp1WorkbookSpec extends FunSuite {
 
   tasks.zip(solutions).zipWithIndex.foreach { case ((task, source), index) =>
     test(s"task ${index + 1}: an independently authored solution passes every drawing and structure test") {
-      grade(task.gradingElements, ProgrammingStateInternalRepresentation.fromRaw(source, Python)).map { results =>
+      grade(task.gradingElements, answer(task, source)).map { results =>
         results.foreach(result => assert(result.gradingStatus.isCorrect, clues(task.elementId, result.grader, result.gradingStatus)))
       }
     }
@@ -74,7 +78,7 @@ class Gdp1WorkbookSpec extends FunSuite {
 
   test("all reference solutions also pass after conversion to Snap blocks") {
     Future.traverse(tasks.zip(solutions)) { (task, source) =>
-      grade(task.gradingElements, ProgrammingStateInternalRepresentation.fromRaw(source, Python).toSnapScalaModel).map { results =>
+      grade(task.gradingElements, answer(task, source).toSnapScalaModel).map { results =>
         results.foreach(result => assert(result.gradingStatus.isCorrect, clues(task.elementId, result.grader, result.gradingStatus)))
       }
     }
@@ -82,7 +86,7 @@ class Gdp1WorkbookSpec extends FunSuite {
 
   test("all reference solutions pass as structured Java programs using the shared interpreter") {
     Future.traverse(tasks.zip(solutions)) { (task, source) =>
-      val java = ProgrammingStateInternalRepresentation.fromRaw(source, Python).toJavaState
+      val java = answer(task, source).toJavaState
       grade(task.gradingElements, java).map { results =>
         results.foreach(result => assert(result.gradingStatus.isCorrect, clues(task.elementId, java, result.grader, result.gradingStatus)))
       }
@@ -90,7 +94,7 @@ class Gdp1WorkbookSpec extends FunSuite {
   }
 
   test("previews and grading share the static BeExpression drawing for all languages") {
-    val python = ProgrammingStateInternalRepresentation.fromRaw(oriented, Python)
+    val python = answer(tasks(6), oriented)
     val expected = python.toBeExpression.turtleCommandExecutionInfo.completedCommands
     Seq[ProgrammingState](python, python.toSnapScalaModel, python.toJavaState).foreach { source =>
       assertEquals(it.evadid.vm.analysis.ProgramAnalysis.of(source).drawing, Right(expected), source.associatedLanguage.name)
@@ -101,7 +105,7 @@ class Gdp1WorkbookSpec extends FunSuite {
     val examples = Seq(tasks(1) -> square, tasks(2) -> withFunction, tasks(3) -> withFunction.replace("quadrat", "anderer_name"),
       tasks(4) -> increasing.replace("distanz", "andere_laenge"))
     Future.traverse(examples) { (task, code) =>
-      grade(task.gradingElements, ProgrammingStateInternalRepresentation.fromRaw(code, Python)).map { results =>
+      grade(task.gradingElements, answer(task, code)).map { results =>
         assert(results.head.gradingStatus.isCorrect, clues(task.elementId, results.head.gradingStatus))
         assert(results.tail.exists(!_.gradingStatus.isCorrect), task.elementId)
       }
@@ -324,7 +328,7 @@ class Gdp1WorkbookSpec extends FunSuite {
 
   test("structure grading results round-trip through InteractionHistoryJson") {
     val task = tasks(3)
-    grade(task.gradingElements, ProgrammingStateInternalRepresentation.fromRaw(withFunction, Python)).map { results =>
+    grade(task.gradingElements, answer(task, withFunction)).map { results =>
       val history = InteractionHistory.empty(TurtleRecreateShapeInteractionFormat).addGradings(results)
       val envelope = InteractionHistoryJson.fromHistory(TurtleRecreateShapeInteractionFormat, history)
       val restored = read[InteractionHistoryJson](write(envelope))

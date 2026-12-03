@@ -131,22 +131,21 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
 
   private def snowflakeTests: ProgrammingTestSuite = {
     import ProgrammingUnitTestGrader.DrawingTest
-    val environment = Some(TurtleRecreateShapeInteraction.defaultEnvironment)
     def curve(id: String, length: Double, depth: Int, requireRecursion: Boolean = false): ProgrammingUnitTestGrader =
       ProgrammingUnitTestGrader(s"monks-k4-$id", s"""assert run_function("koch", [$length, $depth])["status"] == 'Completed'""",
-        sharedProgramEnvironment = environment,
+        sharedProgram = true,
         drawingTest = Some(DrawingTest.Matches(TurtleGraphic(Sketch.koch(length, depth)), requireRecursion = requireRecursion)))
 
     ProgrammingTestSuite(List(
       curve("base", 90, 0).copy(publicDescription = Some(lm("sec4KochBaseCheck")), publishInvocationArguments = true),
       curve("curve", 135, 1).copy(publicDescription = Some(lm("sec4KochCurveCheck")), publishInvocationArguments = true),
       ProgrammingUnitTestGrader("monks-k4-startup", """assert run_program()["status"] == 'Completed'""",
-        publicDescription = Some(lm("sec4KochStartupCheck")), sharedProgramEnvironment = environment,
+        publicDescription = Some(lm("sec4KochStartupCheck")), sharedProgram = true,
         drawingTest = Some(DrawingTest.DrawnBy("koch"))),
       ProgrammingUnitTestGrader("monks-k4-recursion",
         """assert (run_function("koch", [135, 3], trace_calls=True)["recursiveCallCount"] >
           |        run_function("koch", [135, 1], trace_calls=True)["recursiveCallCount"])""".stripMargin,
-        publicDescription = Some(lm("sec4KochRecursionCheck")), sharedProgramEnvironment = environment),
+        publicDescription = Some(lm("sec4KochRecursionCheck")), sharedProgram = true),
       curve("transfer", 137.5, 4, requireRecursion = true).copy(importance = HIDDEN_TEST)))
   }
 

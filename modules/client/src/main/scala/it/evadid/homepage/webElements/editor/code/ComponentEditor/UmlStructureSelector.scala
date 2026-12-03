@@ -14,8 +14,9 @@ import it.evadid.core.datastructures.uml.*
 
 /** A language-independent UML model rendered as class boxes: name, attributes and functions.
   * It shows the `selection` it is given and reports clicks to `choose`; the owner decides what is selected.
-  * Only the program's own classes are clickable and get the `classFooter`. Library and unknown classes are
-  * read-only boxes under a stereotype; implied members (used, but defined nowhere) are marked in any box. Private
+  * Only the program's own classes are clickable and get the `classFooter`. Library classes are read-only boxes under a
+  * stereotype; the `unknown` classes (used, but defined nowhere) follow in their own style, marked pending while the
+  * analysis that finds them runs, and their implied members are marked. Private
   * members, attributes and methods alike, are listed only while `showPrivateMembers` holds. Every class can collapse
   * to its title without changing selection.
   */
@@ -27,14 +28,17 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     showPrivateMembers: Signal[Boolean] = Val(true),
     labels: UmlStructureSelector.OriginLabels,
     /** Notes on entries, shown as a warning sign whose title holds them (e.g. what switching languages changes). */
-    notes: Signal[Map[UmlEntityKey, Seq[String]]] = Val(Map.empty)) extends HtmlAppElement {
+    notes: Signal[Map[UmlEntityKey, Seq[String]]] = Val(Map.empty),
+    unknown: Signal[UmlStructureSelector.Unknown] = Val(UmlStructureSelector.Unknown.none)) extends HtmlAppElement {
   import it.evadid.core.datastructures.uml.UmlSelectedEntity
   import UmlRelationLayout.*
   private val root = Var(Option.empty[dom.Element])
   private val boxes = Var(Map.empty[String, Box])
   private val markerId = s"uml-${UUID.randomUUID()}"
 
-  /** Box positions in the row's content coordinates, which the arrows share however far the row is scrolled. */
+  /** Box positions in the row's content coordinates, which the arrows share however far the row is scrolled. An
+    * unknown box of a name the diagram also has (`turtle.spin` next to the library `turtle`) does not move its arrows.
+    */
   private def measure(): Unit = root.now().foreach { parent =>
     val viewport = parent.getBoundingClientRect()
     val originLeft = viewport.left + parent.clientLeft - parent.scrollLeft
@@ -44,7 +48,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       val node = nodes(index).asInstanceOf[dom.Element]
       val rect = node.getBoundingClientRect()
       node.getAttribute("data-uml-class") -> Box(rect.left - originLeft, rect.top - originTop, rect.width, rect.height)
-    }.toMap
+    }.distinctBy(_._1).toMap
     if next != boxes.now() then boxes.set(next)
   }
 
@@ -94,7 +98,12 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     relationships,
     // A class whose origin changes (an edited library copy becomes the program's own) gets a new box.
     children <-- diagram.map(_.classes).split(umlClass => (umlClass.name, umlClass.origin))((key, _, umlClass) =>
-      renderClass(umlClass, key._2)), trailing)
+      renderClass(umlClass, key._2)),
+    div(cls := "uml-unknown-classes",
+      cls("uml-unknown-classes--pending") <-- unknown.map(_.pending),
+      aria.busy <-- unknown.map(_.pending),
+      children <-- unknown.map(_.diagram.classes).split(_.name)((_, _, umlClass) => renderClass(umlClass, UmlClassOrigin.Unknown))),
+    trailing)
 
   private def renderClass(umlClass: Signal[UmlClass], origin: UmlClassOrigin): Element = {
     val texts = labels.of(origin)
@@ -155,6 +164,14 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
 }
 
 object UmlStructureSelector {
+  /** The «unknown» boxes of what a program implies but nothing defines, apart from its own and its libraries' classes;
+    * `pending` while the analysis that finds them runs, the boxes then being the last analysis's.
+    */
+  final case class Unknown(diagram: UmlClassDiagram, pending: Boolean)
+  object Unknown {
+    val none: Unknown = Unknown(UmlClassDiagram(Nil), pending = false)
+  }
+
   /** Stereotypes and hints of read-only boxes, and the hint of implied members, by `blockeditor` map key. */
   final class OriginLabels(text: LanguageMapContentId => Signal[String]) {
     /** The stereotype shown above a read-only class's name, and the hint explaining it. */

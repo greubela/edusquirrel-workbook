@@ -56,8 +56,9 @@ object BeToSnap {
   }
 
 
-  /** The project of the mini program and of the empty program. */
-  lazy val mini: SnapScalaModel.Document = SnapScalaModel.Document(Vector(project(BeProgram.miniProgram().fullProgram)))
+  /** The project of the mini program, which draws with the turtle library its header names, and of the empty program. */
+  lazy val mini: SnapScalaModel.Document = SnapScalaModel.Document(Vector(project(BeProgram.miniProgram().fullProgram,
+    dependencies = Set(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))))
 
   lazy val empty: SnapScalaModel.Document = SnapScalaModel.Document(Vector(project(BeStartProgram(None))))
 

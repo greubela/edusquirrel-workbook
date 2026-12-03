@@ -11,7 +11,6 @@ import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRende
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.ProgrammingExerciseLine
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic, TurtleRecreateShapeInteraction}
@@ -23,10 +22,10 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[TurtleRecreateShapeInteraction] {
 
   /** Editor side module replaying the drawing of the bound answer step by step. */
-  private[homepage] def turtleStepsCard(fullInfo: FullInfo, source: Signal[ProgrammingState], environment: ProgrammingEnvironment,
+  private[homepage] def turtleStepsCard(fullInfo: FullInfo, source: Signal[ProgrammingState],
       analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, frame: Seq[Point[Double]] = Nil): ElementCard =
     ElementCard(fullInfo, InteractionEditorLabel.TurtleSteps("Title"),
-      new TurtleStepPanel(source, id => fullInfo.signals.textSignal(id), environment, analyzer = analyzer, frame = frame).getDomElement(),
+      new TurtleStepPanel(source, id => fullInfo.signals.textSignal(id), analyzer = analyzer, frame = frame).getDomElement(),
       icon = Some(UiIcon.Steps))
 
   private def framePoints(target: TurtleGraphic) =
@@ -38,7 +37,7 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
       .getOrElse(throw IllegalArgumentException("A shape exercise needs its shape grader."))
     // Drawings and the shape comparison follow the answer itself, after a short pause in typing.
     def shapeCard = ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
-      CompareShapePreview(fullInfo, answer.signal, shapeGrader.desiredResult, shapeGrader.comparisonPolicy, element.environment).getDomElement(),
+      CompareShapePreview(fullInfo, answer.signal, shapeGrader.desiredResult, shapeGrader.comparisonPolicy).getDomElement(),
       icon = Some(UiIcon.Compare))
 
     ProgrammingExerciseLine(fullInfo, element, answer,
@@ -46,6 +45,6 @@ case object HtmlTurtleRecreateShapeRenderer extends LineBasedRenderingFactory[Tu
         snapConfig = SnapCodeEditorConfig.forPalette(element.exerciseConfig.availablePalette)),
       Some(element.instructionText.getOrElse(InteractionEditorLabel.TurtleStitch("RecreateShapeInstruction"))),
       overviewCards = List(shapeCard),
-      sideCards = () => List(shapeCard, turtleStepsCard(fullInfo, answer.signal, element.environment, frame = framePoints(shapeGrader.desiredResult))))
+      sideCards = () => List(shapeCard, turtleStepsCard(fullInfo, answer.signal, frame = framePoints(shapeGrader.desiredResult))))
   }
 }

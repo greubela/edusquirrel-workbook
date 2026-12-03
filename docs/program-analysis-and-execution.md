@@ -6,7 +6,7 @@ Programs are handled in two ways, independently of the editor language:
 | --- | --- | --- |
 | Engine | shared BeExpression (bounded interpreter, no side effects) | Pyodide in the workbook worker |
 | Provides | turtle run, called libraries, unknown dependencies and unsupported source (located Java/Python `warnings`), the Python form of the program | console log (output, errors, traced turtle and program function calls), network access, real Python semantics |
-| Entry point | [`ProgramAnalysis.of`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/ProgramAnalysis.scala)`(state, environment)` (core), `worker.programAnalysis` | `worker.runPython` with `PythonTurtleCalls.Traced` |
+| Entry point | [`ProgramAnalysis.of`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/ProgramAnalysis.scala)`(state)` (core; library calls bind to the state's dependencies), `worker.programAnalysis` | `worker.runPython` with `PythonTurtleCalls.Traced` |
 | Client | [`ProgramAnalyzer`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramAnalyzer.scala) | the trace annotation of the answer, see below |
 
 Drawings are always static: previews, step panels, graders and
