@@ -26,12 +26,17 @@ sealed trait FeedbackEvent[F <: InteractionFormat] extends InteractionEvent[F] {
   def state: StateReference
 }
 
+/** `gdpDeployedReference` is set only for an answer written by the version deployed for the GdP course
+  * ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData]]): the reference that version's feedback uses for
+  * it, which the history resolves to the converted answer ([[it.evadid.workbook.history.InteractionHistory.stateOf]]).
+  */
 @key("AnswerChangedEvent")
 case class AnswerChangedEvent[F <: InteractionFormat](
     newState: InteractionFormat.State[F],
     timestamp: Instant,
     updateImportance: UpdateImportance,
-    eventId: EventId = EventId.random()
+    eventId: EventId = EventId.random(),
+    gdpDeployedReference: Option[StateReference] = None
 ) extends InteractionEvent[F]
 
 sealed trait GradingEvent[F <: InteractionFormat] extends FeedbackEvent[F] {

@@ -64,8 +64,8 @@ val restored = decoded.typedAs(TextInteractionFormat)
 format before decoding. `deserialize(json)` validates the inner history immediately;
 a plain uPickle `read[InteractionHistoryJson]` reconstructs the envelope, with payload
 validation deferred until `toTyped` or `typedAs`. Merging different formats fails
-immediately. There are no older-schema readers, fallback formats or workbook-dependent
-type resolution; [storage](database/interaction-history.md) defines how malformed records are handled.
+immediately. Apart from [data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version),
+there are no older-schema readers, fallback formats or workbook-dependent type resolution; [storage](database/interaction-history.md) defines how malformed records are handled.
 
 ## Event contract
 

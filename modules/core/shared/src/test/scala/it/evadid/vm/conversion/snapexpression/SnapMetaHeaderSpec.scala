@@ -61,20 +61,4 @@ class SnapMetaHeaderSpec extends FunSuite {
     val damaged = snap.toSnapXml.replaceAll("<metaInformation>.*?</metaInformation>", "<metaInformation>{not json</metaInformation>")
     assertEquals(ProgrammingStateSnapScalaModel.fromRaw(damaged, KnownDependencies.libraries).metaInformation.variables, Map.empty)
   }
-
-  test("legacy Snap states' type headers become their meta information") {
-    val legacy = """<project name="p" app="Snap! 10" version="2"><scenes select="1"><scene name="p"><headers><variables>global size: int&#xD;count: int&#xD;global label</variables></headers><blocks><block-definition s="step %times" type="reporter" category="other"><header>def step(times: int) -&gt; int:
-    k: int</header><inputs><input type="%n"></input></inputs></block-definition></blocks><stage name="Stage"><sprites select="1"><sprite name="S"><scripts/></sprite></sprites></stage></scene></scenes></project>"""
-    assertEquals(SnapLegacyHeaders.metaInformation(document(legacy), Set(KnownDependencies.turtle)), SnapStateMetaInformation(Set(KnownDependencies.turtle),
-      Map("size" -> VariableConfig(name("size"), BeDataType.Int, VariablePosition.Program),
-        "count" -> VariableConfig(name("count"), BeDataType.Int, VariablePosition.LocalOf(name("main"))),
-        "label" -> VariableConfig(name("label"), BeDataType.AnyType, VariablePosition.Program)),
-      Map("step" -> FunctionConfig(Map("times" -> BeDataType.Int), Some(BeDataType.Int), Map("k" -> BeDataType.Int)))))
-    // The codec reads a state of that schema with them.
-    val saved = s"""{"$$type":"SnapModel","value":{"model":${upickle.default.write(document(legacy))},"usesDependencies":["Turtle"]}}"""
-    ProgrammingState.serializer.deserialize(saved) match {
-      case state: ProgrammingStateSnapScalaModel => assertEquals(state.metaInformation.variables("count").position, VariablePosition.LocalOf(name("main")))
-      case other => fail(s"expected a Snap state, read $other")
-    }
-  }
 }

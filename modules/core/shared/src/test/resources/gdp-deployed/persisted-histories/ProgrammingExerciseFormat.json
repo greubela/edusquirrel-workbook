@@ -564,6 +564,39 @@
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
+        },
+        {
+          "$type": "AnnotationGeneratedEvent",
+          "record": {
+            "state": "StateReference(sha256:8e621aecb898b4f230670611d975ea5ac66874f5d0d88f2c6ffade9031540fdc)",
+            "format": "ProgramTrace",
+            "status": {
+              "$type": "Failed",
+              "message": "Error"
+            },
+            "value": {
+              "entries": [
+                {
+                  "at": "2026-11-28T12:00:00.123456789Z",
+                  "kind": "Output",
+                  "message": "Output\n"
+                },
+                {
+                  "at": "2026-11-28T12:00:00.123456789Z",
+                  "kind": "Call",
+                  "message": "Turtle -> forward(100)"
+                },
+                {
+                  "at": "2026-11-28T12:00:00.123456789Z",
+                  "kind": "Error",
+                  "message": "Error\n"
+                }
+              ],
+              "omitted": 1
+            },
+            "time": "2026-11-28T12:00:00.123456794Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000006"
         }
       ]
     }

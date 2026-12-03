@@ -1,0 +1,75 @@
+{
+  "format": "ReorderMapIdInteractionFormat",
+  "historyJson": {
+    "events": {
+      "values": [
+        {
+          "$type": "AnswerChangedEvent",
+          "newState": {
+            "elements": [
+              "LangMapId(monksworkbook/cardstoryorderitem0)",
+              "LangMapId(monksworkbook/cardstoryorderitem1)",
+              "LangMapId(monksworkbook/cardstoryorderitem2)",
+              "LangMapId(monksworkbook/cardstoryorderitem3)",
+              "LangMapId(monksworkbook/cardstoryorderitem4)",
+              "LangMapId(monksworkbook/cardstoryorderitem5)",
+              "LangMapId(monksworkbook/cardstoryorderitem6)",
+              "LangMapId(monksworkbook/cardstoryorderitem7)"
+            ],
+            "currentOrder": [
+              3,
+              6,
+              5,
+              1,
+              0,
+              2,
+              4,
+              7
+            ],
+            "correctOrder": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "elementType": "LANGUAGE_MAP_IDS"
+          },
+          "timestamp": "2026-11-28T12:00:00.123456789Z",
+          "updateImportance": "MAJOR",
+          "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "GradingStartedEvent",
+          "state": "StateReference(sha256:3c51a8a077e70b659e4b69911eda604bc9b2db67bb68535beaa0b593fdf3718f)",
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "grader": "GraderReference(sha256:1f4e892fe8984c20177fdbc42ae5eded5188e5379778808fce372c46d650467d)",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "GradingCompletedEvent",
+          "record": {
+            "grader": "GraderReference(sha256:1f4e892fe8984c20177fdbc42ae5eded5188e5379778808fce372c46d650467d)",
+            "state": "StateReference(sha256:3c51a8a077e70b659e4b69911eda604bc9b2db67bb68535beaa0b593fdf3718f)",
+            "gradingStatus": "Incorrect",
+            "feedbackInformation": {
+              "$type": "LanguageMapBasedContent",
+              "languageMap": [
+                [
+                  "English",
+                  "Feedback"
+                ]
+              ]
+            },
+            "additionalData": null,
+            "gradingTime": "2026-11-28T12:00:00.123456791Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000003"
+        }
+      ]
+    }
+  }
+}

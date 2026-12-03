@@ -73,18 +73,12 @@ The Snap state's meta information is an attribute; `projectXml` writes its depen
 scene header entry when the XML does not already hold them, and Snap's own editor keeps the entry, so a downloaded project
 keeps it and is self-contained: reading XML adds the header's dependencies to those it is given.
 
-## Legacy states
+## Deployed GdP states
 
-The one exception to the persisted-data policy, requested explicitly and limited to this codec: `ProgrammingState`'s
-reader first reads the current schema and, only if that fails, the schemas of `ProgrammingStateJavaStructured` and
-`…PythonStructured` (now `ProgrammingStateLegacy`, read only): with meta information and `uncommitted` sources
-(`MetaInformationPayload`; drafts are dropped), and before it (`usesDependencies`, `LegacyPayload`). Java and Python
-states of both are read again from their program text with their libraries and Python's visibilities through the one
-route `ProgrammingStateConverter.fromLegacy`; a Snap project's type headers become its meta information (`SnapLegacyHeaders`). Java states saved with
-the former `mainIsModule` read in the current schema (the field is ignored) and their text follows the current rules.
-States are always written in the current schema. Tests: `ProgrammingStateSerializationSpec` (legacy JSON of every state kind,
-hand-written for Java and Python), `LegacyProgrammingStateHistorySpec` (saved histories of that schema, with Java, Snap
-and BeExpression answers, in `core/jvm` test resources), `SnapMetaHeaderSpec` (a legacy Snap state's type headers).
+The only earlier schema read is that of answers [written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)
+(`usesDependencies`): Java and Python from their program text with their libraries, a Snap project's type headers
+(`name: type` lines, `def f(a: int) -> t:` block signatures) as its meta information. States are always written in the
+current schema.
 
 ## Edits
 
@@ -96,4 +90,4 @@ and BeExpression answers, in `core/jvm` test resources), `SnapMetaHeaderSpec` (a
   script variable named like a program variable (`k` → `k2`), which Snap keeps apart but Python and Java cannot.
 
 Tests: `JavaGlobalCodeSpec`, `SnapMetaHeaderSpec`, `ProgrammingStateEditsSpec`, `MetaInformationRoundTripSpec`,
-`ProgrammingStateSerializationSpec`, `LegacyProgrammingStateHistorySpec`, `VisibilityRoundTripSpec`.
+`ProgrammingStateSerializationSpec`, `GdpDeployedDataSpec`, `VisibilityRoundTripSpec`.
