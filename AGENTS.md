@@ -4,7 +4,7 @@ The full user requirements are retained in [tmp/interaction-refactor/USER_PROMPT
 
 # Active parsing pipeline refactor
 
-The agreed design for the parsing pipeline refactor is retained in [tmp/pipeline-refactor/DESIGN.md](tmp/pipeline-refactor/DESIGN.md). Follow it on this branch.
+The agreed design for the parsing pipeline refactor is retained in [tmp/pipeline-refactor/DESIGN.md](tmp/pipeline-refactor/DESIGN.md). Follow it on this branch. The user's goals for finishing it are retained in [tmp/pipeline-refactor/USER_PROMPT.txt](tmp/pipeline-refactor/USER_PROMPT.txt); their status, plan and open decisions are in [tmp/pipeline-refactor/GOALS.md](tmp/pipeline-refactor/GOALS.md).
 
 # Repository directory rules
 

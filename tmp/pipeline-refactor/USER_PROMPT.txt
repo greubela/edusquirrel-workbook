@@ -1,0 +1,56 @@
+User requirements for finishing the parsing pipeline / editor refactor (2026-12-03, base branch andre-dev).
+Authoritative for this refactor; status and decisions are tracked in GOALS.md.
+
+1.) Reading and Writing Source code should be a clear pipeline with distinct steps and things which are in each step
+and things that are not. Each step should be as atomar as possible and re-used as frequently as possible. Expensive
+operations should be cached. There should be a small public API for conversions (the pipelines) and other classes and
+modules should not duplicate parsing or conversion behavior.
+
+2.) Replacement pattern should be explicit and when triggering a parsing process, one should get a parsing result that
+also contains warnings and information about every automatic transformation applied - ideally, grouped by layer /
+pipeline step.
+
+3.) The Editor should be sped up and use explicit warnings before changing code. Internally, it should work on a Var of
+the following structure:
+
+case class CodeComponentEditorState(
+	fullProgram: Program[ParsedAstElement],
+	currentlyShowing: StructureDefinition,
+	uncommittedChanges: Map[StructureDefinition, String]){
+)
+
+any change to the String shown only updates uncommittedChanges, so writes should return to the UI thread fast.
+
+Every change triggers a Future that waits 1 second and keeps a reference to the current editor state. if that has
+changed after the second, nothing is done. Otherwise, the editor will try to commit all changes. There should be a doc
+document outlining how this works (automatically merge things that do compile, do not commit change if it would be
+re-written automatically). It should also warn about automatic replacement patterns that will be applied (warning in
+the gutter), highlight the changes that are uncommitted with a special background color, and update the central Var on
+each commit (MAJOR if no uncommitted changes remain, MINOR if something could be committed but changes remain). To do
+so, the editor needs to run the pipeline to convert it into a BeExpression and see what would change.
+
+4.) The Tabs to switch language in the Editor should be deactivated by default. When analysis has run (convert it into
+BeExpression and see what changes), the editor tabs get clickable again. If a conversion would be possible lossless, it
+just shows up as plain clickable. If automatic transformations would be applied, it can be clicked but there should be
+a warning icon in addition to the target language icon.
+
+5.) Similarly, the UML diagram also should provide a warning next to all user code that would change when converting to
+a BeExpression in the corresponding method or class.
+
+6.) In Addition to the old ProgrammingStates, there should be
+
+ProgrammingStateInternalRepresentation(associatedLanguage: ProgrammingLanguage, parsedAst: Program[ParsedAstElement])
+used for at least Python and Java. The old programming states as current in DEPLOYED_FOR_GDP_DO_NOT_CHANGE should ALSO
+be supported as legacy data (single exception to the "no legacy data rule"). ProgrammingStateJava and
+ProgrammingStatePython should have an automatic conversion (provided by a pipeline in the public conversion API) by
+writing them as raw program code and using the parsing pipeline to convert them into the new format (any special
+changes like what was a main method etc. may be lost during this translation). The code component editor for python and
+java should be able to read all existing programming states but use this new internal representation for the local
+editor state and also push to the central state in this format).
+
+It might be a good idea, to save storage, if the Serializer of this programming state would zip the .json of the
+parsedAst?
+
+The goal is to finish this refactoring. First analyze what of these things already are implemented in a clean way,
+which areas would benefit from a refactor, and what things are not implemented yet (if there are good reasons not to
+implement them as outlined, say so). Update the migration documents accordingly.

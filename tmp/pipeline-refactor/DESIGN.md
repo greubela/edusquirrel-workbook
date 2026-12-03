@@ -1,7 +1,9 @@
 # Parsing pipeline refactor — agreed design
 
-Status: reading routes done (steps 1–5, merged); writing planned in [WRITE_PIPELINES.md](WRITE_PIPELINES.md)
-(branch `pipeline-writers`); editor commits follow on their own branch. Base branch: `andre-dev`.
+Status: reading routes and writers done (layered as in [LAYERED_PIPELINE.md](LAYERED_PIPELINE.md)); plan step 4 (one
+parser per language) still open, as the token-level structure step remains. The remaining work and the user's goals of
+2026-12-03 are tracked in [GOALS.md](GOALS.md), which supersedes "Long-term state shape" and "Editor commits" below.
+Base branch: `andre-dev`.
 
 Done: `AsyncDataCache` is configured (`CacheFunction`, `CacheLoggingConfig`) instead of subclassed and answers
 synchronous functions with `tryLoadingSync`; `vm/conversion/layer` holds `SyncPipeline`/`AsyncPipeline` with

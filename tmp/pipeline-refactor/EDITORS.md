@@ -1,6 +1,8 @@
 # Editor commits: implementation steps
 
-Status: model, commits and client binding done; later steps open. Implements "Editor commits" of [DESIGN.md](DESIGN.md) for the Java and Python
+Status: implemented on the current state model (drafts in the answer's `uncommitted` field, TEMPORARY pushes). To be
+replaced: [GOALS.md](GOALS.md) §3 and §6 move drafts into a local editor Var and the answer to
+`ProgrammingStateInternalRepresentation`; this file then describes what is removed. Implements "Editor commits" of [DESIGN.md](DESIGN.md) for the Java and Python
 structure editors (`CodeComponentEditor`); Snap and Eva's block editor keep publishing directly.
 
 ## Model
