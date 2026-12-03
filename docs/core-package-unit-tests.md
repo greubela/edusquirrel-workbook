@@ -103,7 +103,9 @@ sets another number), the longest first, reports each
 suite's duration and uses Playwright's Chromium, or `CHROMIUM_PATH` when set. It serves
 the CodeMirror bundle it builds from the locked npm packages, as the site does. Use its
 filename filter for focused runs, for example `npm run test:workbooks -- codemirror`;
-single files also run with `node --test`.
+single files also run with `node --test`. Related scenarios share one browser: launch Chromium
+once per file and give each scenario its own context, as `account-session` does, so they can run
+concurrently with isolated storage.
 
 Do not freeze chapter counts, lesson wording, button inventories, CSS dimensions
 or source-code spelling in automated tests. Review those when editing content or
