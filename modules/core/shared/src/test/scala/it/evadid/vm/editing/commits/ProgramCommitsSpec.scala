@@ -84,7 +84,7 @@ class ProgramCommitsSpec extends FunSuite {
     val after = before.withClasses(Vector(key -> PythonMethodEditing.insert(code, "count: int = 5", false)))
     val committed = before.withEdited(after).committed(CommitSize.Easy)
     assertEquals(committed.definedClasses, after.definedClasses)
-    assertEquals(committed.uncommitted, None)
+    assert(!committed.hasDrafts, "the owners stay as shown, all committed")
   }
 
 }

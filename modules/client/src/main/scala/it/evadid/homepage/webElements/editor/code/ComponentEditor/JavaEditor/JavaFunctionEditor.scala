@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.editing.text.JavaMethodEditing
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentRange}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentRange, FragmentSource}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
@@ -22,7 +22,7 @@ final class JavaFunctionEditor(
     loadingLabel: Signal[String],
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
-) extends FragmentCodeEditor[ProgrammingStateInternalRepresentation, JavaFunctionEditor.Function](logger, state, editorConfig, loadingLabel, diagnostics) {
+) extends FragmentCodeEditor[ProgrammingStateInternalRepresentation, JavaFunctionEditor.Function](logger, state, editorConfig, loadingLabel, diagnostics)(using FragmentSource.java) {
   import JavaFunctionEditor.Function
   import JavaMethodEditing.*
 

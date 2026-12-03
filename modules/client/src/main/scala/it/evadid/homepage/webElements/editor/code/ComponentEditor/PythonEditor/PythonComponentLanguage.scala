@@ -30,7 +30,7 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
   override def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
     ProgrammingStateConverter.externalUmlDiagram(Python, libraries, unknown)
   override def parse(source: String, current: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation =
-    ProgrammingStateInternalRepresentation.fromRaw(source, Python, current.availableDependencies)
+    current.withText(source)
   /** The module's functions are shown by their name, the module itself by its diagram name. */
   override def heading(key: UmlEntityKey, ofFunction: Boolean): String = (ofFunction, key.member) match {
     case (true, Some(member)) => if key.className == module.className then member.name else s"${key.className}.${member.name}"
@@ -76,8 +76,8 @@ object PythonComponentLanguage {
   private val module = UmlEntityKey(PythonMethodEditing.module.spelling(), None)
 
   val forEvaTab: EvaEditorTab = CodeComponentEditor.evaTab(Python, "",
-    answer => ProgrammingStateView(answer, inactive = ProgrammingStateInternalRepresentation.fromRaw("", Python)) {
-      case value: ProgrammingStateInternalRepresentation => value
+    answer => ProgrammingStateView(answer, inactive = ProgrammingStateInternalRepresentation.empty(Python)) {
+      case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == Python => value
     }((_, value) => value),
     context => PythonComponentLanguage(context.labels.python))
 }

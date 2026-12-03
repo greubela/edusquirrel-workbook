@@ -6,15 +6,16 @@
         {
           "$type": "AnswerChangedEvent",
           "newState": {
-            "$type": "PythonStructured",
+            "$type": "InternalRepresentation",
             "value": {
-              "$type": "ProgrammingStatePythonStructured",
-              "definedClasses": [],
-              "mainScript": "def sortiere(liste: list[int]):\n    # liste[i], liste[i] = wert und len(liste) stehen zur Verfügung;\n    # vertausche zwei Werte mit einer Hilfsvariable.\n    pass\n\nsortiere([5, 1, 4, 2, 8])",
-              "metaInformation": {
-                "$type": "PythonStateMetaInformation",
-                "availableDependencies": []
-              }
+              "modules": [
+                {
+                  "path": "main.py",
+                  "kind": "python-module",
+                  "text": "def sortiere(liste: list[int]):\n    # liste[i], liste[i] = wert und len(liste) stehen zur Verfügung;\n    # vertausche zwei Werte mit einer Hilfsvariable.\n    pass\n\nsortiere([5, 1, 4, 2, 8])"
+                }
+              ],
+              "dependencies": []
             }
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",

@@ -32,8 +32,14 @@ enum VariablePosition { Program; LocalOf(function); StaticOf(owner) }
 | Snap | the scene header entry `metaInformation` (`SnapMetaHeader`), else none: every project variable is the program's, typed by the values the program assigns it (only numbers: `float`, only truth values: `bool`, mixed: untyped). |
 
 - Converter 2 reads a state with its meta information: `ProgrammingStateConverter.read` (a raw program), `ProgrammingStateConverter.readSnap` (model and meta).
-- Converter 3 records what the expression's structure implies: `ProgrammingStateJavaStructured.of` (global code printed as
-  `Main`), `ProgrammingStatePythonStructured.of`, `ProgrammingStateSnapScalaModel.of` (`BeToSnap.metaInformation`).
+- Converter 3 records what the expression's structure implies: `ProgrammingStateInternalRepresentation.of` (Java's
+  global code written as `Main`; Python's visibilities as its module's `ModuleMeta`), `ProgrammingStateSnapScalaModel.of`
+  (`BeToSnap.metaInformation`).
+
+Java's and Python's `ProgrammingStateInternalRepresentation` holds a `RawProgram` of one module: its text, its
+`ModuleMeta` (Python's visibilities) and the program's dependencies; `metaInformation` is derived from them. It is
+persisted as that program (`$type` `InternalRepresentation`; module `path`, `kind` literal, `text`, `meta` when not
+empty, `dependencies` by name), never as a tree; the tree is read again by the cached parse step.
 
 So raw Java's `Main` converts to Python module code, and Python module code converted to Java and back stays module code.
 A read of `Main.x` where a parameter or local `x` hides the global variable has no shared form.
@@ -66,9 +72,11 @@ Libraries are not written: the blocks call them or the exercise gives them, so e
 ## Legacy states
 
 The one exception to the persisted-data policy, requested explicitly and limited to this codec: `ProgrammingState`'s
-reader first reads the current schema and, only if that fails, the schema before meta information (`usesDependencies`,
-`ProgrammingState.LegacyPayload`). Java and Python states of that schema are read again from their program text with
-their libraries; a Snap project's type headers become its meta information (`SnapLegacyHeaders`). Java states saved with
+reader first reads the current schema and, only if that fails, the schemas of `ProgrammingStateJavaStructured` and
+`…PythonStructured` (now `ProgrammingStateLegacy`, read only): with meta information and `uncommitted` sources
+(`MetaInformationPayload`; drafts are dropped), and before it (`usesDependencies`, `LegacyPayload`). Java and Python
+states of both are read again from their program text with their libraries and Python's visibilities through the one
+route `ProgrammingStateConverter.fromLegacy`; a Snap project's type headers become its meta information (`SnapLegacyHeaders`). Java states saved with
 the former `mainIsModule` read in the current schema (the field is ignored) and their text follows the current rules.
 States are always written in the current schema. Tests: `ProgrammingStateSerializationSpec` (legacy JSON of every state kind,
 hand-written for Java and Python), `LegacyProgrammingStateHistorySpec` (saved histories of that schema, with Java, Snap
@@ -76,9 +84,9 @@ and BeExpression answers, in `core/jvm` test resources), `SnapMetaHeaderSpec` (a
 
 ## Edits
 
-- `ProgrammingStateJavaStructured.mergeInto(functionName, fullFunctionDefinition)` replaces or adds one method of the
-  class holding the start. `ProgrammingStatePythonStructured.mergeInto` replaces or adds a module function. Whole-program edits keep the
-  meta information (`withSource`, `withClasses`).
+- `ProgrammingStateInternalRepresentation.mergeInto(functionName, fullFunctionDefinition)` replaces or adds one method
+  of the Java class holding the start, or a Python module function. Whole-program edits keep the meta information
+  (`withText`, `withOwners`, `withClasses`).
 - `ProgrammingStateSnapScalaModel.withModel` reads a Snap editor edit with the answer's meta information (entries of
   removed variables and blocks dropped; new project variables are the program's). `SnapNameConflicts` renames a block's
   script variable named like a program variable (`k` → `k2`), which Snap keeps apart but Python and Java cannot.

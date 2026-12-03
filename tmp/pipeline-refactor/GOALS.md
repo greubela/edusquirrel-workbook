@@ -133,9 +133,27 @@ the printed program.
 
 ## 6. `ProgrammingStateInternalRepresentation` for Java and Python
 
-Open; nothing exists yet. Legacy reading of the deployed schema already exists (`ProgrammingState.LegacyPayload`,
-the `DEPLOYED_FOR_GDP_DO_NOT_CHANGE` schema with `usesDependencies`, re-read from text; tests
-`ProgrammingStateSerializationSpec`, `LegacyProgrammingStateHistorySpec`).
+**Done (S1)**, with the refactors listed below. `ProgrammingStateInternalRepresentation(raw: RawProgram, uncommitted)`
+is the Java and Python answer state: one module (text, `ModuleMeta` with Python's visibilities) and the dependencies;
+its Parsed tree (`ParsedProgram`, `Pipelines.parse`, cached per text) and owners are derived. Converter 1
+`ProgrammingStateConverter.readState` (`PipelineResult`; text trimmed, Python's empty block headers get `pass`, blank
+text is the empty program, verbatim Java library classes become dependencies); converter 2 `ProgrammingStateConverter.read`
+of its `raw`; converter 3 `ProgrammingStateInternalRepresentation.of` (writer, D2). Codec: `$type`
+`InternalRepresentation` with the `RawProgram` (D1; pinned in `ProgrammingStateSerializationSpec`); the deployed and the
+meta-information schemas of `ProgrammingStateJavaStructured`/`…PythonStructured` (`ProgrammingStateLegacy`, read only)
+convert through `ProgrammingStateConverter.fromLegacy`. Runtime code, editors (`FragmentSource.java`/`python`,
+owners from `ProgramOwners`) and tests use the new state; classes are no longer hoisted (a nested class stays in its
+function; a Python class defined twice reads as the last definition, as Python runs it).
+
+Left for later streams:
+- S4: `uncommitted` (owners, not persisted) and its lens (`withEdited`, `committed`, `CommittedAnswer`,
+  `ProgrammingState.importance`) move to the editor's local state; `ProgramOwners.joined` normalizes the blank lines
+  between Python imports and the rest of the module when owners are committed.
+- S5: `StructuredProgramConversions` (only `repairEmptyBlocks` for `readState` and legacy hoisting remain),
+  `KnownDependencies.detectedIn` re-tokenizing the text (`readState`, `withOwners`), `ProgrammingStateDerivations`'
+  `javaSource`/`pythonSource` (for `ProgramAnalysis`), the token-structure fallback naming owners of unclosed Java
+  classes (`ProgramOwners`), and `SourceParsing` in `FragmentSource`/`JavaProjectExport`.
+- Java loose code stays as typed (owner `Main`); the BlueJ export writes it as classes (`JavaProjectExport.inClasses`).
 
 Plan:
 - New state `ProgrammingStateInternalRepresentation(associatedLanguage, parsed: SourceProgram[Node[Parsed]],

@@ -55,7 +55,7 @@ class PythonMethodEditingSpec extends FunSuite {
     val absent = BeEntityName.fromCodeString("Missing")
     assertEquals(PythonMethodEditing.source(state, absent), None)
     val edited = PythonMethodEditing.updated(state, PythonMethodEditing.module, "print(2)\n")
-    assertEquals(edited.mainScript, "print(2)")
+    assertEquals(edited.mainScript, "print(2)\n")
     assertEquals(edited.definedClasses, state.definedClasses)
     assertEquals(PythonMethodEditing.ownerAfter(PythonMethodEditing.module, "class Other:\n    pass\n"), PythonMethodEditing.module)
     assertEquals(PythonMethodEditing.ownerAfter(absent, "print(3)"), absent)

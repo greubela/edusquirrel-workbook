@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.layer.*
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentRange}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentRange, FragmentSource}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
@@ -24,7 +24,7 @@ final class PythonFunctionEditor(
     loadingLabel: Signal[String],
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
-) extends FragmentCodeEditor[ProgrammingStateInternalRepresentation, PythonFunctionEditor.Function](logger, state, editorConfig, loadingLabel, diagnostics) {
+) extends FragmentCodeEditor[ProgrammingStateInternalRepresentation, PythonFunctionEditor.Function](logger, state, editorConfig, loadingLabel, diagnostics)(using FragmentSource.python) {
   import PythonFunctionEditor.Function
 
   private def functions(source: ProgrammingStateInternalRepresentation, owner: BeEntityName) =
@@ -68,7 +68,7 @@ final class PythonClassEditor(
     loadingLabel: Signal[String],
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
-) extends FragmentCodeEditor[ProgrammingStateInternalRepresentation, BeEntityName](logger, state, editorConfig, loadingLabel, diagnostics) {
+) extends FragmentCodeEditor[ProgrammingStateInternalRepresentation, BeEntityName](logger, state, editorConfig, loadingLabel, diagnostics)(using FragmentSource.python) {
   override protected def locate(source: ProgrammingStateInternalRepresentation, owner: BeEntityName): Option[FragmentRange] =
     PythonMethodEditing.source(source, owner).map(text => FragmentRange(owner, 0, text.length))
   override protected def identify(source: ProgrammingStateInternalRepresentation, range: FragmentRange, previous: BeEntityName) = Some(range.owner)

@@ -28,7 +28,7 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   override def diagram(state: ProgrammingStateInternalRepresentation): UmlClassDiagram = ProgrammingStateConverter.umlDiagram(state)
   override def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
     ProgrammingStateConverter.externalUmlDiagram(Java, libraries, unknown)
-  override def parse(source: String, current: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation = current.withSource(source)
+  override def parse(source: String, current: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation = current.withText(source)
   override def heading(key: UmlEntityKey, ofFunction: Boolean): String =
     if ofFunction then key.member.fold("")(member => s"${key.className}.${member.name}") else s"class ${key.className}"
 
@@ -70,8 +70,7 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
 object JavaComponentLanguage {
   val forEvaTab: EvaEditorTab = CodeComponentEditor.evaTab(Java, " eva-editor--java",
     answer => ProgrammingStateView(answer, inactive = ProgrammingStateInternalRepresentation.empty(Java)) {
-      // A saved answer may still hold a library class verbatim; the editor shows it as the dependency it is.
-      case value: ProgrammingStateInternalRepresentation => value.toJavaState
+      case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == Java => value
     }((_, value) => value),
     context => JavaComponentLanguage(context.labels.java))
 }

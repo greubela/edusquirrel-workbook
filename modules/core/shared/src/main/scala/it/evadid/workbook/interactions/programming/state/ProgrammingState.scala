@@ -111,7 +111,7 @@ object ProgrammingState {
 
   /** Whether an editor shows changes not yet committed to `state`. */
   def hasUncommitted(state: ProgrammingState): Boolean = state match {
-    case value: ProgrammingStateInternalRepresentation => value.uncommitted.nonEmpty
+    case value: ProgrammingStateInternalRepresentation => value.hasDrafts
     case _ => false
   }
 
@@ -382,8 +382,10 @@ object ProgrammingStateSnapScalaModel {
   * followed by the parse step ([[ProgrammingStateInternalRepresentation.of]]).
   *
   * The structure editors edit it as owners ([[it.evadid.vm.editing.text.ProgramOwners]]: classes, Python's module);
-  * `uncommitted` holds the owners as an editor shows them while they differ from the committed text ([[edited]],
-  * [[committed]]). It is not persisted (drafts may be lost on reload) and goes away with the editor's local state.
+  * `uncommitted` holds the owners as an editor shows them where they differ from those read from the text: drafts not
+  * yet committed ([[hasDrafts]], [[edited]], [[committed]]), or, when they join to the text, the owners as the editor
+  * wrote them (a class typed next to a class stays in its owner, whitespace stays). It is not persisted (drafts may be
+  * lost on reload) and goes away with the editor's local state (stream S4).
   */
 final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conversion.project.RawProgram,
     uncommitted: Option[Vector[(BeEntityName, String)]] = None) extends ProgrammingLanguageState {
@@ -404,8 +406,18 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
   /** The Parsed layer of [[text]], read by the language's parse step (cached per text). */
   lazy val parsed: it.evadid.vm.conversion.ParsedProgram = it.evadid.vm.conversion.ProgrammingStateConverter.parse(raw).orThrow
 
-  /** The committed text as the owners the structure editors edit, in program order. */
-  lazy val owners: Owners = it.evadid.vm.editing.text.ProgramOwners.of(parsed, text)
+  /** The owners read from the text. */
+  private lazy val readOwners: Owners = it.evadid.vm.editing.text.ProgramOwners.of(parsed, text)
+
+  private def joins(shown: Owners): Boolean = it.evadid.vm.editing.text.ProgramOwners.joined(associatedLanguage, shown) == text
+
+  /** The committed text as the owners the structure editors edit, in program order: as an editor wrote them when they
+    * join to the text, else as read from it.
+    */
+  lazy val owners: Owners = uncommitted.filter(joins).getOrElse(readOwners)
+
+  /** Whether an editor shows changes not yet committed to the text. */
+  def hasDrafts: Boolean = uncommitted.exists(shown => !joins(shown))
 
   /** The classes: Java's owners; Python's owners without the module. */
   def definedClasses: scala.collection.immutable.VectorMap[BeEntityName, String] =
@@ -424,7 +436,13 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
   def withOwners(edited: Owners): ProgrammingStateInternalRepresentation = {
     val joined = it.evadid.vm.editing.text.ProgramOwners.joined(associatedLanguage, edited)
     ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(text = joined)),
-      dependencies = availableDependencies ++ KnownDependencies.detectedIn(joined, associatedLanguage, ProgrammingEnvironment.all)))
+      dependencies = availableDependencies ++ KnownDependencies.detectedIn(joined, associatedLanguage, ProgrammingEnvironment.all))).shownAs(edited)
+  }
+
+  /** This program with `shown` as its owners as an editor shows them, kept where they differ from those read. */
+  private def shownAs(shown: Owners): ProgrammingStateInternalRepresentation = {
+    val committed = copy(uncommitted = None)
+    committed.copy(uncommitted = Option.when(shown != committed.readOwners)(shown))
   }
 
   /** This program with the classes `classes` (Python's module code stays). */
@@ -435,22 +453,21 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
   def editedOwners: Owners = uncommitted.getOrElse(owners)
 
   /** The program as edited, committed or not. */
-  def edited: ProgrammingStateInternalRepresentation = uncommitted.fold(this)(shown => copy(uncommitted = None).withOwners(shown))
+  def edited: ProgrammingStateInternalRepresentation = if hasDrafts then withOwners(editedOwners) else this
 
   /** This answer with the edited owners of `view` (itself edited or not); the committed text stays, the view's libraries
     * are kept.
     */
-  def withEdited(view: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation = {
-    val shown = view.editedOwners
-    ProgrammingStateInternalRepresentation(raw.copy(dependencies = raw.dependencies ++ view.availableDependencies),
-      Option.when(shown != owners)(shown))
-  }
+  def withEdited(view: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation =
+    ProgrammingStateInternalRepresentation(raw.copy(dependencies = raw.dependencies ++ view.availableDependencies)).shownAs(view.editedOwners)
 
-  /** This answer with its uncommitted changes up to `upTo` committed ([[it.evadid.vm.editing.commits.ProgramCommits]]). */
-  def committed(upTo: it.evadid.vm.editing.commits.CommitSize): ProgrammingStateInternalRepresentation = uncommitted.fold(this) { shown =>
+  /** This answer with its uncommitted changes up to `upTo` committed ([[it.evadid.vm.editing.commits.ProgramCommits]]);
+    * the owners stay as shown.
+    */
+  def committed(upTo: it.evadid.vm.editing.commits.CommitSize): ProgrammingStateInternalRepresentation = if !hasDrafts then this else {
+    val shown = editedOwners
     val result = it.evadid.vm.editing.commits.ProgramCommits.committed(associatedLanguage, owners, shown, upTo).toVector
-    val next = if result == owners then copy(uncommitted = None) else copy(uncommitted = None).withOwners(result)
-    next.copy(uncommitted = Option.when(result != shown)(shown))
+    (if result == owners then this else withOwners(result)).shownAs(shown)
   }
 
   /** This program with `fullFunctionDefinition`, a function's whole source, as the function `functionName` of its start:
@@ -578,10 +595,6 @@ object ProgrammingStateInternalRepresentation {
   def fromRaw(text: String, language: ProgrammingLanguage, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateInternalRepresentation =
     it.evadid.vm.conversion.ProgrammingStateConverter.readState(text, language, allowedDependencies).orThrow
 
-  /** The program of an empty Python module written: an explicit entry point, called at the end. */
-  private lazy val emptyPythonModule: String =
-    it.evadid.vm.conversion.ProgrammingStateConverter.written(ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram),
-      it.evadid.vm.conversion.project.SourceKind.PythonModule).orThrow.globalCode.fold("")(_.text).trim
   private lazy val emptyPrograms: Map[ProgrammingLanguage, String] = Seq(Java, Python).map(language =>
     language -> of(ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram), language).text).toMap
 
@@ -590,25 +603,15 @@ object ProgrammingStateInternalRepresentation {
     */
   def emptyProgramText(language: ProgrammingLanguage): String = emptyPrograms(language)
 
-  /** Converter 3 for Java and Python (D2): `program` written by `language`'s writer
-    * ([[it.evadid.vm.conversion.ProgrammingStateConverter.written]]; Java's global code as `Main`, Python's classes before
-    * its module code), names spelled in `humanLanguage`, keeping the program's libraries and, as Python's module meta
-    * information, the visibilities Python cannot show; its tree is the parse step's.
+  /** Converter 3 for Java and Python (D2): `program` written as `language`'s module text with its module meta
+    * ([[it.evadid.vm.conversion.ProgrammingStateConverter.writtenModule]]), names spelled in `humanLanguage`, keeping the
+    * program's libraries; its tree is the parse step's.
     */
   def of(program: ProgrammingStateBeExpression, language: ProgrammingLanguage,
       humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
         it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStateInternalRepresentation = {
-    val written = it.evadid.vm.conversion.ProgrammingStateConverter.written(program, kind(language), humanLanguage).toEither
-      .fold(error => throw error, identity)
-    language match {
-      case Java => single(Java, it.evadid.vm.conversion.javacode.JavaWriter.classTexts(written).values.mkString("\n\n"), program.availableDependencies)
-      case _ =>
-        val (classes, writtenScript) = it.evadid.vm.conversion.pythoncode.PythonWriter.sources(written)
-        val script = writtenScript.trim
-        single(Python, it.evadid.vm.conversion.pythoncode.PythonModuleText.join(classes.values.toSeq,
-          if script.isEmpty && classes.isEmpty then emptyPythonModule else script), program.availableDependencies,
-          it.evadid.vm.conversion.project.ModuleMeta(visibilities = written.meta.visibilities))
-    }
+    val (text, meta) = it.evadid.vm.conversion.ProgrammingStateConverter.writtenModule(program, language, humanLanguage).orThrow
+    single(language, text, program.availableDependencies, meta)
   }
 
   /** Persisted as its Layer 0 program (D1): module paths, kinds, texts and meta information, and the libraries. The tree

@@ -8,7 +8,6 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
-import scala.collection.immutable.VectorMap
 
 /** A structured answer `S` as the named sources a [[FragmentCodeEditor]] edits: Java's classes, Python's classes
   * and module. The printed program joins `sources` with a blank line.
@@ -41,43 +40,37 @@ trait FragmentSource[S] {
   /** `answer` with its uncommitted changes up to `upTo` committed. */
   def committed(answer: S, upTo: CommitSize): S
 }
-
 object FragmentSource {
-  given java: FragmentSource[ProgrammingStateInternalRepresentation] with {
-    def language: ProgrammingLanguage = Java
-    def sources(state: ProgrammingStateInternalRepresentation): Seq[(BeEntityName, String)] = state.definedClasses.toSeq
-    def source(state: ProgrammingStateInternalRepresentation, owner: BeEntityName): Option[String] = state.definedClasses.get(owner)
-    def printed(state: ProgrammingStateInternalRepresentation): String = state.toString
-
-    /** A class whose edited declaration names another class that is not yet defined keeps its position under the new name. */
-    def updated(state: ProgrammingStateInternalRepresentation, owner: BeEntityName, code: String): (ProgrammingStateJavaStructured, BeEntityName) = {
-      val key = declaredJavaClass(code).filterNot(name => state.definedClasses.keys.exists(sameName(_, name))).getOrElse(owner)
-      (state.withClasses(VectorMap.from(state.definedClasses.map((name, value) => if name == owner then key -> code else name -> value))), key)
-    }
+  /** Java's and Python's internal representation as its owners ([[ProgrammingStateInternalRepresentation.owners]]); the
+    * editors of a language pass their instance explicitly, as both share the state type.
+    */
+  private abstract class Owners(val language: ProgrammingLanguage) extends FragmentSource[ProgrammingStateInternalRepresentation] {
+    def printed(state: ProgrammingStateInternalRepresentation): String = state.text
     def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
-      ProgrammingStateConverter.source(code, Java).onlyTriviaAround(start, end, spans)
-    def balanced(code: String): Boolean = ProgrammingStateConverter.source(code, Java).balanced
+      ProgrammingStateConverter.source(code, language).onlyTriviaAround(start, end, spans)
+    def balanced(code: String): Boolean = ProgrammingStateConverter.source(code, language).balanced
     def edited(state: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation = state.edited
     def withEdited(answer: ProgrammingStateInternalRepresentation, view: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation =
       answer.withEdited(view)
     def committed(answer: ProgrammingStateInternalRepresentation, upTo: CommitSize): ProgrammingStateInternalRepresentation = answer.committed(upTo)
   }
 
-  given python: FragmentSource[ProgrammingStateInternalRepresentation] with {
-    def language: ProgrammingLanguage = Python
-    def sources(state: ProgrammingStateInternalRepresentation): Seq[(BeEntityName, String)] =
-      (state.definedClasses.toSeq :+ (PythonMethodEditing.module -> state.mainScript)).filter(_._2.nonEmpty)
+  val java: FragmentSource[ProgrammingStateInternalRepresentation] = new Owners(Java) {
+    def sources(state: ProgrammingStateInternalRepresentation): Seq[(BeEntityName, String)] = state.definedClasses.toSeq
+    def source(state: ProgrammingStateInternalRepresentation, owner: BeEntityName): Option[String] = state.definedClasses.get(owner)
+
+    /** A class whose edited declaration names another class that is not yet defined keeps its position under the new name. */
+    def updated(state: ProgrammingStateInternalRepresentation, owner: BeEntityName, code: String): (ProgrammingStateInternalRepresentation, BeEntityName) = {
+      val key = declaredJavaClass(code).filterNot(name => state.definedClasses.keys.exists(sameName(_, name))).getOrElse(owner)
+      (state.withClasses(state.definedClasses.toVector.map((name, value) => if name == owner then key -> code else name -> value)), key)
+    }
+  }
+
+  val python: FragmentSource[ProgrammingStateInternalRepresentation] = new Owners(Python) {
+    def sources(state: ProgrammingStateInternalRepresentation): Seq[(BeEntityName, String)] = state.owners.filter(_._2.nonEmpty)
     def source(state: ProgrammingStateInternalRepresentation, owner: BeEntityName): Option[String] = PythonMethodEditing.source(state, owner)
-    def printed(state: ProgrammingStateInternalRepresentation): String = state.toString
-    def updated(state: ProgrammingStateInternalRepresentation, owner: BeEntityName, code: String): (ProgrammingStatePythonStructured, BeEntityName) =
+    def updated(state: ProgrammingStateInternalRepresentation, owner: BeEntityName, code: String): (ProgrammingStateInternalRepresentation, BeEntityName) =
       (PythonMethodEditing.updated(state, owner, code), PythonMethodEditing.ownerAfter(owner, code))
-    def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
-      ProgrammingStateConverter.source(code, Python).onlyTriviaAround(start, end, spans)
-    def balanced(code: String): Boolean = ProgrammingStateConverter.source(code, Python).balanced
-    def edited(state: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation = state.edited
-    def withEdited(answer: ProgrammingStateInternalRepresentation, view: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation =
-      answer.withEdited(view)
-    def committed(answer: ProgrammingStateInternalRepresentation, upTo: CommitSize): ProgrammingStateInternalRepresentation = answer.committed(upTo)
   }
 
   /** The name of the first Java class declared in `source`. */

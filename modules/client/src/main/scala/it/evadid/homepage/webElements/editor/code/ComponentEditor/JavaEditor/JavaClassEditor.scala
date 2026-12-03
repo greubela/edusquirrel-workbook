@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentRange}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentRange, FragmentSource}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
@@ -20,7 +20,7 @@ final class JavaClassEditor(
     loadingLabel: Signal[String],
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
-) extends FragmentCodeEditor[ProgrammingStateInternalRepresentation, BeEntityName](logger, state, editorConfig, loadingLabel, diagnostics) {
+) extends FragmentCodeEditor[ProgrammingStateInternalRepresentation, BeEntityName](logger, state, editorConfig, loadingLabel, diagnostics)(using FragmentSource.java) {
   override protected def locate(source: ProgrammingStateInternalRepresentation, name: BeEntityName): Option[FragmentRange] =
     source.definedClasses.get(name).map(text => FragmentRange(name, 0, text.length))
   override protected def identify(source: ProgrammingStateInternalRepresentation, range: FragmentRange, previous: BeEntityName) =

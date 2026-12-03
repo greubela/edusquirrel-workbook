@@ -252,7 +252,7 @@ class PythonEditorSpec extends EditorDomSuite {
       answer.set(structured)
       assertEquals(fallback.value, structured.toString)
       answer.set(ProgrammingState.fromRaw("int x = 1;", Java))
-      assertEquals(fallback.value, ProgrammingStateInternalRepresentation.fromRaw("", Python).toString, "the outgoing editor shows only its inactive Python value")
+      assertEquals(fallback.value, ProgrammingStateInternalRepresentation.empty(Python).toString, "the outgoing editor shows only its inactive Python value")
       assertEquals(answer.now(), ProgrammingState.fromRaw("int x = 1;", Java): ProgrammingState)
       }
     }

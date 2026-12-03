@@ -18,6 +18,8 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * structured answer.
   */
 class FragmentCodeEditorSpec extends EditorDomSuite {
+  /** The ranges of these tests are in Java answers. */
+  private given FragmentSource[ProgrammingStateInternalRepresentation] = FragmentSource.java
   private val logger = Logger.withNameAndPrefixes(Some("fragment-editor-test"), PrintToStdLogger.printNothing)
   private val helperClass = "class Helper {\n  void other() {}\n}"
   private val mainClass = "class Main {\n  static void helper() {}\n  static void main(String[] args) { forward(10); }\n}"
