@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.javacode.JavaLexer.*
+
 import fastparse.*
 import fastparse.NoWhitespace.*
-import it.evadid.vm.parsing.generic.CodeLexer.{ASSIGN, COMMA, DOT, GREATER, LBRACE, LESS, LPAR, LSQB, RBRACE, RPAR, RSQB, SEMI}
-import it.evadid.vm.parsing.java.clean.JavaLexer.*
+import it.evadid.vm.conversion.layer.CodeLexer.{ASSIGN, COMMA, DOT, GREATER, LBRACE, LESS, LPAR, LSQB, RBRACE, RPAR, RSQB, SEMI}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
 import it.evadid.vm.conversion.layer.Origin

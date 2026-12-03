@@ -59,32 +59,22 @@ object SnapExpressionSupport {
     scriptStatements(expressions).size
 
   def collectUserFunctionArities(expression: BeExpression): Map[String, Int] = {
-    val arities = scala.collection.mutable.LinkedHashMap.empty[String, Int]
-    def walk(node: BeExpression): Unit = node match
+    import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+    def all(nodes: Iterable[BeExpression], arities: Map[String, Int]): Map[String, Int] =
+      nodes.foldLeft(arities)((done, node) => walk(node, done))
+    def walk(node: BeExpression, arities: Map[String, Int]): Map[String, Int] = node match
       case defn: BeDefineFunction =>
         val name = pythonNameOf(defn)
-        if name.nonEmpty then arities += name -> defn.inputs.size
-        walk(defn.body)
-      case seq: it.evadid.vm.code.controlStructures.BeSequence =>
-        seq.body.foreach(walk)
-      case start: it.evadid.vm.code.others.BeStartProgram =>
-        start.startSequence.foreach(_.body.foreach(walk))
-      case ifElse: it.evadid.vm.code.controlStructures.BeIfElse =>
-        ifElse.thenBody.body.foreach(walk)
-        ifElse.elseBody.body.foreach(walk)
-      case whileExpr: it.evadid.vm.code.controlStructures.BeWhile =>
-        whileExpr.body.body.foreach(walk)
-      case repeat: it.evadid.vm.code.controlStructures.BeRepeatNr =>
-        walk(repeat.amount)
-        repeat.body.body.foreach(walk)
-      case forExpr: it.evadid.vm.code.controlStructures.BeFor =>
-        forExpr.body.body.foreach(walk)
-      case loop: it.evadid.vm.code.controlStructures.BeForEach =>
-        walk(loop.collection)
-        loop.body.body.foreach(walk)
-      case _ => ()
-    walk(expression)
-    arities.toMap
+        walk(defn.body, if name.nonEmpty then arities.updated(name, defn.inputs.size) else arities)
+      case seq: BeSequence => all(seq.body, arities)
+      case start: it.evadid.vm.code.others.BeStartProgram => all(start.startSequence.toList.flatMap(_.body), arities)
+      case ifElse: BeIfElse => all(ifElse.thenBody.body ++ ifElse.elseBody.body, arities)
+      case whileExpr: BeWhile => all(whileExpr.body.body, arities)
+      case repeat: BeRepeatNr => all(repeat.body.body, walk(repeat.amount, arities))
+      case forExpr: BeFor => all(forExpr.body.body, arities)
+      case loop: BeForEach => all(loop.body.body, walk(loop.collection, arities))
+      case _ => arities
+    walk(expression, Map.empty)
   }
 
   /**

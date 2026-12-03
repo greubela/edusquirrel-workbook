@@ -281,58 +281,37 @@ object SnapControlFlow {
    * A later read does not replace that literal; a name that is only read has none.
    */
   def declaredVariables(expression: BeExpression, includeFunctions: Boolean = true): List[(String, Option[String])] = {
-    val order = scala.collection.mutable.LinkedHashSet.empty[String]
-    val literals = scala.collection.mutable.LinkedHashMap.empty[String, String]
-    def note(name: String): Unit =
-      if name.nonEmpty then order += name
-    def noteLiteral(name: String, literal: String): Unit =
-      note(name)
-      if name.nonEmpty && !literals.contains(name) then literals += name -> literal
-    def walk(node: BeExpression): Unit = node match
+    /** The names in walk order and each name's first literal. */
+    final case class Seen(order: Vector[String], literals: Map[String, String]) {
+      def note(name: String): Seen = if name.isEmpty || order.contains(name) then this else copy(order = order :+ name)
+      def noteLiteral(name: String, literal: String): Seen =
+        if name.isEmpty || literals.contains(name) then note(name) else note(name).copy(literals = literals.updated(name, literal))
+    }
+    def all(nodes: Iterable[BeExpression], seen: Seen): Seen = nodes.foldLeft(seen)((done, node) => walk(node, done))
+    def walk(node: BeExpression, seen: Seen): Seen = node match
       case variable: BeDefineVariable =>
         variable.initValue match
-          case Some(value) => walk(BeAssignVariable(variable, value))
-          case None => note(variableName(variable))
+          case Some(value) => walk(BeAssignVariable(variable, value), seen)
+          case None => seen.note(variableName(variable))
       case BeAssignVariable(target, value) =>
         val name = variableName(target)
-        value match
-          case BeUseValue(BeDataValueLiteral(literal), _) => noteLiteral(name, literal)
-          case _ => note(name)
-        walk(value)
-      case BeUseValue(BeUseValueReference(variable), _) =>
-        note(variableName(variable))
-      case call: BeFunctionCall =>
-        call.arguments.foreach(walk)
-      case BeReturn(value) =>
-        value.foreach(walk)
-      case ifElse: BeIfElse =>
-        ifElse.condition.body.foreach(walk)
-        ifElse.thenBody.body.foreach(walk)
-        ifElse.elseBody.body.foreach(walk)
-      case whileExpr: BeWhile =>
-        whileExpr.condition.body.foreach(walk)
-        whileExpr.body.body.foreach(walk)
-      case repeat: BeRepeatNr =>
-        walk(repeat.amount)
-        repeat.body.body.foreach(walk)
-      case forExpr: BeFor =>
-        note(variableName(forExpr.variable))
-        walk(forExpr.start)
-        walk(forExpr.end)
-        forExpr.body.body.foreach(walk)
-      case loop: BeForEach =>
-        note(variableName(loop.variable))
-        walk(loop.collection)
-        loop.body.body.foreach(walk)
-      case defn: BeDefineFunction if includeFunctions || BeProgram.isUnusedCode(defn) =>
-        walk(defn.body)
-      case seq: BeSequence =>
-        seq.body.foreach(walk)
-      case BeStartProgram(Some(seq)) =>
-        seq.body.foreach(walk)
-      case _ => ()
-    walk(expression)
-    order.toList.map(name => name -> literals.get(name))
+        walk(value, value match
+          case BeUseValue(BeDataValueLiteral(literal), _) => seen.noteLiteral(name, literal)
+          case _ => seen.note(name))
+      case BeUseValue(BeUseValueReference(variable), _) => seen.note(variableName(variable))
+      case call: BeFunctionCall => all(call.arguments, seen)
+      case BeReturn(value) => all(value.toList, seen)
+      case ifElse: BeIfElse => all(ifElse.condition.body ++ ifElse.thenBody.body ++ ifElse.elseBody.body, seen)
+      case whileExpr: BeWhile => all(whileExpr.condition.body ++ whileExpr.body.body, seen)
+      case repeat: BeRepeatNr => all(repeat.body.body, walk(repeat.amount, seen))
+      case forExpr: BeFor => all(forExpr.body.body, walk(forExpr.end, walk(forExpr.start, seen.note(variableName(forExpr.variable)))))
+      case loop: BeForEach => all(loop.body.body, walk(loop.collection, seen.note(variableName(loop.variable))))
+      case defn: BeDefineFunction if includeFunctions || BeProgram.isUnusedCode(defn) => walk(defn.body, seen)
+      case seq: BeSequence => all(seq.body, seen)
+      case BeStartProgram(Some(seq)) => all(seq.body, seen)
+      case _ => seen
+    val seen = walk(expression, Seen(Vector.empty, Map.empty))
+    seen.order.toList.map(name => name -> seen.literals.get(name))
   }
 
   def operatorSymbol(call: BeFunctionCall): String =
