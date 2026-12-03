@@ -24,7 +24,7 @@ class AnnotationHistorySpec extends FunSuite {
   private def ref(state: ProgrammingState) = InteractionFormat.referenceOf(format, state)
   private val log = Vector(ProgramLogEvent(at, ProgramLogKind.Output, "学校\n"), ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(100)"))
   private def record(status: AnnotationStatus = AnnotationStatus.Completed, time: Instant = at) =
-    AnnotationRecord(ref(program), ProgramTraceFormat, status, ProgramTrace(log, 3), time)
+    AnnotationRecord(ref(program), ProgramTraceFormat, status, ProgramTrace(log, 3, None), time)
 
   test("annotation events round-trip with their format's name, typed value and fixed tags") {
     val requested = AnnotationRequestedEvent[F](ref(program), at, ProgramTraceFormat)
@@ -85,7 +85,7 @@ class AnnotationHistorySpec extends FunSuite {
       .addAnnotation(record(AnnotationStatus.Stopped, at.plusSeconds(2)))
       .addAnnotation(record(AnnotationStatus.Failed("late"), at.plusSeconds(3)))
       .addAnnotationRequest(program, ProgramTraceFormat, at.plusSeconds(4))
-      .addAnnotation(AnnotationRecord(ref(typed), ProgramTraceFormat, AnnotationStatus.Stopped, ProgramTrace(log, 3), at.plusSeconds(5)))
+      .addAnnotation(AnnotationRecord(ref(typed), ProgramTraceFormat, AnnotationStatus.Stopped, ProgramTrace(log, 3, None), at.plusSeconds(5)))
       .cleanedHistory()
     assertEquals(statuses(cleaned, program), Set[AnnotationStatus](AnnotationStatus.Completed))
     assertEquals(cleaned.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
@@ -101,7 +101,7 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(trace.entries.head.message, "8\n")
     val parts = ProgramTraceFormat.append(ProgramTraceFormat.append(ProgramTraceFormat.empty, ProgramTrace.of(many.take(5))), ProgramTrace.of(many.drop(5)))
     assertEquals(parts, trace)
-    intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0))
+    intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0, None))
   }
 
   test("interaction formats list the annotations their histories may hold; others are rejected when added or read") {

@@ -46,7 +46,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       annotator: ProgramTraceAnnotator = ProgramTraceAnnotator(ProgrammingEnvironment.all)) {
     val requests = State(Vector.empty[RunPythonRequest])
     private val executor = ExecutionClient(Seq(
-      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.environment))),
+      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.environment, request.main))),
       WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => { requests.update(_ :+ request); python(request, progress) })))
     val runWorkers = LocalWorker.Factory(executor)
     private val analysisWorkers = LocalWorker.Factory(executor)
@@ -217,7 +217,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   test("console lines: calls end the line before them, omitted entries are marked, a failure follows the entries") {
     import ProgrammingExecutionPanel.{Line, lines}
     val trace = ProgramTrace(Vector(entry(ProgramLogKind.Output, "a"), entry(ProgramLogKind.Call, "Turtle -> left(90)"),
-      entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"), entry(ProgramLogKind.Output, "b")), 7)
+      entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"), entry(ProgramLogKind.Output, "b")), 7, None)
     assertEquals(lines(Some(AnnotationState.Generated(AnnotationStatus.Failed("boom"), trace, Instant.EPOCH))), Vector(
       Line(-1, ProgramLogKind.Call, "…\n"), Line(7, ProgramLogKind.Output, "a"), Line(8, ProgramLogKind.Call, "\nTurtle -> left(90)\n"),
       Line(9, ProgramLogKind.Call, "Turtle -> forward(1)\n"), Line(10, ProgramLogKind.Error, "warning\n"),

@@ -4,7 +4,9 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, UnknownDependencies}
-import it.evadid.vm.code.errors.BeSourcePlaceholder
+import it.evadid.vm.code.errors.{BeSourcePlaceholder, ProgrammingConversionException}
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 import upickle.default.ReadWriter
@@ -45,15 +47,26 @@ object ProgramAnalysis {
 
   private def reason(error: Throwable): String = Option(error.getMessage).filter(_.nonEmpty).getOrElse(error.getClass.getSimpleName)
 
-  /** The analysis of `state` in an exercise providing `environment`'s libraries. */
-  def of(state: ProgrammingState, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): ProgramAnalysis = {
+  /** The analysis of `state` in an exercise providing `environment`'s libraries, run from its main method `main`
+    * ([[ProgrammingStateConverter.withEntry]]), by default from its first one. A Python state runs as written: it has at
+    * most one main method, its start.
+    */
+  def of(state: ProgrammingState, environment: ProgrammingEnvironment = ProgrammingEnvironment.all,
+      main: Option[StructurePath] = None): ProgramAnalysis = {
     val derivations = state.inEnvironment(environment)
-    val expression = Try(derivations.expression)
+    val expression = main.fold(Try(derivations.expression))(path => Try(derivations.expression).flatMap(_ => state match {
+      case value: ProgrammingStateInternalRepresentation => ProgrammingStateConverter.withEntry(value.raw, path, environment).toEither.toTry
+      case _ => scala.util.Failure(ProgrammingConversionException.unsupported(s"The program has no main method ${path.label}."))
+    }))
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
     val unsupported = placeholders.map(_.originalSource)
-    val python = state match {
-      case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == Python => Right(value.text)
-      case _ => Try(derivations.pythonCode).toEither.left.map(reason)
+    val python = (state, main) match {
+      case (value: ProgrammingStateInternalRepresentation, None) if value.associatedLanguage == Python => Right(value.text)
+      case (value: ProgrammingStateInternalRepresentation, Some(path)) if value.associatedLanguage == Python =>
+        ProgrammingStateConverter.mainEntries(value.raw).toEither.left.map(reason).flatMap(mains =>
+          Either.cond(mains.exists(_.path == path), value.text, s"The program has no main method ${path.label}."))
+      case (_, None) => Try(derivations.pythonCode).toEither.left.map(reason)
+      case (_, Some(_)) => expression.flatMap(program => Try(ProgrammingStateInternalRepresentation.of(program, Python).text)).toEither.left.map(reason)
     }
     val turtle = expression.flatMap(value => Try(value.turtleCommandExecutionInfo)).toEither.left.map(reason)
       .map(info => TurtleRun(info.executedTurtleCommandsInOrder, info.executionStatus))

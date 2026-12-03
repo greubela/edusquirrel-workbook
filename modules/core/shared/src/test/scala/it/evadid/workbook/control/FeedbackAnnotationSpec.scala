@@ -32,16 +32,17 @@ class FeedbackAnnotationSpec extends FunSuite {
       override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY,
       override val maxConcurrentRuns: Int = Int.MaxValue)
       extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
-    final class Run(val state: ProgrammingState, val partial: ProgramTrace => Unit) {
+    final class Run(val state: ProgrammingState, val request: AnnotationRequest, val partial: ProgramTrace => Unit) {
       val result = Promise[ProgramTrace]()
       val cancelled = State(false)
     }
     val runs = State(Vector.empty[Run])
     def last: Run = runs.now().last
     val format: AnnotationFormat[ProgrammingState, ProgramTrace] = ProgramTraceFormat
-    def annotate(state: ProgrammingState, execution: ExecutionContextInformation, partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] = {
+    def annotate(state: ProgrammingState, request: AnnotationRequest, execution: ExecutionContextInformation,
+        partial: ProgramTrace => Unit): AnnotationRun[ProgramTrace] = {
       if throwing then throw IllegalStateException("no worker")
-      val run = Run(state, partial)
+      val run = Run(state, request, partial)
       runs.update(_ :+ run)
       AnnotationRun(run.result.future, () => run.cancelled.set(true))
     }
