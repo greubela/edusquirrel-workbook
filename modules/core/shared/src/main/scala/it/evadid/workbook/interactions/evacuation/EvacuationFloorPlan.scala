@@ -22,8 +22,8 @@ case class EvacuationFloorPlan(cols: Int, rows: Int, tiles: Seq[EvacuationTile],
 object EvacuationFloorPlan {
   val maxDimension = 40
 
-  // The people's cells are written in one order (DefaultSerializer.canonicalSet).
-  private given ReadWriter[Set[Int]] = it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(using readwriter[Int])
+  // Hand-written: the people's cells are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalSet).
+  private given ReadWriter[Set[Int]] = it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(readwriter[Int])
 
   def empty(cols: Int = 8, rows: Int = 6): EvacuationFloorPlan = {
     require(cols >= 1 && cols <= maxDimension && rows >= 1 && rows <= maxDimension,

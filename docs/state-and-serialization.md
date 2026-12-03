@@ -99,9 +99,15 @@ persistent state or an edit classification.
 
 An answer's fingerprint (`InteractionFormat.referenceOf`) is the content key of the JSON its format's codec writes
 (`ContentIdentity.key`: SHA-256 of the text with sorted object members and numbers in ECMAScript notation), so it is
-alike on the JVM and in the browser and in every run. Codecs write sets and non-text-keyed maps in one order
-(`DefaultSerializer.canonicalSet`, `canonicalMap`); never derive it from `toString`, object identity or iteration
-order. It identifies the stored representation, not semantic equivalence.
+alike on the JVM and in the browser and in every run; never derive it from `toString`, object identity or iteration
+order. It identifies the stored representation, not semantic equivalence. Answer codecs are derived, but upickle writes
+a `Set` or a map without text keys in iteration order, so a type holding one gives its derived codec a canonical codec
+beside it (`DefaultSerializer.canonicalSet`, `canonicalMap`, ordered by the items' JSON text). The item codecs are
+explicit arguments, the type's own codec for a recursive type:
+
+```scala
+private given ReadWriter[Set[Int]] = DefaultSerializer.canonicalSet(readwriter[Int])
+```
 
 `State.biMap` composes pure forward/reverse functions against its backing store.
 Core `State` transitions are synchronous; a Var-backed view follows Airstream's
