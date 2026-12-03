@@ -107,86 +107,19 @@ object ProgrammingState {
     @upickle.implicits.key("Expression")
     case Expression(value: ProgrammingStateBeExpression)
   }
-  /** Writes the current schema; reads it, or else an earlier one ([[MetaInformationPayload]], [[LegacyPayload]]). */
+  /** Writes the current schema; reads it, or else an answer written by the version deployed for the GdP course
+    * ([[GdpDeployedData]], the persisted-data policy's single exception).
+    */
   given ReadWriter[ProgrammingState] =
     readwriter[ujson.Value].bimap(state => writeJs(state match {
       case value: ProgrammingStateSnapScalaModel => Payload.SnapModel(value)
       case value: ProgrammingStateInternalRepresentation => Payload.InternalRepresentation(value)
       case value: ProgrammingStateBeExpression => Payload.Expression(value)
-    }), json => scala.util.Try(read[Payload](json)).fold(failure =>
-      scala.util.Try(read[MetaInformationPayload](json).state)
-        .orElse(scala.util.Try(read[LegacyPayload](json).state)).getOrElse(throw failure), {
+    }), json => scala.util.Try(read[Payload](json)).fold(failure => GdpDeployedData.programmingState(json).getOrElse(throw failure), {
       case Payload.SnapModel(value) => value
       case Payload.InternalRepresentation(value) => value
       case Payload.Expression(value) => value
     }))
-
-  /** A legacy Java or Python answer read again from its program text ([[it.evadid.vm.conversion.ProgrammingStateConverter.fromLegacy]]). */
-  private def fromLegacy(legacy: ProgrammingStateLegacy): ProgrammingState =
-    it.evadid.vm.conversion.ProgrammingStateConverter.fromLegacy(legacy).orThrow
-
-  /** The Java and Python schema before the internal representation (states saved with `metaInformation` and an editor's
-    * `uncommitted` sources), read only, as an exception to the persisted-data policy: the committed program text is
-    * read again with its libraries and visibilities; uncommitted drafts are dropped.
-    */
-  private enum MetaInformationPayload derives ReadWriter {
-    @upickle.implicits.key("JavaStructured")
-    case JavaStructured(value: MetaInformationState.Java)
-    @upickle.implicits.key("PythonStructured")
-    case PythonStructured(value: MetaInformationState.Python)
-
-    def state: ProgrammingState = this match {
-      case JavaStructured(value) => fromLegacy(ProgrammingStateJavaStructured(value.definedClasses, value.metaInformation.availableDependencies))
-      case PythonStructured(value) => fromLegacy(ProgrammingStatePythonStructured(value.definedClasses, value.mainScript,
-        value.metaInformation.availableDependencies, value.metaInformation.visibilities))
-    }
-  }
-  private sealed trait MetaInformationState
-  private object MetaInformationState {
-    final case class Sources(definedClasses: Map[BeEntityName, String], mainScript: String) derives ReadWriter
-    @upickle.implicits.key("ProgrammingStateJavaStructured")
-    final case class Java(definedClasses: Map[BeEntityName, String], metaInformation: JavaStateMetaInformation,
-        uncommitted: Option[Map[BeEntityName, String]] = None) extends MetaInformationState derives ReadWriter
-    @upickle.implicits.key("ProgrammingStatePythonStructured")
-    final case class Python(definedClasses: Map[BeEntityName, String], mainScript: String, metaInformation: PythonStateMetaInformation,
-        uncommitted: Option[Sources] = None) extends MetaInformationState derives ReadWriter
-  }
-
-  /** The schema before meta information (states saved with `usesDependencies`), read only, as an exception to the
-    * persisted-data policy. Java and Python states are read again from their program text with their libraries; a Snap
-    * project's type headers become its meta information.
-    */
-  private enum LegacyPayload derives ReadWriter {
-    @upickle.implicits.key("SnapModel")
-    case SnapModel(value: LegacyState.Snap)
-    @upickle.implicits.key("JavaStructured")
-    case JavaStructured(value: LegacyState.Java)
-    @upickle.implicits.key("PythonStructured")
-    case PythonStructured(value: LegacyState.Python)
-    @upickle.implicits.key("Expression")
-    case Expression(value: LegacyState.Expression)
-
-    def state: ProgrammingState = this match {
-      // Its type headers held what the meta information holds now.
-      case SnapModel(value) => ProgrammingStateSnapScalaModel(value.model.withoutGeneratedImages,
-        it.evadid.vm.conversion.snapexpression.SnapLegacyHeaders.metaInformation(value.model, value.usesDependencies))
-      case JavaStructured(value) => fromLegacy(ProgrammingStateJavaStructured(value.definedClasses, value.usesDependencies))
-      case PythonStructured(value) => fromLegacy(ProgrammingStatePythonStructured(value.definedClasses, value.mainScript, value.usesDependencies))
-      case Expression(value) => ProgrammingStateBeExpression(value.expression, value.usesDependencies)
-    }
-  }
-  private sealed trait LegacyState
-  private object LegacyState {
-    // Saved without a type tag, unlike the other states.
-    final case class Snap(model: snap.SnapScalaModel.Document, usesDependencies: Set[BeDependency]) derives ReadWriter
-    @upickle.implicits.key("ProgrammingStateJavaStructured")
-    final case class Java(definedClasses: Map[BeEntityName, String], usesDependencies: Set[BeDependency]) extends LegacyState derives ReadWriter
-    @upickle.implicits.key("ProgrammingStatePythonStructured")
-    final case class Python(definedClasses: Map[BeEntityName, String], mainScript: String, usesDependencies: Set[BeDependency])
-        extends LegacyState derives ReadWriter
-    @upickle.implicits.key("ProgrammingStateBeExpression")
-    final case class Expression(expression: BeExpression, usesDependencies: Set[BeDependency]) extends LegacyState derives ReadWriter
-  }
 
   lazy val serializer: it.evadid.core.util.io.Serializer[ProgrammingState] =
     it.evadid.core.util.io.Serializer.fromUpickleJson
@@ -534,20 +467,3 @@ object ProgrammingStateInternalRepresentation {
         RawModule(module.path, ModuleFormat(module.kind, ModuleEncoding.Source), module.text, module.meta)), saved.dependencies))
     })
 }
-
-/** Java and Python answers of earlier schemas, read only by [[ProgrammingState]]'s codec (the persisted-data exception)
-  * and converted by [[it.evadid.vm.conversion.ProgrammingStateConverter.fromLegacy]]: their program text is read again by
-  * the parse step, keeping their libraries and Python's visibilities. They are no answer states.
-  */
-sealed trait ProgrammingStateLegacy {
-  def availableDependencies: Set[BeDependency]
-}
-
-/** A Java answer of an earlier schema: its classes' sources. */
-final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName, String], availableDependencies: Set[BeDependency])
-    extends ProgrammingStateLegacy
-
-/** A Python answer of an earlier schema: its classes' sources, its module code and the visibilities its names cannot show. */
-final case class ProgrammingStatePythonStructured(definedClasses: Map[BeEntityName, String], mainScript: String,
-    availableDependencies: Set[BeDependency], visibilities: Map[String, it.evadid.vm.code.defining.BeVisibility] = Map.empty)
-    extends ProgrammingStateLegacy

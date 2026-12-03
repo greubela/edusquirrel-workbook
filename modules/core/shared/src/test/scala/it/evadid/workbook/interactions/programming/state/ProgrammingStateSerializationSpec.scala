@@ -7,10 +7,9 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import munit.FunSuite
 
-/** States persist with their meta information, Java and Python as their internal representation's Layer 0 program;
-  * Java and Python states of the earlier schemas (with `usesDependencies`, or with `metaInformation` and `uncommitted`
-  * sources) are still read from their program text, with the meaning they had: a Java state's entry class stays module
-  * code.
+/** States persist with their meta information, Java and Python as their internal representation's Layer 0 program.
+  * Of the earlier schemas, only answers written by the version deployed for the GdP course are read
+  * ([[GdpDeployedData]], `GdpDeployedDataSpec`): from their program text, with the meaning they had.
   */
 class ProgrammingStateSerializationSpec extends FunSuite {
   private val serializer = ProgrammingState.serializer
@@ -18,26 +17,6 @@ class ProgrammingStateSerializationSpec extends FunSuite {
   private val rawJava = ProgrammingStateInternalRepresentation.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(1); } }", Java, Set(KnownDependencies.turtle))
   private val moduleJava = rawJava
   private val states: Seq[ProgrammingState] = Seq(rawJava, moduleJava, python, python.toBeExpression, python.toSnapScalaModel)
-
-  /** `state` as an earlier schema saved it: Java and Python states as their classes (and module code) with
-    * `usesDependencies`, or with `metaInformation` (`metaSchema`).
-    */
-  private def legacy(state: ProgrammingState, metaSchema: Boolean = false): String = state match {
-    case text: ProgrammingStateInternalRepresentation =>
-      val name = if text.associatedLanguage == Java then "JavaStructured" else "PythonStructured"
-      val value = ujson.Obj("$type" -> s"ProgrammingState$name",
-        "definedClasses" -> ujson.Arr.from(text.definedClasses.map((key, code) => ujson.Arr(upickle.default.writeJs(key), code))))
-      if text.associatedLanguage == Python then value("mainScript") = text.mainScript
-      if metaSchema then value("metaInformation") = upickle.default.writeJs[ProgrammingStateMetaInformation](text.metaInformation)
-      else value("usesDependencies") = upickle.default.writeJs(text.availableDependencies)
-      ujson.Obj("$type" -> name, "value" -> value).render()
-    case other =>
-      val json = ujson.read(serializer.serialize(other))
-      val value = json("value").obj
-      value.remove("metaInformation").foreach(meta => value("usesDependencies") = meta("availableDependencies"))
-      value.remove("availableDependencies").foreach(dependencies => value("usesDependencies") = dependencies)
-      json.render()
-  }
 
   test("the current schema keeps each state with its meta information") {
     states.foreach(state => assertEquals(serializer.deserialize(serializer.serialize(state)), state))
@@ -89,22 +68,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
       .foreach(position => assertEquals(upickle.default.read[VariablePosition](upickle.default.write(position)), position))
   }
 
-  test("states saved before meta information, and before the internal representation, are read with their dependencies") {
-    states.flatMap(state => Seq(state -> legacy(state)) ++ Option.when(state.isInstanceOf[ProgrammingStateInternalRepresentation])(
-      state -> legacy(state, metaSchema = true)).toSeq).foreach { (state, saved) =>
-      if !saved.contains("metaInformation") then {
-        val value = ujson.read(saved)("value").obj
-        assert(value.contains("usesDependencies") && !value.contains("availableDependencies"), saved.take(300))
-      }
-      val read = serializer.deserialize(saved)
-      // A Snap state's meta information was its type headers then (LegacyProgrammingStateHistorySpec reads such states).
-      if !state.isInstanceOf[ProgrammingStateSnapScalaModel] then assertEquals(read.fingerprint(), state.fingerprint())
-      assertEquals(read.availableDependencies, state.availableDependencies)
-      assertEquals(read.getClass, state.getClass)
-    }
-  }
-
-  test("legacy Java and Python states, as that schema wrote them, keep their meaning") {
+  test("Java and Python answers as the version deployed for the GdP course wrote them keep their meaning") {
     val java = serializer.deserialize("""{"$type": "JavaStructured", "value": {"$type": "ProgrammingStateJavaStructured", "definedClasses": [[{"$type": "BeEntityNamePartsBased", "languageMapWithPartsString": [["AllLanguages", "Drawing"]]}, "public class Drawing {\n  static void square(int side) {\n    Turtle.forward(side);\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}"]], "usesDependencies": ["Turtle"]}}""")
     java match {
       case state: ProgrammingStateInternalRepresentation =>
@@ -123,28 +87,13 @@ class ProgrammingStateSerializationSpec extends FunSuite {
   test("unreadable data still fails, in neither schema, instead of substituting another answer") {
     List("not JSON", "{\"$type\":\"unknown\"}").foreach(source => intercept[Exception](serializer.deserialize(source)))
     intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"definedClasses":[]}}"""))
-    intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"$type":"ProgrammingStateJavaStructured","definedClasses":[],"usesDependencies":["NoSuchLibrary"],"metaInformation":1}}"""))
+    intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"$type":"ProgrammingStateJavaStructured","definedClasses":[],"usesDependencies":["NoSuchLibrary"]}}"""))
   }
 
-  test("Java states saved with mainIsModule are read, and their text read again with the current rules") {
-    Seq(true, false).foreach { mainIsModule =>
-      val saved = s"""{"$$type":"JavaStructured","value":{"$$type":"ProgrammingStateJavaStructured","definedClasses":[[{"$$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","Main"]]},"class Main {\\n    public static void main(String[] args) {\\n        Turtle.forward(4);\\n    }\\n}"]],"metaInformation":{"$$type":"JavaStateMetaInformation","availableDependencies":["Turtle"],"mainIsModule":$mainIsModule}}}"""
-      serializer.deserialize(saved) match {
-        case state: ProgrammingStateInternalRepresentation =>
-          assertEquals(state.metaInformation, JavaStateMetaInformation(Set(KnownDependencies.turtle)))
-          assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(4.0))
-        case other => fail(s"expected a Java state, read $other")
-      }
-    }
-  }
-
-  test("Java and Python states of the meta information schema are read from their committed text; drafts are dropped") {
-    val saved = """{"$type":"PythonStructured","value":{"$type":"ProgrammingStatePythonStructured","definedClasses":[[{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","Box"]]},"class Box:\n    size = 1"]],"mainScript":"import math\n\nb = Box()","metaInformation":{"$type":"PythonStateMetaInformation","availableDependencies":[],"visibilities":{"Box.size":"Package"}},"uncommitted":{"definedClasses":[],"mainScript":"draft("}}}"""
-    serializer.deserialize(saved) match {
-      case state: ProgrammingStateInternalRepresentation =>
-        assertEquals(state.text, "import math\n\nclass Box:\n    size = 1\n\nb = Box()", "imports first, then classes, then module code")
-        assertEquals(state.metaInformation.asInstanceOf[PythonStateMetaInformation].visibilities, Map("Box.size" -> it.evadid.vm.code.defining.BeVisibility.Package))
-      case other => fail(s"expected a Python state, read $other")
-    }
+  test("schemas the deployed version never wrote are not read") {
+    // Java and Python with meta information and an editor's uncommitted sources, written only between that version and
+    // the internal representation.
+    intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"$type":"ProgrammingStateJavaStructured","definedClasses":[[{"$type":"BeEntityNamePartsBased","languageMapWithPartsString":[["AllLanguages","Main"]]},"class Main {\n    public static void main(String[] args) {\n        Turtle.forward(4);\n    }\n}"]],"metaInformation":{"$type":"JavaStateMetaInformation","availableDependencies":["Turtle"],"mainIsModule":true}}}"""))
+    intercept[Exception](serializer.deserialize("""{"$type":"PythonStructured","value":{"$type":"ProgrammingStatePythonStructured","definedClasses":[],"mainScript":"b = 1","metaInformation":{"$type":"PythonStateMetaInformation","availableDependencies":[]},"uncommitted":{"definedClasses":[],"mainScript":"draft("}}}"""))
   }
 }

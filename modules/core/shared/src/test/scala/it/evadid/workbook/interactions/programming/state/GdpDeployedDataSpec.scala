@@ -1,0 +1,180 @@
+package it.evadid.workbook.interactions.programming.state
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.user.UserConfig
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.KnownDependencies.given
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeDataType
+import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationState, AnnotationStatus}
+import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.history.events.*
+import it.evadid.workbook.session.SessionData
+import it.evadid.workbook.sync.model.InteractionHistoryJson
+import munit.FunSuite
+
+/** Data written by the version deployed for the GdP course ([[GdpDeployedData]]), in `src/test/resources/gdp-deployed`:
+  * that version's persisted-history and persisted-record references (`persisted-histories`, `persisted-records`), and
+  * samples it wrote (`samples`): a history per programming format with Java, Python, Snap and block answers, each graded,
+  * hinted and run, the references it derived for the answers (`answers.json`), and a session file of the GdP workbook.
+  * Everything is read, programs from their plain text, nothing is discarded, feedback finds its converted answer, and
+  * what is written again is the current format.
+  */
+class GdpDeployedDataSpec extends FunSuite {
+  private val programFormats = Seq("ProgrammingExerciseFormat", "ProgrammingExerciseWithLlmScaffoldingAndGrading", "SortListExerciseFormat",
+    "TurtleRecreateShapeInteractionFormat")
+  private val references = Seq("AnswerTableInteractionFormat", "BinaryPixelInteractionFormat", "BlockchainInteractionFormat",
+    "ChoiceInteractionFormat", "CodeTaskToggleInteractionFormat", "CompressionExperimentInteractionFormat", "CoordinatePlotInteractionFormat",
+    "EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat", "LabeledCheckboxInteractionFormat",
+    "LikertScaleInteractionFormat", "MailboxFormat", "MatchingInteractionFormat", "MessagingInteractionFormat", "ProgrammingExerciseFormat",
+    "ProgrammingExerciseWithLlmScaffoldingAndGrading", "QrCodeInteractionFormat", "ReorderCodeInteractionFormat", "ReorderMapIdInteractionFormat",
+    "Sha256InteractionFormat", "SlideshowFormat", "SortListExerciseFormat", "SortingReasonInteractionFormat", "SquareMiddleHashInteractionFormat",
+    "TextInputWithLlmGradingAndScaffoldingFormat", "TextInteractionFormat", "ThresholdNeuronInteractionFormat", "TurtleProjectFormat",
+    "TurtleRecreateShapeInteractionFormat", "UnicodeComparisonInteractionFormat")
+  private val histories: Seq[(String, String)] =
+    references.map(name => s"persisted-histories/$name" -> GdpDeployedFixtures.read(s"persisted-histories/$name.json")) ++
+      programFormats.map(name => s"samples/$name" -> GdpDeployedFixtures.read(s"samples/$name.json"))
+
+  /** The samples' answers in the order the deployed version wrote them, with the reference and fingerprint it derived. */
+  private case class Answer(name: String, reference: StateReference, fingerprint: String)
+  private val answers: Seq[Answer] = ujson.read(GdpDeployedFixtures.read("samples/answers.json")).arr.toSeq.map(entry =>
+    Answer(entry("name").str, upickle.default.read[StateReference](entry("reference")), entry("fingerprint").str))
+  private val turtle = Set(KnownDependencies.turtle, KnownDependencies.system)
+  private def eventsOf(json: String): Seq[ujson.Value] = ujson.read(json)("historyJson")("events")("values").arr.toSeq
+  // The programming formats' answers are programming states.
+  private type Program = InteractionFormat.ProgrammingExerciseFormat.type
+  /** A sample history of `format` and the deployed JSON of each of its answers, by the sample's name. */
+  private def sample(format: String): (InteractionHistory[Program], Map[String, (AnswerChangedEvent[Program], ujson.Value)]) = {
+    val json = GdpDeployedFixtures.read(s"samples/$format.json")
+    val history = InteractionHistoryJson.deserialize(json).toTyped.asInstanceOf[InteractionHistory[Program]]
+    val saved = eventsOf(json).map(event => event("eventId").str -> event).toMap
+    history -> answers.zipWithIndex.map { (answer, index) =>
+      val id = f"10000000-0000-4000-8000-${100 * (index + 1)}%012d"
+      answer.name -> (history.answerEvents.find(_.eventId.value == id).getOrElse(fail(s"$format has no answer ${answer.name}")),
+        saved(id)("newState"))
+    }.toMap
+  }
+  private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
+
+  test("every deployed history is read with all its events, and written again in the current format") {
+    histories.foreach { (name, json) =>
+      val read = InteractionHistoryJson.deserialize(json)
+      val history = read.toTyped
+      assertEquals(history.size, eventsOf(json).size, s"$name lost events")
+      // Each event also reads alone, as the server reads its rows.
+      eventsOf(json).foreach(event => assert(history.events.values.contains(
+        InteractionFormat.codecsFor(read.format).eventSerializer.deserialize(event.render())), s"$name: ${event.render().take(200)}"))
+      val written = InteractionHistoryJson.fromHistory(read.format, history).serialized
+      assert(!written.contains("usesDependencies"), s"$name is written in the current format")
+      val again = InteractionHistoryJson.deserialize(written)
+      assertEquals(again.toTyped.events.values: Set[?], history.events.values: Set[?], name)
+      assertEquals(InteractionHistoryJson.fromHistory(again.format, again.toTyped).serialized, written, name)
+    }
+  }
+
+  test("deployed feedback and runs find the answer converted from what they refer to") {
+    histories.foreach { (name, json) =>
+      val history = InteractionHistoryJson.deserialize(json).toTyped
+      val answered = history.answerEvents.map(history.stateOf)
+      history.events.values.foreach(event => assert(answered(history.stateOf(event)), s"$name: $event refers to no answer"))
+    }
+    programFormats.foreach { format =>
+      val (history, saved) = sample(format)
+      saved.foreach { case (name, (event, _)) =>
+        val reference = history.stateOf(event)
+        assert(history.gradingRecords.contains(reference) == history.gradingEvents.nonEmpty, s"$format $name: grading")
+        assert(history.scaffoldingRecords.contains(reference) == history.scaffoldingEvents.nonEmpty, s"$format $name: hint")
+        history.annotationForState(AnnotationFormat.ProgramTraceFormat, event.newState) match {
+          case Some(AnnotationState.Generated(status, trace, _)) =>
+            assertEquals(trace.main, None, "a deployed run did not record its main method")
+            assert(trace.entries.nonEmpty, s"$format $name: run log")
+            assert(status == AnnotationStatus.Completed || status.isInstanceOf[AnnotationStatus.Failed], status.toString)
+          case other => fail(s"$format $name: run $other")
+        }
+      }
+      // The latest answer's feedback is confirmed with it.
+      assert(history.latestAnswerEvents.exists(_.isInstanceOf[FeedbackEvent[?]]), format)
+    }
+  }
+
+  test("a deployed answer keeps the reference the deployed version derived for it") {
+    programFormats.foreach { format =>
+      val (history, saved) = sample(format)
+      answers.foreach { answer =>
+        val (event, json) = saved(answer.name)
+        assertEquals(GdpDeployedData.fingerprint(json), Some(answer.fingerprint), s"${answer.name} fingerprint")
+        assertEquals(event.gdpDeployedReference, Some(answer.reference), s"$format ${answer.name}")
+        val feedback = history.events.values.collect { case feedback: FeedbackEvent[Program] if feedback.state == answer.reference => feedback }
+        assert(feedback.nonEmpty && feedback.forall(history.stateOf(_) == history.stateOf(event)), s"$format ${answer.name} feedback")
+      }
+    }
+    // Answers written by the current version have none.
+    val codec = InteractionFormat.codecsFor(InteractionFormat.ProgrammingExerciseFormat).eventSerializer
+    val current = AnswerChangedEvent[Program](ProgrammingState.fromRaw("forward(1)", Python, turtle), java.time.Instant.EPOCH,
+      it.evadid.workbook.sync.UpdateImportance.MAJOR)
+    assertEquals(codec.deserialize(codec.serialize(current)), current)
+  }
+
+  test("deployed Java and Python answers are read again from their program text with their libraries") {
+    val (_, saved) = sample("TurtleRecreateShapeInteractionFormat")
+    answers.filter(answer => answer.fingerprint.startsWith("java:") || answer.fingerprint.startsWith("python:")).foreach { answer =>
+      val (event, json) = saved(answer.name)
+      val language = if answer.fingerprint.startsWith("java:") then Java else Python
+      val dependencies = upickle.default.read[Set[BeDependency]](json("value")("usesDependencies"))
+      assertEquals(event.newState, ProgrammingState.fromRaw(answer.fingerprint.dropWhile(_ != ':').drop(1), language, dependencies), answer.name)
+    }
+    val java = saved("java")._1.newState.asInstanceOf[ProgrammingStateInternalRepresentation]
+    Seq("class Helfer", "class Punkt", "class Linie", "class Dreieck").foreach(name => assert(java.text.contains(name), java.text))
+    assertEquals(drawing(java).size, 8)
+    // A Turtle class saved among the classes is the library.
+    val library = saved("java-library-class")._1.newState.asInstanceOf[ProgrammingStateInternalRepresentation]
+    assert(!library.text.contains("class Turtle") && library.availableDependencies.contains(KnownDependencies.turtle), library.text)
+    val python = saved("python")._1.newState.asInstanceOf[ProgrammingStateInternalRepresentation]
+    assert(python.text.contains("def leer():\n    pass") && python.availableDependencies.contains(KnownDependencies.turtle), python.text)
+  }
+
+  test("deployed Snap answers keep their project, and their type headers become their meta information") {
+    val (_, saved) = sample("TurtleRecreateShapeInteractionFormat")
+    val snap = saved("snap")._1.newState.asInstanceOf[ProgrammingStateSnapScalaModel]
+    def name(text: String) = BeEntityName.fromCodeString(text)
+    assertEquals(snap.metaInformation, SnapStateMetaInformation(turtle,
+      Map("laenge" -> VariableConfig(name("laenge"), BeDataType.Numeric, VariablePosition.Program),
+        "zaehler" -> VariableConfig(name("zaehler"), BeDataType.Numeric, VariablePosition.Program),
+        "faktor" -> VariableConfig(name("faktor"), BeDataType.Numeric, VariablePosition.Program),
+        "fertig" -> VariableConfig(name("fertig"), BeDataType.Boolean, VariablePosition.Program)),
+      Map("quadrat" -> FunctionConfig(Map("distanz" -> BeDataType.Int), None))))
+    assert(!snap.projectXml.contains("<variables>laenge") && !snap.projectXml.contains("<header>def "), "the deployed headers are replaced")
+    assertEquals(snap, ProgrammingStateSnapScalaModel.fromRaw(snap.projectXml, turtle), "its project XML is its text")
+    assertEquals(drawing(snap), drawing(ProgrammingState.fromRaw("def quadrat(distanz: int):\n    for i in range(4):\n        forward(distanz)\n" +
+      "        right(90)\n\nquadrat(50)\n", Python, turtle)))
+    val empty = saved("snap-empty")._1.newState
+    assertEquals(empty.availableDependencies, turtle)
+    assertEquals(drawing(empty), Nil)
+  }
+
+  test("deployed block programs keep their tree and libraries") {
+    val (_, saved) = sample("TurtleRecreateShapeInteractionFormat")
+    val blocks = saved("blocks")._1.newState.asInstanceOf[ProgrammingStateBeExpression]
+    assertEquals(blocks.availableDependencies, turtle)
+    assertEquals(drawing(blocks), drawing(ProgrammingState.fromRaw("def stufe(hoehe: int):\n    forward(hoehe)\n    right(90)\n    forward(20)\n" +
+      "    left(90)\n\nanzahl = 3\nfor i in range(anzahl):\n    stufe(30)\nprint(\"fertig\")\n", Python, turtle)))
+    assertEquals(drawing(saved("blocks-class")._1.newState), drawing(saved("java")._1.newState))
+  }
+
+  test("deployed user configuration and session files are read") {
+    val config = upickle.default.read[UserConfig](GdpDeployedFixtures.read("persisted-records/UserConfig.json"))
+    assertEquals(upickle.default.read[UserConfig](upickle.default.write(config)), config)
+    val reference = GdpDeployedFixtures.read("persisted-records/SessionData.json")
+    assertEquals(upickle.default.read[SessionData](reference).knownUsageData.size, 1)
+    // A GdP session holds the deployed definition of its workbook, which is not read: it continues in the current one
+    // (the client's GdpDeployedSessionSpec), and only there.
+    val gdp = GdpDeployedFixtures.read("samples/SessionData-2026GdP1.json")
+    intercept[Exception](upickle.default.read[SessionData](gdp))
+    assertEquals(GdpDeployedData.session(gdp, _ => None), None)
+    assertEquals(GdpDeployedData.session(reference, _ => None), None)
+    ujson.read(gdp)("knownUsageData").arr.foreach(entry => assertEquals(upickle.default.read[InteractionHistoryJson](entry(1)).toTyped.size,
+      entry(1)("historyJson")("events")("values").arr.size))
+  }
+}

@@ -1,14 +1,14 @@
 package it.evadid.vm.simulation.python
 
 import it.evadid.vm.conversion.layer.StructurePath
-import upickle.default.ReadWriter
+import upickle.default.*
 
 /** The console log of a program run as an annotation: its latest [[ProgramTrace.maxEntries]] entries, after
   * `omitted` earlier ones, so a saved run stays bounded while positions in the whole log stay known. `main` is the main
   * method the run started at ([[it.evadid.vm.conversion.MainEntry]]); none for a program without one, which runs from
   * its start.
   */
-final case class ProgramTrace(entries: Vector[ProgramLogEvent], omitted: Int, main: Option[StructurePath]) derives ReadWriter {
+final case class ProgramTrace(entries: Vector[ProgramLogEvent], omitted: Int, main: Option[StructurePath]) {
   require(omitted >= 0 && entries.size <= ProgramTrace.maxEntries, "A trace keeps at most its latest entries")
 
   /** This trace followed by `more`, dropping the earliest entries beyond the limit. */
@@ -33,4 +33,13 @@ object ProgramTrace {
 
   /** The trace of a whole log of a run started at `main`. */
   def of(log: Seq[ProgramLogEvent], main: Option[StructurePath] = None): ProgramTrace = empty.copy(main = main).appended(log)
+
+  /** Writes and reads the current schema, or else a run written by the version deployed for the GdP course
+    * ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData.programTrace]]).
+    */
+  given ReadWriter[ProgramTrace] = {
+    val current: ReadWriter[ProgramTrace] = macroRW
+    readwriter[ujson.Value].bimap(writeJs(_)(using current), json => scala.util.Try(read[ProgramTrace](json)(using current)).fold(failure =>
+      it.evadid.workbook.interactions.programming.state.GdpDeployedData.programTrace(json).getOrElse(throw failure), identity))
+  }
 }

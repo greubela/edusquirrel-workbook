@@ -16,8 +16,8 @@ import it.evadid.vm.conversion.views.{ExternalUmlClasses, JavaUmlDiagram, Python
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation, ProgrammingStateJavaStructured,
-  ProgrammingStateLegacy, ProgrammingStatePythonStructured, SnapStateMetaInformation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation,
+  SnapStateMetaInformation}
 import scala.concurrent.{ExecutionContext, Future}
 
 /** The public entry point of conversions: Layer 0 I/O, reading a program's modules to the shared tree, writing it back,
@@ -72,15 +72,6 @@ object ProgrammingStateConverter {
             libraries.map(_._2).toSet))
       case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
     }
-  }
-
-  /** The one route from a Java or Python answer of an earlier schema: its program text (Java's classes, Python's module
-    * imports, classes and module code) read by [[readState]] with its libraries and Python's visibilities.
-    */
-  def fromLegacy(legacy: ProgrammingStateLegacy): PipelineResult[ProgrammingStateInternalRepresentation] = legacy match {
-    case java: ProgrammingStateJavaStructured => readState(java.definedClasses.values.mkString("\n\n"), AppLanguage.Java, java.availableDependencies)
-    case python: ProgrammingStatePythonStructured => readState(pythoncode.PythonModuleText.join(python.definedClasses.values.toSeq, python.mainScript),
-      AppLanguage.Python, python.availableDependencies, ModuleMeta(visibilities = python.visibilities))
   }
 
   /** `raw` read to the shared tree, with the patterns reading applied, where the bound parts come from and the libraries
