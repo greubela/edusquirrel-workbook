@@ -14,7 +14,7 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapTurtleCatalog
   * project variables of their names. A local takes the type its header names, else the type of its first assignment;
   * a local declared `int` takes only whole numbers.
   */
-object SnapDefinitionLowering {
+private[vm] object SnapDefinitionLowering {
   import SnapValueTypes.key
 
   /** The function name of a block's spec (all its label words). */

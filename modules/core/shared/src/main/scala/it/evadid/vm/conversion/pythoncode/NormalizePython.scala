@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * meaning stays explicit in the value), and `a < b < c` becomes `a < b and b < c`. The other normalizing patterns run
   * on the Normalized tree ([[PythonTreePattern]]).
   */
-object NormalizePython extends PhaseRewrite[PythonModule[Parsed], PythonModule[Normalized]] {
+private[vm] object NormalizePython extends PhaseRewrite[PythonModule[Parsed], PythonModule[Normalized]] {
   override val id = "python-normalize"
 
   override val layer: PipelineLayer = PipelineLayer.Normalized

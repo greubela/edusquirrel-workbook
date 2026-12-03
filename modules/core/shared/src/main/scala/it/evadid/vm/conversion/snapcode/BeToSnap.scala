@@ -28,14 +28,13 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
-import it.evadid.vm.conversion.snapcode.SnapCustomBlockMerge.{CustomBlockPlan, CustomBlockPlans}
 
 /**
  * The one writer of Snap: a `BeExpression` as a Snap/TurtleStitch project ([[document]], used by
  * [[it.evadid.vm.conversion.WritingSteps.snapWriting]]). Live Snap edits persist `getProjectXML()` instead of going
  * through this path.
  *
- * Each function becomes a custom block ([[SnapCustomBlockMerge]]); calls take their `s` from the definition that is
+ * Each function becomes a custom block ([[SnapRendering.planFor]]); calls take their `s` from the definition that is
  * emitted, which is the only way Snap resolves them (see [[SnapCustomBlockRules]]).
  */
 object BeToSnap {
@@ -120,7 +119,7 @@ object BeToSnap {
       original: BeExpression,
       projectName: String = "fromBeExpression",
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
-      newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory,
+      newBlockCategory: SnapVocabulary.BlockCategory = SnapRendering.DefaultNewBlockCategory,
       spelling: SnapSpelling = SnapSpelling.universal,
       dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set.empty
   ): SnapElement = {
@@ -130,7 +129,7 @@ object BeToSnap {
     // function's of that name.
     val programVariables = ownVariables(program)
     val functionDefs = collectFunctionDefs(expression)
-    val plans = SnapCustomBlockMerge.planFor(functionDefs, newBlockCategory, spelling)
+    val plans = planFor(functionDefs, newBlockCategory, spelling)
     given RenderContext = RenderContext(plans, spelling = spelling)
     val scripts = scriptsFromExpression(expression, canvasLayout).map(renderScript)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)

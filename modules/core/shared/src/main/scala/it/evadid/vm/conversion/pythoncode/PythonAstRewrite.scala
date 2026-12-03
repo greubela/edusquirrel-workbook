@@ -4,7 +4,7 @@ package it.evadid.vm.conversion.pythoncode
   * rewrite must keep a node's category (a statement stays a statement, an expression an expression, a block a block) and
   * its phase; rewrites that change the phase are [[it.evadid.vm.conversion.layer.PhaseRewrite]]s.
   */
-object PythonAstRewrite {
+private[vm] object PythonAstRewrite {
   def apply[P, T <: PythonAstElement[P]](node: T)(rewrite: PartialFunction[PythonAstElement[P], PythonAstElement[P]]): T = {
     def go[A <: PythonAstElement[P]](value: A): A = rewrite.applyOrElse(children(value, go), identity).asInstanceOf[A]
     go(node)

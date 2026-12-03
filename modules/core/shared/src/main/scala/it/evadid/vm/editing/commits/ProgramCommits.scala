@@ -138,14 +138,14 @@ object ProgramCommits {
     }
   }
 
-  /** What reading `candidate` changes within the definition at `path` ([[ProgrammingStateConverter.readingChanges]],
-    * cached per text) that reading `program` does not: only new changes count. Changes outside every definition belong
+  /** What reading `candidate` changes within the definition at `path` (the `reading` of
+    * [[ProgrammingStateConverter.conversionAnalysis]], cached per text) that reading `program` does not: only new changes count. Changes outside every definition belong
     * to owner and program drafts (Java's text before a class is its owner's).
     */
   def rewrites(program: ProgrammingStateInternalRepresentation, candidate: ProgrammingStateInternalRepresentation,
       path: StructurePath): Vector[ConversionChange] = {
     val ofMethod = path.definitions.exists(_.typeToDefine == StructureType.Function)
-    def within(state: ProgrammingStateInternalRepresentation) = ProgrammingStateConverter.readingChanges(state.raw)
+    def within(state: ProgrammingStateInternalRepresentation) = ProgrammingStateConverter.conversionAnalysis(state, Nil).reading
       .filter(_.path.forall(at => at.startsWith(path) || (at.isProgram && !ofMethod)))
     val known = within(program).map(_.copy(location = None)).groupBy(identity).view.mapValues(_.size).toMap
     within(candidate).groupBy(_.copy(location = None)).toVector.flatMap((change, found) => found.drop(known.getOrElse(change, 0)))

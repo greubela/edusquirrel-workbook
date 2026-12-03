@@ -2,8 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
@@ -90,7 +89,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   test("other stop choices cannot silently become a function return") {
     for choice <- List("all", "this script", "other scripts in sprite", "") do {
       val xml = s"""<script><block s="doStopThis"><l><option>$choice</option></l></block></script>"""
-      val state = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => fail(failure.message), ProgrammingStateSnapScalaModel(_, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty)))
+      val state = SourceParsing.snap(xml).syntax.fold(failure => fail(failure.message), ProgrammingStateSnapScalaModel(_, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty)))
       assert(state.convertToLanguage(Python).toOption.isEmpty, choice)
     }
   }

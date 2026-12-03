@@ -10,7 +10,7 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpr
 /** Snap project XML ([[BeToSnap.document]]): the whole program is one project, its global code, with its meta
   * information in the scene header ([[ProgrammingStateSnapScalaModel.projectXml]]); it is not split into modules.
   */
-object SnapWriter extends LanguageWriter {
+private[vm] object SnapWriter extends LanguageWriter {
   override val kind: SourceKind = SourceKind.SnapProject
   override val splittable: Boolean = false
   override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-snap-xml", PipelineLayer.Writing, "Write Snap XML", "Snap-XML schreiben")

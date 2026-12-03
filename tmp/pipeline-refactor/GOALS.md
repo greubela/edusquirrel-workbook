@@ -48,11 +48,18 @@ Done:
 - Layers Raw → Parsed → Normalized → Adjusted → Language independent → BeExpression, phase-indexed node families
   (`JavaAst`, `PythonAst`, `Phase`), `LanguageFrontend` steps assembled only in `Pipelines` (`private[vm]`), writers
   per language (`LanguageWriter`, `ProjectLayout`). Caches are `AsyncDataCache` (`cached`/`cachedBy` per layer).
-- Public API `ProgrammingStateConverter` (read, toBeExpression(Async), comparable, declarations, diagnostics, toRaw,
-  toBytes, written, fragment, Snap, UML, entry function). Callers outside `vm` use only it.
+- Public API `ProgrammingStateConverter` (Layer 0 I/O, parse, readState, read, toBeExpression, calledLibraries,
+  definitionPaths, mainEntries/withEntry, conversionAnalysis, readingPatterns, fragment, writtenModule, Snap, source,
+  UML, entry function; S5 removed toBeExpressionAsync, comparable, declarations, diagnostics, readingChanges and made
+  written private). Callers outside `vm` use only it.
+- Done (S5): one reading front door. The token-level structure step (`JavaStructureStep`, `PythonStructureStep`,
+  `SourceTokens`, `SyntaxTrivia`, `StructuredProgramConversions`, `JavaSource`/`PythonSource`/`ParsedSource`) is
+  deleted; editing, analyses and gutters read the cached Parsed layer (`ParsedProgram`, `SourceView`). One lexer
+  (`layer/CodeLexer`). Snap's XML reader moved to `conversion/snapcode`; `vm/parsing/source` holds text utilities only.
+  Step objects in `vm/conversion` are `private[vm]`; `SnapCustomBlockMerge` became the writer's `SnapRendering`.
 
 Refactor:
-- Two parallel reading front doors remain inside `vm`: the token-level structure step (`vm/parsing/source`:
+- *(Done in S5, see above.)* Two parallel reading front doors remain inside `vm`: the token-level structure step (`vm/parsing/source`:
   `SourceParsing`, `JavaStructureStep`, `PythonStructureStep`, `StructuredProgramConversions.javaParts/pythonParts`)
   and the frontends' `parse`. Editors' raw splitting, `fromRaw`, `ProgramCommits`/`OwnerSources`,
   `JavaMethodEditing`/`PythonMethodEditing`, `mergeInto` and `KnownDependencies.detectedIn` read text again outside the
@@ -65,10 +72,11 @@ Refactor:
   with reading's diagnostics and the target writer's step (`LanguageWriter.diagnostics`, `PipelineDiagnosticKind.Loss`).
   The integer-width loss is still computed in `convertToLanguage` from the Java source (a fact of the source, not of the
   shared tree), attributed to the writing step.
-- The layers are not yet `private[conversion]` (LAYERED_PIPELINE B.6): editing, analysis and flowchart gutters read
+- *(S5: step objects `private[vm]`; node families stay public for `ParsedProgram` and the gutters.)* The layers are
+  not yet `private[conversion]` (LAYERED_PIPELINE B.6): editing, analysis and flowchart gutters read
   Parsed trees directly. Acceptable once they read them through one cached accessor.
 - Remaining removals: `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading`, `SnapProjectXml` are
-  gone. Left: `SnapCustomBlockMerge` (used by `BeToSnap`), `LegacyPayload` (stays, goal 6), the structure step.
+  gone. Left: `LegacyPayload` (stays, goal 6). S5 removed `SnapCustomBlockMerge` and the structure step.
 
 Duplicates and leftovers (sweep of 2026-12-03):
 - Raw text → state never runs the pipeline: `ProgrammingStateJavaStructured.fromRaw`/`…PythonStructured.fromRaw` split
@@ -81,15 +89,17 @@ Duplicates and leftovers (sweep of 2026-12-03):
   `static void main(String[])` from the declarations) and falls back to any class declaring a `main` (also non-static,
   `ProgramEntryPointSpec`), deliberately wider than `MoveMainMethodsToGlobalCode.isEntryPoint`; it reads the Parsed
   declarations, not text.
-- `SourceParsing.parse` called directly (bypassing the facade) in `ProgrammingStateDerivations`, `JavaProjectExport`,
+- *(Done in S5.)* `SourceParsing.parse` called directly (bypassing the facade) in `ProgrammingStateDerivations`, `JavaProjectExport`,
   the flowchart gutters, `StructuredProgramConversions`, `Java/PythonSourceWarnings`; `JavaSource`/`PythonSource`/
   `SnapSource` reach into `Pipelines` and keep their own per-environment caches.
-- Two lexers: `layer/CodeLexer` (grammars) and `parsing/source/SourceTokens` (structure step).
+- *(Done in S5.)* Two lexers: `layer/CodeLexer` (grammars) and `parsing/source/SourceTokens` (structure step).
 - Done (S2): each frontend's layers are one ordered list (`LayerRewrites` in `JavaFrontend`/`PythonFrontend`, `patterns`;
   `NeutralPatterns.all(environment)`), listed by `ProgrammingStateConverter.readingPatterns`; inverters removed.
 - Client heuristics re-parse Python (`BlockFeedbackFeedbackBuilder` unused imports, `QualityGate` line prefixes).
-- API members unused outside `vm/conversion`: `readProject`, `toRaw`, `toBytes`, `toBeExpressionAsync`, `comparable`,
-  `declarations`, `diagnostics` — the editors should use `diagnostics`/`toBeExpressionAsync` (goals 3–5).
+- API members unused outside `vm/conversion`: `readProject`, `toRaw`, `toBytes`, `writeProject` (Layer 0, a planned
+  feature) and `readingPatterns` (the pattern catalogue). S5 removed `toBeExpressionAsync`, `comparable`,
+  `declarations`, `diagnostics` and `readingChanges` (callers use `toBeExpression(raw).stepDiagnostics` and
+  `conversionAnalysis`).
 
 ## 2. Explicit replacement patterns, results with every transformation per step
 
@@ -126,8 +136,8 @@ Done (S4, [docs/code-component-editor-commits.md](../../docs/code-component-edit
   `withShownEditsCommitted`, `CommittedAnswer`.
 - Pure commit logic in `ProgramCommits` (`drafts`/`shown`, `sizes`, `automatic`, `forced`, `rewrites`, `rebased`).
   Automatic commits run 1 s after the last draft change in a Future (`debounce` + `flatMapSwitch`, compare-and-set) and
-  hold back drafts with new reading changes (`readingChanges` of the candidate minus the committed program's, under the
-  draft's path). `forceCommit` on Ctrl+S, the commit button, mode/entry switches, language switch, run, grading
+  hold back drafts with new reading changes (`conversionAnalysis(_, Nil).reading` of the candidate minus the
+  committed program's, under the draft's path). `forceCommit` on Ctrl+S, the commit button, mode/entry switches, language switch, run, grading
   (`InteractionController.requestCommit`), page hiding and unmount.
 - Marks: draft backgrounds and red underlines (`UncommittedMarks`); Eva analyses the forced commit's answer, so gutter
   and diagram notes cover drafts; language tabs and Run warn while a forced commit would rewrite code.
@@ -140,8 +150,9 @@ run, with warnings on those buttons) and D4 (drafts may be lost on reload for no
 **Done (S3).** `ProgrammingStateConverter.conversionAnalysis(state, targets)` (core, serializable `ConversionAnalysis`:
 reading changes, per target `Blocked`/`Lossless`/`WithChanges`, changes located by `StructurePath` and span) runs in
 the analysis worker (`WorkerCommands.conversionAnalysis`, `ProgramAnalyzer.conversionStatusOf`, stale requests
-dropped by `flatMapSwitch`). `EvaConversionController.target` gives each tab's status; tabs are disabled until it
-arrives, blocked ones keep their reason, ones with changes get `UiIcon.Warning` and the changes in their tooltip and
+dropped by `flatMapSwitch`). `EvaConversionController.target` gives each tab's status; tabs are disabled until the
+first analysis arrives and then keep the latest one while a newer one is pending (a commit caused by pressing a tab,
+such as Snap's input written on blur, must not disable it under the pointer), blocked ones keep their reason, ones with changes get `UiIcon.Warning` and the changes in their tooltip and
 accessible description (`HtmlTabbedElement.Availability`, `EvaConversionTexts.availability`). The hover/focus
 preparation is gone.
 
@@ -171,7 +182,7 @@ function; a Python class defined twice reads as the last definition, as Python r
 Left for later streams:
 - S4 (done): `uncommitted` and its lens moved to the editor's local state. Still open: `ProgramOwners.joined`
   normalizes the blank lines between Python imports and the rest of the module when owners are committed.
-- S5: `StructuredProgramConversions` (only `repairEmptyBlocks` for `readState` and legacy hoisting remain),
+- *(Done in S5.)* S5: `StructuredProgramConversions` (only `repairEmptyBlocks` for `readState` and legacy hoisting remain),
   `KnownDependencies.detectedIn` re-tokenizing the text (`readState`, `withOwners`), `ProgrammingStateDerivations`'
   `javaSource`/`pythonSource` (for `ProgramAnalysis`), the token-structure fallback naming owners of unclosed Java
   classes (`ProgramOwners`), and `SourceParsing` in `FragmentSource`/`JavaProjectExport`.
@@ -262,3 +273,13 @@ the base; later streams get their own branch and PR into the base, which merges 
 - **S5 Clean-up (goal 1), after S1/S4:** Java entry point by the start-of-program rule (D7); text readers on the Parsed layer; delete the structure step
   (`vm/parsing/source` splitting, `StructuredProgramConversions`), `SourceTokens`, `detectedIn` re-tokenizing,
   `SnapCustomBlockMerge`; layers `private[conversion]` where possible.
+  - *S5a done* (branch `claude/pipeline-s5-cleanup`): D7 (Java starts only at a static `main`; `mainEntries` and
+    `ProgramEntryPoint` use `MoveMainMethodsToGlobalCode.starts`); the structure step, its tokens and
+    `StructuredProgramConversions` deleted; core users on the Parsed layer (`ParsedProgram.classes` names unfinished
+    Java owners, `SourceView` gives balance, trivia and code without comments through `CodeLexer`); Snap's reader in
+    `conversion/snapcode`; step objects `private[vm]`; API trimmed (see §1); `docs/source-parsing.md` merged into
+    `programming-conversions.md#reading-text-as-written`.
+  - Left for S5b: `vm/editing/commits` (`ProgramCommits`, `UncommittedChanges`) and the client `ComponentEditor`
+    (S4's files) still read owners through `OwnerSources`/`SourceView`; `JavaInputLimits` scans tokens itself (a
+    second, bounded scan before the grammar); the flowchart gutters read the Parsed node families, which keeps them
+    public; the `parsing.source` utilities could move to `conversion/layer`.

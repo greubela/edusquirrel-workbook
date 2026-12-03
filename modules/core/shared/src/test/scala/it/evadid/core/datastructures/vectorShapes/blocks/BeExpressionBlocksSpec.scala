@@ -1,7 +1,7 @@
 package it.evadid.core.datastructures.vectorShapes.blocks
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.ReadText
+
 
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.FlowchartTestPlatform
@@ -15,7 +15,7 @@ class BeExpressionBlocksSpec extends FunSuite {
   override def beforeAll(): Unit = FlowchartTestPlatform.setup()
   override def afterAll(): Unit = FlowchartTestPlatform.cleanup()
 
-  private val program = SourceParsing.parse("""import turtle
+  private val program = ReadText.pythonProgram("""import turtle
       |# draw
       |x = 3
       |for _ in range(4):
@@ -27,7 +27,7 @@ class BeExpressionBlocksSpec extends FunSuite {
       |    penup()
       |else:
       |    pendown()
-      |""".stripMargin, SourceLanguage.Python).parsed().program
+      |""".stripMargin)
 
   private def leaves(node: AppElementRendered[Double]): List[AppElementRendered[Double]] =
     if node.children.isEmpty then List(node) else node.children.flatMap(leaves)
@@ -101,7 +101,7 @@ class BeExpressionBlocksSpec extends FunSuite {
   }
 
   test("the only slot of an empty body keeps one row open, also while dragging") {
-    val emptyLoop = SourceParsing.parse("for _ in range(4):\n    pass\nforward(10)\n", SourceLanguage.Python).parsed().program
+    val emptyLoop = ReadText.pythonProgram("for _ in range(4):\n    pass\nforward(10)\n")
     val slots = BeProgramEditing.slots(emptyLoop)
     val body = slots.filter(_.sequence != BeNodePath.root / it.evadid.vm.types.BeChildRole.BodySequence(0))
     assertEquals(body.size, 1)

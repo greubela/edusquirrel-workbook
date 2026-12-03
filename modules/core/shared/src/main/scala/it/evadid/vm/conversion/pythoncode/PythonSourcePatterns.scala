@@ -37,7 +37,7 @@ sealed abstract class PythonTreePattern(override val id: String, english: String
 /** `if __name__ == "__main__":` holds whenever the program runs, so its body is module code; a final `main()` in it is
   * then the usual entry point. Only a guard without `else` at module level.
   */
-object RemoveMainGuard extends PythonTreePattern("python-remove-main-guard",
+private[vm] object RemoveMainGuard extends PythonTreePattern("python-remove-main-guard",
     "The main guard if __name__ == \"__main__\": becomes module code.", "Die Abfrage if __name__ == \"__main__\": wird Modulcode.") {
   private def guarded(statement: PythonStatement[Normalized]): Option[Vector[PythonStatement[Normalized]]] = statement match {
     case PythonIf(_, PythonBinary(_, PythonName(_, "__name__"), PythonBinaryOperator.Equal, PythonLiteral(_, PythonLiteralKind.Text, raw)),
@@ -56,7 +56,7 @@ object RemoveMainGuard extends PythonTreePattern("python-remove-main-guard",
 }
 
 /** `print(..., file=sys.stderr)` prints to the error stream: the shared `print_to_err(...)`. */
-object PrintToErrorStream extends PythonTreePattern("python-print-to-error-stream",
+private[vm] object PrintToErrorStream extends PythonTreePattern("python-print-to-error-stream",
     "print(..., file=sys.stderr) becomes print_to_err(...).", "print(..., file=sys.stderr) wird print_to_err(...).") {
   override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
     case PythonCall(origin, callee @ PythonName(_, "print"), arguments) if arguments.exists(isErrorStream) =>

@@ -21,7 +21,7 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
   *  - Lowered: [[PythonToNeutral]], member names without their visibility prefix ([[PythonMemberVisibility]]), then
   *    Python's spellings of built-ins ([[ReadIntrinsicCalls]]).
   */
-object PythonFrontend extends TextFrontend {
+private[vm] object PythonFrontend extends TextFrontend {
   type Node[P] = PythonModule[P]
 
   override val language: ProgrammingLanguage = AppLanguage.Python

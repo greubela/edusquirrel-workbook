@@ -43,6 +43,18 @@ private[SnapEditor] object SnapProjectRuntime:
       definitionsOf(dynamicIde.selectDynamic("currentSprite"), "customBlocks")
   }
 
+  /** Runs `body` and puts Snap's global scene settings back afterwards. Snap keeps the open scene's settings on shared
+    * prototypes (`Scene.captureGlobalSettings`), among them the code headers holding an answer's meta information, so
+    * a project opened elsewhere on the page (a preview) would otherwise end up in an open editor's next export.
+    */
+  def keepingGlobalSceneSettings[A](body: => A): A =
+    val scene = js.Dynamic.global.selectDynamic("Scene").selectDynamic("prototype")
+    val costume = js.Dynamic.global.selectDynamic("Costume").selectDynamic("prototype")
+    val saved = js.Dynamic.literal(stage = js.Dynamic.literal(dimensions = costume.selectDynamic("maxDimensions")))
+    scene.selectDynamic("captureGlobalSettings").applyDynamic("call")(saved)
+    try body
+    finally scene.selectDynamic("applyGlobalSettings").applyDynamic("call")(saved)
+
   def spriteMorphPrototype: js.Dynamic =
     js.Dynamic.global
       .selectDynamic("SpriteMorph")

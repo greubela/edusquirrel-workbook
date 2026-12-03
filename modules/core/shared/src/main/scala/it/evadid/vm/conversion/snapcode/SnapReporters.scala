@@ -4,6 +4,7 @@ import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{Node, SnapElement}
+import it.evadid.workbook.interactions.programming.state.snap.SnapNodes
 import it.evadid.workbook.interactions.programming.state.snap.SnapNodes.{element, emptyElement, text}
 
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
@@ -28,11 +29,91 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
-import it.evadid.vm.conversion.snapcode.SnapCustomBlockMerge.{CustomBlockPlan, CustomBlockPlans}
+import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 
 
-/** What [[BeToSnap]] and [[SnapReporters]] share while rendering: the rendering state and the element builders. */
+/** What [[BeToSnap]] and [[SnapReporters]] share while rendering: the `<block-definition>` each function is written as
+  * (its label from the function's name words, its slots, block type and palette category), the rendering state and
+  * the element builders.
+  */
 private[snapcode] object SnapRendering {
+  /** Palette category for blocks Python declares from scratch: the exercise palette's own Variables tab. */
+  val DefaultNewBlockCategory: BlockCategory = BlockCategory.fromXml(SnapTurtleCatalog.PaletteTab.Variables.toString)
+
+  /** Everything needed to emit one `<block-definition>` and its calls. */
+  final case class CustomBlockPlan(
+      pythonName: String,
+      spec: String,
+      slotNames: List[String],
+      slotTypes: List[String],
+      blockType: BlockType,
+      category: BlockCategory,
+      /** Python parameter name → slot name of this definition. */
+      parameterSlots: Map[String, String]
+  ) {
+
+    /** The `s` every `<custom-block>` calling this definition must carry. */
+    def callSpec: String = SnapCustomBlockRules.blockSpec(spec, slotTypeOf)
+
+    def slotTypeOf(slotName: String): String =
+      slotNames.indexOf(slotName) match
+        case -1 => SnapCustomBlockRules.DefaultSlotType
+        case index => slotTypes.lift(index).getOrElse(SnapCustomBlockRules.DefaultSlotType)
+
+    /** The `<block-definition>` with `body` as its script; child order follows Snap's own `CustomBlockDefinition.toXML`. */
+    def definition(body: Vector[SnapScalaModel.Node]): SnapScalaModel.SnapElement =
+      SnapNodes.element("block-definition", "s" -> spec, "type" -> blockType.xml, "category" -> category.xml)(
+        (Vector(SnapNodes.element("header")(), SnapNodes.element("code")(), SnapNodes.element("translations")(),
+          SnapNodes.element("inputs")(slotTypes.map(slotType => SnapNodes.element("input", "type" -> slotType)())*)) ++
+          Option.when(body.nonEmpty)(SnapNodes.element("script")(body*)))*)
+  }
+
+  /** The planned definitions of one project, in emission order. */
+  final class CustomBlockPlans(val ordered: List[CustomBlockPlan]) {
+    private val byPythonName: Map[String, CustomBlockPlan] =
+      ordered.map(plan => plan.pythonName -> plan).toMap
+
+    def get(pythonName: String): Option[CustomBlockPlan] = byPythonName.get(pythonName)
+
+    def categories: List[BlockCategory] = ordered.map(_.category).distinct
+  }
+
+  object CustomBlockPlans {
+    val empty: CustomBlockPlans = new CustomBlockPlans(Nil)
+  }
+
+  /** One fresh definition per function; Python decides whether the block reports a value. */
+  def planFor(defs: List[BeDefineFunction], newBlockCategory: BlockCategory = DefaultNewBlockCategory,
+      spelling: SnapSpelling = SnapSpelling.universal): CustomBlockPlans =
+    new CustomBlockPlans(defs.map { defn =>
+      freshPlan(SnapExpressionSupport.pythonNameOf(defn), defn.inputs.map(SnapControlFlow.variableName), newBlockCategory, spelling)
+        .copy(blockType = blockTypeOf(defn))
+    })
+
+  /** Snap's block type for a definition: one returning a truth value is a predicate, any other value a reporter. */
+  def blockTypeOf(defn: BeDefineFunction): BlockType = defn.outputs match {
+    case None => BlockType.Command
+    case Some(output) if output.variableType == it.evadid.vm.types.BeDataType.Boolean => BlockType.Predicate
+    case Some(_) => BlockType.Reporter
+  }
+
+  /** A function's definition: its name words as the label, numeric slots, both as `spelling` shows them; the plan is
+    * found by the universal `pythonName` and maps its universal `parameters` to the slots.
+    */
+  private def freshPlan(pythonName: String, parameters: List[String], category: BlockCategory, spelling: SnapSpelling): CustomBlockPlan = {
+    val slotNames = SnapTurtleCatalog.uniqueSlotNames(parameters.map(spelling.variable))
+    val slotTypes = List.fill(slotNames.size)("%n")
+    CustomBlockPlan(
+      pythonName = pythonName,
+      spec = SnapTurtleCatalog.customBlockSemanticSpec(spelling.function(pythonName), parameters.map(spelling.variable)),
+      slotNames = slotNames.toList,
+      slotTypes = slotTypes,
+      blockType = BlockType.Command,
+      category = category,
+      parameterSlots = parameters.zip(slotNames).toMap
+    )
+  }
+
   /**
    * Rendering state: which definitions will exist, and — while rendering a definition
    * body — how that definition names its slots.

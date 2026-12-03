@@ -34,6 +34,14 @@ object SourceText {
   def indent(source: String, spaces: Int = 4): String =
     source.linesIterator.map(line => if line.isEmpty then line else " " * spaces + line).mkString("\n")
 
+  /** `source` with the characters of `ranges` turned into spaces; line breaks and offsets are kept. */
+  def blank(source: String, ranges: Iterable[(Int, Int)]): String =
+    if ranges.isEmpty then source
+    else source.indices.map(index => source(index) match {
+      case char @ ('\n' | '\r') => char
+      case char => if ranges.exists((start, end) => start <= index && index < end) then ' ' else char
+    }).mkString
+
   /** The text without whitespace, to compare sources regardless of layout. */
   def compact(text: String): String = text.filterNot(_.isWhitespace)
 }

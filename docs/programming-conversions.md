@@ -15,9 +15,8 @@ There are exactly three kinds of converters, and exactly **one implementation of
 2. **State → `ProgrammingStateBeExpression`**: each language's one parser (`ProgrammingStateDerivations.expression`),
    guided by the state's meta information (Snap's variable places and types). The internal representation's
    `RawProgram` is read by `ProgrammingStateConverter.read`, the rest of the route from the cached Parsed layer
-   (Python's visibilities are its module meta); a Snap state through `readSnap`. The per-source readers' `parsed`
-   (`parsing.source`, for analyses and editors) read their text as one module through `read` too, so `Pipelines.rawToBe`
-   is the only place that binds.
+   (Python's visibilities are its module meta); a Snap state through `readSnap`. Analyses and editors read a single
+   text as one module through `read` too, so `Pipelines.rawToBe` is the only place that binds.
 3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateInternalRepresentation.of(program, language)` and
    `ProgrammingStateSnapScalaModel.of` (behind `toJavaState`, `toPythonState`, `toSnapScalaModel`): each writes the
    program and records the meta information its structure implies. For the internal representation the writer's text
@@ -42,29 +41,28 @@ raw text → (1) → language state → (2) → BeExpression → (3) → languag
 
 Each immutable state owns `ProgrammingStateDerivations`, shared by views and graders.
 `convertToLanguage` returns a structured target state plus diagnostics; the texts `toJavaCode`, `toPythonCode` and
-`toSnapXml` print a state. See [source parsing](source-parsing.md) for the single textual entry point.
+`toSnapXml` print a state. See [reading text as written](#reading-text-as-written) for the textual entry points.
 
 | Responsibility | Location under `vm` |
 | --- | --- |
-| Editing API for the editors, on top of the conversion API (never `SourceParsing` or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `JavaMethodEditing`, `PythonMethodEditing`, `OwnerSources`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
-| Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`, `written`, `fragment`), views (`comparable`, `declarations`, `diagnostics`, `source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`, `calledLibraries`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`withoutEntryFunction`, `withEntryFunction`) | `conversion` (`ProgrammingStateConverter`) |
+| Editing API for the editors, on top of the conversion API (never frontends or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `JavaMethodEditing`, `PythonMethodEditing`, `OwnerSources`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
+| Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`), reading (`parse`, `readState`, `fromLegacy`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The step objects behind it are `private[vm]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
 | Layer 0: formats, `RawProgram`, `ProjectCodec`, manifest | `conversion.project` |
 | Route assembly (`private[vm]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
-| Steps beside the route (`private[vm]`): a source as written (tokens, tolerant structure, Snap's XML document, declarations, class diagrams) and writing parts (fragments, Python to run, Snap documents) | `conversion` (`SourceSteps`, `WritingSteps`) |
-| Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations` | `conversion.layer` |
-| Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers | `conversion.javacode` (`JavaFrontend`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` |
+| Steps beside the route (`private[vm]`): a source as written (Snap's XML document, declarations, editors' `SourceView`s, class diagrams) and writing parts (fragments, Python to run, Snap documents) | `conversion` (`SourceSteps`, `WritingSteps`) |
+| Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations`; the one lexer `CodeLexer` | `conversion.layer` |
+| Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers; Snap's XML reader | `conversion.javacode` (`JavaFrontend`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` (`SourceParsing`) |
 | Language-independent layer: `NeutralProgram`, neutral patterns; built-in spellings | `conversion.neutral`, `conversion.intrinsics` |
 | Binding (neutral → `BeExpression`) | `conversion.binding` (`ParsedProgramBuilder`, `JavaToExpression`, `PythonToExpression`) |
 | Views: declaration queries, UML class diagrams (library boxes from `KnownDependencies.api`, `LibraryStubs`), layout-free comparison | `conversion.views`, `structure` |
 | Writing a project: `LanguageWriter`, `ProjectLayout`; module layout of printers | `conversion.writing`, `conversion.printing` |
-| Source stages for Java, Python and Snap (editors' per-source readers) | `parsing.source` |
+| Text utilities: spans, lines, Python's normalized text, syntax failures, Java's input limits | `parsing.source` |
 | Snap block validation and mapping | `conversion.snapexpression`, `turtlestitchexpression` |
-| Python's empty block bodies for `readState`; class hoisting of the legacy structure step (to be removed) | `conversion.structured` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
 
 Writing is converter 3 and has one writer per language, reached from outside `vm` only through
-`ProgrammingStateConverter` (`written` for a language's structured state, `toSnapDocument`, `fragment` for single
+`ProgrammingStateConverter` (`writtenModule` for a state's text, `toSnapDocument`, `fragment` for single
 statements and values, e.g. labels) and, for projects, `ProgrammingStateConverter.toRaw` (one `LanguageWriter` per source
 kind and the module layout; see [project formats](programming-project-formats.md#writing-a-project)). Each writer is one immutable converter with one match over `BeExpression`, where
 the types, bound calls and scopes are known: it writes the normalized form the reading patterns produce (`i = i + 1`,
@@ -403,12 +401,48 @@ lists them, in this order:
 Snap applies `intrinsics-read-snap` and the shared ones; its normalizing and adjusting steps apply no pattern.
 `ConversionDiagnosticsSpec` pins these lists.
 
+## Reading text as written
+
+Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`. A program's text is read with
+`readText` and then `read`/`toBeExpression`, its Parsed layer with `parse`, and a state with `readState`. Editors and
+analyses read a single text with `source(text, language)`, which gives a
+[`SourceView`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/SourceView.scala) and no syntax tree. The
+view holds the text's declarations, the spans the grammar cannot read, and whether brackets, strings and comments close
+(`balanced`). It also gives the code of a range without comments (`code`) and tells whether a range holds only
+comments and whitespace (`onlyTriviaAround`). Snap XML is read with `snapDocument`.
+
+- **One lexer.** [`layer.CodeLexer`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala)
+  holds both grammars' tokens. It also checks the closure, trivia and comments of text the grammars cannot read.
+  `JavaLexer` holds only the Java grammar's keyword and name rules on top of it. There is no token-level structure step.
+- **Unfinished and invalid text.** It stays in the Parsed layer as unparsable nodes: Java's per statement, or one
+  placeholder at the offset where an input limit stops reading (`JavaInputLimits`). Later layers keep them as
+  placeholders and never drop them. `ParsedProgram.classes` names an unfinished Java class by its header; the structure
+  editors' owners come from it (`ProgramOwners`).
+- **Libraries and models.** Java and Python library definitions are masked with spaces before parsing, so source
+  offsets are preserved. Typed models enter converters directly: a `SnapScalaModel.Document` is never written to XML to
+  be read again.
+- **Snap's reader.** `snapcode.SourceParsing` keeps one `SnapSource` per text. Its lazy steps are the XML structure,
+  the document, the TurtleStitch project and the shared tree. Snap XML keeps its lexical spelling and unknown
+  extensions, and DTDs are never resolved.
+- **Declarations.** `layer.Declarations[T]` reads one `ProgramDeclarations` from each language's Parsed tree, and only
+  `conversion.views` inspects declaration nodes. `functions` are module functions; `allFunctions` also includes methods
+  and nested functions. `JavaMethodEditing` and `PythonMethodEditing` locate and replace members on these
+  declarations: `syntaxSpan` for structural comparisons, `span` (whole lines in Python) for replacements.
+- **Positions.** Python's grammar reads a normalized text (`PythonSourceText`: tabs, dedenting, line endings, joined
+  logical lines) whose map back to the original offsets gives every node its span as written. Function definitions
+  carry their spans into binding (`ReadProgram.sourceFunctions`). Positions are never recovered by searching for
+  source fragments.
+- **Exceptions.** The flowchart gutters still read the Parsed node families (`ParsedProgram`). `parsing.source` holds
+  only text utilities: spans, lines, Python's normalized text, syntax failures, source identity and Java's input limits.
+
+Tests: `SourceViewSpec`, `SourceTextSpec`, `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `SnapSourceSpec`,
+`PipelinesSpec`.
+
 ## Conversion analysis
 
 `ProgrammingStateConverter.conversionAnalysis(state, targets)` tells editors before a switch what converting does
 ([`ConversionAnalysis`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ConversionAnalysis.scala)):
-`reading`, the diagnostics of reading a Java or Python state into the shared tree (`readingChanges`, on the cached
-`read`), and per target a `TargetConversion`: `Blocked(error, detail)` when `convertToLanguage` fails, `Lossless`
+`reading`, the diagnostics of reading a Java or Python state into the shared tree (on the cached `read`), and per target a `TargetConversion`: `Blocked(error, detail)` when `convertToLanguage` fails, `Lossless`
 without diagnostics, otherwise `WithChanges` with reading's and the writer's diagnostics. Each `ConversionChange` keeps
 its layer, step, kind and message, the span it was reported at (`location`; module-less spans lie in the only text
 module) and the path of the innermost definition holding it. It is serializable with literal tags (`blocked`,
@@ -427,7 +461,7 @@ definitions with their spans (`SourceSteps.rawModuleDeclarations`); class diagra
 Snap reading uses `SnapFrontend` (`parse → normalize → adjust → lower`), then the same language-independent reading and
 binding as every language (`Pipelines.snapToBe`; a program's Snap module goes through `rawToBe`). Its native node family
 is unchanged between phases; `SnapProgram[P]` fixes their order. Normalization is currently an identity: native blocks
-are canonical Snap syntax, and `SnapCustomBlockMerge` plans writer output. `SnapUnsupported` owns structural support
+are canonical Snap syntax; the writer plans its custom blocks itself (`SnapRendering`). `SnapUnsupported` owns structural support
 checks; lowering validates local type constraints once project-variable inference has typed the variables, and otherwise
 only translates adjusted projects. Script positions on the canvas have no shared form: a written project lays its
 scripts out anew.

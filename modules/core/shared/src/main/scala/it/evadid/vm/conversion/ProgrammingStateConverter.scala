@@ -7,17 +7,14 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.conversion.layer.ProgramDeclarations
-import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepDiagnostics, StepResult,
+import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepResult,
   StructurePath}
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.project.*
-import it.evadid.vm.conversion.views.LayoutFreeProgram
 import it.evadid.vm.conversion.views.{ExternalUmlClasses, JavaUmlDiagram, PythonUmlDiagram}
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation, ProgrammingStateJavaStructured,
   ProgrammingStateLegacy, ProgrammingStatePythonStructured, SnapStateMetaInformation}
@@ -62,7 +59,7 @@ object ProgrammingStateConverter {
   def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty,
       meta: ModuleMeta = ModuleMeta.empty): PipelineResult[ProgrammingStateInternalRepresentation] = {
     val text = if typed.trim.isEmpty then ProgrammingStateInternalRepresentation.emptyProgramText(language)
-      else if language == AppLanguage.Python then structured.StructuredProgramConversions.repairEmptyBlocks(typed).trim else typed.trim
+      else if language == AppLanguage.Python then pythoncode.PythonEmptyBodies.filled(typed).trim else typed.trim
     def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateInternalRepresentation.single(language, program,
       dependencies ++ libraries, meta)
     val read = ProgrammingStateInternalRepresentation.single(language, text, dependencies, meta)
@@ -95,23 +92,11 @@ object ProgrammingStateConverter {
   /** `raw` as the shared tree ([[read]]). */
   def toBeExpression(raw: RawProgram): PipelineResult[ProgrammingStateBeExpression] = read(raw).map(_.program)
 
-  /** [[toBeExpression]] in a `Future`, sharing its cache. */
-  def toBeExpressionAsync(raw: RawProgram)(using ExecutionContext): Future[PipelineResult[ProgrammingStateBeExpression]] =
-    Pipelines.rawToBe.toAsync.apply(raw).map(_.map(_.program))
-
   /** The known libraries `raw`'s program calls, whether it depends on them or not ([[ReadProgram.calledLibraries]]);
     * none when it does not read. Reading never adds them: an editor or exercise reading text without a context adds
     * them explicitly ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.withDependencies]]).
     */
   def calledLibraries(raw: RawProgram): Set[BeDependency] = read(raw).toOption.fold(Set.empty)(_.calledLibraries)
-
-  /** The program at the Normalized layer without positions: two programs are the same when these are equal. Programs
-    * of Java or of Python modules only.
-    */
-  def comparable(raw: RawProgram): PipelineResult[LayoutFreeProgram] = Pipelines.rawComparable(raw)
-
-  /** The classes, functions and attributes the program declares as written. Programs of Java or of Python modules only. */
-  def declarations(raw: RawProgram): PipelineResult[ProgramDeclarations] = SourceSteps.rawDeclarations(raw)
 
   /** Every definition of each text module of `raw` with its path ([[it.evadid.vm.conversion.layer.StructurePath.definitions]]),
     * and the module's language: how conversion changes, class diagram entries and editor drafts name what belongs to a
@@ -148,17 +133,12 @@ object ProgrammingStateConverter {
         case _ => program
       })))
 
-  /** What reading `raw` into the shared tree changes ([[read]], sharing its cache): its steps' diagnostics before a
-    * failure (the patterns applied, the parts made unsupported), each located by the innermost definition holding it
-    * ([[definitionPaths]]). A change whose path lies within a definition (`path.startsWith(definition)`) rewrites it
-    * when the program is converted.
-    */
-  def readingChanges(raw: RawProgram): Vector[ConversionChange] =
-    ConversionAnalysis.changes(read(raw).warnings, ConversionAnalysis.definitionsOf(Some(raw)))
-
   /** What converting `state` to each of `targets` does ([[ProgrammingState.convertToLanguage]]): blocked, lossless or
-    * with its changes located by definition, and what reading a Java or Python state changes ([[readingChanges]]). The
-    * state's own language converts losslessly. Workers compute it for editors ([[ConversionAnalysis]]).
+    * with its changes located by definition, and what reading a Java or Python state changes: its reading steps'
+    * diagnostics before a failure (the patterns applied, the parts made unsupported), each located by the innermost
+    * definition holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the
+    * program is converted). The state's own language converts losslessly. Workers compute it for editors
+    * ([[ConversionAnalysis]]).
     */
   def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage]): ConversionAnalysis = {
     val raw = state match {
@@ -169,9 +149,6 @@ object ProgrammingStateConverter {
     ConversionAnalysis(raw.fold(Vector.empty)(program => ConversionAnalysis.changes(read(program).warnings, definitions)),
       targets.distinct.map(language => language -> ConversionAnalysis.target(state.convertToLanguage(language), definitions)).toMap)
   }
-
-  /** What reading `raw` reported, step by step: applied patterns, warnings and, last, a failure. */
-  def diagnostics(raw: RawProgram): Vector[StepDiagnostics] = toBeExpression(raw).stepDiagnostics
 
   /** The patterns reading `language` may apply, per layer in pipeline order, each layer's in the order they apply: what
     * an applied-pattern diagnostic's pattern id can name.
@@ -192,7 +169,7 @@ object ProgrammingStateConverter {
   /** `program` as the parts the writer of `kind` writes, its classes apart from its global code, names spelled in
     * `humanLanguage`: what the language's structured state holds.
     */
-  def written(program: ProgrammingStateBeExpression, kind: SourceKind, humanLanguage: HumanLanguage = English): PipelineResult[WrittenProgram] =
+  private def written(program: ProgrammingStateBeExpression, kind: SourceKind, humanLanguage: HumanLanguage = English): PipelineResult[WrittenProgram] =
     LanguageWriter.forKind(kind).fold[PipelineResult[WrittenProgram]](PipelineResult.Failed(ProjectLayout.writeInfo,
       PipelineDiagnostic(PipelineMessage(s"No writer writes ${kind.persistedName}.", s"Kein Schreiber schreibt ${kind.persistedName}."))))(
       writer => writer.step(humanLanguage)(program))
@@ -226,14 +203,14 @@ object ProgrammingStateConverter {
 
   /** Snap XML as its lossless document model, or where the XML is broken. */
   def snapDocument(xml: String): Either[it.evadid.vm.parsing.source.SyntaxFailure, SnapScalaModel.Document] =
-    SourceParsing.parse(xml, SourceLanguage.Snap).syntax
+    SourceParsing.snap(xml).syntax
 
-  /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance.
+  /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance; kept per text.
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for another language
     */
   def source(text: String, language: ProgrammingLanguage): SourceView = language match {
-    case AppLanguage.Java => SourceView(SourceParsing.parse(text, SourceLanguage.Java))
-    case AppLanguage.Python => SourceView(SourceParsing.parse(text, SourceLanguage.Python))
+    case AppLanguage.Java => SourceSteps.javaSourceView(text).orThrow
+    case AppLanguage.Python => SourceSteps.pythonSourceView(text).orThrow
     case other => throw ProgrammingConversionException.unsupported(s"$other texts have no source view.")
   }
 

@@ -1,7 +1,8 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.service
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.BeProgram
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.project.SourceKind
 
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai.LlmClient
@@ -14,6 +15,8 @@ import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
 
 final class PythonSourceFeedbackSpec extends FunSuite:
+  private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
+    ProgrammingStateConverter.readText(source, SourceKind.PythonModule)).orThrow.expression)
   private val noLlm = new LlmClient:
     def complete(prompt: String, systemPrompt: Option[String]): Future[String] =
       Future.failed(new AssertionError("Unexpected LLM request"))
@@ -34,7 +37,7 @@ final class PythonSourceFeedbackSpec extends FunSuite:
     test(s"text Python does not run VM checks on its partial import: $name") {
       val request = BlockFeedbackRequest(
         exerciseText = LanguageMap.universalMap("Return the requested value."),
-        studentCodePython = SourceParsing.parse(source, SourceLanguage.Python).parsed().program.fullProgram,
+        studentCodePython = python(source).fullProgram,
         pythonSourceOverride = Some(source),
         submissionNr = 1,
         config = config

@@ -1,7 +1,8 @@
 package interactionPlugins.blockEnvironment.feedback.service
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.BeProgram
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.project.SourceKind
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
@@ -15,6 +16,8 @@ import it.evadid.vm.code.others.BeStartProgram
 import munit.FunSuite
 
 final class FeedbackPresentationSpec extends FunSuite:
+  private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
+    ProgrammingStateConverter.readText(source, SourceKind.PythonModule)).orThrow.expression)
   private val maximumSource =
     """def maximum(xs):
       |    m = xs[0]
@@ -30,7 +33,7 @@ final class FeedbackPresentationSpec extends FunSuite:
         AppLanguage.English -> "Return the maximum value in the list.",
         AppLanguage.German -> "Gib den größten Wert der Liste zurück."
       )),
-      studentCodePython = SourceParsing.parse(maximumSource, SourceLanguage.Python).parsed().program.fullProgram,
+      studentCodePython = python(maximumSource).fullProgram,
       pythonSourceOverride = Some(maximumSource),
       submissionNr = 1,
       config = BlockFeedbackConfig(enableUnitTests = true),
@@ -64,7 +67,7 @@ final class FeedbackPresentationSpec extends FunSuite:
 
   test("native block programs keep their block-model warnings") {
     val nativeRequest = request().copy(
-      studentCodePython = SourceParsing.parse("print(1)", SourceLanguage.Python).parsed().program.fullProgram,
+      studentCodePython = python("print(1)").fullProgram,
       pythonSourceOverride = None
     )
     val warning = vmWarnings.head

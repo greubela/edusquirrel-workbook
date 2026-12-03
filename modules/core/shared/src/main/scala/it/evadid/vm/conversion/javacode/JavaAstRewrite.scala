@@ -4,7 +4,7 @@ package it.evadid.vm.conversion.javacode
   * must keep a node's category (a statement stays a statement, an expression an expression, a block a block) and its
   * phase; rewrites that change the phase are [[it.evadid.vm.conversion.layer.PhaseRewrite]]s.
   */
-object JavaAstRewrite {
+private[vm] object JavaAstRewrite {
   def apply[P, T <: JavaAstElement[P]](node: T)(rewrite: PartialFunction[JavaAstElement[P], JavaAstElement[P]]): T = {
     def go[A <: JavaAstElement[P]](value: A): A = rewrite.applyOrElse(children(value, go), identity).asInstanceOf[A]
     go(node)

@@ -80,9 +80,9 @@ object ProgramAnalysis {
       .map(info => TurtleRun(info.executedTurtleCommandsInOrder, info.executionStatus))
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet
-    val warnings = state.associatedLanguage match {
-      case Java => JavaSourceWarnings.of(derivations.javaSource, unknownPaths, state.availableDependencies)
-      case Python => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths, state.availableDependencies)
+    val warnings = state match {
+      case text: ProgrammingStateInternalRepresentation if text.associatedLanguage == Java => JavaSourceWarnings.of(text, unknownPaths)
+      case text: ProgrammingStateInternalRepresentation => PythonSourceWarnings.of(text, unknownPaths)
       case _ => Nil
     }
     ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings, mainsOf(state))

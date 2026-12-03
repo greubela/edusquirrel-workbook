@@ -274,4 +274,60 @@ object CodeLexer {
   def fraction[ctx: P]: P[Unit] = P("." ~~ digitpart)
 
   def exponent[ctx: P]: P[Unit] = P(CharIn("eE") ~~ CharIn("+\\-").? ~~ digitpart)
+
+  // ==========================================
+  // 7. Closed text and comments, for text the grammars cannot read
+  // ==========================================
+
+  /** Brackets nested deeper than this count as unclosed, which keeps the check's stack bounded. */
+  private val maxBracketDepth = 256
+
+  /** Whether `text` closes all its brackets, strings and comments: Java's (`//`, `/* */`, `"…"`, `'…'`, text blocks)
+    * or Python's (`#`, `"…"`, `'…'`, triple-quoted strings); a string in single quotes ends at its line. No closing
+    * bracket may be left over.
+    */
+  def balanced(text: String, python: Boolean): Boolean =
+    fastparse.parse(text, closedText(python)(using _)).isSuccess
+
+  private def closedText[ctx: P](python: Boolean): P[Unit] = P(closedItem(python, 0).rep ~~ End)
+
+  /** Whether `text` holds only whitespace and closed comments. */
+  def trivia(text: String, python: Boolean): Boolean =
+    fastparse.parse(text, triviaText(python)(using _)).isSuccess
+
+  private def triviaText[ctx: P](python: Boolean): P[Unit] = P((CharsWhile(_.isWhitespace, 1) | closedComment(python)).repX ~~ End)
+
+  private def closedItem[ctx: P](python: Boolean, depth: Int): P[Unit] =
+    P(closedComment(python) | closedString(python) | closedGroup(python, depth) |
+      ((if python then Pass else P(!"/*")) ~~ CharPred(c => !"()[]{}\"'".contains(c))))
+
+  private def closedComment[ctx: P](python: Boolean): P[Unit] =
+    if python then P("#" ~~ CharsWhile(c => c != '\n' && c != '\r', 0))
+    else P("//" ~~ CharsWhile(c => c != '\n' && c != '\r', 0) | "/*" ~~/ (!"*/" ~~ AnyChar).repX ~~ "*/")
+
+  private def closedString[ctx: P](python: Boolean): P[Unit] = {
+    def multiline(quote: String) = P(quote ~~/ (("\\" ~~ AnyChar) | (!quote ~~ AnyChar)).repX ~~ quote)
+    def line(quote: String) = P(quote ~~/ (("\\" ~~ AnyChar) | (!quote ~~ CharPred(c => c != '\n' && c != '\r'))).repX ~~ quote)
+    P(multiline("\"\"\"") | (if python then multiline("'''") else P(Fail)) | line("\"") | line("'"))
+  }
+
+  private def closedGroup[ctx: P](python: Boolean, depth: Int): P[Unit] =
+    if depth >= maxBracketDepth then P(Fail)
+    else P("(" ~~/ closedItem(python, depth + 1).repX ~~ ")" | "[" ~~/ closedItem(python, depth + 1).repX ~~ "]" |
+      "{" ~~/ closedItem(python, depth + 1).repX ~~ "}")
+
+  /** `text` without its comments, Java's (`//`, `/* */`) or Python's (`#`), its strings kept as written; a comment or
+    * string not closed runs to the end.
+    */
+  def withoutComments(text: String, python: Boolean): String =
+    fastparse.parse(text, codeOnly(python)(using _)) match {
+      case Parsed.Success(code, _) => code
+      case _: Parsed.Failure => text
+    }
+
+  private def codeOnly[ctx: P](python: Boolean): P[String] = P((comment(python).map(_ => "") | STRING | AnyChar.!).repX.map(_.mkString))
+
+  private def comment[ctx: P](python: Boolean): P[Unit] =
+    if python then P("#" ~~ CharsWhile(c => c != '\n' && c != '\r', 0))
+    else P("//" ~~ CharsWhile(c => c != '\n' && c != '\r', 0) | "/*" ~~ (!"*/" ~~ AnyChar).repX ~~ "*/".?)
 }

@@ -20,7 +20,8 @@ import scala.concurrent.Future
   * Each typing editor publishes after a pause, focus loss, page hiding or unmount; the structure editors keep drafts
   * until they commit them ([[EvaCommitControls]]). The selected tab follows the answer's representation; choosing
   * another one is [[EvaConversionController]]'s conversion, after the editor's drafts are committed. The other tabs
-  * stay disabled until `analyzer` has analysed what converting the answer (as that commit writes it) does: a blocked
+  * stay disabled until `analyzer` has first analysed what converting the answer (as that commit writes it) does, then
+  * follow its latest analysis, kept while a newer one is pending: a blocked
   * language stays disabled with its reason, one converting with changes, or whose commit rewrites drafts, is marked
   * with a warning listing them, as are Run and the green flags while that commit would rewrite code. The configured
   * languages and Snap's configuration determine the tabs, whose change rebuilds the tabs and the editor; the

@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 /** Sets ([[it.evadid.vm.modules.SetFunctionality]]): constructing them and their methods. Python's `{a, b}` literal
   * and Java's `new HashSet<>(…)` are read by the lowerings.
   */
-object SetIntrinsics extends IntrinsicTheme {
+private[vm] object SetIntrinsics extends IntrinsicTheme {
   override val spellings: Seq[IntrinsicSpelling] =
     Seq(Seq("Set", "of"), Seq("java", "util", "Set", "of")).map(path => IntrinsicSpelling(Java, path, None, None, items => Some(E.SetOf(items)))) ++ Seq(
       IntrinsicSpelling(Python, Seq("set"), Some(0), Some("set"), _ => Some(E.SetOf(Nil))),

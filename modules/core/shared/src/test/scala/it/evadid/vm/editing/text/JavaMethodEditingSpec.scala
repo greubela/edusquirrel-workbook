@@ -2,14 +2,14 @@ package it.evadid.vm.editing.text
 
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.core.datastructures.language.AppLanguage.Java
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.code.defining.BeVisibility
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.FunctionDeclaration
 import it.evadid.vm.conversion.layer.ParameterDeclaration as Parameter
 import munit.FunSuite
-import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaMethodDef, JavaModifier}
 
 class JavaMethodEditingSpec extends FunSuite {
   import JavaMethodEditing.*
@@ -19,7 +19,14 @@ class JavaMethodEditingSpec extends FunSuite {
   private def parameterList(function: FunctionDeclaration): String =
     function.parameters.map(parameter => s"${parameter.typeText.getOrElse("")} ${parameter.name}").mkString(", ")
 
-  /** Asserts that `source` selects the public static `Program.main` with the given text and parameters. */
+  /** The `main` the program `source` starts at ([[ProgramEntryPoint.java]]), relative to its class's source. */
+  private def initialMethod(source: String): Option[FunctionDeclaration] =
+    ProgramEntryPoint.java(ProgrammingStateInternalRepresentation.fromRaw(source, Java)) match {
+      case ProgramEntryPoint.Java.Method(_, function) => Some(function)
+      case _ => None
+    }
+
+  /** Asserts that `source` selects the static `Program.main` with the given text and parameters. */
   private def assertMainSelected(source: String, expectedMain: String, expectedParameters: String): Option[FunctionDeclaration] = {
     val selected = initialMethod(source)
     assertEquals(
@@ -104,21 +111,13 @@ class JavaMethodEditingSpec extends FunSuite {
         parameters = "int distance", isStatic = isStatic)
       val modifiers = if isStatic then "public static" else "public"
       assertEquals(declaration, s"$modifiers void draw(int distance) {\n    \n  }")
-      val parsed = SourceParsing.parse(s"class Drawing { $declaration }", SourceLanguage.Java)
+      val parsed = ProgrammingStateConverter.source(s"class Drawing { $declaration }", Java)
       assert(parsed.unreadable.isEmpty, parsed.unreadable.toString)
-      assertEquals(parsed.syntax.statements.size, 1)
-      val clazz = parsed.syntax.statements.head match {
-        case value: JavaClassDef[?] => value
-        case other => fail(s"Expected a class definition, got $other")
-      }
-      assertEquals(clazz.body.statements.size, 1)
-      val method = clazz.body.statements.head match {
-        case value: JavaMethodDef[?] => value
-        case other => fail(s"Expected a method definition, got $other")
-      }
+      val Vector(clazz) = parsed.declarations.classes: @unchecked
+      val Vector(method) = clazz.functions: @unchecked
       assertEquals(method.name, "draw")
-      assertEquals(method.parameters.map(_.name), Seq("distance"))
-      assertEquals(method.modifiers, if isStatic then Vector(JavaModifier.Public, JavaModifier.Static) else Vector(JavaModifier.Public))
+      assertEquals(method.parameters.map(_.name), Vector("distance"))
+      assertEquals((method.modifiers.visibility, method.modifiers.isStatic), (BeVisibility.Public, isStatic))
     }
   }
 
@@ -315,42 +314,28 @@ class JavaMethodEditingSpec extends FunSuite {
     }
   }
 
-  test("initial function selects the unique main and preserves its exact source range") {
+  test("the program's start is its static main, with its exact source range") {
     val expectedMain = "public static void main(String[] args) {\n    helper();\n  }"
     val source =
       "class Program {\n" +
         "  public static void helper() { int value = 1; }\n" +
         s"  $expectedMain\n" +
         "  private int untouched() { return 7; }\n" +
-        "}\n"
+        "}"
 
     val selected = assertMainSelected(source, expectedMain, "String[] args")
     assertEquals(selected.map(function => replaceMethod(source, function, expectedMain)), Some(source))
   }
 
-  test("initial function rejects main methods across multiple classes") {
+  test("of several classes with a start, the program starts at the first one's main, which runs") {
     val source =
       "class First { public static void main(String[] args) {} }\n" +
-        "class Second { public static void main(String[] args) {} }\n"
+        "class Second { public static void main(String[] args) {} }"
 
-    assertEquals(initialMethod(source), None)
+    assertEquals(initialMethod(source).flatMap(_.owner), Some("First"))
   }
 
-  test("initial function rejects ambiguous class names and duplicate main signatures") {
-    val duplicateClassName =
-      "class Program { public static void main(String[] args) {} }\n" +
-        "class Program { public void helper() {} }\n"
-    val duplicateMainSignature =
-      "class Program {\n" +
-        "  public static void main(String[] args) {}\n" +
-        "  public static void main(String[] args) {}\n" +
-        "}\n"
-
-    assertEquals(initialMethod(duplicateClassName), None)
-    assertEquals(initialMethod(duplicateMainSignature), None)
-  }
-
-  test("initial function rejects missing main and structurally incomplete source") {
+  test("there is no start without a static main or in an unfinished class") {
     List(
       "class Program { public void helper() {} }",
       "class Program { public static void main(String[] args) {}",
@@ -358,14 +343,14 @@ class JavaMethodEditingSpec extends FunSuite {
     ).foreach(source => assertEquals(initialMethod(source), None, clue = source))
   }
 
-  test("initial function after a helper matches discovery from the complete fresh source") {
+  test("the start after a helper matches discovery from the complete fresh source") {
     val source =
       "class Program {\r\n" +
         "  public String helper() { return \"class Fake { void main() {} }\"; }\r\n" +
         "  public static void main(String[] args) {\r\n" +
         "    helper();\r\n" +
         "  }\r\n" +
-        "}\r\n"
+        "}"
     val discoveredMain = discover(source).flatMap(_.functions).filter(_.name == "main")
 
     assertEquals(discoveredMain.length, 1)
@@ -376,20 +361,19 @@ class JavaMethodEditingSpec extends FunSuite {
     )
   }
 
-  test("initial function rejects invalid entry point signatures and named main overloads") {
+  test("only a static main starts a program (D7): the start-of-program rule of reading") {
     List(
-      "non-public" -> "class Program { static void main(String[] args) {} }",
       "non-static" -> "class Program { public void main(String[] args) {} }",
-      "wrong return type" -> "class Program { public static int main(String[] args) { return 0; } }",
-      "wrong parameters" -> "class Program { public static void main(int[] args) {} }",
-      "named overload" ->
-        "class Program { public static void main(String[] args) {} public void main(int value) {} }"
+      "non-static without parameters" -> "class Program { void main() {} }"
     ).foreach { case (label, source) =>
       assertEquals(initialMethod(source), None, clue = label)
     }
+    assertEquals(initialMethod("class Program { static void main(String[] args) {} }").map(_.name), Some("main"), "visibility does not matter")
+    assertEquals(initialMethod("class Program { public void main(int value) {} public static void main(String[] args) {} }")
+      .map(_.modifiers.isStatic), Some(true), "a non-static overload is no start")
   }
 
-  test("initial function accepts qualified String arrays, modifier order and parameter names") {
+  test("the start accepts qualified String arrays, modifier order and parameter names") {
     List(
       (
         "class Program { public static void main(java.lang.String[] arguments) {} }",
@@ -419,15 +403,16 @@ class JavaMethodEditingSpec extends FunSuite {
     assertEquals(discover("class Open {\n  void f() {}\n"), Vector.empty)
   }
 
-  test("balance and trivia come from the syntax tree") {
-    val parsed = SourceParsing.parse("class A {\n  void f() {}\n  int\n}", SourceLanguage.Java)
+  test("balance and trivia come from the lexer") {
+    val parsed = ProgrammingStateConverter.source("class A {\n  void f() {}\n  int\n}", Java)
     assert(parsed.unreadable.nonEmpty && parsed.balanced, "unreadable but closed")
-    assert(!SourceParsing.parse("class A {\n  void f() {", SourceLanguage.Java).balanced)
+    assert(!ProgrammingStateConverter.source("class A {\n  void f() {", Java).balanced)
     val code = "class A {\n  // note\n  /* block */ void f() {}\n  int x;\n}"
-    val f = SourceParsing.parse(code, SourceLanguage.Java).declarations.allFunctions.head
+    val view = ProgrammingStateConverter.source(code, Java)
+    val f = view.declarations.allFunctions.head
     val fields = code.indexOf("int x")
-    assert(SourceParsing.parse(code, SourceLanguage.Java).onlyTriviaAround(code.indexOf("// note"), fields, Seq(f.span)))
-    assert(!SourceParsing.parse(code, SourceLanguage.Java).onlyTriviaAround(code.indexOf("// note"), fields + 3, Seq(f.span)))
+    assert(view.onlyTriviaAround(code.indexOf("// note"), fields, Seq(f.span)))
+    assert(!view.onlyTriviaAround(code.indexOf("// note"), fields + 3, Seq(f.span)))
   }
 }
 

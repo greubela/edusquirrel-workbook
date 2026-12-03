@@ -15,7 +15,7 @@ import it.evadid.vm.parsing.source.{SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.{BeEntityName, KnownBeEntityNames}
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
 
-object SymbolTable {
+private[vm] object SymbolTable {
   sealed trait KnownStructure {
     def name: String
   }

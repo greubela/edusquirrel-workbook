@@ -14,14 +14,14 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
 /** Python's binding: the neutral program ([[it.evadid.vm.conversion.pythoncode.PythonToNeutral]]) → shared expression
   * tree. A `def main(): …` entry point called at the end is the main sequence, see [[it.evadid.vm.conversion.pythoncode.BeToPython.entryPoint]].
   */
-object PythonToExpression {
+private[vm] object PythonToExpression {
   /** The definitions the builder bound, for analyses that need them. */
   final case class Details(definedClasses: List[BeDefineClass], definedFunctions: List[BeDefineFunction],
       definedVariables: List[BeDefineVariable], currentlyKnownStructures: SymbolTable.CurrentlyKnownStructures, codeExpression: BeSequence,
       sourceFunctions: Map[SourceSpan, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
       missingLibraries: Set[BeDependency])
 
-  /** Step 3 for Python ([[it.evadid.vm.parsing.source.SourceParsing]]): the program of the neutral program, binding
+  /** Binding for Python ([[it.evadid.vm.conversion.Pipelines.rawToBe]]): the program of the neutral program, binding
     * library calls to the libraries of `dependencies`.
     */
   def convert(neutral: NeutralProgram, dependencies: Set[BeDependency]): (BeProgram, Details) = {

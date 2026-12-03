@@ -38,8 +38,9 @@ final case class CodeComponentEditorState(
 - Sizes (`CommitSize`): `Easy` reads completely; `Unreadable` holds text the grammar cannot read; `Impossible` changes
   how the rest of its owner reads (e.g. an unclosed brace) and never commits.
 - **Rewritten:** a draft whose reading applies a replacement pattern or makes a part unsupported that reading the
-  committed program does not (`ProgramCommits.rewrites`: the candidate's `readingChanges` under the draft's path, minus
-  the committed program's) is not committed automatically; forced commits take it.
+  committed program does not (`ProgramCommits.rewrites`: the candidate's reading changes,
+  `conversionAnalysis(_, Nil).reading`, under the draft's path, minus the committed program's) is not committed
+  automatically; forced commits take it.
 - Timing: the automatic commit is computed in a Future 1 s after the drafts last changed (`debounce` + `flatMapSwitch`);
   it is written only if the editor state and the answer are still those it was computed from (compare-and-set).
 - Each commit writes the central answer: `MAJOR` when no draft remains (the renderers' bound Var), `MINOR` when drafts

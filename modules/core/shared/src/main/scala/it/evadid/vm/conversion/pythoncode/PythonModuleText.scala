@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 /** How Python module texts are joined: a module's leading imports, then its classes, then the rest of its code, as class
   * bodies may use what is imported (`ClassVar` annotations are evaluated when the class is created).
   */
-object PythonModuleText {
+private[vm] object PythonModuleText {
   /** The leading import lines of `script` (comments and blank lines between them included), and the rest. */
   def splitImports(script: String): (Option[String], String) = {
     val lines = script.linesIterator.toVector

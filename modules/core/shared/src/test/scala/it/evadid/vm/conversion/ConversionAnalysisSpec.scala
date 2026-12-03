@@ -75,12 +75,12 @@ class ConversionAnalysisSpec extends FunSuite {
   }
 
   test("reading changes are located by the innermost definition holding them, with their span and layer") {
-    val changes = ProgrammingStateConverter.readingChanges(java.raw)
+    val changes = ProgrammingStateConverter.conversionAnalysis(java, Nil).reading
     val compound = changes.filter(_.kind == PipelineDiagnosticKind.AppliedPattern(it.evadid.vm.conversion.layer.PatternId("java-compound-assignment")))
     assertEquals(compound.map(_.path), Vector(Some(path(cls("Main"), function("draw", "int")))))
     assertEquals(compound.map(_.layer), Vector(PipelineLayer.Normalized))
     assertEquals(compound.flatMap(_.location).map(location => java.text.substring(location.span.start, location.span.end)), Vector("size += 2;"))
-    val pythonPaths = ProgrammingStateConverter.readingChanges(python.raw)
+    val pythonPaths = ProgrammingStateConverter.conversionAnalysis(python, Nil).reading
       .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(it.evadid.vm.conversion.layer.PatternId("python-augmented-assignment"))).flatMap(_.path)
     assertEquals(pythonPaths.toSet, Set(path(cls("Walker"), pythonFunction("step")), StructurePath.moduleCode / pythonFunction("turn"),
       StructurePath.moduleCode))
@@ -95,7 +95,7 @@ class ConversionAnalysisSpec extends FunSuite {
     }
     assert(changes.exists(_.path.contains(path(cls("Main"), function("draw", "int")))), changes)
     assert(changes.exists(change => change.layer == PipelineLayer.Writing && change.kind == PipelineDiagnosticKind.Loss), changes)
-    assertEquals(analysis.reading, ProgrammingStateConverter.readingChanges(convertible.raw))
+    assertEquals(analysis.reading, ProgrammingStateConverter.conversionAnalysis(convertible, Nil).reading)
     assert(analysis.targets(EvaLanguage).isInstanceOf[TargetConversion.WithChanges], analysis.targets(EvaLanguage))
     assert(ProgrammingStateConverter.conversionAnalysis(java, Seq(Python)).targets(Python).isInstanceOf[TargetConversion.Blocked],
       "overloaded methods have no shared form")

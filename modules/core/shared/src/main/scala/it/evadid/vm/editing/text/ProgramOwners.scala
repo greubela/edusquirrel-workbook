@@ -2,15 +2,14 @@ package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.ParsedProgram
-import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaUnparsable}
-import it.evadid.vm.conversion.pythoncode.{PythonClassDef, PythonModuleText}
+import it.evadid.vm.conversion.pythoncode.PythonModuleText
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{SourceParsing, SourceSpan}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.parsing.source.SourceSpan
 
-/** A program text as the owners the structure editors edit, read from its Parsed layer: Java's top-level classes, each
-  * with the text before it (imports, comments, loose code) and the last one with the text after it; Python's
-  * top-level classes and its module code (the text between and around them, [[PythonMethodEditing.module]], last).
+/** A program text as the owners the structure editors edit, read from its Parsed layer ([[ParsedProgram.classes]]):
+  * Java's top-level classes, each with the text before it (imports, comments, loose code) and the last one with the
+  * text after it; Python's top-level classes and its module code (the text between and around them,
+  * [[PythonMethodEditing.module]], last).
   * [[joined]] writes owners back as one text, so `of(joined(owners)) == owners` for owners `of` gives: committing an
   * editor's owners keeps what it shows.
   */
@@ -21,15 +20,8 @@ object ProgramOwners {
 
   /** The owners of `text`, read as `parsed` (its single module's trees). */
   def of(parsed: ParsedProgram, text: String): Owners = parsed match {
-    case ParsedProgram.Java(read) =>
-      val statements = read.program.classDefinitions.flatMap(_.statements)
-      // An unfinished class (not yet closed) is unreadable to the grammar; its owner is named by the token structure.
-      java(text, if statements.exists(_.isInstanceOf[JavaUnparsable[?]]) then
-        SourceParsing.parse(text, SourceLanguage.Java).structured.topLevelClasses.map(owner => owner.name -> owner.span)
-      else statements.collect { case owner: JavaClassDef[?] => owner.name -> owner.span })
-    case ParsedProgram.Python(read) => python(text, read.program.globalCode.flatMap(_.statements).collect {
-      case owner: PythonClassDef[?] => owner.name -> owner.span
-    })
+    case ParsedProgram.Java(_) => java(text, parsed.classes)
+    case ParsedProgram.Python(_) => python(text, parsed.classes)
   }
 
   /** `owners` as one text: Java's classes, Python's module imports, classes and the rest of its module code

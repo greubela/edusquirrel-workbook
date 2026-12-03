@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.SourceSteps
   * ([[KnownDependencies.api]]) through the same steps as the program's own code: Java's classes, or a Python module's
   * functions. They show the library's real API, members the program does not call included.
   */
-object LibraryUmlClasses {
+private[vm] object LibraryUmlClasses {
   def apply(language: ProgrammingLanguage, dependency: BeDependency): Vector[UmlClass] =
     KnownDependencies.api(dependency, language).toVector.flatMap { stub => stub.module match {
       case Some(module) => SourceSteps.pythonUmlDiagram(stub.text).toOption.toVector

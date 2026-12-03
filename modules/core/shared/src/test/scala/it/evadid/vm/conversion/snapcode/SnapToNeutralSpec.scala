@@ -1,7 +1,5 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.conversion.neutral.{NeutralCountDirection, NeutralListOperation, NeutralOperator, NeutralProgram}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
@@ -11,7 +9,7 @@ class SnapToNeutralSpec extends FunSuite {
   private def project(scripts: String, variables: String = "", blocks: String = "") =
     s"""<project><scenes select="1"><scene><blocks>$blocks</blocks><stage><sprites select="1"><sprite><scripts>$scripts</scripts></sprite></sprites></stage><variables>$variables</variables></scene></scenes></project>"""
 
-  private def lowered(xml: String): SnapToNeutral.Lowered = SnapTestReading.lowered(SnapProgram.fromProject(SourceParsing.parse(xml, SourceLanguage.Snap).project.toTry.get))
+  private def lowered(xml: String): SnapToNeutral.Lowered = SnapTestReading.lowered(SnapProgram.fromProject(SourceParsing.snap(xml).project.toTry.get))
 
   private def entry(program: NeutralProgram): Seq[S] = program.statements.collectFirst { case main: S.FunctionDef if main.name == "main" => main.body }.get
 

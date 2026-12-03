@@ -32,8 +32,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
   * }}}
   *
   * Each text reading keeps its Normalized layer and its neutral program per text ([[TextReading]]); the parsers keep
-  * their trees per text ([[it.evadid.vm.conversion.javacode.JavaProgramParser.parseModuleStep]]), and
-  * [[it.evadid.vm.parsing.source.SourceParsing]] each source's results.
+  * their trees per text ([[it.evadid.vm.conversion.javacode.JavaProgramParser.parseModuleStep]]).
   */
 private[vm] object Pipelines {
   private val bindInfo = PipelineStepInfo("bind", PipelineLayer.BeExpression, "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden")
@@ -145,8 +144,7 @@ private[vm] object Pipelines {
     * ([[neutralReading]], each part, as it rewrites node by node) and bound with the program's dependencies, which its
     * library calls bind to: a program of one language by its language's binder, one of several languages part by part
     * in one context ([[ParsedProgramBuilder.bindParts]]). The result lists the patterns reading applied and the
-    * libraries the program calls ([[ReadProgram.calledLibraries]]); kept per program (as many as
-    * [[it.evadid.vm.parsing.source.SourceParsing]] keeps sources, whose readers bind through it).
+    * libraries the program calls ([[ReadProgram.calledLibraries]]); kept per program.
     */
   val rawToBe: SyncPipeline[RawProgram, ReadProgram] = {
     val reading = neutralReading

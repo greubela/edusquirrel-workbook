@@ -2,7 +2,10 @@ package it.evadid.vm.editing.text
 
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
+import it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode
+import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.{SourceText}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
@@ -14,7 +17,9 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateInterna
 object ProgramEntryPoint {
 
   enum Java {
-    /** The program's only `static void main(String[])` (of class `Main`, if there is one). */
+    /** The `main` the program starts at ([[starts]]), of class `Main` if that holds one; spans are relative to its
+      * class's source.
+      */
     case Method(className: BeEntityName, function: FunctionDeclaration)
     /** Without such a method: the main class. */
     case Class(className: BeEntityName)
@@ -26,19 +31,33 @@ object ProgramEntryPoint {
 
   private def named(name: BeEntityName, other: BeEntityName): Boolean = name.universalInterpretation() == other.universalInterpretation()
 
-  /** The `main` method, else the class `Main`, else the class declaring a `main` method, else the first class. */
-  def java(state: ProgrammingStateInternalRepresentation): Java = {
-    val classes = state.definedClasses.toSeq.sortBy(_._1.universalInterpretation())
-    val candidates = classes.filter((name, _) => named(name, mainClass)) match {
-      case Seq() => classes
-      case main => main
+  /** The program's starts, in source order, read from its Parsed tree as reading and [[ProgrammingStateConverter.mainEntries]]
+    * read them ([[MoveMainMethodsToGlobalCode.starts]]: a `static` `main` of a class, `main(String[] args)` first; a `main`
+    * that is not static never starts a program): each class holding one with that `main` as the declaration of the
+    * class's source an editor edits.
+    */
+  private def starts(state: ProgrammingStateInternalRepresentation): Vector[(BeEntityName, FunctionDeclaration)] = state.parsed match {
+    case ParsedProgram.Java(read) => MoveMainMethodsToGlobalCode[Parsed](read.texts).starts(read.program).flatMap { (owner, method) =>
+      val name = BeEntityName.fromCodeString(owner.name)
+      val text = method.span.text(read.textOf(method))
+      // An unfinished class (an unclosed comment or string) has no start an editor could open.
+      state.definedClasses.find((key, code) => named(key, name) && ProgrammingStateConverter.source(code, AppLanguage.Java).balanced).toVector
+        .flatMap((key, code) => JavaMethodEditing.discover(code).filter(_.name == owner.name).flatMap(_.functions).find(_.code == text).map(key -> _))
     }
-    candidates.flatMap((name, text) => JavaMethodEditing.initialMethod(text, requirePublicMain = false).map(Java.Method(name, _))) match {
-      case Seq(method) => method
-      case _ => classes.find((name, _) => named(name, mainClass))
-        .orElse(classes.find((_, text) => JavaMethodEditing.discover(text).exists(_.functions.exists(_.name == "main"))))
-        .orElse(classes.headOption)
-        .fold(Java.Whole)((name, _) => Java.Class(name))
+    case _ => Vector.empty
+  }
+
+  /** The `main` the program starts at (of class `Main` if that holds one, else the first in source order, which runs),
+    * else the class `Main`, else the first class by name. A class with a `main` that does not start a program is no
+    * entry ([[starts]]).
+    */
+  def java(state: ProgrammingStateInternalRepresentation): Java = {
+    val found = starts(state)
+    found.find((name, _) => named(name, mainClass)).orElse(found.headOption) match {
+      case Some((name, function)) => Java.Method(name, function)
+      case None =>
+        val classes = state.definedClasses.keys.toSeq.sortBy(_.universalInterpretation())
+        classes.find(named(_, mainClass)).orElse(classes.headOption).fold(Java.Whole)(Java.Class(_))
     }
   }
 

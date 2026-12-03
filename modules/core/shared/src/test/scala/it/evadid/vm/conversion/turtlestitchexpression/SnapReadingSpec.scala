@@ -1,9 +1,9 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
+import it.evadid.vm.conversion.ReadText
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -299,7 +299,7 @@ class SnapReadingSpec extends FunSuite {
   }
 
   test("valued test = 0 roundtrip does not append a bare test line") {
-    val program = SourceParsing.parse("test = 0\n", SourceLanguage.Python).parsed(KnownDependencies.libraries).program
+    val program = ReadText.pythonProgram("test = 0\n", KnownDependencies.libraries)
     val xml = BeToSnap.project(program.fullProgram).toXml
     val derived = parse(xml)
     val lines = nonEmptyLines(printed(derived))

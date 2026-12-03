@@ -6,7 +6,7 @@ import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
 /** Lists ([[it.evadid.vm.modules.ListFunctionality]]): constructing them and their methods. */
-object ListIntrinsics extends IntrinsicTheme {
+private[vm] object ListIntrinsics extends IntrinsicTheme {
   override val spellings: Seq[IntrinsicSpelling] =
     Seq(Seq("List", "of"), Seq("Arrays", "asList"), Seq("java", "util", "List", "of"))
       .map(path => IntrinsicSpelling(Java, path, None, None, items => Some(E.ListOf(items)))) :+

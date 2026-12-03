@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.types.BeDataType
 
 /** Snap's source type constraints, checked at binding after project-variable inference has settled. */
-object SnapTypeConstraints {
+private[vm] object SnapTypeConstraints {
   import SnapValueTypes.key
   final case class Definition(function: S.FunctionDef, locals: Seq[(String, BeDataType)],
       declaredTypes: Map[String, BeDataType], scope: SnapValueTypes) {

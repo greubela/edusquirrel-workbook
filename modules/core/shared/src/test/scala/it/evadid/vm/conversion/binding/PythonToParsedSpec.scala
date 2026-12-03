@@ -8,13 +8,13 @@ import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, N
 import it.evadid.vm.conversion.neutral.NeutralOperator
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import munit.FunSuite
 
 class PythonToParsedSpec extends FunSuite {
   private def parse(source: String): Seq[NeutralStatement] =
-    SourceParsing.parse(source, SourceLanguage.Python).neutral.statements.map {
+    Pipelines.python.toNeutral(PythonFrontend.single(source)).orThrow.statements.map {
       case function: S.FunctionDef => function.copy(origin = None)
       case unsupported: S.Unsupported => unsupported.copy(origin = None)
       case other => other

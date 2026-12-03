@@ -113,12 +113,10 @@ class JavaCallArithmeticSpec extends FunSuite {
     val original = ProgrammingStateInternalRepresentation.fromRaw(source, Java).toBeExpression
     val returned = original.toPythonState.toBeExpression.toJavaState
     val java = returned.toJavaCode
-    val parsed = it.evadid.vm.parsing.source.SourceParsing.parse(java, it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Java)
+    val parsed = it.evadid.vm.conversion.ProgrammingStateConverter.source(java, Java)
     assert(parsed.unreadable.isEmpty, java)
-    assert(parsed.syntax.subtree.exists(_.isInstanceOf[it.evadid.vm.conversion.javacode.JavaMethodDef[?]]), java)
-    parsed.syntax.subtree.collect { case method: it.evadid.vm.conversion.javacode.JavaMethodDef[?] => method }.foreach { method =>
-      assert(method.span.text(java).contains(method.name), java)
-    }
+    assert(parsed.declarations.allFunctions.nonEmpty, java)
+    parsed.declarations.allFunctions.foreach(method => assert(method.span.text(java).contains(method.name), java))
     Seq(original, returned.toBeExpression).foreach { state =>
       assert(!state.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), java)
       assert(state.programExecution.completed, java)

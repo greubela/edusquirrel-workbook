@@ -7,7 +7,7 @@ import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 /** Support decisions on native Snap nodes, before translation. No neutral program is built to validate syntax. */
-object SnapUnsupported {
+private[vm] object SnapUnsupported {
   import SnapBlockSyntax.*
 
   def withoutIntrinsicHelpers(project: Project): Project = project.copy(scenes = project.scenes.map(scene => scene.copy(
