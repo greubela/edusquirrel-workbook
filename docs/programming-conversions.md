@@ -45,18 +45,18 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 
 | Responsibility | Location under `vm` |
 | --- | --- |
-| Editing API for the editors, on top of the conversion API (never frontends or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `JavaMethodEditing`, `PythonMethodEditing`, `OwnerSources`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
+| Editing API for the editors, on top of the conversion API (never frontends or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `ProgramOwners`, `JavaMethodEditing`, `PythonMethodEditing`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
 | Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`), reading (`parse`, `readState`, `fromLegacy`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The step objects behind it are `private[vm]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
 | Layer 0: formats, `RawProgram`, `ProjectCodec`, manifest | `conversion.project` |
 | Route assembly (`private[vm]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
 | Steps beside the route (`private[vm]`): a source as written (Snap's XML document, declarations, editors' `SourceView`s, class diagrams) and writing parts (fragments, Python to run, Snap documents) | `conversion` (`SourceSteps`, `WritingSteps`) |
 | Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations`; the one lexer `CodeLexer` | `conversion.layer` |
-| Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers; Snap's XML reader | `conversion.javacode` (`JavaFrontend`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` (`SourceParsing`) |
+| Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers; Java's input limits; Snap's XML reader | `conversion.javacode` (`JavaFrontend`, `JavaInputLimits`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` (`SourceParsing`) |
 | Language-independent layer: `NeutralProgram`, neutral patterns; built-in spellings | `conversion.neutral`, `conversion.intrinsics` |
 | Binding (neutral → `BeExpression`) | `conversion.binding` (`ParsedProgramBuilder`, `JavaToExpression`, `PythonToExpression`) |
 | Views: declaration queries, UML class diagrams (library boxes from `KnownDependencies.api`, `LibraryStubs`), layout-free comparison | `conversion.views`, `structure` |
 | Writing a project: `LanguageWriter`, `ProjectLayout`; module layout of printers | `conversion.writing`, `conversion.printing` |
-| Text utilities: spans, lines, Python's normalized text, syntax failures, Java's input limits | `parsing.source` |
+| Text utilities: spans, lines, text operations, syntax failures, source identity | `parsing.source` |
 | Snap block validation and mapping | `conversion.snapexpression`, `turtlestitchexpression` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
@@ -408,16 +408,23 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`. 
 analyses read a single text with `source(text, language)`, which gives a
 [`SourceView`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/SourceView.scala) and no syntax tree. The
 view holds the text's declarations, the spans the grammar cannot read, and whether brackets, strings and comments close
-(`balanced`). It also gives the code of a range without comments (`code`) and tells whether a range holds only
-comments and whitespace (`onlyTriviaAround`). Snap XML is read with `snapDocument`.
+(`balanced`). It also gives the code of a range without comments (`code`), tells whether a range holds only
+comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` with their paths and spans, as
+`definitionPaths` names those of a program's modules. Snap XML is read with `snapDocument`.
 
 - **One lexer.** [`layer.CodeLexer`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala)
   holds both grammars' tokens. It also checks the closure, trivia and comments of text the grammars cannot read.
   `JavaLexer` holds only the Java grammar's keyword and name rules on top of it. There is no token-level structure step.
 - **Unfinished and invalid text.** It stays in the Parsed layer as unparsable nodes: Java's per statement, or one
-  placeholder at the offset where an input limit stops reading (`JavaInputLimits`). Later layers keep them as
-  placeholders and never drop them. `ParsedProgram.classes` names an unfinished Java class by its header; the structure
-  editors' owners come from it (`ProgramOwners`).
+  placeholder at the offset where an input limit stops reading (`JavaInputLimits`, a character scan before the grammar
+  runs: the grammar lexes inline, so there is no token stream to bound instead). Later layers keep them as placeholders
+  and never drop them.
+- **Owners and definitions.** One way each: the structure editors' owners (Java's classes with the text before them,
+  Python's classes and module code) and the ranges they are read from come from the program's Parsed layer
+  (`ParsedProgram.classes`, which names an unfinished Java class by its header; `ProgramOwners`); a definition's path
+  and span within a text from `SourceView.definitions` (`StructurePath.definitions`). Editing an owner replaces only the
+  range it was read from (`ProgramOwners.written`), so the rest stays as written; owners added or removed are joined
+  anew, Python's imports before its classes (class bodies may use them).
 - **Libraries and models.** Java and Python library definitions are masked with spaces before parsing, so source
   offsets are preserved. Typed models enter converters directly: a `SnapScalaModel.Document` is never written to XML to
   be read again.
@@ -432,8 +439,9 @@ comments and whitespace (`onlyTriviaAround`). Snap XML is read with `snapDocumen
   logical lines) whose map back to the original offsets gives every node its span as written. Function definitions
   carry their spans into binding (`ReadProgram.sourceFunctions`). Positions are never recovered by searching for
   source fragments.
-- **Exceptions.** The flowchart gutters still read the Parsed node families (`ParsedProgram`). `parsing.source` holds
-  only text utilities: spans, lines, Python's normalized text, syntax failures, source identity and Java's input limits.
+- **Exceptions.** The flowchart gutters and the located source warnings (`vm.analysis`) still read the Parsed node
+  families (`ParsedProgram`), the warnings also the cached lowering (`Pipelines.*.fromParsed`). `parsing.source` holds
+  only text utilities: spans, lines, text operations, syntax failures and source identity.
 
 Tests: `SourceViewSpec`, `SourceTextSpec`, `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `SnapSourceSpec`,
 `PipelinesSpec`.

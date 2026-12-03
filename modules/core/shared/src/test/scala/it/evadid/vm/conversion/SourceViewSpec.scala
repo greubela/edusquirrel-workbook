@@ -26,6 +26,16 @@ class SourceViewSpec extends FunSuite {
     intercept[ProgrammingConversionException](ProgrammingStateConverter.source("<project/>", SnapLanguage))
   }
 
+  test("a text's definitions are named and placed as the definition paths of a program's module") {
+    val text = "class A {\n  int size;\n  void grow(int by) { size = size + by; }\n}"
+    val raw = ProgrammingStateConverter.readText(text, it.evadid.vm.conversion.project.SourceKind.JavaCompilationUnit)
+    val (_, paths) = ProgrammingStateConverter.definitionPaths(raw).orThrow.values.head
+    assertEquals(java(text).definitions, paths)
+    assertEquals(java(text).definitions.map(_.path.label), Vector("A", "A.size", "A.grow(int)"))
+    val module = python("def run():\n    pass\n").definitions.map(defined => defined.path.definitions.map(_.toString))
+    assertEquals(module, Vector(Vector("module __main__", "function run")))
+  }
+
   test("class diagrams of Java and Python states hold the states' classes") {
     val state = ProgrammingStateInternalRepresentation.fromRaw("class Box {\n    int size = 3;\n}\n\nclass Main {\n    public static void main(String[] args) {\n" +
       "        System.out.println(new Box().size);\n    }\n}", Java)
