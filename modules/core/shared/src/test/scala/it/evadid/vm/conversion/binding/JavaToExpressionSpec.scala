@@ -1,9 +1,9 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.ReadText
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingState}
@@ -12,7 +12,7 @@ import munit.FunSuite
 /** Java read with its entry class as global code ([[it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode]]). */
 class JavaToExpressionSpec extends FunSuite {
   private def expression(java: String) =
-    SourceParsing.parse(java, SourceLanguage.Java).parsed(KnownDependencies.libraries).fold(error => throw error, _.expression)
+    ReadText.javaProgram(java, KnownDependencies.libraries)
 
   private def python(java: String): String = expression(java).toPythonCode
 

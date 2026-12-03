@@ -8,7 +8,7 @@ import it.evadid.vm.types.BeDataType
 /** The variables Snap code names, compared by [[SnapValueTypes.key]], and the types its scopes give them on the neutral
   * layer: Snap has one variable per name in a scope, so the first binding of a name in a scope declares its type.
   */
-object SnapScopes {
+private[vm] object SnapScopes {
   import SnapValueTypes.key
 
   private def nodes(node: NeutralElement): Seq[NeutralElement] = node.subtree.collect { case element: NeutralElement => element }.toSeq

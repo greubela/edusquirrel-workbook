@@ -14,7 +14,7 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * reach the Adjusted tree: each of them has a reason. Unpacking is decided where it stands: an argument (`f(*args)`),
   * an item (`[*rest]`), several loop variables (`for i, x in …`).
   */
-object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Normalized], PythonModule[Adjusted]] {
+private[vm] object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Normalized], PythonModule[Adjusted]] {
   override val id = "python-adjust-unsupported"
 
   override val layer: PipelineLayer = PipelineLayer.Adjusted

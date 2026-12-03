@@ -6,7 +6,7 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, S
 
 
 /** Shared primitive decoding and the verified subset for Python unit-test execution. */
-object SnapStateConversion {
+private[vm] object SnapStateConversion {
 
   def expressionForExecution(document: SnapScalaModel.Document,
       meta: it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation): Either[String, BeExpression] = for {

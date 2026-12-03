@@ -15,7 +15,7 @@ import it.evadid.vm.conversion.SourceSteps.PythonDeclared
   * are static, `@abstractmethod` ones abstract. Base classes are inheritance relations. The module box is unnamed and a
   * class box keyed by its class name; callers that store them under other keys replace them.
   */
-object PythonUmlClasses {
+private[vm] object PythonUmlClasses {
   /** A text's module box and its classes. */
   final case class PythonUml(module: UmlClass, classes: UmlClassDiagram)
 

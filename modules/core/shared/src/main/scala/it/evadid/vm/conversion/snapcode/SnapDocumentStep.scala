@@ -1,7 +1,8 @@
-package it.evadid.vm.parsing.source
+package it.evadid.vm.conversion.snapcode
 
 import fastparse.*
 import fastparse.NoWhitespace.*
+import it.evadid.vm.parsing.source.{SourceLines, SyntaxFailure}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
 
 /** Step 2: a fastparse XML grammar that keeps every node's lexical spelling (attribute spacing, quotes, closing

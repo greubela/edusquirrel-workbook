@@ -13,7 +13,7 @@ import it.evadid.vm.types.BeUseValueReference
   * ([[it.evadid.vm.conversion.snapexpression.SnapStaticMembers]]); unit tests call the entry class's methods by their
   * plain names, its `main` being the entry function ([[asModule]]).
   */
-object StaticClassModule {
+private[vm] object StaticClassModule {
   def isStaticOnly(owner: BeDefineClass): Boolean =
     owner.attributes.isEmpty && owner.methods.forall(_.functionTypeInfo.funcType == BeDefineFunction.StaticMethod)
 

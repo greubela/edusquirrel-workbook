@@ -2,10 +2,10 @@ package it.evadid.vm.conversion.layer
 
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.conversion.javacode.JavaAstElement
-import it.evadid.vm.conversion.pythoncode.PythonAstElement
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.javacode.{JavaAstElement, JavaFrontend}
+import it.evadid.vm.conversion.pythoncode.{PythonAstElement, PythonFrontend}
 import munit.FunSuite
 import scala.compiletime.testing.typeCheckErrors
 
@@ -17,8 +17,8 @@ class DeclarationQueriesSpec extends FunSuite {
           function.modifiers.visibility, function.modifiers.isStatic)))
     val java = "class Box { public static int twice(int value) { return value * 2; } }"
     val python = "class Box:\n    @staticmethod\n    def twice(value: int) -> int:\n        return value * 2\n"
-    val j = SourceParsing.parse(java, SourceLanguage.Java)
-    val p = SourceParsing.parse(python, SourceLanguage.Python)
+    val j = ProgrammingStateConverter.source(java, Java)
+    val p = ProgrammingStateConverter.source(python, Python)
     assertEquals(signature(j.declarations), signature(p.declarations))
     for (source, declarations) <- Seq(java -> j.declarations, python -> p.declarations) do {
       val function = declarations.classes.head.functions.head
@@ -31,7 +31,7 @@ class DeclarationQueriesSpec extends FunSuite {
 
   test("Java queries preserve constructors, overloads, interface defaults and nested ownership") {
     val source = "interface Shape { double PI = 3.14; void draw(); } class Box extends Base implements Shape { Box() {} int f(int n) { return n; } int f(String n) { return 1; } class Inner {} }"
-    val declarations = SourceParsing.parse(source, SourceLanguage.Java).declarations
+    val declarations = ProgrammingStateConverter.source(source, Java).declarations
     assertEquals(declarations.topLevelClasses.map(_.name), Vector("Shape", "Box"))
     assertEquals(declarations.classes.map(_.outer), Vector(None, None, Some("Box")))
     val shape = declarations.classes.head
@@ -66,7 +66,7 @@ class DeclarationQueriesSpec extends FunSuite {
       |    class Inner:
       |        pass
       |""".stripMargin
-    val declarations = SourceParsing.parse(source, SourceLanguage.Python).declarations
+    val declarations = ProgrammingStateConverter.source(source, Python).declarations
     assertEquals(declarations.functions.map(_.name), Vector("helper"))
     assertEquals(declarations.functions.head.nestedFunctions.map(_.name), Vector("nested"))
     assertEquals(declarations.functions.head.parameters.map(_.text), Vector("value: int = 3", "*", "flag: bool = True"))
@@ -85,7 +85,7 @@ class DeclarationQueriesSpec extends FunSuite {
 
   test("a function-local class is not exposed as a module class") {
     val source = "def factory():\n    class Local:\n        pass\n    return Local\nclass Box:\n    pass\n"
-    val declarations = SourceParsing.parse(source, SourceLanguage.Python).declarations
+    val declarations = ProgrammingStateConverter.source(source, Python).declarations
     assertEquals(declarations.topLevelClasses.map(_.name), Vector("Box"))
     assertEquals(declarations.classes.map(value => value.name -> value.outer), Vector("Local" -> Some("factory"), "Box" -> None))
     assertEquals(declarations.functions.map(_.name), Vector("factory"))
@@ -99,8 +99,8 @@ class DeclarationQueriesSpec extends FunSuite {
       val root = children.span(tree)
       assert(descendants.forall(node => children.span(node).start >= root.start && children.span(node).end <= root.end))
     }
-    val j = SourceParsing.parse("class Box { int f(int n) { return n + 1; } }", SourceLanguage.Java).syntax
-    val p = SourceParsing.parse("def f(n):\n    return n + 1\n", SourceLanguage.Python).syntax
+    val j = JavaFrontend.parse(JavaFrontend.single("class Box { int f(int n) { return n + 1; } }")).orThrow.program.classDefinitions.head
+    val p = PythonFrontend.parse(PythonFrontend.single("def f(n):\n    return n + 1\n")).orThrow.program.globalCode.head
     verify[JavaAstElement[Phase.Parsed]](j)
     verify[PythonAstElement[Parsed]](p)
   }

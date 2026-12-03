@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
   * literal and Java's `new HashMap<>(…)` are read by the lowerings; Python's `d.pop(k, None)` by its lowering as
   * `d.pop(k)`.
   */
-object DictIntrinsics extends IntrinsicTheme {
+private[vm] object DictIntrinsics extends IntrinsicTheme {
   /** `Map.of(k1, v1, k2, v2, …)`: an even number of arguments, alternating keys and values. */
   private def alternating(arguments: Seq[NeutralExpression]): Option[NeutralExpression] =
     Option.when(arguments.size % 2 == 0)(E.DictOf(arguments.grouped(2).map(pair => (pair.head, pair(1))).toSeq))

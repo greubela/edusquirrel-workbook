@@ -2,7 +2,7 @@ package it.evadid.vm.parsing.source
 
 import scala.annotation.tailrec
 
-/** The input limits that keep the Java grammar's recursion and work bounded ([[JavaSource.syntax]]): length, tokens,
+/** The input limits that keep the Java grammar's recursion and work bounded ([[it.evadid.vm.conversion.javacode.JavaProgramParser]]): length, tokens,
   * nesting and statement size. Exceeding one, or an unclosed comment or literal, makes the source unreadable at the
   * reported offset.
   */

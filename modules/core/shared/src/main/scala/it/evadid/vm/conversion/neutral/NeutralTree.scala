@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 
 /** Structure of the neutral layer: its children, its nested statement bodies and the names it uses. */
-object NeutralTree {
+private[vm] object NeutralTree {
   def children(node: NeutralElement): Seq[GenericAstElement] = node match {
     case program: NeutralProgram => program.statements
     case definition: S.ClassDef => definition.fields.flatMap(field => field.initial.toSeq ++ field.assigned.map(_._1)) ++ definition.methods

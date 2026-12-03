@@ -20,7 +20,7 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
   *  - Adjusted: text comparisons as the shared operators ([[TextComparisonsToOperators]]), then [[AdjustJavaUnsupported]].
   *  - Lowered: [[JavaToNeutral]], then Java's spellings of built-ins ([[ReadIntrinsicCalls]]).
   */
-object JavaFrontend extends TextFrontend {
+private[vm] object JavaFrontend extends TextFrontend {
   type Node[P] = JavaCompilationUnit[P]
 
   override val language: ProgrammingLanguage = AppLanguage.Java

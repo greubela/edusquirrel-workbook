@@ -1,12 +1,12 @@
-package it.evadid.vm.parsing.source
+package it.evadid.vm.conversion.snapcode
 
 import fastparse.*
 import fastparse.NoWhitespace.*
 
 /** Lossless lexical inspection, available even when XML cannot form a document. */
-final case class SnapSourceStructured(source: String, tokens: Seq[SnapSourceStructured.Token])
+private[vm] final case class SnapSourceStructured(source: String, tokens: Seq[SnapSourceStructured.Token])
 
-object SnapSourceStructured {
+private[vm] object SnapSourceStructured {
   enum Kind { case Text, Tag, Comment, CData, Instruction, Declaration }
   final case class Token(kind: Kind, start: Int, end: Int, closed: Boolean)
 

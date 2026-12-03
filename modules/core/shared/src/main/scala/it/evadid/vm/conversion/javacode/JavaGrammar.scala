@@ -326,6 +326,9 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
       keyword("enum").map(_ => JavaTypeKind.Enum) | P("record" ~ !ID_CONTINUE).map(_ => JavaTypeKind.Record) |
       P("@" ~ ws ~ keyword("interface")).map(_ => JavaTypeKind.AnnotationType))
 
+  /** The name a type declaration's header declares (`public class Shape`), read up to the name. */
+  def typeHeader[$: P]: P[String] = P(gap ~ modifiersAndAnnotations ~ typeKind ~ ws1 ~ NAME).map(_._3)
+
   /** A class, interface, enum, record or annotation type with its type parameters, a record's components, its
     * supertypes and `permits`.
     */

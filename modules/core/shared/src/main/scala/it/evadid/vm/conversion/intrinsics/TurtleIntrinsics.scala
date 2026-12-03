@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
   * and Java's `Turtle` class of the turtle library (`Turtle.turnRight`). The binder reads turtle commands by name, with
   * every alias ([[TurtleFunctionality]]).
   */
-object TurtleIntrinsics extends IntrinsicTheme {
+private[vm] object TurtleIntrinsics extends IntrinsicTheme {
   override val readByName: Boolean = true
 
   override val spellings: Seq[IntrinsicSpelling] = TurtleFunctionality.operations.filter(_.parameters.nonEmpty).flatMap { operation =>

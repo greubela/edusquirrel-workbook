@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.conversion.snapcode.SnapToNeutral
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
@@ -70,7 +69,7 @@ object SnapExpressionSupport {
    * and a call without a matching definition is already an `Undefined!` block in Snap.
    */
   def unsupportedSnapSelectors(xml: String): List[String] =
-    SourceParsing.parse(xml, SourceLanguage.Snap).unsupportedSelectors.toTry.get
+    SourceParsing.snap(xml).unsupportedSelectors.toTry.get
 
 
 

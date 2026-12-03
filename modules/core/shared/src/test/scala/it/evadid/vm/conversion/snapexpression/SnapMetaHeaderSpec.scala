@@ -3,8 +3,7 @@ package it.evadid.vm.conversion.snapexpression
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
@@ -14,7 +13,7 @@ class SnapMetaHeaderSpec extends FunSuite {
   private val python = ProgrammingState.fromRaw("from turtle import *\n\nsize: int = 2\n\ndef step(times: int) -> int:\n    k: int = times * size\n" +
     "    forward(k)\n    return k\n\ndef main():\n    count: int = 3\n    forward(step(count))\n\nmain()\n", Python, KnownDependencies.libraries)
   private def name(text: String) = BeEntityName.fromCodeString(text)
-  private def document(xml: String) = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => fail(failure.message), identity)
+  private def document(xml: String) = SourceParsing.snap(xml).syntax.fold(failure => fail(failure.message), identity)
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
 
   test("converter 3 records each variable's place and type and each block's types") {

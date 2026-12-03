@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
   * and console output bind by their names in the binder ([[it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand]],
   * [[it.evadid.vm.naming.KnownBeEntityNames]]).
   */
-object LibraryIntrinsics extends IntrinsicTheme {
+private[vm] object LibraryIntrinsics extends IntrinsicTheme {
   override val spellings: Seq[IntrinsicSpelling] =
     KnownDependencies.javaFunctionNames.toSeq.map((path, function) => IntrinsicSpelling(Java, path, None, None, IntrinsicTheme.shared(function)))
 }

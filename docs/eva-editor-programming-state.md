@@ -24,7 +24,7 @@ Answers are `ProgrammingStateInternalRepresentation` (Java and Python), `Program
 representation. Text and XML enter only through the explicit `ProgrammingState.fromRaw(text, language)`; unfinished
 Java/Python stay as typed. The structure editors edit owners (`ProgramOwners`, from the Parsed tree): Java's top-level
 classes, each with the text before it; Python's top-level classes and its module code (`FragmentSource.java`/`python`). See [programming conversions](programming-conversions.md) and
-[source parsing](source-parsing.md).
+[reading text as written](programming-conversions.md#reading-text-as-written).
 
 The central Var is authoritative ([state rules](state-and-serialization.md)).
 

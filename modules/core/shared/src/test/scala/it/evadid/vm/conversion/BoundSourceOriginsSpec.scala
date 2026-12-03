@@ -2,16 +2,15 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
-import it.evadid.vm.parsing.source.{SourceIdentity, SourceParsing}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.parsing.source.SourceIdentity
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
 
 class BoundSourceOriginsSpec extends FunSuite {
   test("identical Java placeholders bind to separate syntax occurrences") {
     val text = "class Main { static void main(String[] args) {\n Turtle.forward(Math.ceil(16));\n Turtle.forward(Math.ceil(16));\n} }"
-    val parsed = SourceParsing.parse(text, SourceLanguage.Java).parsed().toOption.get
-    val placeholders = parsed.expression.expression.subtree.collect { case value: BeSourcePlaceholder => value }
+    val parsed = ReadText.java(text).orThrow
+    val placeholders = parsed.program.expression.subtree.collect { case value: BeSourcePlaceholder => value }
     val spans = placeholders.flatMap(value => parsed.sourceOrigins.get(SourceIdentity[it.evadid.vm.code.abstractions.BeExpression](value)))
     assertEquals(spans.map(_.startLine).distinct.sorted, Seq(2, 3))
   }

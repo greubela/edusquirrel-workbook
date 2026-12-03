@@ -2,8 +2,8 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.conversion.ReadText
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.workbook.interactions.programming.state.*
@@ -190,14 +190,16 @@ class PythonTypeHintConversionSpec extends FunSuite {
     intercept[IllegalArgumentException](java.toSnapXml)
     assertEquals(roundTripped, original.toPythonState, clue = java.toJavaCode)
 
-    // The binder's details: what it defined while binding the program.
-    val parsed = it.evadid.vm.conversion.binding.PythonToExpression.convert(SourceParsing.parse(roundTripped.toPythonCode, SourceLanguage.Python).neutral,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)._2
-    assertEquals(parsed.definedClasses.size, 1, clue = roundTripped.toPythonCode)
+    // What reading the written Python defines.
+    val read = ReadText.pythonProgram(roundTripped.toPythonCode, KnownDependencies.libraries).fullProgram
+    val definedClasses = read.subtree.collect { case definition: BeDefineClass => definition }.toList
+    assertEquals(definedClasses.size, 1, clue = roundTripped.toPythonCode)
     def snakeName(name: BeEntityName) = name.getNameIn(English, NamingStyle.SnakeCase)
-    val standaloneNames = parsed.definedFunctions.map(function => snakeName(function.functionTypeInfo.displayName)).toSet
+    val standaloneNames = read.subtree.collect {
+      case function: BeDefineFunction if function.functionTypeInfo.isMethodInClass.isEmpty => snakeName(function.functionTypeInfo.displayName)
+    }.toSet
     assert(!standaloneNames.contains("twice") && !standaloneNames.contains("label"))
-    val clazz = parsed.definedClasses.head
+    val clazz = definedClasses.head
     assertEquals(snakeName(clazz.name), "calculator")
     assertEquals(clazz.attributes.map(_.variableType), List(BeDataType.Numeric))
     assertEquals(clazz.methods.map(method => snakeName(method.functionTypeInfo.displayName)), List("twice", "label"))

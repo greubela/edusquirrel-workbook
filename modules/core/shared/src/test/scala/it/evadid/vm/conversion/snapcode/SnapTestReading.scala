@@ -3,8 +3,6 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 
@@ -14,7 +12,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 object SnapTestReading {
   final case class Read(expression: BeStartProgram, canvasLayout: SnapCanvasLayout)
 
-  def read(xml: String): Read = read(SourceParsing.parse(xml, SourceLanguage.Snap).project.toTry.get)
+  def read(xml: String): Read = read(SourceParsing.snap(xml).project.toTry.get)
 
   def read(project: TurtleStitchProgramModel.Project): Read = {
     val withLibraries = project.copy(meta = project.meta.copy(availableDependencies =

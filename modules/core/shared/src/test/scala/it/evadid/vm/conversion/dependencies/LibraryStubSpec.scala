@@ -1,8 +1,7 @@
 package it.evadid.vm.conversion.dependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 import munit.FunSuite
 
@@ -27,7 +26,7 @@ class LibraryStubSpec extends FunSuite {
 
   test("every Java call the table writes into a library class exists in its stub") {
     val classes = KnownDependencies.all.flatMap(KnownDependencies.api(_, Java)).flatMap(stub =>
-      SourceParsing.parse(stub.text, SourceLanguage.Java).declarations.classes).map(owner => owner.name -> owner).toMap
+      ProgrammingStateConverter.source(stub.text, Java).declarations.classes).map(owner => owner.name -> owner).toMap
     def has(owner: String, method: String, arity: Option[Int]) = classes.get(owner).exists(_.functions.exists(function =>
       function.name == method && arity.forall(_ == function.parameters.size)))
     val written = spellings.filter(spelling => spelling.language == Java && classes.contains(spelling.path.head))
@@ -42,7 +41,7 @@ class LibraryStubSpec extends FunSuite {
 
   test("every Python call the table writes into a library module exists in its stub") {
     val modules = KnownDependencies.all.flatMap(KnownDependencies.api(_, Python)).flatMap(stub => stub.module.map(_ ->
-      SourceParsing.parse(stub.text, SourceLanguage.Python).declarations.functions)).toMap
+      ProgrammingStateConverter.source(stub.text, Python).declarations.functions)).toMap
     def fits(parameters: Seq[String], arity: Option[Int]) = arity.forall { count =>
       val required = parameters.count(parameter => !parameter.contains("=") && !parameter.startsWith("*"))
       count >= required && (count <= parameters.size || parameters.exists(_.startsWith("*")))

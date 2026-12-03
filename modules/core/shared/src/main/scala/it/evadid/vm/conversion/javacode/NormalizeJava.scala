@@ -14,7 +14,7 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * as a statement or a loop's update becomes `i = i + 1`; inside other expressions it stays (and has no shared form).
   * The other normalizing patterns run on the Normalized tree ([[JavaTreePattern]], [[MoveMainMethodsToGlobalCode]]).
   */
-object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] {
+private[vm] object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] {
   override val id = "java-normalize"
 
   override val layer: PipelineLayer = PipelineLayer.Normalized

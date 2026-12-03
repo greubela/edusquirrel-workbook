@@ -1,13 +1,13 @@
 package it.evadid.vm.editing.tree
 
+import it.evadid.vm.conversion.ReadText
+
 import it.evadid.vm.BeProgram
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence}
 import munit.FunSuite
 
 class BeFreeScriptsSpec extends FunSuite {
-  private def parse(source: String) = SourceParsing.parse(source, SourceLanguage.Python).parsed().program
+  private def parse(source: String) = ReadText.pythonProgram(source)
   private def names(program: BeProgram) = BeFreeScripts.of(program).map(_._2.functionTypeInfo.displayName.universalInterpretation())
   private val main = BeFreeScripts.main
 

@@ -21,7 +21,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
   *  - Adjusted: [[AdjustSnapUnsupported]].
   *  - Lowered: [[SnapToNeutral]] with its type constraints checked, then Snap's spellings of built-ins ([[ReadIntrinsicCalls]]).
   */
-object SnapFrontend extends LanguageFrontend {
+private[vm] object SnapFrontend extends LanguageFrontend {
   type Input = (SnapScalaModel.Document, SnapStateMetaInformation)
   type Layer[P] = SnapProgram[P]
   type Lowered = NeutralProgram

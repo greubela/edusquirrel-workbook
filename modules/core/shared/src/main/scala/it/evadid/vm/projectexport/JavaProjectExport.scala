@@ -4,11 +4,9 @@ import it.evadid.core.util.InfoUtil
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.conversion.ParsedProgram
+import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 
 import scala.util.control.NonFatal
@@ -54,7 +52,7 @@ object JavaProjectExport {
   def classFiles(structured: ProgrammingStateInternalRepresentation): Seq[JavaClassFile] = {
     val sources = structured.definedClasses.values.toSeq
     val split = sources.flatMap { source =>
-      SourceParsing.parse(source, SourceLanguage.Java).declarations.classes.headOption.map { owner =>
+      ProgrammingStateConverter.source(source, Java).declarations.classes.headOption.map { owner =>
         val preamble = source.substring(0, owner.span.start)
         (owner.name, preamble, source.substring(owner.span.start).trim)
       }
@@ -83,7 +81,7 @@ object JavaProjectExport {
       if dependency == KnownDependencies.turtle then Some(JavaTurtleLibrary.exportSource(turtleCalls)) else dependency.definition(Java)
     }
     dependencies.flatMap { source =>
-      SourceParsing.parse(source, SourceLanguage.Java).declarations.classes.headOption.map(owner => JavaClassFile(owner.name, source.trim + "\n", library = true))
+      ProgrammingStateConverter.source(source, Java).declarations.classes.headOption.map(owner => JavaClassFile(owner.name, source.trim + "\n", library = true))
     }
   }
 

@@ -16,7 +16,7 @@ import scala.collection.immutable.VectorMap
   * Writers keep detached scripts as `unused_code` functions of the global code, so [[ArchiveLayout.unusedCode]] has no
   * modules to place yet.
   */
-object ProjectLayout {
+private[vm] object ProjectLayout {
   /** The writers' output for one program, by source kind, in the order the format names the kinds. */
   final case class Written(program: ProgrammingStateBeExpression, byKind: VectorMap[SourceKind, WrittenProgram])
 

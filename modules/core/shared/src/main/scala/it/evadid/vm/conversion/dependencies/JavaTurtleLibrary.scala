@@ -14,7 +14,7 @@ import it.evadid.vm.types.BeDataType
   * right, positive angles turn left and y points up. Segments are drawn in a Swing window unless the
   * JVM is headless; `segments()` returns them as `{x1, y1, x2, y2}`.
   */
-object JavaTurtleLibrary {
+private[vm] object JavaTurtleLibrary {
   /** The Java name of a turtle method, as printed in calls and declared in the library class. */
   def methodName(method: BeDefineFunction): String = TurtleFunctionality.operationOf(method).javaName
 

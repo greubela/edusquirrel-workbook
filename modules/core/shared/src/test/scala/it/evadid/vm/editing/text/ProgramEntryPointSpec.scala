@@ -23,12 +23,23 @@ class ProgramEntryPointSpec extends FunSuite {
     assert(!preview.contains("Helper"), "a preview never shows the other classes")
   }
 
-  test("Java without a single main method starts at its main class") {
+  test("Java without a static main starts at its main class, else at its first class; a non-static main is no start (D7)") {
     val noMain = ProgrammingStateInternalRepresentation.fromRaw("public class Main {\n  void draw() {}\n}\n\n" + helper, Java)
     assertEquals(ProgramEntryPoint.java(noMain), ProgramEntryPoint.Java.Class(BeEntityName.fromCodeString("Main")))
     assertEquals(ProgramEntryPoint.javaSource(noMain), noMain.definedClasses(BeEntityName.fromCodeString("Main")))
     val declaring = ProgrammingStateInternalRepresentation.fromRaw(helper + "\n\nclass Runner {\n  void main() {}\n}", Java)
-    assertEquals(ProgramEntryPoint.java(declaring), ProgramEntryPoint.Java.Class(BeEntityName.fromCodeString("Runner")))
+    assertEquals(ProgramEntryPoint.java(declaring), ProgramEntryPoint.Java.Class(BeEntityName.fromCodeString("Helper")),
+      "a non-static main does not make its class the one an editor opens")
+  }
+
+  test("Java starts at the static main of another class when class Main holds none") {
+    val state = ProgrammingStateInternalRepresentation.fromRaw("class Main {\n  void draw() {}\n}\n\nclass Runner {\n  static void main(String[] args) {}\n}", Java)
+    ProgramEntryPoint.java(state) match {
+      case ProgramEntryPoint.Java.Method(name, function) =>
+        assertEquals(name, BeEntityName.fromCodeString("Runner"))
+        assertEquals(state.definedClasses(name).substring(function.span.start, function.span.end), "static void main(String[] args) {}")
+      case other => fail(s"expected Runner's main, got $other")
+    }
   }
 
   test("Python starts at its module-level main function, else at its module code") {
