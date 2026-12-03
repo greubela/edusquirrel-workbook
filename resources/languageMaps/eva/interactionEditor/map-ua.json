@@ -45,6 +45,7 @@
   "ProgramExecution-Stop": "Зупинити",
   "ProgramExecution-Running": "Виконується…",
   "ProgramExecution-Stopped": "Зупинено.",
+  "ProgramExecution-StartedAt": "Запущено з {main}",
   "EvaEditor-ConversionUnparsable": "Частину цієї програми неможливо прочитати",
   "EvaEditor-ConversionUnsupported": "Цю конструкцію неможливо перетворити на іншу мову",
   "EvaEditor-ConversionLine": "рядок {line}",
@@ -60,5 +61,6 @@
   "TurtleStitch-UploadButton": "Завантажити проєкт TurtleStitch (XML)",
   "TurtleStitch-DownloadButton": "Завантажити показаний проєкт",
   "ClassDiagram-ExpandClass": "Розгорнути клас",
-  "ClassDiagram-CollapseClass": "Згорнути клас"
+  "ClassDiagram-CollapseClass": "Згорнути клас",
+  "ClassDiagram-RunMain": "Запустити цей метод main"
 }

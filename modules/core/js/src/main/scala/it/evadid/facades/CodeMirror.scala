@@ -336,6 +336,11 @@ object CodeMirror {
     /** Notes in the line gutter, each `{line, message}`. */
     def setLineNotes(notes: js.Array[js.Object]): Unit = js.native
 
+    /** Green flags in the run gutter, each `{line, title, label, icon, warning}`: a button carrying its line as
+      * `data-line`, whose clicks the host handles.
+      */
+    def setRunFlags(flags: js.Array[js.Object]): Unit = js.native
+
     def setFirstLineNumber(value: Int): Unit = js.native
 
     def focus(): Unit = js.native

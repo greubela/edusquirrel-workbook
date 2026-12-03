@@ -45,6 +45,7 @@
   "ProgramExecution-Stop": "Durdur",
   "ProgramExecution-Running": "Çalışıyor…",
   "ProgramExecution-Stopped": "Durduruldu.",
+  "ProgramExecution-StartedAt": "{main} ile başlatıldı",
   "EvaEditor-ConversionUnparsable": "Bu programın bir kısmı okunamıyor",
   "EvaEditor-ConversionUnsupported": "Bu yapı diğer dile dönüştürülemiyor",
   "EvaEditor-ConversionLine": "satır {line}",
@@ -60,5 +61,6 @@
   "TurtleStitch-UploadButton": "TurtleStitch projesi yükle (XML)",
   "TurtleStitch-DownloadButton": "Gösterilen projeyi indir",
   "ClassDiagram-ExpandClass": "Sınıfı genişlet",
-  "ClassDiagram-CollapseClass": "Sınıfı küçült"
+  "ClassDiagram-CollapseClass": "Sınıfı küçült",
+  "ClassDiagram-RunMain": "Bu main metodunu çalıştır"
 }

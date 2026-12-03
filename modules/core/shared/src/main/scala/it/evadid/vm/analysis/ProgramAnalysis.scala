@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.code.errors.{BeSourcePlaceholder, ProgrammingConversionException}
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
@@ -19,14 +19,15 @@ import scala.util.Try
   * side effects), the dependencies it calls without anything defining them and the source
   * it could not represent, with their located uses as `warnings` where the parser locates them (Java). Dynamic execution (console output, network access) runs in Pyodide, so the analysis
   * also carries the Python source: Python as written, other languages converted. A `Left` explains why a fact is
-  * unavailable.
+  * unavailable. `mains` are the program's main methods ([[mainsOf]]), whose green flags in the editors run them.
   */
 final case class ProgramAnalysis(
     python: Either[String, String],
     turtle: Either[String, ProgramAnalysis.TurtleRun],
     unknownDependency: Option[BeUnknownDependency],
     unsupportedSource: Seq[String],
-    warnings: Seq[SourceWarning]
+    warnings: Seq[SourceWarning],
+    mains: Vector[MainEntry]
 ) derives ReadWriter {
   /** The commands of a completed run, which graders compare. */
   def completedCommands: Either[String, Seq[TurtleCommand[Double]]] =
@@ -46,6 +47,14 @@ object ProgramAnalysis {
   final case class TurtleRun(commands: Seq[TurtleCommand[Double]], status: TurtleExecutionStatus) derives ReadWriter
 
   private def reason(error: Throwable): String = Option(error.getMessage).filter(_.nonEmpty).getOrElse(error.getClass.getSimpleName)
+
+  /** The main methods of a Java or Python state ([[ProgrammingStateConverter.mainEntries]]); none for other states and
+    * for text that does not parse.
+    */
+  def mainsOf(state: ProgrammingState): Vector[MainEntry] = state match {
+    case value: ProgrammingStateInternalRepresentation => ProgrammingStateConverter.mainEntries(value.raw).toOption.getOrElse(Vector.empty)
+    case _ => Vector.empty
+  }
 
   /** The analysis of `state`, whose library calls bind to its own dependencies, run from its main method `main`
     * ([[ProgrammingStateConverter.withEntry]]), by default from its first one. A Python state runs as written: it has at
@@ -76,6 +85,6 @@ object ProgramAnalysis {
       case text: ProgrammingStateInternalRepresentation => PythonSourceWarnings.of(text, unknownPaths)
       case _ => Nil
     }
-    ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings)
+    ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings, mainsOf(state))
   }
 }

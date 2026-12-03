@@ -44,6 +44,7 @@ class CodeMirrorEditorMountSpec extends FunSuite {
           setDoc = ((value: String) => { documentWrites.update(_ + 1); doc.set(value) }): js.Function1[String, Unit],
           setChangeMarks = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
           setLineNotes = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
+          setRunFlags = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
           setDiagnostics = ((values: js.Array[js.Object]) => if config.language == "java" then
             diagnosticRanges.set(values.toVector.map { value =>
               val diagnostic = value.asInstanceOf[js.Dynamic]

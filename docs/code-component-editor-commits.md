@@ -60,8 +60,9 @@ final case class CodeComponentEditorState(
 - Drafts: background colour (added green, changed blue, removed a thin red marker); unreadable text: red wavy underline
   (`UncommittedMarks`, `SourceDiff`, `UncommittedChanges`, `CodeMirrorChangeMarks`).
 - Rewrites: Eva analyses the answer as a forced commit would write it (`EvaCommitControls.forcedAnswer`), so the gutter
-  notes and class diagram notes cover drafts too. Language tabs (`Availability.Warned`) and Run warn with the list of
-  what the forced commit rewrites (`EvaCommitControls.forcedRewrites`, `EvaConversionTexts.committing`).
+  notes and class diagram notes cover drafts too. Language tabs (`Availability.Warned`), Run and the main methods' green
+  flags (`EvaEditorContext.runWarning`) warn with the list of what the forced commit rewrites
+  (`EvaCommitControls.forcedRewrites`, `EvaConversionTexts.committing`).
 
 ## Key code
 

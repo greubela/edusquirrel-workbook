@@ -10,11 +10,13 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView
 import com.raquo.laminar.nodes.ReactiveSvgElement
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.facades.CodeMirror
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorLabels, EvaEditorTab}
 import it.evadid.vm.code.errors.ProgrammingConversionError
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
+import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
 import org.scalajs.dom.SVGSVGElement
@@ -39,11 +41,23 @@ case class CodeMirrorEditor(
     /** Marks of the document's uncommitted changes. */
     changeMarks: Signal[Seq[CodeMirrorEditor.ChangeMark]] = Val(Nil),
     /** Notes in the line gutter (their lines and messages; columns are ignored). */
-    lineNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
+    lineNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
+    /** Green flags in the run gutter, each running a main method ([[mainRuns]]). */
+    runFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] = Val(Nil)
 ) extends SimpleWebEditor[String, CodeMirrorEditorConfig] {
   import CodeMirrorEditor.*
 
   private val handle = Var(Option.empty[CodeMirrorHandle])
+
+  private val flagClicks = new EventBus[StructurePath]
+  /** The main methods whose green flag was clicked. */
+  val mainRuns: EventStream[StructurePath] = flagClicks.events
+
+  /** The line of the run gutter's flag that `event` clicked, if it clicked one. */
+  private def flagLine(event: dom.MouseEvent): Option[Int] = event.target match {
+    case element: dom.Element => Option(element.closest(".cm-edusquirrel-run-flag")).flatMap(_.getAttribute("data-line").toIntOption)
+    case _ => None
+  }
 
   /** The cursor's document offset while the editor has focus. */
   def focusedCursor: Option[Int] = handle.now().filter(_.hasFocus()).map(_.cursor())
@@ -66,6 +80,9 @@ case class CodeMirrorEditor(
     // Before the structure editor commits on Ctrl+S, which reaches it after this element.
     onKeyDown.filter(isSaveShortcut) --> (_ => writeTypedText()),
     documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => writeTypedText()),
+    // The native gutter renders the flags; their clicks reach this host.
+    onClick.compose(_.map(flagLine).collect { case Some(line) => line }.withCurrentValueOf(runFlags)) -->
+      ((line, flags) => flags.find(_.line == line).foreach(flag => flagClicks.emit(flag.main))),
     child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
       div(
         cls := ("code-editor code-mirror-editor" + (if showFlowchart && flowchart.nonEmpty then " code-mirror-editor-flowchart" else "")),
@@ -110,6 +127,7 @@ case class CodeMirrorEditor(
                   changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(note =>
                     js.Dynamic.literal(line = note.line, message = note.message).asInstanceOf[js.Object])*)))(using ctx.owner)
+                  runFlags.foreach(values => native.setRunFlags(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)
                   caret.signal.foreach(_.foreach { offset =>
                     caret.set(None)
@@ -152,6 +170,14 @@ object CodeMirrorEditor {
       case it.evadid.vm.editing.commits.SourceDiff.Kind.Removed => "removed"
       case it.evadid.vm.editing.commits.SourceDiff.Kind.Changed => "changed"
     }).asInstanceOf[js.Object]
+  }
+
+  /** A green flag on `line` that runs the main method `main`: `label` names the action (its tooltip), the flag's name adds
+    * the method, and `warning` (what running rewrites first) marks it.
+    */
+  final case class RunFlag(line: Int, main: StructurePath, label: String, warning: Option[String] = None) {
+    def toJs: js.Object = js.Dynamic.literal(line = line, title = label, label = s"$label: ${main.label}",
+      icon = UiIcon.Flag.url, warning = warning.fold[js.Any](js.undefined)(identity)).asInstanceOf[js.Object]
   }
 
   final case class Diagnostic(
