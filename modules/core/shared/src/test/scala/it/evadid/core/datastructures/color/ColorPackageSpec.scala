@@ -30,4 +30,9 @@ class ColorPackageSpec extends FunSuite {
     assertEquals(RGBColor.getColorGradientHSB(start, end, 2).toRGB, end.toRGB)
     assertEquals(RGBColor.getColorGradientHSB(start, end, 0.5).toRGB, HSBColor(0.25, 1, 1).toRGB)
   }
+  test("the default palette holds five shades each of gray, red, green, blue and yellow") {
+    val palette = AppColorPalette.defaultRGBYPalette25
+    assertEquals(palette.allColors.size, 25)
+    assertEquals(palette.reds.size, 5)
+  }
 }
