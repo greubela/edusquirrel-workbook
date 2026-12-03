@@ -13,24 +13,12 @@ object JavaCorpus {
   private def withClasses(classes: String*)(lines: String*): String = classes.mkString("", "\n\n", "\n\n") + main(lines*)
 
   val literals: Seq[RoundTripCase] = Seq(
-    supported("int literal", main("System.out.println(3);")),
-    supported("double literal", main("System.out.println(2.5);")),
-    supported("negative literal", main("System.out.println(-4);")),
-    supported("hex literal", main("System.out.println(0x1F);")),
-    supported("binary literal", main("System.out.println(0b101);")),
-    supported("underscore literal", main("System.out.println(1_000);")),
-    supported("exponent literal", main("System.out.println(1e3);")),
+    // One program for the single expressions: int literal, double literal, negative literal, hex literal, binary literal, underscore literal, exponent literal.
+    supported("literals: single expressions 1", main("System.out.println(3);", "System.out.println(2.5);", "System.out.println(-4);", "System.out.println(0x1F);", "System.out.println(0b101);", "System.out.println(1_000);", "System.out.println(1e3);")),
     supported("long literal", main("long big = 10L;", "System.out.println(big);")),
     supported("boolean literals", main("System.out.println(true);", "System.out.println(false);")),
-    supported("text", main("""System.out.println("hi");""")),
-    supported("text escapes", main("""System.out.println("a\tb\\c");""")),
-    supported("escaped quote", main("""System.out.println("say \"hi\"");""")),
-    supported("single quote in text", main("""System.out.println("it's");""")),
-    supported("empty text", main("""System.out.println("");""")),
-    supported("octal literal", main("System.out.println(017);")),
-    supported("decimal without leading digit", main("System.out.println(.5);")),
-    supported("unicode escape", main("""System.out.println("caf\u00e9");""")),
-    supported("text with a line break", main("""System.out.println("a\nb");""")),
+    // One program for the single expressions: text, text escapes, escaped quote, single quote in text, empty text, octal literal, decimal without leading digit, unicode escape, text with a line break.
+    supported("literals: single expressions 2", main("""System.out.println("hi");""", """System.out.println("a\tb\\c");""", """System.out.println("say \"hi\"");""", """System.out.println("it's");""", """System.out.println("");""", "System.out.println(017);", "System.out.println(.5);", """System.out.println("caf\u00e9");""", """System.out.println("a\nb");""")),
     supported("null", main("String s = null;", "System.out.println(s == null);")),
     supported("not null", main("String s = \"a\";", "System.out.println(s != null);")),
     unsupported("char literal", main("char c = 'a';", "System.out.println(1);"), "char c = 'a';")
@@ -51,39 +39,21 @@ object JavaCorpus {
   )
 
   val arithmetic: Seq[RoundTripCase] = Seq(
-    supported("precedence", main("System.out.println(1 + 2 * 3);")),
-    supported("parentheses", main("System.out.println((1 + 2) * 3);")),
-    supported("subtraction", main("System.out.println(7 - 10);")),
-    supported("integer division", main("System.out.println(7 / 2);")),
-    supported("negative integer division", main("System.out.println(-7 / 2);")),
-    supported("decimal division", main("System.out.println(7.0 / 2);")),
-    supported("remainder", main("System.out.println(7 % 3);")),
-    supported("decimal product", main("System.out.println(2.5 * 2);")),
-    supported("negated sum", main("System.out.println(-(3 + 4));")),
+    // One program for the single expressions: precedence, parentheses, subtraction, integer division, negative integer division, decimal division, remainder, decimal product, negated sum.
+    supported("arithmetic: single expressions 1", main("System.out.println(1 + 2 * 3);", "System.out.println((1 + 2) * 3);", "System.out.println(7 - 10);", "System.out.println(7 / 2);", "System.out.println(-7 / 2);", "System.out.println(7.0 / 2);", "System.out.println(7 % 3);", "System.out.println(2.5 * 2);", "System.out.println(-(3 + 4));")),
     supported("decimal sum", main("double x = 0.1 + 0.2;", "System.out.println(x);")),
     supported("int and double", main("System.out.println(3 + 0.5);")),
     unsupported("a reassigned divisor is not treated as its initializer", main("int a = 7;", "int b = 2;", "b = 0;", "System.out.println(a / b);"), "a / b"),
-    supported("power", main("System.out.println(Math.pow(2, 10));")),
-    supported("floor division", main("System.out.println(Math.floorDiv(-7, 2));")),
-    supported("floor modulo", main("System.out.println(Math.floorMod(-7, 3));")),
-    supported("negative remainder", main("System.out.println(-7 % 3);")),
-    supported("decimal remainder", main("System.out.println(7.5 % 2);")),
-    supported("division chain", main("System.out.println(100 / 5 / 2);")),
+    // One program for the single expressions: power, floor division, floor modulo, negative remainder, decimal remainder, division chain.
+    supported("arithmetic: single expressions 2", main("System.out.println(Math.pow(2, 10));", "System.out.println(Math.floorDiv(-7, 2));", "System.out.println(Math.floorMod(-7, 3));", "System.out.println(-7 % 3);", "System.out.println(7.5 % 2);", "System.out.println(100 / 5 / 2);")),
     supported("long arithmetic", main("long n = 3;", "n = n * 4;", "System.out.println(n);")),
     supported("variable division", main("int a = 7;", "int b = 2;", "System.out.println(a / b);", "System.out.println((double) a / b);")),
     supported("unary plus", main("int a = 7;", "System.out.println(+a);"))
   )
 
   val comparisons: Seq[RoundTripCase] = Seq(
-    supported("less", main("System.out.println(1 < 2);")),
-    supported("less or equal", main("System.out.println(2 <= 2);")),
-    supported("greater", main("System.out.println(3 > 4);")),
-    supported("greater or equal", main("System.out.println(3 >= 4);")),
-    supported("equal", main("System.out.println(3 == 3);")),
-    supported("not equal", main("System.out.println(3 != 3);")),
-    supported("and", main("System.out.println(true && false);")),
-    supported("or", main("System.out.println(true || false);")),
-    supported("not", main("System.out.println(!true);")),
+    // One program for the single expressions: less, less or equal, greater, greater or equal, equal, not equal, and, or, not.
+    supported("comparisons: single expressions", main("System.out.println(1 < 2);", "System.out.println(2 <= 2);", "System.out.println(3 > 4);", "System.out.println(3 >= 4);", "System.out.println(3 == 3);", "System.out.println(3 != 3);", "System.out.println(true && false);", "System.out.println(true || false);", "System.out.println(!true);")),
     supported("text equality", main("""System.out.println("a".equals("a"));""", """System.out.println(!"a".equals("b"));""")),
     supported("text order", main("""System.out.println("apple".compareTo("banana") < 0);""")),
     supported("range check", main("int x = 3;", "System.out.println(x > 2 && x < 5);")),
@@ -94,12 +64,8 @@ object JavaCorpus {
   )
 
   val bitwise: Seq[RoundTripCase] = Seq(
-    supported("bitwise and", main("System.out.println(6 & 3);")),
-    supported("bitwise or", main("System.out.println(6 | 3);")),
-    supported("bitwise xor", main("System.out.println(6 ^ 3);")),
-    supported("shift left", main("System.out.println(1 << 4);")),
-    supported("shift right", main("System.out.println(64 >> 2);")),
-    supported("bitwise not", main("System.out.println(~5);")),
+    // One program for the single expressions: bitwise and, bitwise or, bitwise xor, shift left, shift right, bitwise not.
+    supported("bitwise: single expressions", main("System.out.println(6 & 3);", "System.out.println(6 | 3);", "System.out.println(6 ^ 3);", "System.out.println(1 << 4);", "System.out.println(64 >> 2);", "System.out.println(~5);")),
     unsupported("unsigned shift", main("System.out.println(-8 >>> 1);"), ">>>")
   )
 
@@ -334,7 +300,7 @@ object JavaCorpus {
     supportedInternal("turtle", main("Turtle.forward(100);", "Turtle.turnRight(90);")),
     supportedInternal("turtle square", main("for (int i = 0; i < 4; i++) {", "    Turtle.forward(50);", "    Turtle.turnRight(90);", "}")),
     supportedInternal("turtle pen", main("Turtle.penUp();", "Turtle.forward(10);", "Turtle.penDown();", "Turtle.turnLeft(45);")),
-    supportedInternal("turtle in a method", withMembers("static void side(int n) {\n    Turtle.forward(n);\n    Turtle.turnRight(90);\n}")("side(10);", "side(20);")),
+    supportedInternal("turtle in a method", withMembers("static void side(int n) {\n    Turtle.forward(n);\n    Turtle.turnRight(90);\n}")("side(10);", "side(20);"))
   )
 
   val loose: Seq[RoundTripCase] = Seq(

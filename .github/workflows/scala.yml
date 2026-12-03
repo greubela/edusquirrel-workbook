@@ -13,6 +13,7 @@ jobs:
     uses: ./.github/workflows/tests.yml
     with:
       build-pages: true
+      coverage: true
 
   deploy:
     if: github.ref == 'refs/heads/main'

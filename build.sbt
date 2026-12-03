@@ -4,6 +4,10 @@ import org.scalajs.sbtplugin.ScalaJSPlugin.autoImport.*
 import BuildArchitecture.*
 import BuildCommands.*
 
+// Downstream modules and test sources start type-checking from the upstream pickles, while the upstream
+// compiler still expands macros (upickle derivations, fastparse grammars): about a tenth off clean builds.
+ThisBuild / usePipelining := true
+
 lazy val root = (project in file("."))
   .settings(Settings.globalSettings)
   .aggregate(server, client, worker)
@@ -23,11 +27,18 @@ lazy val core = crossProject(JSPlatform, JVMPlatform)
   )
   .jvmSettings(
     coverageMinimumBranchTotal := 60.01,
-    coverageFailOnMinimum := true
+    coverageFailOnMinimum := true,
+    // Shared tests run on Scala.js in pull requests; this runs only the suites that exist on the JVM alone.
+    jvmPlatformTests := Def.taskDyn {
+      val suites = ((baseDirectory.value / "src" / "test" / "scala") ** "*.scala").get.map(_.base).sorted
+      (Test / testOnly).toTask(suites.map(" *." + _).mkString)
+    }.value
   )
   .jsSettings(
     libraryDependencies ++= jsDependencies.value
   )
+
+lazy val jvmPlatformTests = taskKey[Unit]("Run the core tests of modules/core/jvm only")
 
 lazy val MysqlIntegration = config("mysqlIntegration") extend Test
 
@@ -82,8 +93,9 @@ lazy val client = (project in file("./modules/client"))
     Compile / mainClass := Some("mainApp"),
     libraryDependencies += "org.scalameta" %%% "munit" % "1.3.6" % Test,
     Test / jsEnv := new NodeJSEnv(),
-    // The suites share one jsdom window and global state (EditorDomSuite), so they run one at a time.
-    Test / parallelExecution := false
+    // Each parallel test runner is its own Node process with its own jsdom window (EditorDomSuite), so suites that
+    // share global state per process still run one at a time inside it.
+    Test / parallelExecution := true
   )
 
 lazy val worker = (project in file("./modules/worker"))
