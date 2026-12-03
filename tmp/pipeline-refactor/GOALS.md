@@ -16,6 +16,15 @@
 - D5 Readers of earlier `ProgrammingState` schemas stay (AGENTS.md persisted-data exception): the deployed schema and
   the pre-refactor meta-information schema of `ProgrammingStateJavaStructured`/`…PythonStructured`, both re-read from
   their program text.
+- D6 A state is self-contained: it carries its dependencies (`Set[BeDependency]`, persisted by name; in the internal
+  representation as its `RawProgram.dependencies`), and nothing else from the exercise defines its meaning.
+  `ProgrammingEnvironment` and `ProgrammingLibrary` go away: the exercise configures its starting answer's dependencies,
+  graders and annotators read the state alone (no `inEnvironment`, no per-environment derivations cache). There is no
+  name dictionary: multilingual names come from the dependencies' own definitions (`BeEntityName` spellings); an
+  exercise that wants translated names for its own definitions provides them as an explicit module (a dependency),
+  otherwise its template is single-language. `UnifyNames` and `ProgrammingEnvironment.names` are removed. Raw text
+  without a context has no dependencies; detection of called libraries becomes a pipeline result, which editors or
+  exercises add explicitly. Legacy `usesDependencies` become the dependencies.
 - Working rule: after every step check that callers consolidate on `ProgrammingStateConverter` (extend it only with
   small, reused, atomic members) and that layers stay separate (add a layer or data structure rather than duplicate).
 
@@ -164,6 +173,9 @@ writes text and parses it). Snap and BeExpression keep their states; `associated
   UML notes from it.
 - **S4 Editor (goal 3), after S1:** local `Var[CodeComponentEditorState]` keyed by definition paths; automatic commits by
   size without rewrites, `forceCommit`; delete `uncommitted`, `CommittedAnswer`'s lens, TEMPORARY handling; doc.
+- **S6 Self-contained states (D6), after S1/S2:** remove `ProgrammingEnvironment`/`ProgrammingLibrary`/names and
+  `inEnvironment`; graders, annotators, workbooks and the pipeline read dependencies from the state; library detection
+  as a result instead of a text scan.
 - **S5 Clean-up (goal 1), after S1/S4:** text readers on the Parsed layer; delete the structure step
   (`vm/parsing/source` splitting, `StructuredProgramConversions`), `SourceTokens`, `detectedIn` re-tokenizing,
   `SnapCustomBlockMerge`; layers `private[conversion]` where possible.
