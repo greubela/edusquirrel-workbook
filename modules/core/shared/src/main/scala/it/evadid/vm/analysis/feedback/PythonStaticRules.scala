@@ -3,12 +3,10 @@ package it.evadid.vm.analysis.feedback
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 
-import scala.util.matching.Regex
-
 /**
- * Static rules operating directly on the Python source text.
- *
- * Works purely textually to remain robust and fast.
+ * Static rules on a Python text. The layout rules (line count and length, trailing whitespace, blank lines) read its
+ * lines, as layout is all they check; the others read what the program does from its Parsed tree
+ * ([[PythonSourceFacts]]), which the client's feedback reads too.
  */
 object PythonStaticRules {
 
@@ -25,6 +23,7 @@ object PythonStaticRules {
     if normalized.trim.isEmpty then List(emptyCodeRule(humanLanguage))
     else {
       val lines = normalized.split("\n", -1).toIndexedSeq
+      val facts = PythonSourceFacts.of(normalized)
       List(
         nonEmptyRule(humanLanguage),
         lineCountRule(lines, humanLanguage),
@@ -32,10 +31,10 @@ object PythonStaticRules {
         trailingWhitespaceRule(lines, humanLanguage),
         blankLinesRule(lines, humanLanguage),
         incompleteCodeRule(humanLanguage),
-        printSpamRule(normalized, humanLanguage)
-      ) ++ PatternWarnings.flatMap(_.check(normalized, humanLanguage)) ++
-        unusedImportsRule(lines, humanLanguage) ++
-        missingReturnRule(lines, humanLanguage)
+        printSpamRule(facts, humanLanguage)
+      ) ++ RiskWarnings.flatMap(_.check(facts, humanLanguage)) ++
+        unusedImportsRule(facts, humanLanguage) ++
+        missingReturnRule(facts, humanLanguage)
     }
   }
 
@@ -136,10 +135,8 @@ object PythonStaticRules {
         "No obvious placeholders found."
       ))
 
-  private val PrintPattern: Regex = """\bprint\s*\(""".r
-
-  private def printSpamRule(code: String, lang: HumanLanguage): RuleResult = {
-    val printCount = PrintPattern.findAllMatchIn(code).length
+  private def printSpamRule(facts: PythonSourceFacts, lang: HumanLanguage): RuleResult = {
+    val printCount = facts.printCalls
     if printCount > MaxRecommendedPrintStatements then
       failedRule("PY_PRINT_SPAM", "PYTHON_STYLE", RuleSeverity.Warning,
         t(lang)(
@@ -156,66 +153,50 @@ object PythonStaticRules {
         Some(printCount.toString))
   }
 
-  /** A semantic warning reported only when its pattern occurs in the code. */
-  private final case class PatternWarning(id: String, pattern: Regex, de: String, en: String) {
-    def check(code: String, lang: HumanLanguage): Option[RuleResult] =
-      Option.when(pattern.findFirstIn(code).nonEmpty)(
-        failedRule(id, "PYTHON_SEMANTICS", RuleSeverity.Warning, t(lang)(de, en), None))
+  /** A semantic warning reported only when the program does what it warns of. */
+  private final case class RiskWarning(id: String, found: PythonSourceFacts => Boolean, de: String, en: String) {
+    def check(facts: PythonSourceFacts, lang: HumanLanguage): Option[RuleResult] =
+      Option.when(found(facts))(failedRule(id, "PYTHON_SEMANTICS", RuleSeverity.Warning, t(lang)(de, en), None))
   }
 
-  private val PatternWarnings: List[PatternWarning] = List(
+  private val RiskWarnings: List[RiskWarning] = List(
     // input() is non-deterministic and blocks in many graders.
-    PatternWarning("PY_INPUT_USAGE", """\binput\s*\(""".r,
+    RiskWarning("PY_INPUT_USAGE", _.inputCalls > 0,
       "Dein Code nutzt input(). In automatischen Tests gibt es oft keine interaktive Eingabe; nutze stattdessen Funktionsparameter.",
       "Your code uses input(). In automated tests there is often no interactive input; use function parameters instead."),
     // A while True loop is often infinite.
-    PatternWarning("PY_WHILE_TRUE", """\bwhile\s+True\b""".r,
+    RiskWarning("PY_WHILE_TRUE", _.endlessLoops > 0,
       "Es wurde 'while True' gefunden. Prüfe, ob die Schleife sicher beendet wird (sonst droht Timeout).",
       "Found 'while True'. Make sure the loop terminates safely (otherwise you may hit a timeout)."),
     // time.sleep is slow and may cause timeouts.
-    PatternWarning("PY_SLEEP_USAGE", """\btime\s*\.\s*sleep\s*\(""".r,
+    RiskWarning("PY_SLEEP_USAGE", _.sleepCalls > 0,
       "time.sleep() verlangsamt Tests und kann zu Timeouts führen. Entferne Sleeps in Abgaben.",
       "time.sleep() slows down tests and may cause timeouts. Remove sleeps from submissions."),
-    PatternWarning("PY_RANDOM_USAGE", """\brandom\s*\.""".r,
+    RiskWarning("PY_RANDOM_USAGE", _.randomUses > 0,
       "Zufall (random) kann Tests nicht-deterministisch machen. Falls nötig, setze einen festen Seed oder vermeide Randomness.",
       "Randomness (random) can make tests non-deterministic. If needed, set a fixed seed or avoid randomness.")
   )
 
   /** Reported only when the code imports something. */
-  private def unusedImportsRule(lines: IndexedSeq[String], lang: HumanLanguage): Option[RuleResult] = {
-    val importLines = lines.zipWithIndex.filter { case (line, _) =>
-      val tr = line.trim
-      (tr.startsWith("import ") || tr.startsWith("from ")) && !tr.startsWith("#")
-    }
-    val importLineNumbers = importLines.map(_._2).toSet
-    val codeWithoutImports = lines.zipWithIndex.collect { case (line, idx) if !importLineNumbers(idx) => line }.mkString("\n")
-    val unusedImports = importLines.flatMap { case (line, lineNum) =>
-      importedNames(line.trim)
-        .filterNot(name => s"\\b${Regex.quote(name)}\\b".r.findFirstIn(codeWithoutImports).nonEmpty)
-        .map(name => (lineNum + 1, name))
-    }
+  private def unusedImportsRule(facts: PythonSourceFacts, lang: HumanLanguage): Option[RuleResult] = {
+    val unusedImports = facts.unusedImports
     if unusedImports.nonEmpty then {
-      val detail = unusedImports.map { case (ln, m) => s"line $ln: '$m'" }.mkString(", ")
+      val detail = unusedImports.map(imported => s"line ${imported.line}: '${imported.name}'").mkString(", ")
       Some(failedRule("PY_UNUSED_IMPORTS", "PYTHON_STYLE", RuleSeverity.Warning,
         t(lang)(
           s"${unusedImports.size} nicht verwendete(r) Import(s): $detail.",
           s"${unusedImports.size} unused import(s): $detail."
         ),
         Some(detail)))
-    } else Option.when(importLines.nonEmpty)(
+    } else Option.when(facts.imports.nonEmpty)(
       passedRule("PY_UNUSED_IMPORTS", "PYTHON_STYLE", t(lang)("Alle Importe werden verwendet.", "All imports are used.")))
   }
 
-  private val DefPattern = """^(?:async\s+)?def\s+([a-zA-Z_]\w*)\s*\(""".r
-  private val ReturnPattern = """\breturn\b""".r
-
-  /** Reported only when the code defines top-level functions; stub bodies need no `return`. */
-  private def missingReturnRule(lines: IndexedSeq[String], lang: HumanLanguage): Option[RuleResult] = {
-    val defLineIndices = lines.zipWithIndex.collect {
-      case (line, idx) if line.startsWith("def ") || line.startsWith("async def ") => idx
-    }
-    Option.when(defLineIndices.nonEmpty) {
-      val missingReturn = defLineIndices.flatMap(start => functionWithoutReturn(lines, start))
+  /** Reported only when the code defines module functions; stub bodies need no `return`. */
+  private def missingReturnRule(facts: PythonSourceFacts, lang: HumanLanguage): Option[RuleResult] =
+    Option.when(facts.functions.nonEmpty) {
+      val missingReturn = facts.functions.filter(function => !function.returns && !function.stub)
+        .map(function => s"'${function.name}' (line ${function.line})")
       if missingReturn.nonEmpty then {
         val detail = missingReturn.mkString(", ")
         failedRule("PY_MISSING_RETURN", "PYTHON_SEMANTICS", RuleSeverity.Warning,
@@ -231,43 +212,6 @@ object PythonStaticRules {
             "All functions contain at least one 'return' statement."
           ))
     }
-  }
-
-  /** The function defined at line `start`, described for the report, when its body has no `return` and is not a stub. */
-  private def functionWithoutReturn(lines: IndexedSeq[String], start: Int): Option[String] = {
-    // The body ends at the next unindented code line.
-    val bodyLines = lines.drop(start + 1).takeWhile(l =>
-      l.trim.isEmpty || l.head.isWhitespace || l.trim.startsWith("#")
-    )
-    val hasReturn = bodyLines.exists(l => ReturnPattern.findFirstIn(l.takeWhile(_ != '#')).nonEmpty)
-    val isStub = bodyLines.forall(l =>
-      l.trim.isEmpty || l.trim == "pass" || l.trim == "..." || l.trim.startsWith("#")
-    )
-    Option.when(!hasReturn && !isStub) {
-      val name = DefPattern.findFirstMatchIn(lines(start).trim).map(_.group(1)).getOrElse("?")
-      s"'$name' (line ${start + 1})"
-    }
-  }
-
-  /** Names an import statement binds: aliases, top-level packages of plain imports, nothing for `*`. */
-  private def importedNames(statement: String): Seq[String] = {
-    val code = statement.takeWhile(_ != '#').trim
-    def boundName(clause: String, plainImport: Boolean): Option[String] =
-      clause.trim.split("\\s+").toList match {
-        case _ :: "as" :: alias :: Nil => Some(alias)
-        case "*" :: Nil => None
-        case name :: Nil if name.nonEmpty => Some(if plainImport then name.takeWhile(_ != '.') else name)
-        case _ => None
-      }
-    def clauses(text: String): Seq[String] =
-      text.filterNot(c => c == '(' || c == ')').split(",").toSeq.map(_.trim).filter(_.nonEmpty)
-
-    if code.startsWith("import ") then clauses(code.drop(7)).flatMap(boundName(_, plainImport = true))
-    else code.indexOf(" import ") match {
-      case -1 => Nil
-      case idx => clauses(code.drop(idx + 8)).flatMap(boundName(_, plainImport = false))
-    }
-  }
 
   private def computeMaxBlankStreak(lines: IndexedSeq[String]): Int = {
     val (longest, current) = lines.foldLeft((0, 0)) { case ((max, streak), line) =>

@@ -81,7 +81,12 @@ final class PythonStaticRulesSpec extends FunSuite {
     assert(rule("import numpy as np, os.path\nnp.zeros(os.path.sep)", "PY_UNUSED_IMPORTS").passed)
     assert(rule("from math import sqrt as root, pi\nprint(root(pi))", "PY_UNUSED_IMPORTS").passed)
     assert(rule("from math import *\nprint(pi)", "PY_UNUSED_IMPORTS").passed)
-    assert(rule("from math import (floor,\n    ceil)\nprint(floor(1))", "PY_UNUSED_IMPORTS").passed)
+    assert(rule("from math import (floor,\n    ceil)\nprint(floor(1), ceil(2))", "PY_UNUSED_IMPORTS").passed)
+    assertEquals(rule("from math import (floor,\n    ceil)\nprint(floor(1))", "PY_UNUSED_IMPORTS").details, Some("line 1: 'ceil'"),
+      "a name imported on a continuation line counts")
+    assertEquals(rule("import math\n# math.pi\nprint('math')", "PY_UNUSED_IMPORTS").details, Some("line 1: 'math'"),
+      "comments and strings do not use a name")
+    assert(rule("import math\nprint(f\"{math.pi:.2f}\")", "PY_UNUSED_IMPORTS").passed, "an f-string field uses a name")
 
     val unused = rule("import os, sys\nimport math as m\nfrom math import pi, tau\nprint(os.name, pi, sys)", "PY_UNUSED_IMPORTS")
     assert(!unused.passed)
@@ -101,5 +106,14 @@ final class PythonStaticRulesSpec extends FunSuite {
     val commentOnly = "def f():\n    x = 1  # return later\n    returned = x\n"
     assertEquals(rule(commentOnly, "PY_MISSING_RETURN").details, Some("'f' (line 1)"))
     assert(rule("def f(x):\n    if x: return 1\n    return 2", "PY_MISSING_RETURN").passed)
+    assertEquals(rule("def outer():\n    def inner():\n        return 1\n    inner()\n", "PY_MISSING_RETURN").details, Some("'outer' (line 1)"),
+      "a nested function's return is not its owner's")
+    assertEquals(rule("@decorated\ndef f():\n    print(1)\n", "PY_MISSING_RETURN").details, Some("'f' (line 2)"), "the line of its def")
+  }
+
+  test("risky calls and prints are read from code, not from comments or strings") {
+    val quiet = PythonStaticRules.runAll("# while True: time.sleep(1)\ntext = 'input() random.x print(1)'\n").map(_.id).toSet
+    assert(Set("PY_INPUT_USAGE", "PY_WHILE_TRUE", "PY_SLEEP_USAGE", "PY_RANDOM_USAGE").intersect(quiet).isEmpty, quiet.toString)
+    assertEquals(rule("# print(1)\ntext = 'print(2)'\n", "PY_PRINT_SPAM").details, Some("0"))
   }
 }
