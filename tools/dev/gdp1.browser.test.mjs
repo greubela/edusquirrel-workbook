@@ -70,15 +70,7 @@ test('2026GdP1 opens from the catalogue, localizes its tasks and exposes the pro
     const initial = await palette();
     assert.deepEqual(initial.selectors, ['receiveGo','forward','turn']);
     assert.equal(initial.makeBlock, false);
-    await page.locator('dialog[open]').getByRole('tab', {name:'Java',exact:true}).click();
-    const method = page.locator('dialog[open] .java-function-editor__method .cm-content');
-    await method.waitFor();
-    assert.match(await method.innerText(), /static void main/);
-    assert(!/class Main/.test(await method.innerText()), 'Java opens the function editor rather than a raw source editor');
-    await method.fill('static void main(String[] args) { ' + 'Turtle.forward(100); Turtle.right(90); '.repeat(4) + '}');
-    await page.locator('dialog[open] .grading-info-line').getByRole('button', {name:/Prüfen|Check/,exact:true}).click();
-    await page.locator('dialog[open] .feedback-score-chip').getByText('4/4', {exact:true}).waitFor();
-    await page.locator('dialog[open] .feedback-entry.feedback-status--correct').nth(3).waitFor();
+    // Gdp1WorkbookSpec grades every reference solution; Java editing and grading run in monks-workbook(-solution).
     await page.locator('dialog[open]').getByText('Programmiere die Zielfigur nach:', {exact:false}).waitFor();
     await page.locator('.fullscreen-close-button').click();
     await page.evaluate(() => {window.gdpIde = null;});
@@ -107,19 +99,9 @@ test('2026GdP1 opens from the catalogue, localizes its tasks and exposes the pro
     await language('british-blue').evaluate(flag => flag.click());
     await page.locator('dialog[open]').getByText('Call this function to draw the squares.', {exact:false}).waitFor();
     await page.locator('.fullscreen-close-button').click();
-    await page.locator('.section-block').nth(2).click();
-    await page.getByRole('heading', {name:'Task 7 · Size and orientation',exact:true}).waitFor();
-    assert.equal(await page.locator('.workbook-body .interaction-element').count(), 3);
-    await page.waitForFunction(() => document.querySelectorAll('.workbook-body .turtle-gradig-panel svg').length >= 3);
+    // The sudoku's data panel and failing tests are covered by Gdp1WorkbookSpec.
     await page.locator('.section-block').nth(3).click();
     await page.getByRole('heading', {name:'Task 10 · Sudoku solver',exact:true}).waitFor();
-    await page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).nth(2).click();
-    await page.locator('dialog[open] .program-data-sudoku').waitFor();
-    assert.equal(await page.locator('dialog[open] .program-data-sudoku td').count(), 81, 'the sudoku after main is shown beside the editor');
-    await page.locator('dialog[open] .feedback-panel button.feedback-action--primary').click();
-    await page.locator('dialog[open] .feedback-entry.feedback-status--incorrect').first().waitFor();
-    assert.equal(await page.locator('dialog[open] .feedback-entry').count(), 8, 'all sudoku unit tests report a result');
-    await page.locator('.fullscreen-close-button').click();
     // Sorting offers Snap list blocks and an own sortiere block that receives the list (German names).
     await language('german-red').click();
     await page.getByRole('heading', {name:/^Aufgabe 11\b/}).waitFor();

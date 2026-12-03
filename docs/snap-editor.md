@@ -114,5 +114,5 @@ Palette availability and usage grading remain separate concerns.
 sbt 'coreJVM/testOnly *ProgrammingState*Spec *SnapTurtlePythonBridgeSpec *SnapTurtleCatalogSpec'
 sbt 'coreJS/testOnly *ProgrammingState*Spec *SnapTurtlePythonBridgeSpec *SnapTurtleCatalogSpec'
 sbt 'client/testOnly *SnapCodeEditor*Spec *SnapProjectBindingSpec *SnapLanguageSpec *EvaEditorSpec'
-npm run test:workbooks -- snap-preview snap-language editor-layout
+npm run test:workbooks -- snap-language
 ```

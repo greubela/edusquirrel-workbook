@@ -17,10 +17,15 @@ Use `rg --files modules | rg '(Spec|Test)\.scala$'` for the current inventory.
 
 ## Run tests
 
+Shared core tests behave alike on both platforms; one run is enough for everyday work. Prefer
+Scala.js, the platform of the deployed client:
+
 ```sh
 npm ci
-sbt 'coreJVM/test' 'coreJS/test' 'client/test' 'server/test' 'worker/test'
+sbt coreJS/test client/test worker/test server/test
 ```
+
+Add `coreJVM/test` when changing JVM-only core code (`modules/core/jvm`) or platform boundaries.
 
 Node dependencies include jsdom for DOM fixtures. Browser checks additionally
 require rebuilt client/worker artifacts and Playwright Chromium:
@@ -79,6 +84,16 @@ removal, and do not add artificial assertions just to raise a count.
 
 ## Keep the suite focused
 
+- Test each behavior once, at the lowest level that can show it: a core spec before a client
+  (jsdom) spec, and a client spec before a browser check.
+- One action, several properties: run the action once and assert everything it should change,
+  rather than repeating it in one test per property.
+- One test, one action: split tests that do A, check A, then do B and check B.
+- Parametrize over representative boundaries, not full cross products; fold single-construct
+  examples into one program where every line still reports separately.
+- Share immutable expensive fixtures (built workbooks, parsed programs) per suite. Inject timers
+  and debounces instead of waiting for real time.
+
 Keep checks for domain behavior, saved-data compatibility, persistence,
 authentication and execution. Browser checks should exercise integration that
 unit tests cannot prove. The runner runs three isolated suites at a time (`WORKBOOK_TEST_CONCURRENCY`
@@ -93,9 +108,16 @@ or source-code spelling in automated tests. Review those when editing content or
 presentation. `WorkbookDefinitionsSpec` checks the current catalogue factories
 for unique element IDs and serialization without fixing their lesson structure.
 
-CI ([tests.yml](../.github/workflows/tests.yml)) runs JVM and Scala.js tests on parallel
-runners, links browser bundles from the cached Scala.js output and gates everything behind the
-required `tests` status; the workflow file is the reference for jobs and caches. Most of
-`core`'s compile time is uPickle codec derivation, so deleting fast assertions barely helps.
+CI ([tests.yml](../.github/workflows/tests.yml)) runs each test suite once: shared core tests on
+Scala.js (`scala-js`) and, instrumented for the coverage gate, on the JVM (`core-coverage`);
+`scala-jvm` compiles the JVM core only for the server, its MySQL integration and the assembly
+check. Browser bundles link in their own job and the Chromium suites run in two shards
+(`WORKBOOK_TEST_SHARD=i/n`). The required `tests` status gates everything.
+
+About half of a clean `core` compile is macro expansion: roughly a quarter uPickle
+`derives ReadWriter` (median 45 ms per derivation, large sealed hierarchies up to seconds) and a fifth
+the fastparse grammars. `ThisBuild / usePipelining` lets downstream modules and test sources
+type-check while that expansion runs. Deleting fast assertions barely changes compile time; removing
+duplicated scenarios, generated case matrices and whole-application browser boots does.
 Run MySQL tests only against a disposable localhost database: the suite clears its tables and
 refuses any database other than `edusquirrel_account_test` on localhost.

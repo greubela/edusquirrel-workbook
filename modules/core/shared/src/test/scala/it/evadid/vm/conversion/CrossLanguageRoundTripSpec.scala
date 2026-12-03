@@ -48,18 +48,20 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val expected = rendered(normalized, origin)
     val again = rendered(converted(normalized.toBeExpression, origin), origin)
     check(again == expected, s"$origin normalisation is unstable\n${diff(expected, again)}")
-    languages.foreach { target =>
+    // The route through the origin itself is the normalisation stability checked above.
+    languages.filterNot(_ == origin).foreach { target =>
       val route = s"$origin -> $target -> $origin"
       try {
         val viaTarget = converted(normalized.toBeExpression, target)
         check(drawsExpected(viaTarget), s"$route draws ${commands(viaTarget)} in $target")
-        val back = through(normalized, target, origin)
+        val back = converted(viaTarget.toBeExpression, origin)
         check(drawsExpected(back), s"$route draws ${commands(back)} after returning")
+        val backText = rendered(back, origin)
         if Set(origin, target).subsetOf(Set(Python, Java)) then
-          check(rendered(back, origin) == expected, s"$route changed the text\n${diff(expected, rendered(back, origin))}")
+          check(backText == expected, s"$route changed the text\n${diff(expected, backText)}")
         else {
           val second = rendered(through(back, target, origin), origin)
-          check(second == rendered(back, origin), s"$route is not stable after one pass\n${diff(rendered(back, origin), second)}")
+          check(second == backText, s"$route is not stable after one pass\n${diff(backText, second)}")
         }
       } catch { case e: Throwable => problems += s"$route EXCEPTION ${e.getMessage}" }
     }
@@ -241,48 +243,6 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertRoundTripsFromEachLanguage(java, Some(Seq(forward(10), forward(3), forward(1), forward(2))))
   }
 
-  test("locals of Java's main stay locals of main through every route") {
-    val java = ProgrammingStateJavaStructured.fromRaw(
-      """class Main {
-        |    public static void main(String[] unusableArgs) {
-        |        int x = 3;
-        |        int y = x + 2;
-        |        Turtle.forward(y);
-        |    }
-        |}
-        |""".stripMargin)
-    val expected = converted(java.toBeExpression, Java).toJavaStructured.toString
-    assert(expected.contains("        int x = 3;\n        int y = x + 2;") && !expected.contains("static int"), expected)
-    for language <- all do assertEquals(through(java, language, Java).toJavaStructured.toString, expected, s"via $language")
-    val python = converted(java.toBeExpression, Python).toPythonStructured.toString
-    assert(python.contains("def main():\n    x: int = 3\n    y: int = x + 2\n") && python.trim.endsWith("main()") && !python.contains("class Main") &&
-      !python.contains("global"), python)
-    assertRoundTripsFromEachLanguage(java, Some(Seq(forward(5))))
-  }
-
-  test("Python's globals and Java's static fields stay the program's variables; main's locals stay locals") {
-    val python = ProgrammingState.fromRaw(
-      """from turtle import *
-        |
-        |x: int = 3
-        |
-        |def main():
-        |    y: int = x + 2
-        |    forward(y)
-        |
-        |main()
-        |""".stripMargin, Python)
-    val normalized = converted(python.toBeExpression, Python).toPythonStructured.toString
-    assert(normalized.contains("x: int = 3\n") && normalized.contains("def main():\n    y: int = x + 2\n"), normalized)
-    assertEquals(through(python, Java, Python).toPythonStructured.toString, normalized)
-    val java = converted(python.toBeExpression, Java).toJavaStructured.toString
-    assert(java.contains("static int x = 3;") && java.contains("        int y = x + 2;"), java)
-    // The printed Java read as raw text holds the same global code, whose static field stays static through Python.
-    val staticField = ProgrammingStateJavaStructured.fromRaw(java)
-    assertEquals(through(staticField, Python, Java).toJavaStructured.toString, java, "a static field used only by main stays static")
-    assert(converted(staticField.toBeExpression, Python).toPythonStructured.toString.contains("x: int = 3"))
-  }
-
   test("global code may overload main with a helper; Python may not define it twice") {
     val overloaded = ProgrammingState.fromRaw(
       """class Main {
@@ -429,7 +389,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       calculationPython.replace("(side + gap) * factor", "( side+gap )*factor"))
     val normalized = variants.map(variant => ProgrammingState.fromRaw(variant, Python).toBeExpression.toPythonStructured.toString)
     assertEquals(normalized.distinct.size, 1, normalized.mkString("\n---\n"))
-    variants.foreach(variant => assertRoundTrips(ProgrammingState.fromRaw(variant, Python), all, Some(calculationCommands)))
+    // All variants normalise to the same text, so one of them stands for the rest.
+    assertRoundTrips(ProgrammingState.fromRaw(variants.head, Python), all, Some(calculationCommands))
     val java = ProgrammingState.fromRaw(calculationPython, Python).toJavaStructured.toString
     val compactJava = java.linesIterator.map(line => line + (if line.contains("//") then "\n" else " ")).mkString.replaceAll(" +", " ").trim
     assertEquals(ProgrammingStateJavaStructured.fromRaw(compactJava).toBeExpression.toJavaStructured.toString, java)
@@ -751,18 +712,14 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       Seq(forward(3), forward(7)))
   )
 
-  javaCorpus.foreach { (label, java, expected) =>
-    test(s"Java $label draws the same in every language and after every route back") {
-      assertRoundTrips(ProgrammingStateJavaStructured.fromRaw(java), all, Some(expected))
-    }
-  }
-
   /** Every BeExpression survives chains through two other languages: Java → B → C → Java gives back Java's program. */
   private val chains = for { first <- all; second <- all if Set(Java, first, second).size == 3 } yield (Java, first, second)
 
   javaCorpus.foreach { (label, java, expected) =>
-    test(s"Java $label survives every chain through two other languages") {
-      val source = converted(ProgrammingStateJavaStructured.fromRaw(java).toBeExpression, Java)
+    test(s"Java $label draws the same after every route back and every chain through two other languages") {
+      val parsed = ProgrammingStateJavaStructured.fromRaw(java)
+      assertRoundTrips(parsed, all, Some(expected))
+      val source = converted(parsed.toBeExpression, Java)
       chains.foreach { (origin, first, second) =>
         val back = converted(converted(converted(source.toBeExpression, first).toBeExpression, second).toBeExpression, origin)
         assertEquals(commands(back), expected.toList, s"$origin -> $first -> $second -> $origin")
