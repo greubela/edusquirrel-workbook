@@ -4,7 +4,7 @@
 # Java and a running Docker; reads no secrets and sends no mail (mail commands fail, as in any
 # backend without mail settings). Ctrl-C stops the server, the page server and the database.
 #
-#   deployment/dev.sh                  Build (sbt dev builds and the CodeMirror bundle), then run
+#   deployment/dev.sh                  Build (sbt dev builds), then run
 #   deployment/dev.sh --skip-build     Run the artifacts that are already built
 #   deployment/dev.sh --keep-database  Keep the database between runs (Docker volume edusquirrel-dev-mysql-data)
 #
@@ -24,10 +24,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$build" == true ]]; then
-  require_cmd sbt node
+  require_cmd sbt
   log "building: sbt buildServerDev buildClientDev buildWorkerDev"
   (cd "$REPO_ROOT" && sbt -batch buildServerDev buildClientDev buildWorkerDev) || die "sbt build failed"
-  log "building the CodeMirror bundle"
-  (cd "$REPO_ROOT" && npm run --silent build:codemirror) || die "CodeMirror bundle failed (run 'npm install' first?)"
 fi
 bash "$DEPLOY_DIR/client/locally-test-server.sh" --with-dev-backend ${server_args[@]+"${server_args[@]}"}

@@ -1,7 +1,6 @@
 import {access, readFile, readdir} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import path from 'node:path';
-import {buildCodeMirror} from './build-codemirror.mjs';
 import {chromium} from 'playwright';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -16,7 +15,6 @@ const probe = await chromium.launch({
 try { await probe.newPage(); }
 finally { await probe.close(); }
 console.log('Chromium sandbox startup verified.');
-await buildCodeMirror();
 const files = [];
 const selected = process.argv.slice(2);
 for (const name of (await readdir(path.join(root, 'tools/dev'))).filter(name => name.endsWith('.test.mjs')).sort()) {
