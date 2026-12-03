@@ -89,5 +89,6 @@ class SourceViewSpec extends FunSuite {
       assert(state.toString.contains("pass"), state.toString)
       assert(!state.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]), state.toString)
     }
+    assert(!ProgrammingStateInternalRepresentation.fromRaw("def broken(:\n", Python).toString.contains("pass"), "a colon inside brackets ends no header")
   }
 }
