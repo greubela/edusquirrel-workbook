@@ -8,10 +8,10 @@ import it.evadid.vm.conversion.{ConversionChange, TargetConversion}
 
 /** The localized conversion texts of one display language, resolved together by [[EvaEditorLabels]]: the failures,
   * the heading of a switch's changes (`warnings`), what a language tab says while its conversion is analysed
-  * (`pending`) and the heading of the changes it lists (`changes`).
+  * (`pending`), the heading of the changes it lists (`changes`) and of what committing drafts rewrites (`rewrites`).
   */
 final case class EvaConversionTexts(unparsable: String, unsupported: String, line: String, warnings: String, pending: String,
-    changes: String) {
+    changes: String, rewrites: String) {
   /** E.g. "This construct cannot be converted (line 3): while-else". */
   def describe(failure: EvaConversionFailure): String = {
     val summary = failure.error.kind match {
@@ -22,18 +22,32 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
     if failure.detail.isEmpty then located else s"$located: ${failure.detail}"
   }
 
-  /** A language tab for converting to `target`: disabled while pending and when blocked, warned with its changes. Without
-    * an analysis (no worker), the tab is available and a switch reports its own failure.
+  /** A language tab for converting to `target`: disabled while pending and when blocked, warned with its changes and
+    * with what the commit before the switch rewrites in the drafts (`rewritten`). Without an analysis (no worker), the
+    * tab is available and a switch reports its own failure.
     */
-  def availability(target: Status[TargetConversion], human: HumanLanguage): Availability = target match {
-    case Status.Pending => Availability.Disabled(pending)
-    case Status.Failed(_) | Status.Ready(TargetConversion.Lossless) => Availability.Available
-    case Status.Ready(TargetConversion.Blocked(error, detail)) => Availability.Disabled(describe(EvaConversionFailure(error, detail)))
-    case Status.Ready(TargetConversion.WithChanges(found)) => Availability.Warned(listed(found, human))
+  def availability(target: Status[TargetConversion], human: HumanLanguage, rewritten: Seq[ConversionChange] = Nil): Availability = {
+    val converting = target match {
+      case Status.Pending => Availability.Disabled(pending)
+      case Status.Failed(_) | Status.Ready(TargetConversion.Lossless) => Availability.Available
+      case Status.Ready(TargetConversion.Blocked(error, detail)) => Availability.Disabled(describe(EvaConversionFailure(error, detail)))
+      case Status.Ready(TargetConversion.WithChanges(found)) => Availability.Warned(listed(found, human))
+    }
+    committing(rewritten, human).fold(converting)(note => converting match {
+      case Availability.Available => Availability.Warned(note)
+      case Availability.Warned(found) => Availability.Warned(note + "\n" + found)
+      case disabled => disabled
+    })
   }
 
   /** `found` under the `changes` heading, one line each, where located prefixed by its definition: `Main.draw(int): …`. */
-  def listed(found: Seq[ConversionChange], human: HumanLanguage): String =
-    (changes +: found.map(change => change.path.map(_.label).filter(_.nonEmpty).fold("")(_ + ": ") + change.message.getInLanguage(human))
+  def listed(found: Seq[ConversionChange], human: HumanLanguage): String = listedUnder(changes, found, human)
+
+  /** What committing the drafts rewrites (`found`), under the `rewrites` heading; `None` when it rewrites nothing. */
+  def committing(found: Seq[ConversionChange], human: HumanLanguage): Option[String] =
+    Option.when(found.nonEmpty)(listedUnder(rewrites, found, human))
+
+  private def listedUnder(heading: String, found: Seq[ConversionChange], human: HumanLanguage): String =
+    (heading +: found.map(change => change.path.map(_.label).filter(_.nonEmpty).fold("")(_ + ": ") + change.message.getInLanguage(human))
       .distinct.map("• " + _)).mkString("\n")
 }

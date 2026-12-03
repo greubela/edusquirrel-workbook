@@ -4,14 +4,16 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 
 /** Everything a language editor receives from Eva besides the answer: the page environment, Eva's appearance,
-  * the last failed conversion, which editors mark in their source, and the latest conversion analysis of the answer,
-  * whose reading changes the structure editors note in their gutters and class diagram.
+  * the last failed conversion, which editors mark in their source, the latest conversion analysis of what a forced
+  * commit writes ([[EvaCommitControls]]), whose reading changes the structure editors note in their gutters and class
+  * diagram, and the requests to commit drafts (before a language switch, grading or running).
   */
 final case class EvaEditorContext(
     environment: EvaEditorEnvironment,
     appearance: EditorAppearance,
     conversionMarker: Signal[Option[EvaConversionFailure]],
-    conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None)
+    conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
+    commitRequests: EventStream[Unit] = EventStream.empty
 ) {
   def labels: EvaEditorLabels = environment.labels
   def logger: it.evadid.util.logging.Logger = environment.logger

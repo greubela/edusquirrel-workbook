@@ -139,7 +139,7 @@ final class JavaStructureDialog(
     val current = state.now()
     val key = BeEntityName.fromCodeString(name)
     if !validName(name) then error.set(Some(Key.InvalidClassName))
-    else if current.definedClasses.keys.exists(it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentSource.sameName(_, key)) then error.set(Some(Key.ClassExists))
+    else if current.definedClasses.keys.exists(it.evadid.vm.editing.text.ProgramOwners.sameName(_, key)) then error.set(Some(Key.ClassExists))
     else {
       val next = current.withClasses(VectorMap.from(current.definedClasses) + (key -> s"class $name {\n}"))
       if parses(next.toString) then {

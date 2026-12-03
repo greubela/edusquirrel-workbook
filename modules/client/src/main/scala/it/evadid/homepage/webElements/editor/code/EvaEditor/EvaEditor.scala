@@ -15,10 +15,12 @@ import scala.concurrent.Future
   * ([[EditorConfigSideTab]]), the class diagram ([[EditorClassDiagramSideTab]]) and the console with the project
   * download ([[EditorProgramOutputSideTab]]).
   *
-  * Each typing editor publishes after a pause, focus loss, page hiding or unmount. The selected tab follows the
-  * answer's representation; choosing another one is [[EvaConversionController]]'s conversion. The other tabs stay
-  * disabled until `analyzer` has analysed what converting the answer does: a blocked language stays disabled with its
-  * reason, one converting with changes is marked with a warning listing them. The configured
+  * Each typing editor publishes after a pause, focus loss, page hiding or unmount; the structure editors keep drafts
+  * until they commit them ([[EvaCommitControls]]). The selected tab follows the answer's representation; choosing
+  * another one is [[EvaConversionController]]'s conversion, after the editor's drafts are committed. The other tabs
+  * stay disabled until `analyzer` has analysed what converting the answer (as that commit writes it) does: a blocked
+  * language stays disabled with its reason, one converting with changes, or whose commit rewrites drafts, is marked
+  * with a warning listing them, as is Run while that commit would rewrite code. The configured
   * languages and Snap's configuration determine the tabs, whose change rebuilds the tabs and the editor; the
   * structure editors observe and change their part of the configuration without being rebuilt.
   */
@@ -45,16 +47,23 @@ final case class EvaEditor(
   /** For lookups by language; the rendered tabs come from `tabsSignal`, whose identity selects the editor. */
   private def tabs: Seq[EvaEditorTab] = tabsFor(config.now())
   private val tabsSignal = config.signal.distinctBy(current => (current.enabledLanguages, current.snapConfig)).map(tabsFor)
-  private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, environment.programming, environment.humanLanguage,
+  /** The selected editor's drafts, once mounted: the tabs creating it need the conversion that observes it. */
+  private def committing: Signal[Option[EvaCommitControls]] =
+    Val(()).flatMapSwitch(_ => editor.map(_.collect { case controls: EvaCommitControls => controls }))
+  /** What committing the selected editor's drafts rewrites. */
+  private val rewrites: Signal[Seq[it.evadid.vm.conversion.ConversionChange]] = committing.flatMapSwitch(_.fold(Val(Seq.empty))(_.forcedRewrites))
+  private val conversion = EvaConversionController(underlyingVar,
+    committing.flatMapSwitch(_.fold(underlyingVar.signal)(_.forcedAnswer)), environment.programming, environment.humanLanguage,
     tabsSignal.map(_.map(_.language)), analyzer)
-  private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed)
+  private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
+    conversion.commitRequests.mergeWith(environment.commitRequests))
   private val selected = underlyingVar.signal.combineWith(tabsSignal).map((source, current) =>
     current.find(_.language == source.associatedLanguage)).distinct
 
   private val languageTabs = HtmlTabbedElement[EvaEditorTab.Binding, EvaEditorTab](
     tabsSignal, EvaEditorTab.Binding(underlyingVar, fractionalConfig, snapConfig, context), selected, choose, environment.labels.languages,
-    availability = tab => conversion.target(tab.language).combineWith(environment.labels.conversion, environment.humanLanguage)
-      .map((target, texts, human) => texts.availability(target, human)).distinct,
+    availability = tab => conversion.target(tab.language).combineWith(environment.labels.conversion, environment.humanLanguage, rewrites)
+      .map((target, texts, human, rewritten) => texts.availability(target, human, rewritten)).distinct,
     placeholder = () => div(child.text <-- environment.labels.unavailable))
 
   /** The selected tab's editor, created once per selection and shared by the toolbar, the workspace and the
@@ -81,7 +90,8 @@ final case class EvaEditor(
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     Seq(EditorConfigSideTab(editor, environment.labels), EditorClassDiagramSideTab(editor, environment.labels)) ++
-      environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _))
+      environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _,
+        rewrites.combineWith(environment.labels.conversion, environment.humanLanguage).map((found, texts, human) => texts.committing(found, human))))
 
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {

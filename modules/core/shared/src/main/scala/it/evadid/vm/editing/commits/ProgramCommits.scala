@@ -25,8 +25,8 @@ object ProgramCommits {
   type Owners = Vector[(BeEntityName, String)]
   type Drafts = Map[StructurePath, String]
 
-  /** A commit's outcome: the committed program, the drafts left (keyed in it) and the `Easy` drafts held back because
-    * reading them rewrites code, with what reading changes in each.
+  /** A commit's outcome: the committed program, the drafts left (keyed in it) and the drafts whose reading rewrites
+    * code ([[rewrites]]), with what reading changes in each: held back by an automatic commit, committed by a forced one.
     */
   final case class Commit(program: ProgrammingStateInternalRepresentation, drafts: Drafts,
       rewritten: Map[StructurePath, Vector[ConversionChange]])
@@ -118,8 +118,10 @@ object ProgramCommits {
 
   /** A forced commit (D3): every draft up to `Unreadable`, rewritten or not; `Impossible` ones stay. */
   def forced(program: ProgrammingStateInternalRepresentation, drafts: Drafts): Commit = {
-    val (next, left) = committed(program, drafts, upTo(program, drafts, CommitSize.Unreadable))
-    Commit(next, left, Map.empty)
+    val chosen = upTo(program, drafts, CommitSize.Unreadable)
+    val (next, left) = committed(program, drafts, chosen)
+    Commit(next, left, if next == program then Map.empty
+      else chosen.toVector.map(path => path -> rewrites(program, next, path)).filter(_._2.nonEmpty).toMap)
   }
 
   /** An automatic commit (D3): the `Easy` drafts, except those whose reading applies a replacement pattern or makes a

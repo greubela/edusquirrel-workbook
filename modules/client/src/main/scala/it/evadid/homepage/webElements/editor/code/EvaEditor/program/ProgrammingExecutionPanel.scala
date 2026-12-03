@@ -13,8 +13,9 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   * ([[ProgramTraceSource]]) in one read-only console that is always shown: printed output, the error stream and
   * traced calls in the order they happened, each in its own colour, live while the program runs. Run requests a new
   * trace and Stop stops it; the trace stays with its answer. Whether the answer can run, and why not, comes from the
-  * [[ProgramAnalyzer]]; it depends only on the programming state, not on the editor's language. Further `actions`
-  * (such as the project download) join Run and Stop in its action bar.
+  * [[ProgramAnalyzer]]; it depends only on the programming state, not on the editor's language. Run shows `runWarning`
+  * (what committing the editor's drafts before running rewrites) as a warning icon, tooltip and description. Further
+  * `actions` (such as the project download) join Run and Stop in its action bar.
   */
 final class ProgrammingExecutionPanel(
     source: Signal[ProgrammingState],
@@ -22,9 +23,12 @@ final class ProgrammingExecutionPanel(
     labels: ProgrammingExecutionLabels,
     trace: ProgramTraceSource,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
-    actions: Seq[Element] = Nil
+    actions: Seq[Element] = Nil,
+    runWarning: Signal[Option[String]] = Val(None)
 ) extends HtmlAppElement {
   import ProgrammingExecutionPanel.{lineClass, lines}
+
+  private val runWarningId = s"run-warning-${java.util.UUID.randomUUID()}"
 
   override def getDomElement(): Element = {
     val status = analyzer.statusOf(source, environment)
@@ -51,8 +55,12 @@ final class ProgrammingExecutionPanel(
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
         button(typ := "button", UiIcon.Run.element, span(child.text <-- labels.run),
+          child.maybe <-- runWarning.map(_.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := "programming-execution__warning"))),
+          title <-- runWarning.combineWith(labels.run).map((warning, run) => warning.getOrElse(run)),
+          aria.describedBy := runWarningId,
           disabled <-- runnable.combineWith(running).map((can, busy) => busy || !can),
           onClick --> (_ => trace.run())),
+        span(idAttr := runWarningId, cls := "sr-only", child.text <-- runWarning.map(_.getOrElse(""))),
         button(typ := "button", UiIcon.Stop.element, span(child.text <-- labels.stop),
           disabled <-- running.map(!_),
           onClick --> (_ => trace.stop())),
