@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateJavaStructured}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation}
 import it.evadid.vm.code.others.BeStartProgram
 import munit.FunSuite
 
@@ -20,10 +20,10 @@ class SourceViewSpec extends FunSuite {
   }
 
   test("class diagrams of Java and Python states hold the states' classes") {
-    val state = ProgrammingStateJavaStructured.fromRaw("class Box {\n    int size = 3;\n}\n\nclass Main {\n    public static void main(String[] args) {\n" +
-      "        System.out.println(new Box().size);\n    }\n}")
+    val state = ProgrammingStateInternalRepresentation.fromRaw("class Box {\n    int size = 3;\n}\n\nclass Main {\n    public static void main(String[] args) {\n" +
+      "        System.out.println(new Box().size);\n    }\n}", Java)
     assertEquals(ProgrammingStateConverter.umlDiagram(state).classes.map(_.name).sorted, Seq("Box", "Main"))
-    assert(ProgrammingStateConverter.umlDiagram(state.toPythonStructured).classes.exists(_.name == "Box"))
+    assert(ProgrammingStateConverter.umlDiagram(state.toPythonState).classes.exists(_.name == "Box"))
   }
 
   test("the entry function is lowered for the block editor and raised again") {

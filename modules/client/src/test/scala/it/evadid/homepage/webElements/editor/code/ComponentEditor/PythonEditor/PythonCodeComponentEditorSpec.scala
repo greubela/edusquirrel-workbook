@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentEditor
@@ -9,7 +10,7 @@ import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import scala.concurrent.Future
@@ -26,13 +27,13 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   private lazy val labels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
   private val logger = Logger.withNameAndPrefixes(Some("python-component-test"), PrintToStdLogger.printNothing)
   /** Private methods and the adding buttons are hidden by default; these tests use them unless they configure otherwise. */
-  private def editor(state: Var[ProgrammingStatePythonStructured],
+  private def editor(state: Var[ProgrammingStateInternalRepresentation],
       config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))),
       analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) =
     CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"), config = config, analyzer = analyzer)
 
   test("Python opens main, retains unfinished method edits, and full mode keeps the classes") {
-    val state = Var(ProgrammingStatePythonStructured.fromRaw("def helper():\n    return 2\ndef main():\n    forward(10)\nmain()\nclass Box:\n    pass\n"))
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def helper():\n    return 2\ndef main():\n    forward(10)\nmain()\nclass Box:\n    pass\n", Python))
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
@@ -47,7 +48,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
   test("code typed next to a function opens its module or class; code next to a class the full program") {
-    val state = Var(ProgrammingStatePythonStructured.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n"))
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
     mountedAsync(view(editor(state))) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
       def selected(mode: String) = buttonNamed(root, mode).getAttribute("aria-selected") == "true"
@@ -67,7 +68,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("the configuration hides private members (attributes and methods) and the adding buttons, and receives the chosen mode") {
-    val state = Var(ProgrammingStatePythonStructured.fromRaw("class Box:\n    def __init__(self):\n        self.__hidden_count = 0\n        self.width = 1\n    def __secret(self):\n        return 1\n    def size(self):\n        return 2\n"))
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("class Box:\n    def __init__(self):\n        self.__hidden_count = 0\n        self.width = 1\n    def __secret(self):\n        return 1\n    def size(self):\n        return 2\n", Python))
     val config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = false, showStructureButtons = false)))
     mounted(view(editor(state, config))) { root =>
       def entries = all(root, ".uml-entry").map(_.textContent)
@@ -86,7 +87,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("the modules a program uses are read-only boxes; implied members and unknown modules are marked") {
-    val state = Var(ProgrammingStatePythonStructured.fromRaw("import turtle\nturtle.forward(10)\nturtle.spin(2)\nfoo.bar(3)\n"))
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("import turtle\nturtle.forward(10)\nturtle.spin(2)\nfoo.bar(3)\n", Python))
     val component = editor(state,
       analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
@@ -106,7 +107,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("member dialogs validate names, add static functions and generate constructor assignments") {
-    val state = Var(ProgrammingStatePythonStructured.fromRaw("print(1)"))
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("print(1)", Python))
     mountedAsync(view(editor(state))) { root =>
       def dialog = one(root, "dialog")
       def field(caption: String) = withText(dialog, "label", caption).map(one(_, "input")).head

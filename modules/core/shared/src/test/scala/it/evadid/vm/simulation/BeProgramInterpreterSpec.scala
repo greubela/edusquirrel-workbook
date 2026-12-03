@@ -3,12 +3,12 @@ package it.evadid.vm.simulation
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingState}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateInternalRepresentation, ProgrammingState}
 import it.evadid.vm.modules.BeModules
 import munit.FunSuite
 
 class BeProgramInterpreterSpec extends FunSuite {
-  private def java(body: String) = ProgrammingStateJavaStructured.fromRaw(s"public class Main {\n$body\n}")
+  private def java(body: String) = ProgrammingStateInternalRepresentation.fromRaw(s"public class Main {\n$body\n}", Java)
   /** Helper methods called directly, with an empty startup. */
   private def withEmptyMain(methods: String) =
     java(methods + "\n    public static void main(String[] args) {\n    }").toBeExpression
@@ -24,7 +24,7 @@ class BeProgramInterpreterSpec extends FunSuite {
     assert(execution.completed, execution.status.toString)
     assertEquals(execution.stdout, "first\nsecond\n\nlast\n")
     assertEquals(execution.moduleCommands(BeModules.Turtle).size, 1)
-    val python = program.toPythonStructured
+    val python = program.toPythonState
     assert(python.toPythonCode.contains("print("), python.toPythonCode)
     val converted = python.toBeExpression.programExecution
     assertEquals(converted.stdout, execution.stdout)
@@ -48,7 +48,7 @@ class BeProgramInterpreterSpec extends FunSuite {
     val python = source.toPythonCode
     assert(python.startsWith("import sys\n"), python)
     assert(python.contains("print(\"error\", file=sys.stderr)") && python.contains("print(file=sys.stderr)"), python)
-    val back = source.toPythonStructured.toBeExpression.programExecution
+    val back = source.toPythonState.toBeExpression.programExecution
     assertEquals(back.stdout, expression.programExecution.stdout)
     assertEquals(back.stderr, expression.programExecution.stderr)
   }
@@ -62,7 +62,7 @@ class BeProgramInterpreterSpec extends FunSuite {
     assertEquals(unsupported.size, 1, expression.expression.toString)
     val java = ProgrammingState.fromRaw("import sys\nprint(\"a\", file=sys.stderr)\n", Python).toJavaCode
     assert(java.contains("System.err.println(\"a\");"), java)
-    intercept[IllegalArgumentException](written.toJavaStructured)
+    intercept[IllegalArgumentException](written.toJavaState)
   }
 
   private def numbers(values: Int*) = ProgramArgument.NumberList(values)

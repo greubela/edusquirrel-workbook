@@ -17,8 +17,8 @@ class EvaEditorTabSpec extends FunSuite {
   test("language choices convert raw matching drafts without parsing them") {
     val java = ProgrammingState.fromRaw("class Unfinished {", Java)
     val python = ProgrammingState.fromRaw("def unfinished(", Python)
-    assertEquals(tabs.find(_.language == Java).get.convert(java, ProgrammingEnvironment.all).finalState.get, java.toJavaStructured)
-    assertEquals(tabs.find(_.language == Python).get.convert(python, ProgrammingEnvironment.all).finalState.get, python.toPythonStructured)
+    assertEquals(tabs.find(_.language == Java).get.convert(java, ProgrammingEnvironment.all).finalState.get, java.toJavaState)
+    assertEquals(tabs.find(_.language == Python).get.convert(python, ProgrammingEnvironment.all).finalState.get, python.toPythonState)
   }
   test("Snap conversion preserves the full typed project and opaque assets") {
     val source = ProgrammingState.fromRaw("<project/>", SnapLanguage).toSnapScalaModel

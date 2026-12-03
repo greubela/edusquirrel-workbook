@@ -34,7 +34,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("the same answer passes its unit test in Python and Java") {
-    val answers = List(square, square.toJavaStructured)
+    val answers = List(square, square.toJavaState)
     Future.traverse(answers)(answer => status(squareTest, answer)).map { results =>
       assertEquals(results, List.fill(answers.size)(GradingStatus.Correct), answers.map(_.associatedLanguage).toString)
     }
@@ -82,13 +82,13 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("shared unit tests invoke the same function and startup in Java, Python and Snap") {
-    val java = ProgrammingStateJavaStructured.fromRaw("""class Drawing {
+    val java = ProgrammingStateInternalRepresentation.fromRaw("""class Drawing {
       |    static final double EXTRA = 5.0;
       |    static void drawSide(double length) { draw(length + EXTRA); }
       |    static void draw(double length) { Turtle.forward(length); }
       |    public static void main(String[] args) { drawSide(15.0); }
-      |}""".stripMargin)
-    val answers = List(java, java.toPythonStructured, java.toSnapScalaModel)
+      |}""".stripMargin, Java)
+    val answers = List(java, java.toPythonState, java.toSnapScalaModel)
     val tests = """assert run_function("draw_side", [7])["commands"] == [["forward", 12]]
       |assert run_program()["commands"] == [["forward", 20]]
       |assert run_function("draw_side", [5])["commands"] == [["forward", 10]]""".stripMargin
@@ -100,7 +100,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a shared named invocation initializes class fields without executing main") {
-    val java = ProgrammingStateJavaStructured.fromRaw("""class Drawing {
+    val java = ProgrammingStateInternalRepresentation.fromRaw("""class Drawing {
       |    static final double ANGLE = 120.0 / 2.0;
       |    static void side(double length) {
       |        System.out.println(length);
@@ -110,7 +110,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       |    public static void main(String[] args) {
       |        while (true) { Turtle.turnRight(1.0); }
       |    }
-      |}""".stripMargin)
+      |}""".stripMargin, Java)
     val program = ProgramForUnitTestExecution.fromSharedExpression(java, ProgrammingEnvironment.all)
       .fold(error => fail(error.message), identity)
     val tests = """assert run_function("side", [25])["commands"] == [["forward", 25], ["right", 60]]"""
@@ -139,12 +139,12 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a shared unit-test grader can check a returned value with more arguments than it publishes") {
-    val java = ProgrammingStateJavaStructured.fromRaw("""class Drawing {
+    val java = ProgrammingStateInternalRepresentation.fromRaw("""class Drawing {
       |    static double sideLength(double length, int a, int b, int c, int d, int e, int f, int g, int h) {
       |        return length / 3.0;
       |    }
       |    public static void main(String[] args) { return; }
-      |}""".stripMargin)
+      |}""".stripMargin, Java)
     val grader = ProgrammingUnitTestGrader("length",
       """assert run_function("side_length", [12, 1, 2, 3, 4, 5, 6, 7, 8])["value"] == 4""",
       publishInvocationArguments = true,
@@ -180,14 +180,14 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a shared test can trace which function calls produced the drawing") {
-    val java = ProgrammingStateJavaStructured.fromRaw("""class Drawing {
+    val java = ProgrammingStateInternalRepresentation.fromRaw("""class Drawing {
       |    static void side(double length) { branch(1, length); }
       |    static void branch(int level, double length) {
       |        if (level == 0) { Turtle.forward(length); return; }
       |        branch(level - 1, length / 2); Turtle.turnRight(90); branch(level - 1, length / 2);
       |    }
       |    public static void main(String[] args) { Turtle.forward(1); side(12); side(4); }
-      |}""".stripMargin)
+      |}""".stripMargin, Java)
     val testCode = """assert [(c["name"], c["parent"], c["arguments"], c["start"], c["end"])
       |        for c in run_function("side", [12], trace_calls=True)["calls"]] == [
       |    ("side", None, (12,), 0, 3), ("branch", 0, (1, 12), 0, 3),
@@ -214,12 +214,12 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       drawingTest = Some(DrawingTest.Matches(TurtleGraphic(List(TurtleCommand.Forward(3.0))), requireRecursion = true)))
     val owner = recursive.copy(pythonTestCode = """assert run_program()["status"] == 'Completed'""",
       drawingTest = Some(DrawingTest.DrawnBy("side")))
-    val student = ProgrammingStateJavaStructured.fromRaw(source)
+    val student = ProgrammingStateInternalRepresentation.fromRaw(source, Java)
     for {
       used <- recursive.gradeState(student, python)
-      ignored <- recursive.gradeState(ProgrammingStateJavaStructured.fromRaw(source.replace("Turtle.forward(count(n));", "count(n); Turtle.forward(3);")), python)
+      ignored <- recursive.gradeState(ProgrammingStateInternalRepresentation.fromRaw(source.replace("Turtle.forward(count(n));", "count(n); Turtle.forward(3);"), Java), python)
       owned <- owner.gradeState(student, python)
-      extra <- owner.gradeState(ProgrammingStateJavaStructured.fromRaw(source.replace("side(2);", "Turtle.forward(1); side(2);")), python)
+      extra <- owner.gradeState(ProgrammingStateInternalRepresentation.fromRaw(source.replace("side(2);", "Turtle.forward(1); side(2);"), Java), python)
     } yield {
       assertEquals(used.gradingStatus, GradingStatus.Correct)
       assertEquals(ignored.gradingStatus, GradingStatus.Incorrect)
@@ -229,11 +229,11 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("shared tests reject functions whose names coincide after conversion") {
-    val java = ProgrammingStateJavaStructured.fromRaw("""class Drawing {
+    val java = ProgrammingStateInternalRepresentation.fromRaw("""class Drawing {
       |    static int sideLength() { return 1; }
       |    static int side_length() { return 2; }
       |    public static void main(String[] args) { }
-      |}""".stripMargin)
+      |}""".stripMargin, Java)
     val program = ProgramForUnitTestExecution.fromSharedExpression(java, ProgrammingEnvironment.all)
     assertEquals(program.left.toOption.map(_.message), Some("Two functions have the same name after conversion to Python."))
   }

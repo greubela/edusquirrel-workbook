@@ -69,7 +69,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   }
 
   test("a command's early return uses stop this block and returns to its caller") {
-    val program = ProgrammingStatePythonStructured.fromRaw("def stop_early(n: float) -> None:\n    if n > 3:\n        return\n    forward(n)\n\nstop_early(5)\nstop_early(2)\nforward(9)\n")
+    val program = ProgrammingStateInternalRepresentation.fromRaw("def stop_early(n: float) -> None:\n    if n > 3:\n        return\n    forward(n)\n\nstop_early(5)\nstop_early(2)\nforward(9)\n", Python)
     val snap = convert(program, SnapLanguage)
     assert(snap.toSnapXml.contains("<option>this block</option>"))
     assertEquals(turtle(snap), List[TurtleCommand[Double]](Forward(2), Forward(9)))
@@ -78,7 +78,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   }
 
   test("an early return inside a loop exits the function rather than only the loop") {
-    val program = ProgrammingStatePythonStructured.fromRaw("def draw(n: float) -> None:\n    while n > 0:\n        if n == 2:\n            return\n        forward(n)\n        n = n - 1\n    forward(99)\n\ndraw(3)\nforward(8)\n")
+    val program = ProgrammingStateInternalRepresentation.fromRaw("def draw(n: float) -> None:\n    while n > 0:\n        if n == 2:\n            return\n        forward(n)\n        n = n - 1\n    forward(99)\n\ndraw(3)\nforward(8)\n", Python)
     val snap = convert(program, SnapLanguage)
     assertEquals(turtle(snap), List[TurtleCommand[Double]](Forward(3), Forward(8)))
     assertEquals(turtle(convert(snap, Java)), turtle(program))

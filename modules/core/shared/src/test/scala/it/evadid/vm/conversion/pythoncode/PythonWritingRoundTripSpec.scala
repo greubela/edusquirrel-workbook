@@ -21,10 +21,10 @@ class PythonWritingRoundTripSpec extends FunSuite {
     result.finalState.getOrElse(fail(s"no $language state for\n$state\n${result.conversionInfo}"))
   }
 
-  private def written(text: String): String = converted(ProgrammingState.fromRaw(text, Python).toBeExpression, Python).toPythonStructured.toString
+  private def written(text: String): String = converted(ProgrammingState.fromRaw(text, Python).toBeExpression, Python).toPythonState.toString
 
   private def through(text: String, language: ProgrammingLanguage): String =
-    converted(converted(ProgrammingState.fromRaw(text, Python).toBeExpression, language).toBeExpression, Python).toPythonStructured.toString
+    converted(converted(ProgrammingState.fromRaw(text, Python).toBeExpression, language).toBeExpression, Python).toPythonState.toString
 
   private val programs: Seq[(String, String)] = Seq(
     ("module variables and functions",

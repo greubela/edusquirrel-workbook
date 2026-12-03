@@ -43,16 +43,16 @@ class JavaGlobalCodeSpec extends FunSuite {
     .asInstanceOf[BeStartProgram]
 
   test("a class's start, static fields and static methods are global code, with main as the entry function") {
-    val start = program(ProgrammingStateJavaStructured.fromRaw(classText))
+    val start = program(ProgrammingStateInternalRepresentation.fromRaw(classText, Java))
     assertEquals(EntryFunction.entryClass(start), None)
     assert(EntryFunction.of(start).nonEmpty)
     assert(!start.subtree.exists(_.isInstanceOf[BeDefineClass]), start.toString)
-    assertEquals(drawing(ProgrammingStateJavaStructured.fromRaw(classText)), List(10.0))
+    assertEquals(drawing(ProgrammingStateInternalRepresentation.fromRaw(classText, Java)), List(10.0))
   }
 
   test("Java prints global code as Main, and every language keeps the program") {
-    val raw = ProgrammingStateJavaStructured.fromRaw(classText)
-    assertEquals(ProgrammingStateJavaStructured.of(raw.toBeExpression).toString, classText)
+    val raw = ProgrammingStateInternalRepresentation.fromRaw(classText, Java)
+    assertEquals(ProgrammingStateInternalRepresentation.of(raw.toBeExpression, Java).toString, classText)
     for language <- Seq(Python, SnapLanguage, Java) do {
       val back = converted(converted(raw, language), Java)
       assertEquals(back.toString, classText, s"via $language")

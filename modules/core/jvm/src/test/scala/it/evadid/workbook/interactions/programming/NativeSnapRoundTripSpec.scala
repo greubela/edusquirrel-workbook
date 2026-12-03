@@ -23,8 +23,8 @@ class NativeSnapRoundTripSpec extends FunSuite {
     result.finalState.getOrElse(fail(s"no $language state for\n$state\n${result.conversionInfo}"))
   }
   private def text(state: ProgrammingState, language: ProgrammingLanguage): String = language match {
-    case Python => state.toPythonStructured.toString
-    case Java => state.toJavaStructured.toString
+    case Python => state.toPythonState.toString
+    case Java => state.toJavaState.toString
     case _ => state.toSnapXml
   }
   private def freeScripts(state: ProgrammingState): Seq[String] =

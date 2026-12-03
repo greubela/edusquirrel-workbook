@@ -11,7 +11,7 @@ import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStatePythonStructured, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation, ProgrammingStateSnapScalaModel}
 import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette}
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{DataExpectation, ExerciseDataView, ListOperation, ProgramDataTestGrader, ProgrammingExerciseFullJava, SortListExercise, SortingMethod}
@@ -84,7 +84,7 @@ case class CreateGdp1Workbook(override val fullInfo: FullInfo) extends WorkbookF
       contentDisplay(key("sortIntroduction")),
       container(key("sortTitle"), Seq(
         contentDisplay(key("sortInstruction")),
-        SortListExercise(s"$workbookId-sort", ProgrammingStatePythonStructured.fromRaw(CreateGdp1Workbook.sortProgram), "sortiere",
+        SortListExercise(s"$workbookId-sort", ProgrammingStateInternalRepresentation.fromRaw(CreateGdp1Workbook.sortProgram, Python), "sortiere",
           method = SortingMethod.SwapsOnly, allowedLanguages = Seq(SnapLanguage, Python, Java), instructionText = Some(content("sortInstruction")))))
     ))), User.AndreGreubel)
 

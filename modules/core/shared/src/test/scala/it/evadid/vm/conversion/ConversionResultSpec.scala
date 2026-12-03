@@ -20,7 +20,7 @@ class ConversionResultSpec extends FunSuite {
 
   test("the first duplicate class wins when raw source becomes a structured state") {
     val source = ProgrammingState.fromRaw("class Counter:\n    value: float = 1\nclass Counter:\n    value: float = 2\n", Python)
-    val target = source.convertToLanguage(Python).finalState.get.asInstanceOf[ProgrammingStatePythonStructured]
+    val target = source.convertToLanguage(Python).finalState.get.asInstanceOf[ProgrammingStateInternalRepresentation]
     assertEquals(target.definedClasses.size, 1)
     assert(target.toString.contains("= 1"), target)
     assert(!target.toString.contains("= 2"), target)
@@ -28,23 +28,23 @@ class ConversionResultSpec extends FunSuite {
 
   test("nested classes are hoisted and calls still bind to them") {
     val source = ProgrammingState.fromRaw("def build() -> Inner:\n    class Inner:\n        def read(self) -> float:\n            return 3\n    return Inner()\ninstance = build()\nresult = instance.read()\n", Python)
-    val normalized = source.toBeExpression.toPythonStructured
+    val normalized = source.toBeExpression.toPythonState
     assert(normalized.toPythonCode.startsWith("class Inner:"), normalized.toPythonCode)
     assert(normalized.toPythonCode.contains("return Inner()"), normalized.toPythonCode)
-    assertEquals(normalized.toJavaStructured.toPythonStructured, normalized)
+    assertEquals(normalized.toJavaState.toPythonState, normalized)
   }
 
   test("class signatures are available before any class body is bound") {
     val source = ProgrammingState.fromRaw("class Factory:\n    @staticmethod\n    def make() -> Item:\n        return Item(3)\nclass Item:\n    def __init__(self, value: float):\n        self.value = value\nitem = Factory.make()\n", Python)
-    val normalized = source.toBeExpression.toPythonStructured
-    assertEquals(normalized.toJavaStructured.toPythonStructured, normalized)
+    val normalized = source.toBeExpression.toPythonState
+    assertEquals(normalized.toJavaState.toPythonState, normalized)
   }
   test("Java Main preserves initialization order relative to other module statements") {
     val source = ProgrammingState.fromRaw("x = 1\nforward(x)\nx = 5\ny = x + 1\nforward(y)\n", Python)
     val java = source.convertToLanguage(Java).finalState.get
     val expected = source.toBeExpression.turtleCommandExecutionInfo.completedCommands
     assertEquals(java.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
-    assertEquals(java.toPythonStructured.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
+    assertEquals(java.toPythonState.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
   }
 
   test("module helpers observe global assignments in source order") {

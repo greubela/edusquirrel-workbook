@@ -428,7 +428,7 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
   }
 
   /** This program with the classes `classes` (Python's module code stays). */
-  def withClasses(classes: Seq[(BeEntityName, String)]): ProgrammingStateInternalRepresentation =
+  def withClasses(classes: Iterable[(BeEntityName, String)]): ProgrammingStateInternalRepresentation =
     withOwners(classes.toVector ++ owners.filter(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module))
 
   /** The owners as edited, committed or not. */

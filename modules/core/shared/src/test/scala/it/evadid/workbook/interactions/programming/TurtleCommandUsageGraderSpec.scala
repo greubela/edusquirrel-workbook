@@ -50,7 +50,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
       (CommandUsageMeasure.OccurrencesInCode, 0, GradingStatus.Incorrect),
       (CommandUsageMeasure.CallsDuringExecution, 4, GradingStatus.Correct),
       (CommandUsageMeasure.CallsDuringExecution, 3, GradingStatus.Incorrect))
-    Future.traverse(List(loop, loop.toSnapScalaModel, loop.toJavaStructured)) { state =>
+    Future.traverse(List(loop, loop.toSnapScalaModel, loop.toJavaState)) { state =>
       Future.traverse(cases) { (measure, maximum, expected) =>
         unforced(grader("fd", maximum, measure), state).map { result =>
           assertEquals(result.gradingStatus, expected, clues(state, measure))

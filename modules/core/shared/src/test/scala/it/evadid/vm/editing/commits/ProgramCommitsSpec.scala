@@ -4,8 +4,8 @@ import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.history.InteractionState.{DesignatedInteractionState, InteractionStateChange}
-import it.evadid.workbook.interactions.programming.state.{JavaStateMetaInformation, ProgrammingState, ProgrammingStateJavaStructured,
-  ProgrammingStatePythonStructured, PythonStateMetaInformation}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
 
@@ -14,8 +14,8 @@ import scala.collection.immutable.VectorMap
 
 class ProgramCommitsSpec extends FunSuite {
   private val main = BeEntityName.fromCodeString("Main")
-  private def java(source: String) = ProgrammingStateJavaStructured(VectorMap(main -> source), JavaStateMetaInformation(Set.empty))
-  private def edit(state: ProgrammingStateJavaStructured, source: String) = state.withEdited(java(source))
+  private def java(source: String) = ProgrammingStateInternalRepresentation.single(Java, source, Set.empty)
+  private def edit(state: ProgrammingStateInternalRepresentation, source: String) = state.withEdited(java(source))
 
   private val original = "class Main {\n  void a() {\n    int x = 1;\n  }\n\n  void b() {\n    int y = 2;\n  }\n}"
 
@@ -31,7 +31,7 @@ class ProgramCommitsSpec extends FunSuite {
     val edited = edit(java(original), view)
     val easy = edited.committed(CommitSize.Easy)
     assertEquals(easy.definedClasses(main), original.replace("int x = 1;", "int x = 3;"))
-    assertEquals(easy.uncommitted.map(_(main)), Some(view), "the unreadable method stays uncommitted")
+    assertEquals(easy.uncommitted.map(_.toMap.apply(main)), Some(view), "the unreadable method stays uncommitted")
     val all = edited.committed(CommitSize.Unreadable)
     assertEquals(all.definedClasses(main), view)
     assertEquals(all.uncommitted, None)
@@ -46,8 +46,7 @@ class ProgramCommitsSpec extends FunSuite {
   }
 
   test("a new class commits the whole program") {
-    val view = ProgrammingStateJavaStructured(VectorMap(main -> original, BeEntityName.fromCodeString("Box") -> "class Box {\n}"),
-      JavaStateMetaInformation(Set.empty))
+    val view = ProgrammingStateInternalRepresentation.single(Java, original + "\n\nclass Box {\n}", Set.empty)
     val committed = java(original).withEdited(view).committed(CommitSize.Easy)
     assertEquals(committed.definedClasses.keys.toSeq.map(_.universalInterpretation()), view.definedClasses.keys.toSeq.map(_.universalInterpretation()))
     assertEquals(committed.uncommitted, None)
@@ -55,10 +54,10 @@ class ProgramCommitsSpec extends FunSuite {
 
   test("Python functions commit like Java methods") {
     val source = "def a():\n    x = 1\n\ndef b():\n    y = 2\n\na()\n"
-    val state = ProgrammingStatePythonStructured(VectorMap.empty, source, PythonStateMetaInformation(Set.empty))
-    val view = source.replace("x = 1", "x = 3").replace("y = 2", "y = = 2")
-    val edited = state.withEdited(state.copy(mainScript = view))
-    assertEquals(edited.committed(CommitSize.Easy).mainScript, source.replace("x = 1", "x = 3"))
+    val state = ProgrammingStateInternalRepresentation.single(Python, source, Set.empty)
+    val view = source.replace("x = 1", "x = 3").replace("y = 2", "y = = 2").trim
+    val edited = state.withEdited(state.withOwners(Vector(PythonMethodEditing.module -> view)))
+    assertEquals(edited.committed(CommitSize.Easy).mainScript, source.replace("x = 1", "x = 3").trim)
     assertEquals(edited.committed(CommitSize.Unreadable).mainScript, view)
     assertEquals(edited.committed(CommitSize.Unreadable).uncommitted, None)
   }
@@ -73,16 +72,16 @@ class ProgramCommitsSpec extends FunSuite {
     assertEquals(change(edited, edited.committed(CommitSize.Unreadable)), UpdateImportance.MAJOR)
   }
 
-  test("saved answers keep their uncommitted classes; committed ones save as before") {
-    val edited: ProgrammingState = edit(java(original), original.replace("1", "3"))
-    assertEquals(upickle.default.read[ProgrammingState](upickle.default.write(edited)), edited)
-    assert(!upickle.default.write[ProgrammingState](java(original)).contains("uncommitted"))
+  test("saved answers keep their committed text; uncommitted drafts are not saved") {
+    val edited = edit(java(original), original.replace("1", "3"))
+    assertEquals(upickle.default.read[ProgrammingState](upickle.default.write[ProgrammingState](edited)), edited.copy(uncommitted = None))
+    assert(!upickle.default.write[ProgrammingState](edited).contains("uncommitted"))
   }
   test("adding an attribute after the final Python method commits as an owner change") {
     val key = BeEntityName.fromCodeString("Box")
     val code = "class Box:\n    @staticmethod\n    def size(n: float) -> float:\n        pass\n"
-    val before = ProgrammingStatePythonStructured(VectorMap(key -> code), "", PythonStateMetaInformation(Set.empty))
-    val after = before.withSource(VectorMap(key -> PythonMethodEditing.insert(code, "count: int = 5", false)), "")
+    val before = ProgrammingStateInternalRepresentation.single(Python, code, Set.empty)
+    val after = before.withClasses(Vector(key -> PythonMethodEditing.insert(code, "count: int = 5", false)))
     val committed = before.withEdited(after).committed(CommitSize.Easy)
     assertEquals(committed.definedClasses, after.definedClasses)
     assertEquals(committed.uncommitted, None)

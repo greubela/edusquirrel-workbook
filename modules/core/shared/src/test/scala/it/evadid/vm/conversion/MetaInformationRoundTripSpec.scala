@@ -102,7 +102,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
   }
 
   test("Java module code (a converted Main) keeps the same places and entry function") {
-    val module = converted(python, Java).asInstanceOf[ProgrammingStateJavaStructured]
+    val module = converted(python, Java).asInstanceOf[ProgrammingStateInternalRepresentation]
     assertEquals(places(module), places(python))
     assertKept(module, "main()")
   }

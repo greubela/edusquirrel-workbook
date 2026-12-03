@@ -40,9 +40,9 @@ class StructuredProgrammingStateSpec extends FunSuite {
       assertEquals("<script\\b".r.findAllIn(xml).size, 1, s"$clue: one script")
       assertEquals("""<block s="([^"]+)"""".r.findAllMatchIn(xml).map(_.group(1)).toList, List("receiveGo"), s"$clue: only the green flag")
     case Python =>
-      assertEquals(state.toPythonStructured.toString, "def main():\n    pass\nmain()", clue)
+      assertEquals(state.toPythonState.toString, "def main():\n    pass\nmain()", clue)
     case Java =>
-      val classes = state.toJavaStructured.definedClasses
+      val classes = state.toJavaState.definedClasses
       assertEquals(classes.keySet, Set(name("Main")), clue)
       assertEquals(SourceParsing.parse(classes(name("Main")), SourceLanguage.Java).structured.classes.head.members.map(_.code.replaceAll("\\s+", " ")),
         Vector("public static void main(String[] unusableArgs) { }"), clue)
@@ -70,8 +70,8 @@ class StructuredProgrammingStateSpec extends FunSuite {
       }
     }
     // The generated representations parse back as written.
-    assertEquals(ProgrammingStatePythonStructured.fromRaw(ProgrammingStatePythonStructured.fromRaw("").toString), ProgrammingStatePythonStructured.fromRaw(""))
-    assertEquals(ProgrammingStateJavaStructured.fromRaw(ProgrammingStateJavaStructured.fromRaw("").toString), ProgrammingStateJavaStructured.fromRaw(""))
+    assertEquals(ProgrammingStateInternalRepresentation.fromRaw(ProgrammingStateInternalRepresentation.fromRaw("", Python).toString, Python), ProgrammingStateInternalRepresentation.fromRaw("", Python))
+    assertEquals(ProgrammingStateInternalRepresentation.fromRaw(ProgrammingStateInternalRepresentation.fromRaw("", Java).toString, Java), ProgrammingStateInternalRepresentation.fromRaw("", Java))
     assert(isEmpty(ProgrammingState.fromRaw("def main():\n    pass\n\nmain()", Python)), "a hand-written entry point is read the same way")
   }
 
@@ -89,7 +89,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("Python class structure is inferred, hoisted and rendered before the main script") {
-    val state = ProgrammingStatePythonStructured.fromRaw("""x = 1
+    val state = ProgrammingStateInternalRepresentation.fromRaw("""x = 1
       |def build():
       |    class Nested:
       |        def hello(self):
@@ -97,32 +97,32 @@ class StructuredProgrammingStateSpec extends FunSuite {
       |class Other:
       |    pass
       |forward(x)
-      |""".stripMargin)
+      |""".stripMargin, Python)
     assertEquals(state.definedClasses.keySet, Set(name("Nested"), name("Other")))
     assert(!state.mainScript.contains("class "))
     assert(state.mainScript.contains("pass"), state.mainScript)
     assert(state.toString.indexOf("class Other") < state.toString.indexOf("x = 1"))
-    assertEquals(ProgrammingStatePythonStructured.fromRaw(state.toString), state)
+    assertEquals(ProgrammingStateInternalRepresentation.fromRaw(state.toString, Python), state)
   }
 
   test("Python preparation preserves internal whitespace and is idempotent, including unfinished blocks") {
     for newline <- Seq("\n", "\r\n") do {
       val code = Seq("import turtle", "", "", "def main():", "    turtle.forward(1)", "    if True:", "        ").mkString(newline)
-      val prepared = ProgrammingStatePythonStructured.fromRaw(code)
+      val prepared = ProgrammingStateInternalRepresentation.fromRaw(code, Python)
       assertEquals(prepared.toString, code.take(code.lastIndexOf(newline + "    if True:")) +
         newline + "    if True:" + newline + "        pass")
-      assertEquals(ProgrammingStatePythonStructured.fromRaw(prepared.toString), prepared)
+      assertEquals(ProgrammingStateInternalRepresentation.fromRaw(prepared.toString, Python), prepared)
       val complete = Seq("import turtle", "", "", "def main():", "    turtle.forward(1)").mkString(newline)
-      assertEquals(ProgrammingStatePythonStructured.fromRaw(complete).toString, complete)
+      assertEquals(ProgrammingStateInternalRepresentation.fromRaw(complete, Python).toString, complete)
     }
   }
 
   test("Java nested classes are hoisted without losing opaque or unfinished bodies") {
-    val state = ProgrammingStateJavaStructured.fromRaw("class Outer { void f() { class Inner { Object data; } } }")
+    val state = ProgrammingStateInternalRepresentation.fromRaw("class Outer { void f() { class Inner { Object data; } } }", Java)
     assertEquals(state.definedClasses.keySet, Set(name("Outer"), name("Inner")))
     assert(!state.definedClasses(name("Outer")).contains("class Inner"))
     val draft = "class Main { static void main(String[] args) { forward(\n\t "
-    assertEquals(ProgrammingStateJavaStructured.fromRaw(draft).toString, draft)
+    assertEquals(ProgrammingStateInternalRepresentation.fromRaw(draft, Java).toString, draft)
   }
 
   test("duplicate classes retain only the first declaration and produce a warning") {
@@ -137,20 +137,20 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("class words inside strings, multiline strings and comments are not definitions") {
-    val py = ProgrammingStatePythonStructured.fromRaw("text = '''\nclass Fake:\n    pass\n'''\n# class Nope:\nclass Real:\n    pass")
+    val py = ProgrammingStateInternalRepresentation.fromRaw("text = '''\nclass Fake:\n    pass\n'''\n# class Nope:\nclass Real:\n    pass", Python)
     assertEquals(py.definedClasses.keySet, Set(name("Real")))
-    val j = ProgrammingStateJavaStructured.fromRaw("class Real { String text = \"class Fake {}\"; /* class Nope {} */ }")
+    val j = ProgrammingStateInternalRepresentation.fromRaw("class Real { String text = \"class Fake {}\"; /* class Nope {} */ }", Java)
     assertEquals(j.definedClasses.keySet, Set(name("Real")))
   }
 
   test("structured states read unfinished code through the pipeline's first step") {
     // Unclosed strings, comments and blocks run to the end instead of failing.
-    assertEquals(ProgrammingStateJavaStructured.fromRaw("class Open { void draw() { forward(\"x").definedClasses.keySet, Set(name("Open")))
-    assertEquals(ProgrammingStatePythonStructured.fromRaw("def f(a,\n      b):\n    return (a +\n  b)\nx = 1").mainScript.linesIterator.next(), "def f(a,")
+    assertEquals(ProgrammingStateInternalRepresentation.fromRaw("class Open { void draw() { forward(\"x", Java).definedClasses.keySet, Set(name("Open")))
+    assertEquals(ProgrammingStateInternalRepresentation.fromRaw("def f(a,\n      b):\n    return (a +\n  b)\nx = 1", Python).mainScript.linesIterator.next(), "def f(a,")
   }
 
   test("loose Java code is a snippet of main: methods become static Main members, declarations locals of main") {
-    val state = ProgrammingStateJavaStructured.fromRaw("int y = 100; static int x = 100; void draw() { forward(x); } draw(); forward(y);")
+    val state = ProgrammingStateInternalRepresentation.fromRaw("int y = 100; static int x = 100; void draw() { forward(x); } draw(); forward(y);", Java)
     assertEquals(state.definedClasses.keySet, Set(name("Main")))
     assert(state.toString.contains("static int x;") && state.toString.contains("x = 100;"), "a static declaration stays a static field")
     assert(state.toString.contains("int y = 100;") && !state.toString.contains("static int y"), state.toString)
@@ -160,29 +160,29 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("the requested Python example becomes a complete Java class with static globals and helpers") {
-    val result = ProgrammingStatePythonStructured.fromRaw(python).toJavaStructured
+    val result = ProgrammingStateInternalRepresentation.fromRaw(python, Python).toJavaState
     // The turtle library is a dependency of the program, not one of its classes.
     assertEquals(result.definedClasses.keySet, Set(name("Main")))
     assert(result.availableDependencies.contains(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
-    assertEquals(distances(result), distances(ProgrammingStatePythonStructured.fromRaw(python)))
+    assertEquals(distances(result), distances(ProgrammingStateInternalRepresentation.fromRaw(python, Python)))
     assert(result.toString.contains("static int x = 100;"), "a Python global is a static field: " + result.toString)
     assert(result.toString.contains("static void main(String[] unusableArgs)"), result.toString)
     assertEquals(distances(result), List(20.0, 20.0, 20.0, 100.0))
   }
 
   test("raw Java's static Main becomes Python module code") {
-    val raw = ProgrammingStateJavaStructured.fromRaw(java)
-    val result = raw.toPythonStructured
+    val raw = ProgrammingStateInternalRepresentation.fromRaw(java, Java)
+    val result = raw.toPythonState
     assertEquals(result.definedClasses, Map.empty)
     assert(result.mainScript.contains("def do_something("), result.mainScript)
     assert(result.mainScript.trim.endsWith("def main():\n    do_something()\n    turtle.forward(x)\nmain()"), result.mainScript)
     assertEquals(distances(result), List(20.0, 20.0, 20.0, 100.0))
-    assertEquals(distances(result.toJavaStructured.toPythonStructured), distances(result))
+    assertEquals(distances(result.toJavaState.toPythonState), distances(result))
   }
 
   test("a class with static and instance members keeps both: static fields are the class's own variables") {
-    val source = ProgrammingStateJavaStructured.fromRaw("class Shape { int distance = 10; static int angle = 90; Shape() { forward(5); } void draw() { forward(20); } }")
-    val python = source.toPythonStructured.toString
+    val source = ProgrammingStateInternalRepresentation.fromRaw("class Shape { int distance = 10; static int angle = 90; Shape() { forward(5); } void draw() { forward(20); } }", Java)
+    val python = source.toPythonState.toString
     assert(python.contains("class Shape:") && python.contains("    angle: ClassVar[int] = 90") && python.contains("    distance: int = 10"), python)
     val shape = source.toBeExpression.expression.subtree.collectFirst { case owner: it.evadid.vm.code.defining.BeDefineClass => owner }.get
     assertEquals(shape.staticAttributes.map(_.name.universalInterpretation()), List("angle"))
@@ -190,8 +190,8 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("ordinary Python classes are retained in Java and precede startup in BeExpression") {
-    val state = ProgrammingStatePythonStructured.fromRaw("class Shape:\n    def draw(self, n: float):\n        forward(n)\n\nx = 100\nforward(x)")
-    val java = state.toJavaStructured
+    val state = ProgrammingStateInternalRepresentation.fromRaw("class Shape:\n    def draw(self, n: float):\n        forward(n)\n\nx = 100\nforward(x)", Python)
+    val java = state.toJavaState
     assert(java.definedClasses.contains(name("Shape")))
     assert(java.toString.contains("class Main"))
     val expression = state.toBeExpression.expression.asInstanceOf[BeStartProgram]
@@ -200,20 +200,20 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("Snap export rejects unsupported classes rather than dropping them") {
-    val state = ProgrammingStatePythonStructured.fromRaw("class Shape:\n    pass\n\nforward(10)")
+    val state = ProgrammingStateInternalRepresentation.fromRaw("class Shape:\n    pass\n\nforward(10)", Python)
     val before = state.toString
     intercept[IllegalArgumentException](state.toSnapXml)
     assertEquals(state.toString, before)
   }
 
   test("Snap project variables, custom blocks and flag startup survive structured round trips") {
-    val snap = ProgrammingStatePythonStructured.fromRaw(python).toSnapScalaModel
-    val restored = snap.toPythonStructured
+    val snap = ProgrammingStateInternalRepresentation.fromRaw(python, Python).toSnapScalaModel
+    val restored = snap.toPythonState
     assert(restored.mainScript.contains("100"), restored.toString)
     assert(restored.mainScript.contains("def main("))
     assertEquals(distances(restored), List(20.0, 20.0, 20.0, 100.0))
-    assertEquals(distances(restored.toJavaStructured.toPythonStructured.toSnapScalaModel.toPythonStructured), distances(restored))
-    val repeated = (1 to 3).foldLeft(snap)((state, _) => state.toPythonStructured.toJavaStructured.toPythonStructured.toSnapScalaModel)
+    assertEquals(distances(restored.toJavaState.toPythonState.toSnapScalaModel.toPythonState), distances(restored))
+    val repeated = (1 to 3).foldLeft(snap)((state, _) => state.toPythonState.toJavaState.toPythonState.toSnapScalaModel)
     def setVariableBlocks(xml: String) = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.toOption.get
       .root.descendants.count(_.element.attribute("s").contains("doSetVar"))
     assertEquals(setVariableBlocks(repeated.toSnapXml), setVariableBlocks(snap.toSnapXml))
@@ -221,67 +221,67 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("both structured states have current JSON and MessagePack programming-state codecs") {
-    val values: List[ProgrammingState] = List(ProgrammingStateJavaStructured.fromRaw(java), ProgrammingStatePythonStructured.fromRaw(python))
+    val values: List[ProgrammingState] = List(ProgrammingStateInternalRepresentation.fromRaw(java, Java), ProgrammingStateInternalRepresentation.fromRaw(python, Python))
     values.foreach { value =>
       assertEquals(read[ProgrammingState](write(value)), value)
       assertEquals(readBinary[ProgrammingState](writeBinary(value)), value)
       assertEquals(read[ProgrammingState](write(value)).fingerprint(), value.fingerprint())
     }
-    assertEquals(values.head.convertToLanguage(Python).finalState.get, values.head.toPythonStructured)
-    assertEquals(values.last.convertToLanguage(Java).finalState.get, values.last.toJavaStructured)
+    assertEquals(values.head.convertToLanguage(Python).finalState.get, values.head.toPythonState)
+    assertEquals(values.last.convertToLanguage(Java).finalState.get, values.last.toJavaState)
   }
 
   test("Python classes with two typed instance methods preserve their instance scope") {
-    val state = ProgrammingStatePythonStructured.fromRaw("class Shape:\n    def draw(self, distance: float):\n        forward(distance)\n    def turn(self, angle: float):\n        turn_right(angle)\n\nforward(10)")
-    val java = state.toJavaStructured
+    val state = ProgrammingStateInternalRepresentation.fromRaw("class Shape:\n    def draw(self, distance: float):\n        forward(distance)\n    def turn(self, angle: float):\n        turn_right(angle)\n\nforward(10)", Python)
+    val java = state.toJavaState
     val shape = java.definedClasses(name("Shape"))
     assert(!shape.contains("static"), shape)
     assert(!shape.contains("self"), shape)
-    val restored = java.toPythonStructured
+    val restored = java.toPythonState
     assert(restored.definedClasses(name("Shape")).contains("def draw(self, distance: float)"), restored.toString)
     assert(restored.definedClasses(name("Shape")).contains("def turn(self, angle: float)"), restored.toString)
     assertEquals(distances(restored), List(10.0))
   }
 
   test("module reassignment updates the static field rather than declaring a shadow variable") {
-    val state = ProgrammingStatePythonStructured.fromRaw("x = 100\nforward(x)\nx = 200\nforward(x)")
-    val java = state.toJavaStructured
+    val state = ProgrammingStateInternalRepresentation.fromRaw("x = 100\nforward(x)\nx = 200\nforward(x)", Python)
+    val java = state.toJavaState
     assert(java.toString.contains("x = 200;"), java.toString)
     assert(!java.toString.contains("double x = 200"), java.toString)
     assertEquals(distances(java), List(100.0, 200.0))
   }
 
   test("a plain Python main wrapper survives expression conversion without recursive wrapping") {
-    val state = ProgrammingState.fromRaw(python, Python).toBeExpression.toPythonStructured
+    val state = ProgrammingState.fromRaw(python, Python).toBeExpression.toPythonState
     assertEquals(state.toString.linesIterator.count(_.startsWith("def main(")), 1)
-    assertEquals(distances(state.toJavaStructured), List(20.0, 20.0, 20.0, 100.0))
+    assertEquals(distances(state.toJavaState), List(20.0, 20.0, 20.0, 100.0))
   }
 
   test("loose Java control flow becomes startup, not a static method declaration") {
-    val state = ProgrammingStateJavaStructured.fromRaw("if (true) { forward(12); }")
+    val state = ProgrammingStateInternalRepresentation.fromRaw("if (true) { forward(12); }", Java)
     assert(!state.toString.contains("static if"), state.toString)
     assertEquals(distances(state), List(12.0))
   }
 
   test("repeated module assignments stay executable instead of overwriting saved defaults") {
-    val state = ProgrammingStatePythonStructured.fromRaw("x = 1\nx = 2\nforward(x)")
+    val state = ProgrammingStateInternalRepresentation.fromRaw("x = 1\nx = 2\nforward(x)", Python)
     assertEquals(distances(state.toSnapScalaModel), List(2.0))
   }
 
   test("Java package declarations, imports and comments remain source preamble") {
     val source = "package school;\nimport java.util.List;\n// a draft\nclass Main {static void main(String[] args) {} }\n// end"
-    val state = ProgrammingStateJavaStructured.fromRaw(source)
+    val state = ProgrammingStateInternalRepresentation.fromRaw(source, Java)
     assert(state.toString.startsWith("package school;\nimport java.util.List;"), state.toString)
     assertEquals("static void main".r.findAllIn(state.toString).size, 1)
     assert(!state.toString.contains("static import"))
     assert(state.toString.contains("// a draft"))
-    assertEquals(ProgrammingStateJavaStructured.fromRaw(state.toString), state)
+    assertEquals(ProgrammingStateInternalRepresentation.fromRaw(state.toString, Java), state)
   }
 
   test("instance qualifier conversion preserves literal text") {
-    val state = ProgrammingStateJavaStructured.fromRaw("class Label { String text() { return \"this.label\"; } }")
-    val restored = state.toPythonStructured.toJavaStructured
-    assert(state.toPythonStructured.toString.contains("this.label"))
+    val state = ProgrammingStateInternalRepresentation.fromRaw("class Label { String text() { return \"this.label\"; } }", Java)
+    val restored = state.toPythonState.toJavaState
+    assert(state.toPythonState.toString.contains("this.label"))
     assert(restored.toString.contains("this.label"), restored.toString)
   }
 }

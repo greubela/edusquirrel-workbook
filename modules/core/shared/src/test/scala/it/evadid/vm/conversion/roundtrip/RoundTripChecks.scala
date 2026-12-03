@@ -20,8 +20,8 @@ import scala.util.{Failure, Success, Try}
 object RoundTripChecks {
   def text(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): String = language match {
     // These state constructors use the writing routes, and compose their modules for export (imports before classes).
-    case Python => ProgrammingStatePythonStructured.of(program, English).toString
-    case Java => ProgrammingStateJavaStructured.of(program, English).toString
+    case Python => ProgrammingStateInternalRepresentation.of(program, Python, English).toString
+    case Java => ProgrammingStateInternalRepresentation.of(program, Java, English).toString
     case other => throw IllegalArgumentException(s"No round trip for $other")
   }
 
@@ -30,9 +30,8 @@ object RoundTripChecks {
     */
   def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): ProgrammingState = language match {
     case Python =>
-      val written = ProgrammingStatePythonStructured.of(program, English)
-      val read = ProgrammingStatePythonStructured.fromRaw(written.toString, program.availableDependencies)
-      read.copy(metaInformation = read.metaInformation.copy(visibilities = written.metaInformation.visibilities))
+      val written = ProgrammingStateInternalRepresentation.of(program, Python, English)
+      written.withText(written.text)
     case _ => ProgrammingState.fromRaw(text(program, language), language, program.availableDependencies)
   }
 
@@ -129,9 +128,7 @@ object RoundTripChecks {
         val otherText = converted.toString
         // The text read again as an editor keeps it: with the converted state's meta information.
         def reread: ProgrammingState = converted match {
-          case java: ProgrammingStateJavaStructured => java.withSource(otherText)
-          case python: ProgrammingStatePythonStructured =>
-            ProgrammingStatePythonStructured.fromRaw(otherText).copy(metaInformation = python.metaInformation)
+          case text: ProgrammingStateInternalRepresentation => text.withText(otherText)
           case state => throw IllegalStateException(s"No text state: $state")
         }
         Try(reread.toBeExpression).fold(error => found += s"reading the $other text fails: $error", second => {

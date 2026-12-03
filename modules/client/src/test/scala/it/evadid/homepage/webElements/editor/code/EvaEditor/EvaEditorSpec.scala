@@ -25,7 +25,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
     val exercise = ProgrammingExercise("reset-program")
     inOpenWorkbook(exercise) {
-      val changed = ProgrammingStatePythonStructured.fromRaw("print(42)")
+      val changed = ProgrammingStateInternalRepresentation.fromRaw("print(42)", Python)
       pageInfo.interactions.setStateFromUserInteraction(exercise, changed, UpdateImportance.TEMPORARY)
       val labels = specLabels.copy(reset = Val("reset"), execution = specLabels.execution.copy(download = Val("download")))
       val environment = WorkbookEvaEditor.environment(pageInfo, exercise).copy(labels = labels)
@@ -87,9 +87,9 @@ class EvaEditorSpec extends EditorDomSuite {
   test("startup follows each state representation independently of tab order") {
     val sources = Seq[ProgrammingState](
       ProgrammingState.fromRaw("unfinished(", Python),
-      ProgrammingStatePythonStructured.fromRaw("forward(1)"),
+      ProgrammingStateInternalRepresentation.fromRaw("forward(1)", Python),
       ProgrammingState.fromRaw("class Unfinished {", Java),
-      ProgrammingStateJavaStructured.fromRaw("class Drawing {}"),
+      ProgrammingStateInternalRepresentation.fromRaw("class Drawing {}", Java),
       ProgrammingStateSnapScalaModel.mini,
       ProgrammingState.fromRaw("forward(1)", Python).toBeExpression)
     sources.foreach { source =>
@@ -104,7 +104,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
   test("language tabs appear only when there is more than one language") {
     def tabCount(languages: List[ProgrammingLanguage]): Int = {
-      val f = new Fixture(ProgrammingStateJavaStructured.fromRaw("class Drawing {}"), languages)
+      val f = new Fixture(ProgrammingStateInternalRepresentation.fromRaw("class Drawing {}", Java), languages)
       try dom.document.querySelectorAll(".eva-editor [role=tab]").length finally f.close()
     }
     assertEquals(tabCount(List(Java)), 0)
@@ -121,7 +121,7 @@ class EvaEditorSpec extends EditorDomSuite {
           override lazy val toolbarControls: Element = div(dataAttr("spec-controls") := lang.name)
         } else HtmlAppElement(div("plain"))
     }
-    val state = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw("class Drawing {}"))
+    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw("class Drawing {}", Java))
     val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(SnapLanguage, Java))), EvaTestContext.environment(specLabels),
       Some(List(tab(SnapLanguage, controls = false), tab(Java, controls = true))))
     val close = mount(editor.getDomElement())
@@ -134,14 +134,14 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("a missing native tab leaves the answer intact until an external entity selects one") {
-    val source = ProgrammingStatePythonStructured.fromRaw("forward(1)")
+    val source = ProgrammingStateInternalRepresentation.fromRaw("forward(1)", Python)
     val f = new Fixture(source, List(Java))
     assertEquals(f.state.now(), source)
     assertEquals(f.created.now(), Vector.empty)
     assertEquals(f.editor.selectedLanguage, None)
     f.editor.setActiveTab(Java).map { _ =>
       assertEquals(f.editor.selectedLanguage, Some(Java))
-      assertEquals(f.state.now(), source.toJavaStructured)
+      assertEquals(f.state.now(), source.toJavaState)
       assertEquals(f.created.now(), Vector(Java))
     }.andThen { case _ => f.close() }
   }
@@ -150,7 +150,7 @@ class EvaEditorSpec extends EditorDomSuite {
     val source = ProgrammingState.fromRaw("forward(12)", Python)
     val f = new Fixture(source)
     f.editor.setActiveTab(Java).flatMap { _ =>
-      assertEquals(f.state.now(), source.toJavaStructured)
+      assertEquals(f.state.now(), source.toJavaState)
       assertEquals(f.created.now(), Vector(Python, Java))
       assertEquals(f.mounted.now(), Set[ProgrammingLanguage](Java))
       f.editor.setActiveTab(Python)
