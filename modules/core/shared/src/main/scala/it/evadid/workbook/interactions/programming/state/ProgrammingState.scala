@@ -1,7 +1,5 @@
 package it.evadid.workbook.interactions.programming.state
 
-import it.evadid.vm.parsing.source.{SourceParsing, SyntaxFailure}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
@@ -319,7 +317,7 @@ object ProgrammingStateSnapScalaModel {
 
   /** The project model of Snap XML, as Snap's editor saved it; unreadable XML fails. */
   def model(xml: String): snap.SnapScalaModel.Document =
-    SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => throw failure.unparsable(), identity)
+    it.evadid.vm.conversion.ProgrammingStateConverter.snapDocument(xml).fold(failure => throw failure.unparsable(), identity)
 
   /** Raw Snap XML to its project state, the one converter for Snap text; blank XML is the [[empty]] project, unreadable
     * XML fails. Its meta information is what the scene header holds; without it, every project variable is the
@@ -386,7 +384,7 @@ final case class ProgrammingStateJavaStructured(definedClasses: Map[BeEntityName
     */
   def mergeInto(functionName: String, fullFunctionDefinition: String): ProgrammingStateJavaStructured = {
     import it.evadid.vm.parsing.source.SourceText
-    val incoming = SourceParsing.parse(s"class Merged {\n${fullFunctionDefinition.trim}\n}", SourceLanguage.Java).declarations.allFunctions
+    val incoming = it.evadid.vm.conversion.ProgrammingStateConverter.source(s"class Merged {\n${fullFunctionDefinition.trim}\n}", Java).declarations.allFunctions
       .filter(_.name == functionName) match {
       case Vector(function) => function
       case _ => throw IllegalArgumentException(s"The definition is not one method $functionName.")
@@ -447,7 +445,7 @@ object ProgrammingStateJavaStructured {
     * not program classes: they leave the text and the state lists their library; edited copies stay the program's.
     */
   def fromRaw(source: String, allowedDependencies: Set[BeDependency] = Set.empty): ProgrammingStateJavaStructured = {
-    val libraries = SourceParsing.parse(source, SourceLanguage.Java).declarations.topLevelClasses.filter(_.library)
+    val libraries = it.evadid.vm.conversion.ProgrammingStateConverter.source(source, Java).declarations.topLevelClasses.filter(_.library)
     val program = if libraries.isEmpty then source
       else it.evadid.vm.parsing.source.SourceText.remove(source, libraries.map(owner => owner.span.start -> owner.span.end)).trim
     val libraryDependencies = libraries.flatMap(owner => KnownDependencies.ofJavaDefinition(source.substring(owner.span.start, owner.span.end))).toSet

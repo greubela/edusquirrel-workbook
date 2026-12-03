@@ -20,6 +20,12 @@ final class SourceView private[conversion] (read: JavaSource | PythonSource) {
     case python: PythonSource => python.unreadable.map(_.span)
   }
 
+  /** The Java classes holding a program start (`static void main(String[] args)`), in source order; the first one runs. */
+  def entryClasses: Vector[String] = read match {
+    case java: JavaSource => java.entryClasses
+    case _: PythonSource => Vector.empty
+  }
+
   /** Whether every bracket, string and comment is closed. */
   def balanced: Boolean = read match {
     case java: JavaSource => java.balanced
