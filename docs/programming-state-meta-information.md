@@ -18,7 +18,7 @@ PythonStateMetaInformation(availableDependencies,
   visibilities: Map[String, BeVisibility])   // what the name prefixes cannot show (see Visibility)
 SnapStateMetaInformation(availableDependencies,
   variables: Map[String, VariableConfig],    // by Snap name: VariableConfig(name, associatedType, position)
-  functions: Map[String, FunctionConfig],    // by block name: parameter, result and own variable types
+  functions: Map[String, FunctionConfig],    // by block name (`name/count` for overloads): parameter, result and own variable types
   visibilities: Map[String, BeVisibility])   // Snap shows no visibility
 enum VariablePosition { Program; LocalOf(function); StaticOf(owner) }
 ```
@@ -37,11 +37,12 @@ libraries whose exact definitions the text holds; libraries the text merely call
 
 - Converter 2 reads a state with its meta information: `ProgrammingStateConverter.read` (a raw program), `ProgrammingStateConverter.readSnap` (model and meta).
 - Converter 3 records what the expression's structure implies: `ProgrammingStateInternalRepresentation.of` (Java's
-  global code written as `Main`; Python's visibilities as its module's `ModuleMeta`), `ProgrammingStateSnapScalaModel.of`
+  global code written as `Main`; Python's visibilities and the names it writes overloads under as its module's `ModuleMeta`,
+  see [overloads](programming-conversions.md#overloads)), `ProgrammingStateSnapScalaModel.of`
   (`BeToSnap.metaInformation`).
 
 Java's and Python's `ProgrammingStateInternalRepresentation` holds a `RawProgram` of one module: its text, its
-`ModuleMeta` (Python's visibilities) and the program's dependencies; `metaInformation` is derived from them. It is
+`ModuleMeta` (Python's visibilities and overload names) and the program's dependencies; `metaInformation` is derived from them. It is
 persisted as that program (`$type` `InternalRepresentation`; module `path`, `kind` literal, `text`, `meta` when not
 empty, `dependencies` by name), never as a tree; the tree is read again by the cached parse step.
 

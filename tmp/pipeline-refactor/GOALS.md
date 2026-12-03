@@ -127,10 +127,13 @@ Done:
 Refactor / open:
 - Callers that drop the result: `ProgrammingState.fromRaw` (returns a bare state), `ProgrammingStateDerivations.expression`
   (`orThrow`). The new state constructor (goal 6) returns `PipelineResult[state]`.
-- Snap's normalizing and adjusting steps apply no reported pattern (adjusting fails on unsupported blocks, removes
-  intrinsic helpers silently).
-- The Eva editor shows messages in English (`PipelineDiagnostic.text`); they are `LanguageMap`s and could follow the
-  page language.
+
+Done (2026-12-03):
+- Snap's normalizing and adjusting steps are explicit patterns (`SnapPatterns`: `snap-variable-getter`,
+  `snap-intrinsic-helper-definitions`, `snap-timed-speech`, `snap-unsupported-block` with each block's reason), listed
+  by `readingPatterns` and the docs' per-layer table.
+- Diagnostics students see follow the page language (`environment.humanLanguage`): `TargetConversion.Blocked` carries
+  its message in each language; the Eva notice, tab texts, tab warnings and gutter notes show it.
 
 ## 3. Editor state, timed commits, warnings, highlighting
 
@@ -161,8 +164,12 @@ such as Snap's input written on blur, must not disable it under the pointer), bl
 accessible description (`HtmlTabbedElement.Availability`, `EvaConversionTexts.availability`). The hover/focus
 preparation is gone.
 
-Open: overloaded Java methods block conversion without a reading diagnostic naming them. (S6 removed the exercise
-environment and display language from switches, so the analysis and a switch convert alike.)
+Done (2026-12-03): overloads of different numbers of parameters are distinct functions in the shared tree (calls bind
+by their number of arguments); Python writes them as `name_<count>` with `ModuleMeta.overloads`, Snap as blocks of
+their inputs ([overloads](../../docs/programming-conversions.md#overloads)). Overloads of as many parameters and
+constructor overloads are unsupported parts named at their declaration on the Adjusted layer; a blocked tab and the
+gutter name them. (S6 removed the exercise environment and display language from switches, so the analysis and a
+switch convert alike.)
 
 ## 5. UML warnings for code that changes when converted
 

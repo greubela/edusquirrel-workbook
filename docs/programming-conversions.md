@@ -264,6 +264,20 @@ blocks, with `report` ending the function. Unused reporter results, bare returns
 undeclared return types without a supported Snap form are rejected. See
 `ReturningFunctionConversionSpec` and `ParsedTypeInferenceSpec`.
 
+## Overloads
+
+As `BeDefineFunction`s, functions and methods of one name are told apart by their number of parameters: Java's
+overloads read as distinct functions, and each call binds to the overload of its number of arguments (the binder's
+`SymbolTable` and `CallBinding`, `ParsedTypeInference`, the interpreter). Overloads of as many parameters
+(`area(int)`, `area(double)`) and constructor overloads (Python has one `__init__`) are unsupported parts at their
+declarations (`JavaUnsupported.overloads`), as is a Python `def` replacing one of its name with other parameters.
+Java writes overloads natively; a Snap block's spec holds its inputs (`draw %size`, `draw`), and the meta information
+keys an overloaded block's signature by name and count (`draw/1`, `SnapMetaHeader.functionKey`). Python has one
+function per name: the writer (`PythonOverloads`) keeps the name for the overload of fewest parameters and writes the
+others as `name_<count>` (a name the program does not use), noting each as a writing message; the module meta
+information maps the written names back (`ModuleMeta.overloads`, `{"draw_1": "draw"}`), applied by `Pipelines.withMeta`,
+so Java → Python → Java keeps the tree and text. `OverloadedMethodsSpec` checks the round trips and runs.
+
 ## Unfinished and unsupported source
 
 `BeExpressionUnparsable` retains unreadable source; `BeExpressionUnsupported` retains
@@ -286,7 +300,7 @@ The Java and Python node families are typed by their layer
 narrowing as `JavaNarrowed`; Java's unsigned `>>>` is unsupported), Java's statement increments become assignments and
 Python's `a < b < c` becomes `a < b and b < c`. Adjusting (`AdjustJavaUnsupported`, `AdjustPythonUnsupported`) removes
 the nodes that never have a shared form, which exist only up to Normalized, so the lowering matches only what it can
-represent. Nested functions, overloaded methods and Java object-method
+represent. Nested functions, overloads of as many parameters ([overloads](#overloads)) and Java object-method
 overrides remain placeholders: the shared model does not provide their scope or dispatch semantics.
 Readable code never fails reading: what the lowering or the binder cannot represent (a local hiding a module field,
 program arguments, further `main` methods, instance members beside a start, types such as `char`, calls that do not
@@ -309,8 +323,8 @@ locals of `main`. Readers build it from each language's start:
 | program variables | module variables | static fields of `Main` (also `static` loose declarations) | project variables a custom block or loose script uses |
 | locals of `main` | `main`'s variables | `main`'s variables, loose declarations | all other project variables |
 
-A program has one `main`, its start: Java's `Main` may not overload it (rejected as unsupported), and Python defines it
-once. A `main` that is no entry function (it takes parameters, or is not called once, last) prints in Python and Snap,
+A program has one `main`, its start: a further Java `main` of other parameters is a helper function (an
+[overload](#overloads)), and Python defines it once. A `main` that is no entry function (it takes parameters, or is not called once, last) prints in Python and Snap,
 but Java, whose `main` is the start, rejects it. An empty `main` starts nothing, so an empty program stays empty.
 
 Printers follow this structure. `ModuleLayout` places startup: classes first, then the module variables with a literal
@@ -391,14 +405,18 @@ Each frontend declares its layers' patterns as one ordered list (`LayerRewrites`
 trees, the phase rewrite, patterns on the new layer's trees); `ProgrammingStateConverter.readingPatterns(language)`
 lists them, in this order:
 
-| Layer | Java | Python |
-| --- | --- | --- |
-| Normalized | `java-compound-assignment`, `java-increment`, `java-move-main-methods-to-global-code` | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard`, `python-print-to-error-stream` |
-| Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | `python-unsupported-statement`, `python-unsupported-expression` |
-| Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | `intrinsics-read-python`, then the shared ones |
+| Layer | Java | Python | Snap |
+| --- | --- | --- | --- |
+| Normalized | `java-compound-assignment`, `java-increment`, `java-move-main-methods-to-global-code` | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard`, `python-print-to-error-stream` | `snap-variable-getter` |
+| Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | `python-unsupported-statement`, `python-unsupported-expression` | `snap-intrinsic-helper-definitions`, `snap-timed-speech`, `snap-unsupported-block` |
+| Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | `intrinsics-read-python`, then the shared ones | `intrinsics-read-snap`, then the shared ones |
 
-Snap applies `intrinsics-read-snap` and the shared ones; its normalizing and adjusting steps apply no pattern.
-`ConversionDiagnosticsSpec` pins these lists.
+Snap's patterns ([`SnapPatterns`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapPatterns.scala))
+report blocks, not spans: their applied patterns have no location. `snap-unsupported-block` reports each unsupported
+block with its reason before adjusting fails. `ConversionDiagnosticsSpec` and `SnapPhasesSpec` pin these lists.
+
+Diagnostics students see carry their text in English and German (`PipelineMessage`, a `LanguageMap`); editors show them
+in the page's language (`environment.humanLanguage`), also a blocked conversion's reason.
 
 ## Reading text as written
 
@@ -449,7 +467,7 @@ Tests: `SourceViewSpec`, `SourceTextSpec`, `SourceBindingSpec`, `LocatedSourceWa
 
 `ProgrammingStateConverter.conversionAnalysis(state, targets)` tells editors before a switch what converting does
 ([`ConversionAnalysis`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ConversionAnalysis.scala)):
-`reading`, the diagnostics of reading a Java or Python state into the shared tree (on the cached `read`), and per target a `TargetConversion`: `Blocked(error, detail)` when `convertToLanguage` fails, `Lossless`
+`reading`, the diagnostics of reading a Java or Python state into the shared tree (on the cached `read`), and per target a `TargetConversion`: `Blocked(error, message)` (the reason in each language) when `convertToLanguage` fails, `Lossless`
 without diagnostics, otherwise `WithChanges` with reading's and the writer's diagnostics. Each `ConversionChange` keeps
 its layer, step, kind and message, the span it was reported at (`location`; module-less spans lie in the only text
 module) and the path of the innermost definition holding it. It is serializable with literal tags (`blocked`,
