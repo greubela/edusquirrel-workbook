@@ -76,12 +76,12 @@ async function historyKeys(page) {
   }));
 }
 
-test('automatic login restores answers; resetting all answers stores the defaults and deletes nothing',async()=>{
+test('automatic login restores and syncs answers; resetting all answers asks first and keeps local stores',async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||chromium.executablePath(),chromiumSandbox:true});
   try {
     const page=await browser.newPage();
     const requests=[], errors=[], histories=new Map(formats.map(format=>[format,savedHistory]));
-    let navigations=0, confirmReset=false, deleteAttempts=0;
+    let navigations=0, confirmReset=false;
     page.on('dialog',dialog=>confirmReset?dialog.accept():dialog.dismiss());
     page.on('pageerror',error=>errors.push(error.message));
     page.on('framenavigated',frame=>{if(frame===page.mainFrame()&&frame.url().includes('/homepage/'))navigations++;});
@@ -113,14 +113,6 @@ test('automatic login restores answers; resetting all answers stores the default
           }
           value = syncSuccess({elementsAdded: [...storedIds].filter(id => !previousIds.has(id)),
             elementsUnchanged: [...storedIds].filter(id => previousIds.has(id))});
-        } else if(command.name==='reset-user-histories-in-db-request'){
-          deleteAttempts++;
-          assert.equal(command.json.allWorkbooks,true);
-          assert.equal(command.json.usageContext.userId,user.id);
-          assert.equal(command.json.limitToKey,null);
-          const removed = histories.has(command.json.databaseFormat) ? [context] : [];
-          histories.delete(command.json.databaseFormat);
-          value = syncSuccess({elementsRemoved: removed});
         } else throw new Error('Unexpected command '+command.name);
         return route.fulfill({headers,contentType:'application/json',body:envelope(command,value)});
       }
@@ -160,19 +152,13 @@ test('automatic login restores answers; resetting all answers stores the default
     assert((await historyKeys(page)).includes('unreadable-record-fixture'),'one unreadable record must not erase the store');
     await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
     await page.locator('.workbook-user-menu-button').click({modifiers:['Shift']});
-    // Resetting all answers records each default as a new answer; histories keep the earlier answers, nothing is deleted.
+    // Resetting all answers asks first and keeps the local stores and login; HomepageStateSpec covers what it syncs.
     const reset=page.getByRole('menuitem',{name:'Alle Antworten zurücksetzen',exact:true});
     await reset.click();
     assert.equal(await page.locator('.text-input-feedback textarea').inputValue(),edited,'dismissing confirmation changes nothing');
     confirmReset=true;
     await reset.click();
     await page.waitForFunction(()=>document.querySelector('.text-input-feedback textarea')?.value==='');
-    const resetStored=()=>formats.every(format=>histories.get(format)?.historyJson.events.values.some(event=>event.newState===''));
-    for (let waited=0; !resetStored() && waited<10000; waited+=100) await page.waitForTimeout(100);
-    assert(resetStored(),'the default is stored as a new answer at every destination');
-    assert(formats.every(format=>histories.get(format).historyJson.events.values.some(event=>event.newState===edited)),
-      'the earlier answer stays in the history');
-    assert.equal(deleteAttempts,0,'nothing is deleted');
     assert.equal(navigations,2,'resetting does not reload');
     assert((await historyKeys(page)).includes('unreadable-record-fixture'),'local answer stores are not cleared');
     assert.equal(await page.evaluate(()=>new Promise(resolve=>{

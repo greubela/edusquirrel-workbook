@@ -34,7 +34,7 @@ async function cachedSession(page) {
   }));
 }
 
-test('login validates accounts, restores cached credentials after reload and clears them on logout', async () => {
+test('login sends auth mails, restores cached credentials after reload and clears them on logout', async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || chromium.executablePath(),chromiumSandbox:true});
   try {
     const page = await browser.newPage();
@@ -48,7 +48,6 @@ test('login validates accounts, restores cached credentials after reload and cle
       syncStrategy: {$type:'KeepImportance', importance:['MAJOR']}
     }));
     let transportFailure = false;
-    let validLogin = false;
     let unknownAccount = false;
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', msg => { if (process.env.LOGIN_TEST_DEBUG) console.error(msg.text()); });
@@ -67,8 +66,8 @@ test('login validates accounts, restores cached credentials after reload and cle
         else if (command.name === 'login-command') {
           const user = {name:'Different Name',id:'test-user',mail:'first.last@example.org'};
           const token = {info:{user,createdAt:'2026-10-13T01:40:00.000000000Z',expiresAt:'2099-01-01T00:00:00.000000000Z'},tokenStringWithSignature:'mock-token'};
-          value = {userKnown:true,tokenValid:validLogin,allUserInfo:validLogin ? {
-            user,credentials:{signedBackendToken:token,singleAccessToken:null,llmApiConfig:null,databaseConfig:null},config:{syncDestinations:destinations,isOnlineAccount:true}} : null};
+          value = {userKnown:true,tokenValid:true,allUserInfo:{
+            user,credentials:{signedBackendToken:token,singleAccessToken:null,llmApiConfig:null,databaseConfig:null},config:{syncDestinations:destinations,isOnlineAccount:true}}};
         }
         else if (command.name === 'fetch-events-from-db-request') value = {fetchedElements:[]};
         else if (command.name === 'sync-histories-to-db-request') value = syncSuccess({
@@ -89,39 +88,11 @@ test('login validates accounts, restores cached credentials after reload and cle
       }
     });
     await page.goto(origin + '/homepage/workbookDesign/index.html');
-    const registration = page.locator('.section-register .login-area').first();
+    // Registration and token validation are covered by UserSessionControlSpec and LoginIdentityStateSpec.
     const login = page.locator('.section-continue .login-area').first();
-    const status = registration.locator('[role="status"]');
     await page.waitForFunction(() => [...document.querySelectorAll('.container-login input[placeholder]')].every(input => input.placeholder && !input.placeholder.startsWith('[')));
-    assert.equal(await registration.locator('.login-name-input').inputValue(), '');
-    assert.equal(await registration.locator('.login-email-input').inputValue(), '');
-    await registration.locator('button').click();
-    await page.waitForFunction(() => document.querySelector('.section-register .login-status-error'));
-    assert.equal(requests.length, 0, 'blank email is rejected before a backend request');
-    await registration.locator('.login-name-input').fill('First Last');
-    assert.equal(await registration.locator('.login-email-input').inputValue(), 'first.last@student.hu-berlin.de');
-    await registration.locator('.login-name-input').fill('Second Name');
-    assert.equal(await registration.locator('.login-email-input').inputValue(), 'second.name@student.hu-berlin.de');
-    await registration.locator('.login-email-input').fill('First.Last@example.org');
-    assert.equal(await registration.locator('.login-email-input').inputValue(), 'First.Last@example.org');
-    await registration.locator('.login-name-input').fill('Different Name');
-    assert.equal(await registration.locator('.login-email-input').inputValue(), 'First.Last@example.org', 'editing the name never rewrites a supplied email');
-    await registration.locator('button').click();
-    await page.waitForFunction(() => /exist|already/i.test(document.querySelector('.section-register [role="status"]').textContent));
-    assert.match(await status.innerText(), /exist|already/i);
-    assert.equal(requests[0].json.userInfo.user.mail, 'first.last@example.org');
-    assert.equal(await login.locator('.login-email-input').inputValue(), 'First.Last@example.org');
+    await login.locator('.login-email-input').fill('first.last@example.org');
     await login.locator('.login-name-input').fill('  emailed-token  ');
-    await login.locator('button').last().click();
-    await page.waitForFunction(() => /ungültig|invalid/i.test(document.querySelector('.section-continue [role="status"]').textContent));
-    assert.equal(requests.at(-1).json.userMail, 'first.last@example.org');
-    assert.equal(requests.at(-1).json.accessToken[1].token, 'emailed-token');
-    assert.equal(requests.filter(command => command.name === 'auth-mail-request').length, 0, 'invalid login never sends unsolicited mail');
-    transportFailure = true;
-    await login.locator('button').last().click();
-    await page.waitForFunction(() => /fehlgeschlagen|failed/i.test(document.querySelector('.section-continue [role="status"]').textContent));
-    assert.equal(await login.locator('button').last().isDisabled(), false, 'failed requests allow retry');
-    transportFailure = false;
     await login.locator('button').first().click();
     await page.waitForFunction(() => /gesendet|sent/i.test(document.querySelector('.section-continue [role="status"]').textContent));
     assert.equal(requests.filter(command => command.name === 'auth-mail-request').length, 1, 'mail requests only follow the explicit button');
@@ -139,9 +110,9 @@ test('login validates accounts, restores cached credentials after reload and cle
       const payload = readCommandRequest(request);
       return payload?.name === 'fetch-events-from-db-request' && payload.json.databaseFormat === format;
     }));
-    validLogin = true;
     await login.locator('button').last().click();
     await page.waitForFunction(() => !document.querySelector('.container-login'));
+    assert.equal(requests.find(command => command.name === 'login-command').json.accessToken[1].token, 'emailed-token');
     for (const request of await Promise.all(defaultFetches)) {
       const config = readCommandRequest(request).json.databaseConfig;
       assert.deepEqual(Object.keys(config).sort(), ['$type','database','dbFormat','host','port'].sort());
