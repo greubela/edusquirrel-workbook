@@ -46,17 +46,21 @@ private[vm] object SymbolTable {
     case _ => true
   }
 
+  /** @param functions by name, the one known last
+    * @param overloads functions by name and number of parameters, which tells a program's overloads apart
+    */
   final case class CurrentlyKnownStructures(
                                              variables: Map[String, BeDefineVariable],
                                              functions: Map[String, BeDefineFunction],
                                              operators: Map[(String, Int), List[BeDefineFunction]],
-                                             classes: Map[String, BeDefineClass]
+                                             classes: Map[String, BeDefineClass],
+                                             overloads: Map[(String, Int), BeDefineFunction] = Map.empty
                                            ) {
     def addVariable(name: String, variable: BeDefineVariable): CurrentlyKnownStructures =
       copy(variables = variables.updated(name, variable))
 
     def addFunction(name: String, function: BeDefineFunction): CurrentlyKnownStructures =
-      copy(functions = functions.updated(name, function))
+      copy(functions = functions.updated(name, function), overloads = overloads.updated(name -> function.inputs.size, function))
 
     def addOperator(name: String, function: BeDefineFunction): CurrentlyKnownStructures = {
       val key = name -> function.inputs.length
@@ -107,6 +111,8 @@ private[vm] object SymbolTable {
     * @param dependencies          the libraries the program depends on, which its library calls bind to; a call of
     *                              another library binds like undefined code ([[ParsedSources.missingLibraries]])
     * @param sources               where built definitions and placeholders came from in the source
+    * @param overloaded            declared functions of one name and several numbers of parameters: a call binds to the
+    *                              one of its number of arguments ([[resolveFunction]])
     */
   final case class ParseContext(
       structures: CurrentlyKnownStructures,
@@ -119,13 +125,14 @@ private[vm] object SymbolTable {
       currentClass: Option[BeDefineClass],
       dependencies: Set[BeDependency],
       sources: ParsedSources,
-      readsSnap: Boolean = false) {
+      readsSnap: Boolean = false,
+      overloaded: Set[String] = Set.empty) {
 
     /** A fresh context on what this one knows so far, with the same declared names, dependencies and recorded
       * sources, e.g. for a class or method body.
       */
     def child(currentClass: Option[BeDefineClass] = None): ParseContext =
-      ParseContext.initial(structures, dependencies, declaredCallableNames, currentClass, sources, readsSnap)
+      ParseContext.initial(structures, dependencies, declaredCallableNames, currentClass, sources, readsSnap).copy(overloaded = overloaded)
 
     def withSources(update: ParsedSources => ParsedSources): ParseContext = copy(sources = update(sources))
 
@@ -187,10 +194,10 @@ private[vm] object SymbolTable {
       copy(functionsByName = functionsByName.updated(name, function), definedFunctions = withAdded(definedFunctions, function),
         structures = if isOperator then structures.addOperator(name, function) else structures.addFunction(name, function))
 
-    /** Reserve declarations before reading their bodies or any calls in the block. */
-    def reserveCallableNames(names: Set[String]): ParseContext = {
+    /** Reserve declarations before reading their bodies or any calls in the block, with the names it overloads. */
+    def reserveCallableNames(names: Set[String], overloads: Set[String] = Set.empty): ParseContext = {
       val added = names -- declaredCallableNames
-      copy(declaredCallableNames = declaredCallableNames ++ added, functionsByName = functionsByName -- added)
+      copy(declaredCallableNames = declaredCallableNames ++ added, functionsByName = functionsByName -- added, overloaded = overloaded ++ overloads)
     }
 
     private def hasSourceBinding(name: String): Boolean = {
@@ -201,10 +208,12 @@ private[vm] object SymbolTable {
     /** The definition a call of `name` binds to: a cached one, or one made for a turtle command, a data library
       * method, a known name such as `print`, or else an unknown function with `arity` untyped parameters.
       * A callable parameter/local shadows a cached builtin or turtle alias in this scope and is not cached.
+      * An [[overloaded]] name binds to its overload of `arity` parameters, declared so far or later.
       */
     def resolveFunction(name: String, arity: Int): (BeDefineFunction, ParseContext) = {
       val (resolved, next) =
         if lookupVariable(name.takeWhile(_ != '.')).nonEmpty then (newFunction(name, arity), this)
+        else if overloaded(name) then (structures.overloads.getOrElse(name -> arity, newFunction(name, arity)), this)
         else functionsByName.get(name).map(_ -> this).getOrElse {
           val function = newFunction(name, arity)
           val missing = Option.unless(hasSourceBinding(name))(missingLibrary(name)).flatten

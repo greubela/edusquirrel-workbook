@@ -95,10 +95,15 @@ object BeToSnap {
         if own(name) then VariablePosition.Program else VariablePosition.LocalOf(BeEntityName.fromCodeString("main")))
       spelling.variable(name) -> VariableConfig(BeEntityName.fromCodeString(spelling.variable(name)), types.get(name).fold(BeDataType.AnyType)(kept), position)
     }.toMap
-    val functions = collectFunctionDefs(expression).map { definition =>
+    val definitions = collectFunctionDefs(expression)
+    val overloaded = definitions.groupBy(SnapExpressionSupport.pythonNameOf).collect {
+      case (name, group) if group.map(_.inputs.size).distinct.size > 1 => name
+    }.toSet
+    val functions = definitions.map { definition =>
       val parameters = definition.inputs.map(input => spelling.variable(SnapControlFlow.variableName(input)) -> input.variableType).filter((_, t) => SnapMetaHeader.keeps(t))
       val locals = blockLocals(definition, sceneVariables).toSet
-      spelling.function(SnapExpressionSupport.pythonNameOf(definition)) -> FunctionConfig(parameters.toMap,
+      val name = SnapExpressionSupport.pythonNameOf(definition)
+      SnapMetaHeader.functionKey(spelling.function(name), definition.inputs.size, overloaded(name)) -> FunctionConfig(parameters.toMap,
         definition.outputs.map(_.variableType).filter(SnapMetaHeader.keeps),
         SnapMetaHeader.variableTypes(definition.body.body).filter((name, t) => locals(name) && SnapMetaHeader.keeps(t))
           .map((name, t) => spelling.variable(name) -> t).toMap)
@@ -272,7 +277,7 @@ object BeToSnap {
       sceneVariables: Set[String]
   )(using context: RenderContext): Nodes =
     functionDefs
-      .flatMap(defn => plans.get(SnapExpressionSupport.pythonNameOf(defn)).map(defn -> _))
+      .flatMap(defn => plans.get(SnapExpressionSupport.pythonNameOf(defn), defn.inputs.size).map(defn -> _))
       .map { (defn, plan) =>
         val bound = sceneVariables ++ defn.inputs.map(SnapControlFlow.variableName)
         val locals = SnapControlFlow.declaredVariables(defn.body, includeFunctions = false).map(_._1).filterNot(bound)

@@ -57,9 +57,12 @@ object SnapExpressionSupport {
   def scriptStatementCount(expressions: List[BeExpression]): Int =
     scriptStatements(expressions).size
 
-  /** The arity of each user function by its Python name; a later definition of a name replaces an earlier one. */
+  /** The arity of each user function by its Python name, of overloads the largest: a call passes as many arguments as
+    * its overload has parameters.
+    */
   def collectUserFunctionArities(expression: BeExpression): Map[String, Int] =
-    SnapControlFlow.definedFunctions(expression).map(defn => pythonNameOf(defn) -> defn.inputs.size).filter(_._1.nonEmpty).toMap
+    SnapControlFlow.definedFunctions(expression).map(defn => pythonNameOf(defn) -> defn.inputs.size).filter(_._1.nonEmpty)
+      .groupMapReduce(_._1)(_._2)(math.max)
 
   /**
    * Everything in `xml` that Python cannot represent, named so the message is actionable.
@@ -110,18 +113,18 @@ object SnapExpressionSupport {
     )
 
   /**
-   * Python names that two `def`s would share once mapped onto Snap block specs.
+   * Python names that two `def`s of as many parameters would share once mapped onto Snap block specs.
    *
-   * Snap resolves calls by spec, so two definitions with the same name would collapse
-   * into one block and silently swallow the other's body.
+   * Snap resolves calls by spec, so two definitions with the same name and inputs would collapse
+   * into one block and silently swallow the other's body; overloads differ in their inputs.
    */
   def duplicateFunctionNames(expression: BeExpression): List[String] =
     BeToSnap
       .collectFunctionDefs(expression)
-      .map(pythonNameOf)
-      .groupBy(identity)
-      .collect { case (name, occurrences) if occurrences.size > 1 => name }
+      .groupBy(defn => pythonNameOf(defn) -> defn.inputs.size)
+      .collect { case ((name, _), occurrences) if occurrences.size > 1 => name }
       .toList
+      .distinct
       .sorted
 
   /**

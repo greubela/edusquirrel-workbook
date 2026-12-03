@@ -12,7 +12,8 @@ import scala.collection.immutable.VectorMap
 
 /** Python modules ([[BeToPython.program]]): one part per class and the module code, whose startup runs in
   * `def main()`, as global code. A module of classes alone starts with the module code's imports. What Python cannot
-  * show of the program's visibilities is the written program's meta information ([[unshownVisibilities]]).
+  * show of the program's visibilities ([[unshownVisibilities]]) and the names it writes overloads under
+  * ([[PythonOverloads]]) are the written program's meta information.
   */
 private[vm] object PythonWriter extends LanguageWriter {
   override val kind: SourceKind = SourceKind.PythonModule
@@ -20,11 +21,16 @@ private[vm] object PythonWriter extends LanguageWriter {
   override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-python", PipelineLayer.Writing, "Write Python", "Python schreiben")
 
   override def write(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram = {
-    val (classes, script) = BeToPython.program(program.expression, humanLanguage)
+    val overloads = PythonOverloads.renamed(program.expression, humanLanguage)
+    val expression = PythonOverloads.named(program.expression, overloads)
+    val (classes, script) = BeToPython.program(expression, humanLanguage)
     WrittenProgram(kind, PythonModuleText.splitImports(script)._1,
       classes :+ WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("main"), "main", script),
-      ModuleMeta(visibilities = unshownVisibilities(program.expression)))
+      ModuleMeta(visibilities = unshownVisibilities(expression), overloads = PythonOverloads.names(overloads)))
   }
+
+  override def diagnostics(program: ProgrammingStateBeExpression): Vector[it.evadid.vm.conversion.layer.PipelineDiagnostic] =
+    PythonOverloads.diagnostics(program.expression)
 
   /** The module code's leading imports (or, without it, the program's), then the classes, then the module code. */
   override def module(written: WrittenProgram, parts: Vector[WrittenPart]): String = {

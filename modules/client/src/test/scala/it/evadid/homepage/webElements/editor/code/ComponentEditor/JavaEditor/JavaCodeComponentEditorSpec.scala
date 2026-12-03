@@ -4,7 +4,7 @@ import it.evadid.vm.editing.text.ProgramEntryPoint
 
 import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python}
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -690,6 +690,23 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val notes = marks.notes.observe(using owner)
     assert(notes.now().nonEmpty && notes.now().forall(_.message.startsWith("Changes: ")), notes.now())
     assert(notes.now().exists(_.line == 4), notes.now().map(_.line))
+    owner.killSubscriptions()
+  }
+
+  test("an overload with as many parameters is noted in the gutter of its declaration, in the page's language") {
+    val text = "public class Main {\n  static void draw(int size) {\n    forward(size);\n  }\n\n" +
+      "  static void draw(double size) {\n    forward(size);\n  }\n}"
+    val state = read(text)
+    val analysed = EvaConversionController.Analysed(state, ProgrammingStateConverter.conversionAnalysis(state, Seq(Python)))
+    val language = JavaComponentLanguage(labels)
+    val shown = Var(CodeComponentEditorState.of(state))
+    val marks = UncommittedMarks(shown.signal, () => shown.now(), language.diagram, Val(Some(analysed)), Val(German), Val("unreadable"),
+      Val("{description}"))(using language.sources)
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val notes = marks.notes.observe(using owner)
+    assert(notes.now().exists(note => note.line == 2 && note.message.contains("Die Methode draw(int) hat eine Überladung mit ebenso vielen Parametern")),
+      notes.now())
+    assert(notes.now().exists(note => note.line == 6 && note.message.contains("Die Methode draw(double)")), notes.now())
     owner.killSubscriptions()
   }
 }

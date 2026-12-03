@@ -185,7 +185,7 @@ object ProgrammingStateConverter {
     else written(program, SourceKind.PythonModule, humanLanguage).map { code =>
       val (classes, script) = pythoncode.PythonWriter.sources(code)
       pythoncode.PythonModuleText.join(classes.values.toSeq, if script.trim.isEmpty && classes.isEmpty then emptyPythonModule else script.trim) ->
-        ModuleMeta(visibilities = code.meta.visibilities)
+        code.meta
     }
 
   /** The empty program written as a Python module: an explicit entry function, called at the end. */

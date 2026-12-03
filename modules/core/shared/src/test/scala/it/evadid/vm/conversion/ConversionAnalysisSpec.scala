@@ -33,7 +33,7 @@ class ConversionAnalysisSpec extends FunSuite {
       |  }
       |}""".stripMargin, Java)
 
-  /** Overloads have no shared form; this one converts. */
+  /** Without the nested class, whose parameter type has no shared form; this one converts. */
   private val convertible = state(
     """class Main {
       |  static void draw(int size) {
@@ -97,8 +97,9 @@ class ConversionAnalysisSpec extends FunSuite {
     assert(changes.exists(change => change.layer == PipelineLayer.Writing && change.kind == PipelineDiagnosticKind.Loss), changes)
     assertEquals(analysis.reading, ProgrammingStateConverter.conversionAnalysis(convertible, Nil).reading)
     assert(analysis.targets(EvaLanguage).isInstanceOf[TargetConversion.WithChanges], analysis.targets(EvaLanguage))
-    assert(ProgrammingStateConverter.conversionAnalysis(java, Seq(Python)).targets(Python).isInstanceOf[TargetConversion.Blocked],
-      "overloaded methods have no shared form")
+    val sameArity = state("class Main {\n  static void draw(int size) { }\n  static void draw(double size) { }\n}", Java)
+    assert(ProgrammingStateConverter.conversionAnalysis(sameArity, Seq(Python)).targets(Python).isInstanceOf[TargetConversion.Blocked],
+      "overloads with as many parameters have no shared form")
     val unreadable = state("class Main {\n public static void main(String[] args) {\n forward(;\n }\n}", Java)
     ProgrammingStateConverter.conversionAnalysis(unreadable, Seq(Python)).targets(Python) match {
       case TargetConversion.Blocked(error, message) =>

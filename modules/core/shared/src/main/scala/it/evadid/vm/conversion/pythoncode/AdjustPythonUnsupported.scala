@@ -12,7 +12,8 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * ([[PythonUnsupported]]) replaced by [[PythonUnsupportedStatement]] or [[PythonUnsupportedExpression]] with its reason,
   * top-down, so the lowering reads only what the shared tree can represent. The nodes that exist up to Normalized cannot
   * reach the Adjusted tree: each of them has a reason. Unpacking is decided where it stands: an argument (`f(*args)`),
-  * an item (`[*rest]`), several loop variables (`for i, x in …`).
+  * an item (`[*rest]`), several loop variables (`for i, x in …`). A function defined again with another number of
+  * parameters replaces the earlier one in Python, while the shared tree keeps both as overloads, so it has no shared form.
   */
 private[vm] object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Normalized], PythonModule[Adjusted]] {
   override val id = "python-adjust-unsupported"
@@ -42,9 +43,22 @@ private[vm] object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Nor
     })
   }
 
-  def module(value: PythonModule[Normalized]): PythonModule[Adjusted] = PythonModule(value.origin, value.statements.map(statement))
+  def module(value: PythonModule[Normalized]): PythonModule[Adjusted] = PythonModule(value.origin, statements(value.statements))
 
-  private def block(value: PythonBlock[Normalized]): PythonBlock[Adjusted] = PythonBlock(value.origin, value.statements.map(statement))
+  private def block(value: PythonBlock[Normalized]): PythonBlock[Adjusted] = PythonBlock(value.origin, statements(value.statements))
+
+  /** The statements of a module or block, each function that defines an earlier one's name again with another number of
+    * parameters an unsupported part.
+    */
+  private def statements(values: Vector[PythonStatement[Normalized]]): Vector[PythonStatement[Adjusted]] = values.zipWithIndex.map {
+    case (definition: PythonFunctionDef[Normalized], index) if values.take(index).exists {
+        case earlier: PythonFunctionDef[Normalized] => earlier.name == definition.name && earlier.parameters.size != definition.parameters.size
+        case _ => false
+      } => PythonUnsupportedStatement(definition.origin.replacedBy(unsupportedStatement.id),
+        s"Python replaces the function ${definition.name} defined before by this one; the shared form keeps functions of one name " +
+          "and other numbers of parameters as overloads.", definition)
+    case (other, _) => statement(other)
+  }
 
   private def parameter(value: PythonParameter[Normalized]): PythonParameter[Adjusted] =
     PythonParameter(value.origin, value.name, value.typeHint, value.default.map(expression), value.kind)

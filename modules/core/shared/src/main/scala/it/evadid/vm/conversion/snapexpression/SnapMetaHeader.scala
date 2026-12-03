@@ -28,6 +28,15 @@ object SnapMetaHeader {
     case _ => Set[BeDataType](BeDataType.Int, BeDataType.Numeric, BeDataType.Boolean, BeDataType.String)(dataType)
   }
 
+  /** The key of a block's types in the meta information: its name, or, for one of several blocks of that name
+    * (overloads, which differ in their number of inputs), its name and number of inputs: `draw/1`.
+    */
+  def functionKey(name: String, arity: Int, overloaded: Boolean): String = if overloaded then s"$name/$arity" else name
+
+  /** The types `meta` keeps for the block `name` of `arity` inputs ([[functionKey]]). */
+  def functionTypes(meta: SnapStateMetaInformation, name: String, arity: Int): Option[it.evadid.workbook.interactions.programming.state.FunctionConfig] =
+    meta.functions.get(functionKey(name, arity, overloaded = true)).orElse(meta.functions.get(name))
+
   /** The entry of `meta`: its libraries (by name), variables and blocks. */
   def write(meta: SnapStateMetaInformation): String = upickle.default.write(meta)
 

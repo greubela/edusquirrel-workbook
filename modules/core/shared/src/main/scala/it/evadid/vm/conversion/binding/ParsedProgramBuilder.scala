@@ -57,7 +57,7 @@ final class ParsedProgramBuilder(language: ProgrammingLanguage) {
     _ <- ParseStep.update(_.reserveCallableNames(statements.collect {
       case definition: S.FunctionDef => definition.name
       case definition: S.ClassDef => definition.name
-    }.toSet))
+    }.toSet, ParsedProgramBuilder.overloaded(statements)))
     built <- ParseStep.traverse(typedCounters(statements))(statement)
   } yield built.filter(keep)
 
@@ -541,6 +541,14 @@ private object ParseStep {
 }
 
 object ParsedProgramBuilder {
+  /** The names `statements` define functions of with different numbers of parameters: overloads, which the shared tree
+    * tells apart by their number of parameters.
+    */
+  private def overloaded(statements: Seq[NeutralStatement]): Set[String] =
+    statements.collect { case definition: S.FunctionDef => definition }.groupBy(_.name).collect {
+      case (name, definitions) if definitions.map(_.parameters.size).distinct.size > 1 => name
+    }.toSet
+
   /** A bound program with where its parts came from and the libraries it calls without depending on them. */
   final case class Result(expression: BeSequence, context: ParseContext,
       sourceFunctions: Map[SourceSpan, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
@@ -566,7 +574,7 @@ object ParsedProgramBuilder {
     val reserved = if bound.size < 2 then declared else declared.reserveCallableNames(inferred.collect {
       case definition: S.FunctionDef => definition.name
       case definition: S.ClassDef => definition.name
-    }.toSet)
+    }.toSet, overloaded(inferred))
     val (statements, context) = ParseStep.traverse(bound.toList)((builder, statements) => builder.block(statements)).map(_.flatten).run(reserved)
     Result(BeSequence.optionalBody(statements), context, context.sources.functions, context.sources.origins, context.sources.missingLibraries)
   }

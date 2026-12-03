@@ -11,8 +11,8 @@ import it.evadid.vm.conversion.layer.AppliedPattern
 /** The adjusting step for Java: a Normalized tree with every declaration, statement and expression without a shared
   * form ([[JavaUnsupported]]) replaced by [[JavaUnsupportedStatement]] or [[JavaUnsupportedExpression]] with its reason,
   * top-down, so the lowering reads only what the shared tree can represent. The nodes that exist up to Normalized
-  * cannot reach the Adjusted tree: each of them has a reason. Overloaded methods ([[JavaUnsupported.overloads]]) become
-  * unsupported statements too, reported with their reason in each language.
+  * cannot reach the Adjusted tree: each of them has a reason. Overloads with as many parameters as another
+  * ([[JavaUnsupported.overloads]]) become unsupported statements too, reported with their reason in each language.
   *
   * A declaration in a typed place (a parameter, a loop variable) is rebuilt as it is: the method or loop around it
   * decides for it.
@@ -47,7 +47,7 @@ private[vm] object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUni
     })
   }
 
-  /** The traversal, with the program's overloaded methods by their origin. */
+  /** The traversal, with the program's overloads without a shared form by their origin. */
   private final case class Adjusting(overloads: Map[Origin, JavaUnsupported.Overload]) {
     def unit(value: JavaCompilationUnit[Normalized]): JavaCompilationUnit[Adjusted] = JavaCompilationUnit(value.origin, value.statements.map(statement))
 

@@ -186,6 +186,22 @@ private[vm] object NeutralTree {
     NeutralProgram(program.statements.map(statement))
   }
 
+  /** `program` with the functions and methods `names` holds named as it gives, their calls too: the names a module
+    * writes overloads under ([[it.evadid.vm.conversion.project.ModuleMeta.overloads]], Python's `draw_1` for `draw`).
+    */
+  def withFunctionNames(program: NeutralProgram)(names: Map[String, String]): NeutralProgram = {
+    def named(name: String) = names.getOrElse(name, name)
+    def statement(value: NeutralStatement): NeutralStatement = withBodies(value match {
+      case definition: S.FunctionDef => definition.copy(name = named(definition.name))
+      case definition: S.ClassDef => definition.copy(methods = definition.methods.map(method => method.copy(name = named(method.name))))
+      case other => other
+    })(_.map(statement))
+    rewriteExpressions(NeutralProgram(program.statements.map(statement))) {
+      case E.Call(path, arguments) if names.contains(path.last) => E.Call(path.init :+ names(path.last), arguments)
+      case E.MethodCall(receiver, name, arguments) if names.contains(name) => E.MethodCall(receiver, names(name), arguments)
+    }
+  }
+
   /** `program` with the visibility `visibility` gives a class (by its name and no member) or a class's member (by class
     * and member name); others keep theirs. Languages that cannot show a visibility keep it in their state's meta
     * information.

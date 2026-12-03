@@ -20,6 +20,10 @@ private[vm] object StaticClassModule {
   private def key(owner: BeEntityName, member: BeEntityName): (String, String) =
     owner.universalInterpretation() -> member.universalInterpretation()
 
+  /** A method's key: its owner, name and number of parameters, which tells overloads apart. */
+  private def methodKey(owner: BeEntityName, method: BeDefineFunction): ((String, String), Int) =
+    key(owner, method.functionTypeInfo.displayName) -> method.inputs.size
+
   /** A call's arguments, keyed by the inputs of the definition it now calls, matched by position. */
   def positional(called: BeDefineFunction, target: BeDefineFunction, arguments: Map[BeDefineVariable, BeExpression],
       rewrite: BeExpression => BeExpression): Map[BeDefineVariable, BeExpression] =
@@ -47,11 +51,10 @@ private[vm] object StaticClassModule {
         val variables = owners.flatMap(owner => owner.staticAttributes.map(attribute =>
           key(owner.name, attribute.name) -> attribute.copy(name = name(owner.name, attribute.name), initValue = None))).toMap
         val functions = owners.flatMap(owner => owner.methods.map(method =>
-          key(owner.name, method.functionTypeInfo.displayName) -> method.copy(functionTypeInfo = method.functionTypeInfo.copy(
+          methodKey(owner.name, method) -> method.copy(functionTypeInfo = method.functionTypeInfo.copy(
             isMethodInClass = None, isNamed = Some(name(owner.name, method.functionTypeInfo.displayName)),
             funcType = BeDefineFunction.Function)))).toMap
-        def ownerKey(definition: BeDefineFunction) = definition.functionTypeInfo.isMethodInClass.map(owner =>
-          key(owner.name, definition.functionTypeInfo.displayName))
+        def ownerKey(definition: BeDefineFunction) = definition.functionTypeInfo.isMethodInClass.map(owner => methodKey(owner.name, definition))
         def rewrite(node: BeExpression): BeExpression = BeExpression.rewritten(node) {
           case BeMemberAccess(BeClassReference(owner), member) if variables.contains(key(owner, member.name)) =>
             val variable = variables(key(owner, member.name))
@@ -65,7 +68,7 @@ private[vm] object StaticClassModule {
         def function(definition: BeDefineFunction) = definition.copy(body = rewrite(definition.body).asInstanceOf[BeSequence])
         val body = sequence.body.flatMap {
           case owner: BeDefineClass if owners.contains(owner) =>
-            owner.methods.map(method => function(functions(key(owner.name, method.functionTypeInfo.displayName)))) ++
+            owner.methods.map(method => function(functions(methodKey(owner.name, method)))) ++
               owner.staticAttributes.map(attribute => variables(key(owner.name, attribute.name)).copy(initValue = attribute.initValue.map(rewrite)))
           case other => Seq(rewrite(other))
         }

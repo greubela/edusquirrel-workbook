@@ -54,7 +54,12 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         line = Some(span.startLine), column = Some(SourceLines(source(node)).column(span.start))))
   }
 
-  private final case class Owner(name: String, fields: Map[String, JavaVariableDeclaration[Adjusted]], methods: Map[String, Boolean], isStatic: Boolean)
+  /** A class being read: its fields, and whether each of its methods is static, by name and number of parameters. */
+  private final case class Owner(name: String, fields: Map[String, JavaVariableDeclaration[Adjusted]], methods: Map[(String, Int), Boolean], isStatic: Boolean) {
+    /** Whether the method `name` a call passes `arity` arguments to is static: the overload of that many parameters, else the first. */
+    def isStaticMethod(name: String, arity: Int): Option[Boolean] =
+      methods.get(name -> arity).orElse(methods.collectFirst { case ((`name`, _), static) => static })
+  }
 
   /** What the lowering knows where it reads: the class it reads, its locals, the locals assigned again, and the names
     * without a shared form (`unsupported`, with the reason): a local hiding a module field, the program's arguments.
@@ -114,7 +119,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** A global script: its variables and functions, then its `main` as a function. The first script's `main` is the
     * program's entry function ([[it.evadid.vm.conversion.printing.EntryFunction]]), so its variables stay locals; later
     * scripts' are the uncalled functions `main2`, `main3`, … A script may overload main: `main(String[] args)` is the
-    * start, a `main` of other parameters a helper function `main`, and the start then runs as startup code. An empty
+    * start, a `main` of other parameters a helper function `main` (helpers of different numbers of parameters are
+    * overloads), and the start then runs as startup code. An empty
     * `main` starts nothing, so an empty program stays empty.
     */
   private def module(script: JavaCompilationUnit[Adjusted], index: Int, scope: Scope): Seq[NeutralStatement] = located(script) {
@@ -129,7 +135,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       // Instance members beside the static ones have no shared form: the class with the start is the program's module.
       case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => Seq(S.Unsupported(member.span.relativeText(source(member)),
         "Instance members beside static ones are not supported in the program's class.", unparsable = false, Some(member.span), member.asDefinition))
-      // Overloaded methods are among them (AdjustJavaUnsupported).
+      // Overloads with as many parameters as another are among them (AdjustJavaUnsupported).
       case member: JavaUnsupportedStatement => statement(member, scope)
       case member if declaredName(member).exists(declaredBefore) =>
         Seq(S.Unsupported(text(member), "The static member is declared in several classes with a main method.", unparsable = false))
@@ -199,7 +205,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         S.Unsupported(source, methods.flatMap(unsupportedSignature).head, unparsable = false)
       else {
         val owner = Owner(definition.name, fields.map(field => field.name -> field).toMap,
-          methods.filterNot(_.name == definition.name).map(method => method.name -> method.isStatic).toMap, isStatic = false)
+          methods.filterNot(_.name == definition.name).map(method => (method.name, method.parameters.size) -> method.isStatic).toMap, isStatic = false)
         val parsedMethods = methods.map { method =>
           val kind = if method.returnType.isEmpty && method.name == definition.name then NeutralFunctionKind.Constructor
             else if method.isStatic then NeutralFunctionKind.StaticMethod else NeutralFunctionKind.Method
@@ -628,9 +634,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         else E.Unsupported(qualifiedPath.mkString("."), reason = "These arguments have no shared form.")
       // Other java.lang.Math methods have no shared built-in; a plain call would print as an unimported `math.…`.
       case (Seq("Math", name), _) => E.Unsupported(s"Math.$name(...)")
-      case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.methods.contains(name)) =>
+      case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.isStaticMethod(name, arguments.size).nonEmpty) =>
         val owner = scope.owner.get
-        if owner.methods(name) then E.Call(Seq(owner.name, name), arguments)
+        if owner.isStaticMethod(name, arguments.size).get then E.Call(Seq(owner.name, name), arguments)
         else if owner.isStatic then E.Unsupported(name, reason = s"Instance method '$name' needs an object.")
         else E.MethodCall(E.Self, name, arguments)
       case _ => E.Call(path, arguments)

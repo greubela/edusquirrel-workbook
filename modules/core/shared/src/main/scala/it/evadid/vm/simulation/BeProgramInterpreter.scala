@@ -172,11 +172,15 @@ object BeProgramInterpreter {
     }
   }
 
-  /** A function's key: its name, or `Owner.name` for a static method, which a module function's name cannot clash with. */
-  private def definitionKey(definition: BeDefineFunction): String =
-    if definition.functionTypeInfo.funcType == BeDefineFunction.StaticMethod then
+  /** A function's key: its name, or `Owner.name` for a static method, which a module function's name cannot clash with,
+    * and its number of parameters, which tells overloads apart.
+    */
+  private def definitionKey(definition: BeDefineFunction): String = {
+    val name = if definition.functionTypeInfo.funcType == BeDefineFunction.StaticMethod then
       staticKey(definition.functionTypeInfo.isMethodInClass.get.name, SnapExpressionSupport.pythonNameOf(definition))
     else SnapExpressionSupport.pythonNameOf(definition)
+    s"$name/${definition.inputs.size}"
+  }
 
   /** Where a class keeps its static attribute or method `member`: `Owner.member`, which no program variable can name. */
   private def staticKey(owner: BeEntityName, member: String): String = s"${owner.universalInterpretation()}.$member"
@@ -193,7 +197,9 @@ object BeProgramInterpreter {
     /** Calls the program's function `name` directly; module variables are initialized by startup code, which this does not run. */
     def callEntry(name: String, arguments: Seq[ProgramArgument], initial: State): State = {
       val wanted = BeEntityName.fromCodeString(name).universalInterpretation()
-      val definition = initial.defs.values.find(_.functionTypeInfo.displayName.universalInterpretation() == wanted)
+      // Of overloads, the one of as many parameters as the test passes values.
+      val named = initial.defs.values.filter(_.functionTypeInfo.displayName.universalInterpretation() == wanted)
+      val definition = named.find(_.inputs.size == arguments.size).orElse(named.headOption)
         .getOrElse(throw IllegalArgumentException(s"The program does not define $name."))
       if definition.inputs.size != arguments.size then
         throw IllegalArgumentException(s"$name expects ${definition.inputs.size} values, the test passes ${arguments.size}.")
@@ -556,7 +562,7 @@ object BeProgramInterpreter {
   private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] = call.target match {
     case BeCallTarget.StaticMethod(definition) => state.defs.get(definitionKey(definition))
     case _ if call.isOperator || !call.target.isInstanceOf[BeCallTarget.Function] || TurtleFunctionality.isTurtleMethod(call.funcDef) => None
-    case _ => state.defs.get(SnapExpressionSupport.pythonName(call))
+    case _ => state.defs.get(s"${SnapExpressionSupport.pythonName(call)}/${call.funcDef.inputs.size}")
   }
 
   private val stringLiterals = Serializer.stringLiteralIO(parseEverything = true)

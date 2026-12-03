@@ -47,7 +47,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   private class Fixture(source: ProgrammingState, languages: List[ProgrammingLanguage] = List(SnapLanguage, Python, Java),
-      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
+      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, human: Signal[HumanLanguage] = Val(English)) {
     val state = Var(source)
     val created = Var(Vector.empty[ProgrammingLanguage])
     val mounted = Var(Set.empty[ProgrammingLanguage])
@@ -70,7 +70,7 @@ class EvaEditorSpec extends EditorDomSuite {
         ))
       }
     }}
-    val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(specLabels), Some(choices),
+    val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(specLabels, human), Some(choices),
       analyzer = analyzer)
     val close = mount(editor.getDomElement())
   }
@@ -294,6 +294,22 @@ class EvaEditorSpec extends EditorDomSuite {
       assertEquals(tab("Java").querySelector(".html-tabs__warning"), null)
       click(python)
       eventually(f.state.now().associatedLanguage == Python, "the switch converts", attempts = 1000)
+    }.andThen { case _ => f.close() }
+  }
+
+  test("a tab blocked by an overload names it, in the page's language") {
+    val source = ProgrammingState.fromRaw(
+      """class Main {
+        |  static void draw(int size) { }
+        |  static void draw(double size) { }
+        |}""".stripMargin, Java)
+    val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer(), human = Val(German))
+    eventually(Option(tab("Python").getAttribute("title")).exists(_.contains("Überladung")), "the analysis blocks Python", attempts = 1000).map { _ =>
+      val python = tab("Python")
+      assertEquals(python.getAttribute("aria-disabled"), "true")
+      val description = python.querySelector(".sr-only").textContent
+      assert(description.contains("Die Methode draw(int) hat eine Überladung mit ebenso vielen Parametern"), description)
+      assertEquals(python.getAttribute("title"), description)
     }.andThen { case _ => f.close() }
   }
 
