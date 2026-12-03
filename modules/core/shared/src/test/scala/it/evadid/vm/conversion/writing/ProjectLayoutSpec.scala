@@ -56,8 +56,8 @@ class ProjectLayoutSpec extends FunSuite {
   test("a single file holds the whole program as its state prints it") {
     val written = raw(ProgrammingProjectFormat.SingleFile(java))
     assertEquals(written.modules.map(_.id.path), Vector("main.java"))
-    assertEquals(written.modules.head.text, program.toJavaStructured.toString)
-    assertEquals(raw(ProgrammingProjectFormat.SingleFile(python)).modules.head.text, program.toPythonStructured.toString)
+    assertEquals(written.modules.head.text, program.toJavaState.toString)
+    assertEquals(raw(ProgrammingProjectFormat.SingleFile(python)).modules.head.text, program.toPythonState.toString)
   }
 
   test("an archive per class holds each class and the global code as modules") {

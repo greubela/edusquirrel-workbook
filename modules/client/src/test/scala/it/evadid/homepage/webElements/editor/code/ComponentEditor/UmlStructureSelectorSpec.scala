@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
@@ -9,7 +10,7 @@ import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.core.datastructures.uml.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import org.scalajs.dom
 
 class UmlStructureSelectorSpec extends EditorDomSuite {
@@ -34,10 +35,10 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       |    public void train() { }
       |    static { count = 0; }
       |}""".stripMargin
-  private val state = ProgrammingStateJavaStructured.fromRaw("import java.util.*;\n\n" + coach + "\n\n" + player)
+  private val state = ProgrammingStateInternalRepresentation.fromRaw("import java.util.*;\n\n" + coach + "\n\n" + player, Java)
 
   test("an interface box shows its stereotype") {
-    val diagram = ProgrammingStateConverter.umlDiagram(ProgrammingStateJavaStructured.fromRaw("interface Named { String name(); }"))
+    val diagram = ProgrammingStateConverter.umlDiagram(ProgrammingStateInternalRepresentation.fromRaw("interface Named { String name(); }", Java))
     val selection = Var(Option.empty[UmlEntityKey])
     val unmount = mount(UmlStructureSelector(Val(diagram), selection.signal, selection.writer.contramap(Some(_)), labels = labels).getDomElement())
     try assertEquals(dom.document.querySelector(".uml-class__stereotype").textContent, "«interface»")
@@ -60,7 +61,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     val source = ProgrammingState.fromRaw("forward(10)", it.evadid.core.datastructures.language.AppLanguage.Python).toJavaCode + "\n\n" +
       it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get
     assert(source.contains("class Turtle {"), source)
-    val program = Var(ProgrammingStateJavaStructured.fromRaw(source))
+    val program = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
     val selection = Var(Option.empty[UmlEntityKey])
     // As the structure editor composes it: the program's classes, then its dependencies' read-only boxes.
     val diagram = program.signal.map(state => ProgrammingStateConverter.umlDiagram(state).including(ProgrammingStateConverter.externalUmlDiagram(AppLanguage.Java, 
@@ -80,7 +81,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       assert(turtle.querySelectorAll(".uml-entry--readonly").length > 1)
       assertEquals(dom.document.querySelectorAll(".spec-footer").length, 1)
 
-      program.set(ProgrammingStateJavaStructured.fromRaw(source.replace("move(distance);", "move(2 * distance);")))
+      program.set(ProgrammingStateInternalRepresentation.fromRaw(source.replace("move(distance);", "move(2 * distance);"), Java))
       assertEquals(boxes.size, 2, "the edited copy replaces the library's box")
       assert(!turtle.classList.contains("uml-class--library"))
       assert(turtle.querySelectorAll("button").length > 1)
@@ -89,7 +90,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   }
 
   test("recognized library members, implied members and unknown classes are told apart") {
-    val program = ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Helper.run(4); } }")
+    val program = ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Helper.run(4); } }", Java)
     val analysis = it.evadid.vm.analysis.ProgramAnalysis.of(program)
     val diagram = ProgrammingStateConverter.umlDiagram(program).including(ProgrammingStateConverter.externalUmlDiagram(AppLanguage.Java, KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency))
     val selection = Var(Option.empty[UmlEntityKey])
@@ -131,11 +132,11 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       click("+train(): void")
       assertEquals(selected.now(), Some(UmlSelectedEntity(UmlEntityKind.Function, "train", "public void train() { }")))
 
-      source.set(ProgrammingStateJavaStructured.fromRaw(coach + "\n\n" + player.replace("public void train() { }", "public void train() { run(); }")))
+      source.set(ProgrammingStateInternalRepresentation.fromRaw(coach + "\n\n" + player.replace("public void train() { }", "public void train() { run(); }"), Java))
       assertEquals(selected.now(), Some(UmlSelectedEntity(UmlEntityKind.Function, "train", "public void train() { run(); }")))
       assertEquals(pressed, Seq("+train(): void"))
 
-      source.set(ProgrammingStateJavaStructured.fromRaw(coach))
+      source.set(ProgrammingStateInternalRepresentation.fromRaw(coach, Java))
       assertEquals(selected.now(), None)
       assertEquals(dom.document.querySelectorAll(".uml-class").length, 1)
     } finally {
@@ -159,7 +160,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       assert(!box("Player").classList.contains("uml-class--collapsed"))
       assertEquals(toggle.getAttribute("aria-expanded"), "false")
       assertEquals(selection.now(), None)
-      source.set(ProgrammingStateJavaStructured.fromRaw(coach.replace("experience = 3", "experience = 4") + "\n" + player))
+      source.set(ProgrammingStateInternalRepresentation.fromRaw(coach.replace("experience = 3", "experience = 4") + "\n" + player, Java))
       assert(box("Coach").classList.contains("uml-class--collapsed"))
       toggle.click()
       assert(!box("Coach").classList.contains("uml-class--collapsed"))

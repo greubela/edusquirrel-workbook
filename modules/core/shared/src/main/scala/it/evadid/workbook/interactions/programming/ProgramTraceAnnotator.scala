@@ -55,8 +55,9 @@ object ProgramTraceAnnotator {
 
   /** A warning before the output of a Java program with several classes holding a `main`: only the first one runs. */
   def startNotes(state: ProgrammingState): Seq[ProgramLogEvent] = state match {
-    case javaState: it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured =>
-      it.evadid.vm.conversion.ProgrammingStateConverter.source(javaState.toString, it.evadid.core.datastructures.language.AppLanguage.Java).entryClasses match {
+    case javaState: it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+        if javaState.associatedLanguage == it.evadid.core.datastructures.language.AppLanguage.Java =>
+      it.evadid.vm.conversion.ProgrammingStateConverter.source(javaState.text, it.evadid.core.datastructures.language.AppLanguage.Java).entryClasses match {
         case first +: others if others.nonEmpty => Seq(ProgramLogEvent(java.time.Instant.now(), ProgramLogKind.Warning,
           s"Several main methods were found (in ${(first +: others).mkString(", ")}); only $first.main was run.\n"))
         case _ => Nil

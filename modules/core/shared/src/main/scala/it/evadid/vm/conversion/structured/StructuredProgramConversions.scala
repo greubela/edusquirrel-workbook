@@ -34,8 +34,8 @@ object StructuredProgramConversions {
     Parts(classes, (if python then repairEmptyBlocks(rest) else rest).trim)
   }
 
-  /** A block header left without a body after hoisting receives `pass`. */
-  private def repairEmptyBlocks(source: String): String = {
+  /** A block header left without a body (after hoisting, or as a student types it) receives `pass`. */
+  private[conversion] def repairEmptyBlocks(source: String): String = {
     val lines = SourceParsing.parse(source, SourceLanguage.Python).structured.lines
     val newline = if source.contains("\r\n") then "\r\n" else if source.contains("\r") then "\r" else "\n"
     // Insert only the missing bodies: rebuilding logical lines can add blank lines inside opaque imports/strings.

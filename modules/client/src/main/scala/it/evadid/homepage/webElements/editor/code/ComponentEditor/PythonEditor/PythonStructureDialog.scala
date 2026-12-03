@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentL
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.workbook.interactions.programming.state.ProgrammingStatePythonStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import org.scalajs.dom
 
 /** The modal dialogs that add a class or a member (function, attribute, constructor) to the module or a class of a
@@ -16,7 +16,7 @@ import org.scalajs.dom
   * `show`. Each dialog's kind is the `PythonEditor` key of its caption.
   */
 final class PythonStructureDialog(
-    state: Var[ProgrammingStatePythonStructured],
+    state: Var[ProgrammingStateInternalRepresentation],
     labels: PythonEditorLabels,
     show: Observer[UmlEntityKey]
 ) extends Structure {
@@ -53,7 +53,7 @@ final class PythonStructureDialog(
     val result = if kind == "AddClass" then {
       val key = BeEntityName.fromCodeString(identifier)
       Option.when(validName && !current.definedClasses.contains(key) && PythonMethodEditing.valid(s"class $identifier:\n    pass\n"))(
-        current.withSource(current.definedClasses.updated(key, s"class $identifier:\n    pass\n"), current.mainScript))
+        current.withClasses(current.definedClasses.toVector :+ (key -> s"class $identifier:\n    pass")))
     } else PythonMethodEditing.source(current, className).flatMap { code =>
       val functionName = if kind == "AddConstructor" then "__init__" else identifier
       val ownParameters = parameters.now().trim

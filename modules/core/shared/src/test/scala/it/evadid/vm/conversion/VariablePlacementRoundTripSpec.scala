@@ -61,7 +61,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     * are the program's variables.
     */
   private val java = {
-    val raw = ProgrammingStateJavaStructured.fromRaw(javaText)
+    val raw = ProgrammingStateInternalRepresentation.fromRaw(javaText, Java)
     raw
   }
 
@@ -100,8 +100,8 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     routes.foreach { languages =>
       val result = route(java, languages)
       val text = result match {
-        case state: ProgrammingStateJavaStructured => state.toString
-        case state => state.toPythonStructured.toString
+        case state: ProgrammingStateInternalRepresentation => state.toString
+        case state => state.toPythonState.toString
       }
       assertPlaced(text, languages.last, s"via ${languages.mkString(" -> ")}")
       assertEquals(commands(result), expected, s"via ${languages.mkString(" -> ")}")
@@ -136,7 +136,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
         |main()
         |""".stripMargin, Python)
     for languages <- Seq(Seq(Python), Seq(SnapLanguage, Python), Seq(Java, Python), Seq(SnapLanguage, Java, Python), Seq(Java, SnapLanguage, Python)) do {
-      val text = route(python, languages).toPythonStructured.toString
+      val text = route(python, languages).toPythonState.toString
       val clue = s"via ${languages.mkString(" -> ")}\n$text"
       // The declaration stays, with its type, also when a route joins it with the initialization.
       assert(lines(text).exists(line => line == "x: int" || line.startsWith("x: int = ")), s"x stays the program's int: $clue")
@@ -155,11 +155,11 @@ class VariablePlacementRoundTripSpec extends FunSuite {
       val clue = s"via ${languages.mkString(" -> ")}"
       assertEquals(commands(result), expected, clue)
       result match {
-        case state: ProgrammingStateJavaStructured =>
+        case state: ProgrammingStateInternalRepresentation if state.associatedLanguage == Java =>
           globals.foreach(variable => assert(lines(state.toString).exists(_.trim.startsWith(s"static ${variable.java} ${variable.name}")), s"$clue\n$state"))
           locals.foreach(variable => assert(lines(state.toString).exists(_.startsWith(s"        ${variable.java} ${variable.name}")), s"$clue\n$state"))
         case state =>
-          val text = state.toPythonStructured.toString
+          val text = state.toPythonState.toString
           globals.foreach(variable => assert(lines(text).exists(_.startsWith(s"${variable.name}: ${variable.python}")), s"$clue\n$text"))
           locals.foreach(variable => assert(lines(text).exists(_.startsWith(s"    ${variable.name}: ${variable.python}")), s"$clue\n$text"))
       }

@@ -22,7 +22,7 @@ object NativeSnapFixtures {
   /** Programs written by our Snap writer; the native export of each must mean the same program. */
   /** Java whose Main holds module code (`mainIsModule`), as the fixtures were recorded: Snap shows it as a green flag. */
   private def moduleJava(source: String): ProgrammingState = {
-    val raw = it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured.fromRaw(source)
+    val raw = it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation.fromRaw(source, Java)
     raw
   }
 

@@ -7,18 +7,22 @@ For lossless module/file/archive storage before parsing, see [project formats (L
 There are exactly three kinds of converters, and exactly **one implementation of each kind per language**:
 
 1. **Raw → state**: text in a language becomes that language's state. `ProgrammingState.fromRaw(text, language)`
-   dispatches to `ProgrammingStateJavaStructured.fromRaw`, `ProgrammingStatePythonStructured.fromRaw` or
-   `ProgrammingStateSnapScalaModel.fromRaw`; nothing else turns text into a state.
+   dispatches to `ProgrammingStateInternalRepresentation.fromRaw` (Java and Python: the language's parse step,
+   `ProgrammingStateConverter.readState`, which returns a `PipelineResult`) or `ProgrammingStateSnapScalaModel.fromRaw`;
+   nothing else turns text into a state. The internal representation keeps the text as typed (trimmed; Python's block
+   headers without a body get `pass`; a blank text is the empty program) as one module of its `RawProgram`, and its
+   Parsed tree from the parse step's per-text cache.
 2. **State → `ProgrammingStateBeExpression`**: each language's one parser (`ProgrammingStateDerivations.expression`),
-   guided by the state's meta information (Snap's variable places and types). A text state reads as a `RawProgram`
-   through `ProgrammingStateConverter.read` (Java's text as one compilation unit, Python's as one module, its classes
-   printed first, with its visibilities as module meta); a Snap state through `readSnap`. The per-source readers' `parsed`
+   guided by the state's meta information (Snap's variable places and types). The internal representation's
+   `RawProgram` is read by `ProgrammingStateConverter.read`, the rest of the route from the cached Parsed layer
+   (Python's visibilities are its module meta); a Snap state through `readSnap`. The per-source readers' `parsed`
    (`parsing.source`, for analyses and editors) read their text as one module through `read` too, so `Pipelines.rawToBe`
    is the only place that binds.
-3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateJavaStructured.of`, `ProgrammingStatePythonStructured.of`
-   and `ProgrammingStateSnapScalaModel.of` (behind `toJavaStructured`, `toPythonStructured`, `toSnapScalaModel`): each
-   prints the program and records the meta information its structure implies. Printed text is never read back as raw
-   text, which would lose that information.
+3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateInternalRepresentation.of(program, language)` and
+   `ProgrammingStateSnapScalaModel.of` (behind `toJavaState`, `toPythonState`, `toSnapScalaModel`): each writes the
+   program and records the meta information its structure implies. For the internal representation the writer's text
+   goes through the parse step (decision D2: Java and Python keep no information the text cannot show besides their
+   module meta and dependencies); other printed text is never read back as raw text.
 
 There are no direct language-to-language converters (no Python → Snap, Java → Python, …): every conversion and every
 execution in another language goes through `BeExpression`. **`BeExpression` is the single source of truth**: behavior is
@@ -29,7 +33,7 @@ that language's parser or printer, tested by round-trip specs (e.g. `CrossLangua
 States carry their `availableDependencies`, and language states their meta information
 ([state meta information](programming-state-meta-information.md)): `fromRaw` gives text its language's defaults and
 detects the libraries it calls — also when it does not compile — plus optional `allowedDependencies`; edits
-(`withClasses`, `withSource`, `mergeInto`, Snap's `withModel`) and all three converters keep them. Views such as the UML
+(`withText`, `withOwners`, `withClasses`, `mergeInto`, Snap's `withModel`) and all three converters keep them. Views such as the UML
 diagrams read them from the state instead of re-analysing the code.
 
 ```
@@ -55,7 +59,7 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Writing a project: `LanguageWriter`, `ProjectLayout`; module layout of printers | `conversion.writing`, `conversion.printing` |
 | Source stages for Java, Python and Snap (editors' per-source readers) | `parsing.source` |
 | Snap block validation and mapping | `conversion.snapexpression`, `turtlestitchexpression` |
-| Raw text to structured states (class hoisting) | `conversion.structured` |
+| Python's empty block bodies for `readState`; class hoisting of the legacy structure step (to be removed) | `conversion.structured` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
 

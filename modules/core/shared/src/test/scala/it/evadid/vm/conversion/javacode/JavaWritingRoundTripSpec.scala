@@ -21,10 +21,10 @@ class JavaWritingRoundTripSpec extends FunSuite {
     result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
   }
 
-  private def written(text: String): String = converted(ProgrammingState.fromRaw(text, Java).toBeExpression, Java).toJavaStructured.toString
+  private def written(text: String): String = converted(ProgrammingState.fromRaw(text, Java).toBeExpression, Java).toJavaState.toString
 
   private def through(text: String, language: ProgrammingLanguage): String =
-    converted(converted(ProgrammingState.fromRaw(text, Java).toBeExpression, language).toBeExpression, Java).toJavaStructured.toString
+    converted(converted(ProgrammingState.fromRaw(text, Java).toBeExpression, language).toBeExpression, Java).toJavaState.toString
 
   private val programs: Seq[(String, String)] = Seq(
     ("loops and module variables",

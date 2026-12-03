@@ -39,10 +39,10 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
   private lazy val labels = JavaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
-  private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(ProgrammingStateJavaStructured.fromRaw(source))
+  private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
   /** Private members and the buttons adding and removing entries are hidden by default; these tests use them. */
   private def allShown = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
-  private def editor(state: Var[ProgrammingStateJavaStructured], reference: Option[() => Element] = None) =
+  private def editor(state: Var[ProgrammingStateInternalRepresentation], reference: Option[() => Element] = None) =
     CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown, reference = reference)
   /** The editor below the toolbar controls Eva shows above it, with what Eva's settings and class diagram tabs show. */
   private def view(component: CodeComponentEditor[?]) = div(component.toolbarControls, component.configControls, component.classDiagram, component.getDomElement())
@@ -52,7 +52,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private def entry(root: dom.Element, label: String) = withText(root, ".uml-entry", label).find(_.textContent == label)
     .getOrElse(fail(s"No diagram entry '$label'"))
   /** The class as the editor shows it, committed or not. */
-  private def classCode(state: Var[ProgrammingStateJavaStructured], name: String) =
+  private def classCode(state: Var[ProgrammingStateInternalRepresentation], name: String) =
     state.now().edited.definedClasses(BeEntityName.fromCodeString(name))
 
 
@@ -215,9 +215,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("outside changes refresh the open method; a removed selection shows the placeholder") {
     val state = answer()
     mounted(view(editor(state))) { root =>
-      state.set(ProgrammingStateJavaStructured.fromRaw(mainClass.replace("forward(10)", "forward(80)") + "\n\n" + helperClass))
+      state.set(ProgrammingStateInternalRepresentation.fromRaw(mainClass.replace("forward(10)", "forward(80)") + "\n\n" + helperClass, Java))
       assert(valueOf(field(root)).contains("forward(80)"))
-      state.set(ProgrammingStateJavaStructured.fromRaw(helperClass))
+      state.set(ProgrammingStateInternalRepresentation.fromRaw(helperClass, Java))
       assertEquals(status(root), "No selection")
       assert(one(root, ".java-function-editor__editor-placeholder").textContent.contains("Choose a class or function"))
     }
@@ -368,11 +368,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assert(textarea.value.contains("forward(10)"), textarea.value)
       typeInto(textarea, "public static void main(String[] args) { forward(45); }")
       eventually(state.now().toString.contains("forward(45)"), "edit published")
-    }.map(_ => assert(state.now().isInstanceOf[ProgrammingStateJavaStructured])).andThen { case _ => close() }
+    }.map(_ => assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])).andThen { case _ => close() }
   }
 
   test("Eva keeps the structure editors' configuration across language switches without rebuilding the editor") {
-    val state = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { forward(10); } }"))
+    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
     val config = Var(EvaEditorConfig(enabledLanguages = List(Java, Python)))
     val eva = EvaEditor(state, config, EvaTestContext.environment(evaLabels))
     val close = mount(eva.getDomElement())
@@ -383,7 +383,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assert(one(dom.document.body, ".java-component-editor") eq editor, "a mode switch keeps the editor")
       eva.setActiveTab(Python)
     }.map { _ =>
-      assert(state.now().isInstanceOf[ProgrammingStatePythonStructured])
+      assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])
       assertEquals(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Full Mode").getAttribute("aria-selected"), "true")
     }.andThen { case _ => close() }
   }
@@ -392,17 +392,17 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val errors = Var(Vector.empty[Throwable])
     val collectErrors: Throwable => Unit = error => errors.update(_ :+ error)
     AirstreamError.registerUnhandledErrorCallback(collectErrors)
-    val state = Var[ProgrammingState](ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { forward(10); } }"))
+    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(evaLabels),
       Some(List(JavaComponentLanguage.forEvaTab, it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage.forEvaTab)))
     val close = mount(eva.getDomElement())
     eva.setActiveTab(Python).flatMap { _ =>
-      assert(state.now().isInstanceOf[ProgrammingStatePythonStructured])
+      assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])
       typeInto(textarea, textarea.value.replace("forward(10)", "forward(35)"))
       eventually(state.now().toPythonCode.contains("forward(35)"), "the Python method edit reached the answer")
         .flatMap(_ => eva.setActiveTab(Java))
     }.map { _ =>
-      assert(state.now().isInstanceOf[ProgrammingStateJavaStructured])
+      assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])
       assert(textarea.value.contains("forward(35)"), textarea.value)
       assert(!textarea.value.contains("class Main"), "Java opens the function editor")
       assertEquals(errors.now(), Vector.empty)

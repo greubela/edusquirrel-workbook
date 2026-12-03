@@ -6,7 +6,7 @@ import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.SourceSteps
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** Java classes in the language-independent UML model, from the syntax tree ([[SourceSteps.javaUmlDiagram]]). */
 private[vm] object JavaUmlDiagram {
@@ -14,7 +14,7 @@ private[vm] object JavaUmlDiagram {
     * class is a box of its text without members. A verbatim library definition (the generated `Turtle`) is a
     * read-only library box; an edited copy is the program's own class.
     */
-  def apply(state: ProgrammingStateJavaStructured): UmlClassDiagram = {
+  def apply(state: ProgrammingStateInternalRepresentation): UmlClassDiagram = {
     val modules = state.definedClasses.toSeq.map { (sourceKey, code) =>
       val read = diagram(code)
       if read.classes.isEmpty then UmlClassDiagram(Seq(UmlClass(sourceKey, sourceKey.universalInterpretation(), code.trim, isAbstract = false,

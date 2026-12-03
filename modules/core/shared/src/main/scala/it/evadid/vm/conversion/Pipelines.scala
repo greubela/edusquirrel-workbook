@@ -186,6 +186,18 @@ private[vm] object Pipelines {
       .fold(StepResult.Failed(PipelineDiagnostic(PipelineMessage("Only programs of Java or Python modules of one language have a text layer.",
         "Nur Programme aus Java- oder Python-Modulen einer Sprache haben eine Textebene.")))) (frontend => StepResult.Succeeded(frontend -> raw.modules))
 
+  /** Layer 1: a program of one text language as written, its frontend's parse step (each module's tree is cached by
+    * its text), so states and the routes after it ([[TextReading.fromParsed]]) share the trees.
+    */
+  val parse: SyncPipeline[RawProgram, ParsedProgram] = new SyncPipeline[RawProgram, ParsedProgram] {
+    override val steps: Vector[PipelineStepInfo] = textInfo +: (JavaFrontend.parse.steps ++ PythonFrontend.parse.steps)
+    override def apply(raw: RawProgram): PipelineResult[ParsedProgram] =
+      Pipeline.continue(PipelineResult.of(textInfo, textModules(raw))) {
+        case (JavaFrontend, modules) => JavaFrontend.parse(modules).map(ParsedProgram.Java(_))
+        case (_, modules) => PythonFrontend.parse(modules).map(ParsedProgram.Python(_))
+      }
+  }
+
   /** A program of one text language as its layout-free Normalized program ([[TextReading.comparable]]). */
   val rawComparable: SyncPipeline[RawProgram, LayoutFreeProgram] = new SyncPipeline[RawProgram, LayoutFreeProgram] {
     override val steps: Vector[PipelineStepInfo] = textInfo +: java.comparable.steps

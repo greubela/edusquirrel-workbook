@@ -116,11 +116,11 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   test("printing aliases and user print functions keep separate semantics through Java") {
     val builtin = ProgrammingState.fromRaw("print(3)\n", Python)
     assert(builtin.toJavaCode.contains("System.out.println(3);"), builtin.toJavaCode)
-    assertEquals(builtin.toJavaStructured.toPythonCode.trim, builtin.toBeExpression.toPythonCode.trim)
+    assertEquals(builtin.toJavaState.toPythonCode.trim, builtin.toBeExpression.toPythonCode.trim)
     val user = ProgrammingState.fromRaw(
       "def print(value: float):\n    forward(value)\nprint(3)\n", Python)
     assert(!user.toJavaCode.contains("System.out.println"), user.toJavaCode)
-    assertEquals(user.toJavaStructured.toPythonCode.trim, user.toBeExpression.toPythonCode.trim)
+    assertEquals(user.toJavaState.toPythonCode.trim, user.toBeExpression.toPythonCode.trim)
   }
 
   test("Java rejects a user class that would hide native turtle operations") {

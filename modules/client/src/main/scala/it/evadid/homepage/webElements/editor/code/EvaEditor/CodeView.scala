@@ -59,8 +59,8 @@ object CodeView {
   /** The entry point's source in `language`, if programs are converted to it and the conversion succeeds. */
   private def sourceIn(state: ProgrammingState, language: ProgrammingLanguage, environment: ProgrammingEnvironment): Option[Shown] = {
     val converted = language match {
-      case Python => Some(Try(ProgramEntryPoint.pythonSource(state.inEnvironment(environment).pythonStructured)))
-      case Java => Some(Try(ProgramEntryPoint.javaSource(state.inEnvironment(environment).javaStructured)))
+      case Python => Some(Try(ProgramEntryPoint.pythonSource(state.inEnvironment(environment).pythonState)))
+      case Java => Some(Try(ProgramEntryPoint.javaSource(state.inEnvironment(environment).javaState)))
       case _ => None
     }
     converted.flatMap(_.toOption).map(Shown.Source(language, _))

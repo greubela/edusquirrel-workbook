@@ -247,12 +247,12 @@ class PythonEditorSpec extends EditorDomSuite {
     finish(close) {
       assertEquals(fallback.value, "print('raw')")
       typeInFallback("print('edited')")
-      until(answer.now() == ProgrammingStatePythonStructured.fromRaw("print('edited')")).map { _ =>
-      val structured = ProgrammingStatePythonStructured.fromRaw("class A:\n    pass\n\nprint(1)")
+      until(answer.now() == ProgrammingStateInternalRepresentation.fromRaw("print('edited')", Python)).map { _ =>
+      val structured = ProgrammingStateInternalRepresentation.fromRaw("class A:\n    pass\n\nprint(1)", Python)
       answer.set(structured)
       assertEquals(fallback.value, structured.toString)
       answer.set(ProgrammingState.fromRaw("int x = 1;", Java))
-      assertEquals(fallback.value, ProgrammingStatePythonStructured.fromRaw("").toString, "the outgoing editor shows only its inactive Python value")
+      assertEquals(fallback.value, ProgrammingStateInternalRepresentation.empty(Python).toString, "the outgoing editor shows only its inactive Python value")
       assertEquals(answer.now(), ProgrammingState.fromRaw("int x = 1;", Java): ProgrammingState)
       }
     }

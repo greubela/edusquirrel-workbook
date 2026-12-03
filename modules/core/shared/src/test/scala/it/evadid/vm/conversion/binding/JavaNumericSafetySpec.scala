@@ -1,12 +1,13 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.errors.BeSourcePlaceholder
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import munit.FunSuite
 
 class JavaNumericSafetySpec extends FunSuite {
-  private def program(body: String) = ProgrammingStateJavaStructured.fromRaw(
-    s"public class Main { public static void main(String[] args) { $body } }").toBeExpression
+  private def program(body: String) = ProgrammingStateInternalRepresentation.fromRaw(
+    s"public class Main { public static void main(String[] args) { $body } }", Java).toBeExpression
 
   test("unsafe numeric coercions remain explicit placeholders rather than silently changing arithmetic") {
     val cases = Seq(

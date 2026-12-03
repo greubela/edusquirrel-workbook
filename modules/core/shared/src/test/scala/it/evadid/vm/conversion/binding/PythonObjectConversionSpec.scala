@@ -36,8 +36,8 @@ class PythonObjectConversionSpec extends FunSuite {
     assert(targets.count(_.isInstanceOf[BeCallTarget.InstanceMethod]) == 2)
     assert(targets.exists(_.isInstanceOf[BeCallTarget.StaticMethod]))
     assertEquals(all.count(_.isInstanceOf[BeAssignMember]), 2)
-    val normalized = state.toPythonStructured
-    assertEquals(normalized.toBeExpression.toPythonStructured, normalized)
+    val normalized = state.toPythonState
+    assertEquals(normalized.toBeExpression.toPythonState, normalized)
     assert(normalized.toPythonCode.contains("self.value = initial"), normalized.toPythonCode)
     assert(normalized.toPythonCode.contains("counter.next()"), normalized.toPythonCode)
     intercept[Exception](state.toSnapXml)

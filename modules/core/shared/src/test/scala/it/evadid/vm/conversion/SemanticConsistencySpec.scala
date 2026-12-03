@@ -21,7 +21,7 @@ class SemanticConsistencySpec extends FunSuite {
   private def source(members: String, main: String) = s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n"
   /** Java whose Main holds global code: its static fields are module variables, as Python's. */
   private def java(members: String, main: String) = {
-    val raw = ProgrammingStateJavaStructured.fromRaw(source(members, main))
+    val raw = ProgrammingStateInternalRepresentation.fromRaw(source(members, main), Java)
     raw
   }
   /** Raw Java as a state of any language. */

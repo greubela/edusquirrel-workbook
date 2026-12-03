@@ -91,7 +91,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private def log(root: dom.Element) = text(root, "[role=log]")
 
   Seq[ProgrammingState](
-    ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }"),
+    ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }", Java),
     ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python)
   ).foreach { program =>
     test(s"${program.associatedLanguage} runs as a recorded trace annotation with exact console newlines") {
@@ -103,7 +103,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         eventually(log(panel.ref) == "hello\n\n", panel.ref.textContent)
       }.flatMap { _ =>
         assertEquals(fixture.requests.now().map(_.turtleCalls), Vector(PythonTurtleCalls.Traced))
-        program match { case python: ProgrammingStatePythonStructured => assertEquals(fixture.requests.now().head.code, python.toString, "Python runs as written"); case _ => () }
+        program match { case python: ProgrammingStateInternalRepresentation if python.associatedLanguage == Python => assertEquals(fixture.requests.now().head.code, python.toString, "Python runs as written"); case _ => () }
         val events = fixture.history.annotationEvents
         assertEquals(events.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1)
         assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))

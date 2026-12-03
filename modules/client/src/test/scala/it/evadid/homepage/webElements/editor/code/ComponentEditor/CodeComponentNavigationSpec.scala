@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.Var
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.{JavaComponentLanguage, JavaEditorLabels, JavaFunctionEditor}
@@ -8,7 +9,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentN
 import it.evadid.homepage.webElements.editor.config.FractionalEditorMode as Mode
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import it.evadid.homepage.support.DesignDecision
 import com.raquo.laminar.api.L.Val
 import munit.FunSuite
@@ -17,40 +18,40 @@ import munit.FunSuite
 class CodeComponentNavigationSpec extends FunSuite {
   private val java = JavaComponentLanguage(JavaEditorLabels(_ => Val("")))
   private val python = PythonComponentLanguage(PythonEditorLabels(_ => Val("")))
-  private val program = ProgrammingStateJavaStructured.fromRaw(
-    "class Main {\n  static void main(String[] args) {\n    draw();\n  }\n\n  static void draw() {}\n}\n\nclass Helper {\n  int size = 3;\n}")
+  private val program = ProgrammingStateInternalRepresentation.fromRaw(
+    "class Main {\n  static void main(String[] args) {\n    draw();\n  }\n\n  static void draw() {}\n}\n\nclass Helper {\n  int size = 3;\n}", Java)
   private val diagram = ProgrammingStateConverter.umlDiagram(program)
   private def key(className: String, function: Option[String] = None) =
     diagram.key(BeEntityName.fromCodeString(className), function).get
   private val main = key("Main", Some("static void main(String[] args) {\n    draw();\n  }"))
   private val helper = key("Helper")
-  private def initial(state: ProgrammingStateJavaStructured, mode: Mode) =
+  private def initial(state: ProgrammingStateInternalRepresentation, mode: Mode) =
     Position.initial(java.entryPoint(state), mode, ProgrammingStateConverter.umlDiagram(state).editable)
 
   test("the editor opens in the configured mode at the main function, otherwise the main class".tag(DesignDecision)) {
     assertEquals(initial(program, Mode.Function), Position(Mode.Function, Some(main)))
     assertEquals(initial(program, Mode.Class), Position(Mode.Class, Some(main)), "the main function's class is shown")
     assertEquals(initial(program, Mode.Program), Position(Mode.Program, Some(main)))
-    val single = ProgrammingStateJavaStructured.fromRaw("class A { void f() {} }")
+    val single = ProgrammingStateInternalRepresentation.fromRaw("class A { void f() {} }", Java)
     val singleClass = ProgrammingStateConverter.umlDiagram(single).key(BeEntityName.fromCodeString("A"))
     assertEquals(initial(single, Mode.Class), Position(Mode.Class, singleClass))
     assertEquals(initial(single, Mode.Program), Position(Mode.Program, singleClass))
   }
 
   test("without an entry function, Function Mode opens where the entry point is: the main class or the whole program".tag(DesignDecision)) {
-    val single = ProgrammingStateJavaStructured.fromRaw("class A { void f() {} }")
+    val single = ProgrammingStateInternalRepresentation.fromRaw("class A { void f() {} }", Java)
     assertEquals(initial(single, Mode.Function), Position(Mode.Class, ProgrammingStateConverter.umlDiagram(single).key(BeEntityName.fromCodeString("A"))))
-    assertEquals(initial(ProgrammingStateJavaStructured.empty, Mode.Function), Position(Mode.Program, None))
-    val script = ProgrammingStatePythonStructured.fromRaw("def helper():\n    return 2\nprint(helper())\n")
+    assertEquals(initial(ProgrammingStateInternalRepresentation.empty(Java), Mode.Function), Position(Mode.Program, None))
+    val script = ProgrammingStateInternalRepresentation.fromRaw("def helper():\n    return 2\nprint(helper())\n", Python)
     assertEquals(Position.initial(python.entryPoint(script), Mode.Function, python.diagram(script).editable).mode, Mode.Program)
-    val withMain = ProgrammingStatePythonStructured.fromRaw("def main():\n    print(1)\nmain()\n")
+    val withMain = ProgrammingStateInternalRepresentation.fromRaw("def main():\n    print(1)\nmain()\n", Python)
     assertEquals(Position.initial(python.entryPoint(withMain), Mode.Function, python.diagram(withMain).editable).selection
       .flatMap(_.member).map(_.name), Some("main"))
   }
 
   test("transitions change the configured mode and the selection together") {
     val configured = Var(Mode.Function)
-    val navigation = CodeComponentNavigation(configured, java.entryPoint(ProgrammingStateJavaStructured.empty), () => diagram.editable)
+    val navigation = CodeComponentNavigation(configured, java.entryPoint(ProgrammingStateInternalRepresentation.empty(Java)), () => diagram.editable)
     assertEquals(configured.now(), Mode.Program, "the opening mode is written back")
     navigation.choose.onNext(helper)
     assertEquals(configured.now(), Mode.Class)
@@ -89,7 +90,7 @@ class CodeComponentNavigationSpec extends FunSuite {
   }
 
   test("an edited function stays selected only in Function Mode") {
-    val edited = ProgrammingStateJavaStructured.fromRaw(program.toString.replace("static void draw() {}", "static void draw() { forward(1); }"))
+    val edited = ProgrammingStateInternalRepresentation.fromRaw(program.toString.replace("static void draw() {}", "static void draw() { forward(1); }"), Java)
     val function = JavaFunctionEditor.find(edited, BeEntityName.fromCodeString("Main"), "static void draw() { forward(1); }").get
     val followed = Position(Mode.Function, Some(main)).follow(java.functionKey(edited, function))
     assertEquals(followed.selection.flatMap(_.member).map(_.name), Some("draw"))

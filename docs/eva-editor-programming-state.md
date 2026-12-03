@@ -19,10 +19,11 @@ toggle) is the only other code editor; SQL has its own `editor/sql` package.
 
 ## State and conversion
 
-Answers are `ProgrammingStateJavaStructured`, `ProgrammingStatePythonStructured`,
-`ProgrammingStateSnapScalaModel` or `ProgrammingStateBeExpression` (`EvaLanguage`).
-Text and XML enter only through the explicit `ProgrammingState.fromRaw(text, language)`;
-unfinished Java/Python remain in their structured states. See [programming conversions](programming-conversions.md) and
+Answers are `ProgrammingStateInternalRepresentation` (Java and Python), `ProgrammingStateSnapScalaModel` or
+`ProgrammingStateBeExpression` (`EvaLanguage`); answers saved as the legacy structured states are read as the internal
+representation. Text and XML enter only through the explicit `ProgrammingState.fromRaw(text, language)`; unfinished
+Java/Python stay as typed. The structure editors edit owners (`ProgramOwners`, from the Parsed tree): Java's top-level
+classes, each with the text before it; Python's top-level classes and its module code (`FragmentSource.java`/`python`). See [programming conversions](programming-conversions.md) and
 [source parsing](source-parsing.md).
 
 The central Var is authoritative ([state rules](state-and-serialization.md)).
@@ -31,8 +32,11 @@ CodeMirror and Snap buffer typing locally and publish after a pause, focus loss,
 page hiding or unmount. Eva binds directly to the answer; there is no second buffer.
 External answer changes replace pending local text.
 
-Java and Python answers keep the committed sources apart from the sources as the editor shows them (`uncommitted`,
-`edited`/`withEdited`). `CodeComponentEditor` edits the shown sources and commits them by size
+Java and Python answers keep the committed text apart from the owners as the editor shows them (`uncommitted`,
+`edited`/`withEdited`; not persisted, decision D4, and to be replaced by the editor's local state in stream S4). Where
+the shown owners join to the committed text, `uncommitted` only keeps them as the editor wrote them (a class typed next
+to a class stays in its owner, whitespace stays), so committing never reloads an editor; only differing text is a draft
+(`hasDrafts`). `CodeComponentEditor` edits the shown sources and commits them by size
 (`vm/editing/commits`: `ProgramCommits`, `CommitSize`): whole methods, owners or the program, never less. What reads completely
 commits about a second after the last change; everything up to unreadable statements commits on unmount, page hiding,
 a language switch and before running. A method whose new text alone changes how the rest of its class reads stays

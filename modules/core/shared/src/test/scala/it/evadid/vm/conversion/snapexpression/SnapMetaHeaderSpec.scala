@@ -27,14 +27,14 @@ class SnapMetaHeaderSpec extends FunSuite {
     // XML gives the same state.
     assertEquals(SnapMetaHeader.of(snap.model), Some(snap.metaInformation.copy(availableDependencies = Set.empty)))
     assertEquals(ProgrammingState.fromRaw(snap.toSnapXml, SnapLanguage), snap)
-    assertEquals(snap.toPythonStructured.toString, python.toBeExpression.toPythonStructured.toString)
+    assertEquals(snap.toPythonState.toString, python.toBeExpression.toPythonState.toString)
   }
 
   test("the attribute decides: XML is written with it, reading uses it, a different header is replaced") {
     val snap = ProgrammingStateSnapScalaModel.of(python.toBeExpression)
     val untyped = snap.copy(metaInformation = SnapStateMetaInformation(snap.availableDependencies))
     assertEquals(SnapMetaHeader.of(document(untyped.toSnapXml)), Some(untyped.metaInformation.copy(availableDependencies = Set.empty)))
-    assert(untyped.toPythonStructured.toString.contains("count: float"), untyped.toPythonStructured.toString)
+    assert(untyped.toPythonState.toString.contains("count: float"), untyped.toPythonState.toString)
     assertEquals(drawing(untyped), drawing(snap))
     // withMeta replaces the entry rather than adding one.
     val twice = SnapMetaHeader.withMeta(SnapMetaHeader.withMeta(snap.model, untyped.metaInformation), snap.metaInformation)
@@ -47,7 +47,7 @@ class SnapMetaHeaderSpec extends FunSuite {
     val state = ProgrammingStateSnapScalaModel.fromRaw(xml)
     assertEquals(state.toSnapXml, xml)
     assertEquals(state.metaInformation.variables, Map.empty)
-    val text = state.toPythonStructured.toString
+    val text = state.toPythonState.toString
     // n and m only hold numbers, a float as in Snap; flag only a truth value (its saved 0 is never read); mixed holds
     // both, so it stays untyped.
     Seq("n: float", "m: float", "flag: bool", "mixed: Any").foreach(line => assert(text.linesIterator.exists(_.startsWith(line)), s"$line in\n$text"))

@@ -21,7 +21,7 @@ class ProgrammingStateDependenciesSpec extends FunSuite {
   test("a library class a downloaded project contains is its dependency, also when the program does not call it") {
     Seq(turtle, fetchText, KnownDependencies.modulo).foreach { dependency =>
       val source = "class Main { }\n\n" + dependency.definition(Java).get
-      val state = ProgrammingStateJavaStructured.fromRaw(source)
+      val state = ProgrammingStateInternalRepresentation.fromRaw(source, Java)
       assert(state.availableDependencies.contains(dependency), s"${dependency.structureName}: ${state.availableDependencies}")
     }
   }
@@ -32,7 +32,7 @@ class ProgrammingStateDependenciesSpec extends FunSuite {
   }
 
   test("an edit that stops compiling keeps the dependencies the program had") {
-    val state = ProgrammingStateJavaStructured.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }")
+    val state = ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }", Java)
     val broken = state.withClasses(state.definedClasses.view.mapValues(_ => "class Main { static void main(String[] a) {").toMap)
     assertEquals(broken.availableDependencies, Set(system))
     assertEquals(KnownDependencies.providedIn(broken.availableDependencies, ProgrammingEnvironment.all), Seq(system))
@@ -42,7 +42,7 @@ class ProgrammingStateDependenciesSpec extends FunSuite {
     val python = ProgrammingState.fromRaw("x = 1", Python, Set(system))
     val expression = python.toBeExpression
     assert(expression.availableDependencies.contains(system))
-    Seq(python.toJavaStructured, python.toSnapScalaModel, expression.toPythonStructured).foreach { state =>
+    Seq(python.toJavaState, python.toSnapScalaModel, expression.toPythonState).foreach { state =>
       assert(state.availableDependencies.contains(system), state.getClass.getSimpleName)
     }
   }

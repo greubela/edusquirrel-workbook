@@ -29,7 +29,7 @@ class ReporterExerciseSpec extends FunSuite {
     RecreateShapeGrader(square, GradingImportance.REQUIRED_TEST).gradeStateSafe(source, true, MAJOR, TestExecutionContext()).map(_.gradingStatus)
 
   test("an answer built from reporters and predicates grades correct in Python, Java and Snap") {
-    val sources = List[ProgrammingState](answer, answer.toJavaStructured, answer.toSnapScalaModel,
+    val sources = List[ProgrammingState](answer, answer.toJavaState, answer.toSnapScalaModel,
       answer.toSnapScalaModel.convertToLanguage(Python).toOption.get)
     Future.traverse(sources)(source => grade(source).map(source.associatedLanguage -> _)).map { results =>
       assertEquals(results.map(_._2), List.fill(sources.size)(GradingStatus.Correct), results.toString)
@@ -38,7 +38,7 @@ class ReporterExerciseSpec extends FunSuite {
 
   test("a reporter returning the wrong value grades incorrect, also after the Snap round trip") {
     val wrong = ProgrammingState.fromRaw(reporters.replace("n * 4", "n * 3"), Python)
-    Future.traverse(List[ProgrammingState](wrong, wrong.toSnapScalaModel, wrong.toJavaStructured))(grade).map { results =>
+    Future.traverse(List[ProgrammingState](wrong, wrong.toSnapScalaModel, wrong.toJavaState))(grade).map { results =>
       assert(results.forall(_ != GradingStatus.Correct), results.toString)
     }
   }

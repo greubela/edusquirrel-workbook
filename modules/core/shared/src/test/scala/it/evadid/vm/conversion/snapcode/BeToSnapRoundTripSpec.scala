@@ -45,7 +45,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
         |    }
         |}""".stripMargin, Java)
     val snap = java.toSnapScalaModel
-    val result = snap.toJavaStructured
+    val result = snap.toJavaState
     assertEquals(commands(java).map(_.args), List.fill(4)(List(9.0)))
     assertEquals(commands(snap), commands(java))
     assertEquals(commands(result), commands(java))
@@ -92,7 +92,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
     // Only the general warning remains that Java's fixed-width overflow is not preserved.
     assert(result.messages.forall(_.text.contains("overflow")), result.messages.toString)
     val snap = result.toOption.getOrElse(fail(result.messages.toString))
-    val back = snap.toJavaStructured
+    val back = snap.toJavaState
     assertEquals(commands(java).map(_.args), List(List(3.0), List(-3.0)))
     assertEquals(commands(snap), commands(java), "-7 / 2 is -3, not floor's -4")
     assertEquals(commands(back), commands(java))
@@ -106,7 +106,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
       |    static void second() { double step = 3; Turtle.forward(step); }
       |}""".stripMargin, Java)
     val snap = java.toSnapScalaModel
-    for state <- Seq(java, snap, snap.toJavaStructured) do
+    for state <- Seq(java, snap, snap.toJavaState) do
       assertEquals(commands(state).map(_.args), List(List(3.0), List(7.0)))
   }
 }

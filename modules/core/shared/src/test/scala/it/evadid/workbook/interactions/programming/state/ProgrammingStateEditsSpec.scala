@@ -9,8 +9,8 @@ import munit.FunSuite
 /** Edits keep a state's meta information and check it again (see `docs/programming-state-meta-information.md`). */
 class ProgrammingStateEditsSpec extends FunSuite {
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
-  private def module(java: ProgrammingStateJavaStructured) = java
-  private val java = module(ProgrammingStateJavaStructured.fromRaw(
+  private def module(java: ProgrammingStateInternalRepresentation) = java
+  private val java = module(ProgrammingStateInternalRepresentation.fromRaw(
     """class Main {
       |    static void step(double size) {
       |        Turtle.forward(size);
@@ -19,7 +19,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
       |    public static void main(String[] args) {
       |        step(10);
       |    }
-      |}""".stripMargin))
+      |}""".stripMargin, Java))
 
   test("Java: mergeInto replaces a method of that name and parameters, or adds it, keeping the meta information") {
     val replaced = java.mergeInto("step", "static void step(double size) {\n    Turtle.forward(2 * size);\n}")
@@ -34,7 +34,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
   }
 
   test("Java: replacing an overload matches parameter bindings rather than their source formatting") {
-    val source = ProgrammingStateJavaStructured.fromRaw("class Main { static int f(int value) { return 1; } static int f(String value) { return 2; } }")
+    val source = ProgrammingStateInternalRepresentation.fromRaw("class Main { static int f(int value) { return 1; } static int f(String value) { return 2; } }", Java)
     val replaced = source.mergeInto("f", "static int f(final int   value) { return 3; }")
     val methods = it.evadid.vm.editing.text.JavaMethodEditing.discover(replaced.toString).flatMap(_.functions).filter(_.name == "f")
     assertEquals(methods.size, 2)
@@ -48,13 +48,13 @@ class ProgrammingStateEditsSpec extends FunSuite {
     assertEquals(overloaded.toString.split("void main\\(").length - 1, 2)
     assertEquals(drawing(overloaded), drawing(java))
     assert(!overloaded.toPythonCode.contains("class Main"), overloaded.toPythonCode)
-    val noStart = ProgrammingStateJavaStructured(java.definedClasses, java.metaInformation)
+    val noStart = java
       .mergeInto("main", "public void main(String[] args) {\n    step(1);\n}")
     assert(noStart.toPythonCode.contains("class Main"), noStart.toPythonCode)
   }
 
   test("Python: mergeInto replaces a module function, or adds it before the call that starts the program") {
-    val python = ProgrammingStatePythonStructured.fromRaw("from turtle import *\n\ndef step(size: float):\n    forward(size)\n\ndef main():\n    step(10)\n\nmain()\n",
+    val python = ProgrammingStateInternalRepresentation.fromRaw("from turtle import *\n\ndef step(size: float):\n    forward(size)\n\ndef main():\n    step(10)\n\nmain()\n", Python,
       Set(KnownDependencies.system))
     val replaced = python.mergeInto("step", "def step(size: float):\n    forward(3 * size)")
     assertEquals(drawing(replaced), List(30.0))

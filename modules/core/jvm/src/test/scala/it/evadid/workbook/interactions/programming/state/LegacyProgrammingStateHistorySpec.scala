@@ -23,7 +23,7 @@ class LegacyProgrammingStateHistorySpec extends FunSuite {
   }
 
   test("a legacy Java answer keeps its classes and reads its entry class as module code, as it was written") {
-    val java = answers("ProgrammingExerciseWithLlmScaffoldingAndGrading").collect { case state: ProgrammingStateJavaStructured => state }
+    val java = answers("ProgrammingExerciseWithLlmScaffoldingAndGrading").collect { case state: ProgrammingStateInternalRepresentation => state }
     assertEquals(java.size, 1)
     assert(java.head.toString.contains("public class Drawing {"), java.head.toString)
     assertEquals(java.head.metaInformation, JavaStateMetaInformation(Set.empty))

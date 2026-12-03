@@ -9,10 +9,10 @@ import it.evadid.workbook.interactions.programming.state.*
 class ProgrammingLanguageConversionSpec extends FunSuite {
   test("language routing chooses the requested representation rather than always Snap") {
     val python = ProgrammingState.fromRaw("forward(12)\nright(90)\n", Python)
-    val sources = List[ProgrammingState](python, python.toJavaStructured, python.toSnapScalaModel)
+    val sources = List[ProgrammingState](python, python.toJavaState, python.toSnapScalaModel)
     sources.foreach { source =>
-      assertEquals(source.convertToLanguage(Python).toOption.get, source.toPythonStructured)
-      assertEquals(source.convertToLanguage(Java).toOption.get, source.toJavaStructured)
+      assertEquals(source.convertToLanguage(Python).toOption.get, source.toPythonState)
+      assertEquals(source.convertToLanguage(Java).toOption.get, source.toJavaState)
       assertEquals(source.convertToLanguage(SnapLanguage).toOption.get, source.toSnapScalaModel.persistent)
       assertEquals(source.convertToLanguage(Python).toOption.get.associatedLanguage, Python)
       assertEquals(source.convertToLanguage(Java).toOption.get.associatedLanguage, Java)
@@ -26,8 +26,8 @@ class ProgrammingLanguageConversionSpec extends FunSuite {
     assert(python.convertToLanguage(Python).toOption.get.toString.contains("def incomplete("))
   }
   test("raw text becomes an explicit state of its language") {
-    assert(ProgrammingState.fromRaw("forward(1);", Java).isInstanceOf[ProgrammingStateJavaStructured])
-    assert(ProgrammingState.fromRaw("forward(1)", Python).isInstanceOf[ProgrammingStatePythonStructured])
+    assert(ProgrammingState.fromRaw("forward(1);", Java).isInstanceOf[ProgrammingStateInternalRepresentation])
+    assert(ProgrammingState.fromRaw("forward(1)", Python).isInstanceOf[ProgrammingStateInternalRepresentation])
     assertEquals(ProgrammingState.fromRaw(ProgrammingStateSnapScalaModel.mini.toSnapXml, SnapLanguage), ProgrammingStateSnapScalaModel.mini)
     assertEquals(ProgrammingState.fromRaw(" \n", SnapLanguage), ProgrammingStateSnapScalaModel.empty)
     intercept[it.evadid.vm.code.errors.ProgrammingConversionException](ProgrammingState.fromRaw("unfinished project", SnapLanguage))

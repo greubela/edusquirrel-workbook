@@ -3,7 +3,7 @@ package it.evadid.vm.projectexport
 import it.evadid.core.util.InfoUtil
 
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, Rust}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
@@ -99,8 +99,8 @@ class ProjectExportSpec extends FunSuite {
     }
     assert(byPath("Main.java").contains("public class Main {"))
     assert(byPath("Hund.java").contains("class Hund {"), byPath("Hund.java"))
-    // The structured Java state keeps comments between classes in the first class's preamble; they are not lost.
-    assert(byPath("Main.java").contains("// Ein Hund mit Namen."), byPath("Main.java"))
+    // A comment before a class is that class's: it is not lost.
+    assert(byPath("Hund.java").contains("// Ein Hund mit Namen.\n\nclass Hund {"), byPath("Hund.java"))
     assert(!byPath("Main.java").contains("class Hund"), "classes are split, not repeated")
   }
 
@@ -116,8 +116,8 @@ class ProjectExportSpec extends FunSuite {
   }
 
   test("library classes are added for the libraries a program calls") {
-    val program = ProgrammingStateJavaStructured.fromRaw("public class Main {\n    public static void main(String[] args) {\n" +
-      "        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}")
+    val program = ProgrammingStateInternalRepresentation.fromRaw("public class Main {\n    public static void main(String[] args) {\n" +
+      "        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}", Java)
     val exported = files(JavaProjectExport.blueJ(program, "s").toOption.get)
     assert(exported("Web.java").contains("class Web"), exported.keySet)
     assert(exported("README.TXT").contains("LIBRARIES:"), exported("README.TXT"))
@@ -136,9 +136,9 @@ class ProjectExportSpec extends FunSuite {
     assertEquals(exported.keySet.count(_.endsWith(".java")), 2)
   }
 
-  private val pythonSort = ProgrammingStatePythonStructured.fromRaw(
+  private val pythonSort = ProgrammingStateInternalRepresentation.fromRaw(
     "def sortiere(liste: list[int]):\n    n = len(liste)\n    for i in range(n):\n        for j in range(n - 1 - i):\n            if liste[j] > liste[j + 1]:\n" +
-      "                gemerkt = liste[j]\n                liste[j] = liste[j + 1]\n                liste[j + 1] = gemerkt\n\nsortiere([3, 1])\n")
+      "                gemerkt = liste[j]\n                liste[j] = liste[j + 1]\n                liste[j + 1] = gemerkt\n\nsortiere([3, 1])\n", Python)
 
   test("Python programs export as main.py, and convert to BlueJ projects") {
     val python = ProjectExport.forLanguage(pythonSort, Python, "Sortieren").toOption.get

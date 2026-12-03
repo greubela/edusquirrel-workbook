@@ -6,27 +6,16 @@
         {
           "$type": "AnswerChangedEvent",
           "newState": {
-            "$type": "JavaStructured",
+            "$type": "InternalRepresentation",
             "value": {
-              "$type": "ProgrammingStateJavaStructured",
-              "definedClasses": [
-                [
-                  {
-                    "$type": "BeEntityNamePartsBased",
-                    "languageMapWithPartsString": [
-                      [
-                        "AllLanguages",
-                        "Drawing"
-                      ]
-                    ]
-                  },
-                  "public class Drawing {\n  static void square(int side) {\n\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}"
-                ]
+              "modules": [
+                {
+                  "path": "main.java",
+                  "kind": "java-compilation-unit",
+                  "text": "public class Drawing {\n  static void square(int side) {\n\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}"
+                }
               ],
-              "metaInformation": {
-                "$type": "JavaStateMetaInformation",
-                "availableDependencies": []
-              }
+              "dependencies": []
             }
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",

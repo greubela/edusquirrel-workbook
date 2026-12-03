@@ -32,7 +32,7 @@ class DependencySpec extends FunSuite {
     val python = ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)", Python)
     val converted = python.toJavaCode
     assert(!converted.contains("class Turtle"), "the converted program names the library as a dependency only: " + converted)
-    assert(python.toJavaStructured.availableDependencies.contains(KnownDependencies.turtle))
+    assert(python.toJavaState.availableDependencies.contains(KnownDependencies.turtle))
     val java = converted + "\n\n" + KnownDependencies.turtle.definition(Java).get
     assert(java.contains("public static void forward(double distance)"), java)
     assertEquals(KnownDependencies.requiredBy(python.toBeExpression.expression), Seq(KnownDependencies.turtle))
@@ -55,17 +55,17 @@ class DependencySpec extends FunSuite {
 
   test("a verbatim library class in Java text (an answer saved before, a pasted download) becomes a dependency") {
     val program = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}"
-    val state = ProgrammingStateJavaStructured.fromRaw(program + "\n\n" + KnownDependencies.turtle.definition(Java).get)
+    val state = ProgrammingStateInternalRepresentation.fromRaw(program + "\n\n" + KnownDependencies.turtle.definition(Java).get, Java)
     assertEquals(state.toString, program)
     assert(state.availableDependencies.contains(KnownDependencies.turtle))
-    val edited = ProgrammingStateJavaStructured.fromRaw(program + "\n\n" +
-      KnownDependencies.turtle.definition(Java).get.replace("move(distance);", "move(2 * distance);"))
+    val edited = ProgrammingStateInternalRepresentation.fromRaw(program + "\n\n" +
+      KnownDependencies.turtle.definition(Java).get.replace("move(distance);", "move(2 * distance);"), Java)
     assert(edited.toString.contains("class Turtle"), "an edited copy is the program's own class")
-    // A structured state saved with the library as one of its classes shows it as a dependency.
-    val saved = ProgrammingStateJavaStructured(Map(BeEntityName.fromCodeString("Main") -> program,
-      BeEntityName.fromCodeString("Turtle") -> KnownDependencies.turtle.definition(Java).get), JavaStateMetaInformation(Set.empty))
-    assertEquals(saved.toJavaStructured.toString, program)
-    assert(saved.toJavaStructured.availableDependencies.contains(KnownDependencies.turtle))
+    // A legacy answer saved with the library as one of its classes reads it as a dependency.
+    val saved = ProgrammingStateConverter.fromLegacy(ProgrammingStateJavaStructured(Map(BeEntityName.fromCodeString("Main") -> program,
+      BeEntityName.fromCodeString("Turtle") -> KnownDependencies.turtle.definition(Java).get), Set.empty)).orThrow
+    assertEquals(saved.toJavaState.toString, program)
+    assert(saved.toJavaState.availableDependencies.contains(KnownDependencies.turtle))
   }
 
   test("turtle methods whose name is reserved in Java use a turtle alias that reads back") {
@@ -123,11 +123,11 @@ class DependencySpec extends FunSuite {
     assertEquals(userDefinitions(ProgrammingState.fromRaw(printedPython, Python)), Set.empty[String], "the helper is library code")
     val java = python.toJavaCode
     assert(!java.contains("class Web") && java.contains("Web.fetchText(\"https://example.org\")"), java)
-    assert(python.toJavaStructured.availableDependencies.exists(dependency => dependency.definition(Java).exists(_.contains("class Web {"))),
+    assert(python.toJavaState.availableDependencies.exists(dependency => dependency.definition(Java).exists(_.contains("class Web {"))),
       "the helper class is the program's dependency")
     assert(java.contains("System.out.println(page);"), java)
     // Main's start is global code, also when the text is read raw.
-    assertEquals(python.toJavaStructured.toPythonCode, printedPython)
+    assertEquals(python.toJavaState.toPythonCode, printedPython)
     assert(!ProgrammingState.fromRaw(java, Java).toPythonCode.contains("class Main:"))
     val snap = python.toSnapXml
     assert(snap.contains("""<block s="reportURL">"""), snap)

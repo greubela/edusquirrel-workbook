@@ -34,7 +34,7 @@ class NativeSnapFormatSpec extends FunSuite {
   private def nativeState(name: String): ProgrammingStateSnapScalaModel = native(name)._2
   private def model(name: String): Document = nativeState(name).model
   private def nodes(document: Document): Vector[SnapElement] = document.root +: document.root.descendants
-  private def python(state: ProgrammingState): String = state.toPythonStructured.toString
+  private def python(state: ProgrammingState): String = state.toPythonState.toString
 
   test("native exports and published projects read losslessly, and the history codec drops only generated images") {
     assert(published.nonEmpty, "The published Snap project fixtures must be present.")
@@ -82,7 +82,7 @@ class NativeSnapFormatSpec extends FunSuite {
   }
 
   test("the native editor keeps the meta information header, so types at function boundaries and of variables survive it") {
-    val java = nativeState("java-types.xml").toJavaStructured.toString
+    val java = nativeState("java-types.xml").toJavaState.toString
     Seq("int count = 3;", "double size = 2.5;", "static int twice(int n)", "static void koch(double laenge, int tiefe)")
       .foreach(signature => assert(java.contains(signature), s"$signature after the native editor saved it:\n$java"))
     val locals = python(nativeState("py-local-types.xml"))
