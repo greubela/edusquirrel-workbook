@@ -50,13 +50,12 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Layer 0: formats, `RawProgram`, `ProjectCodec`, manifest | `conversion.project` |
 | Route assembly (`private[vm]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
 | Steps beside the route (`private[vm]`): a source as written (Snap's XML document, declarations, editors' `SourceView`s, class diagrams) and writing parts (fragments, Python to run, Snap documents) | `conversion` (`SourceSteps`, `WritingSteps`) |
-| Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations`; the one lexer `CodeLexer` | `conversion.layer` |
-| Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers; Java's input limits; Snap's XML reader | `conversion.javacode` (`JavaFrontend`, `JavaInputLimits`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` (`SourceParsing`) |
+| Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations`; the one lexer `CodeLexer`; positions as written (`SourceSpan`, `SourceLines`, `SourceIdentity`) and text operations (`SourceText`) | `conversion.layer` |
+| Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers; Java's input limits; Snap's XML reader and its `SyntaxFailure` | `conversion.javacode` (`JavaFrontend`, `JavaInputLimits`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` (`SourceParsing`) |
 | Language-independent layer: `NeutralProgram`, neutral patterns; built-in spellings | `conversion.neutral`, `conversion.intrinsics` |
 | Binding (neutral → `BeExpression`) | `conversion.binding` (`ParsedProgramBuilder`, `JavaToExpression`, `PythonToExpression`) |
 | Views: declaration queries, UML class diagrams (library boxes from `KnownDependencies.api`, `LibraryStubs`), layout-free comparison | `conversion.views`, `structure` |
 | Writing a project: `LanguageWriter`, `ProjectLayout`; module layout of printers | `conversion.writing`, `conversion.printing` |
-| Text utilities: spans, lines, text operations, syntax failures, source identity | `parsing.source` |
 | Snap block validation and mapping | `conversion.snapexpression`, `turtlestitchexpression` |
 | Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
@@ -441,8 +440,7 @@ comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` 
   carry their spans into binding (`ReadProgram.sourceFunctions`). Positions are never recovered by searching for
   source fragments.
 - **Exceptions.** The flowchart gutters and the located source warnings (`vm.analysis`) still read the Parsed node
-  families (`ParsedProgram`), the warnings also the cached lowering (`Pipelines.*.fromParsed`). `parsing.source` holds
-  only text utilities: spans, lines, text operations, syntax failures and source identity.
+  families (`ParsedProgram`), the warnings also the cached lowering (`Pipelines.*.fromParsed`).
 
 Tests: `SourceViewSpec`, `SourceTextSpec`, `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `SnapSourceSpec`,
 `PipelinesSpec`.

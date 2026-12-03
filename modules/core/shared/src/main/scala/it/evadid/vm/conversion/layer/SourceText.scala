@@ -1,4 +1,4 @@
-package it.evadid.vm.parsing.source
+package it.evadid.vm.conversion.layer
 
 /** Text operations on (parts of) sources; nothing here parses. */
 object SourceText {

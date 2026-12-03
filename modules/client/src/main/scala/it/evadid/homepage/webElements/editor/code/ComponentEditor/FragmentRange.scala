@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.vm.editing.commits.UncommittedChanges
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceLines
+import it.evadid.vm.conversion.layer.SourceLines
 
 /** Characters `[start, end)` of the source stored under `owner` in a structured answer ([[FragmentSource]]). It lies in
   * the printed program where its owner is written ([[FragmentSource.written]]), which places its lines, diagnostics,

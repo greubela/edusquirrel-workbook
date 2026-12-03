@@ -388,7 +388,7 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
     else mergeIntoPython(functionName, fullFunctionDefinition)
 
   private def mergeIntoJava(functionName: String, fullFunctionDefinition: String): ProgrammingStateInternalRepresentation = {
-    import it.evadid.vm.parsing.source.SourceText
+    import it.evadid.vm.conversion.layer.SourceText
     val incoming = it.evadid.vm.conversion.ProgrammingStateConverter.source(s"class Merged {\n${fullFunctionDefinition.trim}\n}", Java).declarations.allFunctions
       .filter(_.name == functionName) match {
       case Vector(function) => function
@@ -428,7 +428,7 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
   }
 
   private def mergeIntoPython(functionName: String, fullFunctionDefinition: String): ProgrammingStateInternalRepresentation = {
-    import it.evadid.vm.parsing.source.SourceText
+    import it.evadid.vm.conversion.layer.SourceText
     val draft = SourceText.dedent(fullFunctionDefinition)
     require(it.evadid.vm.editing.text.PythonMethodEditing.functions(draft, moduleScope = true).map(_.name) == Vector(functionName),
       s"The definition is not one function $functionName.")

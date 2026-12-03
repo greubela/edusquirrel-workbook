@@ -6,7 +6,6 @@ import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.project.{ModuleId, RawProgram}
 import it.evadid.vm.conversion.pythoncode.{PythonAttribute, PythonCall, PythonClassDef, PythonComment, PythonExpressionStatement, PythonFunctionDef,
   PythonImport, PythonImportFrom, PythonModule, PythonName, PythonStatement}
-import it.evadid.vm.parsing.source.SourceSpan
 import upickle.default.ReadWriter
 
 /** A main method of a program: where a run of it can start ([[ProgrammingStateConverter.mainEntries]]). `path` names it

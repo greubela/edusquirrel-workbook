@@ -5,8 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaCompilationUnit, JavaProgramParser, JavaUnparsable}
 import it.evadid.vm.conversion.layer.{ParsedAstElement, Phase, SourceProgram}
 import it.evadid.vm.conversion.pythoncode.{PythonClassDef, PythonModule}
-import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
-
+import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 /** A Java or Python program at the Parsed layer: the trees of its frontend's parse step together with the module texts
   * they were read from (nodes keep only spans). Each case keeps its language's node family, so no caller downcasts.
   */

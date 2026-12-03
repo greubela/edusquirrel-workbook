@@ -55,7 +55,8 @@ Done:
 - Done (S5): one reading front door. The token-level structure step (`JavaStructureStep`, `PythonStructureStep`,
   `SourceTokens`, `SyntaxTrivia`, `StructuredProgramConversions`, `JavaSource`/`PythonSource`/`ParsedSource`) is
   deleted; editing, analyses and gutters read the cached Parsed layer (`ParsedProgram`, `SourceView`). One lexer
-  (`layer/CodeLexer`). Snap's XML reader moved to `conversion/snapcode`; `vm/parsing/source` holds text utilities only.
+  (`layer/CodeLexer`). Snap's XML reader moved to `conversion/snapcode`; `vm/parsing` is gone (S5b: spans, lines,
+  source identity and `SourceText` in `conversion/layer`, `SyntaxFailure` in `conversion/snapcode`).
   Step objects in `vm/conversion` are `private[vm]`; `SnapCustomBlockMerge` became the writer's `SnapRendering`.
 
 Refactor:

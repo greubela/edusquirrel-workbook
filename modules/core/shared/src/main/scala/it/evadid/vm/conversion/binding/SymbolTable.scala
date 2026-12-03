@@ -11,7 +11,7 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.modules.SystemFunctionality
-import it.evadid.vm.parsing.source.{SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.{BeEntityName, KnownBeEntityNames}
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
 

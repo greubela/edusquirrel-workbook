@@ -18,7 +18,7 @@ final case class ProgrammingConversionError(
     kind: ProgrammingConversionKind,
     line: Option[Int] = None,
     column: Option[Int] = None,
-    span: Option[it.evadid.vm.parsing.source.SourceSpan] = None
+    span: Option[it.evadid.vm.conversion.layer.SourceSpan] = None
 ) derives ReadWriter
 
 /** Conversion failure that remains an [[IllegalArgumentException]] for existing callers. */

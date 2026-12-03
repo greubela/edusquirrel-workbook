@@ -1,4 +1,4 @@
-package it.evadid.vm.parsing.source
+package it.evadid.vm.conversion.layer
 
 /** Characters `[start, end)` of a source with the 1-based lines of its first and last character. */
 final case class SourceSpan(start: Int, end: Int, startLine: Int, endLine: Int) derives upickle.default.ReadWriter {

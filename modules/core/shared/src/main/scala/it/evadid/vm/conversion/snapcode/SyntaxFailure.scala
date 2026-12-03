@@ -1,4 +1,4 @@
-package it.evadid.vm.parsing.source
+package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.code.errors.ProgrammingConversionException
 

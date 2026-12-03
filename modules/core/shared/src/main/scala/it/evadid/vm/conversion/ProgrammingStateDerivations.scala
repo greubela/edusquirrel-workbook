@@ -138,9 +138,9 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
         (value, ProgrammingConversionKind.UnsupportedConstruct,
           if reason.nonEmpty then s"$reason: ${firstLine(fragment)}" else s"${firstLine(fragment)} has no form in $target.")
     }.foreach { (value, kind, message) =>
-      val identity = it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression](value)
+      val identity = it.evadid.vm.conversion.layer.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression](value)
       val span = reading.flatMap(_.toOption).flatMap(_.sourceOrigins.get(identity))
-      val lines = it.evadid.vm.parsing.source.SourceLines(text)
+      val lines = it.evadid.vm.conversion.layer.SourceLines(text)
       throw new ProgrammingConversionException(message, it.evadid.vm.code.errors.ProgrammingConversionError(kind,
         span.map(_.startLine), span.map(value => lines.column(value.start)), span))
     }

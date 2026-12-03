@@ -2,7 +2,6 @@ package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.parsing.source.SourceSpan
 
 /** A pattern's stable identity: a literal, never a class name. Applied-pattern diagnostics and the origins of the
   * nodes a pattern creates ([[Origin.Replaced]]) name it; a same-layer pattern's step has the same id.

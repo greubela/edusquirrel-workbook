@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.conversion.ParsedProgram
 import it.evadid.vm.conversion.pythoncode.PythonModuleText
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.vm.conversion.layer.SourceSpan
 
 /** A program text as the owners the structure editors edit, read from its Parsed layer ([[ParsedProgram.classes]]):
   * Java's top-level classes, each with the text before it (imports, comments, loose code) and the last one with the

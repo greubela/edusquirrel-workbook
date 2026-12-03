@@ -7,7 +7,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
-import it.evadid.vm.parsing.source.SourceText
+import it.evadid.vm.conversion.layer.SourceText
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 
 import scala.util.control.NonFatal

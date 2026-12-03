@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceSpan
+import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** A structure editor's drafts of a Java or Python program and their commits: pure functions over the committed

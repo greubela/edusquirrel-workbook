@@ -1,4 +1,4 @@
-package it.evadid.vm.parsing.source
+package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.vm.conversion.ReadText
 
@@ -14,8 +14,6 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.conversion.binding.PythonToExpression
-import it.evadid.vm.conversion.pythoncode.BeToPython
-import it.evadid.vm.conversion.pythoncode.PythonSourceText
 import it.evadid.vm.conversion.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import munit.FunSuite

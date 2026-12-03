@@ -1,8 +1,7 @@
 package it.evadid.vm.analysis
 
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralProgram, NeutralStatement}
-import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
-
+import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 /** Adapter diagnostics use the syntax occurrence carried through the neutral model. */
 private[analysis] object ParsedSourceWarnings {
   def at(source: String, kind: SourceWarning.Kind, subject: String, span: SourceSpan): SourceWarning = {
@@ -28,7 +27,7 @@ private[analysis] object ParsedSourceWarnings {
   /** Placeholders that binding made where the neutral model had a supported form, such as indexing a value that is
     * not known to be a list, at the source spans binding recorded for them; spans `known` already marks are skipped.
     */
-  def bound(source: String, origins: Map[it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], SourceSpan],
+  def bound(source: String, origins: Map[it.evadid.vm.conversion.layer.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], SourceSpan],
       known: Seq[SourceWarning]): Seq[SourceWarning] = {
     def place(warning: SourceWarning) = (warning.startLine, warning.startColumn, warning.endLine, warning.endColumn)
     val marked = known.map(place).toSet
