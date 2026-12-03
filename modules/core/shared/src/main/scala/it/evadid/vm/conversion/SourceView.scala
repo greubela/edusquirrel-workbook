@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode
 import it.evadid.vm.conversion.layer.{CodeLexer, ParsedAstElement, ProgramDeclarations, UnparsableAstElement}
 import it.evadid.vm.parsing.source.SourceSpan
 
@@ -24,12 +23,6 @@ final class SourceView private[conversion] (parsed: ParsedProgram) {
 
   /** Where the grammar cannot read the text, in source order. */
   lazy val unreadable: Vector[SourceSpan] = root.subtree.collect { case node: UnparsableAstElement => node.span }.toVector
-
-  /** The Java classes holding a program start (`static void main(String[] args)`), in source order; the first one runs. */
-  lazy val entryClasses: Vector[String] = parsed match {
-    case ParsedProgram.Java(read) => MoveMainMethodsToGlobalCode(read.texts).entryClasses(read.program).map(_.name)
-    case ParsedProgram.Python(_) => Vector.empty
-  }
 
   /** Whether every bracket, string and comment is closed. */
   lazy val balanced: Boolean = CodeLexer.balanced(text, python)

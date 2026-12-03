@@ -7,6 +7,8 @@ import munit.FunSuite
 
 /** Histories saved before programming states carried meta information (`src/test/resources/legacy-histories`, the
   * persisted-history references of that schema) are read: their answers keep their program, dependencies and meaning.
+  * Only answers have earlier readers: their program runs, saved before `ProgramTrace.main`, are records storage discards,
+  * so the references hold none.
   */
 class LegacyProgrammingStateHistorySpec extends FunSuite {
   private def history(name: String) = {

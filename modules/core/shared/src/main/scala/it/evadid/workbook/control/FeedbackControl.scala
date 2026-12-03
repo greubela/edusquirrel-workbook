@@ -6,7 +6,8 @@ import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingEvidence, ScaffoldingResult, ScaffoldingStatus}
-import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationState, AnnotationStatus, WorkbookInteractionAnnotator}
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationRequest, AnnotationState, AnnotationStatus,
+  WorkbookInteractionAnnotator}
 import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.InteractionHistory
@@ -142,7 +143,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   // ANNOTATIONS
 
   private type Annotator[A] = WorkbookInteractionAnnotator[InteractionStateType, A]
-  private type AnnotationKey = (InteractionStateType, AnnotationFormat[?, ?])
+  private type AnnotationKey = (InteractionStateType, AnnotationFormat[?, ?], AnnotationRequest)
 
   private val pendingAnnotations = State(Map.empty[AnnotationKey, Future[AnnotationRecord[?]]])
   /** The parts of the running annotations per format, until each is recorded. */
@@ -170,21 +171,27 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     annotatorOf(format).flatMap(_._2.running(forState)).map(running => AnnotationState.Running(running.value, running.since))
       .orElse(history.annotationForState(format, forState))
 
-  /** Joins a running annotation of `format` for the current answer, returns its recorded one, or generates it: the
+  /** Joins a running annotation of `format` for the current answer and `request`, returns its recorded one when that
+    * answers `request` ([[AnnotationFormat.answers]]: e.g. a run of the requested main method), or generates it: the
     * request is recorded, parts are buffered while it runs, and the result is recorded. Like a forced grading, `force`
     * generates anew only a recorded annotation whose status asks for it ([[AnnotationStatus.shouldRetry]]), so the
     * unchanged answer's completed annotation is not computed again.
     */
-  def getOrCalculateAnnotation[A](format: AnnotationFormat[InteractionStateType, A], force: Boolean = false): Future[AnnotationRecord[A]] =
-    currentAnswer.fold(noAnswer)(forState => shared(pendingAnnotations, (forState, format)) { () =>
-      history.completedAnnotation(format, forState).filterNot(record => force && record.status.shouldRetry)
-        .fold(annotate(format, forState))(Future.successful)
+  def getOrCalculateAnnotation[A](format: AnnotationFormat[InteractionStateType, A], force: Boolean = false,
+      request: AnnotationRequest = AnnotationRequest.OfAnswer): Future[AnnotationRecord[A]] =
+    currentAnswer.fold(noAnswer)(forState => shared(pendingAnnotations, (forState, format, request)) { () =>
+      history.completedAnnotation(format, forState).filter(record => format.answers(forState, record.value, request))
+        .filterNot(record => force && record.status.shouldRetry)
+        .fold(annotate(format, forState, request))(Future.successful)
     }.map(_.asInstanceOf[AnnotationRecord[A]])(using ExecutionContext.parasitic))
 
-  private def annotate[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType): Future[AnnotationRecord[A]] =
+  private def annotate[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
+      request: AnnotationRequest): Future[AnnotationRecord[A]] =
     annotatorOf(format) match {
       case None => Future.failed(SerializedException(s"The interaction has no annotator of ${format.name}"))
       case Some((annotator, buffer)) =>
+        // The answer shows one run: a running one for another request (another main method) stops.
+        buffer.running(forState).flatMap(running => annotationStops.now().get(running.request)).foreach(_())
         // Making room: the oldest runs beyond the annotator's limit stop and are recorded as such.
         buffer.keys.toSeq.flatMap(buffer.running(_)).sortBy(_.order).dropRight(annotator.maxConcurrentRuns - 1)
           .flatMap(running => annotationStops.now().get(running.request)).foreach(_())
@@ -206,7 +213,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
             annotationStops.update(_ - running.request)
             result.trySuccess(record)
           }
-        scala.util.Try(annotator.annotate(forState, target.execution, part => buffer.add(forState, running, part))) match {
+        scala.util.Try(annotator.annotate(forState, request, target.execution, part => buffer.add(forState, running, part))) match {
           case scala.util.Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
           case scala.util.Success(run) =>
             annotationStops.update(_.updated(running.request, () => { finish(AnnotationStatus.Stopped, identity); run.cancel() }))

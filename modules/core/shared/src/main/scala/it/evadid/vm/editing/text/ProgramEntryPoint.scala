@@ -3,10 +3,9 @@ package it.evadid.vm.editing.text
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.{ParsedProgram, Pipelines, ProgrammingStateConverter}
-import it.evadid.vm.conversion.javacode.{JavaMethodDef, MoveMainMethodsToGlobalCode}
-import it.evadid.vm.conversion.pythoncode.{PythonAttribute, PythonCall, PythonComment, PythonExpressionStatement, PythonFrontend, PythonImport,
-  PythonImportFrom, PythonName}
+import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
+import it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode
+import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.parsing.source.{SourceText}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
@@ -18,7 +17,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateInterna
 object ProgramEntryPoint {
 
   enum Java {
-    /** The `main` the program starts at ([[startsProgram]]), of class `Main` if that holds one; spans are relative to its
+    /** The `main` the program starts at ([[starts]]), of class `Main` if that holds one; spans are relative to its
       * class's source.
       */
     case Method(className: BeEntityName, function: FunctionDeclaration)
@@ -32,30 +31,25 @@ object ProgramEntryPoint {
 
   private def named(name: BeEntityName, other: BeEntityName): Boolean = name.universalInterpretation() == other.universalInterpretation()
 
-  /** Whether `method` starts a program: the start-of-program rule of reading ([[MoveMainMethodsToGlobalCode.isEntryPoint]],
-    * `static void main(String[] args)`); a `main` that is not static never does.
-    */
-  private def startsProgram(method: JavaMethodDef[?]): Boolean = MoveMainMethodsToGlobalCode.isEntryPoint(method)
-
-  /** The program's starts, in source order, read from its Parsed tree: each class holding one with that `main` as the
-    * declaration of the class's source an editor edits.
+  /** The program's starts, in source order, read from its Parsed tree as reading and [[ProgrammingStateConverter.mainEntries]]
+    * read them ([[MoveMainMethodsToGlobalCode.starts]]: a `static` `main` of a class, `main(String[] args)` first; a `main`
+    * that is not static never starts a program): each class holding one with that `main` as the declaration of the
+    * class's source an editor edits.
     */
   private def starts(state: ProgrammingStateInternalRepresentation): Vector[(BeEntityName, FunctionDeclaration)] = state.parsed match {
-    case ParsedProgram.Java(read) => MoveMainMethodsToGlobalCode(read.texts).entryClasses(read.program).flatMap { owner =>
+    case ParsedProgram.Java(read) => MoveMainMethodsToGlobalCode[Parsed](read.texts).starts(read.program).flatMap { (owner, method) =>
       val name = BeEntityName.fromCodeString(owner.name)
+      val text = method.span.text(read.textOf(method))
       // An unfinished class (an unclosed comment or string) has no start an editor could open.
-      state.definedClasses.find((key, code) => named(key, name) && ProgrammingStateConverter.source(code, AppLanguage.Java).balanced).toVector.flatMap { (key, code) =>
-        val declared = JavaMethodEditing.discover(code).filter(_.name == owner.name).flatMap(_.functions)
-        owner.members.collect { case method: JavaMethodDef[?] if startsProgram(method) => method.span.text(read.textOf(method)) }
-          .flatMap(text => declared.find(_.code == text)).map(key -> _)
-      }
+      state.definedClasses.find((key, code) => named(key, name) && ProgrammingStateConverter.source(code, AppLanguage.Java).balanced).toVector
+        .flatMap((key, code) => JavaMethodEditing.discover(code).filter(_.name == owner.name).flatMap(_.functions).find(_.code == text).map(key -> _))
     }
     case _ => Vector.empty
   }
 
   /** The `main` the program starts at (of class `Main` if that holds one, else the first in source order, which runs),
     * else the class `Main`, else the first class by name. A class with a `main` that does not start a program is no
-    * entry ([[startsProgram]]).
+    * entry ([[starts]]).
     */
   def java(state: ProgrammingStateInternalRepresentation): Java = {
     val found = starts(state)
@@ -76,21 +70,17 @@ object ProgramEntryPoint {
     case Module
   }
 
-  /** The class whose `main` the module code's last statement calls (`Main.main()`), besides imports and comments, read
-    * from the Normalized layer: a main guard (`if __name__ == "__main__":`) is module code there ([[it.evadid.vm.conversion.pythoncode.RemoveMainGuard]]).
+  /** The class whose `main` the module code starts (`Main.main()`, also behind a main guard): the program's main method
+    * ([[ProgrammingStateConverter.mainEntries]]) when a class holds it.
     */
-  private def startedClass(mainScript: String): Option[String] =
-    Pipelines.python.normalized(PythonFrontend.single(mainScript)).toOption.toVector.flatMap(_.program.globalCode.flatMap(_.statements))
-      .filterNot {
-        case _: PythonComment[?] | _: PythonImport[?] | _: PythonImportFrom[?] => true
-        case _ => false
-      }.lastOption.collect {
-        case PythonExpressionStatement(_, PythonCall(_, PythonAttribute(_, PythonName(_, owner), "main"), Vector())) => owner
-      }
+  private def startedClass(state: ProgrammingStateInternalRepresentation): Option[String] =
+    ProgrammingStateConverter.mainEntries(state.raw).toOption.flatMap(_.headOption).map(_.path.definitions).collect {
+      case Vector(StructureDefinition(StructureType.Class, owner, _), StructureDefinition(StructureType.Function, "main", _)) => owner
+    }
 
   def python(state: ProgrammingStateInternalRepresentation): Python =
     PythonMethodEditing.functions(state.mainScript, moduleScope = true).find(_.name == "main").map(Python.Function(_))
-      .orElse(startedClass(state.mainScript)
+      .orElse(startedClass(state)
         .flatMap(owner => state.definedClasses.find((name, _) => named(name, BeEntityName.fromCodeString(owner))))
         .flatMap((name, code) => PythonMethodEditing.functions(code, moduleScope = false).find(_.name == "main").map(Python.Method(name, _))))
       .getOrElse(Python.Module)

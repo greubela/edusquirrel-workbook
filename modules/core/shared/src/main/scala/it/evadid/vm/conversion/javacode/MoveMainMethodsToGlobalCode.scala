@@ -31,6 +31,12 @@ final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String]) ex
       } => owner
     })
 
+  /** The program's main methods: each entry class with the method its global script starts at
+    * ([[MoveMainMethodsToGlobalCode.startOf]]), in source order. A run starts at the first one.
+    */
+  def starts(program: Program[JavaCompilationUnit[P]]): Vector[(JavaClassDef[P], JavaMethodDef[P])] =
+    entryClasses(program).flatMap(owner => MoveMainMethodsToGlobalCode.startOf(owner.members).map(owner -> _))
+
   override def matchesPattern(ast: Program[JavaCompilationUnit[P]]): Boolean = entryClasses(ast).nonEmpty
 
   /** The members that become global code. */
@@ -75,6 +81,14 @@ object MoveMainMethodsToGlobalCode {
   /** `static void main(String[] args)`, or a static parameterless `main`. */
   def isEntryPoint(method: JavaMethodDef[?]): Boolean =
     method.name == "main" && method.isStatic && method.parameters.size <= 1 && method.parameters.forall(_.javaType.isInstanceOf[JavaType.ArrayOf])
+
+  /** The method a global script (the members of a class with a program start) starts at: its `main(String[] args)`,
+    * else its static parameterless `main`.
+    */
+  def startOf[P](members: Seq[JavaStatement[P]]): Option[JavaMethodDef[P]] = {
+    val mains = members.collect { case method: JavaMethodDef[P] if isEntryPoint(method) => method }
+    mains.find(_.parameters.size == 1).orElse(mains.headOption)
+  }
 
   /** The parameters and local variables a method declares. */
   private def declaredIn(method: JavaMethodDef[?]): Set[String] =

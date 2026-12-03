@@ -122,6 +122,31 @@ object ProgrammingStateConverter {
       module.id -> (language -> StructurePath.definitions(declarations, language))
     }.toMap)
 
+  /** The main methods of `raw` ([[MainEntry]]), in the order the program has them: a run starts at the first one unless
+    * another one is chosen ([[withEntry]]). Java: each class's start method (`static void main(String[])`, as reading
+    * moves it to a global script); Python: the function its module code starts (`main()` or `Main.main()`, at most
+    * one). Programs of Java or of Python modules only.
+    */
+  def mainEntries(raw: RawProgram): PipelineResult[Vector[MainEntry]] = MainEntry.step(raw)
+
+  private val entryInfo = PipelineStepInfo("start-at-main", PipelineLayer.BeExpression, "Start at the chosen main method",
+    "Bei der gewählten main-Methode starten")
+
+  /** `raw` as the shared tree ([[toBeExpression]]), started at its main method `main` ([[mainEntries]])
+    * instead of its first one: startup runs that main, the others are not run (Java's later global scripts' starts are
+    * uncalled functions, [[it.evadid.vm.conversion.printing.EntryFunction.startingAt]]). Runs of a chosen main, by the
+    * interpreter and as Python to execute, start from this program. Fails for a main the program does not have.
+    */
+  def withEntry(raw: RawProgram, main: StructurePath): PipelineResult[ProgrammingStateBeExpression] =
+    Pipeline.continue(mainEntries(raw))(mains => Pipeline.continue(PipelineResult.of(entryInfo,
+      Option(mains.indexWhere(_.path == main)).filter(_ >= 0).fold[StepResult[Int]](StepResult.Failed(PipelineDiagnostic(PipelineMessage(
+        s"The program has no main method ${main.label}.", s"Das Programm hat keine main-Methode ${main.label}."))))(StepResult.Succeeded(_))))(index =>
+      toBeExpression(raw).map(program => program.expression match {
+        case start: BeStartProgram => program.copy(expression = EntryFunction.startingAt(start,
+          it.evadid.vm.naming.BeEntityName.fromCodeString(javacode.JavaToNeutral.startName(index))))
+        case _ => program
+      })))
+
   /** What reading `raw` into the shared tree changes ([[read]], sharing its cache): its steps' diagnostics before a
     * failure (the patterns applied, the parts made unsupported), each located by the innermost definition holding it
     * ([[definitionPaths]]). A change whose path lies within a definition (`path.startsWith(definition)`) rewrites it

@@ -12,8 +12,11 @@ object WorkerCommands {
   case class HealthRequest() derives ReadWriter
   case class HealthResult(service: String, commands: Seq[String]) derives ReadWriter
   case class ParseSnapXmlRequest(xml: String, tag: String) derives ReadWriter
-  /** A program to analyse; its library calls bind to its own dependencies. */
-  case class ProgramAnalysisRequest(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) derives ReadWriter
+  /** A program to analyse; its library calls bind to its own dependencies. `main` names the main method a run starts
+    * at, by default the program's first one ([[it.evadid.vm.conversion.ProgrammingStateConverter.withEntry]]).
+    */
+  case class ProgramAnalysisRequest(state: it.evadid.workbook.interactions.programming.state.ProgrammingState,
+      main: Option[it.evadid.vm.conversion.layer.StructurePath] = None) derives ReadWriter
   /** A program and the languages whose conversion of it to analyse. */
   case class ConversionAnalysisRequest(state: it.evadid.workbook.interactions.programming.state.ProgrammingState,
       targets: Seq[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage]) derives ReadWriter
