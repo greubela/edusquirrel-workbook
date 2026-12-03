@@ -74,7 +74,8 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
 
   /** Converts the answer to `tab`'s language; the converted answer then selects that tab's editor. The editor's
     * drafts are committed first, up to unreadable statements (drafts that cannot commit stay behind); the answer
-    * converts once that commit is written, after the current transaction.
+    * converts once that commit is written, after the current transaction. The request is registered after the commit
+    * (whose answer change forgets earlier requests), so any later change of the answer cancels the switch.
     */
   def switchTo(tab: EvaEditorTab): Future[Unit] =
     if answer.now().associatedLanguage == tab.language then {
@@ -82,20 +83,23 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
       lastSwitch.set(None)
       Future.unit
     } else {
+      val token = Request()
       commits.emit(())
+      request.set(Some(token))
       Future.unit.flatMap { _ =>
-        val source = answer.now()
-        val token = Request()
-        val language = human.now()
-        request.set(Some(token))
-        Future(tab.convert(source, environment, language)).map { outcome =>
-          if mounted.now() && request.now().contains(token) && answer.now() == source then {
-            outcome.toOption.foreach { converted =>
-              lastSwitch.set(None)
-              request.set(None)
-              answer.set(converted)
+        if !request.now().contains(token) then Future.unit
+        else {
+          val source = answer.now()
+          val language = human.now()
+          Future(tab.convert(source, environment, language)).map { outcome =>
+            if mounted.now() && request.now().contains(token) && answer.now() == source then {
+              outcome.toOption.foreach { converted =>
+                lastSwitch.set(None)
+                request.set(None)
+                answer.set(converted)
+              }
+              lastSwitch.set(Some(outcome))
             }
-            lastSwitch.set(Some(outcome))
           }
         }
       }

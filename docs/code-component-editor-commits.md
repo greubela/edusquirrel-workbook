@@ -61,7 +61,9 @@ final case class CodeComponentEditorState(
 - Pure commit logic: `modules/core/shared/.../vm/editing/commits/ProgramCommits.scala` (`shown`, `drafts`, `sizes`,
   `automatic`, `forced`, `rewrites`, `pending`, `rebased`); tests in `ProgramCommitsSpec`.
 - Editor state and commits: `modules/client/.../ComponentEditor/CodeComponentEditorState.scala`,
-  `CodeComponentEditor.scala`; fragment editors through `FragmentSource`.
+  `CodeComponentEditor.scala`; fragment editors through `FragmentSource`. Behaviour (drafts only on keystrokes, pause,
+  held-back rewrites, Ctrl+S, button, requests, unmount, MAJOR/MINOR, impossible drafts, Eva warnings and switch) in
+  `JavaCodeComponentEditorSpec`.
 - Eva: `EvaCommitControls`, `EvaConversionController.switchTo`, `EvaEditor` (tab and Run warnings),
   `WorkbookEvaEditor.environment` (MINOR Var, commit requests).
 
