@@ -7,7 +7,6 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{CodeView, EvaEditorConfig}
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.interactions.programming.ProgrammingExerciseEnvironment
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 /** The one rendering of programming exercises; renderers supply only what differs: Eva's configuration (languages
@@ -19,25 +18,23 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   * cards are created on opening, so they start from the current answer and are released when fullscreen closes.
   */
 object ProgrammingExerciseLine {
-  type Exercise[F <: InteractionFormat] = WorkbookInteractionElement[F] & ProgrammingExerciseEnvironment
-
-  def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: Exercise[F], answer: Var[ProgrammingState],
+  def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil,
       sideCards: () => Seq[ElementCard] = () => Nil)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
     AtomarLineRendering.cardLine(fullInfo, exercise, programCard(fullInfo, exercise, answer, config,
       () => editor(fullInfo, exercise, answer, config, task, sideCards())) +: overviewCards)
 
   /** Eva on `answer` beside the grading side panel with `task` and `sideCards`. */
-  def editor[F <: InteractionFormat](fullInfo: FullInfo, exercise: Exercise[F], answer: Var[ProgrammingState],
+  def editor[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, task: Option[LanguageMapContentId], sideCards: Seq[ElementCard])(using InteractionFormat.State[F] =:= ProgrammingState): EditorWithSidePanel =
     EditorWithSidePanel(WorkbookEvaEditor(fullInfo, exercise, answer, config),
       GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(exercise.elementId, _)),
         fullInfo.reporters.reportersFor(exercise).grading, sideCards))
 
   /** The answer in `config`'s languages, above the button opening `editor`. */
-  private def programCard[F <: InteractionFormat](fullInfo: FullInfo, exercise: Exercise[F], answer: Var[ProgrammingState],
+  private def programCard[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, editor: () => HtmlAppElement): ElementCard =
     AtomarLineRendering.editorCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"),
       CodeView.selectedProgram(answer.signal, fullInfo.homepage.programmingLanguage, Val(config.enabledLanguages),
-        exercise.environment, fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, config.snapConfig), editor)
+        fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, config.snapConfig), editor)
 }

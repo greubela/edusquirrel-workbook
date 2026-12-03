@@ -157,8 +157,8 @@ arrives, blocked ones keep their reason, ones with changes get `UiIcon.Warning` 
 accessible description (`HtmlTabbedElement.Availability`, `EvaConversionTexts.availability`). The hover/focus
 preparation is gone.
 
-Open: the analysis converts without the exercise environment and display language, while a switch still uses them
-(S6 removes both); overloaded Java methods block conversion without a reading diagnostic naming them.
+Open: overloaded Java methods block conversion without a reading diagnostic naming them. (S6 removed the exercise
+environment and display language from switches, so the analysis and a switch convert alike.)
 
 ## 5. UML warnings for code that changes when converted
 
@@ -227,6 +227,18 @@ the base; later streams get their own branch and PR into the base, which merges 
   (no `KnownDependencies.providedIn(…, environment)` filter), whether or not the program parses; only the «unknown»
   box still comes from the analysis, as its own diagram input (not merged into the library boxes), so it renders in
   its own style and can show a pending state while the analysis runs.
+  Status (branch `worktree-agent-abca834923e5dcd13`): done. Environments, names, `UnifyNames`, `SourceCalls`,
+  `inEnvironment` and the environment parameters (graders, annotators, previews, Eva, worker analysis, editors) are
+  gone; `Pipelines.rawToBe` binds library calls to the program's own dependencies; `ReadProgram.calledLibraries` and
+  `ProgrammingStateConverter.calledLibraries` report called libraries; exercises give their starting answers their
+  dependencies. Diagrams: `ExternalUmlClasses.libraries`/`unknown`, `UmlStructureSelector`'s `unknown` input
+  (`.uml-unknown-classes`, faded and `aria-busy` while pending). Deviations: only the optional libraries (turtle,
+  `fetchText`) are gated, console output (`System`) is a built-in; the Snap scene header now also stores the
+  dependencies, so Snap XML is self-contained (the mini project names turtle); an unknown member of a library class
+  (`System.out2`, `turtle.spin`) shows in its own «unknown» box beside the library box; `import turtle` alone is no
+  called library. Open: Python's flowchart gutter still reads without dependencies (it draws structure only);
+  `calledLibraries` has no editor caller yet, as no editor reads outside text (pastes and edits keep the answer's
+  dependencies).
 - **S7 Green flags (addendum in USER_PROMPT.txt):** core first (in parallel with S4/S6): the program's main methods
   as `StructurePath`s from the pipeline (Java: every `static void main(String[])`, D7; Python: its entry function /
   the class `main` its module code starts), running a chosen main (`ProgramEntry` selecting that global script; the

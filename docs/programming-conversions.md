@@ -6,8 +6,8 @@ For lossless module/file/archive storage before parsing, see [project formats (L
 
 There are exactly three kinds of converters, and exactly **one implementation of each kind per language**:
 
-1. **Raw → state**: text in a language becomes that language's state. `ProgrammingState.fromRaw(text, language)`
-   dispatches to `ProgrammingStateInternalRepresentation.fromRaw` (Java and Python: the language's parse step,
+1. **Raw → state**: text in a language becomes that language's state. `ProgrammingState.fromRaw(text, language,
+   dependencies)` (the program's libraries, see [below](#libraries-and-built-ins)) dispatches to `ProgrammingStateInternalRepresentation.fromRaw` (Java and Python: the language's parse step,
    `ProgrammingStateConverter.readState`, which returns a `PipelineResult`) or `ProgrammingStateSnapScalaModel.fromRaw`;
    nothing else turns text into a state. The internal representation keeps the text as typed (trimmed; Python's block
    headers without a body get `pass`; a blank text is the empty program) as one module of its `RawProgram`, and its
@@ -47,13 +47,13 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Responsibility | Location under `vm` |
 | --- | --- |
 | Editing API for the editors, on top of the conversion API (never `SourceParsing` or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `JavaMethodEditing`, `PythonMethodEditing`, `OwnerSources`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
-| Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`, `written`, `fragment`), views (`comparable`, `declarations`, `diagnostics`, `source`, `umlDiagram`, `externalUmlDiagram`), the entry function for the block editor (`withoutEntryFunction`, `withEntryFunction`) | `conversion` (`ProgrammingStateConverter`) |
+| Public API: Layer 0 I/O, reading (`toBeExpression`), writing (`toRaw`, `toBytes`, `written`, `fragment`), views (`comparable`, `declarations`, `diagnostics`, `source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`, `calledLibraries`), the entry function for the block editor (`withoutEntryFunction`, `withEntryFunction`) | `conversion` (`ProgrammingStateConverter`) |
 | Layer 0: formats, `RawProgram`, `ProjectCodec`, manifest | `conversion.project` |
 | Route assembly (`private[vm]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
 | Steps beside the route (`private[vm]`): a source as written (tokens, tolerant structure, Snap's XML document, declarations, class diagrams) and writing parts (fragments, Python to run, Snap documents) | `conversion` (`SourceSteps`, `WritingSteps`) |
 | Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations` | `conversion.layer` |
 | Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers | `conversion.javacode` (`JavaFrontend`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` |
-| Language-independent layer: `NeutralProgram`, `UnifyNames`, neutral patterns; built-in spellings | `conversion.neutral`, `conversion.intrinsics` |
+| Language-independent layer: `NeutralProgram`, neutral patterns; built-in spellings | `conversion.neutral`, `conversion.intrinsics` |
 | Binding (neutral → `BeExpression`) | `conversion.binding` (`ParsedProgramBuilder`, `JavaToExpression`, `PythonToExpression`) |
 | Views: declaration queries, UML class diagrams (library boxes from `KnownDependencies.api`, `LibraryStubs`), layout-free comparison | `conversion.views`, `structure` |
 | Writing a project: `LanguageWriter`, `ProjectLayout`; module layout of printers | `conversion.writing`, `conversion.printing` |
@@ -101,7 +101,7 @@ remainder; true division of two whole numbers prints as `(double) a / b`, which 
 shared numeric type has no fixed width, so `int` overflow is not preserved (conversions warn). Java integer division
 requires known 32-bit operands and a proven constant divisor other than `0` or `-1`; other cases remain unsupported. Snap shows the truncation
 `int(x)` of a repeatable number as `sign of x × floor of (abs of x)` and reads that pattern back as `int(x)`, so
-whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types: state meta information keeps variables' types and places and custom blocks' signatures. Exported
+whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types: state meta information keeps variables' types and places, custom blocks' signatures and the program's dependencies. Exported
 XML stores it as one JSON entry in the scene's code-mapping headers, which native Snap preserves
 ([`SnapMetaHeader`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapMetaHeader.scala)).
 An `int` variable takes only whole values; a fractional assignment rejects the conversion. Missing or damaged entries are ignored; values in native Snap projects supply the missing types.
@@ -118,29 +118,32 @@ subsets with semantic round-trip tests, not alternate interpreters or source rep
 
 `BeIntrinsic` identifies built-in behavior independently of names. `BeDependency`
 holds library definitions; `KnownDependencies` supplies them. Printers add required
-libraries, and parsers mask only exact definitions (ignoring layout). Edited copies
-remain user code. `JavaSpelling` owns Java operator/built-in spellings in both directions.
+libraries, and parsers mask only exact definitions (ignoring layout), which become dependencies of the program. Edited
+copies remain user code. `JavaSpelling` owns Java operator/built-in spellings in both directions.
 
 Unresolved paths bind to `BeUnknownDependency`: for example, `System.out2.println(x)`
 requires a root `System`, an `out2` attribute and its receiver's method. Generated
 stubs make the exported structure compile; they do not implement unknown behavior.
 
-### Name dictionaries
+### A state is self-contained
 
-`ProgrammingEnvironment.names` is an exercise's dictionary of the names its programs define, each a `BeEntityName`
-with spellings per human language (`zeichneQuadrat`, `drawSquare`). `UnifyNames` reads every spelling of an entry as
-that entry, so calls and definitions written in different human languages bind; `convertToLanguage(language,
-humanLanguage)` prints them in the selected one, in each language's naming style. Names without an entry keep their
-spelling; library and built-in names are unified by `IntrinsicSpellings` and the binder's known names.
+Every state carries its dependencies (`availableDependencies`; persisted by name, Snap also in its scene header), and
+its library calls bind to these only, in `Pipelines.rawToBe`: a call of a library the program does not depend on binds
+to its `BeUnknownDependency` like any unresolved name. Language operators and built-ins, console output included, always
+exist; the optional libraries' functions (turtle, `fetchText`; `KnownDependencies.libraryOf`) only through a
+dependency. Exercises configure their answers' dependencies (`KnownDependencies.libraries`, these and console output,
+for general programming exercises; drawing and sorting tasks give fewer). Nothing else selects libraries: graders,
+previews, annotators, Eva's conversions and the worker's analysis take the state alone, and caches are keyed by the
+program, which holds its dependencies. Snap's palette controls available blocks.
 
-### Exercise environments
+Text read without a context (`fromRaw(text, language)`) depends on no library, so a lone `forward(10)` is an unknown
+call. Reading reports the known libraries a program calls without adding them (`ReadProgram.calledLibraries`,
+`ProgrammingStateConverter.calledLibraries`); whoever reads text decides: exercises give their starting programs their
+dependencies (`withDependencies`), editors' edits keep the answer's, and authored content passes them to `fromRaw`.
+Class diagrams draw the state's libraries as «library» boxes (`libraryUmlDiagram`, also while the program does not read)
+and the analysis's unknown dependency as separate «unknown» boxes (`unknownUmlDiagram`).
 
-`ProgrammingEnvironment` selects available libraries. `state.inEnvironment(env)`
-shares derivations for that environment; ordinary state projections use all libraries.
-Exercises pass their environment to graders, Eva conversions and worker analysis.
-Language operators/built-ins always exist; unavailable library calls bind as unknown
-code. Snap's palette controls available blocks. See `ProgrammingLibrary` and
-`ProgrammingExerciseEnvironment` for library names and exercise defaults.
+Names a program defines keep their spelling: there is no dictionary of names across human languages.
 
 ## Lists and arrays
 
@@ -373,7 +376,7 @@ lists them, in this order:
 | --- | --- | --- |
 | Normalized | `java-compound-assignment`, `java-increment`, `java-move-main-methods-to-global-code` | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard`, `python-print-to-error-stream` |
 | Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | `python-unsupported-statement`, `python-unsupported-expression` |
-| Language independent | `intrinsics-read-java`, then the shared `names-unify-dictionary-spellings`, `neutral-while-to-counting-for` | `intrinsics-read-python`, then the shared ones |
+| Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | `intrinsics-read-python`, then the shared ones |
 
 Snap applies `intrinsics-read-snap` and the shared ones; its normalizing and adjusting steps apply no pattern.
 `ConversionDiagnosticsSpec` pins these lists.

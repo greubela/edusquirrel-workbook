@@ -47,7 +47,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   import it.evadid.workbook.interactions.qr.*
   import it.evadid.workbook.interactions.qr.QrCode
   import it.evadid.vm.test.{ProgrammingTestSuite, SampleBeTest}
-  import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
+  import it.evadid.vm.conversion.dependencies.KnownDependencies
 
   private def content(id: String) = LanguageMapContentId(id)
   private val lineGraphic = TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")
@@ -100,13 +100,13 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       TurtleStitchExploreProjectElement("turtle-explore", special),
       TurtleStitchRecreateShapeInteractionLegacy("turtle-legacy", special),
       TurtleRecreateShapeInteraction("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, customExerciseConfig = Some(RecreateTurtleDidacticConfig.defaultForPalette(ProgrammingEditorPalette.Embroidery).copy(maxCommandUsage = twoForwards)),
-        environment = ProgrammingEnvironment.of(ProgrammingLibrary.Turtle)),
+        dependencies = Set(KnownDependencies.turtle)),
       ProgrammingExercise("programming", Some(SampleBeTest("assert True")), ProgrammingEditorPalette.Embroidery, Some(special),
-        ProgrammingEnvironment.of(ProgrammingLibrary.Turtle, ProgrammingLibrary.Web)),
-      ProgrammingExerciseFullJava("java", Some(SampleBeTest("assert False")), environment = ProgrammingEnvironment.of(ProgrammingLibrary.Web)),
+        dependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText)),
+      ProgrammingExerciseFullJava("java", Some(SampleBeTest("assert False")), dependencies = Set(KnownDependencies.fetchText)),
       SortListExercise("sort", ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    pass", Python), "sortiere", Seq(3, 1, 2), Seq(Seq(2, 1), Seq()),
         SortingMethod.BubbleSort, Seq(Python), Seq(ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, "sort-loop", content("test/loop"))),
-        Some(content("exercise/sort")), ProgrammingEnvironment.of(ProgrammingLibrary.Web)),
+        Some(content("exercise/sort")), Set(KnownDependencies.fetchText)),
       MailboxInteraction("mailbox", inbox, special, allowCompose = true, imageDirectory = Some(special)),
       CreateQrCodeInteraction("qr", QrCodeRequirements(minBytes = 2, maxBytes = Some(200), requiredMask = Some(3)), QrCode.fromText(special)),
       TextInteraction("text-1"),
@@ -209,8 +209,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         assertEquals(restored.elementId, original.elementId)
         assertEquals(restored.comparisonPolicy, policy)
         assertEquals(restored.initProgram, source)
-        assertEquals(restored.defaultValue, source.withDependencies(
-          it.evadid.vm.conversion.dependencies.KnownDependencies.ofLibraries(original.environment)), "the draft gains only the libraries")
+        assertEquals(restored.defaultValue, source.withDependencies(original.dependencies), "the draft gains only the dependencies")
         val saved = original.interactionFormat.stateSerializer.serialize(source)
         assertEquals(restored.interactionFormat.stateSerializer.serialize(source), saved)
         assertEquals(restored.interactionFormat.stateSerializer.deserialize(saved), source)
@@ -230,13 +229,11 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     val grader = ProgrammingUnitTestGrader("draw-line", """assert run_function("linie", [10])["commands"] == [["forward", 10]]""",
       importance = OPTIONAL_TEST, publicDescription = Some(content("turtle/draw-line")),
       publishProgramObservation = true, publishInvocationArguments = true, publishCommandComparison = true,
-      sharedProgramEnvironment = Some(ProgrammingEnvironment.all))
+      sharedProgram = true)
     val withSuite = stock.copy(testSuite = Some(ProgrammingTestSuite(List(grader))))
-    val boundGrader = grader.copy(sharedProgramEnvironment = Some(stock.environment))
 
     assert(!stock.toSerialized.allConstructorFields.contains("testSuite"))
-    assertNotEquals(boundGrader, grader)
-    assertEquals(withSuite.gradingElements, stock.gradingElements :+ boundGrader)
+    assertEquals(withSuite.gradingElements, stock.gradingElements :+ grader)
     List(stock, withSuite).foreach { exercise =>
       val json = WorkbookElementFactory.serializerRefBasedJson
       val restored = List(

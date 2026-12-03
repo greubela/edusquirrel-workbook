@@ -6,7 +6,6 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method, StaticMethod}
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.{BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.binding.SymbolTable.ParseContext
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, DictIntrinsics, IntrinsicTheme, ListIntrinsics, SetIntrinsics, TextIntrinsics}
@@ -20,11 +19,11 @@ import it.evadid.vm.types.BeDataType.{DictType, ListType, SetType}
 /** How [[ParsedProgramBuilder]] binds calls and member reads to definitions. The receiver decides: a name that is a
   * class (and no variable) is the class itself; any other receiver's static type picks a text's or collection's
   * intrinsic or its class's method; a call without receiver binds to the program's functions, then to the libraries
-  * `environment` provides ([[SymbolTable.ParseContext.resolveFunction]]). The builder lends how it builds receivers
+  * the program depends on ([[SymbolTable.ParseContext.resolveFunction]]). The builder lends how it builds receivers
   * (`expression`), writes source back (`describe`, `written`), widens whole numbers (`coerced`) and operates on lists
   * (`listOperation`).
   */
-private[binding] final class CallBinding(language: ProgrammingLanguage, environment: ProgrammingEnvironment,
+private[binding] final class CallBinding(language: ProgrammingLanguage,
     expression: NeutralExpression => ParseStep[BeExpression], describe: NeutralExpression => String, written: BeExpression => String,
     coerced: (BeExpression, BeDataType) => BeExpression,
     listOperation: (BeExpression, BeIntrinsic, List[BeExpression], String) => BeExpression) {
@@ -48,7 +47,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, environm
           case _: BeClassReference => owner.staticAttributes
           case _ => owner.attributes
         }
-        members.find(_.name.universalInterpretation() == environment.entityName(name).universalInterpretation())
+        members.find(_.name.universalInterpretation() == it.evadid.vm.naming.BeEntityName.fromCodeString(name).universalInterpretation())
           .map(member => BeMemberAccess(instance, member))
       }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language))))
 
@@ -71,7 +70,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, environm
       BeDefineFunction(Nil, None, BeExpression.pass, BeFunctionTypeInfo(Some(owner.copy(methods = Nil)), None, Constructor)))
 
   private def findMethod(owner: BeDefineClass, sourceName: String): Option[BeDefineFunction] =
-    owner.methods.find(_.functionTypeInfo.displayName.universalInterpretation() == environment.entityName(sourceName).universalInterpretation())
+    owner.methods.find(_.functionTypeInfo.displayName.universalInterpretation() == it.evadid.vm.naming.BeEntityName.fromCodeString(sourceName).universalInterpretation())
 
   /** `path(arguments)`, a call written by name: a class's constructor (`Player(…)`), a class's static method
     * (`Main.forward(…)`), a method of an object a variable or the current object holds (`team.add(…)`), or else a

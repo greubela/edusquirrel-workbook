@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.BeProgram
 import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.code.defining.BeDependency
 import scala.concurrent.ExecutionContext
 import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter}
 import it.evadid.vm.conversion.project.RawProgram
@@ -52,15 +52,15 @@ final class PythonSource private[source] (val source: String) extends ParsedSour
   /** Reading up to the neutral layer, with its steps' diagnostics (the Python patterns it applied). */
   private lazy val reading = Pipelines.python.fromParsed(read)
 
-  /** The program in `environment`: the text as its one module, read through the conversion API
-    * ([[ProgrammingStateConverter.read]], kept per text and environment), each function with the definition it became.
-    * A program without a shared form throws its conversion error.
+  /** The program of the text as the one module of a program depending on `dependencies` (none: library calls are
+    * unknown), read through the conversion API ([[ProgrammingStateConverter.read]], kept per text and dependencies), each
+    * function with the definition it became. A program without a shared form throws its conversion error.
     */
-  def parsed(environment: ProgrammingEnvironment = ProgrammingEnvironment.all): PythonProgramParsed =
-    byEnvironment.tryLoadingSync(environment)(using ExecutionContext.global).get
+  def parsed(dependencies: Set[BeDependency] = Set.empty): PythonProgramParsed =
+    byDependencies.tryLoadingSync(dependencies)(using ExecutionContext.global).get
 
-  private val byEnvironment = AsyncDataCache[ProgrammingEnvironment, PythonProgramParsed](ConsoleLogger("PythonSource"), SyncCacheFunction { environment =>
-    val read = ProgrammingStateConverter.read(RawProgram(PythonFrontend.single(source)), environment).orThrow
+  private val byDependencies = AsyncDataCache[Set[BeDependency], PythonProgramParsed](ConsoleLogger("PythonSource"), SyncCacheFunction { dependencies =>
+    val read = ProgrammingStateConverter.read(RawProgram(PythonFrontend.single(source), dependencies)).orThrow
     PythonProgramParsed(syntax, BeProgram(read.program.expression), syntax.subtree.collect { case function: PythonFunctionDef[Parsed] @unchecked =>
       PythonFunctionParsed(function, read.sourceFunctions.get(function.span)) }.toVector, read.sourceOrigins, read.appliedPatterns)
   })

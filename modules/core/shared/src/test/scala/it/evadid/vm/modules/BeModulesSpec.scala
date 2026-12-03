@@ -1,5 +1,7 @@
 package it.evadid.vm.modules
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
@@ -7,7 +9,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
 class BeModulesSpec extends FunSuite {
-  private val mixed = ProgrammingState.fromRaw("forward(10)\nprint(1)\nright(90)\n", Python).toBeExpression
+  private val mixed = ProgrammingState.fromRaw("forward(10)\nprint(1)\nright(90)\n", Python, KnownDependencies.libraries).toBeExpression
 
   test("the registry lists the predefined modules, each owning exactly its library's functions") {
     assertEquals(BeModules.all.map(_.name), Seq("Turtle", "SystemFunctionality"))
@@ -29,7 +31,7 @@ class BeModulesSpec extends FunSuite {
   test("an expression lists the calls of one module's functions in source order") {
     assertEquals(mixed.expression.moduleCalls(BeModules.Turtle).map(_.funcDef.functionTypeInfo.displayName.universalInterpretation()),
       Vector("forward", "right"))
-    val java = ProgrammingState.fromRaw("public class Main {\n  static void f() { Turtle.forward(5); }\n  public static void main(String[] args) { f(); }\n}", Java)
+    val java = ProgrammingState.fromRaw("public class Main {\n  static void f() { Turtle.forward(5); }\n  public static void main(String[] args) { f(); }\n}", Java, KnownDependencies.libraries)
     assertEquals(java.toBeExpression.expression.moduleCalls(BeModules.Turtle).size, 1, "calls inside functions count too")
   }
 
@@ -42,7 +44,7 @@ class BeModulesSpec extends FunSuite {
   }
 
   test("completed module commands refuse partial runs") {
-    val failing = ProgrammingState.fromRaw("forward(10)\nvalues = [1]\nprint(values[5])\n", Python).toBeExpression.execute()
+    val failing = ProgrammingState.fromRaw("forward(10)\nvalues = [1]\nprint(values[5])\n", Python, KnownDependencies.libraries).toBeExpression.execute()
     assertEquals(failing.moduleCommands(BeModules.Turtle).size, 1, "commands before the failure are kept")
     intercept[IllegalArgumentException](failing.completedModuleCommands(BeModules.Turtle))
   }

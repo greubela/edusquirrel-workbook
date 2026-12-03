@@ -31,8 +31,8 @@ class PythonParserSpec extends FunSuite {
 
   /** The binder's details for `source`: its neutral program, read like a program's ([[it.evadid.vm.conversion.Pipelines.neutralReading]]), bound. */
   private def parsedPython(source: String): PythonToExpression.Details =
-    PythonToExpression.convert(it.evadid.vm.conversion.Pipelines.neutralReading(it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all)(
-      SourceParsing.parse(source, SourceLanguage.Python).neutral).orThrow, it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all)._2
+    PythonToExpression.convert(it.evadid.vm.conversion.Pipelines.neutralReading(
+      SourceParsing.parse(source, SourceLanguage.Python).neutral).orThrow, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)._2
 
   private def renderedPython(expression: BeExpression): String = BeToPython.fragment(expression, English)
 

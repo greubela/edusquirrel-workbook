@@ -3,7 +3,7 @@ package it.evadid.vm.analysis
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.BeUnknownDependency
-import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, UnknownDependencies}
+import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
@@ -45,9 +45,9 @@ object ProgramAnalysis {
 
   private def reason(error: Throwable): String = Option(error.getMessage).filter(_.nonEmpty).getOrElse(error.getClass.getSimpleName)
 
-  /** The analysis of `state` in an exercise providing `environment`'s libraries. */
-  def of(state: ProgrammingState, environment: ProgrammingEnvironment = ProgrammingEnvironment.all): ProgramAnalysis = {
-    val derivations = state.inEnvironment(environment)
+  /** The analysis of `state`, whose library calls bind to its own dependencies. */
+  def of(state: ProgrammingState): ProgramAnalysis = {
+    val derivations = state.derivations
     val expression = Try(derivations.expression)
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
     val unsupported = placeholders.map(_.originalSource)
@@ -60,8 +60,8 @@ object ProgramAnalysis {
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet
     val warnings = state.associatedLanguage match {
-      case Java => JavaSourceWarnings.of(derivations.javaSource, unknownPaths)
-      case Python => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths)
+      case Java => JavaSourceWarnings.of(derivations.javaSource, unknownPaths, state.availableDependencies)
+      case Python => PythonSourceWarnings.of(derivations.pythonSource, unknownPaths, state.availableDependencies)
       case _ => Nil
     }
     ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings)

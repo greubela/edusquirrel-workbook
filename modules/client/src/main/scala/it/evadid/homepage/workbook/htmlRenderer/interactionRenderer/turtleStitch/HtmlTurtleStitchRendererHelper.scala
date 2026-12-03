@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
@@ -96,14 +96,15 @@ object HtmlTurtleStitchRendererHelper {
 
   private def renderProjectCodePreviewWithAsyncXml(fullInfo: FullInfo, xml: Observable[Option[String]]): Element = {
 
-    // Workbooks without programming languages keep their Snap! projects as blocks.
+    // Workbooks without programming languages keep their Snap! projects as blocks. The projects draw: they are read as
+    // programs depending on every library an exercise can give.
     val offered = fullInfo.signals.availableProgrammingLanguages.map(languages => if languages.isEmpty then Seq(SnapLanguage) else languages)
     div(
       cls := "preview-card",
       div(
         cls := "preview-content",
-        child <-- xml.map(_.fold(emptyNode)(xml => CodeView.selectedProgram(Val(ProgrammingState.fromRaw(xml, SnapLanguage)),
-          fullInfo.homepage.programmingLanguage, offered, ProgrammingEnvironment.all,
+        child <-- xml.map(_.fold(emptyNode)(xml => CodeView.selectedProgram(Val(ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)),
+          fullInfo.homepage.programmingLanguage, offered,
           fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, SnapCodeEditorConfig.Testing)))
       )
     )

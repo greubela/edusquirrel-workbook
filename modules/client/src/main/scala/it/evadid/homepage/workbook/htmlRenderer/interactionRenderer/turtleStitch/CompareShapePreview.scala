@@ -2,7 +2,6 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 
 import it.evadid.homepage.control.model.FullInfo
 
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
@@ -25,7 +24,7 @@ import scala.util.{Failure, Try}
   * mounted view owns and reuses one JSXGraph board.
   */
 final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[ProgrammingState], expected: TurtleGraphic, policy: TurtleDrawingPolicy,
-    environment: ProgrammingEnvironment, delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) extends HtmlAppElement {
+    delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) extends HtmlAppElement {
 
   private given ExecutionContext = ExecutionContext.global
 
@@ -34,7 +33,7 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
       commands => Try(TurtleDrawingGrading.assess(commands, expected, policy)))
 
   private lazy val rendering = new DeferredRendering[ProgrammingState, TurtleDrawingGrading.Assessment](source,
-    state => analyzer.analyse(state, environment).flatMap(analysis => Future.fromTry(assessment(analysis))), delay)
+    state => analyzer.analyse(state).flatMap(analysis => Future.fromTry(assessment(analysis))), delay)
 
   /** The last successful assessment stays drawn, each new one on a fresh board; a failure hides it behind its
     * message until the next success. */

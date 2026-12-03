@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import com.raquo.airstream.ownership.ManualOwner
@@ -64,8 +64,8 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     val program = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
     val selection = Var(Option.empty[UmlEntityKey])
     // As the structure editor composes it: the program's classes, then its dependencies' read-only boxes.
-    val diagram = program.signal.map(state => ProgrammingStateConverter.umlDiagram(state).including(ProgrammingStateConverter.externalUmlDiagram(AppLanguage.Java, 
-      KnownDependencies.providedIn(state.availableDependencies, ProgrammingEnvironment.all), None)))
+    val diagram = program.signal.map(state => ProgrammingStateConverter.umlDiagram(state)
+      .including(ProgrammingStateConverter.libraryUmlDiagram(AppLanguage.Java, state.availableDependencies)))
     val selector = UmlStructureSelector(diagram, selection.signal, selection.writer.contramap(Some(_)),
       classFooter = _ => span(cls := "spec-footer"), labels = labels)
     val unmount = mount(selector.getDomElement())
@@ -89,23 +89,34 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     } finally unmount()
   }
 
-  test("recognized library members, implied members and unknown classes are told apart") {
-    val program = ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Helper.run(4); } }", Java)
+  test("library boxes and the analysis's unknown boxes are told apart; the unknown ones fade while pending") {
+    val program = ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Helper.run(4); } }",
+      Java, Set(KnownDependencies.system))
     val analysis = it.evadid.vm.analysis.ProgramAnalysis.of(program)
-    val diagram = ProgrammingStateConverter.umlDiagram(program).including(ProgrammingStateConverter.externalUmlDiagram(AppLanguage.Java, KnownDependencies.providedIn(program.availableDependencies, ProgrammingEnvironment.all), analysis.unknownDependency))
+    val diagram = ProgrammingStateConverter.umlDiagram(program).including(ProgrammingStateConverter.libraryUmlDiagram(AppLanguage.Java, program.availableDependencies))
+    val unknown = Var(UmlStructureSelector.Unknown(ProgrammingStateConverter.unknownUmlDiagram(analysis.unknownDependency.get), pending = false))
     val selection = Var(Option.empty[UmlEntityKey])
-    val unmount = mount(UmlStructureSelector(Val(diagram), selection.signal, selection.writer.contramap(Some(_)), labels = labels).getDomElement())
+    val unmount = mount(UmlStructureSelector(Val(diagram), selection.signal, selection.writer.contramap(Some(_)), labels = labels,
+      unknown = unknown.signal).getDomElement())
     try {
-      def box(name: String) = dom.document.querySelector(s".uml-class[data-uml-class='$name']")
-      def implied(name: String) = (0 until box(name).querySelectorAll(".uml-entry--implied").length)
-        .map(box(name).querySelectorAll(".uml-entry--implied")(_).textContent)
-      assert(box("System").classList.contains("uml-class--library"))
-      assertEquals(implied("System"), Seq("+out2: SystemOut2"))
-      assertEquals(box("System").querySelector(".uml-entry--implied").getAttribute("title"), "implied")
-      assert(box("System").textContent.contains("+out: PrintStream"))
-      assert(box("Helper").classList.contains("uml-class--unknown"))
-      assertEquals(box("Helper").querySelector(".uml-class__stereotype").textContent, "«unknown»")
-      assertEquals(implied("Helper"), Seq("+run(arg0)"))
+      def library(name: String) = dom.document.querySelector(s".uml-class--library[data-uml-class='$name']")
+      def unknownBox(name: String) = dom.document.querySelector(s".uml-unknown-classes > .uml-class--unknown[data-uml-class='$name']")
+      def implied(box: dom.Element) = (0 until box.querySelectorAll(".uml-entry--implied").length).map(box.querySelectorAll(".uml-entry--implied")(_).textContent)
+      assert(library("System").textContent.contains("+out: PrintStream"))
+      assertEquals(implied(library("System")), Seq.empty[String])
+      // The program's `out2` is implied by its use but defined nowhere: an unknown `System` box next to the library's.
+      assertEquals(implied(unknownBox("System")), Seq("+out2: SystemOut2"))
+      assertEquals(unknownBox("System").querySelector(".uml-entry--implied").getAttribute("title"), "implied")
+      assertEquals(unknownBox("Helper").querySelector(".uml-class__stereotype").textContent, "«unknown»")
+      assertEquals(implied(unknownBox("Helper")), Seq("+run(arg0)"))
+      val group = dom.document.querySelector(".uml-unknown-classes")
+      assert(!group.classList.contains("uml-unknown-classes--pending"))
+      unknown.update(_.copy(pending = true))
+      assert(group.classList.contains("uml-unknown-classes--pending"), "the last analysis's boxes stay, marked pending")
+      assertEquals(group.getAttribute("aria-busy"), "true")
+      assertEquals(unknownBox("Helper").getAttribute("data-uml-class"), "Helper")
+      unknown.set(UmlStructureSelector.Unknown.none)
+      assertEquals(dom.document.querySelectorAll(".uml-class--unknown").length, 0)
     } finally unmount()
   }
 

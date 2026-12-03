@@ -4,7 +4,7 @@ All textual `ProgrammingState` parsing enters through
 [`SourceParsing.parse(source, language)`](../modules/core/shared/src/main/scala/it/evadid/vm/parsing/source/SourceParsing.scala).
 Java, Python and Snap own separate, lazy stages behind this entry point. Recent small
 sources are reused globally; large projects stay with their owner. Java/Python binding
-results are cached per `ProgrammingEnvironment`.
+results are cached per program, which holds the dependencies its library calls bind to.
 Editors and analyses read these stages instead of invoking grammars themselves. Code outside `vm` (editors, states,
 graders, the worker) reads a text through `ProgrammingStateConverter.source(text, language)`, a `SourceView` of the
 same stages with the declarations, unreadable parts, balance and Java's entry classes, and no syntax tree, and Snap XML
@@ -15,7 +15,7 @@ through `ProgrammingStateConverter.snapDocument`. Only the flowchart gutters rea
 | `structured` | Tolerant FastParse tokens and declarations with source spans; read only by raw-text splitting (`StructuredProgramConversions`), Python's flowchart rows and Java's integer-width warning | Tolerant FastParse XML tokens with spans and completion flags |
 | `syntax` | The language's sealed syntax tree of any text (`conversion.javacode`, `conversion.pythoncode`); unreadable parts stay as unparsable nodes | FastParse XML grammar: a lossless `SnapScalaModel.Document`, or a located `SyntaxFailure` |
 | `declarations`, `balanced`, `onlyTriviaAround` | Read from `syntax`: classes, members and functions with spans (`ProgramDeclarations`), whether the unreadable parts close their brackets, strings and comments, and whether a range holds only comments and whitespace (`SyntaxTrivia`) | — |
-| Conversion | `neutral` lowers the tree to `NeutralProgram`; `parsed(environment)` binds it to `BeExpression` (routes in `Pipelines`) | `project`, `unsupportedSelectors` and `parsed` (lowered to the neutral layer and bound like Java and Python), each an `Either` with a located conversion error |
+| Conversion | `neutral` lowers the tree to `NeutralProgram`; `parsed(dependencies)` binds it to `BeExpression` with the program's libraries (routes in `Pipelines`) | `project`, `unsupportedSelectors` and `parsed` (lowered to the neutral layer and bound like Java and Python), each an `Either` with a located conversion error |
 
 Unfinished or invalid text remains inspectable in `structured`. Later stages may fail
 or preserve unreadable statements as explicit source placeholders; they must not
@@ -25,7 +25,7 @@ syntax parsing, preserving source offsets.
 ```scala
 val source = SourceParsing.parse(code, SourceLanguage.Java)
 val declarations = source.declarations.allFunctions // read from the tree, also while typing
-val program = source.parsed(environment)        // may report a conversion failure
+val program = source.parsed(state.availableDependencies) // may report a conversion failure
 ```
 
 Typed models enter converters directly: a `SnapScalaModel.Document` must not be
@@ -60,4 +60,4 @@ retain their syntax identity. A state's text is read as it is printed, so the bo
 
 Tests: `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `JavaStructuredSpec`, `PythonStructuredSpec`, `SnapSourceSpec` and
 `SourceParsingSpec`. See [programming conversions](programming-conversions.md)
-for state formats, environments and conversion semantics.
+for state formats, libraries and conversion semantics.

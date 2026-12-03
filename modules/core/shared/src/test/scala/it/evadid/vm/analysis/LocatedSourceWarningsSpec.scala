@@ -10,7 +10,7 @@ class LocatedSourceWarningsSpec extends FunSuite {
   test("identical unknown calls in nested Python blocks have distinct original positions") {
     val text = "\r\n\tdef f():\r\n\t\tmissing(1)\r\n\t\tmissing(1)\r\n"
     val source = SourceParsing.parse(text, SourceLanguage.Python)
-    val warnings = PythonSourceWarnings.of(source, Set(Seq("missing")))
+    val warnings = PythonSourceWarnings.of(source, Set(Seq("missing")), Set.empty)
     assertEquals(warnings.map(w => (w.startLine, w.startColumn, w.endColumn)), Seq((3, 3, 10), (4, 3, 10)))
   }
 

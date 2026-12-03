@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import it.evadid.vm.parsing.source.SourceParsing
@@ -32,7 +34,7 @@ class SnapLayoutRoundTripSpec extends FunSuite {
     val exported = BeToSnap.project(SnapTestReading.read(xml).expression).toXml
     assertEquals("<script ".r.findAllIn(exported).size, 2, exported)
     def commands(snap: String) = it.evadid.workbook.interactions.programming.state
-      .ProgrammingState.fromRaw(snap, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage).toBeExpression.turtleCommandExecutionInfo.completedCommands
+      .ProgrammingState.fromRaw(snap, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.completedCommands
     assertEquals(commands(exported), commands(xml))
     assertEquals(commands(xml).map(_.args), List(List(10.0)))
   }

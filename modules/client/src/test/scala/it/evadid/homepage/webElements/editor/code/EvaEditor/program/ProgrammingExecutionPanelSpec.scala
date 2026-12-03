@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{LocalWorker, SharedWorker}
 import it.evadid.util.logging.BasicLogger
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
@@ -43,10 +43,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   /** One programming exercise starting at `program`; `python` stands in for Pyodide and may report parts. */
   private final class Fixture(program: ProgrammingState,
       python: (RunPythonRequest, ExecutionProgress) => Future[RunPythonResult] = (request, _) => console(request),
-      annotator: ProgramTraceAnnotator = ProgramTraceAnnotator(ProgrammingEnvironment.all)) {
+      annotator: ProgramTraceAnnotator = ProgramTraceAnnotator()) {
     val requests = State(Vector.empty[RunPythonRequest])
     private val executor = ExecutionClient(Seq(
-      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.environment))),
+      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state))),
       WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => { requests.update(_ :+ request); python(request, progress) })))
     val runWorkers = LocalWorker.Factory(executor)
     private val analysisWorkers = LocalWorker.Factory(executor)
@@ -71,13 +71,13 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val answer: Signal[ProgrammingState] = interactions.answerSignal(interaction)
     def setAnswer(value: ProgrammingState): Unit = interactions.setStateFromUserInteraction(interaction, value, UpdateImportance.MAJOR)
     def history = interactions.currentHistory(interaction)
-    def panel(): Element = ProgrammingExecutionPanel(answer, ProgrammingEnvironment.all, labels,
+    def panel(): Element = ProgrammingExecutionPanel(answer, labels,
       ProgramTraceSource.of(interactions, interaction, BasicLogger()), ProgramAnalyzer(SharedWorker(() => analysisWorkers()))).getDomElement()
   }
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
-    val execution = ProgrammingState.fromRaw(request.code, Python).toBeExpression.programExecution
+    val execution = ProgrammingState.fromRaw(request.code, Python, KnownDependencies.libraries).toBeExpression.programExecution
     RunPythonResult(ujson.Null, ProgramLogEvent.printed(Instant.EPOCH, execution.stdout, execution.stderr), Nil)
   }
 
@@ -91,8 +91,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private def log(root: dom.Element) = text(root, "[role=log]")
 
   Seq[ProgrammingState](
-    ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }", Java),
-    ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python)
+    ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }", Java, KnownDependencies.libraries),
+    ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python, KnownDependencies.libraries)
   ).foreach { program =>
     test(s"${program.associatedLanguage} runs as a recorded trace annotation with exact console newlines") {
       val fixture = Fixture(program)
@@ -143,7 +143,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val fixture = Fixture(ProgrammingState.fromRaw("while True:\n    print('tick')\n", Python), (_, progress) => {
       progress.send(Seq(entry(ProgramLogKind.Output, "tick\n")))
       Promise[RunPythonResult]().future
-    }, ProgramTraceAnnotator(ProgrammingEnvironment.all, 200.millis))
+    }, ProgramTraceAnnotator(200.millis))
     val panel = fixture.panel()
     val close = mount(panel)
     eventually(!run(panel.ref).disabled, "analysed").flatMap { _ =>

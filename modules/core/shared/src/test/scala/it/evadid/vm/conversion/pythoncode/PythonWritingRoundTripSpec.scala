@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Python, ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.views.LayoutFreeProgram
@@ -21,10 +23,10 @@ class PythonWritingRoundTripSpec extends FunSuite {
     result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
   }
 
-  private def written(text: String): String = converted(ProgrammingState.fromRaw(text, Python).toBeExpression, Python).toPythonState.toString
+  private def written(text: String): String = converted(ProgrammingState.fromRaw(text, Python, KnownDependencies.libraries).toBeExpression, Python).toPythonState.toString
 
   private def through(text: String, language: ProgrammingLanguage): String =
-    converted(converted(ProgrammingState.fromRaw(text, Python).toBeExpression, language).toBeExpression, Python).toPythonState.toString
+    converted(converted(ProgrammingState.fromRaw(text, Python, KnownDependencies.libraries).toBeExpression, language).toBeExpression, Python).toPythonState.toString
 
   private val programs: Seq[(String, String)] = Seq(
     ("module variables and functions",

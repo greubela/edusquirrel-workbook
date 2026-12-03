@@ -19,9 +19,7 @@ private[vm] object SourceSteps {
   /** A text and its tokens ([[it.evadid.vm.parsing.source.SourceTokens]]). */
   final case class TokensRead(source: String, tokens: Seq[it.evadid.vm.parsing.source.SourceTokens.Token])
 
-  /** Java's tokens; the structure step and the calls a text makes ([[it.evadid.vm.parsing.source.SourceCalls]]) read them.
-    * Cached by the text.
-    */
+  /** Java's tokens, which the structure step reads; cached by the text. */
   val javaTokens: SyncPipeline[String, TokensRead] =
     step("java-tokens", PipelineLayer.Parsed, "Read the Java tokens", "Java-Tokens lesen")((text: String) =>
       TokensRead(text, it.evadid.vm.parsing.source.SourceTokens.lex(text, python = false))).cachedBy(identity, Some(32))
