@@ -24,7 +24,9 @@
   exercise that wants translated names for its own definitions provides them as an explicit module (a dependency),
   otherwise its template is single-language. `UnifyNames` and `ProgrammingEnvironment.names` are removed. Raw text
   without a context has no dependencies; detection of called libraries becomes a pipeline result, which editors or
-  exercises add explicitly. Legacy `usesDependencies` become the dependencies.
+  exercises add explicitly. Legacy `usesDependencies` become the dependencies. Accepted consequence: context-free
+  text calling `forward()` reads as an unknown dependency; editors pass the exercise's dependencies for pasted or
+  uploaded code.
 - Working rule: after every step check that callers consolidate on `ProgrammingStateConverter` (extend it only with
   small, reused, atomic members) and that layers stay separate (add a layer or data structure rather than duplicate).
 
