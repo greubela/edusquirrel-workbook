@@ -1,7 +1,7 @@
 package it.evadid.vm.editing.commits
 
-import it.evadid.vm.editing.text.OwnerSources
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.editing.commits.ProgramCommits.Sources
 import it.evadid.vm.editing.commits.SourceDiff.{Region, Span}
 
@@ -24,7 +24,7 @@ object UncommittedChanges {
       val spans = SourceDiff.spans(before, after)
       val starts = shown.scanLeft(0)((offset, owner) => offset + owner._2.length + 2)
       val unreadable = shown.zip(starts).flatMap { case ((_, source), start) =>
-        OwnerSources.unreadableSpans(language, source).map(span => (start + span.start, start + span.end))
+        ProgrammingStateConverter.source(source, language).unreadable.map(span => (start + span.start, start + span.end))
       }.filter((from, to) => spans.exists(span => span.shown.start.offset < to.max(from + 1) && from < span.shown.end.offset.max(span.shown.start.offset + 1)))
       UncommittedChanges(spans, unreadable.map((from, to) => Region(position(after, from), position(after, to))).toVector)
     }

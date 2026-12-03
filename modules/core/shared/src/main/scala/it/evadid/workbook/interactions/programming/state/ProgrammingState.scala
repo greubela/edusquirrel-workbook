@@ -364,13 +364,12 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
   def withText(edited: String): ProgrammingStateInternalRepresentation =
     it.evadid.vm.conversion.ProgrammingStateConverter.readState(edited, associatedLanguage, availableDependencies, raw.modules.head.meta).orThrow
 
-  /** This program with its owners replaced by `edited` ([[it.evadid.vm.editing.text.ProgramOwners.joined]]): the meta
-    * information and libraries stay.
+  /** This program with its owners replaced by `edited`, each where it was read from, the rest of the text as written
+    * ([[it.evadid.vm.editing.text.ProgramOwners.written]]): the meta information and libraries stay.
     */
-  def withOwners(edited: Owners): ProgrammingStateInternalRepresentation = {
-    val joined = it.evadid.vm.editing.text.ProgramOwners.joined(associatedLanguage, edited)
-    ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(text = joined))))
-  }
+  def withOwners(edited: Owners): ProgrammingStateInternalRepresentation =
+    ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(
+      text = it.evadid.vm.editing.text.ProgramOwners.written(parsed, text, edited)))))
 
   /** This program with the classes `classes` (Python's module code stays). */
   def withClasses(classes: Iterable[(BeEntityName, String)]): ProgrammingStateInternalRepresentation =
