@@ -85,6 +85,7 @@ class FeedbackReferencesSpec extends FunSuite {
     val source = "def f(a: int, b: int, c: int, d: int, e: int):\n    return a + b\n\nprint(f(1, 2, 3, 4, 5))\nforward(10)\n"
     val python = ProgrammingState.fromRaw(source, Python, Set(KnownDependencies.turtle, KnownDependencies.system))
     val blocks = python.toBeExpression
+    assert(blocks.expression.subtree.exists { case call: BeFunctionCall => call.parameterValueMap.size == 5; case _ => false })
     // The call's arguments in reverse order, and the libraries listed the other way round.
     val reversedCall = ProgrammingStateBeExpression.of(BeExpression.rewritten(blocks.expression) {
       case call: BeFunctionCall if call.parameterValueMap.size == 5 => call.copy(parameterValueMap = ListMap.from(call.parameterValueMap.toSeq.reverse))

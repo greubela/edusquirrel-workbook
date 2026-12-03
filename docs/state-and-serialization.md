@@ -216,7 +216,7 @@ current format is written. The current codecs read everything else that version 
   keeps its tree.
 - **Runs** (`ProgramTrace` without `main`): runs from the program's start; the history names the main method a plain
   Run starts at (`GdpDeployedData.annotation`, `ProgramTraceAnnotator.startMain`), so they answer that request.
-- **Feedback**: deployed feedback refers to an answer by that version's fingerprint (programs: their text; other
+- **Feedback**: deployed feedback refers to an answer by that version's fingerprint (programs: the text it printed; other
   answers: the key of their JSON as written, whose sets were in that version's order). The converted answer's event
   keeps it as `AnswerChangedEvent.gdpDeployedReference` where it differs from the current fingerprint, and
   `InteractionHistory.stateOf` resolves it to the converted answer.
