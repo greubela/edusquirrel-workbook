@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.parsing.source.SourceParsing
+import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules

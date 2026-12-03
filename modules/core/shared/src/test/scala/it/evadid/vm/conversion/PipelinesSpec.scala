@@ -50,7 +50,7 @@ class PipelinesSpec extends FunSuite {
     val view = ProgrammingStateConverter.source(java, it.evadid.core.datastructures.language.AppLanguage.Java)
     assertEquals(view.declarations.classes.map(_.name), Vector("Main"))
     assert(view eq ProgrammingStateConverter.source(java, it.evadid.core.datastructures.language.AppLanguage.Java), "views are kept per text")
-    val snap = it.evadid.vm.parsing.source.SourceParsing.snap("<project name=\"p\"></project>")
+    val snap = it.evadid.vm.conversion.snapcode.SourceParsing.snap("<project name=\"p\"></project>")
     assert(snap.syntax.isRight, snap.syntax.toString)
   }
 }

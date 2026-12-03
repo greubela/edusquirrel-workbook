@@ -8,22 +8,23 @@ import it.evadid.vm.conversion.layer.PipelineSteps.step
 import it.evadid.vm.conversion.javacode.{JavaCompilationUnit, JavaFrontend}
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.pythoncode.{PythonFrontend, PythonModule}
+import it.evadid.vm.conversion.snapcode.{SnapDocumentStep, SnapSourceStructured}
 import it.evadid.vm.conversion.views.{JavaUmlClasses, PythonUmlClasses}
+import it.evadid.vm.parsing.source.SyntaxFailure
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 /** The steps that read a source as written, beside the reading route ([[Pipelines]]): Snap's XML document, and the
   * declarations, class diagrams and editors' views ([[SourceView]]) of a Parsed tree. Snap's reader
-  * ([[it.evadid.vm.parsing.source.SourceParsing]]) and the conversion API run them.
+  * ([[snapcode.SourceParsing]]) and the conversion API run them.
   */
 private[vm] object SourceSteps {
-  /** Step 1 for Snap: the XML text's lexical structure ([[it.evadid.vm.parsing.source.SnapSourceStructured]]). */
-  val snapStructure: SyncPipeline[String, it.evadid.vm.parsing.source.SnapSourceStructured] =
-    step("snap-structure", PipelineLayer.Parsed, "Find the Snap XML structure", "Snap-XML-Struktur finden")(it.evadid.vm.parsing.source.SnapSourceStructured.lex)
+  /** Step 1 for Snap: the XML text's lexical structure ([[SnapSourceStructured]]). */
+  val snapStructure: SyncPipeline[String, SnapSourceStructured] =
+    step("snap-structure", PipelineLayer.Parsed, "Find the Snap XML structure", "Snap-XML-Struktur finden")(SnapSourceStructured.lex)
 
   /** Step 2 for Snap: the document's XML nodes, or where the XML is broken. */
-  val snapDocument: SyncPipeline[it.evadid.vm.parsing.source.SnapSourceStructured,
-      Either[it.evadid.vm.parsing.source.SyntaxFailure, Vector[SnapScalaModel.Node]]] =
-    step("snap-document", PipelineLayer.Parsed, "Read the Snap XML", "Snap-XML lesen")(it.evadid.vm.parsing.source.SnapDocumentStep(_))
+  val snapDocument: SyncPipeline[SnapSourceStructured, Either[SyntaxFailure, Vector[SnapScalaModel.Node]]] =
+    step("snap-document", PipelineLayer.Parsed, "Read the Snap XML", "Snap-XML lesen")(SnapDocumentStep(_))
 
   /** A text and the declarations its syntax tree holds. */
   final case class JavaDeclared(source: String, declarations: ProgramDeclarations)

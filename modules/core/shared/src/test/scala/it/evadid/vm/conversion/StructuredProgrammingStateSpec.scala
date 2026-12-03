@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.vm.parsing.source.SourceParsing
+import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.vm.code.defining.BeDefineClass

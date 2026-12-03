@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.vm.parsing.source.SourceParsing
+import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.conversion.snapcode.SnapToNeutral
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout

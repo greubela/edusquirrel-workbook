@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.snapexpression
 
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
-import it.evadid.vm.parsing.source.SourceParsing
+import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 /**

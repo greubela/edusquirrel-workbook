@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.snapexpression
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.SourceParsing
+import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite

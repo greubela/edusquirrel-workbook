@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
-import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 

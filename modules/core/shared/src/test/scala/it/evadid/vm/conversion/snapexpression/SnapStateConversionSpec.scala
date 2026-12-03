@@ -9,7 +9,7 @@ class SnapStateConversionSpec extends FunSuite {
   private def project(sprites: String, sceneExtra: String = "", stageExtra: String = "") =
     s"""<project name="p"><scenes select="1"><scene name="s">$sceneExtra<stage name="Stage">$stageExtra<sprites select="1">$sprites</sprites></stage></scene></scenes></project>"""
   private val drawing = """<script><block s="receiveGo"/><block s="forward"><l>10</l></block><block s="turn"><l>-90.5</l></block></script>"""
-  private def readExpression(xml: String) = it.evadid.vm.parsing.source.SourceParsing.snap(xml).syntax.left.map(_.message)
+  private def readExpression(xml: String) = it.evadid.vm.conversion.snapcode.SourceParsing.snap(xml).syntax.left.map(_.message)
       .flatMap(SnapStateConversion.expressionForExecution(_, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty)))
 
   private def error(xml: String): String = readExpression(xml).swap.getOrElse(fail(s"Accepted $xml"))

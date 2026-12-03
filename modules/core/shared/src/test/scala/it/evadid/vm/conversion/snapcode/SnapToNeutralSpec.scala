@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.conversion.neutral.{NeutralCountDirection, NeutralListOperation, NeutralOperator, NeutralProgram}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
