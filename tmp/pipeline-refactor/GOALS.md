@@ -117,7 +117,8 @@ Refactor / open:
 
 Done (on the current state model):
 - Uncommitted backgrounds (`SourceDiff`, `UncommittedChanges`, `CodeMirrorChangeMarks`) and red underlines for
-  unreadable code; gutter notes for transformations (`ProgramTransformations` → `CodeMirrorLineNotes`).
+  unreadable code; gutter notes for the reading changes of the conversion analysis (S3, `UncommittedMarks` →
+  `CodeMirrorLineNotes`).
 - Commit by size (`ProgramCommits`, `CommitSize`: Easy/Unreadable/Impossible), ~1 s debounce
   (`CommittedAnswer.binders`), Unreadable on unmount/page hide/language switch/run; importance TEMPORARY/MINOR/MAJOR
   (`ProgrammingState.importance`). Docs: `docs/eva-editor-programming-state.md` "State and conversion".
@@ -130,28 +131,36 @@ Differs from the requested design (refactor):
   compares the editor state reference. Note: in Scala.js a Future is still the UI thread; the expensive part (read to
   BeExpression) must run in the worker or be cached so the check is cheap. Keep `debounce` + stale-check
   (`flatMapSwitch`) — equivalent behaviour without a captured mutable reference.
-- Transformations are computed only for MAJOR answers (annotation `RUN_ON_MAJOR`); requested: for the draft, before
-  committing. The editor must run the pipeline on the candidate commit.
-- `StructureDefinition(kind, name)` cannot key drafts: no owner path, no overload parameters. Use a definition path
-  (`[class Main, function draw(int)]`) as DESIGN.md "Editor commits" agreed; Python module code is its own owner.
+- S3: the `ProgramTransformations` annotation is gone; the worker's conversion analysis covers the draft as a switch
+  converts it (committed up to unreadable statements). Left for S4: run `ProgrammingStateConverter.readingChanges` on
+  the candidate commit's `raw` (cached `read`; in the worker for long programs) and hold back the drafts whose
+  definition a change lies in (`change.path.exists(_.startsWith(draftPath))`).
+- S3: `StructurePath` (core `vm/conversion/layer`, replacing `StructureDefinition`'s use in `GenericAstElement`) is the
+  definition path (`[class Main, function draw(int)]`, Java overloads by parameter types, Python module code
+  `[module __main__]`); `ProgrammingStateConverter.definitionPaths(raw)` lists a program's definitions with spans. S4
+  keys drafts by it.
 
 Decided: D3 (no automatic commit of changes the reading rewrites; `forceCommit` on Ctrl+S, a button, tab switch and
 run, with warnings on those buttons) and D4 (drafts may be lost on reload for now).
 
 ## 4. Language tabs disabled until analysed, warning icon when lossy
 
-Open. Tabs are enabled by default; availability is computed only on hover/focus (`EvaConversionController.blockedBy`),
-and failures disable a tab with a reason. Missing: disabled until the analysis of the current committed answer ran;
-a warning icon beside the target language icon when the analysis reports applied patterns, unsupported parts or
-conversion warnings. Implementation: one analysis signal per committed answer (worker/Future, `AsyncDataCache` keyed
-by state) producing `PipelineResult[ReadProgram]` plus the per-target writing diagnostics; `HtmlTabbedElement` gets a
-tri-state availability (pending/clean/with warnings/blocked).
+**Done (S3).** `ProgrammingStateConverter.conversionAnalysis(state, targets)` (core, serializable `ConversionAnalysis`:
+reading changes, per target `Blocked`/`Lossless`/`WithChanges`, changes located by `StructurePath` and span) runs in
+the analysis worker (`WorkerCommands.conversionAnalysis`, `ProgramAnalyzer.conversionStatusOf`, stale requests
+dropped by `flatMapSwitch`). `EvaConversionController.target` gives each tab's status; tabs are disabled until it
+arrives, blocked ones keep their reason, ones with changes get `UiIcon.Warning` and the changes in their tooltip and
+accessible description (`HtmlTabbedElement.Availability`, `EvaConversionTexts.availability`). The hover/focus
+preparation is gone.
+
+Open: the analysis converts without the exercise environment and display language, while a switch still uses them
+(S6 removes both); overloaded Java methods block conversion without a reading diagnostic naming them.
 
 ## 5. UML warnings for code that changes when converted
 
-Done for committed MAJOR answers (`UncommittedMarks.diagramNotes`, `UmlClassDiagram.entityAt` by line). Refactor:
-feed it from the same draft analysis as goal 3/4 and locate by `Origin`/definition path instead of by line through
-the printed program.
+**Done (S3).** UML classes and members carry their `StructurePath`; `UncommittedMarks.diagramNotes` marks the entry
+holding each reading change of the latest analysis (`UmlClassDiagram.entityOf`, replacing `entityAt`), and the gutter
+notes come from the same analysis, mapped from the analysed to the shown lines.
 
 ## 6. `ProgrammingStateInternalRepresentation` for Java and Python
 
