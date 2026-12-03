@@ -63,6 +63,8 @@ case class CodeMirrorEditor(
   override def getDomElement(): L.Element = div(
     cls := "code-mirror-editor-host",
     onBlur.useCapture --> (_ => writeTypedText()),
+    // Before the structure editor commits on Ctrl+S, which reaches it after this element.
+    onKeyDown.filter(isSaveShortcut) --> (_ => writeTypedText()),
     documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => writeTypedText()),
     child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
       div(
@@ -125,6 +127,10 @@ case class CodeMirrorEditor(
 }
 object CodeMirrorEditor {
   val typingWriteDelayMillis: Int = 400
+
+  /** Ctrl+S, or Cmd+S on macOS: the structure editors commit their drafts. */
+  def isSaveShortcut(event: dom.KeyboardEvent): Boolean =
+    (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase == "s"
 
   def languageToJs(language: ProgrammingLanguage): String = language.asJsLanguage.getOrElse("python")
 

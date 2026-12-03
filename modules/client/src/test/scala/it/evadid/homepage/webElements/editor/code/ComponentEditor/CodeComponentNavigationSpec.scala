@@ -25,8 +25,10 @@ class CodeComponentNavigationSpec extends FunSuite {
     diagram.key(BeEntityName.fromCodeString(className), function).get
   private val main = key("Main", Some("static void main(String[] args) {\n    draw();\n  }"))
   private val helper = key("Helper")
+  /** The structure editor's state of a committed program without drafts. */
+  private def shown(program: ProgrammingStateInternalRepresentation) = CodeComponentEditorState.of(program)
   private def initial(state: ProgrammingStateInternalRepresentation, mode: Mode) =
-    Position.initial(java.entryPoint(state), mode, ProgrammingStateConverter.umlDiagram(state).editable)
+    Position.initial(java.entryPoint(shown(state)), mode, ProgrammingStateConverter.umlDiagram(state).editable)
 
   test("the editor opens in the configured mode at the main function, otherwise the main class".tag(DesignDecision)) {
     assertEquals(initial(program, Mode.Function), Position(Mode.Function, Some(main)))
@@ -43,15 +45,15 @@ class CodeComponentNavigationSpec extends FunSuite {
     assertEquals(initial(single, Mode.Function), Position(Mode.Class, ProgrammingStateConverter.umlDiagram(single).key(BeEntityName.fromCodeString("A"))))
     assertEquals(initial(ProgrammingStateInternalRepresentation.empty(Java), Mode.Function), Position(Mode.Program, None))
     val script = ProgrammingStateInternalRepresentation.fromRaw("def helper():\n    return 2\nprint(helper())\n", Python)
-    assertEquals(Position.initial(python.entryPoint(script), Mode.Function, python.diagram(script).editable).mode, Mode.Program)
+    assertEquals(Position.initial(python.entryPoint(shown(script)), Mode.Function, python.diagram(shown(script)).editable).mode, Mode.Program)
     val withMain = ProgrammingStateInternalRepresentation.fromRaw("def main():\n    print(1)\nmain()\n", Python)
-    assertEquals(Position.initial(python.entryPoint(withMain), Mode.Function, python.diagram(withMain).editable).selection
+    assertEquals(Position.initial(python.entryPoint(shown(withMain)), Mode.Function, python.diagram(shown(withMain)).editable).selection
       .flatMap(_.member).map(_.name), Some("main"))
   }
 
   test("transitions change the configured mode and the selection together") {
     val configured = Var(Mode.Function)
-    val navigation = CodeComponentNavigation(configured, java.entryPoint(ProgrammingStateInternalRepresentation.empty(Java)), () => diagram.editable)
+    val navigation = CodeComponentNavigation(configured, java.entryPoint(shown(ProgrammingStateInternalRepresentation.empty(Java))), () => diagram.editable)
     assertEquals(configured.now(), Mode.Program, "the opening mode is written back")
     navigation.choose.onNext(helper)
     assertEquals(configured.now(), Mode.Class)
@@ -91,11 +93,11 @@ class CodeComponentNavigationSpec extends FunSuite {
 
   test("an edited function stays selected only in Function Mode") {
     val edited = ProgrammingStateInternalRepresentation.fromRaw(program.toString.replace("static void draw() {}", "static void draw() { forward(1); }"), Java)
-    val function = JavaFunctionEditor.find(edited, BeEntityName.fromCodeString("Main"), "static void draw() { forward(1); }").get
-    val followed = Position(Mode.Function, Some(main)).follow(java.functionKey(edited, function))
+    val function = JavaFunctionEditor.find(shown(edited), BeEntityName.fromCodeString("Main"), "static void draw() { forward(1); }").get
+    val followed = Position(Mode.Function, Some(main)).follow(java.functionKey(shown(edited), function))
     assertEquals(followed.selection.flatMap(_.member).map(_.name), Some("draw"))
-    assertEquals(Position(Mode.Class, Some(helper)).follow(java.functionKey(edited, function)), Position(Mode.Class, Some(helper)))
-    assertEquals(Position(Mode.Function, Some(main)).follow(java.functionKey(program, function)), Position(Mode.Function, Some(main)),
+    assertEquals(Position(Mode.Class, Some(helper)).follow(java.functionKey(shown(edited), function)), Position(Mode.Class, Some(helper)))
+    assertEquals(Position(Mode.Function, Some(main)).follow(java.functionKey(shown(program), function)), Position(Mode.Function, Some(main)),
       "a method not found in the answer never falls back to its class")
   }
 }

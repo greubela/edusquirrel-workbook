@@ -27,6 +27,10 @@ final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelat
       umlClass.members.filterNot(_.implied).flatMap(member => member.path.map(_ -> member.key)))
       .filter((at, _) => path.startsWith(at)).maxByOption(_._1.definitions.size).map(_._2)
 
+  /** The definition path of the entry `key`: its class's, or its member's. */
+  def pathOf(key: UmlEntityKey): Option[StructurePath] = classes.find(_.name == key.className).flatMap(umlClass =>
+    key.member.fold(umlClass.path)(member => umlClass.members.find(_.key.member.contains(member)).flatMap(_.path)))
+
   /** The structured-state entry of the class of `key`. */
   def sourceKey(key: UmlEntityKey): Option[BeEntityName] = classes.find(_.name == key.className).map(_.sourceKey)
 

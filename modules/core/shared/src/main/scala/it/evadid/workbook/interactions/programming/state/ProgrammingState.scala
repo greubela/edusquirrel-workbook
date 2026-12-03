@@ -81,43 +81,6 @@ sealed trait ProgrammingLanguageState extends ProgrammingState {
 }
 
 object ProgrammingState {
-  /** The importance of an answer change, from the states: a change only of the uncommitted sources an editor shows is
-    * TEMPORARY, a commit leaving some of them uncommitted MINOR, everything else MAJOR.
-    */
-  def importance(change: it.evadid.workbook.history.InteractionState.InteractionStateChange[ProgrammingState]): it.evadid.workbook.sync.UpdateImportance = {
-    import it.evadid.workbook.sync.UpdateImportance.{MAJOR, MINOR, TEMPORARY}
-    def committed(state: ProgrammingState): ProgrammingState = state match {
-      case value: ProgrammingStateInternalRepresentation => value.copy(uncommitted = None)
-      case other => other
-    }
-    val (before, after) = (change.lastState.value, change.newState.value)
-    if committed(before) == committed(after) && before != after then TEMPORARY
-    else if hasUncommitted(after) then MINOR
-    else MAJOR
-  }
-
-  /** Whether an editor shows changes not yet committed to `state`. */
-  def hasUncommitted(state: ProgrammingState): Boolean = state match {
-    case value: ProgrammingStateInternalRepresentation => value.hasDrafts
-    case _ => false
-  }
-
-  /** `state` with its uncommitted changes up to unreadable statements committed and the importance of that change, for
-    * exercises' [[it.evadid.workbook.abstractions.WorkbookInteractionElement.withShownEditsCommitted]]; `None` when
-    * nothing is uncommitted.
-    */
-  def withShownEditsCommitted(state: ProgrammingState): Option[(ProgrammingState, it.evadid.workbook.sync.UpdateImportance)] =
-    Option.when(hasUncommitted(state)) {
-      val result = committed(state, it.evadid.vm.editing.commits.CommitSize.Unreadable)
-      result -> (if hasUncommitted(result) then it.evadid.workbook.sync.UpdateImportance.MINOR else it.evadid.workbook.sync.UpdateImportance.MAJOR)
-    }
-
-  /** `state` with its uncommitted changes up to `upTo` committed; other states have none. */
-  def committed(state: ProgrammingState, upTo: it.evadid.vm.editing.commits.CommitSize): ProgrammingState = state match {
-    case value: ProgrammingStateInternalRepresentation => value.committed(upTo)
-    case other => other
-  }
-
   /** The explicit state of `rawString` written in `language`: Java and Python its internal representation, read by the
     * language's parse step ([[ProgrammingStateInternalRepresentation.fromRaw]]), Snap XML its project model (blank XML
     * the empty project). Its dependencies are `dependencies`, the text's context (e.g. the exercise's): text without a
@@ -148,7 +111,7 @@ object ProgrammingState {
   given ReadWriter[ProgrammingState] =
     readwriter[ujson.Value].bimap(state => writeJs(state match {
       case value: ProgrammingStateSnapScalaModel => Payload.SnapModel(value)
-      case value: ProgrammingStateInternalRepresentation => Payload.InternalRepresentation(value.copy(uncommitted = None))
+      case value: ProgrammingStateInternalRepresentation => Payload.InternalRepresentation(value)
       case value: ProgrammingStateBeExpression => Payload.Expression(value)
     }), json => scala.util.Try(read[Payload](json)).fold(failure =>
       scala.util.Try(read[MetaInformationPayload](json).state)
@@ -367,13 +330,9 @@ object ProgrammingStateSnapScalaModel {
   * followed by the parse step ([[ProgrammingStateInternalRepresentation.of]]).
   *
   * The structure editors edit it as owners ([[it.evadid.vm.editing.text.ProgramOwners]]: classes, Python's module);
-  * `uncommitted` holds the owners as an editor shows them where they differ from those read from the text: drafts not
-  * yet committed ([[hasDrafts]], [[edited]], [[committed]]), or, when they join to the text, the owners as the editor
-  * wrote them (a class typed next to a class stays in its owner, whitespace stays). It is not persisted (drafts may be
-  * lost on reload) and goes away with the editor's local state (stream S4).
+  * their drafts stay in the editor until committed ([[it.evadid.vm.editing.commits.ProgramCommits]]).
   */
-final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conversion.project.RawProgram,
-    uncommitted: Option[Vector[(BeEntityName, String)]] = None) extends ProgrammingLanguageState {
+final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conversion.project.RawProgram) extends ProgrammingLanguageState {
   require(raw.modules.size == 1 && Set(Java, Python)(raw.modules.head.format.kind.language),
     "An internal representation is one Java or Python module.")
   import ProgrammingStateInternalRepresentation.Owners
@@ -385,24 +344,14 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
     if associatedLanguage == Java then JavaStateMetaInformation(raw.dependencies)
     else PythonStateMetaInformation(raw.dependencies, raw.modules.head.meta.visibilities)
 
-  /** The program text (committed). */
+  /** The program text. */
   def text: String = raw.modules.head.text
 
   /** The Parsed layer of [[text]], read by the language's parse step (cached per text). */
   lazy val parsed: it.evadid.vm.conversion.ParsedProgram = it.evadid.vm.conversion.ProgrammingStateConverter.parse(raw).orThrow
 
-  /** The owners read from the text. */
-  private lazy val readOwners: Owners = it.evadid.vm.editing.text.ProgramOwners.of(parsed, text)
-
-  private def joins(shown: Owners): Boolean = it.evadid.vm.editing.text.ProgramOwners.joined(associatedLanguage, shown) == text
-
-  /** The committed text as the owners the structure editors edit, in program order: as an editor wrote them when they
-    * join to the text, else as read from it.
-    */
-  lazy val owners: Owners = uncommitted.filter(joins).getOrElse(readOwners)
-
-  /** Whether an editor shows changes not yet committed to the text. */
-  def hasDrafts: Boolean = uncommitted.exists(shown => !joins(shown))
+  /** The text as the owners the structure editors edit, in program order. */
+  lazy val owners: Owners = it.evadid.vm.editing.text.ProgramOwners.of(parsed, text)
 
   /** The classes: Java's owners; Python's owners without the module. */
   def definedClasses: scala.collection.immutable.VectorMap[BeEntityName, String] =
@@ -420,39 +369,12 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
     */
   def withOwners(edited: Owners): ProgrammingStateInternalRepresentation = {
     val joined = it.evadid.vm.editing.text.ProgramOwners.joined(associatedLanguage, edited)
-    ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(text = joined)))).shownAs(edited)
-  }
-
-  /** This program with `shown` as its owners as an editor shows them, kept where they differ from those read. */
-  private def shownAs(shown: Owners): ProgrammingStateInternalRepresentation = {
-    val committed = copy(uncommitted = None)
-    committed.copy(uncommitted = Option.when(shown != committed.readOwners)(shown))
+    ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(text = joined))))
   }
 
   /** This program with the classes `classes` (Python's module code stays). */
   def withClasses(classes: Iterable[(BeEntityName, String)]): ProgrammingStateInternalRepresentation =
     withOwners(classes.toVector ++ owners.filter(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module))
-
-  /** The owners as edited, committed or not. */
-  def editedOwners: Owners = uncommitted.getOrElse(owners)
-
-  /** The program as edited, committed or not. */
-  def edited: ProgrammingStateInternalRepresentation = if hasDrafts then withOwners(editedOwners) else this
-
-  /** This answer with the edited owners of `view` (itself edited or not); the committed text stays, the view's libraries
-    * are kept.
-    */
-  def withEdited(view: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation =
-    ProgrammingStateInternalRepresentation(raw.copy(dependencies = raw.dependencies ++ view.availableDependencies)).shownAs(view.editedOwners)
-
-  /** This answer with its uncommitted changes up to `upTo` committed ([[it.evadid.vm.editing.commits.ProgramCommits]]);
-    * the owners stay as shown.
-    */
-  def committed(upTo: it.evadid.vm.editing.commits.CommitSize): ProgrammingStateInternalRepresentation = if !hasDrafts then this else {
-    val shown = editedOwners
-    val result = it.evadid.vm.editing.commits.ProgramCommits.committed(associatedLanguage, owners, shown, upTo).toVector
-    (if result == owners then this else withOwners(result)).shownAs(shown)
-  }
 
   /** This program with `fullFunctionDefinition`, a function's whole source, as the function `functionName` of its start:
     * Java's method of the class holding the program's start ([[it.evadid.vm.editing.text.ProgramEntryPoint]], `Main`

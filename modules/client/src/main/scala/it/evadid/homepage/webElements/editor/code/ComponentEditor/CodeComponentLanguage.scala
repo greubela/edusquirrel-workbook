@@ -8,6 +8,7 @@ import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** What [[CodeComponentEditor]] needs to know about one language's structured answer `S`: its class diagram, its
   * entry point, its class and function editors and the dialogs that add classes and members.
@@ -50,6 +51,10 @@ trait CodeComponentLanguage[S] {
 }
 
 object CodeComponentLanguage {
+  /** The program `state` shows, for the structure dialogs: what they write becomes the shown owners (drafts). */
+  def shownProgram(state: Var[CodeComponentEditorState]): Var[ProgrammingStateInternalRepresentation] =
+    state.zoomLazy(_.program)((current, shown) => current.withProgram(shown))
+
   /** A button of the class diagram. */
   final case class Action(label: Signal[String], run: () => Unit)
 

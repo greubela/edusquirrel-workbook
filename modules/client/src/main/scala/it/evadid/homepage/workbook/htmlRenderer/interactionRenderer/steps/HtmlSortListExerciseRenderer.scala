@@ -11,6 +11,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.SortListExercise
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
 
 /** Sorting counterpart of the recreate-turtle renderer: the shared programming line with a step-by-step replay of
@@ -23,7 +24,7 @@ case object HtmlSortListExerciseRenderer extends LineBasedRenderingFactory[SortL
       id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(it.evadid.homepage.webElements.basic.UiIcon.Steps))
 
   override protected def createRendering(fullInfo: FullInfo, element: SortListExercise): AtomarLineRendering = {
-    val answer = fullInfo.interactions.boundVar(element, ProgrammingState.importance)
+    val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
     ProgrammingExerciseLine(fullInfo, element, answer,
       EvaEditorConfig(enabledLanguages = element.allowedLanguages, snapConfig = SnapCodeEditorConfig.forPalette(ProgrammingEditorPalette.Lists)),
       element.instructionText,

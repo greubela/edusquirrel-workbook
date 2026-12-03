@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.sync.UpdateImportance
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.vectorShapes.renderer.{SvgLaminarRenderer, VmToSvg}
 import it.evadid.homepage.control.model.FullInfo
@@ -22,7 +22,7 @@ import scala.util.Try
 case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[ProgrammingExercise] {
 
   override protected def createRendering(fullInfo: FullInfo, element: ProgrammingExercise): AtomarLineRendering = {
-    val answer = fullInfo.interactions.boundVar(element, ProgrammingState.importance)
+    val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
 
     // Static preview based on the custom display engine (not working yet, for test purposes).
     val shapeLogger = Logger.withNameAndPrefixes(Some("HtmlProgrammingExerciseRenderer::ShapeRenderingLogger"), PrintToStdLogger.printEverything)

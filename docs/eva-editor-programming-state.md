@@ -32,36 +32,35 @@ CodeMirror and Snap buffer typing locally and publish after a pause, focus loss,
 page hiding or unmount. Eva binds directly to the answer; there is no second buffer.
 External answer changes replace pending local text.
 
-Java and Python answers keep the committed text apart from the owners as the editor shows them (`uncommitted`,
-`edited`/`withEdited`; not persisted, decision D4, and to be replaced by the editor's local state in stream S4). Where
-the shown owners join to the committed text, `uncommitted` only keeps them as the editor wrote them (a class typed next
-to a class stays in its owner, whitespace stays), so committing never reloads an editor; only differing text is a draft
-(`hasDrafts`). `CodeComponentEditor` edits the shown sources and commits them by size
-(`vm/editing/commits`: `ProgramCommits`, `CommitSize`): whole methods, owners or the program, never less. What reads completely
-commits about a second after the last change; everything up to unreadable statements commits on unmount, page hiding,
-a language switch and before running. A method whose new text alone changes how the rest of its class reads stays
-uncommitted. Conversion, grading and analyses read only committed sources, and the importance of an answer change
-follows the states (`ProgrammingState.importance`): only shown sources changed is TEMPORARY, a partial commit MINOR, a
-complete one MAJOR.
+Java and Python answers hold committed text only. `CodeComponentEditor` keeps the student's drafts in its own state
+(`CodeComponentEditorState`, one Var per shown editor; not persisted, decision D4) and commits them by size
+(`vm/editing/commits`: `ProgramCommits`, `CommitSize`): whole methods, owners or the program, never less. What reads
+completely without rewriting code commits about a second after the last change; everything up to unreadable statements
+commits on Ctrl+S, the commit button, switching mode or entry, a language switch, before running or grading, on page
+hiding and unmount. A method whose new text alone changes how the rest of its class reads stays a draft. A commit
+leaving drafts is a MINOR answer change, a complete one MAJOR; there are no TEMPORARY programming answers. See
+[drafts and commits](code-component-editor-commits.md).
 
-While parts are uncommitted, the editors mark them, computed locally at most once per second while the answer changes
+While drafts exist, the editors mark them, computed locally at most once per second while the editor state changes
 (`SourceDiff`, `UncommittedChanges`): added characters with a faint green background, changed ones blue, a thin red
 marker where characters were removed, and a red wavy underline on unreadable code among them.
 
-The page's analysis worker analyses what a language switch converts (the draft committed up to unreadable statements)
+The page's analysis worker analyses what a language switch converts (the answer as a forced commit of the drafts
+writes it, `EvaCommitControls.forcedAnswer`)
 for the tab languages: `ProgrammingStateConverter.conversionAnalysis` gives a `ConversionAnalysis` with what reading
 changes and, per language, `Blocked`, `Lossless` or `WithChanges`, each change located by its definition's
 `StructurePath` and span ([programming conversions](programming-conversions.md#conversion-analysis)).
-`EvaConversionController` requests it through `ProgramAnalyzer.conversionStatusOf`; a newer draft supersedes a pending
+`EvaConversionController` requests it through `ProgramAnalyzer.conversionStatusOf`; a newer answer supersedes a pending
 analysis. Until it arrives the other language tabs are disabled (`aria-disabled`, not selectable); a blocked language
 stays disabled with its reason, and one converting with changes shows a warning icon whose tooltip and accessible
-description list them (`EvaConversionTexts.availability`, `HtmlTabbedElement.Availability`). Without a worker the tabs
+description list them (`EvaConversionTexts.availability`, `HtmlTabbedElement.Availability`); tabs and Run also warn
+while the forced commit would rewrite drafts (`EvaCommitControls.forcedRewrites`). Without a worker the tabs
 are available and a switch reports its own failure. The structure editors note the reading changes of the latest
 analysis in their gutter, on the shown line of each change's first line, and on the class diagram entry whose definition
 holds it (`UncommittedMarks`).
 
-Conversions run asynchronously. Success commits the target representation; failure
-keeps the draft/editor. Source changes, newer requests and unmount invalidate stale
+A switch first asks the editor to commit its drafts (`EvaConversionController.commitRequests`), then converts the
+committed answer asynchronously. Success replaces the answer with the target representation; failure keeps the editor. Source changes, newer requests and unmount invalidate stale
 conversion completions. `setActiveTab(language)` exposes this awaitable operation.
 
 ## Ownership and key locations
@@ -69,7 +68,7 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | Component | Responsibility |
 | --- | --- |
 | `EvaEditorTab`, `EvaEditorConfig` | Language tabs (`HtmlTabElement`s) and their factories; only the selected editor is created. The config holds the languages, the Snap config and the `FractionalCodeEditorConfig` |
-| `EvaConversionController` | The conversion analysis of the draft, each tab's target, requested switches and outcomes; no DOM |
+| `EvaConversionController` | The conversion analysis of the answer as a forced commit writes it, each tab's target, requested switches (committing drafts first) and outcomes; no DOM |
 | `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click on an available tab requests the conversion |
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
 | `EvaConfigControls` | Selected editor's settings; `switch` is a Show/Hide pair over a Boolean view (the class diagram's private members, adding buttons) |

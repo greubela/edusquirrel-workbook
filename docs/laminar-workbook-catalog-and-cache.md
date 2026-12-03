@@ -28,11 +28,11 @@ Immediate and full-load strategies retain their separate semantics.
 
 `LanguageCacheStartupSpec` and `WorkbookContentStorageSpec` cover cached startup,
 failed refreshes and serialization. The `startup-loading` browser suite verifies
-that stalled translations do not block rendering; `saved-user-startup` covers
+that stalled translations do not block rendering; `account-session` covers
 a corrupt cached login (`SavedLoginSpec` covers saved preferences). Run the
 [standard checks](core-package-unit-tests.md) or:
 
 ```sh
 sbt 'client/testOnly *LanguageCacheStartupSpec *WorkbookContentStorageSpec'
-npm run test:workbooks -- startup-loading saved-user-startup
+npm run test:workbooks -- startup-loading account-session
 ```

@@ -129,30 +129,18 @@ Refactor / open:
 
 ## 3. Editor state, timed commits, warnings, highlighting
 
-Done (on the current state model):
-- Uncommitted backgrounds (`SourceDiff`, `UncommittedChanges`, `CodeMirrorChangeMarks`) and red underlines for
-  unreadable code; gutter notes for the reading changes of the conversion analysis (S3, `UncommittedMarks` →
-  `CodeMirrorLineNotes`).
-- Commit by size (`ProgramCommits`, `CommitSize`: Easy/Unreadable/Impossible), ~1 s debounce
-  (`CommittedAnswer.binders`), Unreadable on unmount/page hide/language switch/run; importance TEMPORARY/MINOR/MAJOR
-  (`ProgrammingState.importance`). Docs: `docs/eva-editor-programming-state.md` "State and conversion".
-
-Differs from the requested design (refactor):
-- Drafts live in the **central** answer (`uncommitted` field), pushed as TEMPORARY after CodeMirror's 400 ms buffer;
-  requested: a local `Var[CodeComponentEditorState]`, central Var written only on commits. Moving drafts local removes
-  the TEMPORARY channel and the `uncommitted` field from the persisted states.
-- Commit runs synchronously on the UI thread after an Airstream `debounce`; requested: a `Future` that waits 1 s and
-  compares the editor state reference. Note: in Scala.js a Future is still the UI thread; the expensive part (read to
-  BeExpression) must run in the worker or be cached so the check is cheap. Keep `debounce` + stale-check
-  (`flatMapSwitch`) — equivalent behaviour without a captured mutable reference.
-- S3: the `ProgramTransformations` annotation is gone; the worker's conversion analysis covers the draft as a switch
-  converts it (committed up to unreadable statements). Left for S4: run `ProgrammingStateConverter.readingChanges` on
-  the candidate commit's `raw` (cached `read`; in the worker for long programs) and hold back the drafts whose
-  definition a change lies in (`change.path.exists(_.startsWith(draftPath))`).
-- S3: `StructurePath` (core `vm/conversion/layer`, replacing `StructureDefinition`'s use in `GenericAstElement`) is the
-  definition path (`[class Main, function draw(int)]`, Java overloads by parameter types, Python module code
-  `[module __main__]`); `ProgrammingStateConverter.definitionPaths(raw)` lists a program's definitions with spans. S4
-  keys drafts by it.
+Done (S4, [docs/code-component-editor-commits.md](../../docs/code-component-editor-commits.md)):
+- Drafts live in the editor's local `Var[CodeComponentEditorState]` (`fullProgram`, `currentlyShowing`,
+  `uncommittedChanges` keyed by `StructurePath`); the central answer is written only on commits, MAJOR when no drafts
+  remain, MINOR otherwise. Removed: the `uncommitted` field, TEMPORARY programming answers, `ProgrammingState.importance`,
+  `withShownEditsCommitted`, `CommittedAnswer`.
+- Pure commit logic in `ProgramCommits` (`drafts`/`shown`, `sizes`, `automatic`, `forced`, `rewrites`, `rebased`).
+  Automatic commits run 1 s after the last draft change in a Future (`debounce` + `flatMapSwitch`, compare-and-set) and
+  hold back drafts with new reading changes (`readingChanges` of the candidate minus the committed program's, under the
+  draft's path). `forceCommit` on Ctrl+S, the commit button, mode/entry switches, language switch, run, grading
+  (`InteractionController.requestCommit`), page hiding and unmount.
+- Marks: draft backgrounds and red underlines (`UncommittedMarks`); Eva analyses the forced commit's answer, so gutter
+  and diagram notes cover drafts; language tabs and Run warn while a forced commit would rewrite code.
 
 Decided: D3 (no automatic commit of changes the reading rewrites; `forceCommit` on Ctrl+S, a button, tab switch and
 run, with warnings on those buttons) and D4 (drafts may be lost on reload for now).
@@ -191,9 +179,8 @@ owners from `ProgramOwners`) and tests use the new state; classes are no longer 
 function; a Python class defined twice reads as the last definition, as Python runs it).
 
 Left for later streams:
-- S4: `uncommitted` (owners, not persisted) and its lens (`withEdited`, `committed`, `CommittedAnswer`,
-  `ProgrammingState.importance`) move to the editor's local state; `ProgramOwners.joined` normalizes the blank lines
-  between Python imports and the rest of the module when owners are committed.
+- S4 (done): `uncommitted` and its lens moved to the editor's local state. Still open: `ProgramOwners.joined`
+  normalizes the blank lines between Python imports and the rest of the module when owners are committed.
 - *(Done in S5.)* S5: `StructuredProgramConversions` (only `repairEmptyBlocks` for `readState` and legacy hoisting remain),
   `KnownDependencies.detectedIn` re-tokenizing the text (`readState`, `withOwners`), `ProgrammingStateDerivations`'
   `javaSource`/`pythonSource` (for `ProgramAnalysis`), the token-structure fallback naming owners of unclosed Java
@@ -229,8 +216,9 @@ the base; later streams get their own branch and PR into the base, which merges 
 - **S3 Analysis and tabs (goals 4, 5):** one draft analysis on the API (what reading applies, per definition, and what
   writing each target language reports), run off the UI thread and cached; tabs disabled until analysed, warning icon;
   UML notes from it.
-- **S4 Editor (goal 3), after S1:** local `Var[CodeComponentEditorState]` keyed by definition paths; automatic commits by
-  size without rewrites, `forceCommit`; delete `uncommitted`, `CommittedAnswer`'s lens, TEMPORARY handling; doc.
+- **S4 Editor (goal 3), after S1 — done:** local `Var[CodeComponentEditorState]` keyed by definition paths; automatic
+  commits by size without rewrites, `forceCommit`; `uncommitted`, `CommittedAnswer`'s lens and TEMPORARY handling
+  deleted; doc.
 - **S6 Self-contained states (D6), after S1/S2:** remove `ProgrammingEnvironment`/`ProgrammingLibrary`/names and
   `inEnvironment`; graders, annotators, workbooks and the pipeline read dependencies from the state; library detection
   as a result instead of a text scan. Class diagrams draw the «library» boxes straight from the state's dependencies
