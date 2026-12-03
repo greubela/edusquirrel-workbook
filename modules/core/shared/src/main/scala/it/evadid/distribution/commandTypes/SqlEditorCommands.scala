@@ -12,10 +12,12 @@ object SqlEditorCommands {
   final case class Table(name: String, columns: Seq[Column], foreignKeys: Seq[ForeignKey]) derives upickle.default.ReadWriter
   final case class Result(columns: Seq[String] = Nil, rows: Seq[Seq[Option[String]]] = Nil,
       affectedRows: Option[Int] = None, truncated: Boolean = false) derives upickle.default.ReadWriter
-  enum Status {
-    case Ready, Unreachable, ConfigurationError, QueryError
+  enum Status derives upickle.default.ReadWriter {
+    @upickle.implicits.key("Ready") case Ready
+    @upickle.implicits.key("Unreachable") case Unreachable
+    @upickle.implicits.key("ConfigurationError") case ConfigurationError
+    @upickle.implicits.key("QueryError") case QueryError
   }
-  object Status { given ReadWriter[Status] = readwriter[String].bimap[Status](_.toString, Status.valueOf) }
   final case class Response(status: Status, message: String = "", results: Seq[Result] = Nil,
       schema: Seq[Table] = Nil, schemaError: Option[String] = None) derives upickle.default.ReadWriter
   lazy val execute = ExecutionCommandFactory[Request, Response](

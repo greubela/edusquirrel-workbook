@@ -386,4 +386,14 @@ class CommandPayloadCodecsSpec extends FunSuite {
       assertEquals(restored.result.toOption.get.getAs[MailCommands.SendMailResponse], response)
     }
   }
+
+  test("SQL editor responses round trip with their statuses named by literals") {
+    import SqlEditorCommands.*
+    assertEquals(Status.values.toList.map(write(_)), List("\"Ready\"", "\"Unreachable\"", "\"ConfigurationError\"", "\"QueryError\""))
+    Status.values.foreach { status =>
+      val response = Response(status, "message", List(Result(List("id"), List(List(Some("1"), None)), Some(1), truncated = true)),
+        List(Table("t", List(Column("id", "INT", nullable = false, primaryKey = true)), List(ForeignKey("id", "u", "id")))), Some("schema"))
+      assertEquals(read[Response](write(response)), response)
+    }
+  }
 }

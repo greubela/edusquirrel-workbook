@@ -1,10 +1,9 @@
 package it.evadid.evacuation.core.io.instances.eva.eva1
 
 import it.evadid.core.datastructures.graph.{PositionableEdge}
-import it.evadid.evacuation.core.datastructures.graphs.{Position}
 import it.evadid.evacuation.core.io.traits.encoder.IO
 import it.evadid.evacuation.eva1.model.evagraph.{ConnectionInfo, EvaGraphModel, Router}
-import upickle.default.{macroRW, ReadWriter => RW, _}
+import upickle.default.{ReadWriter => RW, _}
 
 import scala.io.{BufferedSource, Source}
 
@@ -24,12 +23,6 @@ object EvaGraphFlowJsonConverter extends IO[EvaGraphModel, String] {
       str
     }
   }*/
-
-  implicit def rp: RW[Position] = Position.derived$ReadWriter
-  implicit def ri: RW[ConnectionInfo] = ConnectionInfo.derived$ReadWriter
-  implicit def rr: RW[Router] = Router.derived$ReadWriter
-  def rw: RW[SimpleEdge] = SimpleEdge.derived$ReadWriter
-  def rgd: RW[GraphData] = GraphData.derived$ReadWriter
 
   private def decodeSimple(out: String): GraphData = {
     read[GraphData](out)

@@ -226,6 +226,8 @@ current format is written. The current codecs read everything else that version 
   answers: the key of their JSON as written, whose sets were in that version's order). The converted answer's event
   keeps it as `AnswerChangedEvent.gdpDeployedReference` where it differs from the current fingerprint, and
   `InteractionHistory.stateOf` resolves it to the converted answer.
+- **Message authors** (in chats and LLM feedback transcripts): saved as their JSON text inside a string, read by
+  `GdpDeployedData.chatParticipant`; the current codec writes the author as an object.
 - **Session files**: the deployed copy of the workbook definition is not read; the session continues in the current
   definition of its workbook (`GdpDeployedData.session`, used by `UserSessionControl`).
 

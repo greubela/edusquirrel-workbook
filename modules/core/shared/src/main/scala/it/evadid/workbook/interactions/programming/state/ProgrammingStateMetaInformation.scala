@@ -12,16 +12,10 @@ import upickle.default.*
   * gets its language's defaults; a state converted from a `BeExpression` gets what the expression's structure implies.
   * The `BeExpression` itself carries no meta information.
   */
-sealed trait ProgrammingStateMetaInformation {
+sealed trait ProgrammingStateMetaInformation derives ReadWriter {
   def forLanguage: ProgrammingLanguage
   /** The libraries the program uses or may use: detected in its text, configured by an exercise, kept by edits. */
   def availableDependencies: Set[BeDependency]
-}
-
-object ProgrammingStateMetaInformation {
-  given ReadWriter[ProgrammingStateMetaInformation] = ReadWriter.merge(
-    summon[ReadWriter[JavaStateMetaInformation]], summon[ReadWriter[PythonStateMetaInformation]],
-    summon[ReadWriter[SnapStateMetaInformation]])
 }
 
 /** Java shows classes and their members itself; a class's start (`main`) and static members are global code
