@@ -1,7 +1,5 @@
 package it.evadid.workbook.interactions.qr
 
-import scala.annotation.tailrec
-
 /** ISO/IEC 18004: byte segment, RS blocks over GF(256), placement, BCH information and masking. */
 private[qr] object QrCodeEncoder {
   private def blockGroups(version: Int, ecc: QrErrorCorrection): Vector[(Int, Int, Int)] =
@@ -20,23 +18,25 @@ private[qr] object QrCodeEncoder {
   private def interleave(parts: Vector[Vector[Int]]): Vector[Int] =
     (0 until parts.map(_.size).max).flatMap(i => parts.flatMap(_.lift(i))).toVector
 
-  /** Carry-less multiplication in GF(256) modulo x^8 + x^4 + x^3 + x^2 + 1. */
-  @tailrec
-  private def multiply(a: Int, b: Int, product: Int = 0): Int =
-    if b == 0 then product
-    else {
-      val shifted = a << 1
-      multiply(if (shifted & 0x100) != 0 then shifted ^ 0x11d else shifted, b >>> 1, if (b & 1) != 0 then product ^ a else product)
-    }
+  /** Powers of 2 in GF(256) modulo x^8 + x^4 + x^3 + x^2 + 1, twice the period long so log sums need no modulo. */
+  private val exponents: Vector[Int] = Vector.iterate(1, 2 * 255) { value =>
+    val shifted = value << 1
+    if (shifted & 0x100) != 0 then shifted ^ 0x11d else shifted
+  }
+  private val logarithms: Vector[Int] = (0 until 255).foldLeft(Vector.fill(256)(0))((table, power) => table.updated(exponents(power), power))
+
+  private def multiply(a: Int, b: Int): Int = if a == 0 || b == 0 then 0 else exponents(logarithms(a) + logarithms(b))
+
+  /** Generator polynomials (x - 2^0)(x - 2^1)...(x - 2^(degree - 1)), highest coefficient first, for every block parity length up to 30. */
+  private val generators: Vector[Vector[Int]] = Vector.iterate(Vector(1), 31) { polynomial =>
+    val root = exponents(polynomial.size - 1)
+    (0 to polynomial.size).map { i =>
+      polynomial.lift(i).getOrElse(0) ^ (if i > 0 then multiply(polynomial(i - 1), root) else 0)
+    }.toVector
+  }
 
   private[qr] def remainder(data: Vector[Int], degree: Int): Vector[Int] = {
-    // Generator polynomial (x - 2^0)(x - 2^1)...(x - 2^(degree - 1)), highest coefficient first.
-    val (generator, _) = (0 until degree).foldLeft((Vector(1), 1)) { case ((polynomial, root), _) =>
-      val next = (0 to polynomial.size).map { i =>
-        polynomial.lift(i).getOrElse(0) ^ (if i > 0 then multiply(polynomial(i - 1), root) else 0)
-      }.toVector
-      (next, multiply(root, 2))
-    }
+    val generator = generators(degree)
     data.foldLeft(Vector.fill(degree)(0)) { (result, byte) =>
       val factor = byte ^ result(0)
       (result.drop(1) :+ 0).zipWithIndex.map((value, i) => value ^ multiply(generator(i + 1), factor))

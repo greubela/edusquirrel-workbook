@@ -10,11 +10,7 @@ import munit.FunSuite
   * simulation, which grades and previews answers, draws for the same program.
   */
 class JavaTurtleLibrarySpec extends FunSuite {
-  private def javaSegments(python: String): Vector[Vector[Double]] = {
-    val code = ProgrammingState.fromRaw(python, Python).convertToLanguage(Java).finalState
-      .getOrElse(fail(s"No Java for:\n$python")).asInstanceOf[ProgrammingStateJavaStructured].toString
-    JavaTestRuntime.compileAndRun(code)(JavaTestRuntime.turtleSegments)
-  }
+  private def javaSegments(python: String): Vector[Vector[Double]] = compiled.run(python)(JavaTestRuntime.turtleSegments)
 
   /** Pen-down movements of the shared simulation, one segment per command, with Python's initial heading 0. */
   private def simulatedSegments(python: String): Vector[Vector[Double]] = {
@@ -56,6 +52,27 @@ class JavaTurtleLibrarySpec extends FunSuite {
     "loops and functions" -> "def side(length):\n    forward(length)\n    left(120)\n\nfor i in range(3):\n    side(10 + i)\n",
     "functions returning values" -> "def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 10\n\nfor i in range(3):\n    if big(double(i * 4)):\n        forward(double(i))\n    else:\n        left(90)\n",
     "clear keeps the position" -> "forward(15)\nclear()\nforward(5)\n")
+  private val arcs = List("circle(20)\nforward(5)\n", "circle(30, 90)\nforward(10)\n", "circle(-15, 180)\nforward(10)\n",
+    "circle(20, 360, 4)\nforward(5)\n", "circle(-10)\nforward(5)\n")
+
+  private val strokeProgram = """class Main {
+    |  public static void main(String[] args) {
+    |    Turtle.color("#123456");
+    |    Turtle.pensize(4);
+    |    Turtle.forward(10);
+    |    Turtle.dot(6);
+    |    Turtle.hideturtle();
+    |    Turtle.speed(7);
+    |  }
+    |}
+    |""".stripMargin + it.evadid.vm.conversion.dependencies.JavaTurtleLibrary.source
+
+  /** Every program's Java, by its Python source, compiled in one run. */
+  private lazy val compiled = JavaTestRuntime.Batch(
+    (programs.map(_._2) ++ arcs ++ List("circle(30, 90)\n", "circle(20)\n")).map(python => python -> (() =>
+      ProgrammingState.fromRaw(python, Python).convertToLanguage(Java).finalState
+        .getOrElse(fail(s"No Java for:\n$python")).asInstanceOf[ProgrammingStateJavaStructured].toString)) :+
+      ("stroke" -> (() => strokeProgram)))
 
   programs.foreach { (label, python) =>
     test(s"$label: the Java turtle draws the segments of the shared simulation") {
@@ -64,9 +81,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
   }
 
   test("circles and arcs follow Python's turtle.circle in both: the same chords, ending exactly on the circle") {
-    List("circle(20)\nforward(5)\n", "circle(30, 90)\nforward(10)\n", "circle(-15, 180)\nforward(10)\n",
-        "circle(20, 360, 4)\nforward(5)\n",
-        "circle(-10)\nforward(5)\n").foreach { python =>
+    arcs.foreach { python =>
       assertEquals(rounded(javaSegments(python)), rounded(simulatedArcSegments(python)), python)
     }
     val quarter = javaSegments("circle(30, 90)\n")
@@ -89,19 +104,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
   }
 
   test("Java turtle preserves stroke settings, dots, visibility and reset defaults") {
-    val source = it.evadid.vm.conversion.dependencies.JavaTurtleLibrary.source
-    val program = """class Main {
-      |  public static void main(String[] args) {
-      |    Turtle.color("#123456");
-      |    Turtle.pensize(4);
-      |    Turtle.forward(10);
-      |    Turtle.dot(6);
-      |    Turtle.hideturtle();
-      |    Turtle.speed(7);
-      |  }
-      |}
-      |""".stripMargin + source
-    JavaTestRuntime.compileAndRun(program) { loader =>
+    compiled.run("stroke") { loader =>
       val turtle = loader.loadClass("Turtle")
       def field(name: String): Any = {
         val value = turtle.getDeclaredField(name)

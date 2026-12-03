@@ -1,16 +1,15 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Python, ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.views.LayoutFreeProgram
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
-/** Writing Python: written text is a fixpoint (reading and writing it again changes nothing), and a round trip of
-  * written text through another language gives the same normalized program ([[Pipelines.python]]).
-  * A source's own text is compared only after writing it once: writing adds type hints and the `def main()` entry point.
-  * Known normalizations, not checked here: Java writes `print(a, b)` as one joined text, which reads back as such, and
-  * Snap has no block for printing several values.
+/** Writing Python through Snap: after one route through Snap, a further round trip of the written text gives the same
+  * normalized program ([[Pipelines.python]]). A source's own text is compared only after writing it once: writing adds
+  * type hints and the `def main()` entry point. Snap has no block for printing several values. Fixpoints and the route
+  * through Java are checked for the corpus ([[it.evadid.vm.conversion.roundtrip.CorpusRoundTripSpec]]).
   */
 class PythonWritingRoundTripSpec extends FunSuite {
   private def normalized(text: String): LayoutFreeProgram =
@@ -27,7 +26,7 @@ class PythonWritingRoundTripSpec extends FunSuite {
   private def through(text: String, language: ProgrammingLanguage): String =
     converted(converted(ProgrammingState.fromRaw(text, Python).toBeExpression, language).toBeExpression, Python).toPythonStructured.toString
 
-  private val programs: Seq[(String, String, Seq[ProgrammingLanguage])] = Seq(
+  private val programs: Seq[(String, String)] = Seq(
     ("module variables and functions",
       """total = 0
         |
@@ -41,7 +40,7 @@ class PythonWritingRoundTripSpec extends FunSuite {
         |while count < 3:
         |    count += 1
         |print(total + count)
-        |""".stripMargin, Seq(Java, SnapLanguage)),
+        |""".stripMargin),
     ("text, conditions and division",
       """name = "Ada"
         |a = 7
@@ -52,19 +51,7 @@ class PythonWritingRoundTripSpec extends FunSuite {
         |    print(a / b)
         |else:
         |    print(a % b)
-        |""".stripMargin, Seq(Java, SnapLanguage)),
-    ("objects",
-      """class Counter:
-        |    def __init__(self, initial: int):
-        |        self.value = initial
-        |
-        |    def next(self) -> int:
-        |        self.value = self.value + 1
-        |        return self.value
-        |
-        |counter = Counter(3)
-        |print(counter.next())
-        |""".stripMargin, Seq(Java)),
+        |""".stripMargin),
     ("lists",
       """values = [3, 1, 2]
         |values.append(4)
@@ -73,7 +60,7 @@ class PythonWritingRoundTripSpec extends FunSuite {
         |    total = total + values[i]
         |print(total)
         |print(values[-1])
-        |""".stripMargin, Seq(Java, SnapLanguage)),
+        |""".stripMargin),
     ("turtle",
       """import turtle
         |
@@ -84,22 +71,15 @@ class PythonWritingRoundTripSpec extends FunSuite {
         |
         |turtle.penup()
         |square(50)
-        |""".stripMargin, Seq(Java, SnapLanguage))
+        |""".stripMargin)
   )
 
-  programs.foreach { (name, source, languages) =>
-    test(s"$name: written Python is a fixpoint") {
-      val once = written(source)
-      assertEquals(written(once), once)
-    }
-    languages.foreach { language =>
-      test(s"$name: a round trip through $language keeps the normalized program") {
-        val once = written(source)
-        // Snap reads some forms as their Snap meaning: a route through Snap may change the program once, and a second
-        // pass must then change nothing.
-        val start = if language == SnapLanguage then through(once, language) else once
-        assertEquals(normalized(through(start, language)), normalized(start), through(start, language))
-      }
+  programs.foreach { (name, source) =>
+    test(s"$name: a round trip through Snap keeps the normalized program") {
+      // Snap reads some forms as their Snap meaning: a route through Snap may change the program once, and a second
+      // pass must then change nothing.
+      val start = through(written(source), SnapLanguage)
+      assertEquals(normalized(through(start, SnapLanguage)), normalized(start), through(start, SnapLanguage))
     }
   }
 }

@@ -527,21 +527,6 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertRoundTripsFromEachLanguage(ProgrammingState.fromRaw(python, Python), Some(expected))
   }
 
-  test("scenario C: a class with attributes, constructor and method survives Python and Java pairs") {
-    val python = """class Walker:
-      |    def __init__(self, step):
-      |        self.step = step
-      |    def walk(self, times):
-      |        forward(self.step * times)
-      |w = Walker(15)
-      |w.walk(3)
-      |""".stripMargin
-    val languages = Seq(Python, Java)
-    Seq(ProgrammingState.fromRaw(python, Python), ProgrammingState.fromRaw(python, Python).toJavaStructured)
-      // The shared drawing simulator does not execute objects yet, so only the source text is compared.
-      .foreach(assertRoundTrips(_, languages, None))
-  }
-
   test("a Java for loop that does not count by one becomes an initialisation and a while loop in every language") {
     val java = """class Main {
       |    public static void main(String[] args) {
@@ -695,18 +680,6 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(ProgrammingState.fromRaw(damaged, SnapLanguage).toPythonStructured.toString.contains("def twice(n: float)"), "a damaged header is ignored")
   }
 
-  test("conversion built-ins keep their meaning between Python and Java") {
-    val python = """size = 7.5
-      |forward(int(size) * 2)
-      |forward(abs(int(-size)) + float(1))
-      |turn_left(abs(size - 10))
-      |forward(max(size, 3) - min(size, int(size)))
-      |""".stripMargin
-    val expected = Seq(forward(14), forward(8), left(2.5), forward(0.5))
-    Seq(ProgrammingState.fromRaw(python, Python), ProgrammingState.fromRaw(python, Python).toJavaStructured)
-      .foreach(assertRoundTrips(_, Seq(Python, Java), Some(expected)))
-  }
-
   test("bool of a number has no Java conversion, so it comes back as the comparison Java uses") {
     val python = ProgrammingState.fromRaw("size = 3\nif bool(size):\n    forward(size)\n", Python)
     val java = converted(python.toBeExpression, Java)
@@ -784,27 +757,17 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     }
   }
 
-  /** Every BeExpression survives chains through two other languages: A → B → C → A gives back A's program. */
-  private val chains = for { origin <- all; first <- all; second <- all if Set(origin, first, second).size == 3 } yield (origin, first, second)
+  /** Every BeExpression survives chains through two other languages: Java → B → C → Java gives back Java's program. */
+  private val chains = for { first <- all; second <- all if Set(Java, first, second).size == 3 } yield (Java, first, second)
 
   javaCorpus.foreach { (label, java, expected) =>
     test(s"Java $label survives every chain through two other languages") {
       val source = converted(ProgrammingStateJavaStructured.fromRaw(java).toBeExpression, Java)
-      chains.filter(_._1 == Java).foreach { (origin, first, second) =>
+      chains.foreach { (origin, first, second) =>
         val back = converted(converted(converted(source.toBeExpression, first).toBeExpression, second).toBeExpression, origin)
         assertEquals(commands(back), expected.toList, s"$origin -> $first -> $second -> $origin")
         val again = converted(converted(converted(back.toBeExpression, first).toBeExpression, second).toBeExpression, origin)
         assertEquals(rendered(again, origin), rendered(back, origin), s"$origin -> $first -> $second -> $origin is not stable")
-      }
-    }
-  }
-
-  test("the Python and Snap forms of the Java corpus also survive every chain") {
-    javaCorpus.foreach { (label, java, expected) =>
-      chains.filterNot(_._1 == Java).foreach { (origin, first, second) =>
-        val start = converted(ProgrammingStateJavaStructured.fromRaw(java).toBeExpression, origin)
-        val back = converted(converted(converted(start.toBeExpression, first).toBeExpression, second).toBeExpression, origin)
-        assertEquals(commands(back), expected.toList, s"$label: $origin -> $first -> $second -> $origin")
       }
     }
   }

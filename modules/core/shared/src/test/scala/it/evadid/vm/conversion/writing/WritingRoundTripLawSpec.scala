@@ -14,7 +14,9 @@ import munit.FunSuite
   *  - Writers write the Normalized form: no normalizing pattern rewrites any part a writer writes, alone or as the whole
   *    program (Java's Normalized form keeps `equals` for text; the adjusting step makes it the shared operator). Moving
   *    Java's `main` to global code is how reading classifies `Main`, not a rewrite.
-  *  - Writing what was read up to Normalized gives the same Normalized program.
+  *
+  * That writing what was read gives the same program again is checked for the corpus
+  * ([[it.evadid.vm.conversion.roundtrip.CorpusRoundTripSpec]]).
   */
 class WritingRoundTripLawSpec extends FunSuite {
   private val JavaWriter = it.evadid.vm.conversion.javacode.JavaWriter
@@ -90,14 +92,7 @@ class WritingRoundTripLawSpec extends FunSuite {
       (written.parts.map(part => writer.module(written, Vector(part))) :+ writer.whole(written)).foreach { text =>
         assertEquals(rewrites(text, writer.kind), Vector.empty, text)
       }
-      val whole = writer.whole(written)
-      val again = writer.whole(writer.write(ProgrammingState.fromRaw(whole, writer.kind.language).toBeExpression, English))
-      assertEquals(normalized(again, writer.kind), normalized(whole, writer.kind))
     }
-
-  private def normalized(text: String, kind: SourceKind): it.evadid.vm.conversion.views.LayoutFreeProgram =
-    (if kind == SourceKind.JavaCompilationUnit then Pipelines.java.comparable else Pipelines.python.comparable)(if kind == SourceKind.JavaCompilationUnit then it.evadid.vm.conversion.javacode.JavaFrontend.single(text) else it.evadid.vm.conversion.pythoncode.PythonFrontend.single(text))
-      .toOption.getOrElse(fail(s"reading failed:\n$text"))
 
   for (name, source, language) <- programs.filter(_._3 == Python) do
     test(s"$name: Snap output reads up to Normalized unchanged") {

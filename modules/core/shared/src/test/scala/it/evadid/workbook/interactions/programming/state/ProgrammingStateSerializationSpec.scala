@@ -1,6 +1,8 @@
 package it.evadid.workbook.interactions.programming.state
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingExercise, ProgrammingExerciseFullJava}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import munit.FunSuite
 
@@ -31,6 +33,29 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     assertEquals(saved("value")("metaInformation")("$type").str, "JavaStateMetaInformation")
     assertEquals(ujson.read(serializer.serialize(python))("value")("metaInformation")("$type").str, "PythonStateMetaInformation")
     assert(!serializer.serialize(python.toBeExpression).contains("metaInformation"), "BeExpression carries no meta information")
+  }
+
+  test("unfinished drafts, Unicode, line separators and expressions round-trip as JSON, MessagePack and interaction content") {
+    import upickle.default.{readBinary, write, writeBinary}
+    val xml = ProgrammingState.fromRaw("\n<project name='🐢'><notes>draft &amp; notes</notes><scripts/></project>\r\n", SnapLanguage)
+    val java = ProgrammingState.fromRaw("\r\nclass Drawing { public static void main(String[] args) { Turtle.forward(12); } }\t\n", Java)
+    List("", " ", "\t\r\n\n  ", "🐢\r\n\u0000").flatMap(code => List(ProgrammingState.fromRaw(code, Python), ProgrammingState.fromRaw(code, Java)))
+      .foreach(state => assertEquals(upickle.default.read[ProgrammingState](write(state)), state))
+    val drafts: List[ProgrammingState] = List(ProgrammingState.fromRaw("\tdef unfinished(\r\n  ", Python),
+      ProgrammingState.fromRaw("\r\npublic class Drawing {\t", Java), xml, xml.toSnapScalaModel,
+      ProgrammingStateBeExpression.of(BeExpression.pass), java.toBeExpression)
+    val interactions = List(ProgrammingExercise("regular").interactionFormat.stateSerializer,
+      ProgrammingExerciseFullJava("java").interactionFormat.stateSerializer)
+    drafts.foreach { state =>
+      assertEquals(readBinary[ProgrammingState](writeBinary(state)), state)
+      assertEquals(serializer.deserialize(serializer.serialize(state)), state)
+      interactions.foreach { interaction =>
+        assertEquals(interaction.serialize(state), write[ProgrammingState](state), "both programming interactions use the implicit state codec")
+        assertEquals(interaction.deserialize(interaction.serialize(state)), state)
+      }
+    }
+    assertEquals(serializer.deserialize(serializer.serialize(java.toBeExpression)).toBeExpression.turtleCommandExecutionInfo.completedCommands,
+      java.toBeExpression.turtleCommandExecutionInfo.completedCommands)
   }
 
   test("meta information has its own codec, by persisted names") {
@@ -73,7 +98,8 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     assertEquals(read, ProgrammingStatePythonStructured(Map.empty, "forward(1)", PythonStateMetaInformation(Set(KnownDependencies.turtle))))
   }
 
-  test("unreadable data still fails, in neither schema") {
+  test("unreadable data still fails, in neither schema, instead of substituting another answer") {
+    List("not JSON", "{\"$type\":\"unknown\"}").foreach(source => intercept[Exception](serializer.deserialize(source)))
     intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"definedClasses":[]}}"""))
     intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"$type":"ProgrammingStateJavaStructured","definedClasses":[],"usesDependencies":["NoSuchLibrary"],"metaInformation":1}}"""))
   }

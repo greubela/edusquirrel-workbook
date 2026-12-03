@@ -19,22 +19,20 @@ class GeneratedSourceConversionSpec extends FunSuite {
     test(s"$language program $index: every prefix and single-character deletion remains safe to convert") {
       val variants = (0 to program.length).map(program.take) ++ program.indices.map(i => program.take(i) + program.drop(i + 1))
       variants.distinct.foreach { text =>
-        val raw = ProgrammingState.fromRaw(text, language)
-        val structured: ProgrammingState = if language == Java then ProgrammingStateJavaStructured.fromRaw(text) else ProgrammingStatePythonStructured.fromRaw(text)
-        Seq[ProgrammingState](raw, structured).foreach { state =>
-          val before = ProgrammingState.serializer.serialize(state)
-          val placeholders = Try(state.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder])).getOrElse(false)
-          Seq[ProgrammingLanguage](Python, Java, SnapLanguage, EvaLanguage).foreach { target =>
-            val result = state.convertToLanguage(target)
-            assert(result.finalState.nonEmpty || result.hasLostFunctionality, clues(text, language, target))
-            if target == language then assert(result.finalState.nonEmpty, clues(text, result.conversionInfo))
-            if placeholders && target != language then assertEquals(result.finalState, None, clues(text, language, target))
-            result.conversionInfo.flatMap(_.sourceError).foreach { error =>
-              assert(error.line.forall(_ >= 1), clues(text, error))
-              assert(error.column.forall(_ >= 1), clues(text, error))
-            }
-            assertEquals(ProgrammingState.serializer.serialize(state), before, clues(text, target))
+        // The language's structured state: `fromRaw` reads every text as one.
+        val state = ProgrammingState.fromRaw(text, language)
+        val before = ProgrammingState.serializer.serialize(state)
+        val placeholders = Try(state.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder])).getOrElse(false)
+        Seq[ProgrammingLanguage](Python, Java, SnapLanguage, EvaLanguage).foreach { target =>
+          val result = state.convertToLanguage(target)
+          assert(result.finalState.nonEmpty || result.hasLostFunctionality, clues(text, language, target))
+          if target == language then assert(result.finalState.nonEmpty, clues(text, result.conversionInfo))
+          if placeholders && target != language then assertEquals(result.finalState, None, clues(text, language, target))
+          result.conversionInfo.flatMap(_.sourceError).foreach { error =>
+            assert(error.line.forall(_ >= 1), clues(text, error))
+            assert(error.column.forall(_ >= 1), clues(text, error))
           }
+          assertEquals(ProgrammingState.serializer.serialize(state), before, clues(text, target))
         }
       }
     }

@@ -1,6 +1,5 @@
-package it.evadid.vm.parsing.python
+package it.evadid.vm.parsing.source
 
-import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Python}

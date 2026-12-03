@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.views.LayoutFreeProgram
 
 import scala.util.{Failure, Success, Try}
 
-/** The round trips of one language: source → BeExpression → source → BeExpression.
+/** The round trips of one language, source → BeExpression → source → BeExpression, and through the other one.
   *
   * Reading a program (E1) and printing it (P2) normalizes it once; from there both are fixpoints: P2 read and printed
   * again is P2, and its expression (E2) printed and read again is E2, node for node. E1 and E2 behave alike. Parts
@@ -58,8 +58,11 @@ object RoundTripChecks {
       .map { case ((l, r), index) => s"    line ${index + 1}: [$l] became [$r]" }.mkString("\n")
   }
 
-  /** Everything wrong with `example` in `language`; empty when it reads as expected and round-trips. */
-  def problems(example: RoundTripCase, language: ProgrammingLanguage): Seq[String] = {
+  /** Everything wrong with `example` read in `language`; empty when it reads as expected, round-trips in its own
+    * language and, when supported, through `other` ([[crossProblems]]). Reading, printing and running happen once for
+    * both checks.
+    */
+  def problems(example: RoundTripCase, language: ProgrammingLanguage, other: ProgrammingLanguage): Seq[String] = {
     val found = Vector.newBuilder[String]
     def check(ok: => Boolean, message: => String): Unit =
       Try(ok) match {
@@ -82,10 +85,10 @@ object RoundTripChecks {
           case Expected.Unparsable(fragments) =>
             fragments.foreach(fragment => check(unparsable.exists(_.contains(fragment)), s"'$fragment' is not unparsable; unparsable: $unparsable, unsupported $unsupported"))
         }
+        val second = Try(printed(first, language))
         Try {
-          val second = printed(first, language)
-          val secondText = second.toString
-          val secondExpression = second.toBeExpression
+          val secondText = second.get.toString
+          val secondExpression = second.get.toBeExpression
           val third = printed(secondExpression, language)
           check(third.toString == secondText, s"printed source is not stable:\n${diff(secondText, third.toString)}\n--- printed once:\n$secondText")
           check(normalized(third.toString, language) == normalized(secondText, language), s"expression read from the printed source is not stable:\n$secondText")
@@ -101,6 +104,45 @@ object RoundTripChecks {
               fragments.foreach(fragment => check(secondText.contains(fragment), s"'$fragment' is lost in the printed source:\n$secondText"))
           }
         }.failed.foreach(error => found += s"round trip fails: ${error.getClass.getSimpleName} ${error.getMessage}")
+        if example.expected == Expected.Supported then {
+          // The program's own text before the trip: printed once, or printed from its form through Java where given.
+          val ownBefore = Try(example.normalizedThroughJava.filter(_ => language == Python)
+            .fold(second.get)(source => printed(ProgrammingState.fromRaw(source, language).toBeExpression, language)).toString)
+          found ++= crossProblems(first, language, other, ownBefore)
+        }
+    }
+    found.result()
+  }
+
+  /** The supported program `first`, read in `origin`, through `other`: origin → BeExpression → other → BeExpression.
+    * Nothing is lost, the program behaves alike, the other language's text reads back to a program that prints that
+    * text again, and the program prints its own text from before the trip (`ownBefore`) again.
+    */
+  private def crossProblems(first: ProgrammingStateBeExpression, origin: ProgrammingLanguage, other: ProgrammingLanguage,
+      ownBefore: Try[String]): Seq[String] = {
+    val found = Vector.newBuilder[String]
+    def check(ok: => Boolean, message: => String): Unit =
+      if !Try(ok).getOrElse(false) then found += message
+    Try(printed(first, other)) match {
+      case Failure(error) => found += s"converting to $other fails: ${error.getMessage}"
+      case Success(converted) =>
+        val otherText = converted.toString
+        // The text read again as an editor keeps it: with the converted state's meta information.
+        def reread: ProgrammingState = converted match {
+          case java: ProgrammingStateJavaStructured => java.withSource(otherText)
+          case python: ProgrammingStatePythonStructured =>
+            ProgrammingStatePythonStructured.fromRaw(otherText).copy(metaInformation = python.metaInformation)
+          case state => throw IllegalStateException(s"No text state: $state")
+        }
+        Try(reread.toBeExpression).fold(error => found += s"reading the $other text fails: $error", second => {
+          check(behaviour(second) == behaviour(first),
+            s"behaviour changes through $other: ${behaviour(first)} became ${behaviour(second)}\n--- $other:\n$otherText")
+          lazy val otherAgain = printed(second, other).toString
+          check(otherAgain == otherText, s"the $other text is not stable:\n${diff(otherText, otherAgain)}\n--- $other:\n$otherText")
+          lazy val ownAfter = printed(second, origin).toString
+          check(normalized(ownAfter, origin) == normalized(ownBefore.get, origin),
+            s"the $origin text changes through $other:\n${diff(ownBefore.getOrElse(""), Try(ownAfter).getOrElse(""))}\n--- before:\n${ownBefore.getOrElse("")}\n--- $other:\n$otherText")
+        })
     }
     found.result()
   }

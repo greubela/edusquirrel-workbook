@@ -1,6 +1,6 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
-import {mkdir, readFile} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
-test('2026GdP1 opens from the catalogue, localizes its tasks and exposes the progressive palettes', async () => {
+test('2026GdP1 opens from the catalogue, localizes its tasks and exposes the progressive palettes and list blocks', async () => {
   const browser = await chromium.launch({chromiumSandbox:true,
     executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
   try {
@@ -111,12 +111,6 @@ test('2026GdP1 opens from the catalogue, localizes its tasks and exposes the pro
     await page.getByRole('heading', {name:'Task 7 · Size and orientation',exact:true}).waitFor();
     assert.equal(await page.locator('.workbook-body .interaction-element').count(), 3);
     await page.waitForFunction(() => document.querySelectorAll('.workbook-body .turtle-gradig-panel svg').length >= 3);
-    await mkdir(path.join(root,'tmp/work/gdp1'), {recursive:true});
-    await page.screenshot({path:path.join(root,'tmp/work/gdp1/parameters.png'),fullPage:true});
-    await page.locator('.workbook-body .interaction-element').last().screenshot({path:path.join(root,'tmp/work/gdp1/orientation-task.png')});
-    await page.setViewportSize({width:390,height:844});
-    await page.screenshot({path:path.join(root,'tmp/work/gdp1/parameters-mobile.png'),fullPage:true});
-    await page.setViewportSize({width:1440,height:1000});
     await page.locator('.section-block').nth(3).click();
     await page.getByRole('heading', {name:'Task 10 · Sudoku solver',exact:true}).waitFor();
     await page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).nth(2).click();
@@ -125,6 +119,28 @@ test('2026GdP1 opens from the catalogue, localizes its tasks and exposes the pro
     await page.locator('dialog[open] .feedback-panel button.feedback-action--primary').click();
     await page.locator('dialog[open] .feedback-entry.feedback-status--incorrect').first().waitFor();
     assert.equal(await page.locator('dialog[open] .feedback-entry').count(), 8, 'all sudoku unit tests report a result');
+    await page.locator('.fullscreen-close-button').click();
+    // Sorting offers Snap list blocks and an own sortiere block that receives the list (German names).
+    await language('german-red').click();
+    await page.getByRole('heading', {name:/^Aufgabe 11\b/}).waitFor();
+    await page.evaluate(() => {window.gdpIde = null;});
+    await openButtons().nth(3).click();
+    await page.locator('dialog[open]').getByRole('tab', {name:'Snap!',exact:true}).click();
+    await page.waitForFunction(() => (window.gdpIde?.currentSprite?.blockTemplates('Blocks') ?? []).length > 0);
+    // The palette Snap shows: the tab's primitives, then the custom blocks Snap appends for the tab.
+    const sortPalette = await page.evaluate(() => gdpIde.currentSprite.freshPalette('Blocks').contents.children
+      .map(item => item?.isCustomBlock ? 'custom:' + item.definition.spec : item?.selector).filter(Boolean));
+    for (const selector of ['reportNewList', 'reportListItem', 'doReplaceInList', 'reportListAttribute', 'doForEach'])
+      assert(sortPalette.includes(selector), `${selector} in ${sortPalette}`);
+    assert.deepEqual(sortPalette.filter(item => item.startsWith('custom:')), ['custom:sortiere %liste'],
+      'the own sortiere block with its list input, once');
+    // The green flag calls sortiere with the example list; the block's input is a list in every language.
+    await page.locator('dialog[open]').getByRole('tab', {name:'Python',exact:true}).click();
+    await page.waitForFunction(() => {
+      const text = document.querySelector('dialog[open] .cm-content')?.innerText ?? '';
+      return text.includes('def sortiere(liste') && text.includes('sortiere([5, 1, 4, 2, 8])');
+    });
+    assert(!/number list|NumberList/.test(await page.locator('dialog[open] .cm-content').first().innerText()));
     await page.locator('.fullscreen-close-button').click();
     assert.deepEqual(errors, []);
   } finally {await browser.close();}

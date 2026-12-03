@@ -247,6 +247,7 @@ provides the shared turtle status and commands used by drawing and grading.
 ## Types of untyped functions
 
 `ParsedTypeInference` combines call-site and usage evidence for unannotated parameters
+(of functions, methods and constructors; an instance field assigned from a parameter takes its type)
 and return values. Explicit annotations survive; conflicting evidence remains `Any`
 (Java `Object`). Compatible integer and decimal evidence widens to `Numeric`. Snap's type headers retain the distinction.
 A function only tests call (`sortiere(liste)`) has no call site to learn from, so its list parameters are annotated
@@ -368,7 +369,8 @@ Snap uses native blocks plus small reporters for trim, literal splitting, contai
 list deletion without a result remains a command. Invalid positions and empty separators are outside this shared subset.
 
 The Java/Python corpora in `vm/conversion/roundtrip` test normalized trees, writing fixpoints, interpreter behavior and
-preserved placeholder text. `ExternalExecutionSpec` also runs the exported programs with `javac` and `python3`, with
-bounded subprocesses. Java mains are module code; `print(a, b)` through Java becomes one joined text. Unsupported
+preserved placeholder text, in each program's own language and through the other (`CorpusRoundTripSpec`).
+`ExternalExecutionSpec` also runs the exported programs with `javac` and `python3`, each language's programs in one
+bounded run. Java mains are module code; `print(a, b)` through Java becomes one joined text. Unsupported
 declarations carry their definition's name and kind so they keep their module position without writers parsing source.
 Native Snap fixtures and `tools/dev/snap-conversion.browser.test.mjs` check the bundled runtime too.

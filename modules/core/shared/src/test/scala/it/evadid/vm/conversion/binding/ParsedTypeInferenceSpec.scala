@@ -38,6 +38,14 @@ class ParsedTypeInferenceSpec extends FunSuite {
       List("static int twice(int v) {", "static int inner(int w) {"))
   }
 
+  test("untyped constructor and method parameters, and fields assigned from them, take their arguments' types") {
+    val python = "class Walker:\n    def __init__(self, step):\n        self.step = step\n    def walk(self, times):\n        print(self.step * times)\n" +
+      "    def label(self, name):\n        print(name)\nw = Walker(15)\nw.walk(3)\nw.label(1)\nw.label(\"one\")\n"
+    val java = ProgrammingState.fromRaw(python, Python).convertToLanguage(Java).finalState.get.toString
+    Seq("public int step;", "public Walker(int step) {", "public void walk(int times) {", "public void label(Object name) {")
+      .foreach(line => assert(java.contains(line), clues(line, java)))
+  }
+
   test("inferred Java draws what the Python program draws") {
     val python = "def side(length):\n    forward(length)\n    left(90)\n\ndef double(x):\n    return x * 2\n\nfor i in range(4):\n    side(double(i + 1))\n"
     val source = ProgrammingState.fromRaw(python, Python)

@@ -9,7 +9,9 @@ const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
-async function fixture(browser, fail = false, openEditor = true, forceTimer = false) {
+// `forceTimer` removes requestIdleCallback, so startup warms CodeMirror on its timer fallback;
+// `snapWorlds` counts Morphic worlds and checks that Snap preheating, finished before the editor opens, creates none.
+async function fixture(browser, {fail = false, forceTimer = false, snapWorlds = false} = {}) {
   const page = await browser.newPage({colorScheme: 'light'});
   if (forceTimer) await page.addInitScript(() => {
     Object.defineProperty(window, 'requestIdleCallback', {value:undefined, configurable:true});
@@ -28,6 +30,15 @@ async function fixture(browser, fail = false, openEditor = true, forceTimer = fa
     if (!file.startsWith(root + path.sep)) return route.abort();
     try {
       let body = await fs.readFile(file);
+      if (snapWorlds && url.pathname.endsWith('/adjusted/adjustedMorphic.js')) body = Buffer.from(body.toString() + `
+        (() => {
+          window.snapWorldCreations = 0;
+          const init = WorldMorph.prototype.init;
+          WorldMorph.prototype.init = function(...args) {
+            window.snapWorldCreations++;
+            return init.apply(this, args);
+          };
+        })();`);
       await route.fulfill({body, contentType: mime[path.extname(file)] || 'application/octet-stream'});
     } catch { await route.fulfill({status:404,body:'Not found'}); }
   });
@@ -38,14 +49,19 @@ async function fixture(browser, fail = false, openEditor = true, forceTimer = fa
   await started;
   assert.equal(requests, 1, 'startup preheats without opening an editor');
   assert.equal(await page.locator('dialog[open]').count(), 0);
-  if (openEditor) await page.getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first().click();
+  if (snapWorlds) {
+    await page.waitForFunction(() => typeof window.SnapSerializer?.prototype.eduSquirrelOriginalLoadProjectModel === 'function');
+    assert.equal(await page.evaluate(() => window.snapWorldCreations), 0, 'Snap warmup loads code without allocating GUI sessions');
+    assert.equal(await page.locator('dialog[open], .be-program-snap-renderer__canvas').count(), 0);
+  }
+  await page.getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first().click();
   return {page, release, requests: () => requests, errors};
 }
 
-test('slow CodeMirror loading leaves the app usable, shares one load and ignores unmounted editors', async () => {
+test('slow CodeMirror loading without idle callbacks leaves the app usable, shares one load and ignores unmounted editors', async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || chromium.executablePath(),chromiumSandbox:true});
   try {
-    const {page, release, requests, errors} = await fixture(browser);
+    const {page, release, requests, errors} = await fixture(browser, {forceTimer: true, snapWorlds: true});
     assert.equal(requests(), 1, 'the pending background load is shared with editors');
     const dialog = page.locator('dialog[open]');
     await dialog.getByRole('tab', {name:'Python',exact:true}).click();
@@ -101,6 +117,8 @@ test('slow CodeMirror loading leaves the app usable, shares one load and ignores
     const bounds = await dialog.locator('.cm-editor').boundingBox();
     assert(bounds.height >= 80, 'the class diagram leaves usable space for the editor at the default viewport');
     assert.equal(requests(), 1, 'all tabs reuse the same module load');
+    // Read-only code previews may use CodeMirror; the only editor is the open one.
+    assert.equal(await page.locator('.code-mirror-editor-host .cm-editor').count(), 1);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
@@ -108,7 +126,7 @@ test('slow CodeMirror loading leaves the app usable, shares one load and ignores
 test('a failed CodeMirror request leaves the fallback editable and other tabs usable', async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || chromium.executablePath(),chromiumSandbox:true});
   try {
-    const {page, release, errors} = await fixture(browser, true);
+    const {page, release, errors} = await fixture(browser, {fail: true});
     const dialog = page.locator('dialog[open]');
     await dialog.getByRole('tab', {name:'Python',exact:true}).click();
     await dialog.getByRole('tab', {name:/^(Full Mode|Gesamtmodus)$/}).click();
@@ -123,21 +141,3 @@ test('a failed CodeMirror request leaves the fallback editable and other tabs us
   } finally { await browser.close(); }
 });
 
-
-test('startup warms CodeMirror without idle callbacks or editor creation, and the first editor reuses it', async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || chromium.executablePath(),chromiumSandbox:true});
-  try {
-    const {page, release, requests, errors} = await fixture(browser, false, false, true);
-    release();
-    await page.waitForFunction(() => !!window.EduSquirrelCodeMirror);
-    // Read-only code previews may already use CodeMirror; editors are created only when opened.
-    const editors = page.locator('.code-mirror-editor-host .cm-editor');
-    assert.equal(await editors.count(), 0);
-    await page.getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first().click();
-    await page.locator('dialog[open]').getByRole('tab', {name:'Python',exact:true}).click();
-    await page.locator('dialog[open] .cm-editor').waitFor();
-    assert.equal(requests(), 1, 'opening the first text editor does not request another script');
-    assert.equal(await editors.count(), 1);
-    assert.deepEqual(errors, []);
-  } finally {await browser.close();}
-});
