@@ -6,14 +6,13 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
 import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
-import it.evadid.vm.conversion.ConversionResult
+import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.editing.commits.CommitSize
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import scala.util.Try
 
 /** Language switching of one Eva editor, independent of its DOM.
   *
@@ -27,17 +26,17 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
 
   /** The page's language, in which converted programs spell the exercise's dictionary names. */
   private val human = Var[HumanLanguage](English)
-  private val conversions = AsyncDataCache[(ProgrammingState, EvaEditorTab, HumanLanguage), ConversionResult](ConsoleLogger("EvaConversions"),
-    SyncCacheFunction((source, tab, language) => Try(tab.convert(source, environment, language)).fold(error => ConversionResult.failed(source, error), identity)),
+  private val conversions = AsyncDataCache[(ProgrammingState, EvaEditorTab, HumanLanguage), PipelineResult[ProgrammingState]](ConsoleLogger("EvaConversions"),
+    SyncCacheFunction((source, tab, language) => tab.convert(source, environment, language)),
     capacity = Some(16))
   /** The languages whose conversion of the current draft was prepared; their tabs show why they are blocked. */
   private val prepared = Var(Set.empty[ProgrammingLanguage])
   private val request = Var(Option.empty[Request])
-  private val lastSwitch = Var(Option.empty[ConversionResult])
+  private val lastSwitch = Var(Option.empty[PipelineResult[ProgrammingState]])
   private val mounted = Var(false)
 
   /** The outcome of the last requested switch until the draft changes. */
-  val lastOutcome: Signal[Option[ConversionResult]] = lastSwitch.signal
+  val lastOutcome: Signal[Option[PipelineResult[ProgrammingState]]] = lastSwitch.signal
 
   /** Why and where the last switch failed, for the editor to mark in its source. */
   val marker: Signal[Option[EvaConversionFailure]] = lastSwitch.signal.map(_.flatMap(EvaConversionFailure.of))
@@ -68,7 +67,7 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
       request.set(Some(token))
       check(tab, source).map { outcome =>
         if mounted.now() && request.now().contains(token) && draft.now() == shown then {
-          outcome.finalState.foreach { converted =>
+          outcome.toOption.foreach { converted =>
             lastSwitch.set(None)
             request.set(None)
             commit(converted)
@@ -79,8 +78,8 @@ final class EvaConversionController(draft: Var[ProgrammingState], commit: Progra
     }
 
   /** The (shared) conversion of the current draft to `tab`'s language. */
-  def check(tab: EvaEditorTab, source: ProgrammingState = converted(draft.now())): Future[ConversionResult] =
-    if source.associatedLanguage == tab.language then Future.successful(ConversionResult(source, Some(source), Seq.empty))
+  def check(tab: EvaEditorTab, source: ProgrammingState = converted(draft.now())): Future[PipelineResult[ProgrammingState]] =
+    if source.associatedLanguage == tab.language then Future.successful(PipelineResult.Succeeded(source))
     else {
       if source == converted(draft.now()) then prepared.update(_ + tab.language)
       conversions.loadAsFuture((source, tab, human.now()))

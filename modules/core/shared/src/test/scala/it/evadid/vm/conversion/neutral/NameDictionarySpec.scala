@@ -13,7 +13,7 @@ class NameDictionarySpec extends FunSuite {
 
   private def converted(state: ProgrammingState, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage,
       human: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage) =
-    state.inEnvironment(environment).convertToLanguage(language, human).finalState.getOrElse(fail("not converted")).toString
+    state.inEnvironment(environment).convertToLanguage(language, human).toOption.getOrElse(fail("not converted")).toString
 
   test("a dictionary name prints in the selected human language, in each language's naming style") {
     assert(converted(german, Java, English).contains("static void drawSquare(int seite)"), converted(german, Java, English))
@@ -24,7 +24,7 @@ class NameDictionarySpec extends FunSuite {
 
   test("Snap shows dictionary names in the selected human language and reads them back as the same program") {
     def snap(human: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage) =
-      german.inEnvironment(environment).convertToLanguage(SnapLanguage, human).finalState.getOrElse(fail("not converted"))
+      german.inEnvironment(environment).convertToLanguage(SnapLanguage, human).toOption.getOrElse(fail("not converted"))
     val (inGerman, inEnglish) = (snap(German), snap(English))
     def xml(state: ProgrammingState) = state.asInstanceOf[it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel].projectXml
     assert(xml(inGerman).contains("zeichne quadrat"), xml(inGerman))

@@ -11,8 +11,8 @@ class IntrinsicFeaturesSpec extends FunSuite {
     val languages = if snap then Seq(Java, Python, SnapLanguage) else Seq(Java, Python)
     (original +: languages.map { language =>
       val converted = original.convertToLanguage(language)
-      assert(!converted.hasLostFunctionality, s"$language: ${converted.conversionInfo}")
-      converted.finalState.getOrElse(fail(s"No $language state")).toBeExpression
+      assert(!converted.losesFunctionality, s"$language: ${converted.messages}")
+      converted.toOption.getOrElse(fail(s"No $language state")).toBeExpression
     }).foreach { state =>
       assert(!state.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), state.toString)
       val execution = state.programExecution
@@ -46,7 +46,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
   test("numeric text and math results can drive the turtle through every route") {
     val source = ProgrammingState.fromRaw("import math\nforward(len('  Ab c  '.strip()))\nforward(math.pi)\nforward(math.floor(-2.5 + 0.5))\n", Python).toBeExpression
     for language <- Seq(Python, Java, SnapLanguage) do {
-      val state = source.convertToLanguage(language).finalState.getOrElse(fail(s"No $language state"))
+      val state = source.convertToLanguage(language).toOption.getOrElse(fail(s"No $language state"))
       assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(4.0, math.Pi, -2.0))
     }
   }

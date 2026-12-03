@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.util.logging.LoggingLevel
+import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
@@ -45,13 +45,12 @@ class IncompleteSourceConversionSpec extends FunSuite {
     Case("Java unclosed class", ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n", Java),
       "Turtle.forward(10);", unparsable, 1, 1))
 
-  private def error(result: ConversionResult): ProgrammingConversionError = {
-    assertEquals(result.finalState, None, "no partial program is produced")
-    assert(result.hasLostFunctionality)
-    val info = result.conversionInfo.headOption.getOrElse(fail("the failure is reported"))
-    assertEquals(info.warningLevel, LoggingLevel.ERROR)
-    assert(!info.warningMsg.contains("requirement failed"), info.warningMsg)
-    info.sourceError.getOrElse(fail(s"the failure has a kind: ${info.warningMsg}"))
+  private def error(result: PipelineResult[ProgrammingState]): ProgrammingConversionError = {
+    assertEquals(result.toOption, None, "no partial program is produced")
+    assert(result.losesFunctionality)
+    val info = result.failure.getOrElse(fail("the failure is reported"))
+    assert(!info.text.contains("requirement failed"), info.text)
+    info.conversion.getOrElse(fail(s"the failure has a kind: ${info.text}"))
   }
 
   cases.foreach { example =>
@@ -61,13 +60,13 @@ class IncompleteSourceConversionSpec extends FunSuite {
       languages.foreach { target =>
         val result = example.state.convertToLanguage(target)
         if target == origin then {
-          assert(!result.hasLostFunctionality, s"$target: ${result.conversionInfo}")
-          val kept = result.finalState.getOrElse(fail(s"$target keeps the source")).toString
+          assert(!result.losesFunctionality, s"$target: ${result.messages}")
+          val kept = result.toOption.getOrElse(fail(s"$target keeps the source")).toString
           assert(kept.contains(example.fragment), s"$target dropped `${example.fragment}`:\n$kept")
         } else {
           val problem = error(result)
           assertEquals((problem.kind, problem.line, problem.column), (example.kind, Some(example.line), Some(example.column)), s"$origin -> $target")
-          assert(result.conversionInfo.head.warningMsg.contains(example.message), result.conversionInfo.head.warningMsg)
+          assert(result.messages.head.text.contains(example.message), result.messages.head.text)
         }
       }
       assertEquals(ProgrammingState.serializer.serialize(example.state), before, "the source state is unchanged")
@@ -93,7 +92,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
     val state = ProgrammingState.fromRaw("def draw(size):\n", Python)
     languages.filterNot(_ == Python).foreach { target =>
       val result = state.convertToLanguage(target)
-      assert(!result.hasLostFunctionality, s"$target: ${result.conversionInfo}")
+      assert(!result.losesFunctionality, s"$target: ${result.messages}")
     }
     assert(state.toJavaCode.contains("draw(double size)") || state.toJavaCode.contains("draw(Object size)"), state.toJavaCode)
   }
@@ -105,7 +104,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
       val state = if origin == SnapLanguage then scala.util.Try(ProgrammingState.fromRaw(fragment, origin)).getOrElse(ProgrammingStateSnapScalaModel.empty)
         else ProgrammingState.fromRaw(fragment, origin)
       val result = try state.convertToLanguage(target) catch { case error: Throwable => fail(s"$origin `$fragment` -> $target threw $error") }
-      assert(result.finalState.nonEmpty || result.hasLostFunctionality, s"$origin `$fragment` -> $target")
+      assert(result.toOption.nonEmpty || result.losesFunctionality, s"$origin `$fragment` -> $target")
     }
   }
 
@@ -127,10 +126,10 @@ class IncompleteSourceConversionSpec extends FunSuite {
         "forward(10)\nimport turtle\n").foreach { source =>
       val state = ProgrammingState.fromRaw(source, Python)
       assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(10.0), source)
-      assert(!state.convertToLanguage(Java).hasLostFunctionality, source)
+      assert(!state.convertToLanguage(Java).losesFunctionality, source)
     }
     val aliased = ProgrammingState.fromRaw("import turtle as t\nt.forward(10)\n", Python)
-    assert(aliased.convertToLanguage(Java).hasLostFunctionality)
+    assert(aliased.convertToLanguage(Java).losesFunctionality)
     assert(aliased.toBeExpression.turtleCommandExecutionInfo.executionStatus.toString.contains("cannot run"))
   }
 }

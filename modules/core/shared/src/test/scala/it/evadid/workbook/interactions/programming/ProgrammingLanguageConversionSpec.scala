@@ -11,19 +11,19 @@ class ProgrammingLanguageConversionSpec extends FunSuite {
     val python = ProgrammingState.fromRaw("forward(12)\nright(90)\n", Python)
     val sources = List[ProgrammingState](python, python.toJavaStructured, python.toSnapScalaModel)
     sources.foreach { source =>
-      assertEquals(source.convertToLanguage(Python).finalState.get, source.toPythonStructured)
-      assertEquals(source.convertToLanguage(Java).finalState.get, source.toJavaStructured)
-      assertEquals(source.convertToLanguage(SnapLanguage).finalState.get, source.toSnapScalaModel.persistent)
-      assertEquals(source.convertToLanguage(Python).finalState.get.associatedLanguage, Python)
-      assertEquals(source.convertToLanguage(Java).finalState.get.associatedLanguage, Java)
-      assertEquals(source.convertToLanguage(SnapLanguage).finalState.get.associatedLanguage, SnapLanguage)
+      assertEquals(source.convertToLanguage(Python).toOption.get, source.toPythonStructured)
+      assertEquals(source.convertToLanguage(Java).toOption.get, source.toJavaStructured)
+      assertEquals(source.convertToLanguage(SnapLanguage).toOption.get, source.toSnapScalaModel.persistent)
+      assertEquals(source.convertToLanguage(Python).toOption.get.associatedLanguage, Python)
+      assertEquals(source.convertToLanguage(Java).toOption.get.associatedLanguage, Java)
+      assertEquals(source.convertToLanguage(SnapLanguage).toOption.get.associatedLanguage, SnapLanguage)
     }
   }
   test("matching languages preserve incomplete source without invoking another parser") {
     val java = ProgrammingState.fromRaw("\r\n class Drawing {\t", Java)
     val python = ProgrammingState.fromRaw("\n def incomplete(\t", Python)
-    assert(java.convertToLanguage(Java).finalState.get.toString.contains("class Drawing"))
-    assert(python.convertToLanguage(Python).finalState.get.toString.contains("def incomplete("))
+    assert(java.convertToLanguage(Java).toOption.get.toString.contains("class Drawing"))
+    assert(python.convertToLanguage(Python).toOption.get.toString.contains("def incomplete("))
   }
   test("raw text becomes an explicit state of its language") {
     assert(ProgrammingState.fromRaw("forward(1);", Java).isInstanceOf[ProgrammingStateJavaStructured])
@@ -36,9 +36,9 @@ class ProgrammingLanguageConversionSpec extends FunSuite {
   test("semantic expression tasks open in the block editor and convert to Snap") {
     val source = ProgrammingState.fromRaw("forward(12)", Python).toBeExpression
     assertEquals(source.associatedLanguage, EvaLanguage)
-    assert(source.convertToLanguage(SnapLanguage).finalState.get.isInstanceOf[ProgrammingStateSnapScalaModel])
+    assert(source.convertToLanguage(SnapLanguage).toOption.get.isInstanceOf[ProgrammingStateSnapScalaModel])
   }
   test("unsupported language conversion is explicit") {
-    assert(ProgrammingState.fromRaw("forward(12)", Python).convertToLanguage(SQL).finalState.isEmpty)
+    assert(ProgrammingState.fromRaw("forward(12)", Python).convertToLanguage(SQL).toOption.isEmpty)
   }
 }

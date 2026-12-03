@@ -20,7 +20,7 @@ class BoundSourceOriginsSpec extends FunSuite {
     val state = ProgrammingState.fromRaw("values = \"abc\"\nx = values[0]\nclass Box:\n    def f(self):\n        x = values[0]\n", Python)
     val text = state.toPythonCode
     assert(text.startsWith("class Box:"), text)
-    val failure = state.convertToLanguage(Java).conversionInfo.flatMap(_.sourceError).head
+    val failure = state.convertToLanguage(Java).messages.flatMap(_.conversion).head
     assertEquals(failure.line, Some(3))
     assertEquals(failure.column, Some(13))
     assertEquals(failure.span.map(_.text(text)), Some("values[0]"))
@@ -29,7 +29,7 @@ class BoundSourceOriginsSpec extends FunSuite {
   test("nested class hoisting maps tabs and CRLF to the hoisted body") {
     val state = ProgrammingState.fromRaw("def outer():\r\n\tclass Box:\r\n\t\tdef f(self):\r\n\t\t\treturn \"abc\"[0:1]\r\n", Python)
     val text = state.toPythonCode
-    val failure = state.convertToLanguage(Java).conversionInfo.flatMap(_.sourceError).head
+    val failure = state.convertToLanguage(Java).messages.flatMap(_.conversion).head
     assertEquals(failure.line, Some(text.linesIterator.indexWhere(_.contains("return \"abc\"[0:1]")) + 1))
     assertEquals(failure.span.map(_.text(text)), Some("\"abc\"[0:1]"))
   }

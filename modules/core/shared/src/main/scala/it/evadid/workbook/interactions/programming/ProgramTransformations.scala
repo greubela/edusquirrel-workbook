@@ -30,6 +30,6 @@ final case class ProgramTransformationsAnnotator(environment: ProgrammingEnviron
       partial: ProgramTransformations => Unit): it.evadid.workbook.abstractions.annotation.AnnotationRun[ProgramTransformations] = {
     given ExecutionContext = execution.futureExecutionContext
     AnnotationRun(Future(ProgramTransformations(state.inEnvironment(environment).appliedPatterns.map(applied =>
-      ProgramTransformation(applied.patternId, applied.description, applied.span.startLine)).distinct)), () => ())
+      ProgramTransformation(applied.patternId.value, applied.description, applied.span.startLine)).distinct)), () => ())
   }
 }

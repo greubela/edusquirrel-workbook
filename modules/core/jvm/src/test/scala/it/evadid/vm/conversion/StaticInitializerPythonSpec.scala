@@ -36,7 +36,7 @@ class StaticInitializerPythonSpec extends FunSuite {
         |        System.out.println(second);
         |    }
         |}""".stripMargin, Java)
-    val python = java.toBeExpression.convertToLanguage(Python).finalState.getOrElse(fail("no Python form")).toString
+    val python = java.toBeExpression.convertToLanguage(Python).toOption.getOrElse(fail("no Python form")).toString
     assertEquals(run(python), "25.0\n41.0\n")
   }
 }

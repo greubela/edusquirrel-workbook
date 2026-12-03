@@ -293,7 +293,7 @@ reader either), `ArchiveLayout.unusedCode` (writers keep detached scripts as `un
 ### B.5 Patterns
 
 ```scala
-trait ReplacementPattern[I, O]                         // as today: id, description, matches, inverter
+trait ReplacementPattern[I, O]                         // as today: id, description, matches (no inverter)
 trait SameLayerPattern[T] extends ReplacementPattern[T, T]
 
 /** The only kind of step that changes a phase: a total rewrite; the compiler demands a case for every node the

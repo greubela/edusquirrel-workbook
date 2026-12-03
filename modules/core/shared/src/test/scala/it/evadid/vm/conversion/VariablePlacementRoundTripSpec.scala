@@ -13,8 +13,8 @@ import java.util.regex.Pattern
 class VariablePlacementRoundTripSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.toBeExpression.convertToLanguage(language)
-    assert(!result.hasLostFunctionality, s"$language lost functionality: ${result.conversionInfo}")
-    result.finalState.getOrElse(fail(s"no $language state: ${result.conversionInfo}"))
+    assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}")
+    result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
   }
   private def route(state: ProgrammingState, languages: Seq[ProgrammingLanguage]) = languages.foldLeft(state)(converted)
   private def commands(state: ProgrammingState) =
@@ -112,12 +112,12 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     for declaration <- Seq("static char letter = 'x';", "static byte small = 2;") do {
       val program = ProgrammingState.fromRaw(s"class Main {\n    $declaration\n    public static void main(String[] args) {\n        Turtle.forward(1);\n    }\n}\n", Java)
       val result = program.toBeExpression.convertToLanguage(Python)
-      assert(result.hasLostFunctionality && result.conversionInfo.exists(_.warningMsg.contains("is not supported")), s"$declaration: ${result.conversionInfo}")
+      assert(result.losesFunctionality && result.messages.exists(_.text.contains("is not supported")), s"$declaration: ${result.messages}")
     }
     for declaration <- Seq("char letter = 'x';", "byte small = 2;", "List<Character> letters = new ArrayList<>();") do {
       val program = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n        $declaration\n    }\n}\n", Java)
       val result = program.toBeExpression.convertToLanguage(SnapLanguage)
-      assert(result.hasLostFunctionality && result.conversionInfo.exists(_.warningMsg.contains("is not supported")), s"$declaration: ${result.conversionInfo}")
+      assert(result.losesFunctionality && result.messages.exists(_.text.contains("is not supported")), s"$declaration: ${result.messages}")
     }
   }
 

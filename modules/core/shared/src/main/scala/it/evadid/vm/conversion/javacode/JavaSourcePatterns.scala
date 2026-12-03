@@ -3,9 +3,9 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.conversion.layer.{PipelineLocation, PipelineMessage, PipelineStepId}
+import it.evadid.vm.conversion.layer.{PatternId, PipelineLocation, PipelineMessage}
 import it.evadid.vm.conversion.layer.Program
-import it.evadid.vm.conversion.layer.{ReplacementPattern, SameTypePattern}
+import it.evadid.vm.conversion.layer.SameTypePattern
 import it.evadid.vm.conversion.layer.Phase.Normalized
 
 /** Module 4: a pattern on every module of a Normalized Java program, rewriting its tree bottom-up ([[JavaAstRewrite]]).
@@ -15,8 +15,8 @@ sealed abstract class JavaTreePattern(override val id: String, english: String, 
     extends SameTypePattern[Program[JavaCompilationUnit[Normalized]]] {
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(english, german)
 
-  /** The step that applies this pattern: the origin of the nodes it creates. */
-  protected val step: PipelineStepId = PipelineStepId(id)
+  /** This pattern, as the origin of the nodes it creates names it. */
+  protected val step: PatternId = PatternId(id)
 
   /** The rewrite of one node; nodes it does not match stay as they are. */
   protected def rewrite: PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]]
@@ -32,8 +32,6 @@ sealed abstract class JavaTreePattern(override val id: String, english: String, 
   override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[PipelineLocation] =
     ast.subtree.collect { case node: JavaAstElement[Normalized] @unchecked if rewrite.isDefinedAt(node) => PipelineLocation.of(node.origin) }.toSeq
 
-  /** Printers write Java's own spelling ([[it.evadid.vm.conversion.expressionjava]]); the write pipeline will. */
-  override val inverter: Option[ReplacementPattern[Program[JavaCompilationUnit[Normalized]], Program[JavaCompilationUnit[Normalized]]]] = None
 }
 
 /** The text comparisons Java writes as methods are the shared operators: `a.equals(b)` is `a == b`, `!a.equals(b)`

@@ -11,7 +11,7 @@ class StringLiteralSnapRoundTripSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
     {
       val result = state.convertToLanguage(language)
-      result.finalState.getOrElse(fail(s"no $language state for\n$state\n${result.conversionInfo}"))
+      result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
     }
 
   /** Through Snap and back, also through the XML the Snap editor stores. */

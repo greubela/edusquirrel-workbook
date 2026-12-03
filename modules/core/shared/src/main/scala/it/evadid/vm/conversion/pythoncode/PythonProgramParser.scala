@@ -4,7 +4,7 @@ import fastparse.Parsed
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.parsing.source.SourceLines
-import it.evadid.vm.conversion.layer.PipelineStepInfo
+import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{Origin, Phase}
 import it.evadid.vm.conversion.layer.ProgramParser
@@ -19,7 +19,7 @@ object PythonProgramParser extends ProgramParser[PythonModule[Phase.Parsed]] {
   override val language: ProgrammingLanguage = AppLanguage.Python
 
   override protected val moduleStepInfo: PipelineStepInfo =
-    PipelineStepInfo("python-parse-module", "Read a Python module", "Python-Modul lesen")
+    PipelineStepInfo("python-parse-module", PipelineLayer.Parsed, "Read a Python module", "Python-Modul lesen")
 
   override def parseModule(module: ModuleId, text: String): PythonModule[Phase.Parsed] = {
     val whole = Origin.Source(module, SourceLines(text).span(0, text.length))

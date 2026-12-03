@@ -127,8 +127,8 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     val source = ProgrammingState.fromRaw(
       "class Turtle:\n    pass\nforward(3)\n", Python)
     val result = source.convertToLanguage(it.evadid.core.datastructures.language.AppLanguage.Java)
-    assert(result.finalState.isEmpty)
-    assert(result.conversionInfo.exists(_.warningMsg.contains("conflicts")))
+    assert(result.toOption.isEmpty)
+    assert(result.messages.exists(_.text.contains("conflicts")))
   }
 
 }

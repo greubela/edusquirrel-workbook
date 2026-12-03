@@ -33,7 +33,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
 
   private val languages = Seq(SnapLanguage, Python, Java)
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
-    state.convertToLanguage(language).finalState.getOrElse(fail(s"$state could not be converted to $language"))
+    state.convertToLanguage(language).toOption.getOrElse(fail(s"$state could not be converted to $language"))
   private def assertEmptyIn(state: ProgrammingState, language: ProgrammingLanguage, clue: String): Unit = language match {
     case SnapLanguage =>
       val xml = state.toSnapXml
@@ -227,8 +227,8 @@ class StructuredProgrammingStateSpec extends FunSuite {
       assertEquals(readBinary[ProgrammingState](writeBinary(value)), value)
       assertEquals(read[ProgrammingState](write(value)).fingerprint(), value.fingerprint())
     }
-    assertEquals(values.head.convertToLanguage(Python).finalState.get, values.head.toPythonStructured)
-    assertEquals(values.last.convertToLanguage(Java).finalState.get, values.last.toJavaStructured)
+    assertEquals(values.head.convertToLanguage(Python).toOption.get, values.head.toPythonStructured)
+    assertEquals(values.last.convertToLanguage(Java).toOption.get, values.last.toJavaStructured)
   }
 
   test("Python classes with two typed instance methods preserve their instance scope") {

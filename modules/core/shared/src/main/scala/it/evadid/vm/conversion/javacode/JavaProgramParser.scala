@@ -7,7 +7,7 @@ import fastparse.Parsed
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.parsing.source.{JavaInputLimits, SourceLines}
-import it.evadid.vm.conversion.layer.PipelineStepInfo
+import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo}
 import it.evadid.vm.conversion.layer.ProgramParser
 
 /** Module 2: reads Java modules ([[JavaGrammar]]); a module beyond the input limits that keep parsing bounded is one
@@ -20,7 +20,7 @@ object JavaProgramParser extends ProgramParser[JavaCompilationUnit[Phase.Parsed]
   override val language: ProgrammingLanguage = AppLanguage.Java
 
   override protected val moduleStepInfo: PipelineStepInfo =
-    PipelineStepInfo("java-parse-module", "Read a Java class", "Java-Klasse lesen")
+    PipelineStepInfo("java-parse-module", PipelineLayer.Parsed, "Read a Java class", "Java-Klasse lesen")
 
   override def parseModule(module: ModuleId, text: String): JavaCompilationUnit[Phase.Parsed] = {
     val whole = Origin.Source(module, SourceLines(text).span(0, text.length))

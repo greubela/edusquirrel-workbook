@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.layer.PipelineMessage
 import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralTree}
-import it.evadid.vm.conversion.layer.{ReplacementPattern, SameTypePattern}
+import it.evadid.vm.conversion.layer.SameTypePattern
 
 /** Module 6: every spelling of a name of the exercise's name dictionary ([[ProgrammingEnvironment.names]]) becomes one
   * spelling, so `zeichneQuadrat()` calls a function defined as `drawSquare`. The binder then gives that spelling its
@@ -23,7 +23,6 @@ final case class UnifyNames(environment: ProgrammingEnvironment) extends SameTyp
 
   override protected def astWithReplacement(in: NeutralProgram): NeutralProgram = replaced(in)
 
-  override val inverter: Option[ReplacementPattern[NeutralProgram, NeutralProgram]] = None
 
   private def replaced(program: NeutralProgram): NeutralProgram = NeutralTree.renamed(program)(environment.canonicalSpelling)
 }
