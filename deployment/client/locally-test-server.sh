@@ -34,7 +34,7 @@ while [[ $# -gt 0 ]]; do
 done
 require_cmd node npx
 
-for name in client.js worker.js codemirror.mjs; do
+for name in client.js worker.js; do
   [[ -f "$REPO_ROOT/artifacts/newest/$name" ]] || die "missing artifacts/newest/$name; run 'npm run build' first"
 done
 

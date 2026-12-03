@@ -21,9 +21,7 @@ mkdirSync(OUT, { recursive: true });
 log("copy homepage/ → _site/");
 cpSync(join(ROOT, "homepage"), OUT, { recursive: true });
 
-for (const file of ["client.js", "codemirror.mjs"]) {
-  if (!existsSync(join(ROOT, "artifacts/newest", file))) throw new Error(`Build the current client first: npm run build (missing ${file})`);
-}
+if (!existsSync(join(ROOT, "artifacts/newest/client.js"))) throw new Error("Build the current client first: npm run build");
 // Preview flattens homepage/, so rewrite only the native client script path.
 function rewriteClientPaths(folder) {
   for (const entry of readdirSync(folder, {withFileTypes:true})) {

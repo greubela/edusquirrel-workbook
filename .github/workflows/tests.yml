@@ -318,11 +318,6 @@ jobs:
       - name: Build client and worker
         run: sbt -batch -J-Xmx4G -Dsbt.supershell=false buildClientDeploy buildWorkerDeploy
 
-      - name: Build CodeMirror bundle
-        run: |
-          npm ci
-          npm run build:codemirror
-
       - name: Build MathWorld
         working-directory: resources/programs/20260907MathworldMain
         run: |
