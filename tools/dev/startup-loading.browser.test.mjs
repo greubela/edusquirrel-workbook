@@ -29,6 +29,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
         };
       });
       page.on('pageerror',error=>errors.push(error.message));
+      page.on('console',message=>{if(message.type()==='error' && message.text().includes('ObserverError'))errors.push(message.text());});
       await page.route('**/*',async route=>{
         const url=new URL(route.request().url());
         requests.push(url.pathname);
@@ -48,12 +49,14 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
       });
       const workerRequest=page.waitForRequest(request=>
         request.url()===origin+prefix+'artifacts/newest/worker.js');
+      workerRequest.catch(()=>{}); // An earlier failure closes the page; report that failure instead.
       await routeCodeMirrorBundle(page, {gate:libraries});
       await page.goto(origin+prefix+'homepage/workbookDesign/',{waitUntil:'domcontentloaded'});
       await page.locator('.workbook-header').waitFor();
       await page.locator('.section-register').waitFor();
       await page.waitForFunction(()=>document.querySelector('script[src$="adjusted/adjustedMorphic.js"]') && document.querySelector('script[src$="jsxgraphcore.js"]'));
       assert(requests.some(url=>url.includes('/languageMaps/')),'language loading has started independently');
+      assert.equal(await page.locator('script[src$="adjusted/adjustedMorphic.js"]').getAttribute('fetchpriority'),'low');
       await page.waitForFunction(()=>performance.getEntriesByType('resource').some(entry=>entry.name.endsWith('/turtlestitchsrc/embroider.js')));
       assert.equal(await page.evaluate(()=>typeof window.WorldMorph),'undefined','parallel prefetch must not execute later dependencies out of order');
       assert.equal(await page.locator('dialog[open]').count(),0,'preheating does not construct an editor');
@@ -66,19 +69,36 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
       await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
       await page.getByRole('button',{name:'Start Using Locally',exact:true}).click();
       await page.locator('.section-block').first().click();
-      await page.getByRole('button',{name:/Editor.*öffnen|Open editor/i}).first().click();
+      // Previews follow the shared programming language; Snap! shows them as blocks once the runtime has loaded.
+      await page.locator('.workbook-body .code-view').first().getByRole('tab',{name:'Snap!',exact:true}).click();
+      const preview=page.locator('.be-program-snap-renderer__canvas:not(dialog *)').first();
+      await preview.waitFor();
+      const open=page.getByRole('button',{name:/Editor.*öffnen|Open editor/i}).first();
+      await open.click();
       await page.locator('dialog[open]').getByRole('tab',{name:'Snap!',exact:true}).click();
       await page.locator('dialog[open] .be-program-snap-renderer__canvas').waitFor();
       await page.locator('.fullscreen-close-button').click();
+      assert.deepEqual(errors,[],'a pending runtime must not throw from preview or editor mounts');
       releaseLibraries();releaseConfig();
       await page.waitForFunction(()=>typeof window.SnapSerializer?.prototype.eduSquirrelOriginalLoadProjectModel === 'function' && !!window.EduSquirrelCodeMirror && !!window.JXG && !!window.Algebrite);
+      // Pixel coverage, rather than DOM presence, proves that scripts were actually drawn.
+      const hasBlocks=canvas=>canvas && canvas.width>1 && canvas.height>1 &&
+        new Set(canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data).size>8;
+      await page.waitForFunction(hasBlocks,await preview.elementHandle());
       assert.equal(await page.locator('dialog[open]').count(),0,'late readiness cannot resurrect an unmounted editor');
-      await page.getByRole('button',{name:/Editor.*öffnen|Open editor/i}).first().click();
-      await page.waitForFunction(()=>{
-        const canvas=document.querySelector('dialog[open] canvas[aria-label="Block program editor"]');
-        return canvas && canvas.width>1 && canvas.height>1 && new Set(canvas.getContext('2d')
-          .getImageData(0,0,canvas.width,canvas.height).data).size>8;
-      });
+      const editorDrawn=()=>page.waitForFunction(`(${hasBlocks})(document.querySelector('dialog[open] canvas[aria-label="Block program editor"]'))`);
+      await open.click();
+      await editorDrawn();
+      const runtimeScripts=()=>page.locator('script[src*="20260212TurtleStitch/"]').evaluateAll(scripts=>
+        scripts.map(script=>({src:script.src,priority:script.getAttribute('fetchpriority')})));
+      const initialScripts=await runtimeScripts();
+      await page.locator('.fullscreen-close-button').click();
+      await open.click();
+      await editorDrawn();
+      const scripts=await runtimeScripts();
+      assert.deepEqual(scripts,initialScripts,'reopening reuses the loaded runtime');
+      assert.equal(new Set(scripts.map(script=>script.src)).size,scripts.length,'the runtime is loaded once');
+      assert(scripts.every(script=>script.priority==='low'));
       assert.equal(requests.filter(url=>url.endsWith('/adjusted/adjustedMorphic.js')).length,1,'preload is reused by the script and editor');
       assert(!requests.some(url=>url.endsWith('/fullturtle.js')),'the compatibility code is part of the Scala.js bundle');
       assert.equal(await page.evaluate(()=>window.base_prog_dir),origin+prefix+'resources/programs/20260212TurtleStitch/');

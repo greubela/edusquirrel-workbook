@@ -52,7 +52,7 @@ CI permits Chromium's sandbox through an executable-scoped AppArmor profile on
 Ubuntu. The browser runner checks sandbox startup before running workbook tests.
 
 See the [test guide](core-package-unit-tests.md) for module checks and rebuilt
-browser artifacts. Run `npm run test:workbooks -- startup-loading snap-preview codemirror worker-execution`
+browser artifacts. Run `npm run test:workbooks -- startup-loading codemirror worker-execution`
 for stalled/failed loads, reuse, fallback editing and unmount cleanup. Startup
 fixtures cover both site-root and GitHub Pages repository paths.
 
