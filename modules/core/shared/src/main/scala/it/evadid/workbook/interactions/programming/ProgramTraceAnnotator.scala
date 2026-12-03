@@ -3,13 +3,13 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.distribution.command.{ExecutionProgress, ExecutionTimedOut, SerializedException}
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{ProgramAnalysisRequest, RunPythonRequest}
-import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
+import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.{Duration, DurationInt, FiniteDuration}
@@ -61,28 +61,20 @@ final case class ProgramTraceAnnotator(timeout: FiniteDuration = ProgramTraceAnn
 object ProgramTraceAnnotator {
   val defaultTimeout: FiniteDuration = 2.minutes
 
-  /** The main methods of a Java or Python program ([[ProgrammingStateConverter.mainEntries]]); none for other programs
-    * and for text that does not parse.
-    */
-  private def mainsOf(state: ProgrammingState): Vector[MainEntry] = state match {
-    case value: ProgrammingStateInternalRepresentation => ProgrammingStateConverter.mainEntries(value.raw).toOption.getOrElse(Vector.empty)
-    case _ => Vector.empty
-  }
-
   /** The main method a run for `request` starts at: the requested one, else the program's first one; none for a program
     * without main methods, which runs from its start. A requested main method the program does not have is the reason
     * the run fails.
     */
   def mainToRun(state: ProgrammingState, request: AnnotationRequest): Either[String, Option[StructurePath]] = request match {
-    case AnnotationRequest.OfAnswer => Right(mainsOf(state).headOption.map(_.path))
-    case AnnotationRequest.RunMain(main) => Either.cond(mainsOf(state).exists(_.path == main), Some(main),
+    case AnnotationRequest.OfAnswer => Right(ProgramAnalysis.mainsOf(state).headOption.map(_.path))
+    case AnnotationRequest.RunMain(main) => Either.cond(ProgramAnalysis.mainsOf(state).exists(_.path == main), Some(main),
       s"The program has no main method ${main.label}.")
   }
 
   /** A warning before the output of a program with several main methods (Java classes holding a `main`): only `main`
     * ran.
     */
-  def startNotes(state: ProgrammingState, main: Option[StructurePath]): Seq[ProgramLogEvent] = (mainsOf(state), main) match {
+  def startNotes(state: ProgrammingState, main: Option[StructurePath]): Seq[ProgramLogEvent] = (ProgramAnalysis.mainsOf(state), main) match {
     case (mains, Some(ran)) if mains.size > 1 => Seq(ProgramLogEvent(java.time.Instant.now(), ProgramLogKind.Warning,
       s"Several main methods were found (in ${mains.map(_.owner.label).mkString(", ")}); only ${StructurePath(ran.definitions.dropRight(1)).label}.main was run.\n"))
     case _ => Nil

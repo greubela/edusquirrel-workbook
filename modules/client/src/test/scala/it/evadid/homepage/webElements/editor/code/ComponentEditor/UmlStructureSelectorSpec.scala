@@ -11,6 +11,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.core.datastructures.uml.*
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.vm.conversion.layer.StructurePath
 import org.scalajs.dom
 
 class UmlStructureSelectorSpec extends EditorDomSuite {
@@ -154,6 +155,43 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       unmount()
       owner.killSubscriptions()
     }
+  }
+
+  test("each main method's row ends in a green flag running it, without choosing the row") {
+    val program = ProgrammingStateInternalRepresentation.fromRaw("class First {\n  public static void main(String[] args) {}\n\n  static void helper() {}\n}\n\n" +
+      "class Second {\n  public static void main(String[] args) {}\n}\n\nclass Third {\n  void main() {}\n}", Java)
+    val mains = Var(ProgrammingStateConverter.mainEntries(program.raw).orThrow.map(_.path).toSet)
+    val runs = Var(Vector.empty[StructurePath])
+    val selection = Var(Option.empty[UmlEntityKey])
+    val unmount = mount(UmlStructureSelector(Val(ProgrammingStateConverter.umlDiagram(program)), selection.signal, selection.writer.contramap(Some(_)),
+      labels = labels, mainFlags = Some(UmlStructureSelector.MainFlags(mains.signal, Observer(path => runs.update(_ :+ path))))).getDomElement())
+    try {
+      def rows = (0 until dom.document.querySelectorAll(".uml-class__member--main").length).map(dom.document.querySelectorAll(".uml-class__member--main")(_))
+      def flag(owner: String) = dom.document.querySelector(s".uml-class[data-uml-class='$owner'] .uml-entry__run").asInstanceOf[dom.HTMLButtonElement]
+      // The static main(String[]) of each class; an instance main is none.
+      assertEquals(rows.map(row => row.closest(".uml-class").getAttribute("data-uml-class") -> row.firstElementChild.textContent),
+        Seq("First" -> "+main(args: String[]): void", "Second" -> "+main(args: String[]): void"))
+      assert(rows.forall(_.lastElementChild.classList.contains("uml-entry__run")), "the flag follows the method's return type")
+      assertEquals(dom.document.querySelectorAll(".uml-entry__run .ui-icon").length, 2)
+      assertEquals(flag("Second").getAttribute("title"), "classdiagram-runmain")
+      assertEquals(flag("Second").getAttribute("aria-label"), "classdiagram-runmain: Second.main(String[])")
+      flag("Second").click()
+      assertEquals(runs.now().map(_.label), Vector("Second.main(String[])"))
+      assertEquals(runs.now(), Vector(ProgrammingStateConverter.mainEntries(program.raw).orThrow(1).path))
+      assertEquals(selection.now(), None, "running a main does not choose its row")
+      mains.set(Set.empty)
+      assertEquals(rows.size, 0)
+      assertEquals(dom.document.querySelectorAll(".uml-entry__run").length, 0)
+    } finally unmount()
+  }
+
+  test("without a way to run, no row has a flag") {
+    val program = ProgrammingStateInternalRepresentation.fromRaw("class Main {\n  public static void main(String[] args) {}\n}", Java)
+    val selection = Var(Option.empty[UmlEntityKey])
+    val unmount = mount(UmlStructureSelector(Val(ProgrammingStateConverter.umlDiagram(program)), selection.signal, selection.writer.contramap(Some(_)),
+      labels = labels).getDomElement())
+    try assertEquals(dom.document.querySelectorAll(".uml-entry__run").length, 0)
+    finally unmount()
   }
 
   test("class collapse is independent of selection and survives updates to the same class") {

@@ -6,6 +6,8 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
+import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.Future
@@ -18,9 +20,10 @@ import scala.concurrent.Future
   * Each typing editor publishes after a pause, focus loss, page hiding or unmount; the structure editors keep drafts
   * until they commit them ([[EvaCommitControls]]). The selected tab follows the answer's representation; choosing
   * another one is [[EvaConversionController]]'s conversion, after the editor's drafts are committed. The other tabs
-  * stay disabled until `analyzer` has analysed what converting the answer (as that commit writes it) does: a blocked
+  * stay disabled until `analyzer` has first analysed what converting the answer (as that commit writes it) does, then
+  * follow its latest analysis, kept while a newer one is pending: a blocked
   * language stays disabled with its reason, one converting with changes, or whose commit rewrites drafts, is marked
-  * with a warning listing them, as is Run while that commit would rewrite code. The configured
+  * with a warning listing them, as are Run and the green flags while that commit would rewrite code. The configured
   * languages and Snap's configuration determine the tabs, whose change rebuilds the tabs and the editor; the
   * structure editors observe and change their part of the configuration without being rebuilt.
   */
@@ -54,8 +57,18 @@ final case class EvaEditor(
   private val rewrites: Signal[Seq[it.evadid.vm.conversion.ConversionChange]] = committing.flatMapSwitch(_.fold(Val(Seq.empty))(_.forcedRewrites))
   private val conversion = EvaConversionController(underlyingVar,
     committing.flatMapSwitch(_.fold(underlyingVar.signal)(_.forcedAnswer)), tabsSignal.map(_.map(_.language)), analyzer)
+  /** What committing the drafts before running rewrites, which Run and the green flags warn of. */
+  private val runWarning: Signal[Option[String]] = rewrites.combineWith(environment.labels.conversion, environment.humanLanguage)
+    .map((found, texts, human) => texts.committing(found, human))
+  /** Runs of a main method chosen in the editor (its green flag), which the program output tab then shows. */
+  private val mainRuns = new EventBus[StructurePath]
   private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
-    conversion.commitRequests.mergeWith(environment.commitRequests))
+    conversion.commitRequests.mergeWith(environment.commitRequests),
+    runMain = environment.trace.map(trace => main => {
+      trace.run(AnnotationRequest.RunMain(main))
+      mainRuns.emit(main)
+    }),
+    runWarning = runWarning)
   private val selected = underlyingVar.signal.combineWith(tabsSignal).map((source, current) =>
     current.find(_.language == source.associatedLanguage)).distinct
 
@@ -81,16 +94,17 @@ final case class EvaEditor(
   /** A tab click sets the workbook's language when there is one (which then converts the answer), else converts. */
   private def choose(tab: EvaEditorTab): Unit = language.fold(conversion.switchTo(tab))(_.set(tab.language))
 
-  /** Choosing an editing mode shows the class diagram, which highlights what the mode edits. */
-  override def sideTabRequests: EventStream[String] = editor.flatMapSwitch {
+  /** Choosing an editing mode shows the class diagram, which highlights what the mode edits; running a main method
+    * shows the program output.
+    */
+  override def sideTabRequests: EventStream[String] = EventStream.merge(editor.flatMapSwitch {
     case Some(diagram: EvaClassDiagramControls) => diagram.diagramRequests.mapTo(EditorClassDiagramSideTab.key)
     case _ => EventStream.empty
-  }
+  }, mainRuns.events.mapTo(EditorProgramOutputSideTab.key))
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     Seq(EditorConfigSideTab(editor, environment.labels), EditorClassDiagramSideTab(editor, environment.labels)) ++
-      environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _,
-        rewrites.combineWith(environment.labels.conversion, environment.humanLanguage).map((found, texts, human) => texts.committing(found, human))))
+      environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _, runWarning))
 
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {

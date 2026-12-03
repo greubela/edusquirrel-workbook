@@ -171,6 +171,7 @@
   "ProgramExecution-Stop": "Stop",
   "ProgramExecution-Running": "Kører…",
   "ProgramExecution-Stopped": "Stoppet.",
+  "ProgramExecution-StartedAt": "Startet ved {main}",
   "EvaEditor-ConversionUnparsable": "En del af dette program kan ikke læses",
   "EvaEditor-ConversionUnsupported": "Denne konstruktion kan ikke overføres til det andet sprog",
   "EvaEditor-ConversionLine": "linje {line}",
@@ -263,5 +264,6 @@
   "TurtleStitch-DownloadButton": "Download det viste projekt",
   "TurtleStitch-RedownloadProgram": "Download din afgift",
   "ClassDiagram-ExpandClass": "Udvid klasse",
-  "ClassDiagram-CollapseClass": "Minimer klasse"
+  "ClassDiagram-CollapseClass": "Minimer klasse",
+  "ClassDiagram-RunMain": "Kør denne main-metode"
 }

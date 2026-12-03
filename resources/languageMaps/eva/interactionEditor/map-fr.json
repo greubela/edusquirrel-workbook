@@ -45,6 +45,7 @@
   "ProgramExecution-Stop": "Arrêter",
   "ProgramExecution-Running": "Exécution…",
   "ProgramExecution-Stopped": "Arrêté.",
+  "ProgramExecution-StartedAt": "Démarré à {main}",
   "EvaEditor-ConversionUnparsable": "Une partie de ce programme ne peut pas être lue",
   "EvaEditor-ConversionUnsupported": "Cette construction ne peut pas être convertie dans l’autre langage",
   "EvaEditor-ConversionLine": "ligne {line}",
@@ -60,5 +61,6 @@
   "TurtleStitch-UploadButton": "Téléverser le projet TurtleStitch (XML)",
   "TurtleStitch-DownloadButton": "Télécharger le projet affiché",
   "ClassDiagram-ExpandClass": "Développer la classe",
-  "ClassDiagram-CollapseClass": "Réduire la classe"
+  "ClassDiagram-CollapseClass": "Réduire la classe",
+  "ClassDiagram-RunMain": "Exécuter cette méthode main"
 }

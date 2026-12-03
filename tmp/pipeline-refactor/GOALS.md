@@ -154,8 +154,9 @@ run, with warnings on those buttons) and D4 (drafts may be lost on reload for no
 **Done (S3).** `ProgrammingStateConverter.conversionAnalysis(state, targets)` (core, serializable `ConversionAnalysis`:
 reading changes, per target `Blocked`/`Lossless`/`WithChanges`, changes located by `StructurePath` and span) runs in
 the analysis worker (`WorkerCommands.conversionAnalysis`, `ProgramAnalyzer.conversionStatusOf`, stale requests
-dropped by `flatMapSwitch`). `EvaConversionController.target` gives each tab's status; tabs are disabled until it
-arrives, blocked ones keep their reason, ones with changes get `UiIcon.Warning` and the changes in their tooltip and
+dropped by `flatMapSwitch`). `EvaConversionController.target` gives each tab's status; tabs are disabled until the
+first analysis arrives and then keep the latest one while a newer one is pending (a commit caused by pressing a tab,
+such as Snap's input written on blur, must not disable it under the pointer), blocked ones keep their reason, ones with changes get `UiIcon.Warning` and the changes in their tooltip and
 accessible description (`HtmlTabbedElement.Availability`, `EvaConversionTexts.availability`). The hover/focus
 preparation is gone.
 
@@ -257,6 +258,23 @@ the base; later streams get their own branch and PR into the base, which merges 
   - Open: `cleanedHistory` drops a stopped/failed run superseded by a completed one of the same answer regardless of
     its main; a first Java class overloading `main` runs its start as startup code also when another main is chosen;
     a Python main's span starts at its decorators.
+  - *UI part 1 done (class diagram):* `resources/icons/flag.svg` (`UiIcon.Flag`, keeps its green); the worker's
+    `ProgramAnalysis.mains` (`ProgramAnalysis.mainsOf`, also the annotator's) reach `CodeComponentEditor` like the
+    unknown boxes (`ProgramAnalyzer.latest`), and `UmlStructureSelector.MainFlags` ends each main's row in a flag
+    (matched by `MainEntry.path`; tooltip `ClassDiagram-RunMain`). A click calls `EvaEditorContext.runMain`:
+    `ProgramTraceSource.run(AnnotationRequest.RunMain(path))` (the output tab's Run passes `OfAnswer`; both commit
+    first), and Eva shows the program output tab. The Eva class-diagram tab is the only class-diagram view.
+    Tests: `UmlStructureSelectorSpec`, the Java/Python component editor specs, `ProgrammingExecutionPanelSpec`,
+    `tools/dev/main-flags.browser.test.mjs` (end to end, Pyodide).
+  - *UI part 2 done (gutter, after S4):* running from Run or a flag force-commits through S4's `requestCommit`. A flag
+    sits in the run gutter on each main's first line (`CodeMirrorRunFlags` gutter of `data-line` buttons, clicks
+    handled by `CodeMirrorEditor.mainRuns`; `CodeComponentEditor.joinedFlags`/`printedFlags` map the analysed text's
+    `span.startLine` to the shown layouts through `UncommittedMarks.joinedLines`/`printedLines`; fragment editors
+    localize them). Flags keep the last analysis's mains while drafts are unbalanced, stay enabled then (the diagram's
+    entries are disabled individually, `UmlStructureSelector.editable`), and carry Run's warning
+    (`EvaEditorContext.runWarning`). The output tab's status names the main a run started at (`ProgramTrace.main`,
+    `ProgramExecution-StartedAt`). Tests: `PythonEditorSpec` (gutter, click → path), the Java/Python component editor
+    specs (lines, shifts by drafts, fragment click, unbalanced drafts, warning), `main-flags.browser.test.mjs`.
 - **S5 Clean-up (goal 1), after S1/S4:** Java entry point by the start-of-program rule (D7); text readers on the Parsed layer; delete the structure step
   (`vm/parsing/source` splitting, `StructuredProgramConversions`), `SourceTokens`, `detectedIn` re-tokenizing,
   `SnapCustomBlockMerge`; layers `private[conversion]` where possible.
