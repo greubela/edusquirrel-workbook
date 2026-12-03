@@ -108,6 +108,8 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       PythonFlowchartGutter.fromPython("if x:\n    y = 1\nelse:\n    y = 2\n")),
     Sample(WorkerCommands.programAnalysis, WorkerCommands.ProgramAnalysisRequest(pythonProgram, ProgrammingEnvironment.of(ProgrammingLibrary.Turtle)),
       ProgramAnalysis.of(pythonProgram)),
+    Sample(WorkerCommands.conversionAnalysis, WorkerCommands.ConversionAnalysisRequest(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python)),
+      it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python))),
     Sample(WorkerCommands.calculateQrCode, WorkerCommands.CalculateQrCodeRequest("https://example.invalid/?q=1", QrErrorCorrection.Q),
       WorkerCommands.CalculateQrCodeResult(qr, qr.modules)),
     Sample(WorkerCommands.runPython, WorkerCommands.RunPythonRequest("forward(n)", Map("n" -> ujson.Num(10)), Map("turtle" -> Seq("forward")),
