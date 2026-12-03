@@ -18,7 +18,7 @@ import java.time.Instant
 case class SlideshowState(
                            allPanels: Seq[WorkbookElementReference],
                            events: Set[SlideshowProceededEvent]
-                         ) {
+                         ) derives ReadWriter {
 
   lazy val seenPanels: Set[WorkbookElementReference] = events.flatMap(state => List(state.newPanel, state.oldPanel)).toSet
 
@@ -59,8 +59,7 @@ object SlideshowState {
 
   }
 
-  // The events are written in one order (DefaultSerializer.canonicalSet).
-  private given ReadWriter[Set[SlideshowProceededEvent]] = DefaultSerializer.canonicalSet
-  given ReadWriter[SlideshowState] = macroRW
+  // Hand-written: the events are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalSet).
+  private given ReadWriter[Set[SlideshowProceededEvent]] = DefaultSerializer.canonicalSet(readwriter[SlideshowProceededEvent])
 
 }
