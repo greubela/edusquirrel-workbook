@@ -2,7 +2,9 @@ package it.evadid.vm.editing.text
 
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.vm.conversion.Pipelines
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.{ParsedProgram, Pipelines, ProgrammingStateConverter}
+import it.evadid.vm.conversion.javacode.{JavaMethodDef, MoveMainMethodsToGlobalCode}
 import it.evadid.vm.conversion.pythoncode.{PythonAttribute, PythonCall, PythonComment, PythonExpressionStatement, PythonFrontend, PythonImport,
   PythonImportFrom, PythonName}
 import it.evadid.vm.naming.BeEntityName
@@ -16,7 +18,9 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateInterna
 object ProgramEntryPoint {
 
   enum Java {
-    /** The program's only `static void main(String[])` (of class `Main`, if there is one). */
+    /** The `main` the program starts at ([[startsProgram]]), of class `Main` if that holds one; spans are relative to its
+      * class's source.
+      */
     case Method(className: BeEntityName, function: FunctionDeclaration)
     /** Without such a method: the main class. */
     case Class(className: BeEntityName)
@@ -28,19 +32,38 @@ object ProgramEntryPoint {
 
   private def named(name: BeEntityName, other: BeEntityName): Boolean = name.universalInterpretation() == other.universalInterpretation()
 
-  /** The `main` method, else the class `Main`, else the class declaring a `main` method, else the first class. */
-  def java(state: ProgrammingStateInternalRepresentation): Java = {
-    val classes = state.definedClasses.toSeq.sortBy(_._1.universalInterpretation())
-    val candidates = classes.filter((name, _) => named(name, mainClass)) match {
-      case Seq() => classes
-      case main => main
+  /** Whether `method` starts a program: the start-of-program rule of reading ([[MoveMainMethodsToGlobalCode.isEntryPoint]],
+    * `static void main(String[] args)`); a `main` that is not static never does.
+    */
+  private def startsProgram(method: JavaMethodDef[?]): Boolean = MoveMainMethodsToGlobalCode.isEntryPoint(method)
+
+  /** The program's starts, in source order, read from its Parsed tree: each class holding one with that `main` as the
+    * declaration of the class's source an editor edits.
+    */
+  private def starts(state: ProgrammingStateInternalRepresentation): Vector[(BeEntityName, FunctionDeclaration)] = state.parsed match {
+    case ParsedProgram.Java(read) => MoveMainMethodsToGlobalCode(read.texts).entryClasses(read.program).flatMap { owner =>
+      val name = BeEntityName.fromCodeString(owner.name)
+      // An unfinished class (an unclosed comment or string) has no start an editor could open.
+      state.definedClasses.find((key, code) => named(key, name) && ProgrammingStateConverter.source(code, AppLanguage.Java).balanced).toVector.flatMap { (key, code) =>
+        val declared = JavaMethodEditing.discover(code).filter(_.name == owner.name).flatMap(_.functions)
+        owner.members.collect { case method: JavaMethodDef[?] if startsProgram(method) => method.span.text(read.textOf(method)) }
+          .flatMap(text => declared.find(_.code == text)).map(key -> _)
+      }
     }
-    candidates.flatMap((name, text) => JavaMethodEditing.initialMethod(text, requirePublicMain = false).map(Java.Method(name, _))) match {
-      case Seq(method) => method
-      case _ => classes.find((name, _) => named(name, mainClass))
-        .orElse(classes.find((_, text) => JavaMethodEditing.discover(text).exists(_.functions.exists(_.name == "main"))))
-        .orElse(classes.headOption)
-        .fold(Java.Whole)((name, _) => Java.Class(name))
+    case _ => Vector.empty
+  }
+
+  /** The `main` the program starts at (of class `Main` if that holds one, else the first in source order, which runs),
+    * else the class `Main`, else the first class by name. A class with a `main` that does not start a program is no
+    * entry ([[startsProgram]]).
+    */
+  def java(state: ProgrammingStateInternalRepresentation): Java = {
+    val found = starts(state)
+    found.find((name, _) => named(name, mainClass)).orElse(found.headOption) match {
+      case Some((name, function)) => Java.Method(name, function)
+      case None =>
+        val classes = state.definedClasses.keys.toSeq.sortBy(_.universalInterpretation())
+        classes.find(named(_, mainClass)).orElse(classes.headOption).fold(Java.Whole)(Java.Class(_))
     }
   }
 
