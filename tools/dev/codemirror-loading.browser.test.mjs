@@ -13,6 +13,12 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.js
 // `snapWorlds` counts Morphic worlds and checks that Snap preheating, finished before the editor opens, creates none.
 async function fixture(browser, {fail = false, forceTimer = false, snapWorlds = false} = {}) {
   const page = await browser.newPage({colorScheme: 'light'});
+  // The module stays gated while the test opens and edits an editor, which can outlast the client's 15 s import timeout
+  // (facades/CodeMirror.scala) on a loaded runner; stretch only that timer so the gate, not the wall clock, decides.
+  await page.addInitScript(() => {
+    const setTimeout = window.setTimeout;
+    window.setTimeout = (handler, delay, ...args) => setTimeout(handler, delay === 15000 ? 600000 : delay, ...args);
+  });
   if (forceTimer) await page.addInitScript(() => {
     Object.defineProperty(window, 'requestIdleCallback', {value:undefined, configurable:true});
   });
