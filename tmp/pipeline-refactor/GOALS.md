@@ -227,6 +227,12 @@ the base; later streams get their own branch and PR into the base, which merges 
   (no `KnownDependencies.providedIn(…, environment)` filter), whether or not the program parses; only the «unknown»
   box still comes from the analysis, as its own diagram input (not merged into the library boxes), so it renders in
   its own style and can show a pending state while the analysis runs.
+- **S7 Green flags (addendum in USER_PROMPT.txt):** core first (in parallel with S4/S6): the program's main methods
+  as `StructurePath`s from the pipeline (Java: every `static void main(String[])`, D7; Python: its entry function /
+  the class `main` its module code starts), running a chosen main (`ProgramEntry` selecting that global script; the
+  others are not run), and the run annotation (`ProgramTrace`) recording which main ran (persisted literal field,
+  snapshot specs). Then UI after S4/S6: a green flag (own SVG, Snap-like) at the far right of each main method's row
+  in the class diagram and in the editor's gutter on its line; clicking it force-commits and runs that main.
 - **S5 Clean-up (goal 1), after S1/S4:** Java entry point by the start-of-program rule (D7); text readers on the Parsed layer; delete the structure step
   (`vm/parsing/source` splitting, `StructuredProgramConversions`), `SourceTokens`, `detectedIn` re-tokenizing,
   `SnapCustomBlockMerge`; layers `private[conversion]` where possible.
