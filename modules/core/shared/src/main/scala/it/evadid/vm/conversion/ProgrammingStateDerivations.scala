@@ -5,8 +5,6 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.ModuleLayout
-import it.evadid.vm.parsing.source.{JavaSource, PythonSource, SourceParsing, SyntaxFailure}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepResult}
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleId, ModuleMeta, RawModule, RawProgram, SourceKind}
@@ -17,12 +15,6 @@ import it.evadid.workbook.interactions.programming.state.*
   * libraries the state depends on.
   */
 final class ProgrammingStateDerivations private[evadid](source: ProgrammingState) {
-  /** The Java text of this state, read by the parsing pipeline ([[SourceParsing]]). */
-  lazy val javaSource: JavaSource = SourceParsing.parse(javaCode, SourceLanguage.Java)
-
-  /** The Python text of this state, read by the parsing pipeline ([[SourceParsing]]). */
-  lazy val pythonSource: PythonSource = SourceParsing.parse(pythonCode, SourceLanguage.Python)
-
   /** A Java or Python state read to the shared tree from its Layer 0 program: the parse step's trees (cached per text,
     * shared with [[ProgrammingStateInternalRepresentation.parsed]]), then the rest of the reading route, with the patterns
     * reading applied and the bound parts' origins. None for other states.
@@ -58,11 +50,6 @@ final class ProgrammingStateDerivations private[evadid](source: ProgrammingState
     }
     program
   }
-  /** The patterns converter 2 applies while reading this state's text, each located in that text: what switching to
-    * another editor or language changes. Empty for other states and for text that does not convert.
-    */
-  lazy val appliedPatterns: Vector[it.evadid.vm.conversion.layer.AppliedPattern] =
-    reading.flatMap(_.toOption).toVector.flatMap(_.appliedPatterns)
 
   /** Python source text: a Python state's own text, otherwise written from [[expression]]. */
   lazy val pythonCode: String = pythonState.text

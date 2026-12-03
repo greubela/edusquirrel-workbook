@@ -21,7 +21,7 @@ object PythonToExpression {
       sourceFunctions: Map[SourceSpan, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
       missingLibraries: Set[BeDependency])
 
-  /** Step 3 for Python ([[it.evadid.vm.parsing.source.SourceParsing]]): the program of the neutral program, binding
+  /** Binding for Python ([[it.evadid.vm.conversion.Pipelines.rawToBe]]): the program of the neutral program, binding
     * library calls to the libraries of `dependencies`.
     */
   def convert(neutral: NeutralProgram, dependencies: Set[BeDependency]): (BeProgram, Details) = {

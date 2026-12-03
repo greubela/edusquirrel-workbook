@@ -4,7 +4,6 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.conversion.Pipelines
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.types.BeDataValueLiteral
 import munit.FunSuite
 
@@ -13,8 +12,7 @@ class SnapSavedVariablesSpec extends FunSuite {
     it.evadid.vm.conversion.snapcode.SnapTestReading.read(project)
 
   private def project(variables: String, commands: String = "") =
-    SourceParsing.parse(s"""<project><scenes select="1"><scene><variables>$variables</variables><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"/>$commands</script></scripts></sprite></sprites></stage></scene></scenes></project>""",
-      SourceLanguage.Snap).project.toTry.get
+    SourceParsing.snap(s"""<project><scenes select="1"><scene><variables>$variables</variables><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"/>$commands</script></scripts></sprite></sprites></stage></scene></scenes></project>""").project.toTry.get
 
   test("saved scalar variables initialize startup with typed literals and defaults") {
     val variables = """<variable name="yes"><bool>true</bool></variable><variable name="no"><bool>false</bool></variable><variable name="number"><l>2.5</l></variable><variable name="text"><l>hello</l></variable><variable name="empty"/>"""

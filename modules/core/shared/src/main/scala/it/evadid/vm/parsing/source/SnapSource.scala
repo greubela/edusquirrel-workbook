@@ -9,10 +9,10 @@ import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import scala.util.Try
 
-/** Snap's steps: lexical tokens, the XML document, the TurtleStitch project, and the expression tree. */
-final class SnapSource private[source] (val source: String) extends ParsedSource {
-  override def language: AppLanguage.ProgrammingLanguage = AppLanguage.SnapLanguage
-
+/** Snap's steps ([[SourceParsing.snap]]): lexical tokens, the XML document, the TurtleStitch project, and the
+  * expression tree.
+  */
+final class SnapSource private[source] (val source: String) {
   lazy val structured: SnapSourceStructured = SourceSteps.snapStructure(source).toOption
     .getOrElse(throw IllegalStateException("Reading the Snap XML structure failed."))
 

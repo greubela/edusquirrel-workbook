@@ -1,17 +1,19 @@
 package it.evadid.core.datastructures.vectorShapes.renderer
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.conversion.layer.{Children, Declarations}
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
+import it.evadid.vm.conversion.layer.{Children, ProgramDeclarations}
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.javacode.*
+import it.evadid.vm.conversion.project.SourceKind
 
 import scala.util.control.NonFatal
 
 /** Places Java statements on source lines for a [[FlowchartGutter]] chart, with the ranges of the located Java
   * parser. Each method is its own graph. The chart stays empty unless it describes the source exactly: the
   * source parses, has no unsupported statements (try, break, continue, unparsable syntax) and no two charted
-  * statements share a line. It reads the syntax tree of [[SourceParsing]]; library definitions are not charted.
+  * statements share a line. It reads the Parsed tree and the declarations through [[ProgrammingStateConverter]]; library
+  * definitions are not charted.
   */
 object JavaFlowchartGutter {
   import FlowchartGutter.{Chart, Positioned, build, empty}
@@ -25,9 +27,13 @@ object JavaFlowchartGutter {
 
   private def chart(source: String): Option[Chart] = try {
     // Members without their class are charted inside a wrapper class, one line above the source.
-    val wrapped = SourceParsing.parse(source, SourceLanguage.Java).declarations.classes.isEmpty
+    val wrapped = ProgrammingStateConverter.source(source, AppLanguage.Java).declarations.classes.isEmpty
     val text = if wrapped then wrapperHeader + source + "\n}" else source
-    val positioned = positions(text, SourceParsing.parse(text, SourceLanguage.Java).syntax)
+    val positioned = ProgrammingStateConverter.parse(ProgrammingStateConverter.readText(text, SourceKind.JavaCompilationUnit)).orThrow match {
+      case ParsedProgram.Java(read) => positions(text, ProgrammingStateConverter.source(text, AppLanguage.Java).declarations,
+        read.program.classDefinitions.head)
+      case ParsedProgram.Python(_) => throw Unsupported()
+    }
     val statements = if wrapped then positioned.flatMap(_.body).map(unwrapped) else positioned
     def lines(items: List[Positioned]): List[Int] = items.flatMap(item => item.line :: lines(item.body) ::: lines(item.otherwise))
     val all = lines(statements)
@@ -36,8 +42,7 @@ object JavaFlowchartGutter {
     case NonFatal(_) => None
   }
 
-  private def positions(source: String, unit: JavaCompilationUnit[Parsed]): List[Positioned] = {
-    val declarations = Declarations.of(source, unit)
+  private def positions(source: String, declarations: ProgramDeclarations, unit: JavaCompilationUnit[Parsed]): List[Positioned] = {
     val classes = declarations.classes.map(value => value.span.start -> value).toMap
     val functions = declarations.allFunctions.map(value => value.span.start -> value).toMap
     val children = Children[JavaAstElement[Parsed]]

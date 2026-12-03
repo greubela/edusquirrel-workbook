@@ -1,38 +1,24 @@
 package it.evadid.vm.parsing.source
 
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.ExecutionContext
 
-/** The single parsing entry for Java, Python and Snap text. The returned source exposes the pipeline's steps as
-  * lazy values: `structured` (tolerant fastparse lexing and declarations, accepts unfinished and invalid code),
-  * `syntax` (the language grammar, or a located [[SyntaxFailure]]) and `parsed` (the shared expression tree).
-  * Typed models (e.g. a Snap document) enter the converters directly. Recent sources are reused from an
-  * [[AsyncDataCache]]; parsing itself stays synchronous.
+/** Snap XML's reader: one [[SnapSource]] per text, whose steps are lazy values (`structured`, `syntax`, `project`,
+  * `parsed`). Java and Python text is read by the conversion pipelines
+  * ([[it.evadid.vm.conversion.ProgrammingStateConverter]]). Recent sources are reused from an [[AsyncDataCache]];
+  * parsing itself stays synchronous.
   */
 object SourceParsing {
-  /** A language this pipeline reads, typed by the source it produces. */
-  sealed abstract class SourceLanguage[S <: ParsedSource](val language: ProgrammingLanguage, private[source] val create: String => S)
-  object SourceLanguage {
-    @upickle.implicits.key("Java")
-    case object Java extends SourceLanguage[JavaSource](AppLanguage.Java, JavaSource(_))
-    @upickle.implicits.key("Python")
-    case object Python extends SourceLanguage[PythonSource](AppLanguage.Python, PythonSource(_))
-    @upickle.implicits.key("Snap")
-    case object Snap extends SourceLanguage[SnapSource](AppLanguage.SnapLanguage, SnapSource(_))
-  }
-
   // Snap projects can embed large assets. Their owner keeps the stages; the shared cache must not retain them.
   private val maxCachedCharacters = 256 * 1024
 
   /** The latest parsed sources. Parsing happens on the caller's thread. */
-  private val recent = AsyncDataCache[(SourceLanguage[?], String), ParsedSource](ConsoleLogger("SourceParsing"),
-    SyncCacheFunction(key => key._1.create(key._2)), capacity = Some(32))
+  private val recent = AsyncDataCache[String, SnapSource](ConsoleLogger("SourceParsing"),
+    SyncCacheFunction(SnapSource(_)), capacity = Some(32))
 
-  def parse[S <: ParsedSource](source: String, language: SourceLanguage[S]): S =
-    if source.length > maxCachedCharacters then language.create(source)
-    else recent.tryLoadingSync((language, source))(using ExecutionContext.global).get.asInstanceOf[S]
+  def snap(source: String): SnapSource =
+    if source.length > maxCachedCharacters then SnapSource(source)
+    else recent.tryLoadingSync(source)(using ExecutionContext.global).get
 }

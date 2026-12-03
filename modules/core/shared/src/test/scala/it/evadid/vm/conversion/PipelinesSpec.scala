@@ -44,14 +44,13 @@ class PipelinesSpec extends FunSuite {
     assertEquals(failing.asInstanceOf[PipelineResult.Failed].step.id.value, "failing-step")
   }
 
-  test("every reading of a text is a pipeline step: tokens, structure, syntax and Snap's document") {
-    assertEquals(SourceSteps.javaStructure.steps.map(_.id.value), Vector("java-tokens", "java-structure"))
-    assertEquals(SourceSteps.pythonStructure.steps.map(_.id.value), Vector("python-tokens", "python-structure"))
-    val source = it.evadid.vm.parsing.source.SourceParsing.parse(java, it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Java)
-    assertEquals(source.structured.classes.map(_.name), Vector("Main"))
-    assert(SourceSteps.javaTokens(java).toOption.get eq SourceSteps.javaTokens(java).toOption.get)
-    val snap = it.evadid.vm.parsing.source.SourceParsing.parse("<project name=\"p\"></project>",
-      it.evadid.vm.parsing.source.SourceParsing.SourceLanguage.Snap)
+  test("every reading of a text is a pipeline step: the editors' view, the syntax and Snap's document") {
+    assertEquals(SourceSteps.javaSourceView.steps.map(_.id.value).lastOption, Some("java-source-view"))
+    assertEquals(SourceSteps.pythonSourceView.steps.map(_.id.value).lastOption, Some("python-source-view"))
+    val view = ProgrammingStateConverter.source(java, it.evadid.core.datastructures.language.AppLanguage.Java)
+    assertEquals(view.declarations.classes.map(_.name), Vector("Main"))
+    assert(view eq ProgrammingStateConverter.source(java, it.evadid.core.datastructures.language.AppLanguage.Java), "views are kept per text")
+    val snap = it.evadid.vm.parsing.source.SourceParsing.snap("<project name=\"p\"></project>")
     assert(snap.syntax.isRight, snap.syntax.toString)
   }
 }

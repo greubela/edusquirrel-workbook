@@ -2,7 +2,6 @@ package it.evadid.distribution.commandTypes
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.state.State
@@ -66,7 +65,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
   private val synced = SyncSuccess[EventId](Set(EventId.random()), Set.empty, Set(EventId.random()), Set.empty, at)
   private val removed = SyncSuccess.removed(Set(key)).copy(timestampCommitted = at)
   private val qr = QrCode.fromText("https://example.invalid/?q=1", QrErrorCorrection.Q, None, None)
-  private val snapElement = SourceParsing.parse("""<project name="demo"><scripts><script x="1"/></scripts></project>""", SourceLanguage.Snap).syntax
+  private val snapElement = SourceParsing.snap("""<project name="demo"><scripts><script x="1"/></scripts></project>""").syntax
     .toOption.get.root.element
   private val pythonProgram = ProgrammingState.fromRaw("helper(1)\nforward(10)\n", AppLanguage.Python,
     Set(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))

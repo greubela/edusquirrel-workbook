@@ -5,12 +5,11 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.code.defining.BeVisibility
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.FunctionDeclaration
 import it.evadid.vm.conversion.layer.ParameterDeclaration as Parameter
 import munit.FunSuite
-import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaMethodDef, JavaModifier}
 
 class JavaMethodEditingSpec extends FunSuite {
   import JavaMethodEditing.*
@@ -112,21 +111,13 @@ class JavaMethodEditingSpec extends FunSuite {
         parameters = "int distance", isStatic = isStatic)
       val modifiers = if isStatic then "public static" else "public"
       assertEquals(declaration, s"$modifiers void draw(int distance) {\n    \n  }")
-      val parsed = SourceParsing.parse(s"class Drawing { $declaration }", SourceLanguage.Java)
+      val parsed = ProgrammingStateConverter.source(s"class Drawing { $declaration }", Java)
       assert(parsed.unreadable.isEmpty, parsed.unreadable.toString)
-      assertEquals(parsed.syntax.statements.size, 1)
-      val clazz = parsed.syntax.statements.head match {
-        case value: JavaClassDef[?] => value
-        case other => fail(s"Expected a class definition, got $other")
-      }
-      assertEquals(clazz.body.statements.size, 1)
-      val method = clazz.body.statements.head match {
-        case value: JavaMethodDef[?] => value
-        case other => fail(s"Expected a method definition, got $other")
-      }
+      val Vector(clazz) = parsed.declarations.classes: @unchecked
+      val Vector(method) = clazz.functions: @unchecked
       assertEquals(method.name, "draw")
-      assertEquals(method.parameters.map(_.name), Seq("distance"))
-      assertEquals(method.modifiers, if isStatic then Vector(JavaModifier.Public, JavaModifier.Static) else Vector(JavaModifier.Public))
+      assertEquals(method.parameters.map(_.name), Vector("distance"))
+      assertEquals((method.modifiers.visibility, method.modifiers.isStatic), (BeVisibility.Public, isStatic))
     }
   }
 
@@ -412,15 +403,16 @@ class JavaMethodEditingSpec extends FunSuite {
     assertEquals(discover("class Open {\n  void f() {}\n"), Vector.empty)
   }
 
-  test("balance and trivia come from the syntax tree") {
-    val parsed = SourceParsing.parse("class A {\n  void f() {}\n  int\n}", SourceLanguage.Java)
+  test("balance and trivia come from the lexer") {
+    val parsed = ProgrammingStateConverter.source("class A {\n  void f() {}\n  int\n}", Java)
     assert(parsed.unreadable.nonEmpty && parsed.balanced, "unreadable but closed")
-    assert(!SourceParsing.parse("class A {\n  void f() {", SourceLanguage.Java).balanced)
+    assert(!ProgrammingStateConverter.source("class A {\n  void f() {", Java).balanced)
     val code = "class A {\n  // note\n  /* block */ void f() {}\n  int x;\n}"
-    val f = SourceParsing.parse(code, SourceLanguage.Java).declarations.allFunctions.head
+    val view = ProgrammingStateConverter.source(code, Java)
+    val f = view.declarations.allFunctions.head
     val fields = code.indexOf("int x")
-    assert(SourceParsing.parse(code, SourceLanguage.Java).onlyTriviaAround(code.indexOf("// note"), fields, Seq(f.span)))
-    assert(!SourceParsing.parse(code, SourceLanguage.Java).onlyTriviaAround(code.indexOf("// note"), fields + 3, Seq(f.span)))
+    assert(view.onlyTriviaAround(code.indexOf("// note"), fields, Seq(f.span)))
+    assert(!view.onlyTriviaAround(code.indexOf("// note"), fields + 3, Seq(f.span)))
   }
 }
 

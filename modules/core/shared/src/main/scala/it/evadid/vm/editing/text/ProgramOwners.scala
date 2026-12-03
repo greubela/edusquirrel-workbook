@@ -2,11 +2,10 @@ package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.ParsedProgram
-import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaUnparsable}
+import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaProgramParser, JavaUnparsable}
 import it.evadid.vm.conversion.pythoncode.{PythonClassDef, PythonModuleText}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{SourceParsing, SourceSpan}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
 
 /** A program text as the owners the structure editors edit, read from its Parsed layer: Java's top-level classes, each
   * with the text before it (imports, comments, loose code) and the last one with the text after it; Python's
@@ -22,11 +21,17 @@ object ProgramOwners {
   /** The owners of `text`, read as `parsed` (its single module's trees). */
   def of(parsed: ParsedProgram, text: String): Owners = parsed match {
     case ParsedProgram.Java(read) =>
+      // An unfinished class (not yet closed) is unreadable to the grammar: an unparsable statement starting with a class
+      // header names it, and its owner runs up to the next class.
       val statements = read.program.classDefinitions.flatMap(_.statements)
-      // An unfinished class (not yet closed) is unreadable to the grammar; its owner is named by the token structure.
-      java(text, if statements.exists(_.isInstanceOf[JavaUnparsable[?]]) then
-        SourceParsing.parse(text, SourceLanguage.Java).structured.topLevelClasses.map(owner => owner.name -> owner.span)
-      else statements.collect { case owner: JavaClassDef[?] => owner.name -> owner.span })
+      val owners = statements.flatMap {
+        case owner: JavaClassDef[?] => Some((owner.name, owner.span, true))
+        case unreadable: JavaUnparsable[?] => JavaProgramParser.declaredType(unreadable.span.text(text)).map((_, unreadable.span, false))
+        case _ => None
+      }
+      java(text, owners.zipWithIndex.map { case ((name, span, closed), index) =>
+        name -> (if closed then span else SourceLines(text).span(span.start, owners.lift(index + 1).fold(text.length)(_._2.start)))
+      })
     case ParsedProgram.Python(read) => python(text, read.program.globalCode.flatMap(_.statements).collect {
       case owner: PythonClassDef[?] => owner.name -> owner.span
     })

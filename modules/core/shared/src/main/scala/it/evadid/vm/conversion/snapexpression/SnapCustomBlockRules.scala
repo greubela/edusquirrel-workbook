@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
@@ -169,7 +168,7 @@ object SnapCustomBlockRules {
   }
 
   /** Malformed XML has no definitions; the Snap reader reports it where a program is read. */
-  private def document(xml: String): Option[SnapScalaModel.Document] = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.toOption
+  private def document(xml: String): Option[SnapScalaModel.Document] = SourceParsing.snap(xml).syntax.toOption
 
   private def elements(document: SnapScalaModel.Document): Vector[SnapScalaModel.SnapElement] =
     document.root +: document.root.descendants

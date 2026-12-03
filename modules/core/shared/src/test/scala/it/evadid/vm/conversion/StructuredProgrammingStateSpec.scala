@@ -3,9 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.vm.conversion.structured.StructuredProgramConversions
 import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.vm.code.defining.BeDefineClass
@@ -46,7 +44,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     case Java =>
       val classes = state.toJavaState.definedClasses
       assertEquals(classes.keySet, Set(name("Main")), clue)
-      assertEquals(SourceParsing.parse(classes(name("Main")), SourceLanguage.Java).structured.classes.head.members.map(_.code.replaceAll("\\s+", " ")),
+      assertEquals(ProgrammingStateConverter.source(classes(name("Main")), Java).declarations.classes.head.members.map(_.code.replaceAll("\\s+", " ")),
         Vector("public static void main(String[] unusableArgs) { }"), clue)
     case other => fail(s"unexpected language $other")
   }
@@ -127,15 +125,13 @@ class StructuredProgrammingStateSpec extends FunSuite {
     assertEquals(ProgrammingStateInternalRepresentation.fromRaw(draft, Java, KnownDependencies.libraries).definedClasses.keySet, Set(name("Main")))
   }
 
-  test("duplicate classes retain only the first declaration and produce a warning") {
-    val warnings = scala.collection.mutable.ListBuffer.empty[String]
-    val result = StructuredProgramConversions.pythonParts("class A:\n    x = 1\nclass A:\n    x = 2", warnings += _)
-    assert(result.definedClasses(name("A")).contains("x = 1"))
-    assert(!result.remaining.contains("x = 2"))
-    assertEquals(warnings.size, 1)
-    val javaResult = StructuredProgramConversions.javaParts("class A { int x = 1; } class A { int x = 2; }", warnings += _)
-    assert(javaResult.definedClasses(name("A")).contains("x = 1"))
-    assertEquals(warnings.size, 2)
+  test("duplicate classes join one owner, so nothing of the text is lost") {
+    val python = ProgrammingStateInternalRepresentation.fromRaw("class A:\n    x = 1\nclass A:\n    x = 2", Python, KnownDependencies.libraries)
+    assertEquals(python.definedClasses.keySet, Set(name("A")))
+    assert(python.definedClasses(name("A")).contains("x = 1") && python.definedClasses(name("A")).contains("x = 2"))
+    val java = ProgrammingStateInternalRepresentation.fromRaw("class A { int x = 1; } class A { int x = 2; }", Java, KnownDependencies.libraries)
+    assertEquals(java.definedClasses.keySet, Set(name("A")))
+    assert(java.definedClasses(name("A")).contains("x = 1") && java.definedClasses(name("A")).contains("x = 2"))
   }
 
   test("class words inside strings, multiline strings and comments are not definitions") {
@@ -217,7 +213,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     assertEquals(distances(restored), List(20.0, 20.0, 20.0, 100.0))
     assertEquals(distances(restored.toJavaState.toPythonState.toSnapScalaModel.toPythonState), distances(restored))
     val repeated = (1 to 3).foldLeft(snap)((state, _) => state.toPythonState.toJavaState.toPythonState.toSnapScalaModel)
-    def setVariableBlocks(xml: String) = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.toOption.get
+    def setVariableBlocks(xml: String) = SourceParsing.snap(xml).syntax.toOption.get
       .root.descendants.count(_.element.attribute("s").contains("doSetVar"))
     assertEquals(setVariableBlocks(repeated.toSnapXml), setVariableBlocks(snap.toSnapXml))
     assertEquals(distances(repeated), distances(restored))

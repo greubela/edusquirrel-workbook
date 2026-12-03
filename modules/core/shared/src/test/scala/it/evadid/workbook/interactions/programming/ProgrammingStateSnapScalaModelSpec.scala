@@ -1,6 +1,5 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.vm.parsing.source.SourceParsing
@@ -134,7 +133,7 @@ two</options></input></inputs>
       case p: Project => p.withAttribute("name", "\"&<>'")
       case node => node
     }
-    assertEquals(SourceParsing.parse(edited.toXml, SourceLanguage.Snap).syntax.toOption.get.root.name, Some("\"&<>'"))
+    assertEquals(SourceParsing.snap(edited.toXml).syntax.toOption.get.root.name, Some("\"&<>'"))
     assertRoundTrip(edited.toXml)
   }
   test("DOCTYPE entities remain opaque and external resources are never resolved") {

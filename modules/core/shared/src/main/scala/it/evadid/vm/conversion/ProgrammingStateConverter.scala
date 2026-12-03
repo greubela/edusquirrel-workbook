@@ -17,7 +17,6 @@ import it.evadid.vm.conversion.views.LayoutFreeProgram
 import it.evadid.vm.conversion.views.{ExternalUmlClasses, JavaUmlDiagram, PythonUmlDiagram}
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
 import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation, ProgrammingStateJavaStructured,
   ProgrammingStateLegacy, ProgrammingStatePythonStructured, SnapStateMetaInformation}
@@ -62,7 +61,7 @@ object ProgrammingStateConverter {
   def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty,
       meta: ModuleMeta = ModuleMeta.empty): PipelineResult[ProgrammingStateInternalRepresentation] = {
     val text = if typed.trim.isEmpty then ProgrammingStateInternalRepresentation.emptyProgramText(language)
-      else if language == AppLanguage.Python then structured.StructuredProgramConversions.repairEmptyBlocks(typed).trim else typed.trim
+      else if language == AppLanguage.Python then pythoncode.PythonEmptyBodies.filled(typed).trim else typed.trim
     def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateInternalRepresentation.single(language, program,
       dependencies ++ libraries, meta)
     val read = ProgrammingStateInternalRepresentation.single(language, text, dependencies, meta)
@@ -201,14 +200,14 @@ object ProgrammingStateConverter {
 
   /** Snap XML as its lossless document model, or where the XML is broken. */
   def snapDocument(xml: String): Either[it.evadid.vm.parsing.source.SyntaxFailure, SnapScalaModel.Document] =
-    SourceParsing.parse(xml, SourceLanguage.Snap).syntax
+    SourceParsing.snap(xml).syntax
 
-  /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance.
+  /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance; kept per text.
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for another language
     */
   def source(text: String, language: ProgrammingLanguage): SourceView = language match {
-    case AppLanguage.Java => SourceView(SourceParsing.parse(text, SourceLanguage.Java))
-    case AppLanguage.Python => SourceView(SourceParsing.parse(text, SourceLanguage.Python))
+    case AppLanguage.Java => SourceSteps.javaSourceView(text).orThrow
+    case AppLanguage.Python => SourceSteps.pythonSourceView(text).orThrow
     case other => throw ProgrammingConversionException.unsupported(s"$other texts have no source view.")
   }
 

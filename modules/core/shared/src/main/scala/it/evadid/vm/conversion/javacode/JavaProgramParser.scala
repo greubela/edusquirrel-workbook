@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.conversion.project.ModuleId
+import it.evadid.vm.conversion.project.{ModuleId, SourceKind}
 import it.evadid.vm.conversion.layer.{Origin, Phase}
 
 import fastparse.Parsed
@@ -21,6 +21,15 @@ object JavaProgramParser extends ProgramParser[JavaCompilationUnit[Phase.Parsed]
 
   override protected val moduleStepInfo: PipelineStepInfo =
     PipelineStepInfo("java-parse-module", PipelineLayer.Parsed, "Read a Java class", "Java-Klasse lesen")
+
+  /** The type whose declaration `text` starts with (`public class Shape {` …), read by the grammar's header rule: what
+    * names an unfinished class, which the grammar cannot read as a whole.
+    */
+  def declaredType(text: String): Option[String] =
+    fastparse.parse(text, context => new JavaGrammar(text, ModuleId.forKind(SourceKind.JavaCompilationUnit)).typeHeader(using context)) match {
+      case Parsed.Success(name, _) => Some(name)
+      case _: Parsed.Failure => None
+    }
 
   override def parseModule(module: ModuleId, text: String): JavaCompilationUnit[Phase.Parsed] = {
     val whole = Origin.Source(module, SourceLines(text).span(0, text.length))

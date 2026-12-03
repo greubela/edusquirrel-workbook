@@ -1,90 +1,92 @@
 package it.evadid.core.datastructures.vectorShapes.renderer
 
-import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
-import it.evadid.vm.parsing.source.{PythonLineStructured, SourceParsing}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
+import it.evadid.vm.conversion.layer.CodeLexer
+import it.evadid.vm.conversion.layer.Phase.Parsed
+import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.conversion.pythoncode.*
-import it.evadid.vm.conversion.layer.Children
+import it.evadid.vm.parsing.source.SourceLines
 
 import scala.util.control.NonFatal
 
-/** Places Python statements on source lines for a [[FlowchartGutter]] chart, from one [[SourceParsing]] result: the
-  * conversion (step 3) decides support, the syntax tree (step 2) supplies statements and the logical lines (step 1)
-  * their physical rows.
+/** Places Python statements on source lines for a [[FlowchartGutter]] chart, read through the conversion API: reading
+  * to the shared tree decides support, the Parsed tree supplies the statements, their lines and their code as written
+  * (comments aside). The chart stays empty unless it describes the source exactly: every statement is supported and no
+  * two charted statements share a line. Library definitions are blanked before parsing, so they are not charted.
   */
 object PythonFlowchartGutter {
   import FlowchartGutter.{Chart, Positioned, build, empty}
 
   def fromPython(source: String): Chart = parseChart(source).getOrElse(empty)
 
-  /** Parses exactly `source`. `None` means the program is incomplete or unsupported. */
+  private final class Unsupported extends RuntimeException
+
+  /** Reads exactly `source`. `None` means the program is incomplete or unsupported. */
   private def parseChart(source: String): Option[Chart] = try {
-    val parsed = SourceParsing.parse(source, SourceLanguage.Python)
-    val expressions = parsed.parsed().program.fullProgram.subtree
-    if (expressions.exists {
-      case _: BeExpressionUnparsable | _: BeExpressionUnsupported => true
-      case _ => false
-    }) None
-    else {
-      // Statements consume code rows in order; comment-only and blank rows stay without nodes. Rows come from the
-      // same masked text the syntax tree was read from, so library definitions have neither.
-      val rows = SourceParsing.parse(normalized(parsed.structured.masked), SourceLanguage.Python).structured.codeLines
-      val classes = parsed.declarations.classes.map(value => value.span.startLine -> value).toMap
-      val functions = parsed.declarations.allFunctions.map(value => value.span.startLine -> value).toMap
-      val children = Children[PythonAstElement[Parsed]]
-      def statements(node: PythonStatement[Parsed]): Seq[PythonStatement[Parsed]] = children.children(node).collect {
-        case block: PythonBlock[Parsed] => block.statements
-      }.flatten
-      def row(cursor: Int): PythonLineStructured = rows.lift(cursor).getOrElse(throw IllegalArgumentException("Cannot align statement to source"))
-      def startsWith(cursor: Int, keyword: String): Boolean = rows.lift(cursor).exists(next => keywordOf(next.code) == keyword)
-      def body(statements: Seq[PythonStatement[Parsed]], depth: Int, cursor: Int): (List[Positioned], Int) =
-        statements.foldLeft((List.empty[Positioned], cursor)) { case ((done, current), statement) =>
-          val (items, next) = position(statement, depth, current)
-          (done ++ items, next)
-        }
-      def position(statement: PythonStatement[Parsed], depth: Int, cursor: Int): (List[Positioned], Int) = statement match {
-        case _: PythonComment[Parsed] => (Nil, cursor)
-        case _: PythonBreak[Parsed] | _: PythonContinue[Parsed] | _: PythonTry[Parsed] =>
-          throw IllegalArgumentException("Unsupported control-flow statement")
-        case PythonIf(_, _, yes, elseBlock) =>
-          val no = elseBlock.fold(Vector.empty[PythonStatement[Parsed]])(_.statements)
-          val (thenBody, afterThen) = body(yes.statements, depth + 1, cursor + 1)
-          // An elif is the nested decision itself; only a physical else consumes a row.
-          val (elseLine, otherwise, next) =
-            if startsWith(afterThen, "elif") then {
-              val (nested, after) = body(no, depth, afterThen)
-              (None, nested, after)
-            } else if startsWith(afterThen, "else") then {
-              val (elseBody, after) = body(no, depth + 1, afterThen + 1)
-              (Some(row(afterThen).row), elseBody, after)
-            } else (None, Nil, afterThen)
-          (List(Positioned(row(cursor).row, row(cursor).code, depth, thenBody, otherwise, "decision", elseLine)), next)
-        case loop @ (_: PythonWhile[Parsed] | _: PythonFor[Parsed]) =>
-          val statements = loop match {
-            case value: PythonWhile[Parsed] => value.body.statements
-            case value: PythonFor[Parsed] => value.body.statements
-          }
-          val (items, next) = body(statements, depth + 1, cursor + 1)
-          (List(Positioned(row(cursor).row, row(cursor).code, depth, items, kind = "loop")), next)
-        case definition if functions.contains(definition.span.startLine) =>
-          val header = cursor + functions(definition.span.startLine).decorators.size
-          val (items, next) = body(statements(definition), depth + 1, header + 1)
-          (List(Positioned(row(header).row, row(header).code, depth, items, kind = "function")), next)
-        case definition if classes.contains(definition.span.startLine) =>
-          val (items, next) = body(statements(definition), depth + 1, cursor + 1)
-          (List(Positioned(row(cursor).row, row(cursor).code, depth, items, kind = "class")), next)
-        case _ => (List(Positioned(row(cursor).row, row(cursor).code, depth)), cursor + 1)
-      }
-      val (positioned, consumed) = body(parsed.syntax.statements, 0, 0)
-      require(consumed == rows.size, "Cannot align all source statements")
-      Some(build(positioned))
+    val raw = ProgrammingStateConverter.readText(source, SourceKind.PythonModule)
+    val supported = ProgrammingStateConverter.toBeExpression(raw).toOption.exists(_.expression.subtree.forall {
+      case _: BeExpressionUnparsable | _: BeExpressionUnsupported => false
+      case _ => true
+    })
+    ProgrammingStateConverter.parse(raw).toOption.collect {
+      case ParsedProgram.Python(read) if supported =>
+        val module = read.program.globalCode.head
+        Positions(read.textOf(module)).items(module.statements, 0)
+    }.flatMap { statements =>
+      def lines(items: List[Positioned]): List[Int] = items.flatMap(item => item.line :: lines(item.body) ::: lines(item.otherwise))
+      val all = lines(statements)
+      Option.when(all.distinct.size == all.size)(build(statements))
     }
   } catch {
     case NonFatal(_) => None
   }
 
-  private def normalized(source: String): String = PythonSourceText.withNormalizedLineEndingsAndTabs(source)
+  /** Statements of the Parsed tree read from `text` at their lines, labelled with their code. */
+  private final class Positions(text: String) {
+    private val lineOf = SourceLines(text)
 
-  private def keywordOf(code: String): String = code.trim.takeWhile(ch => ch.isLetterOrDigit || ch == '_')
+    def items(nodes: Seq[PythonStatement[Parsed]], depth: Int): List[Positioned] = nodes.toList.flatMap(position(_, depth))
+
+    private def code(start: Int, end: Int): String =
+      PythonSourceText.withNormalizedLineEndingsAndTabs(CodeLexer.pythonCode(text.substring(start, end))).trim
+
+    /** The first line within `[start, end)` whose code satisfies `test`: the offset of its first non-blank character. */
+    private def firstLine(start: Int, end: Int)(test: String => Boolean): Option[Int] = {
+      val part = text.substring(start, end)
+      part.linesWithSeparators.scanLeft(start)(_ + _.length).zip(part.linesIterator).collectFirst {
+        case (offset, line) if test(CodeLexer.pythonCode(line).trim) => offset + line.indexWhere(!_.isWhitespace).max(0)
+      }
+    }
+
+    /** A compound statement's header line (decorators aside) and its code up to its block. */
+    private def header(node: PythonStatement[Parsed], body: PythonBlock[Parsed]): (Int, String) = {
+      val start = firstLine(node.span.start, body.span.start)(!_.startsWith("@")).getOrElse(node.span.start)
+      (lineOf.line(start), code(start, body.span.start))
+    }
+
+    private def compound(node: PythonStatement[Parsed], body: PythonBlock[Parsed], depth: Int, kind: String): List[Positioned] = {
+      val (line, label) = header(node, body)
+      List(Positioned(line, label, depth, items(body.statements, depth + 1), kind = kind))
+    }
+
+    private def position(node: PythonStatement[Parsed], depth: Int): List[Positioned] = node match {
+      case _: PythonComment[Parsed] => Nil
+      case PythonIf(_, _, yes, elseBlock) =>
+        val (line, label) = header(node, yes)
+        val (elseLine, otherwise) = elseBlock.fold((Option.empty[Int], List.empty[Positioned])) { branch =>
+          // An elif is the nested decision itself; only a physical else has a line of its own.
+          if text.startsWith("elif", branch.span.start) then (None, items(branch.statements, depth))
+          else (firstLine(yes.span.end, branch.span.start)(_.startsWith("else")).map(lineOf.line), items(branch.statements, depth + 1))
+        }
+        List(Positioned(line, label, depth, items(yes.statements, depth + 1), otherwise, "decision", elseLine))
+      case PythonWhile(_, _, body, None) => compound(node, body, depth, "loop")
+      case PythonFor(_, _, _, body, None, _) => compound(node, body, depth, "loop")
+      case function: PythonFunctionDef[Parsed] => compound(node, function.body, depth, "function")
+      case owner: PythonClassDef[Parsed] => compound(node, owner.body, depth, "class")
+      case _: PythonBreak[Parsed] | _: PythonContinue[Parsed] => throw Unsupported()
+      case other if other.children.exists(_.isInstanceOf[PythonBlock[?]]) => throw Unsupported()
+      case _ => List(Positioned(node.span.startLine, code(node.span.start, node.span.end), depth))
+    }
+  }
 }

@@ -8,7 +8,7 @@ class AppliedPatternsSpec extends FunSuite {
   test("reading Java reports the patterns it applied, at their first lines") {
     val state = ProgrammingStateInternalRepresentation.fromRaw(
       "class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    while (i < 3) {\n      forward(10);\n      i++;\n    }\n    for (int j = 0; j < 2; j++) {\n      forward(5);\n    }\n  }\n}", Java)
-    val applied = state.derivations.appliedPatterns.map(pattern => pattern.patternId.value -> pattern.span.startLine)
+    val applied = ProgrammingStateConverter.read(state.raw).orThrow.appliedPatterns.map(pattern => pattern.patternId.value -> pattern.span.startLine)
     assert(applied.contains("java-move-main-methods-to-global-code" -> 2), applied)
     assert(applied.contains("java-increment" -> 6), applied)
     assert(applied.contains("neutral-while-to-counting-for" -> 4), applied)
@@ -17,7 +17,7 @@ class AppliedPatternsSpec extends FunSuite {
 
   test("reading Python reports the patterns it applied in the state's text") {
     val state = ProgrammingStateInternalRepresentation.fromRaw("def main():\n    x = 1\n    x += 2\n    print(x)\n\nif __name__ == \"__main__\":\n    main()\n", Python)
-    val applied = state.derivations.appliedPatterns.map(pattern => pattern.patternId.value -> pattern.span.startLine)
+    val applied = ProgrammingStateConverter.read(state.raw).orThrow.appliedPatterns.map(pattern => pattern.patternId.value -> pattern.span.startLine)
     assert(applied.contains("python-augmented-assignment" -> 3), applied)
     assert(applied.exists(_._1 == "python-remove-main-guard"), applied)
   }
