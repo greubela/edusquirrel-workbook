@@ -83,8 +83,8 @@ final case class EvaEditor(
       case (Some(result), prefix, texts) => EvaConversionFailure.of(result) match {
         case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", s"$prefix: ${texts.describe(failure)}"))
         // A successful switch may lose functionality; the details are technical, the heading localized.
-        case None => Option.when(result.conversionInfo.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
-          role := "status", strong(texts.warnings), result.conversionInfo.map(info => div(info.warningMsg))))
+        case None => Option.when(result.messages.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
+          role := "status", strong(texts.warnings), result.messages.map(message => div(message.text))))
       }
       case _ => None
     }

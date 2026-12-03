@@ -16,8 +16,8 @@ import munit.FunSuite
 class CrossLanguageRoundTripSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.convertToLanguage(language)
-    assert(!result.hasLostFunctionality, s"$language lost functionality: ${result.conversionInfo}\n$state")
-    result.finalState.getOrElse(fail(s"no $language state for\n$state\n${result.conversionInfo}"))
+    assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
+    result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
   }
   private def rendered(state: ProgrammingState, language: ProgrammingLanguage): String = language match {
     case Python => state.toPythonState.toString
@@ -302,7 +302,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val python = converted(asModule.toBeExpression, Python).toPythonState.toString
     assert(python.contains("def main():\n    turtle.forward(1)") && python.trim.endsWith("main()"), python)
     val twice = ProgrammingState.fromRaw("def main():\n    forward(1)\n\ndef main():\n    forward(2)\n\nmain()\n", Python)
-    assert(twice.toBeExpression.convertToLanguage(Java).hasLostFunctionality, twice.toBeExpression.convertToLanguage(Java).conversionInfo)
+    assert(twice.toBeExpression.convertToLanguage(Java).losesFunctionality, twice.toBeExpression.convertToLanguage(Java).messages)
   }
 
   test("Snap's project variables keep their place through the meta information; without it they are the program's") {

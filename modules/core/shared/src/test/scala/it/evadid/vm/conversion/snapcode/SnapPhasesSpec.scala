@@ -21,7 +21,7 @@ class SnapPhasesSpec extends FunSuite {
     assert(parsed.project.allBlocks.exists { case PrimitiveBlock(Some("hide"), _, _, _) => true; case _ => false })
     SnapFrontend.adjust(normalized) match {
       case PipelineResult.Failed(step, error, _) =>
-        assertEquals(step.value, "snap-adjust-unsupported")
+        assertEquals(step.id.value, "snap-adjust-unsupported")
         assert(error.toConversionException.getMessage.contains("hide"))
       case other => fail(s"Expected support failure, got $other")
     }
@@ -33,7 +33,7 @@ class SnapPhasesSpec extends FunSuite {
       "<block s=\"reportRandom\"><list><l>1</l><l>2</l></list></block>",
       "<block s=\"reportListAttribute\"><l>rank</l><list/></block>") do {
       SnapFrontend.parse.andThen(Pipelines.snapToBe(ProgrammingEnvironment.all))((source(block).model, source(block).metaInformation)) match {
-        case PipelineResult.Failed(step, _, _) => assertEquals(step.value, "snap-adjust-unsupported")
+        case PipelineResult.Failed(step, _, _) => assertEquals(step.id.value, "snap-adjust-unsupported")
         case other => fail(s"Expected adjustment failure, got $other")
       }
     }
@@ -52,7 +52,7 @@ class SnapPhasesSpec extends FunSuite {
   test("a command in a value slot is rejected by adjustment") {
     val state = source("<block s=\"forward\"><block s=\"doSetVar\"><l>x</l><l>1</l></block></block>")
     SnapFrontend.parse.andThen(Pipelines.snapToBe(ProgrammingEnvironment.all))((state.model, state.metaInformation)) match {
-      case PipelineResult.Failed(step, _, _) => assertEquals(step.value, "snap-adjust-unsupported")
+      case PipelineResult.Failed(step, _, _) => assertEquals(step.id.value, "snap-adjust-unsupported")
       case other => fail(s"Expected adjustment failure, got $other")
     }
   }
@@ -77,7 +77,7 @@ class SnapPhasesSpec extends FunSuite {
     val state = ProgrammingStateSnapScalaModel.fromRaw(edited)
     SnapFrontend.parse.andThen(Pipelines.snapToBe(ProgrammingEnvironment.all))((state.model, state.metaInformation)) match {
       case PipelineResult.Failed(step, error, _) =>
-        assertEquals(step.value, "snap-lowering")
+        assertEquals(step.id.value, "snap-lowering")
         assert(error.toConversionException.getMessage.contains("whole-number value"))
       case other => fail(s"Expected lowering type failure, got $other")
     }

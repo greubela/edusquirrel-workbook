@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.layer.PipelineStepInfo
+import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo}
 import it.evadid.vm.conversion.writing.{LanguageWriter, WrittenPart, WrittenProgram}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 import scala.collection.immutable.VectorMap
@@ -14,7 +14,7 @@ import scala.collection.immutable.VectorMap
 object JavaWriter extends LanguageWriter {
   override val kind: SourceKind = SourceKind.JavaCompilationUnit
   override val splittable: Boolean = true
-  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-java", "Write Java", "Java schreiben")
+  override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-java", PipelineLayer.Writing, "Write Java", "Java schreiben")
 
   override def write(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram = {
     val (imports, parts) = BeToJava.program(program.expression, humanLanguage)

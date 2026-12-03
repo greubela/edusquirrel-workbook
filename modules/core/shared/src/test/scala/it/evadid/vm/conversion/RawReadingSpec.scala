@@ -39,7 +39,7 @@ class RawReadingSpec extends FunSuite {
 
   private def output[A](result: PipelineResult[A]): A = result match {
     case PipelineResult.Succeeded(value, _) => value
-    case failed: PipelineResult.Failed => fail(s"${failed.step.value}: ${failed.error.message.getInLanguage(English)}")
+    case failed: PipelineResult.Failed => fail(s"${failed.step.id.value}: ${failed.error.message.getInLanguage(English)}")
   }
 
   private def written(format: ProgrammingProjectFormat, of: ProgrammingStateBeExpression = program): RawProgram =

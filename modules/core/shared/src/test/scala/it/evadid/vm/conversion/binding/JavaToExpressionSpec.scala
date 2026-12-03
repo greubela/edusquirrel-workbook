@@ -178,11 +178,11 @@ class JavaToExpressionSpec extends FunSuite {
     assertEquals(expression(java).turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
     val state = ProgrammingState.fromRaw(java, Java)
     val python = state.toBeExpression.convertToLanguage(it.evadid.core.datastructures.language.AppLanguage.Python)
-    val text = python.finalState.fold(fail(python.conversionInfo.toString))(_.toString)
+    val text = python.toOption.fold(fail(python.messages.toString))(_.toString)
     assert(!text.contains("class Main"), text)
-    assertEquals(python.finalState.get.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
+    assertEquals(python.toOption.get.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
     // Python assigns the fields that call functions at the start of main; Java read back keeps that form and its drawing.
-    assertEquals(python.finalState.get.toBeExpression.convertToLanguage(Java).finalState.map(_.toBeExpression.turtleCommandExecutionInfo.completedCommands),
-      state.toBeExpression.convertToLanguage(Java).finalState.map(_.toBeExpression.turtleCommandExecutionInfo.completedCommands))
+    assertEquals(python.toOption.get.toBeExpression.convertToLanguage(Java).toOption.map(_.toBeExpression.turtleCommandExecutionInfo.completedCommands),
+      state.toBeExpression.convertToLanguage(Java).toOption.map(_.toBeExpression.turtleCommandExecutionInfo.completedCommands))
   }
 }

@@ -22,7 +22,7 @@ import it.evadid.vm.conversion.SourceSteps.JavaDeclared
 object JavaUmlClasses {
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
   val step: SyncPipeline[JavaDeclared, UmlClassDiagram] = Pipeline.syncFromFunction[JavaDeclared, UmlClassDiagram](
-    PipelineStepInfo("java-uml-classes", "Draw the Java classes", "Java-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
+    PipelineStepInfo("java-uml-classes", PipelineLayer.Parsed, "Draw the Java classes", "Java-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
   /** The boxes and relations of the program's declarations ([[ProgramDeclarations]], the structure editors' reading). */

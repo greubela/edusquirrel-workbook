@@ -144,8 +144,8 @@ class BeProgramEditingSpec extends FunSuite {
   test("expression states are edited in the block representation") {
     val state = ProgrammingState.fromRaw("forward(10)\n", Python).toBeExpression
     assertEquals(state.associatedLanguage, EvaLanguage)
-    val converted = ProgrammingState.fromRaw("forward(10)\n", Python).convertToLanguage(EvaLanguage).finalState
+    val converted = ProgrammingState.fromRaw("forward(10)\n", Python).convertToLanguage(EvaLanguage).toOption
     assertEquals(converted, Some(state))
-    assert(state.convertToLanguage(Python).finalState.get.toString.contains("forward(10)"))
+    assert(state.convertToLanguage(Python).toOption.get.toString.contains("forward(10)"))
   }
 }

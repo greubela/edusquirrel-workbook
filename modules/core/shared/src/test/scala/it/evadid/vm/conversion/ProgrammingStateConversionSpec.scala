@@ -295,7 +295,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     cases.foreach { source =>
       val state = ProgrammingState.fromRaw(source, Java)
       val result = state.convertToLanguage(Python)
-      assert(result.hasLostFunctionality || state.toBeExpression.unknownDependency.nonEmpty, clue = source)
+      assert(result.losesFunctionality || state.toBeExpression.unknownDependency.nonEmpty, clue = source)
       assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state)), state)
     }
   }
@@ -395,7 +395,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val state = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { " +
       "int big = 2147483647; Turtle.forward(big + 1); Turtle.forward(9 / 2); Turtle.forward(9 % 2); } }", Java)
     assertEquals(drawn(state).map(_.args.head), List(2147483648.0, 4.0, 1.0))
-    assert(state.convertToLanguage(Python).conversionInfo.exists(_.warningMsg.contains("overflow is not preserved")))
+    assert(state.convertToLanguage(Python).messages.exists(_.text.contains("overflow is not preserved")))
   }
 
   test("the full Java exercise default runs without replacing its source or id") {
@@ -487,8 +487,8 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val hinted = ProgrammingState.fromRaw("def side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n", Python)
     Seq(Java, SnapLanguage).foreach { target =>
       val result = hinted.convertToLanguage(target)
-      assert(result.finalState.nonEmpty, result.conversionInfo.toString)
-      assert(!result.hasLostFunctionality, s"$target: ${result.conversionInfo}")
+      assert(result.toOption.nonEmpty, result.messages.toString)
+      assert(!result.losesFunctionality, s"$target: ${result.messages}")
     }
     assert(hinted.toJavaState.toString.contains("static int side(int length)"), hinted.toJavaState.toString)
     val viaSnap = hinted.toSnapScalaModel.toPythonState.toString

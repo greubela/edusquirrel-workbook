@@ -18,7 +18,7 @@ class VisibilityRoundTripSpec extends FunSuite {
       owner.methods.flatMap(method => method.functionTypeInfo.isNamed.map(found => s"$name.${found.spelling()}" -> method.visibility))
   }.toMap
   private def via(state: ProgrammingState, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): ProgrammingState =
-    state.toBeExpression.convertToLanguage(language).finalState.get
+    state.toBeExpression.convertToLanguage(language).toOption.get
 
   private val python = ProgrammingState.fromRaw(
     "class Robot:\n    def __init__(self):\n        self.__secret = 1\n        self._shared = 2\n        self.open = 3\n" +

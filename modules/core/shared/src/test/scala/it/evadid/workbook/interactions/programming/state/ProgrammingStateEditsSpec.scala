@@ -75,7 +75,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
     val xml = state.toSnapXml
     assert(xml.contains("<l>k2</l>") && xml.contains("""<block var="k2"/>""") && xml.contains("""<block s="doSetVar"><l>k</l><l>5</l></block>"""), xml)
     for language <- Seq(Python, Java) do {
-      val converted = state.convertToLanguage(language).finalState.getOrElse(fail(s"no $language form"))
+      val converted = state.convertToLanguage(language).toOption.getOrElse(fail(s"no $language form"))
       assertEquals(drawing(converted), List(2.0, 5.0), language.toString)
     }
     assert(state.toPythonCode.contains("    k2: int = 2"), state.toPythonCode)

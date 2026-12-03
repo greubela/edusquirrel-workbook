@@ -3,10 +3,10 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.parsing.source.SourceSpan
-import it.evadid.vm.conversion.layer.{PipelineLocation, PipelineMessage, PipelineStepId}
+import it.evadid.vm.conversion.layer.{PatternId, PipelineLocation, PipelineMessage}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.Phase.Normalized
-import it.evadid.vm.conversion.layer.{ReplacementPattern, SameTypePattern}
+import it.evadid.vm.conversion.layer.SameTypePattern
 
 /** Module 4: a pattern on every module of a Normalized Python program, rewriting its tree bottom-up ([[PythonAstRewrite]]).
   * Normalizing itself ([[NormalizePython]]) runs before.
@@ -15,8 +15,8 @@ sealed abstract class PythonTreePattern(override val id: String, english: String
     extends SameTypePattern[Program[PythonModule[Normalized]]] {
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(english, german)
 
-  /** The step that applies this pattern: the origin of the nodes it creates. */
-  protected val step: PipelineStepId = PipelineStepId(id)
+  /** This pattern, as the origin of the nodes it creates names it. */
+  protected val step: PatternId = PatternId(id)
 
   /** The rewrite of one node; nodes it does not match stay as they are. */
   protected def rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]]
@@ -32,8 +32,6 @@ sealed abstract class PythonTreePattern(override val id: String, english: String
   override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[PipelineLocation] =
     ast.subtree.collect { case node: PythonAstElement[Normalized] @unchecked if rewrite.isDefinedAt(node) => PipelineLocation.of(node.origin) }.toSeq
 
-  /** Printers write Python's own spelling ([[it.evadid.vm.conversion.expressionpython]]); the write pipeline will. */
-  override val inverter: Option[ReplacementPattern[Program[PythonModule[Normalized]], Program[PythonModule[Normalized]]]] = None
 }
 
 /** `if __name__ == "__main__":` holds whenever the program runs, so its body is module code; a final `main()` in it is
@@ -69,12 +67,4 @@ object PrintToErrorStream extends PythonTreePattern("python-print-to-error-strea
     case PythonKeywordArgument(_, "file", PythonAttribute(_, PythonName(_, "sys"), "stderr")) => true
     case _ => false
   }
-}
-
-object PythonSourcePatterns {
-  /** In order: the main guard first. Negative indices count from the end of lists only, which the binder decides from
-    * the receiver's type ([[NeutralExpression.Index]]).
-    */
-  val all: Seq[PythonTreePattern] =
-    Seq(RemoveMainGuard, PrintToErrorStream)
 }

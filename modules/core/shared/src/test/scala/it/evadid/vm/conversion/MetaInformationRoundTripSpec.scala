@@ -20,7 +20,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = state.toBeExpression.convertToLanguage(language)
-    result.finalState.getOrElse(fail(s"no $language state: ${result.conversionInfo}\n$state"))
+    result.toOption.getOrElse(fail(s"no $language state: ${result.messages}\n$state"))
   }
   private def program(state: ProgrammingState) = state.toBeExpression.expression.asInstanceOf[BeStartProgram]
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)

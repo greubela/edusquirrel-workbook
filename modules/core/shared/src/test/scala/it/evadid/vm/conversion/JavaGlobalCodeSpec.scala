@@ -34,8 +34,8 @@ class JavaGlobalCodeSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     // From the expression: Java's notice that int overflow is not kept does not count here.
     val result = state.toBeExpression.convertToLanguage(language)
-    assert(!result.hasLostFunctionality, s"$language: ${result.conversionInfo}")
-    result.finalState.getOrElse(fail(s"no $language state: ${result.conversionInfo}"))
+    assert(!result.losesFunctionality, s"$language: ${result.messages}")
+    result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
   }
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
   private def program(state: ProgrammingState) = state.toBeExpression.expression.asInstanceOf[BeStartProgram]
@@ -98,7 +98,7 @@ class JavaGlobalCodeSpec extends FunSuite {
     assertEquals(it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.startNotes(ProgrammingState.fromRaw(classText, Java)), Nil)
   }
 
-  test("the pattern's inverter gives back a program whose start is in Main") {
+  test("the pattern moves the class with the start to global code") {
     import it.evadid.vm.conversion.layer.Program
     import it.evadid.vm.conversion.javacode.{JavaProgramParser, MoveMainMethodsToGlobalCode}
     val original = Program(classDefinitions = Vector(JavaProgramParser.parseModule(it.evadid.vm.conversion.javacode.JavaFrontend.module, classText)))
@@ -106,10 +106,10 @@ class JavaGlobalCodeSpec extends FunSuite {
     val (moved, info) = pattern.applyTo(original)
     assert(info.nonEmpty)
     assertEquals(moved.globalCode.size, 1)
-    val restored = pattern.inverter.get.applyTo(moved)._1
     def classes(program: Program[it.evadid.vm.conversion.javacode.JavaCompilationUnit[?]]) =
-      program.classDefinitions.flatMap(_.statements).collect { case owner: it.evadid.vm.conversion.javacode.JavaClassDef[?] => owner.name -> owner.members.size }
-    assertEquals(classes(restored), classes(original))
+      program.classDefinitions.flatMap(_.statements).collect { case owner: it.evadid.vm.conversion.javacode.JavaClassDef[?] => owner.name }
+    assertEquals(classes(original), Vector("Main"))
+    assertEquals(classes(moved), Vector.empty)
   }
 
   test("a static field read through a list method keeps its meaning") {

@@ -48,7 +48,7 @@ object BeToSnap {
   def document(program: it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression,
       humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English)
       : (SnapScalaModel.Document, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation) = {
-    it.evadid.vm.conversion.ConversionResult.converted(SnapExpressionSupport.validateSubset(program.expression))
+    SnapExpressionSupport.validateSubset(program.expression).left.foreach(message => throw ProgrammingConversionException.unsupported(message))
     val spelling = SnapSpelling.of(program.expression, humanLanguage)
     (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram, spelling = spelling))),
       metaInformation(program.expression, program.availableDependencies, spelling))

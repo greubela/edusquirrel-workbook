@@ -34,7 +34,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
 
   private def turtle(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
   private def convert(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
-    state.convertToLanguage(language).finalState.getOrElse(fail(s"No $language for:\n$state"))
+    state.convertToLanguage(language).toOption.getOrElse(fail(s"No $language for:\n$state"))
 
   programs.foreach { (label, program) =>
     test(s"$label draws the same in every language and after converting back") {
@@ -89,7 +89,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
     for choice <- List("all", "this script", "other scripts in sprite", "") do {
       val xml = s"""<script><block s="doStopThis"><l><option>$choice</option></l></block></script>"""
       val state = SourceParsing.parse(xml, SourceLanguage.Snap).syntax.fold(failure => fail(failure.message), ProgrammingStateSnapScalaModel(_, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty)))
-      assert(state.convertToLanguage(Python).finalState.isEmpty, choice)
+      assert(state.convertToLanguage(Python).toOption.isEmpty, choice)
     }
   }
 }

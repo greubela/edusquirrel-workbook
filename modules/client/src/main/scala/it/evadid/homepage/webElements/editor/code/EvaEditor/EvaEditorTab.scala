@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
-import it.evadid.vm.conversion.ConversionResult
+import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
@@ -14,7 +14,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 trait EvaEditorTab extends ProgrammingLanguageTab[EvaEditorTab.Binding] {
   def css: String = ""
   /** `source` in this tab's language, its dictionary names spelled in `humanLanguage`. */
-  def convert(source: ProgrammingState, environment: ProgrammingEnvironment, humanLanguage: HumanLanguage = English): ConversionResult =
+  def convert(source: ProgrammingState, environment: ProgrammingEnvironment, humanLanguage: HumanLanguage = English): PipelineResult[ProgrammingState] =
     source.inEnvironment(environment).convertToLanguage(language, humanLanguage)
 }
 

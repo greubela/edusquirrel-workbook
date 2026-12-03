@@ -4,31 +4,41 @@ import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import it.evadid.vm.conversion.layer.{PhaseRewrite, SourceProgram}
 import it.evadid.vm.conversion.layer.{AppliedPattern, SameTypePattern}
 
-/** The ways a function, a pattern or a layer change becomes a pipeline step; frontends build their steps with them. */
+/** The ways a function, a pattern or a layer change becomes a pipeline step of a layer; frontends build their steps
+  * with them. A pattern's step has the pattern's id.
+  */
 object PipelineSteps {
-  /** A function that always succeeds, as a step. */
-  def step[I, O](id: String, english: String, german: String)(function: I => O): SyncPipeline[I, O] =
-    Pipeline.syncFromFunction(PipelineStepInfo(id, english, german))(input => StepResult.Succeeded(function(input)))
+  /** A function of `layer` that always succeeds, as a step. */
+  def step[I, O](id: String, layer: PipelineLayer, english: String, german: String)(function: I => O): SyncPipeline[I, O] =
+    Pipeline.syncFromFunction(PipelineStepInfo(id, layer, english, german))(input => StepResult.Succeeded(function(input)))
 
-  /** A pattern as a step on the part `tree` of its input `R`, reporting what it replaced. */
-  def patternOn[R, T <: GenericAstElement](replacement: SameTypePattern[T])(tree: R => T, updated: (R, T) => R): SyncPipeline[R, R] =
-    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(replacement.id), replacement.patternDescription))((input: R) =>
+  /** The step info of a pattern applied in `layer`. */
+  private def patternInfo(pattern: PatternInfo, layer: PipelineLayer): PipelineStepInfo =
+    PipelineStepInfo(PipelineStepId(pattern.id.value), layer, pattern.description)
+
+  /** A pattern of `layer` as a step on the part `tree` of its input `R`, reporting what it replaced. */
+  def patternOn[R, T <: GenericAstElement](layer: PipelineLayer)(replacement: SameTypePattern[T])(tree: R => T, updated: (R, T) => R): SyncPipeline[R, R] =
+    Pipeline.syncFromFunction(patternInfo(replacement.info, layer))((input: R) =>
       AppliedPattern.applied(replacement, tree(input)) match {
         case StepResult.Succeeded(after, replaced) => StepResult.Succeeded(updated(input, after), replaced)
         case failed: StepResult.Failed => failed
       })
 
-  /** A pattern as a step: the tree with the pattern applied. */
-  def pattern[T <: GenericAstElement](replacement: SameTypePattern[T]): SyncPipeline[T, T] =
-    patternOn[T, T](replacement)(identity, (_, after) => after)
+  /** A pattern of `layer` as a step: the tree with the pattern applied. */
+  def pattern[T <: GenericAstElement](layer: PipelineLayer)(replacement: SameTypePattern[T]): SyncPipeline[T, T] =
+    patternOn[T, T](layer)(replacement)(identity, (_, after) => after)
 
-  /** A pattern on a read program as a step, keeping its text. */
-  def onProgram[T <: GenericAstElement](replacement: SameTypePattern[Program[T]]): SyncPipeline[SourceProgram[T], SourceProgram[T]] =
-    patternOn[SourceProgram[T], Program[T]](replacement)(_.program, (read, program) => read.copy(program = program))
+  /** A pattern of `layer` on a read program as a step, keeping its text; the pattern is the one for the program's texts. */
+  def onProgram[T <: GenericAstElement](layer: PipelineLayer)(replacement: ProgramPattern[T]): SyncPipeline[SourceProgram[T], SourceProgram[T]] =
+    Pipeline.syncFromFunction(patternInfo(replacement.info, layer))((read: SourceProgram[T]) =>
+      AppliedPattern.applied(replacement.of(read.texts), read.program) match {
+        case StepResult.Succeeded(program, replaced) => StepResult.Succeeded(read.copy(program = program), replaced)
+        case failed: StepResult.Failed => failed
+      })
 
-  /** A layer change ([[PhaseRewrite]]) of a read program as a step, keeping its text. */
+  /** A layer change ([[PhaseRewrite]]) of a read program as a step of the layer it produces, keeping its text. */
   def phase[From <: GenericAstElement, To <: GenericAstElement](rewrite: PhaseRewrite[From, To]): SyncPipeline[SourceProgram[From], SourceProgram[To]] =
-    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(rewrite.id), rewrite.description))((read: SourceProgram[From]) =>
+    Pipeline.syncFromFunction(PipelineStepInfo(PipelineStepId(rewrite.id), rewrite.layer, rewrite.description))((read: SourceProgram[From]) =>
       rewrite.rewrite(read.program) match {
         case StepResult.Succeeded(program, replaced) => StepResult.Succeeded(SourceProgram(read.texts, program), replaced)
         case failed: StepResult.Failed => failed

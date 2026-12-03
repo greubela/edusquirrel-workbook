@@ -156,7 +156,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   test("the Eva tab edits the central answer's expression representation") {
     val tab = BlockProgramEditor.forEvaTab()
     assertEquals(tab.language, EvaLanguage)
-    val converted = tab.convert(ProgrammingState.fromRaw("forward(100)\n", Python), it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all).finalState.get
+    val converted = tab.convert(ProgrammingState.fromRaw("forward(100)\n", Python), it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all).toOption.get
     assertEquals(converted.associatedLanguage, EvaLanguage)
     val state = Var[ProgrammingState](converted)
     val unmount = mount(tab.content(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab.Binding(state,

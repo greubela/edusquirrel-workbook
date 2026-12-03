@@ -35,6 +35,9 @@ trait LanguageFrontend {
   /** The source kinds whose modules this frontend reads ([[it.evadid.vm.conversion.project.SourceKind]]). */
   def kinds: Set[SourceKind]
 
+  /** The patterns its layers apply, per layer in pipeline order, each layer's in the order its step applies them. */
+  def patterns: Vector[LayerPatterns]
+
   def parse: SyncPipeline[Input, Layer[Phase.Parsed]]
   def normalize: SyncPipeline[Layer[Phase.Parsed], Layer[Phase.Normalized]]
   def adjust: SyncPipeline[Layer[Phase.Normalized], Layer[Phase.Adjusted]]

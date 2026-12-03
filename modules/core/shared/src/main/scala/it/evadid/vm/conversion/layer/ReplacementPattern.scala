@@ -3,20 +3,21 @@ package it.evadid.vm.conversion.layer
 import it.evadid.vm.conversion.layer.PipelineLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.parsing.source.SourceSpan
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 
 /** Module 3: a named transformation of a tree of type `I` into one of type `O`. A tree the pattern matches is
-  * replaced; any other is carried over unchanged (or only converted to `O`). A pattern with an [[inverter]] can be
-  * undone: for every tree it matches, the inverter's replacement of the replacement is the original tree, which its
-  * tests check. A pattern is defined on the element that owns everything it needs to see (e.g. a function body, so
-  * that every use of a loop counter is visible).
+  * replaced; any other is carried over unchanged (or only converted to `O`). Patterns have no inverse: writers write
+  * the form the patterns produce (WRITE_PIPELINES decision B). A pattern is defined on the element that owns
+  * everything it needs to see (e.g. a function body, so that every use of a loop counter is visible).
   */
 trait ReplacementPattern[I <: GenericAstElement, O <: GenericAstElement] {
-  /** A stable literal identifying the pattern in diagnostics and tests. */
+  /** A stable literal identifying the pattern in diagnostics, origins and tests ([[PatternId]]). */
   def id: String
 
   def patternDescription: LanguageMap[HumanLanguage]
+
+  /** The pattern as diagnostics and pattern lists name it. */
+  final def info: PatternInfo = PatternInfo(PatternId(id), patternDescription)
 
   def matchesPattern(ast: I): Boolean
 
@@ -25,8 +26,6 @@ trait ReplacementPattern[I <: GenericAstElement, O <: GenericAstElement] {
 
   /** A tree this pattern does not match, as an `O`. */
   protected def astWithoutReplacement(in: I): O
-
-  def inverter: Option[ReplacementPattern[O, I]]
 
   /** Where the elements this pattern replaces in `ast` stand in their source, to show what reading changes (the reading
     * routes report them as their pattern steps' diagnostics); empty when the pattern does not know.

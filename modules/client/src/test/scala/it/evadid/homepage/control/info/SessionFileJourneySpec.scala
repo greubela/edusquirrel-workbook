@@ -95,7 +95,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
           .flatMap(_ => second.interactions.feedback(restored).getOrCalculateGrading(forceGrading = true)).map { graded =>
           assertEquals(graded.testsWithResults.head.gradingStatus, GradingStatus.Correct, "the restored reporter answer still draws the square")
           List(Python, Java).foreach { language =>
-            val converted = second.interactions.currentValue(restored).convertToLanguage(language).finalState.get
+            val converted = second.interactions.currentValue(restored).convertToLanguage(language).toOption.get
             assertEquals(converted.toBeExpression.turtleCommandExecutionInfo.completedCommands, square.toTurtleProgram.toList, language.toString)
           }
         }

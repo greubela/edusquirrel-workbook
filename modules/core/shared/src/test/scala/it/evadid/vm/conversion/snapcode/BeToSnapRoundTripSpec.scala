@@ -63,8 +63,8 @@ class BeToSnapRoundTripSpec extends FunSuite {
     assert(xml.contains(assignment), xml)
     val edited = xml.replace(assignment, assignment.replace("<l>2</l>", "<l>1.5</l>"))
     val converted = ProgrammingState.fromRaw(edited, SnapLanguage).convertToLanguage(Java)
-    assertEquals(converted.finalState, None)
-    assert(converted.conversionInfo.exists(_.warningMsg.contains("'remaining' needs a whole-number value")))
+    assertEquals(converted.toOption, None)
+    assert(converted.messages.exists(_.text.contains("'remaining' needs a whole-number value")))
     val native = ProgrammingState.fromRaw(edited.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage)
     assertEquals(commands(native).map(_.args), List(List(1.5)))
   }
@@ -90,8 +90,8 @@ class BeToSnapRoundTripSpec extends FunSuite {
       "static void draw(int steps) { int half = steps / 2; Turtle.forward(half); } }", Java)
     val result = java.convertToLanguage(SnapLanguage)
     // Only the general warning remains that Java's fixed-width overflow is not preserved.
-    assert(result.conversionInfo.forall(_.warningMsg.contains("overflow")), result.conversionInfo.toString)
-    val snap = result.finalState.getOrElse(fail(result.conversionInfo.toString))
+    assert(result.messages.forall(_.text.contains("overflow")), result.messages.toString)
+    val snap = result.toOption.getOrElse(fail(result.messages.toString))
     val back = snap.toJavaState
     assertEquals(commands(java).map(_.args), List(List(3.0), List(-3.0)))
     assertEquals(commands(snap), commands(java), "-7 / 2 is -3, not floor's -4")

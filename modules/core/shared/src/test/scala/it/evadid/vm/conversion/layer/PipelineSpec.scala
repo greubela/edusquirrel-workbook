@@ -10,7 +10,7 @@ import scala.concurrent.{ExecutionContext, Future}
 class PipelineSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private def info(id: String) = PipelineStepInfo(PipelineStepId(id), LanguageMap.universalMap(id))
+  private def info(id: String) = PipelineStepInfo(PipelineStepId(id), PipelineLayer.Raw, LanguageMap.universalMap(id))
   private def warning(text: String) = PipelineDiagnostic(LanguageMap.universalMap(text))
 
   private val length = Pipeline.syncFromFunction(info("length"))((text: String) =>
@@ -21,20 +21,20 @@ class PipelineSpec extends FunSuite {
   test("a composition runs its steps in order and keeps each step's warnings") {
     val pipeline = length.andThen(half)
     assertEquals(pipeline.steps.map(_.id.value), Vector("length", "half"))
-    assertEquals(pipeline("abcd"), PipelineResult.Succeeded(2, Vector(StepDiagnostics(PipelineStepId("length"), Vector(warning("counted"))))))
+    assertEquals(pipeline("abcd"), PipelineResult.Succeeded(2, Vector(StepDiagnostics(info("length"), Vector(warning("counted"))))))
   }
 
   test("a failing step stops the composition and names itself, after earlier warnings") {
-    assertEquals(length.andThen(half)("abc"), PipelineResult.Failed(PipelineStepId("half"), warning("odd"), Vector(
-      StepDiagnostics(PipelineStepId("length"), Vector(warning("counted"))),
-      StepDiagnostics(PipelineStepId("half"), Vector(warning("checked"))))))
+    assertEquals(length.andThen(half)("abc"), PipelineResult.Failed(info("half"), warning("odd"), Vector(
+      StepDiagnostics(info("length"), Vector(warning("counted"))),
+      StepDiagnostics(info("half"), Vector(warning("checked"))))))
   }
 
   test("an exception becomes a failure of its step") {
     val throwing = Pipeline.syncFromFunction[String, Int](info("throwing"))(_ => throw IllegalStateException("broken"))
     throwing("x") match {
       case PipelineResult.Failed(step, error, _) =>
-        assertEquals(step, PipelineStepId("throwing"))
+        assertEquals(step, info("throwing"))
         assertEquals(error.message, LanguageMap.universalMap[HumanLanguage]("broken"))
         assert(error.cause.nonEmpty)
       case other => fail(s"expected a failure, got $other")
@@ -61,8 +61,8 @@ class PipelineSpec extends FunSuite {
       failed <- length.andThen(failing)("abc")
     } yield {
       assertEquals(composed.toOption, Some(3))
-      assertEquals(composed.warnings.map(_.step.value), Vector("length"))
-      assertEquals(failed.asInstanceOf[PipelineResult.Failed].step, PipelineStepId("failing"))
+      assertEquals(composed.warnings.map(_.step.id.value), Vector("length"))
+      assertEquals(failed.asInstanceOf[PipelineResult.Failed].step, info("failing"))
     }
   }
 

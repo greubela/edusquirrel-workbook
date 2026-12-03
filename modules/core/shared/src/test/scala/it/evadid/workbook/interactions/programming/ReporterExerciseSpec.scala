@@ -30,7 +30,7 @@ class ReporterExerciseSpec extends FunSuite {
 
   test("an answer built from reporters and predicates grades correct in Python, Java and Snap") {
     val sources = List[ProgrammingState](answer, answer.toJavaState, answer.toSnapScalaModel,
-      answer.toSnapScalaModel.convertToLanguage(Python).finalState.get)
+      answer.toSnapScalaModel.convertToLanguage(Python).toOption.get)
     Future.traverse(sources)(source => grade(source).map(source.associatedLanguage -> _)).map { results =>
       assertEquals(results.map(_._2), List.fill(sources.size)(GradingStatus.Correct), results.toString)
     }

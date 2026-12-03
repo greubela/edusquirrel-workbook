@@ -21,7 +21,7 @@ object PythonUmlClasses {
 
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
   val step: SyncPipeline[PythonDeclared, PythonUml] = Pipeline.syncFromFunction[PythonDeclared, PythonUml](
-    PipelineStepInfo("python-uml-classes", "Draw the Python classes", "Python-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
+    PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed, "Draw the Python classes", "Python-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
   def apply(read: PythonDeclared): PythonUml = {

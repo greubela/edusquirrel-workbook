@@ -89,7 +89,7 @@ class SnapSourceSpec extends FunSuite {
     assertEquals(expected.map(_.args.head), List(25.0))
     assertEquals(model.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
     for state <- Seq(raw, model); language <- Seq(Java, Python) do {
-      val converted = state.convertToLanguage(language).finalState.get
+      val converted = state.convertToLanguage(language).toOption.get
       val restored = converted.toSnapScalaModel.toBeExpression
       assertEquals(restored.turtleCommandExecutionInfo.completedCommands, expected)
     }
