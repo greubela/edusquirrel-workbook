@@ -307,11 +307,12 @@ final case class ProgrammingStateSnapScalaModel(
   }
 
   /** The project's XML, its scene header holding this state's meta information; a project whose header already holds
-    * its variables and blocks (or which needs none) stays as it is.
+    * its libraries, variables and blocks (or which needs none) stays as it is.
     */
   lazy val projectXml: String = {
     val header = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(model).getOrElse(SnapStateMetaInformation(Set.empty))
-    if header.variables == metaInformation.variables && header.functions == metaInformation.functions then model.toXml
+    if header.availableDependencies == metaInformation.availableDependencies && header.variables == metaInformation.variables &&
+      header.functions == metaInformation.functions then model.toXml
     else it.evadid.vm.conversion.snapexpression.SnapMetaHeader.withMeta(model, metaInformation).toXml
   }
 }

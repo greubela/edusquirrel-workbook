@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.layer.PipelineResult
@@ -11,7 +12,7 @@ import scala.compiletime.testing.typeCheckErrors
 
 class SnapPhasesSpec extends FunSuite {
   private def source(block: String) = ProgrammingStateSnapScalaModel.fromRaw(
-    s"""<script><block s="receiveGo"/>$block</script>""")
+    s"""<script><block s="receiveGo"/>$block</script>""", KnownDependencies.libraries)
 
   test("syntax and normalization retain unsupported native blocks; adjustment owns the rejection") {
     val state = source("<block s=\"hide\"/>")
@@ -32,7 +33,7 @@ class SnapPhasesSpec extends FunSuite {
       "<block s=\"reportMonadic\"><l>sin</l><l>2</l></block>",
       "<block s=\"reportRandom\"><list><l>1</l><l>2</l></list></block>",
       "<block s=\"reportListAttribute\"><l>rank</l><list/></block>") do {
-      SnapFrontend.parse.andThen(Pipelines.snapToBe(ProgrammingEnvironment.all))((source(block).model, source(block).metaInformation)) match {
+      SnapFrontend.parse.andThen(Pipelines.snapToBe)((source(block).model, source(block).metaInformation)) match {
         case PipelineResult.Failed(step, _, _) => assertEquals(step.id.value, "snap-adjust-unsupported")
         case other => fail(s"Expected adjustment failure, got $other")
       }
@@ -51,7 +52,7 @@ class SnapPhasesSpec extends FunSuite {
 
   test("a command in a value slot is rejected by adjustment") {
     val state = source("<block s=\"forward\"><block s=\"doSetVar\"><l>x</l><l>1</l></block></block>")
-    SnapFrontend.parse.andThen(Pipelines.snapToBe(ProgrammingEnvironment.all))((state.model, state.metaInformation)) match {
+    SnapFrontend.parse.andThen(Pipelines.snapToBe)((state.model, state.metaInformation)) match {
       case PipelineResult.Failed(step, _, _) => assertEquals(step.id.value, "snap-adjust-unsupported")
       case other => fail(s"Expected adjustment failure, got $other")
     }
@@ -65,17 +66,17 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("the reading route lists every frontend phase once") {
-    assertEquals(SnapFrontend.parse.andThen(Pipelines.snapToBe(ProgrammingEnvironment.all)).steps.map(_.id.value).take(4),
+    assertEquals(SnapFrontend.parse.andThen(Pipelines.snapToBe).steps.map(_.id.value).take(4),
       Vector("snap-syntax", "snap-normalize", "snap-adjust-unsupported", "snap-lowering"))
   }
 
   test("local type constraints are checked once lowering has inferred types") {
     val java = it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw(
       "class Main { static void main(String[] args) { draw(); } static void draw() { int remaining = 2; Turtle.forward(remaining); } }",
-      it.evadid.core.datastructures.language.AppLanguage.Java)
+      it.evadid.core.datastructures.language.AppLanguage.Java, KnownDependencies.libraries)
     val edited = java.toSnapXml.replace("<l>remaining</l><l>2</l>", "<l>remaining</l><l>1.5</l>")
-    val state = ProgrammingStateSnapScalaModel.fromRaw(edited)
-    SnapFrontend.parse.andThen(Pipelines.snapToBe(ProgrammingEnvironment.all))((state.model, state.metaInformation)) match {
+    val state = ProgrammingStateSnapScalaModel.fromRaw(edited, KnownDependencies.libraries)
+    SnapFrontend.parse.andThen(Pipelines.snapToBe)((state.model, state.metaInformation)) match {
       case PipelineResult.Failed(step, error, _) =>
         assertEquals(step.id.value, "snap-lowering")
         assert(error.toConversionException.getMessage.contains("whole-number value"))

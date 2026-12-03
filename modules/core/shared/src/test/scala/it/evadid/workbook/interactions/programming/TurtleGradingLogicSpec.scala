@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.geometry.Point
@@ -98,7 +100,7 @@ class TurtleGradingLogicSpec extends FunSuite {
     import it.evadid.workbook.interactions.programming.state.ProgrammingState
     import it.evadid.workbook.abstractions.ExecutionContextInformation
     import scala.concurrent.ExecutionContext.Implicits.global
-    val state = ProgrammingState.fromRaw("forward(10)", Python)
+    val state = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
     val target = graphic(cmd("forward", 10))
     val expression = state.toBeExpression
     val strokes = expression.turtleComparison(target, TurtleDrawingPolicy.Strokes)

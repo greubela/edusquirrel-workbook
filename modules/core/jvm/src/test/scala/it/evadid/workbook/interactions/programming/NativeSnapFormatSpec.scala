@@ -1,8 +1,9 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.workbook.interactions.programming.state.*
@@ -26,7 +27,7 @@ class NativeSnapFormatSpec extends FunSuite {
       .map(_.getFileName.toString).filter(_.endsWith(".xml")).toVector finally files.close()
     names.map { name =>
       val xml = Files.readString(directory.resolve(name), StandardCharsets.UTF_8)
-      name -> (xml, ProgrammingStateSnapScalaModel.fromRaw(xml))
+      name -> (xml, ProgrammingStateSnapScalaModel.fromRaw(xml, KnownDependencies.libraries))
     }.toMap
   }
   private lazy val native = projects(NativeSnapFixtures.directory)
@@ -92,11 +93,11 @@ class NativeSnapFormatSpec extends FunSuite {
 
   test("every native export draws the same turtle commands through its Python conversion") {
     def commands(state: ProgrammingState) =
-      ProgramAnalysis.of(state, ProgrammingEnvironment.all).turtle.map(_.commands)
+      ProgramAnalysis.of(state).turtle.map(_.commands)
     native.foreach { case (name, (_, state)) =>
-      val analysis = ProgramAnalysis.of(state, ProgrammingEnvironment.all)
+      val analysis = ProgramAnalysis.of(state)
       analysis.python.foreach { code =>
-        assertEquals(commands(ProgrammingState.fromRaw(code, Python)), analysis.turtle.map(_.commands), s"$name via Python:\n$code")
+        assertEquals(commands(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)), analysis.turtle.map(_.commands), s"$name via Python:\n$code")
       }
     }
   }

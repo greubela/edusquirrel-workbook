@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.views.LayoutFreeProgram
-import it.evadid.vm.conversion.views.{JavaUmlDiagram, PythonUmlDiagram}
+import it.evadid.vm.conversion.views.{ExternalUmlClasses, JavaUmlDiagram, PythonUmlDiagram}
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
@@ -30,8 +30,9 @@ object ProgrammingStateConverter {
   def readProject(bytes: Array[Byte], format: ProgrammingProjectFormat)(using ExecutionContext): Future[Either[ProjectError, RawProgram]] =
     ProjectCodec.readProject(bytes, format)
 
-  def readText(text: String, kind: SourceKind): RawProgram =
-    RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)))
+  /** `text` as the one module of `kind`, a program depending on `dependencies`. */
+  def readText(text: String, kind: SourceKind, dependencies: Set[BeDependency] = Set.empty): RawProgram =
+    RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)), dependencies)
 
   def writeProject(raw: RawProgram, format: ProgrammingProjectFormat): Array[Byte] = ProjectCodec.writeProject(raw, format)
 
@@ -184,11 +185,14 @@ object ProgrammingStateConverter {
   def umlDiagram(state: ProgrammingStateInternalRepresentation): UmlClassDiagram =
     if state.associatedLanguage == AppLanguage.Java then JavaUmlDiagram(state) else PythonUmlDiagram(state)
 
-  /** Read-only boxes of what a program in `language` (Java or Python) uses without defining it: its libraries' classes
-    * or modules, as the language calls them, and its unknown dependency.
+  /** Read-only «library» boxes of a program in `language` (Java or Python) depending on `dependencies`: their classes or
+    * modules, as the language calls them ([[ExternalUmlClasses.libraries]]), whether or not the program reads.
     */
-  def externalUmlDiagram(language: ProgrammingLanguage, libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram =
-    if language == AppLanguage.Java then JavaUmlDiagram.external(libraries, unknown) else PythonUmlDiagram.external(libraries, unknown)
+  def libraryUmlDiagram(language: ProgrammingLanguage, dependencies: Set[BeDependency]): UmlClassDiagram =
+    ExternalUmlClasses.libraries(language, dependencies)
+
+  /** Read-only «unknown» boxes of what a program implies but nothing defines ([[ExternalUmlClasses.unknown]]). */
+  def unknownUmlDiagram(unknown: BeUnknownDependency): UmlClassDiagram = ExternalUmlClasses.unknown(unknown)
 
   /** The entry function of `program` (`main`, called last at startup), if it has one
     * ([[it.evadid.vm.conversion.printing.EntryFunction.of]]).

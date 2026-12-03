@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -7,7 +9,7 @@ import munit.FunSuite
 
 class IntrinsicFeaturesSpec extends FunSuite {
   private def check(source: String, expected: String, snap: Boolean = true): Unit = {
-    val original = ProgrammingState.fromRaw(source, Python).toBeExpression
+    val original = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression
     val languages = if snap then Seq(Java, Python, SnapLanguage) else Seq(Java, Python)
     (original +: languages.map { language =>
       val converted = original.convertToLanguage(language)
@@ -44,7 +46,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
   }
 
   test("numeric text and math results can drive the turtle through every route") {
-    val source = ProgrammingState.fromRaw("import math\nforward(len('  Ab c  '.strip()))\nforward(math.pi)\nforward(math.floor(-2.5 + 0.5))\n", Python).toBeExpression
+    val source = ProgrammingState.fromRaw("import math\nforward(len('  Ab c  '.strip()))\nforward(math.pi)\nforward(math.floor(-2.5 + 0.5))\n", Python, KnownDependencies.libraries).toBeExpression
     for language <- Seq(Python, Java, SnapLanguage) do {
       val state = source.convertToLanguage(language).toOption.getOrElse(fail(s"No $language state"))
       assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(4.0, math.Pi, -2.0))
@@ -55,7 +57,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
       """class Main { public static void main(String[] args) {
         |  java.util.List<Integer> items = Collections.nCopies(1000000, 0);
         |  java.util.List<String> parts = WorkbookText.split("a,b,c", ",");
-        |} }""".stripMargin, Java).toBeExpression
+        |} }""".stripMargin, Java, KnownDependencies.libraries).toBeExpression
     val result = program.programExecution
     assertEquals(result.status, it.evadid.vm.simulation.turtle.TurtleExecutionStatus.LimitExceeded)
   }

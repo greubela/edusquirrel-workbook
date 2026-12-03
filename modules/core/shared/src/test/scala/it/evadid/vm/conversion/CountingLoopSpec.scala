@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeRepeatNr, BeWhile}
@@ -34,8 +36,8 @@ class CountingLoopSpec extends FunSuite {
   private def distances(state: ProgrammingState): Seq[Double] =
     state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
 
-  private def python(source: String) = ProgrammingState.fromRaw(source, Python)
-  private def java(body: String) = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n", Java)
+  private def python(source: String) = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
+  private def java(body: String) = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n", Java, KnownDependencies.libraries)
 
   test("Python counting loops whose counter is never read are fixed repetitions") {
     Seq("range(4)", "range(0, 4)", "range(1, 5)", "range(0, 8, 2)", "range(4, 0, -1)", "range(7, -1, -2)").foreach { range =>

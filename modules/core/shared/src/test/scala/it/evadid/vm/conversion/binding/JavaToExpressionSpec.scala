@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.core.datastructures.language.AppLanguage.Java
@@ -10,7 +12,7 @@ import munit.FunSuite
 /** Java read with its entry class as global code ([[it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode]]). */
 class JavaToExpressionSpec extends FunSuite {
   private def expression(java: String) =
-    SourceParsing.parse(java, SourceLanguage.Java).parsed().fold(error => throw error, _.expression)
+    SourceParsing.parse(java, SourceLanguage.Java).parsed(KnownDependencies.libraries).fold(error => throw error, _.expression)
 
   private def python(java: String): String = expression(java).toPythonCode
 
@@ -112,9 +114,9 @@ class JavaToExpressionSpec extends FunSuite {
   }
 
   test("full class programs and loose statements both run through the shared expression") {
-    val classProgram = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(5); } }", Java)
+    val classProgram = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(5); } }", Java, KnownDependencies.libraries)
     assert(classProgram.toBeExpression.programExecution.completed)
-    val fragment = ProgrammingState.fromRaw("Turtle.forward(5);\nTurtle.turnLeft(90);", Java)
+    val fragment = ProgrammingState.fromRaw("Turtle.forward(5);\nTurtle.turnLeft(90);", Java, KnownDependencies.libraries)
     assert(fragment.toBeExpression.programExecution.completed)
     assertEquals(fragment.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 2)
   }
@@ -176,7 +178,7 @@ class JavaToExpressionSpec extends FunSuite {
       |    static double second = nextLength() + third;
       |    static double nextLength() { seed += 15.0; return seed; }""".stripMargin)
     assertEquals(expression(java).turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
-    val state = ProgrammingState.fromRaw(java, Java)
+    val state = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries)
     val python = state.toBeExpression.convertToLanguage(it.evadid.core.datastructures.language.AppLanguage.Python)
     val text = python.toOption.fold(fail(python.messages.toString))(_.toString)
     assert(!text.contains("class Main"), text)

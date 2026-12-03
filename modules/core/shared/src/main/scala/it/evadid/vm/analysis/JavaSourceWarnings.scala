@@ -1,13 +1,16 @@
 package it.evadid.vm.analysis
 
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.parsing.source.{JavaSource, SourceLines, SourceSpan}
 import it.evadid.vm.conversion.layer.GenericAstElement
 import it.evadid.vm.conversion.javacode.*
 
 /** Locates uses of unknown dependencies and unreadable statements with the spans of the syntax tree and the lowering. */
 object JavaSourceWarnings {
-  /** The uses of the dotted `paths` (unknown calls and attributes) and the unreadable statements of `source`. */
-  def of(source: JavaSource, paths: Set[Seq[String]]): Seq[SourceWarning] = {
+  /** The uses of the dotted `paths` (unknown calls and attributes) and the unreadable statements of `source`, read as a
+    * program depending on `dependencies`.
+    */
+  def of(source: JavaSource, paths: Set[Seq[String]], dependencies: Set[BeDependency]): Seq[SourceWarning] = {
     def warning(kind: SourceWarning.Kind, subject: String, span: SourceSpan) = ParsedSourceWarnings.at(source.source, kind, subject, span)
     // A use is marked as a whole: its receivers (`System.out2` in `System.out2.println`) are not visited.
     def visit(node: GenericAstElement): Seq[SourceWarning] = (node, useOf(node)) match {
@@ -22,7 +25,7 @@ object JavaSourceWarnings {
       ParsedSourceWarnings.at(source.source, SourceWarning.Kind.Unsupported,
         span.text(source.source).trim.linesIterator.nextOption().getOrElse(""), span)), ParsedSourceWarnings.of(source.source, _))
     val known = (syntaxWarnings ++ adapterWarnings).distinct
-    known ++ source.parsed().toOption.toSeq.flatMap(parsed => ParsedSourceWarnings.bound(source.source, parsed.sourceOrigins, known))
+    known ++ source.parsed(dependencies).toOption.toSeq.flatMap(parsed => ParsedSourceWarnings.bound(source.source, parsed.sourceOrigins, known))
   }
 
   /** The used path of a call (its callee), an assignment (its target) or an attribute read, with the rest to visit. */

@@ -66,7 +66,7 @@ object ProjectLayout {
 
   /** Plain source holds no meta information and no dependencies (text read without a context has none): a single file
     * drops them with a warning, as the codec stores only annotated modules' ([[ModuleEncoding.Annotated]]). Snap's
-    * project does not list them either; its blocks and the exercise give them.
+    * project keeps them in its scene header ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]).
     */
   private def singleFile(raw: RawProgram): StepResult[RawProgram] = {
     val module = raw.modules.head

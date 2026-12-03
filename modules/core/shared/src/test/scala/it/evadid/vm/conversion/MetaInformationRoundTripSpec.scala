@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.others.BeStartProgram
@@ -75,7 +77,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
       |    forward(size)
       |
       |main()
-      |""".stripMargin, Python)
+      |""".stripMargin, Python, KnownDependencies.libraries)
 
   private val javaClass = ProgrammingState.fromRaw(
     """class Main {
@@ -93,7 +95,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
       |        double size = step(y);
       |        Turtle.forward(size);
       |    }
-      |}""".stripMargin, Java)
+      |}""".stripMargin, Java, KnownDependencies.libraries)
 
   test("Python module code: program variables, locals of a function and of main, and the entry function") {
     assertEquals(places(python).map((variable, place, _) => variable -> place), Set("count" -> "program", "ratio" -> "program",

@@ -8,12 +8,13 @@ import scala.jdk.CollectionConverters.*
 
 /** Compiles printed Java with the JDK compiler and runs it headless, for tests that check what Java programs do. */
 object JavaTestRuntime {
-  /** `code` with the library classes its calls need (the printed program names them as dependencies only), unless
-    * it defines them itself.
+  /** `code`, read as a program depending on every library an exercise can give, with the library classes its calls
+    * need (the printed program names them as dependencies only), unless it defines them itself.
     */
   def withLibraries(code: String): String = {
-    val program = it.evadid.workbook.interactions.programming.state.ProgrammingState
-      .fromRaw(code, it.evadid.core.datastructures.language.AppLanguage.Java).toBeExpression.expression
+    val program = it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw(code,
+      it.evadid.core.datastructures.language.AppLanguage.Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      .toBeExpression.expression
     val libraries = it.evadid.vm.conversion.dependencies.KnownDependencies.definitionsFor(program, it.evadid.core.datastructures.language.AppLanguage.Java)
       .filterNot(library => code.contains(library.trim))
     (code +: libraries).mkString("\n\n")

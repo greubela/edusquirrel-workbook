@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
@@ -18,7 +20,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
 
   for ((label, (code, kept)) <- programs) {
     test(s"$label survives Snap XML") {
-      val python = ProgrammingState.fromRaw(code, Python)
+      val python = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)
       val snap = python.toSnapScalaModel
       assertEquals(snap.associatedLanguage, SnapLanguage)
       assert(snap.toPythonCode.contains(kept), snap.toPythonCode)
@@ -27,7 +29,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
   }
 
   test("helper functions that return values become Snap reporters") {
-    val python = ProgrammingState.fromRaw("def ready():\n    return 1\nif ready() == 1:\n    forward(5)\n", Python)
+    val python = ProgrammingState.fromRaw("def ready():\n    return 1\nif ready() == 1:\n    forward(5)\n", Python, KnownDependencies.libraries)
     assertEquals(commands(python.toSnapScalaModel), commands(python))
     assertEquals(commands(python).map(_.args), List(List(5.0)))
   }
@@ -43,7 +45,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
         |        draw(part, remaining);
         |        draw(part, remaining);
         |    }
-        |}""".stripMargin, Java)
+        |}""".stripMargin, Java, KnownDependencies.libraries)
     val snap = java.toSnapScalaModel
     val result = snap.toJavaState
     assertEquals(commands(java).map(_.args), List.fill(4)(List(9.0)))
@@ -57,22 +59,22 @@ class BeToSnapRoundTripSpec extends FunSuite {
   test("a fractional assignment to an integer local prevents conversion") {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(); } " +
-      "static void draw() { int remaining = 2; Turtle.forward(remaining); } }", Java)
+      "static void draw() { int remaining = 2; Turtle.forward(remaining); } }", Java, KnownDependencies.libraries)
     val assignment = "<block s=\"doSetVar\"><l>remaining</l><l>2</l></block>"
     val xml = java.toSnapXml
     assert(xml.contains(assignment), xml)
     val edited = xml.replace(assignment, assignment.replace("<l>2</l>", "<l>1.5</l>"))
-    val converted = ProgrammingState.fromRaw(edited, SnapLanguage).convertToLanguage(Java)
+    val converted = ProgrammingState.fromRaw(edited, SnapLanguage, KnownDependencies.libraries).convertToLanguage(Java)
     assertEquals(converted.toOption, None)
     assert(converted.messages.exists(_.text.contains("'remaining' needs a whole-number value")))
-    val native = ProgrammingState.fromRaw(edited.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage)
+    val native = ProgrammingState.fromRaw(edited.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage, KnownDependencies.libraries)
     assertEquals(commands(native).map(_.args), List(List(1.5)))
   }
 
   test("a counting loop can assign its counter to an integer local") {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(); } " +
-      "static void draw() { int steps = 0; for (int i = 0; i < 3; i++) { steps = i; } Turtle.forward(steps); } }", Java)
+      "static void draw() { int steps = 0; for (int i = 0; i < 3; i++) { steps = i; } Turtle.forward(steps); } }", Java, KnownDependencies.libraries)
     assertEquals(commands(java.toSnapScalaModel).map(_.args), List(List(2.0)))
   }
 
@@ -80,14 +82,14 @@ class BeToSnapRoundTripSpec extends FunSuite {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(1); draw(2); } " +
       "static void draw(int n) { if (n < 2) { int step = 2; Turtle.forward(step); } " +
-      "else { double step = 2.5; Turtle.forward(step); } } }", Java)
+      "else { double step = 2.5; Turtle.forward(step); } } }", Java, KnownDependencies.libraries)
     assertEquals(commands(java.toSnapScalaModel).map(_.args), List(List(2.0), List(2.5)))
   }
 
   test("integer division truncates towards zero through Snap's sign, floor and abs, and comes back as int") {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(7); draw(-7); } " +
-      "static void draw(int steps) { int half = steps / 2; Turtle.forward(half); } }", Java)
+      "static void draw(int steps) { int half = steps / 2; Turtle.forward(half); } }", Java, KnownDependencies.libraries)
     val result = java.convertToLanguage(SnapLanguage)
     // Only the general warning remains that Java's fixed-width overflow is not preserved.
     assert(result.messages.forall(_.text.contains("overflow")), result.messages.toString)
@@ -104,7 +106,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
       |    public static void main(String[] args) { first(); }
       |    static void first() { double step = 7; second(); Turtle.forward(step); }
       |    static void second() { double step = 3; Turtle.forward(step); }
-      |}""".stripMargin, Java)
+      |}""".stripMargin, Java, KnownDependencies.libraries)
     val snap = java.toSnapScalaModel
     for state <- Seq(java, snap, snap.toJavaState) do
       assertEquals(commands(state).map(_.args), List(List(3.0), List(7.0)))

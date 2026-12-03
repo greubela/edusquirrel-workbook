@@ -50,7 +50,8 @@ object BeToSnap {
       : (SnapScalaModel.Document, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation) = {
     SnapExpressionSupport.validateSubset(program.expression).left.foreach(message => throw ProgrammingConversionException.unsupported(message))
     val spelling = SnapSpelling.of(program.expression, humanLanguage)
-    (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram, spelling = spelling))),
+    (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram, spelling = spelling,
+      dependencies = program.availableDependencies))),
       metaInformation(program.expression, program.availableDependencies, spelling))
   }
 
@@ -112,14 +113,15 @@ object BeToSnap {
     * ([[it.evadid.vm.conversion.printing.EntryFunction]]) runs in the green flag script, and its variables become
     * project variables. The reader builds the entry function again from the green flag. Static members of a class of
     * static members only are `Owner.member` variables and blocks ([[SnapStaticMembers]]). The scene header holds the
-    * program's meta information ([[metaInformation]], [[SnapMetaHeader]]).
+    * program's meta information with `dependencies` ([[metaInformation]], [[SnapMetaHeader]]).
     */
   def project(
       original: BeExpression,
       projectName: String = "fromBeExpression",
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
       newBlockCategory: SnapVocabulary.BlockCategory = SnapCustomBlockMerge.DefaultNewBlockCategory,
-      spelling: SnapSpelling = SnapSpelling.universal
+      spelling: SnapSpelling = SnapSpelling.universal,
+      dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set.empty
   ): SnapElement = {
     val program = SnapStaticMembers.flattened(original)
     val expression = lowered(program)
@@ -133,8 +135,8 @@ object BeToSnap {
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
     val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap, spelling)
     val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) ++ SnapIntrinsicBlocks.definitions(expression)
-    // The scene's code-mapping headers keep what Snap's variables and blocks cannot: places and types.
-    val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, Set.empty, spelling)))*)
+    // The scene's code-mapping headers keep what Snap's variables and blocks cannot: libraries, places and types.
+    val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, dependencies, spelling)))*)
     def list(id: String) = element("list", "struct" -> "atomic", "id" -> id)()
     val sprite = element("sprite", "name" -> "Sprite", "idx" -> "1", "x" -> "0", "y" -> "0", "heading" -> "90", "scale" -> "0.1",
       "volume" -> "100", "pan" -> "0", "rotation" -> "1", "draggable" -> "true", "hidden" -> "true", "costume" -> "0",
