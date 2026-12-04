@@ -99,7 +99,7 @@ abstract class FragmentCodeEditor[S, I](
     current <- fragment.now()
     range <- current.range
     stored <- range.text(current.source)
-    printed <- range.printedOffset(current.source, FragmentCodeEditor.mapOffset(present(stored), stored, offset))
+    printed <- range.printedOffset(current.source, SourceText.reindentedOffset(present(stored), stored, offset))
   } yield printed
 
   /** Continues editing at the printed-program offset `printed` when this editor is shown next. */
@@ -113,7 +113,7 @@ abstract class FragmentCodeEditor[S, I](
       range <- fragment.now().flatMap(_.range)
       stored <- range.text(state.now())
       offset <- range.fragmentOffset(state.now(), printed)
-    } caret.set(Some(FragmentCodeEditor.mapOffset(stored, present(stored), offset)))
+    } caret.set(Some(SourceText.reindentedOffset(stored, present(stored), offset)))
   }
 
   /** Edits the fragment identified by `identity` from now on. */
@@ -179,8 +179,8 @@ abstract class FragmentCodeEditor[S, I](
   private def changeMarks(source: S, range: FragmentRange, changes: UncommittedChanges): Seq[CodeMirrorEditor.ChangeMark] =
     range.text(source).toSeq.flatMap { stored =>
       val presented = present(stored)
-      range.changeMarks(source, changes).map(mark => mark.copy(from = FragmentCodeEditor.mapOffset(stored, presented, mark.from),
-        to = FragmentCodeEditor.mapOffset(stored, presented, mark.to)))
+      range.changeMarks(source, changes).map(mark => mark.copy(from = SourceText.reindentedOffset(stored, presented, mark.from),
+        to = SourceText.reindentedOffset(stored, presented, mark.to)))
     }
 
   override def dismissOnOutsideClick: Boolean = false
@@ -212,19 +212,6 @@ object FragmentCodeEditor {
     * reads it on that answer, never on an answer from before or after it.
     */
   private final case class Fragment[S, I](identity: I, range: Option[FragmentRange], source: S)
-
-  /** Maps `offset` in `from` to the same place in `to`, which holds the same lines with other indentation (a Python
-    * method with or without its class indentation); identical texts map to the same offset.
-    */
-  private[ComponentEditor] def mapOffset(from: String, to: String, offset: Int): Int = {
-    def indent(line: String) = line.takeWhile(c => c == ' ' || c == '\t').length
-    val (fromLines, toLines) = (from.split("\n", -1).toVector, to.split("\n", -1).toVector)
-    val line = from.take(offset).count(_ == '\n').min(toLines.size - 1)
-    val column = offset - (from.lastIndexOf('\n', offset - 1) + 1)
-    val target = toLines(line)
-    toLines.take(line).map(_.length + 1).sum +
-      (column + indent(target) - fromLines.lift(line).fold(0)(indent)).max(0).min(target.length)
-  }
 
   /** The most local view that shows a whole draft holding more than its fragment: its owner's source (a method
     * with further code of its class, such as another method or an attribute) or the whole program (a second class).

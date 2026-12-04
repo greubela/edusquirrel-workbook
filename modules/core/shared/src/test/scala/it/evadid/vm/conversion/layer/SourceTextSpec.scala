@@ -14,4 +14,12 @@ class SourceTextSpec extends FunSuite {
     assertEquals(lines.offset(3, 2), 8)
     assertEquals(lines.span(3, 5), SourceSpan(3, 5, 2, 2))
   }
+
+  test("offsets map between a dedented text and its indented form") {
+    val stored = "    def f(self):\n        return 1\n"
+    val shown = "def f(self):\n    return 1"
+    assertEquals(SourceText.reindentedOffset(shown, stored, shown.indexOf("return")), stored.indexOf("return"))
+    assertEquals(SourceText.reindentedOffset(stored, shown, stored.indexOf("1")), shown.indexOf("1"))
+    assertEquals(SourceText.reindentedOffset(stored, stored, 17), 17, "identical texts keep the offset")
+  }
 }
