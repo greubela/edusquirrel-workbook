@@ -4,16 +4,16 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineClass
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionError, ProgrammingConversionKind}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation,
   ProgrammingStateSnapScalaModel}
 
-/** The routes of whole states behind [[ProgrammingStateConverter]], kept per state: converter 2 of any state
-  * ([[reading]]) and a state converted to a language ([[converting]]): its reading, then the target language's writing
-  * step (converter 3). Java and Python states are read by [[Pipelines.rawToBe]], Snap projects by Snap's frontend.
+/** The routes of whole states behind [[ProgrammingStateConverter]]: converter 2 of any state ([[reading]]) and a state
+  * converted to a language, kept per state and language ([[converting]]): its reading, then the target language's
+  * writing step (converter 3). Java and Python states are read by [[Pipelines.rawToBe]], Snap projects by
+  * [[Pipelines.snapDocumentToBe]], whose caches keep each reading once.
   */
 private[conversion] object StateConversion {
   /** A state read to the shared tree; a text state with its reading and text, which place the parts of the tree. */
@@ -23,34 +23,30 @@ private[conversion] object StateConversion {
     "Check the program's classes against its libraries", "Die Klassen des Programms mit seinen Bibliotheken abgleichen")
 
   /** A program whose state depends on a library cannot define a class of that library's name (its own `Turtle` next to
-    * the turtle module): calls of the name would be ambiguous. Library classes are not part of the program's tree.
+    * the turtle module): calls of the name would be ambiguous. Library classes are not part of the program's tree. The
+    * conflict is found once per read program ([[ProgrammingStateBeExpression.libraryClassConflict]]).
     */
   private val libraryClasses: SyncPipeline[Read, Read] = Pipeline.syncFromFunction(libraryClassesInfo) { (read: Read) =>
-    val libraries = read.program.availableDependencies.flatMap(dependency =>
-      dependency.definedClasses.map(_.name.universalInterpretation() -> dependency)).toMap
-    read.program.expression.subtree.collectFirst {
-      case owner: BeDefineClass if libraries.contains(owner.name.universalInterpretation()) => owner
-    }.fold[StepResult[Read]](StepResult.Succeeded(read))(owner => StepResult.Failed(PipelineDiagnostic(LanguageMap.universalMap[HumanLanguage](
-      s"The class ${owner.name.spelling(English)} conflicts with the library " +
-        s"${libraries(owner.name.universalInterpretation()).structureName.spelling(English)} this program uses; rename the program's own class."),
-      conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct)))))
+    read.program.libraryClassConflict.fold[StepResult[Read]](StepResult.Succeeded(read)) { (owner, library) =>
+      StepResult.Failed(PipelineDiagnostic(LanguageMap.universalMap[HumanLanguage](s"The class ${owner.name.spelling(English)} conflicts with the " +
+        s"library ${library.structureName.spelling(English)} this program uses; rename the program's own class."),
+        conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))))
+    }
   }
 
-  /** Converter 2 of any state, kept per state: a Java or Python state's program read by [[Pipelines.rawToBe]] (with
-    * the patterns reading applied), a Snap project by Snap's frontend, the shared tree as it is; each bound to the
-    * state's dependencies and checked against their class names.
+  /** Converter 2 of any state: a Java or Python state's program read by [[Pipelines.rawToBe]] (with the patterns reading
+    * applied; kept per program), a Snap project by [[ProgrammingStateConverter.readSnap]] (kept per project), the shared
+    * tree as it is; each bound to the state's dependencies and checked against their class names.
     */
   val reading: SyncPipeline[ProgrammingState, Read] = new SyncPipeline[ProgrammingState, Read] {
-    override val steps: Vector[PipelineStepInfo] =
-      (Pipelines.rawToBe.steps ++ snapcode.SnapFrontend.parse.steps ++ Pipelines.snapToBe.steps) :+ libraryClassesInfo
+    override val steps: Vector[PipelineStepInfo] = (Pipelines.rawToBe.steps ++ Pipelines.snapDocumentToBe.steps) :+ libraryClassesInfo
     override def apply(state: ProgrammingState): PipelineResult[Read] = Pipeline.continue(state match {
       case value: ProgrammingStateInternalRepresentation =>
         Pipelines.rawToBe(value.raw).map(read => Read(read.program, Some(read), value.text))
-      case value: ProgrammingStateSnapScalaModel => ProgrammingStateConverter.readSnap(value.model, value.metaInformation)
-        .map(start => Read(ProgrammingStateBeExpression.of(start, value.availableDependencies)))
+      case value: ProgrammingStateSnapScalaModel => ProgrammingStateConverter.readSnap(value.model, value.metaInformation).map(Read(_))
       case value: ProgrammingStateBeExpression => PipelineResult.Succeeded(Read(value))
     })(libraryClasses.apply)
-  }.cached(Some(32))
+  }
 
   /** The step of a conversion to a language without a writer: the shared tree itself, or a language that has none. */
   private val treeInfo = PipelineStepInfo("be-expression-state", PipelineLayer.BeExpression, "Take the shared tree", "Den gemeinsamen Baum nehmen")
