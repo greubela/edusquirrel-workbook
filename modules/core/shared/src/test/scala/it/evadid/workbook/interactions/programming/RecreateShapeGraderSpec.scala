@@ -7,7 +7,7 @@ import it.evadid.workbook.support.OfflineController
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic, TurtleDrawingPolicy, TurtleRecreateShapeInteraction}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic, TurtleDrawingPolicy}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import scala.concurrent.{ExecutionContext, Future}
@@ -30,10 +30,9 @@ class RecreateShapeGraderSpec extends FunSuite {
   }
 
   test("the starting program uses the exercise's turtle and console output, whatever the source calls") {
-    val interaction = TurtleRecreateShapeInteraction("dependencies", ProgrammingState.fromRaw("x = 1", Python),
-      TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0"))
+    val interaction = ProgrammingExercise.recreateTurtleShape("dependencies", ProgrammingState.fromRaw("x = 1", Python), TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0"))
     import it.evadid.vm.conversion.dependencies.KnownDependencies
-    assert(interaction.initProgram.availableDependencies.isEmpty)
+    assertEquals(interaction.initProgram, interaction.defaultValue)
     assertEquals(interaction.defaultValue.availableDependencies, Set(KnownDependencies.turtle, KnownDependencies.system),
       "one System module covers the output and the error stream")
   }
@@ -45,8 +44,7 @@ class RecreateShapeGraderSpec extends FunSuite {
         List(GradingStatus.PartiallyCorrect, GradingStatus.Correct, GradingStatus.Correct)))
     Future.traverse(cases) { (program, path, grades) =>
       Future.traverse(TurtleDrawingPolicy.values.toList.zip(grades)) { (policy, expected) =>
-        val interaction = TurtleRecreateShapeInteraction(s"policy-$policy", ProgrammingState.fromRaw(program, Python, KnownDependencies.libraries),
-          TurtleGraphic.TurtleGraphicSvgString(path), comparisonPolicy = policy)
+        val interaction = ProgrammingExercise.recreateTurtleShape(s"policy-$policy", ProgrammingState.fromRaw(program, Python, KnownDependencies.libraries), TurtleGraphic.TurtleGraphicSvgString(path), comparisonPolicy = policy)
         // The unedited default answer has no event, so its grading must be requested.
         OfflineController.of(interaction).feedback(interaction).getOrCalculateGrading(forceGrading = true).map { result =>
           assertEquals(result.testsWithResults.head.gradingStatus, expected, clues(policy, program))
@@ -59,7 +57,7 @@ class RecreateShapeGraderSpec extends FunSuite {
     val target = TurtleGraphic.TurtleGraphicSvgString("M0 0 L100 0 L100 100 L200 100")
     val first = ProgrammingState.fromRaw("forward(100)\nforward(100)", Python, KnownDependencies.libraries)
     val corrected = ProgrammingState.fromRaw("forward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)", Python, KnownDependencies.libraries)
-    val interaction = TurtleRecreateShapeInteraction("edited-staircase", first, target)
+    val interaction = ProgrammingExercise.recreateTurtleShape("edited-staircase", first, target)
     val answers = OfflineController.of(interaction)
     // Each edit's automatic grading skips the shape grader; the requested one after it runs it.
     def requested() = answers.feedback(interaction).getOrCalculateGrading()
@@ -78,12 +76,12 @@ class RecreateShapeGraderSpec extends FunSuite {
 
   test("edits do not run the shape comparison; only a requested grading does and records it") {
     val target = TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0")
-    val interaction = TurtleRecreateShapeInteraction("manual-shape", ProgrammingState.fromRaw("forward(5)", Python, KnownDependencies.libraries), target)
+    val interaction = ProgrammingExercise.recreateTurtleShape("manual-shape", ProgrammingState.fromRaw("forward(5)", Python, KnownDependencies.libraries), target)
     val answers = OfflineController.of(interaction)
     answers.setStateFromUserInteraction(interaction, ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries), MAJOR)
     answers.feedback(interaction).getOrCalculateGrading().flatMap { automatic =>
       assertEquals(automatic.testsWithResults.head.gradingStatus, GradingStatus.NotRequested)
-      assert(answers.currentHistory(interaction).gradingEvents.isEmpty, "an edit records no grading events")
+      assert(!answers.currentHistory(interaction).gradingEvents.exists(_.grader == interaction.gradingElements.head.reference), "an edit records no shape grading")
       answers.feedback(interaction).getOrCalculateGrading(forceGrading = true).map { requested =>
         assertEquals(requested.testsWithResults.head.gradingStatus, GradingStatus.Correct)
       }

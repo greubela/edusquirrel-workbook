@@ -61,8 +61,8 @@ the button opening the editor below (`AtomarLineRendering.editorCard`, or `edito
 line holding only that card). Programming exercises share one rendering,
 [`ProgrammingExerciseLine`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/ProgrammingExerciseLine.scala):
 that card with the answer's `CodeView`, then the exercise's own overview cards; the button opens Eva
-beside the grading side panel with the task and the exercise's side cards. Renderers supply only Eva's
-configuration, the task text and their cards.
+beside the grading side panel with the task and the exercise's side cards. The unified `HtmlProgrammingExerciseRenderer` derives Eva's
+configuration from shared rules and composes task-specific cards.
 
 Create only the selected editor. Closing fullscreen unmounts it; native handles
 and subscriptions belong to that mount. Reopening starts from the saved answer.
@@ -102,8 +102,9 @@ one criterion. Programming exercises share `ProgrammingHintScaffolder`.
 Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
 and optional public task ID for hints. The runtime scaffolder is derived from
 that value and the exercise's initial answer; it is not persisted in the
-configuration. Recreate-shape grading retains the existing order: drawing,
-command limits, structure checks, then the supplied test suite.
+configuration. The unified model adds usage-limit checks and a permission grader after
+the supplied task checks. Existing drawing and turtle-limit grader identities remain stable.
+Permission diagnostics alone do not establish task completion and are excluded from LLM hint evidence.
 
 Choice options and feedback carry `WorkbookContent` (a language-map ID, a translated map
 or literal content), resolved by `HomepageSignalInfo.contentSignal` without
@@ -147,7 +148,7 @@ Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected 
 | Example | Architectural pattern |
 | --- | --- |
 | [QR](qr-code-interaction.md) | Shared requirements, bound preview and standalone fullscreen editor |
-| [Turtle recreation](embroidery-preview-workbook.md) | `TurtleRecreateShapeInteraction` owns a program and target drawing; the renderer composes the programming editor and comparison preview |
+| [Turtle recreation](embroidery-preview-workbook.md) | `ProgrammingExercise.recreateTurtleShape` supplies a shape grader to the shared programming model and renderer; see [programming exercises](programming-exercises.md) |
 | Text feedback | Inline text editor and standard hint controls; see [the model](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputWithScaffoldingAndGrading.scala) and [renderer](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/TextInputWithScaffoldingAndGradingRenderer.scala) |
 
 The text-feedback example is in the test workbook's “Text answers with hints and AI

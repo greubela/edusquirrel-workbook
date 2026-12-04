@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -8,7 +10,7 @@ import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.*
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.gpt.GptInteractionElement
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleStitchExploreProjectElement, TurtleStitchRecreateShapeInteractionLegacy}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleStitchRecreateShapeInteractionLegacy}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 
 case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends WorkbookFactory {
@@ -37,7 +39,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
   private def createExploreExerciseDownloadInteraction(filename: String): WorkbookElement = {
     val fileRelToResources = "workbookresources/embroidery/existingProjects/" + filename + ".xml"
     //TurtleStitchExploreProjectExercise.createElementLine(fullInfo, fileDesc)
-    TurtleStitchExploreProjectElement(nextId("exploreProject"), fileRelToResources)
+    ProgrammingExercise.exploreProject(nextId("exploreProject"), fileRelToResources)
   }
 
   private def createRecreateShapeUploadInteraction(imageName: String): WorkbookElement = {
@@ -47,7 +49,6 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
     //TurtleStitchRecreateShapeExercise.createInteractionElement(fullInfo, nextId("recreateShape"), imgElement)
     TurtleStitchRecreateShapeInteractionLegacy(nextId("recreateShape"), nameRelToResources)
   }
-
 
   private lazy val firstSection: WorkbookSection = {
 
@@ -91,7 +92,6 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       )
     )
   }
-
 
   private lazy val secondSection: WorkbookSection = {
 
@@ -201,7 +201,6 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       ))
     ))
 
-
   private lazy val fourthSection: WorkbookSection =
     section(
       "Section4",
@@ -240,7 +239,6 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       )
     )
 
-
   private lazy val introSection: WorkbookSection =
     section(
       "SectionIntro",
@@ -275,7 +273,6 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
           ))
       ))
 
-
   private lazy val finalSection: WorkbookSection =
     section(
       "Section7",
@@ -290,6 +287,5 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
             createRecreateShapeUploadInteraction("empty"),
           ))
       ))
-
 
 }

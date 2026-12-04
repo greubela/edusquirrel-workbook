@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
+import it.evadid.workbook.interactions.programming.{ExerciseDataView, ProgrammingExercise}
+
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
@@ -11,12 +13,12 @@ import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementSingle
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.{HtmlProgrammingExerciseFullJavaRenderer, ProgramDataPreview}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.{HtmlProgrammingExerciseRenderer, ProgramDataPreview}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.HtmlTurtleRecreateShapeRenderer
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ExerciseDataView, ProgrammingExerciseFullJava, SortListExercise}
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListExercise}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom
@@ -81,10 +83,10 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   }
 
   test("full Java data exercises show the data and the task beside the editor instead of the drawing") {
-    val element = ProgrammingExerciseFullJava("java-data", instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(swapView))
+    val element = ProgrammingExercise.java("java-data", instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(swapView))
     load(element)
     val state: Var[ProgrammingState] = Var(java("", swapMethod))
-    val side = HtmlProgrammingExerciseFullJavaRenderer.editor(fullInfo, element, state).sidePanel.getDomElement()
+    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, state).sidePanel.getDomElement()
     val close = mount(side)
     try {
       val tabs = side.ref.querySelectorAll("[role=tab]")
@@ -98,9 +100,9 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   }
 
   test("full Java exercises without a data view or shape grader do not invent a drawing panel") {
-    val element = ProgrammingExerciseFullJava("java-drawing")
+    val element = ProgrammingExercise.java("java-drawing")
     load(element)
-    val side = HtmlProgrammingExerciseFullJavaRenderer.editor(fullInfo, element, Var(java(""))).sidePanel.getDomElement()
+    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(java(""))).sidePanel.getDomElement()
     val close = mount(side)
     try {
       assert(!side.ref.textContent.toLowerCase.contains("drawtitle"), side.ref.textContent)
@@ -126,8 +128,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   test("the editor side modules replay sorting and turtle drawings") {
     load(sortExercise)
     val sortCard = HtmlSortListExerciseRenderer.sortStepsCard(fullInfo, sortExercise, Var(sortExercise.initProgram)).getDomElement()
-    val turtleCard = HtmlTurtleRecreateShapeRenderer.turtleStepsCard(fullInfo, Var(ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python,
-      it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction.defaultDependencies)).signal,
+    val turtleCard = HtmlProgrammingExerciseRenderer.turtleStepsCard(fullInfo, Var(ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python,
+      it.evadid.workbook.interactions.programming.ProgrammingExercise.defaultDependencies)).signal,
       it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
     val close = mount(div(sortCard, turtleCard))
     (for {

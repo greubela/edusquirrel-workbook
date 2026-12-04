@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.workbook.interactions.programming.{ProgrammingExercise, ProgrammingGraders}
+
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import scala.concurrent.ExecutionContext
@@ -133,12 +135,10 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   test("hints include the latest public check results of the current answer") {
     val grader = ProgrammingUnitTestGrader("area", """assert run_java("area", [2, 3])["commands"] == [["forward", 6]]""", publicDescription = Some(description),
       publishInvocationArguments = true)
-    val exercise = ProgrammingExerciseFullJava("graded-hint", Some(ProgrammingTestSuite(List(grader))),
-      startingProgram = ProgrammingState.fromRaw("""public class Main {
+    val exercise = ProgrammingExercise.java("graded-hint", initProgram = ProgrammingState.fromRaw("""public class Main {
                           |  public static void main(String[] args) {}
                           |  static void area(int width, int height) { Turtle.forward(width + height); }
-                          |}""".stripMargin, Java),
-      hintTask = Some(LanguageMapContentId("test/task")))
+                          |}""".stripMargin, Java), graders = ProgrammingGraders(Seq(grader), Some(LanguageMapContentId("test/task"))))
     final class Llm extends LocalExecutionClient[it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest, String] {
       val prompts = State(Vector.empty[String])
       override def canExecuteCommand(command: ExecutionCommand): Boolean =

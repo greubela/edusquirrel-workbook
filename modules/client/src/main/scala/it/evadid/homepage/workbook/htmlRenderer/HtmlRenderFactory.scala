@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import scala.util.control.NonFatal
 import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.compression.CompressionExperimentRenderer
@@ -23,7 +25,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching.{Ht
 import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingExercise.HtmlSortingInteractionRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingReasonExercise.HtmlSortingReasonInteractionRenderer
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{HtmlTurtleRecreateShapeRenderer, HtmlTurtleStitchExploreProjectRenderer, HtmlTurtleStitchRecreateShapeRendererLegacy}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{HtmlTurtleStitchRecreateShapeRendererLegacy}
 import it.evadid.homepage.workbook.htmlRenderer.structureRenderer.*
 import it.evadid.workbook.interactions.emailSimulator.MailboxInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.emailSimulator.HtmlMailboxRenderer
@@ -59,9 +61,9 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain.B
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.slideshow.HtmlSlideshowEditor
 import it.evadid.workbook.interactions.text.UnicodeComparisonInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.text.UnicodeComparisonRenderer
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingExercise, ProgrammingExerciseFullJava, SortListExercise}
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListExercise}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleRecreateShapeInteraction, TurtleStitchExploreProjectElement, TurtleStitchRecreateShapeInteractionLegacy}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleStitchRecreateShapeInteractionLegacy}
 import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteraction
 import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteraction
 
@@ -80,9 +82,7 @@ trait HtmlRenderFactory[T <: WorkbookElement] {
 
 }
 
-
 object HtmlRenderFactory {
-
 
   trait LineBasedRenderingFactory[T <: WorkbookElement] extends HtmlRenderFactory[T] {
     override def renderAppElement(fullInfo: FullInfo, workbookElement: T): HtmlWorkbookElement[T, HtmlAppElement] =
@@ -95,13 +95,11 @@ object HtmlRenderFactory {
     protected def createRendering(fullInfo: FullInfo, workbookElement: T): AtomarLineRendering
   }
 
-
   private[workbook] def createPlaceholderElement[T <: WorkbookElement](fullInfo: FullInfo, workbookElement: T, msg: String): HtmlWorkbookElement[T, AtomarLineRendering] = {
     val dom: ReactiveHtmlElement[HTMLDivElement] = div(msg)
     val rl: AtomarLineRendering = AtomarLineRendering.basicLine(fullInfo, workbookElement, dom)
     HtmlWorkbookElement[T, AtomarLineRendering](workbookElement, rl)
   }
-
 
   /** Renders any element; renderer failures become a visible placeholder instead of breaking the page. */
   def render[T <: WorkbookElement](fullInfo: FullInfo, anyElement: T): HtmlWorkbookElement[WorkbookElement, HtmlAppElement] =
@@ -149,8 +147,6 @@ object HtmlRenderFactory {
       case i: MatchingInteraction => HtmlMatchingInteractionRenderer.renderWorkbookElement(fullInfo, i)
       case i: LikertScaleInteraction => HtmlLikertScaleRenderer.renderWorkbookElement(fullInfo, i)
       // plugins -- turtle
-      case t: TurtleStitchExploreProjectElement => HtmlTurtleStitchExploreProjectRenderer.renderWorkbookElement(fullInfo, t)
-      case t: TurtleRecreateShapeInteraction => HtmlTurtleRecreateShapeRenderer.renderWorkbookElement(fullInfo, t)
       case t: TurtleStitchRecreateShapeInteractionLegacy => HtmlTurtleStitchRecreateShapeRendererLegacy.renderWorkbookElement(fullInfo, t)
       // plugins -- gpt
       case g: GptInteractionElement => HtmlGptTextfieldInteractionRenderer.renderWorkbookElement(fullInfo, g)
@@ -159,7 +155,6 @@ object HtmlRenderFactory {
       case s: Slideshow => HtmlSlideshowEditor.renderWorkbookElement(fullInfo, s)
       case s: SqlCommandExercise => HtmlSqlCommandExerciseRenderer.renderWorkbookElement(fullInfo, s)
       case p: ProgrammingExercise => HtmlProgrammingExerciseRenderer.renderWorkbookElement(fullInfo, p)
-      case p: ProgrammingExerciseFullJava => HtmlProgrammingExerciseFullJavaRenderer.renderWorkbookElement(fullInfo, p)
       case s: SortListExercise => HtmlSortListExerciseRenderer.renderWorkbookElement(fullInfo, s)
       case other => createPlaceholderElement(fullInfo, other, "HtmlRenderFactory::renderWorkbookElement cannot yet render objects of type '" + other.getClass.getName + "'!")
     }

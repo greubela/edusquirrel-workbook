@@ -1,5 +1,7 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
+
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.workbook.support.OfflineController
@@ -93,11 +95,11 @@ class WorkbookSerializerSpec extends FunSuite {
   }
 
   test("populated workbooks round-trip repeatedly with native metadata and registry JSON") {
-    import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExercise
+    import it.evadid.workbook.interactions.programming.ProgrammingExercise
     import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
     val first = WorkbookSection("first", WorkbookSectionMetadata(LanguageMapContentId("section/first")), List(TextInteraction("text")))
     val second = WorkbookSection("second", WorkbookSectionMetadata(LanguageMapContentId("section/second"), List(first), List(first)),
-      List(ProgrammingExercise("programming", editorPalette = ProgrammingEditorPalette.Embroidery, referencePython = Some("print(\"hello\")\n"))))
+      List(ProgrammingExercise.free("programming", editorConfig = ProgrammingEditorConfig.embroidery)))
     val populated = workbook.copy(sections = List(second, first))
     val json = ujson.read(WorkbookElementFactory.serializerRegularJsonWorkbook.serialize(populated))
     val registry = json("allConstructorFields")("serializedElements").arr
@@ -122,7 +124,6 @@ class WorkbookSerializerSpec extends FunSuite {
     }
   }
 
-
   test("registry round trip resolves nonempty sections and prerequisites regardless of input order") {
     val first = WorkbookSection("first", WorkbookSectionMetadata(LanguageMapContentId("section/first")), List(TextInteraction("text")))
     val second = WorkbookSection("second", WorkbookSectionMetadata(LanguageMapContentId("section/second"), List(first), List(first)), Nil)
@@ -142,8 +143,6 @@ class WorkbookSerializerSpec extends FunSuite {
     val error = intercept[it.evadid.distribution.command.SerializedException](WorkbookElementFactory.parse(root))
     assert(error.getMessage.contains("no progress"))
   }
-
-
 
   test("workbooks discover interactions inside sections, exercise containers and display wrappers") {
     import it.evadid.workbook.elements.display.LabeledWorkbookElement

@@ -98,6 +98,43 @@ object SnapCodeEditorConfig:
     libraryTabs = SnapCodeEditorConfig.StandardSnapCategories
   )
 
+  /** Native palette choices derived from shared permissions, never from an exercise-authored Snap selector list. */
+  def forProgramming(config: it.evadid.workbook.interactions.programming.ProgrammingEditorConfig): SnapCodeEditorConfig = {
+    import it.evadid.workbook.interactions.programming.ProgramStructure
+    import it.evadid.vm.code.defining.BeIntrinsic
+    import it.evadid.vm.modules.TurtleFunctionality
+    import it.evadid.vm.conversion.dependencies.KnownDependencies
+    val functions = config.availableFunctions
+    val turtleNames = functions.filter(_.intrinsic.contains(BeIntrinsic.Turtle))
+      .map(_.functionTypeInfo.displayName).toSet
+    val turtle = SnapTurtleCatalog.Primitives.filter(primitive =>
+      TurtleFunctionality.resolveCanonicalNames(primitive.turtleCommand).exists(turtleNames))
+      .map(_.snapSelector)
+    val system = functions.flatMap(_.intrinsic).toSet
+    val library = Seq(
+      Option.when(system(BeIntrinsic.Print))("bubble"),
+      Option.when(system(BeIntrinsic.PrintErr))("doThink"),
+      Option.when(config.allowedDependencies.contains(KnownDependencies.fetchText) && config.allowedCommands.isEmpty)("reportURL")
+    ).flatten
+    def enabled(kind: ProgramStructure, selectors: String*): Seq[String] =
+      if config.allowedStructures(kind) then selectors else Nil
+    val control = Seq("receiveGo") ++
+      enabled(ProgramStructure.Repeat, "doRepeat") ++
+      enabled(ProgramStructure.Conditional, "doIf", "doIfElse") ++
+      enabled(ProgramStructure.WhileLoop, "doUntil") ++
+      enabled(ProgramStructure.ForLoop, "doFor") ++
+      enabled(ProgramStructure.ForEachLoop, "doForEach") ++
+      enabled(ProgramStructure.Return, "doStopThis", "doReport")
+    val operators = if config.allowedStructures(ProgramStructure.Operators) then SnapPaletteCatalog.OperatorSelectors else Nil
+    val variables = if config.allowedStructures(ProgramStructure.Variables) then SnapPaletteCatalog.VariableSelectors else Nil
+    val collections = if config.allowedStructures(ProgramStructure.Collections) then SnapPaletteCatalog.ListSelectors.filterNot(_ == "doForEach") else Nil
+    val selectors = (control ++ turtle ++ library ++ operators ++ variables ++ collections).distinct
+    Testing.copy(parts = Testing.parts.copy(libraryCategories = false),
+      libraryTabs = Seq(mixedTab("blocks", "Blocks", selectors.map(block(_)),
+        includeVariableControls = config.allowedStructures(ProgramStructure.Variables),
+        includeMakeBlockButton = config.allowedStructures(ProgramStructure.Functions))))
+  }
+
   /** Translate the shared exercise layout into the native editor's tab configuration. */
   def forPalette(palette: ProgrammingEditorPalette): SnapCodeEditorConfig = {
     val layout = palette.layout

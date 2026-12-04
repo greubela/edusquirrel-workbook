@@ -1,0 +1,98 @@
+package it.evadid.workbook.interactions.programming
+
+import it.evadid.core.datastructures.language.AppLanguage.Java
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.KnownDependencies.given
+import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
+import upickle.default.*
+
+/** One answer, editor, feedback pipeline and persisted history for programming tasks in every language.
+  * Configuration controls what the palette offers and what the permissions grader accepts; it never rewrites an answer.
+  * The deployed recreate-shape format remains the history contract, including its answer and grader reference codecs.
+  */
+final case class ProgrammingExercise(
+    override val elementId: String,
+    initProgram: ProgrammingState,
+    editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig(),
+    graders: ProgrammingGraders = ProgrammingGraders(),
+    instructionText: Option[LanguageMapContentId] = None,
+    dataView: Option[ExerciseDataView] = None,
+    providedProject: Option[String] = None
+) extends WorkbookInteractionElement[TurtleRecreateShapeInteractionFormat.type] {
+  require(providedProject.isEmpty || editorConfig.readOnly, "A provided project must be opened read-only.")
+  override val defaultValue = initProgram
+  override val gradingElements: Seq[ProgrammingTestGrader] =
+    if editorConfig.readOnly then graders.availableGraders
+    else graders.availableGraders ++ CommandUsageGrader.forLimits(elementId, editorConfig.maxCommandUsage) :+
+      ProgrammingPermissionsGrader(editorConfig, elementId + "-permissions")
+  override val annotationElements = List(ProgramTraceAnnotator())
+  // Palette diagnostics are not task-completion evidence: a valid program alone does not solve a task.
+  override val scaffoldingElement = graders.copy(availableGraders =
+    gradingElements.filterNot(_.isInstanceOf[ProgrammingPermissionsGrader])).scaffolderFor(defaultValue)
+  override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
+  override val associatedFactory = ProgrammingExercise.factory
+}
+
+object ProgrammingExercise {
+  given ReadWriter[ProgrammingExercise] = WorkbookElement.subtypeCodec
+
+  val defaultDependencies: Set[BeDependency] = Set(KnownDependencies.turtle, KnownDependencies.system)
+
+  /** Empty Java class for exercises which begin in Java. Language choice is configuration, not an exercise subtype. */
+  val defaultStartingProgram: ProgrammingState = ProgrammingState.fromRaw(
+    "public class Main {\n  public static void main(String[] args) {\n  }\n}\n", Java)
+
+  def recreateTurtleShape(elementId: String, initProgram: ProgrammingState, desiredResult: TurtleGraphic,
+      comparisonPolicy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes,
+      editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.beginnerTurtle,
+      graders: ProgrammingGraders = ProgrammingGraders(),
+      instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise = {
+    val checks = Seq(RecreateShapeGrader(desiredResult, REQUIRED_TEST, elementId + "-grader", comparisonPolicy)) ++ graders.availableGraders
+    ProgrammingExercise(elementId, initProgram.withDependencies(editorConfig.allowedDependencies.toSet), editorConfig,
+      graders.copy(availableGraders = checks, hintTask = graders.hintTask.orElse(instructionText)), instructionText)
+  }
+
+  def free(elementId: String, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
+      graders: ProgrammingGraders = ProgrammingGraders()): ProgrammingExercise =
+    ProgrammingExercise(elementId, ProgrammingStateSnapScalaModel.mini.withDependencies(editorConfig.allowedDependencies.toSet),
+      editorConfig, graders)
+
+  def java(elementId: String, initProgram: ProgrammingState = defaultStartingProgram,
+      graders: ProgrammingGraders = ProgrammingGraders(),
+      instructionText: Option[LanguageMapContentId] = None, dataView: Option[ExerciseDataView] = None,
+      editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.java): ProgrammingExercise =
+    ProgrammingExercise(elementId, initProgram.withDependencies(editorConfig.allowedDependencies.toSet), editorConfig,
+      graders, instructionText, dataView)
+
+  /** A provided project opens read-only, with its output and original XML download. */
+  def exploreProject(elementId: String, projectPathRelToResources: String): ProgrammingExercise =
+    ProgrammingExercise(elementId, ProgrammingStateSnapScalaModel.empty.withDependencies(KnownDependencies.libraries),
+      editorConfig = ProgrammingEditorConfig.allLibraries.copy(readOnly = true),
+      providedProject = Some(projectPathRelToResources))
+
+  val factory: WorkbookElementFactory[ProgrammingExercise] = new WorkbookElementFactory.SimpleWorkbookElementFactory[ProgrammingExercise] {
+    override protected val constructorFieldOrder = List("elementId", "initProgram", "editorConfig", "graders", "instructionText", "dataView", "providedProject")
+    override def finishSerialization(base: WorkbookElementSerializable, element: ProgrammingExercise): WorkbookElementSerializable =
+      base.withElementAddedAs("initProgram", element.initProgram)
+        .withElementAddedAs("editorConfig", element.editorConfig)
+        .withElementAddedAs("graders", element.graders)
+        .withElementAddedAs("instructionText", element.instructionText)
+        .withElementAddedAs("dataView", element.dataView)
+        .withElementAddedAs("providedProject", element.providedProject)
+    override def finishDeserialization(element: WorkbookElementSerializable): ProgrammingExercise =
+      ProgrammingExercise(element.elementId,
+        element.getElementAs[ProgrammingState]("initProgram"),
+        element.getElementAs[ProgrammingEditorConfig]("editorConfig"),
+        element.getElementAs[ProgrammingGraders]("graders"),
+        element.getElementAs[Option[LanguageMapContentId]]("instructionText"),
+        element.getElementAs[Option[ExerciseDataView]]("dataView"),
+        element.getElementAs[Option[String]]("providedProject"))
+  }
+}

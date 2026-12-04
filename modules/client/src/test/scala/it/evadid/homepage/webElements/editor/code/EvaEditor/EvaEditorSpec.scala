@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 import com.raquo.laminar.api.L.*
@@ -22,10 +24,10 @@ class EvaEditorSpec extends EditorDomSuite {
   test("reset after project download restores the interaction default as a major answer") {
     import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
     import it.evadid.workbook.control.InteractionSignals.*
-    import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExercise
+    import it.evadid.workbook.interactions.programming.ProgrammingExercise
     import it.evadid.workbook.sync.UpdateImportance
 
-    val exercise = ProgrammingExercise("reset-program")
+    val exercise = ProgrammingExercise.free("reset-program")
     inOpenWorkbook(exercise) {
       val changed = ProgrammingStateTextBased.fromRaw("print(42)", Python)
       pageInfo.interactions.setStateFromUserInteraction(exercise, changed, UpdateImportance.TEMPORARY)

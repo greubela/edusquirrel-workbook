@@ -153,7 +153,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
   }
 
   test("full Java exercises keep their data view and instruction through serialization") {
-    val element = ProgrammingExerciseFullJava("java-data", instructionText = Some(description), dataView = Some(ExerciseDataView.Sudoku("loese", Seq(puzzle))))
+    val element = ProgrammingExercise.java("java-data", instructionText = Some(description), dataView = Some(ExerciseDataView.Sudoku("loese", Seq(puzzle))))
     val restored = it.evadid.workbook.serialization.WorkbookElementFactory.serializerRefBasedJson.deserialize(
       it.evadid.workbook.serialization.WorkbookElementFactory.serializerRefBasedJson.serialize(element))
     assertEquals(restored, element)

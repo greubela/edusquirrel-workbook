@@ -1,4 +1,6 @@
 {
+  "ProgrammingEditor-ProjectLoading": "Indlæser projekt …",
+  "ProgrammingEditor-ProjectLoadError": "Det udleverede projekt kunne ikke indlæses.",
   "ProgrammingEditor-HintNoChange": "Jeg har ikke flere tip til denne version.",
   "CodeTaskToggle-BeginnerMode": "Begynder",
   "CodeTaskToggle-AdvancedMode": "Avanceret",
@@ -21,7 +23,6 @@
   "SortingReasonEditor-Confirm": "Bekræft begrundelsen",
   "ProgrammingEditor-Canvas": "Dit program",
   "ProgrammingEditor-TurtleOutput": "Skildpadde-output",
-  "ProgrammingEditor-StaticPreview": "Statisk forhåndsvisning",
   "Editor-OpenEditor": "Åbn editor",
   "TextEditor-Placeholder": "Skriv tekst her",
   "ChatEditor-SendButton": "Send",

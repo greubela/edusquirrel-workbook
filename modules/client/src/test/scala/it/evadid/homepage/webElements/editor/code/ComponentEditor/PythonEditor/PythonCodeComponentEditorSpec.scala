@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
@@ -289,12 +291,12 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaTestContext}
     import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
     import it.evadid.workbook.abstractions.annotation.AnnotationRequest
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction
+    import it.evadid.workbook.interactions.programming.ProgrammingExercise
     import it.evadid.workbook.interactions.programming.state.ProgrammingState
     import org.scalajs.dom
     // The first task's Python answer, converted from its empty Snap project.
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()", Python,
-      TurtleRecreateShapeInteraction.defaultDependencies))
+      ProgrammingExercise.defaultDependencies))
     val requests = Var(Vector.empty[AnnotationRequest])
     val trace = ProgramTraceSource(Val(None), request => requests.update(_ :+ request), () => ())
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),

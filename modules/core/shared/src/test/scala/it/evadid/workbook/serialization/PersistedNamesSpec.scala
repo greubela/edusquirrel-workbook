@@ -25,7 +25,7 @@ class PersistedNamesSpec extends FunSuite {
   }
 
   test("grader types are saved under distinct declared names") {
-    assertEquals(WorkbookInteractionGrader.knownCodecs.map(_.persistedType).toSet, Set("ChoiceGrader", "ReorderCodeGrader",
+    assertEquals(WorkbookInteractionGrader.knownCodecs.map(_.persistedType).toSet, Set("CommandUsageGrader", "ProgrammingPermissionsGrader", "ChoiceGrader", "ReorderCodeGrader",
       "ReorderMapIdGrader", "TableCellGrader", "SlideshowGrader", "RecreateShapeGrader", "TurtleCommandUsageGrader",
       "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "MatchingGrader",
       "MailSortingGrader", "MailLinkCheckGrader"))
