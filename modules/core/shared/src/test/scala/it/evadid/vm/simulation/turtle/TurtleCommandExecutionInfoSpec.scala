@@ -2,7 +2,7 @@ package it.evadid.vm.simulation.turtle
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -87,13 +87,13 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("canonical alias values retain entity-name formatting and language-map transformations") {
-    val name = TurtleFunctionality.canonicalName(BeEntityName.fromLiteral(" PU "))
+    val name = TurtleIntrinsics.canonical(BeEntityName.fromLiteral(" PU "))
     assertEquals(name, TurtleCommand.PenUp.name)
     assertEquals(name.getNameIn(English, NamingStyle.CamelCase), "penUp")
     assertEquals(name.getNameIn(German, NamingStyle.SnakeCase), "pen_up")
     assertEquals(name.asLanguageMap(NamingStyle.CamelCase).getInLanguage(German), "penUp")
     val unknown = BeEntityName.fromLiteral("custom-operation")
-    assertEquals(TurtleFunctionality.canonicalName(unknown), unknown)
+    assertEquals(TurtleIntrinsics.canonical(unknown), unknown)
   }
 
   test("textual parameters retain exact matching") {

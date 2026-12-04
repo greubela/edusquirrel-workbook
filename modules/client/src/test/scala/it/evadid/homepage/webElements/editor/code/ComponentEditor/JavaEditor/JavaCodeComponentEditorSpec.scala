@@ -755,7 +755,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       click(withText(dom.document.body, ".eva-side-tab .uml-entry", "Main").head)
       assertEquals(one(dom.document.body, ".java-function-editor__sync").textContent, "Class view", "choosing in the tab opens the entry")
       click(one(dom.document.body, "[role=tab][aria-label='Program output']"))
-      assertEquals(all(dom.document.body, ".programming-execution button").map(_.textContent), List("Run", "Stop", "Download project"))
+      assertEquals(all(dom.document.body, ".programming-execution button").map(_.textContent), List("Run", "Stop", "Download project", "Import"))
       assert(dom.document.querySelector("legend") == null, "the settings left with their tab")
       assert(textarea.value.contains("forward(10)"), textarea.value)
       typeInto(textarea, "public static void main(String[] args) { forward(45); }")

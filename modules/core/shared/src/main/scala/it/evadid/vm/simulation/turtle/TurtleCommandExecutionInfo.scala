@@ -1,6 +1,6 @@
 package it.evadid.vm.simulation.turtle
 
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.naming.BeEntityName
@@ -32,22 +32,22 @@ case class TurtleCommandExecutionInfo[T](
     nrOfCommandExecutedIgnoreParameter(command.name)
 
   def nrOfCommandExecutedIgnoreParameter(name: BeEntityName): Int = {
-    val canonical = TurtleFunctionality.canonicalName(name)
-    executedTurtleCommandsInOrder.count(command => TurtleFunctionality.canonicalName(command.name) == canonical)
+    val canonical = TurtleIntrinsics.canonical(name)
+    executedTurtleCommandsInOrder.count(command => TurtleIntrinsics.canonical(command.name) == canonical)
   }
 
   def nrOfCommandInCodeIgnoreParameter(command: TurtleCommand[T]): Int =
     nrOfCommandInCodeIgnoreParameter(command.name)
 
   def nrOfCommandInCodeIgnoreParameter(name: BeEntityName): Int =
-    turtleCommandSitesInCodeOrder.count(_.name == TurtleFunctionality.canonicalName(name))
+    turtleCommandSitesInCodeOrder.count(_.name == TurtleIntrinsics.canonical(name))
 
   /** Symbolic arguments do not count as literal matches. */
   def nrOfLiteralCommandInCode(command: TurtleCommand[T]): Int =
     turtleCommandSitesInCodeOrder.count(_.literalCommand.contains(command))
 
   def nrOfUnresolvedCommandSitesInCode(command: TurtleCommand[T]): Int =
-    turtleCommandSitesInCodeOrder.count(site => site.name == TurtleFunctionality.canonicalName(command.name) && site.literalCommand.isEmpty)
+    turtleCommandSitesInCodeOrder.count(site => site.name == TurtleIntrinsics.canonical(command.name) && site.literalCommand.isEmpty)
 
   /** Drawing/grading callers must not silently accept a partial execution. */
   def completedCommands: List[TurtleCommand[T]] = {

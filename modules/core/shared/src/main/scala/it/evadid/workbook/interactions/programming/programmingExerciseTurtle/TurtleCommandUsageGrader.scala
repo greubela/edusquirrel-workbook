@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, WorkbookContent}
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -37,7 +37,7 @@ case class TurtleCommandUsageGrader(
   def persistedType: String = TurtleCommandUsageGrader.codec.persistedType
   require(maximum >= 0, "A command usage maximum must not be negative.")
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
-  private val canonicalCommand = TurtleFunctionality.resolveCanonicalNames(command)
+  private val canonicalCommand = TurtleIntrinsics.named(command.universalInterpretation()).map(_.name)
     .getOrElse(throw IllegalArgumentException(s"Unknown turtle command: ${command.universalInterpretation()}"))
 
   override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
@@ -90,7 +90,7 @@ object TurtleCommandUsageGrader {
     List(CommandUsageMeasure.OccurrencesInCode -> limits.occurrencesInCode,
       CommandUsageMeasure.CallsDuringExecution -> limits.callsDuringExecution).flatMap { (measure, entries) =>
       entries.toList.sortBy(_._1).map { (name, maximum) =>
-        val canonical = TurtleFunctionality.resolveCanonicalNames(name)
+        val canonical = TurtleIntrinsics.named(name).map(_.name)
           .getOrElse(throw IllegalArgumentException(s"Unknown turtle command in usage limits: $name"))
         TurtleCommandUsageGrader(canonical, maximum, measure, s"$elementId-command-$name-$measure")
       }

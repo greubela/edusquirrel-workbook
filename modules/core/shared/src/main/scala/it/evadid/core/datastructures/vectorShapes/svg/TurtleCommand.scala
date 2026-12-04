@@ -1,6 +1,7 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
 import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.naming.BeEntityName
 import upickle.default.*
 
@@ -188,6 +189,6 @@ object TurtleCommand {
     * arguments.
     */
   def fromCall[T: Fractional](name: BeEntityName, args: Seq[T] = Nil, stringArgs: Seq[String] = Nil): TurtleCommand[T] =
-    TurtleFunctionality.operation(name.universalInterpretation()).flatMap(_.decode[T](args, stringArgs, summon[Fractional[T]]))
+    TurtleIntrinsics.operation(name.universalInterpretation()).flatMap(_.decode[T](args, stringArgs, summon[Fractional[T]]))
       .getOrElse(Unsupported(name, args, stringArgs))
 }

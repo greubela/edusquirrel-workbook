@@ -145,8 +145,9 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
   the binder (`NeutralExpression.Index.fromEnd`), so `d[-1]` keeps its key, and set algebra (union, intersection,
   difference as an assignment's value, written in Java as a copy and `addAll`/`retainAll`/`removeAll`; in-place forms;
   `containsAll`; no symmetric difference). Remaining: `d.get(k)` without a default (no shared missing value).
-- Turtle and System (`print`, `print_to_err`) as intrinsic themes: today the binder resolves them by name
-  (`TurtleCommand.resolveTurtleMethod`, `KnownBeEntityNames` in `SymbolTable` and `ParsedTypeInference`).
+- Done: Turtle and System (`print`, `print_to_err`) as intrinsic themes (`TurtleIntrinsics`, `SystemIntrinsics`):
+  spelled per language (Snap's blocks included) and read by the binder by name through `IntrinsicSpellings.named`
+  (scope shadowing and missing libraries keep that in the binder); `TurtleFunctionality` keeps the runtime.
 
 ## Editor commits (agreed; after the reading and writing pipelines are finished)
 

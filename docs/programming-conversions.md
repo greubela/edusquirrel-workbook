@@ -57,7 +57,7 @@ See [reading text as written](#reading-text-as-written) for the textual entry po
 | Responsibility | Location under `vm` |
 | --- | --- |
 | Editing API for the editors, on top of the conversion API (never frontends or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `ProgramOwners`, `JavaMethodEditing`, `PythonMethodEditing`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `DraftParts`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
-| Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`: the [project download](#project-downloads)), reading (`parse`, `readState`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), converting (`convertToLanguage`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), what readers outside the package take from the Parsed layer as plain results (`controlFlow`: `FlowStatement`s for the flowchart gutters; `uses`, `unsupportedParts`: `UnsupportedPart`s for the source warnings; `SourceView.statements`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The layers (node families, `Phase`, frontends, patterns, `Pipeline`) and the step objects behind it are `private[conversion]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
+| Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`: the [project download](#project-downloads) and [import](#project-imports)), reading (`parse`, `readState`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), converting (`convertToLanguage`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), what readers outside the package take from the Parsed layer as plain results (`controlFlow`: `FlowStatement`s for the flowchart gutters; `uses`, `unsupportedParts`: `UnsupportedPart`s for the source warnings; `SourceView.statements`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The layers (node families, `Phase`, frontends, patterns, `Pipeline`) and the step objects behind it are `private[conversion]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
 | Layer 0: formats (single file, archive, BlueJ), `RawProgram`, `ProjectCodec` (the one project writer; `ZipDirectory` reads and writes ZIPs), manifest | `conversion.project` |
 | Route assembly (`private[conversion]`): the layers' fixed order, per-layer caches, each text frontend's reading (to the neutral layer and [as written](#reading-text-as-written)), Snap's reading after its Parsed layer, a program's modules merged at the language-independent layer, binding; whole states read and converted | `conversion` (`Pipelines`: `TextReading`, `snapFromParsed`, `rawToBe`, `snapToBe`, `snapDocumentToBe`, `bind`; `StateConversion`) |
 | Steps beside the route (`private[conversion]`): Snap's XML document as written and writing parts (fragments, Python to run) | `conversion` (`SourceSteps`, `WritingSteps`) |
@@ -86,7 +86,8 @@ the entry function, detached scripts to `unused_code…`, `Owner.member` names t
 which passes `Pipelines.neutralReading` and the shared `bind` step. Snap's untyped variables take their types from
 the meta information, else from the values the program assigns them (`SnapVariableTypes`), before binding.
 
-The offered Turtle commands are the shared subset in `TurtleFunctionality.turtleClass`, read from its one table of operations, with real Python `turtle` names
+The offered Turtle commands are the shared subset in `TurtleFunctionality.turtleClass`, read from its one table of
+operations and spelled by the intrinsic theme `TurtleIntrinsics` ([below](#libraries-and-built-ins)), with real Python `turtle` names
 and a generated Java implementation. Stitch commands, custom arc functions and queries misrepresented as commands
 are excluded. Use `circle(radius, extent, steps)` for arcs/polygons. Exported Java supports `#RRGGBB`/`#RGB` colours
 and common named colours; movement, pen settings, dots and reset are retained.
@@ -131,7 +132,17 @@ subsets with semantic round-trip tests, not alternate interpreters or source rep
 `BeIntrinsic` identifies built-in behavior independently of names. `BeDependency`
 holds library definitions; `KnownDependencies` supplies them. Printers add required
 libraries, and parsers mask only exact library definitions (ignoring layout); Java's verbatim library classes leave the
-text as dependencies of the program (`readState`). Edited copies remain user code. `IntrinsicSpellings` owns Java's and Python's built-in spellings in both directions.
+text as dependencies of the program (`readState`). Edited copies remain user code.
+
+`IntrinsicSpellings` lists the intrinsic themes (operators, math, text, conversions, lists, sets, dictionaries, library
+calls, Turtle, System), each defining its shared functions once with their spellings per language (Java, Python, and
+Snap where it has a block), read and written alike. `ReadIntrinsicCalls` reads most themes on the neutral layer. Turtle
+(`TurtleIntrinsics`) and System (`SystemIntrinsics`: `print`, `print_to_err`) are `NamedIntrinsicTheme`s that the binder
+reads by name through `IntrinsicSpellings.named`, accepting any language's alias (`fd`, `Turtle.turnRight`,
+`System.out.println`), because a parameter, variable or definition of that name shadows them in its scope and a call
+of a library the state does not depend on keeps its written name. Turtle calls need the turtle library
+(`BeIntrinsic.Turtle`, `KnownDependencies.libraryOf`); console output is built in. `TurtleFunctionality` stays the
+runtime side: the operations, their library class and the decoding of drawing commands.
 
 Unresolved paths bind to `BeUnknownDependency`: for example, `System.out2.println(x)`
 requires a root `System`, an `out2` attribute and its receiver's method. Generated
@@ -442,8 +453,31 @@ is Layer 0's writing API: `ProgrammingStateConverter.toBytes` in the format of t
 for Java, a single source file for Python (`.py`), Snap (`.xml`) and Eva (`.evacode`, the shared tree's
 `ProgrammingState.serializer` JSON) — saved as `InfoUtil.downloadName` (time, then subject) plus the format's
 extension; archive entries carry the download time. When nothing is saved, the failed step's message (localized; a
-`ProjectError` fails the packing step) is shown beside the button. `readProject` is the reading half; no editor
-uploads projects yet. `ProjectDownloadSpec` pins every language's download in a reference file.
+`ProjectError` fails the packing step) is shown beside the button. `ProjectDownloadSpec` pins every language's download
+in a reference file.
+
+### Project imports
+
+The Import button beside it ([`ProjectImportDialog`](../modules/client/src/main/scala/it/evadid/homepage/webElements/download/ProjectImportDialog.scala))
+opens a modal dialog with a file area (chosen or dropped) and a code area; the last one used is previewed and
+imported. Core logic is [`ProgramImport`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ProgramImport.scala)
+(`ProgramImportSpec`), using only the public converter API:
+
+- **Reading:** a file through `readProject` in the format of `ProgrammingProjectFormat.forFileName` (a ZIP as `BlueJ`,
+  whose reading also takes an archive with its manifest at the root); pasted code as one module (`readText`). One Java,
+  Python or Snap module becomes a state by converter 1 (`readState`), an `.evacode` file by the state's serializer, other
+  programs (BlueJ's several classes) by `toBeExpression(raw)`; Java modules that are a library's class verbatim leave
+  as that library, as in `readState`.
+- **Detection** (`ProgramImport.detect`, when "Detect automatically" is chosen): text starting with `<` whose XML holds a
+  Snap project is Snap; otherwise Java or Python, whichever parse step leaves fewer unparsable nodes in the Parsed layer
+  (`SourceView.unreadable` of the text as `readState` reads it); later layers (parts without a shared form) do not count.
+  Ties go to the answer's language if Java or Python, then Java. The detected language is shown and can be overridden.
+- **Libraries:** the state depends on the answer's libraries (the exercise's) only; those it holds or calls beyond them
+  (`calledLibraries`) are listed as not provided, never added.
+- **Preview and import:** in a Future, debounced: the language, `unsupportedParts`, the relevant reading changes and
+  what converting to the answer's language does (`conversionAnalysis`, listed as a language tab lists it). A blocked
+  conversion disables Import. Import writes `convertToLanguage(state, answer's language)` to Eva's answer Var as a MAJOR
+  change, like a language switch; Cancel and Escape change nothing.
 
 ## Applied patterns and diagnostics
 

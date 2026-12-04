@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.util.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
@@ -13,7 +12,6 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.pythonNameOf
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
-import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
@@ -77,11 +75,6 @@ object BeToPython {
     val writer = Writer(expression, humanLanguage, withoutUnparsable)
     writer.node(expression, writer.initialScope)._1
   }
-
-  /** A turtle command as Python's standard `turtle` module spells it (`turtle.penup`), from the intrinsic table. */
-  def turtleCall(definition: BeDefineFunction): String =
-    IntrinsicSpellings.spelling(Python, Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation()), definition.inputs.size)
-      .getOrElse(Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation())).mkString(".")
 
   private def asProgram(expression: BeExpression): BeExpression = expression match {
     case start: BeStartProgram => start

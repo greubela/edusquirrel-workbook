@@ -1,0 +1,102 @@
+package it.evadid.homepage.webElements.download
+
+import com.raquo.laminar.api.L.{Val, Var}
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
+import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionTexts
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import org.scalajs.dom
+
+import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import scala.scalajs.js
+
+class ProjectImportDialogSpec extends EditorDomSuite {
+  private val labels = ProjectImportLabels(Val("Import"), Val("Import a program"), Val("Upload a file"), Val("hint"), Val("Paste code"),
+    Val("Read as"), Val("Detect automatically"), Val("Detected: {language}"), Val("Reading…"), Val("Nothing chosen"),
+    Val("{name}: a {language} program"), Val("Everything can be read."), Val("{count} parts unsupported:"), Val("Not provided:"),
+    Val("Cannot convert to {language}:"), Val("Replaces your answer."), Val("Import now"), Val("Cancel"))
+  private val conversion = Val(EvaConversionTexts("unparsable", "unsupported", "line {line}", "warnings", "pending", "Changes:", "Rewrites:"))
+  private val javaAnswer = ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) {\n  }\n}", Java,
+    Set(KnownDependencies.turtle))
+
+  /** An event of jsdom's window, which its elements dispatch. */
+  private def event(name: String): dom.Event =
+    js.Dynamic.newInstance(js.Dynamic.global.window.Event)(name, js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event]
+  private def query[T <: dom.Element](selector: String): T = dom.document.querySelector(selector).asInstanceOf[T]
+  private def dialog = Option(dom.document.querySelector("dialog.project-import"))
+  private def preview = query[dom.html.Element](".project-import__preview").textContent
+  private def confirm = query[dom.html.Button](".project-import__confirm")
+  private def open(): Unit = query[dom.html.Button]("button[title=Import]").click()
+  private def paste(text: String): Unit = {
+    val area = query[dom.html.TextArea](".project-import__code")
+    area.value = text
+    area.dispatchEvent(event("input"))
+  }
+
+  test("pasted Python is detected, previewed and imported into a Java answer as Java") {
+    val answer = Var(javaAnswer)
+    val close = mount(ProjectImportDialog.button(answer, labels, conversion, Val(English)))
+    open()
+    assertEquals(dialog.map(_.getAttribute("aria-labelledby")), Some(query[dom.html.Element]("dialog h2").id), "labelled by its title")
+    eventually(preview.contains("Nothing chosen"), preview).flatMap { _ =>
+      assert(confirm.disabled)
+      paste("forward(100)\nright(90)\n")
+      eventually(preview.contains("Replaces your answer."), preview)
+    }.map { _ =>
+      assert(query[dom.html.Element](".project-import__detected").textContent == "Detected: Python")
+      assert(preview.contains("A Python program") && preview.contains("Everything can be read."), preview)
+      assert(!confirm.disabled)
+      confirm.click()
+      assertEquals(dialog, None, "importing closes the dialog")
+      val imported = answer.now().asInstanceOf[ProgrammingStateInternalRepresentation]
+      assertEquals((imported.associatedLanguage, imported.availableDependencies), (Java, Set(KnownDependencies.turtle)))
+      assert(imported.text.contains("forward(100)"), imported.text)
+    }.andThen(_ => close())
+  }
+
+  test("a chosen language overrides detection; Cancel and Escape leave the answer unchanged") {
+    val answer = Var(javaAnswer)
+    val close = mount(ProjectImportDialog.button(answer, labels, conversion, Val(English)))
+    open()
+    val select = query[dom.html.Select](".project-import__language select")
+    select.value = "Java"
+    select.dispatchEvent(event("change"))
+    paste("def square(x):\n    return x * x\n")
+    eventually(preview.contains("parts unsupported"), preview).map { _ =>
+      assertEquals(query[dom.html.Element](".project-import__detected").textContent, "", "nothing is detected for a chosen language")
+      assert(preview.contains("A Java program"), preview)
+      dialog.get.dispatchEvent(event("cancel"))
+      assertEquals(dialog, None, "Escape closes the dialog")
+      open()
+      query[dom.html.Button](".project-import__actions button").click()
+      assertEquals((dialog, answer.now()), (None, javaAnswer))
+    }.andThen(_ => close())
+  }
+
+  test("an uploaded file is read in the format its name gives; an unknown extension is reported") {
+    val answer = Var(ProgrammingState.fromRaw("print(1)\n", Python))
+    val contents = Map("Main.java" -> "public class Main {\n  public static void main(String[] args) {\n    System.out.println(2);\n  }\n}",
+      "notes.txt" -> "hello")
+    val close = mount(ProjectImportDialog.button(answer, labels, conversion, Val(English),
+      file => Future.successful(contents(file.name).getBytes("UTF-8"))))
+    def upload(name: String): Unit = {
+      val input = query[dom.html.Input](".project-import input[type=file]")
+      js.Dynamic.global.Object.defineProperty(input, "files", js.Dynamic.literal(configurable = true,
+        value = js.Array(js.Dynamic.literal(name = name))))
+      input.dispatchEvent(event("change"))
+    }
+    open()
+    upload("notes.txt")
+    eventually(preview.contains("notes.txt cannot be imported"), preview).flatMap { _ =>
+      assert(confirm.disabled)
+      upload("Main.java")
+      eventually(preview.contains("Main.java: a Java program") && !confirm.disabled, preview)
+    }.map { _ =>
+      confirm.click()
+      assertEquals(answer.now().associatedLanguage, Python, "the import is converted to the answer's language")
+      assert(answer.now().asInstanceOf[ProgrammingStateInternalRepresentation].text.contains("print(2)"), answer.now())
+    }.andThen(_ => close())
+  }
+}
