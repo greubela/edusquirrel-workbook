@@ -6,19 +6,20 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEd
 import it.evadid.homepage.webElements.editor.config.FractionalEditorMode as Mode
 
 /** What a [[CodeComponentEditor]] shows: its editing mode, the configuration's `mode`, and the entry selected in the
-  * class diagram of the answer (`diagram`).
+  * class diagram of the committed answer (`diagram`), never of its drafts.
   *
   * Both change together, in one transaction, only through the transitions of [[CodeComponentNavigation.Position]].
   * The editor opens at the program's entry point `entry` in the configured mode ([[Position.initial]]). Choosing a
   * class or member picks the matching mode; switching to a mode picks a matching entry; a function renamed or
-  * rewritten in Function Mode stays selected; a draft that grew beyond its entry widens the mode.
+  * rewritten in Function Mode stays selected once committed; a committed draft that grew beyond its entry widens the
+  * mode.
   */
 final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeComponentNavigation.Position,
-    diagram: () => UmlClassDiagram) {
+    diagram: StrictSignal[UmlClassDiagram]) {
   import CodeComponentNavigation.*
 
   private val selected = Var(Option.empty[UmlEntityKey])
-  move(_ => Position.initial(entry, configuredMode.now(), diagram()))
+  move(_ => Position.initial(entry, configuredMode.now(), diagram.now()))
 
   val mode: Signal[Mode] = configuredMode.signal.distinct
   val selection: Signal[Option[UmlEntityKey]] = selected.signal.distinct
@@ -27,20 +28,23 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
     * mode switched to again continues where it was.
     */
   val highlighted: Signal[Option[UmlEntityKey]] =
-    configuredMode.signal.combineWith(selected.signal).map((mode, key) => Position(mode, key).highlight(diagram())).distinct
+    configuredMode.signal.combineWith(selected.signal, diagram).map((mode, key, classes) => Position(mode, key).highlight(classes)).distinct
+
+  /** The current mode and selection. */
+  def position: Position = Position(configuredMode.now(), selected.now())
 
   private def move(transition: Position => Position): Unit = {
-    val next = transition(Position(configuredMode.now(), selected.now()))
+    val next = transition(position)
     Var.set(configuredMode -> next.mode, selected -> next.selection)
   }
 
   /** A click in the diagram, or an entry that was just added. */
   val choose: Observer[UmlEntityKey] = Observer(key => move(_.choose(key)))
 
-  def switchTo(next: Mode): Unit = move(_.switchTo(next, diagram()))
+  def switchTo(next: Mode): Unit = move(_.switchTo(next, diagram.now()))
 
-  /** Shows the whole draft of the editor of mode `from` once it holds several declarations. */
-  def widen(from: Mode, scope: Scope): Unit = move(_.widen(from, scope, diagram()))
+  /** Shows the whole fragment of the editor of mode `from` once it holds several declarations. */
+  def widen(from: Mode, scope: Scope): Unit = move(_.widen(from, scope, diagram.now()))
 
   /** Keeps the edited function, now at `key` of the answer, selected while its source changes in Function Mode. */
   def follow(key: Option[UmlEntityKey]): Unit = move(_.follow(key))

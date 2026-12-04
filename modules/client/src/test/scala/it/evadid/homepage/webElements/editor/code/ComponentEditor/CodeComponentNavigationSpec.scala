@@ -53,7 +53,7 @@ class CodeComponentNavigationSpec extends FunSuite {
 
   test("transitions change the configured mode and the selection together") {
     val configured = Var(Mode.Function)
-    val navigation = CodeComponentNavigation(configured, java.entryPoint(shown(ProgrammingStateInternalRepresentation.empty(Java))), () => diagram.editable)
+    val navigation = CodeComponentNavigation(configured, java.entryPoint(shown(ProgrammingStateInternalRepresentation.empty(Java))), Val(diagram.editable))
     assertEquals(configured.now(), Mode.Program, "the opening mode is written back")
     navigation.choose.onNext(helper)
     assertEquals(configured.now(), Mode.Class)

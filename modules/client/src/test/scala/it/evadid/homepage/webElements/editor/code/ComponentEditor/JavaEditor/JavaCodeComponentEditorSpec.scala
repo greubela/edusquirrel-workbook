@@ -635,6 +635,53 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  /** Presses Ctrl+S in the shown editor, which commits the drafts up to unreadable statements. */
+  private def save(root: dom.Element): Unit = field(root).dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
+    js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[dom.Event])
+  /** The mode, the panel and its heading, and the definition the editor shows. */
+  private def shows(root: dom.Element, component: CodeComponentEditor) =
+    (all(root, "[role=tab]").filter(_.getAttribute("aria-selected") == "true").map(_.textContent), status(root), heading(root),
+      component.state.now().currentlyShowing.label)
+
+  test("unreadable drafts never change the mode or what it shows; a commit does".tag(it.evadid.homepage.support.DesignDecision)) {
+    val central = Central()
+    val component = central.editor()
+    mountedAsync(view(component)) { root =>
+      assertEquals(shows(root, component), (List("Function Mode"), "Function view", "Main.main", "Main.main(String[])"))
+      // A renamed method stays shown under its old name until the rename commits; then the selection follows it.
+      typeInto(field(root), valueOf(field(root)).replace("void main(", "void start("))
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the rename is a draft").flatMap { _ =>
+        assertEquals(heading(root), "Main.main", "the selection waits for the commit")
+        eventually(heading(root) == "Main.start", "the committed rename moves the selection")
+      }.flatMap { _ =>
+        val inStart = (List("Function Mode"), "Function view", "Main.start", "Main.start(String[])")
+        assertEquals(shows(root, component), inStart)
+        assert(central.main.contains("void start("), central.main)
+        // Code typed after the method, not yet readable: the function editor keeps showing all of it until it commits.
+        val method = valueOf(field(root))
+        typeInto(field(root), method + "\n\nstatic int count = ;")
+        eventually(component.state.now().pending, "the class is a draft")
+          .flatMap(_ => later(CodeComponentEditor.commitDelayMillis + 500))
+          .flatMap { _ =>
+            assert(!central.main.contains("count"), "nothing unreadable commits by itself")
+            assertEquals(shows(root, component), inStart, "the draft does not widen the mode")
+            assertEquals(valueOf(field(root)), method + "\n\nstatic int count = ;")
+            save(root)
+            eventually(status(root) == "Class view", "the commit shows the method and the field in Class Mode")
+          }
+      }.flatMap { _ =>
+        val inMain = (List("Class Mode"), "Class view", "class Main", "Main")
+        assertEquals(shows(root, component), inMain)
+        // A method signature broken in Class Mode reads as code outside the class's declaration; until it commits,
+        // the class stays shown.
+        typeInto(field(root), valueOf(field(root)).replace("static int twice(int x)", "static int twice(int x, )"))
+        eventually(component.state.now().pending, "the class is a draft")
+          .flatMap(_ => later(CodeComponentEditor.commitDelayMillis + 500))
+          .map(_ => assertEquals(shows(root, component), inMain))
+      }
+    }
+  }
+
   /** The commit button's icon (its file's name), its label and whether it is disabled. */
   private def commitShows(root: dom.Element) = {
     val button = commitButton(root)

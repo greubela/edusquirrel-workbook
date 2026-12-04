@@ -95,6 +95,20 @@ final case class CodeComponentEditorState(
   language switch (`EvaConversionController.commitRequests`) reach the editor as `EvaEditorContext.commitRequests`; a
   switch converts the committed answer after that commit.
 
+## Mode and selection follow commits
+
+The mode (Program, Class, Function), the selection and what the editor shows (`currentlyShowing`) change only on an
+explicit switch or choice, or when the committed program changes; drafts alone, read or not, never change them.
+
+- Navigation reads the class diagram of `fullProgram` (`CodeComponentEditor.committedDiagram`), not the drafts'.
+- While drafts are left, the fragment editor keeps the fragment being edited, also when the draft holds more than one
+  declaration or renames it. Once nothing is left uncommitted and the program text the fragment was found in is the
+  committed one (`FragmentCodeEditor.committed`), the selection follows a renamed function and the mode widens to a
+  fragment holding several declarations (`CodeComponentEditor.onCommit`). For example, `int y = ;` typed after a
+  method keeps Function Mode until Ctrl+S, which opens the class.
+- The diagram's boxes, flags, notes and marks still show the drafts. A selected entry that a draft makes unreadable is
+  therefore not highlighted until the draft reads again or commits.
+
 ## Marks
 
 - Drafts: background colour (added green, changed blue, removed a thin red marker); unreadable text: red wavy underline

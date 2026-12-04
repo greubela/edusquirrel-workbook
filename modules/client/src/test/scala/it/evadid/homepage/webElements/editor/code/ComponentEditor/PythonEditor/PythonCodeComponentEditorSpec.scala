@@ -113,6 +113,28 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("unreadable drafts keep the mode and the edited method; the commit opens their class".tag(it.evadid.homepage.support.DesignDecision)) {
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      def shows = (all(root, "[role=tab]").filter(_.getAttribute("aria-selected") == "true").map(_.textContent),
+        one(root, ".java-function-editor__workspace-heading h3").textContent)
+      click(withText(root, ".uml-entry", "+f()").head)
+      assertEquals(shows, (List("Function Mode"), "Box.f"))
+      typeInto(field, "def f(self):\n    return 1 +\n\nsize = = 3")
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft")
+        .flatMap(_ => later(CodeComponentEditor.commitDelayMillis + 500))
+        .flatMap { _ =>
+          assertEquals(shows, (List("Function Mode"), "Box.f"), "the unreadable draft keeps the method shown")
+          assertEquals(valueOf(field), "def f(self):\n    return 1 +\n\nsize = = 3")
+          field.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
+            js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[org.scalajs.dom.Event])
+          eventually(shows == (List("Class Mode"), "class Box"), s"the commit shows the method and the attribute in Class Mode: $shows")
+        }.map(_ => assert(state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("size = = 3")))
+    }
+  }
+
   test("the configuration hides private members (attributes and methods) and the adding buttons, and receives the chosen mode") {
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw("class Box:\n    def __init__(self):\n        self.__hidden_count = 0\n        self.width = 1\n    def __secret(self):\n        return 1\n    def size(self):\n        return 2\n", Python))
     val config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = false, showStructureButtons = false)))
