@@ -215,4 +215,21 @@ class BeProgramInterpreterSpec extends FunSuite {
     assertEquals(nested.listCommands.count(_.isInstanceOf[ListCommand.Set]), 39)
     assertEquals(nested.argumentLists, Vector(Vector(2.0, 0.0)))
   }
+
+  private def python(source: String) = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression.programExecution
+
+  test("bitwise operators compute on whole numbers like Python's integers") {
+    val run = python("a = 12\nb = 10\nn = -7\nprint(a & b)\nprint(a | b)\nprint(a ^ b)\nprint(~a)\nprint(a << 3)\nprint(n >> 1)\n" +
+      "print(n & 255)\nprint(1 << 52)\nprint(n >> 80)\nx = 6\nx |= 1\nx &= 3\nprint(x)\n")
+    assert(run.completed, run.status.toString)
+    assertEquals(run.stdout, "8\n14\n6\n-13\n96\n-4\n249\n4503599627370496\n-1\n3\n")
+  }
+
+  test("bitwise operators stop the run on fractions, negative shift counts and results the shared numbers cannot hold") {
+    Seq("x = 2.5\nprint(x | 1)\n" -> "whole numbers", "s = -1\nprint(1 << s)\n" -> "negative count", "s = 60\nprint(1 << s)\n" -> "too large")
+      .foreach { (source, message) =>
+        val run = python(source)
+        assert(!run.completed && run.status.toString.contains(message), s"$source: ${run.status}")
+      }
+  }
 }

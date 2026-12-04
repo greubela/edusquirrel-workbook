@@ -109,7 +109,10 @@ widen to `Numeric`. Decimal slots explicitly widen whole values (`3.0`, `float(n
 as list items) are unsupported, as Python has neither type. `VariablePlacementRoundTripSpec` checks that variables of every
 supported type keep their place, type and initialization order on every route. Java keeps integer division and
 remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The
-shared numeric type has no fixed width, so `int` overflow is not preserved (Java's lowering reports the loss). Java integer division
+shared numeric type has no fixed width, so `int` overflow is not preserved (Java's lowering reports the loss). The bitwise
+operators (`&`, `|`, `^`, `~`, `<<`, `>>`) compute like Python's integers, exactly up to 2^53; fractions, negative shift
+counts and larger results stop the run. Java's `int` agrees within its range and for shift counts below 32 (it wraps and
+masks the count, the same unpreserved overflow). Java integer division
 requires known 32-bit operands and a proven constant divisor other than `0` or `-1`; other cases remain unsupported. Snap shows the truncation
 `int(x)` of a repeatable number as `sign of x × floor of (abs of x)` and reads that pattern back as `int(x)`, so
 whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types: state meta information keeps variables' types and places, custom blocks' signatures and the program's dependencies. Exported
