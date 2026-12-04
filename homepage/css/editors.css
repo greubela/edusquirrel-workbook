@@ -273,8 +273,7 @@
     min-width: 0;
 }
 .edusquirrel-code-mirror .cm-edusquirrel-line-note {
-    display: inline-block;
-    padding: 0 3px;
+    padding: 0 2px;
     color: rgb(var(--edusquirrel-diag-warning));
     cursor: help;
 }
@@ -304,15 +303,23 @@
     filter: grayscale(1);
     cursor: not-allowed;
 }
-.edusquirrel-code-mirror .cm-edusquirrel-run-flag > .ui-icon {
+/* Every gutter icon takes the flag's box; icons of one line stand side by side, centred on it. */
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag > .ui-icon,
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag--warning::after,
+.edusquirrel-code-mirror .cm-edusquirrel-line-note {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 1.1em;
     height: 1.1em;
+    line-height: 1;
+    vertical-align: middle;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag--warning {
+    gap: 1px;
 }
 .edusquirrel-code-mirror .cm-edusquirrel-run-flag--warning::after {
     content: "⚠";
-    margin-left: -0.3em;
-    font-size: 0.75em;
-    align-self: flex-end;
     color: rgb(var(--edusquirrel-diag-warning));
 }
 .edusquirrel-code-mirror .cm-scroller {
