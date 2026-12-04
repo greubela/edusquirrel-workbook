@@ -15,6 +15,11 @@ enum SourceKind(val language: ProgrammingLanguage, val extension: String, val pe
   case EvaExpression extends SourceKind(EvaLanguage, "evacode", "eva-expression")
 }
 object SourceKind {
+  /** The kind a whole program written as one text of `language` is: a Java compilation unit, a Python module, a Snap
+    * project or an Eva expression.
+    */
+  def ofText(language: ProgrammingLanguage): Option[SourceKind] = values.find(_.language == language)
+
   given ReadWriter[SourceKind] = readwriter[String].bimap(_.persistedName,
     name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown source kind: $name")))
 }

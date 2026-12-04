@@ -34,7 +34,7 @@ object ProgrammingStateConverter {
 
   /** `text` as the one module of `kind`, a program depending on `dependencies`. */
   def readText(text: String, kind: SourceKind, dependencies: Set[BeDependency] = Set.empty): RawProgram =
-    RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)), dependencies)
+    RawProgram.single(text, kind, dependencies)
 
   /** `raw` as the bytes of `format`, an archive's entries modified at `modified`.
     * @throws ProjectError when `format` cannot store `raw`
