@@ -604,6 +604,24 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("a class draft with a broken method commits its outline after a pause, MINOR; the broken method stays a draft") {
+    val central = Central()
+    val component = central.editor()
+    val outlined = mainClass.replace("static int twice", "static int count = 0;\n\n  static int twice")
+    val edited = outlined.replace("forward(10);", "forward(10);\n    int y = = ;")
+    mountedAsync(view(component)) { root =>
+      click(entry(root, "Main"))
+      typeInto(field(root), edited)
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft")
+        .flatMap(_ => eventually(central.main == outlined, "the pause commits the field without the broken method"))
+        .map { _ =>
+          assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR))
+          assertEquals(component.state.now().uncommittedChanges.keySet.map(_.definitions.last.identifierGiven), Set("main"))
+          assertEquals(valueOf(field(root)), edited, "a commit keeps what the editor shows")
+        }
+    }
+  }
+
   test("a field typed right before the method in the function view opens its class and commits after a pause") {
     val central = Central()
     val component = central.editor()

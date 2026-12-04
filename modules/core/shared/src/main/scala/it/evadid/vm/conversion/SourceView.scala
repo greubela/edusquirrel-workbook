@@ -38,6 +38,14 @@ final class SourceView private[conversion] (parsed: ParsedProgram, declared: => 
     }.map(_.span)
   }
 
+  /** The statements of the block at `block` (a function's body, [[it.evadid.vm.conversion.layer.FunctionDeclaration.body]]),
+    * comments included, in source order; empty for no block there.
+    */
+  def blockStatements(block: SourceSpan): Vector[SourceSpan] = root.subtree.collectFirst {
+    case found: javacode.JavaBlock[?] if found.span == block => found.statements.map(_.span)
+    case found: pythoncode.PythonBlock[?] if found.span == block => found.statements.map(_.span)
+  }.getOrElse(Vector.empty)
+
   /** Where the grammar cannot read the text, in source order. */
   lazy val unreadable: Vector[SourceSpan] = root.subtree.collect { case node: UnparsableAstElement => node.span }.toVector
 

@@ -78,7 +78,10 @@ class ProgramCommitsSpec extends FunSuite {
     val text = "import turtle\ndef main():\n    turtle.forward(\nmain()"
     val unfinished = ProgramCommits.drafts(start, Vector(PythonMethodEditing.module -> text))
     assertEquals(ProgramCommits.sizes(start, unfinished), Map(StructurePath.moduleCode -> CommitSize.Unreadable))
-    assertEquals(ProgramCommits.automatic(start, unfinished).drafts, unfinished)
+    val automatic = ProgramCommits.automatic(start, unfinished)
+    assertEquals(automatic.program.text, "import turtle\ndef main():\n    pass\nmain()", "the import commits as the module code's outline")
+    assertEquals(automatic.drafts.keySet, Set(StructurePath.moduleCode / StructureDefinition(StructureType.Function, "main")),
+      "the unfinished main stays a draft")
     val written = ProgramCommits.forced(start, unfinished)
     assertEquals((written.program.text, written.drafts), (text, Map.empty))
   }

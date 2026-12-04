@@ -73,10 +73,10 @@ object SourceDiff {
     }
   }
 
-  /** The runs of differing lines, as `[from, to)` of the committed and of the shown lines (a longest common
-    * subsequence of lines; programs are small).
+  /** The runs of differing items (lines, statements), as `[from, to)` of the committed and of the shown items (a longest
+    * common subsequence; programs are small).
     */
-  private def hunks(before: Vector[String], after: Vector[String]): Vector[((Int, Int), (Int, Int))] = {
+  private[commits] def hunks(before: Vector[String], after: Vector[String]): Vector[((Int, Int), (Int, Int))] = {
     val (n, m) = (before.size, after.size)
     // common(i)(j): the longest common subsequence of before.drop(i) and after.drop(j).
     val common = Array.ofDim[Int](n + 1, m + 1)

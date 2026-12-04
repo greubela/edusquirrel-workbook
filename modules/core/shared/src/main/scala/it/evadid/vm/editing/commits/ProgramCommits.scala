@@ -151,17 +151,19 @@ object ProgramCommits {
   }
 
   /** An automatic commit (D3): the `Easy` drafts, except those whose reading applies a replacement pattern or makes a
-    * part unsupported that reading `program` does not ([[rewrites]]); those are held back with their changes.
+    * part unsupported that reading `program` does not ([[rewrites]]); those are held back with their changes. Of the
+    * drafts held back, the parts that commit on their own do ([[DraftParts]]).
     */
   def automatic(program: ProgrammingStateInternalRepresentation, drafts: Drafts): Commit = {
     val easy = upTo(program, drafts, CommitSize.Easy)
-    if easy.isEmpty then Commit(program, drafts, Map.empty)
+    val ((whole, held), rewritten) = if easy.isEmpty then ((program, drafts), Map.empty[StructurePath, Vector[ConversionChange]])
     else {
       val candidate = committed(program, drafts, easy)._1
       val rewritten = easy.toVector.map(path => path -> rewrites(program, candidate, path)).filter(_._2.nonEmpty).toMap
-      val (next, left) = committed(program, drafts, easy -- rewritten.keySet)
-      Commit(next, left, rewritten)
+      (committed(program, drafts, easy -- rewritten.keySet), rewritten)
     }
+    val (next, left) = DraftParts.committed(whole, held)
+    Commit(next, left, rewritten)
   }
 
   /** What reading `candidate` changes within the definition at `path` (the `reading` of
@@ -204,7 +206,7 @@ object ProgramCommits {
   }
 
   /** The `text` of the owner at `owner` with the methods of `drafts` replaced, from the last one, so earlier offsets stay. */
-  private def withMethods(language: ProgrammingLanguage, owner: StructurePath, text: String, drafts: Map[StructureDefinition, String]): String =
+  private[commits] def withMethods(language: ProgrammingLanguage, owner: StructurePath, text: String, drafts: Map[StructureDefinition, String]): String =
     if drafts.isEmpty then text
     else outline(language, owner, text).fold(text)(found => found.methods.filter((definition, _) => drafts.contains(definition))
       .sortBy(-_._2.start).foldLeft(text)((done, method) => done.substring(0, method._2.start) + drafts(method._1) + done.substring(method._2.end)))
@@ -240,7 +242,7 @@ object ProgramCommits {
   }
 
   /** An owner's text with its methods cut out (`skeleton`), and its methods' definitions and spans in order. */
-  private final case class Outline(skeleton: String, methods: Vector[(StructureDefinition, SourceSpan)])
+  private[commits] final case class Outline(skeleton: String, methods: Vector[(StructureDefinition, SourceSpan)])
 
   /** The method of `old` (the outline of `before`) that holds all of the text changed in `after`, if one does; text
     * added right after a method (at the end of a Python class) is the owner's.
@@ -276,7 +278,7 @@ object ProgramCommits {
     * definition paths and spans ([[it.evadid.vm.conversion.SourceView.definitions]]); `None` when the text does not
     * define the owner (Python's module code it always does).
     */
-  private def outline(language: ProgrammingLanguage, owner: StructurePath, text: String): Option[Outline] = {
+  private[commits] def outline(language: ProgrammingLanguage, owner: StructurePath, text: String): Option[Outline] = {
     val definitions = ProgrammingStateConverter.source(text, language).definitions
     Option.when(owner == StructurePath.moduleCode || definitions.exists(_.path == owner)) {
       val found = definitions.collect {

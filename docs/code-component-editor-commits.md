@@ -39,7 +39,7 @@ final case class CodeComponentEditorState(
 
 | Trigger | Commits | Rewritten drafts |
 | --- | --- | --- |
-| Pause in typing (1 s, automatic) | drafts of size `Easy` | held back, gutter and tab warnings |
+| Pause in typing (1 s, automatic) | drafts of size `Easy`, and the parts of the others that are | held back, gutter and tab warnings |
 | Ctrl+S / Cmd+S, commit button (`forceCommit`) | drafts up to `Unreadable` | committed |
 | Switching mode or diagram entry, language tab, running, grading (`forceCommit`) | drafts up to `Unreadable` | committed; tabs and Run warn beforehand |
 | Unmount, page hidden (`forceCommit`) | drafts up to `Unreadable` | committed |
@@ -52,6 +52,14 @@ final case class CodeComponentEditorState(
   automatically; forced commits take it. Patterns whose change is not
   [relevant](programming-conversions.md#applied-patterns-and-diagnostics), such as Java's main methods moved to global
   code, are no rewrites: a draft needing only them commits after the pause, and nothing warns of them.
+- **Parts of held-back drafts** (`DraftParts`, automatic commits only): commits split at whole definitions and whole
+  statements. An owner's draft commits its outline (its text with the changed methods as committed) with each changed
+  method that commits with it, else the committed outline with each method that commits alone; a held-back method
+  commits the runs of its body's top-level statements that differ from the committed body (`SourceDiff.hunks` over
+  `SourceView.blockStatements`) where each commits alone and all of them together, else nothing. A part is the
+  committed text with the draft's text at read spans, read back as drafts: it commits only if they are all `Easy`
+  without rewrites. The rest stays a draft (MINOR). Methods added, removed or renamed and a renamed class belong to the
+  outline: a rename commits as a change of the whole owner, as intended.
 - **As written:** a commit puts each changed owner back into the range of the program text it was read from
   (`ProgramOwners.written`), so blank lines, comments, imports and Python's module code between classes stay where the
   student wrote them; a change at the blank line joining two ranges of Python's module code goes to the range it reads
@@ -96,8 +104,8 @@ final case class CodeComponentEditorState(
 ## Key code
 
 - Pure commit logic: `modules/core/shared/.../vm/editing/commits/ProgramCommits.scala` (`shown`, `drafts`, `typed`,
-  `sizes`, `automatic`, `forced`, `rewrites`, `pending`, `rebased`) and `vm/editing/text/ProgramOwners.scala` (`of`,
-  `written` with the owners' pieces); tests in `ProgramCommitsSpec`, `ProgramOwnersSpec`.
+  `sizes`, `automatic`, `forced`, `rewrites`, `pending`, `rebased`), `DraftParts.scala` and `vm/editing/text/ProgramOwners.scala` (`of`,
+  `written` with the owners' pieces); tests in `ProgramCommitsSpec`, `DraftPartsSpec`, `ProgramOwnersSpec`.
 - Editor state and commits: `modules/client/.../ComponentEditor/CodeComponentEditorState.scala`,
   `CodeComponentEditor.scala`; fragment editors through `FragmentSource`. Behaviour (drafts only on keystrokes, pause,
   held-back rewrites, Ctrl+S, button, requests, unmount, MAJOR/MINOR, impossible drafts, Eva warnings and switch) in
