@@ -61,7 +61,8 @@ so they look like the block that is inserted.
 The CodeMirror flowchart gutter (`CodeMirrorFlowchartGutter`) uses the same `FlowLayout`
 with its connector backgrounds (`FlowLayout.backgrounds`). Its row heights come from
 CodeMirror's measured line heights instead of expressions: rows sharing a line split
-its height, closing rows move onto following lines without rows (such as `}`), a start
+its height, a Java structure's closing row lies on its closing brace (`FlowStatement.endLine`), other closing rows
+move onto following lines without rows, a start
 sharing its line moves up onto a free line (or the header line CodeMirror shows above the
 first line while the chart uses it). The segment size is fixed at 5 px, so flow lines are
 1 px wide; each line is as high as the larger of its text and its rows' minimum heights

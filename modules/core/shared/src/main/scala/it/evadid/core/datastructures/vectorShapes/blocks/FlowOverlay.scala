@@ -32,7 +32,8 @@ enum FlowDecorationKind {
   case LeftRightArrow(pointsLeft: Boolean, isActive: Boolean)
   case DataArrow(pointsLeft: Boolean)
   case SplitSymbol
-  case UnionSymbol
+  /** Where paths join; an inactive one lies on a deactivated path and is drawn subdued. */
+  case UnionSymbol(isActive: Boolean)
 
   def path(center: Point[Double], segment: Double): SvgPathBuilder[Double] = {
     val paths = FlowDecorationPaths[Double](segment)
@@ -49,7 +50,7 @@ enum FlowDecorationKind {
         SvgPathBuilder(center).moveToRel(Dimension(0.0, -segment)).lineToRel(Dimension(segment, segment))
           .lineToRel(Dimension(-segment, segment)).lineToRel(Dimension(-segment, -segment))
           .lineToRel(Dimension(segment, -segment)).closePath()
-      case UnionSymbol => SvgPathBuilder(center).addCenteredCircle(segment).closePath()
+      case UnionSymbol(_) => SvgPathBuilder(center).addCenteredCircle(segment).closePath()
     }
   }
 
@@ -57,14 +58,15 @@ enum FlowDecorationKind {
     case StartTriangle => Dimension(segment * 2, Math.sqrt(2) * segment)
     case UpDownArrow(_, _) | LeftRightArrow(_, _) => Dimension(segment / 5.0 * 6.0, segment / 5.0 * 8.0)
     case DataArrow(_) => Dimension(segment / 5.0 * 8.0, segment / 5.0 * 8.0)
-    case SplitSymbol | UnionSymbol => Dimension(segment * 2, segment * 2)
+    case SplitSymbol | UnionSymbol(_) => Dimension(segment * 2, segment * 2)
   }
 
   def paint(paints: BlockPaints): BlockPaint = this match {
     case StartTriangle | DataArrow(_) => paints.activeDecoration
     case UpDownArrow(_, active) => if active then paints.activeDecoration else paints.inactiveDecoration
     case LeftRightArrow(_, active) => if active then paints.activeDecoration else paints.inactiveDecoration
-    case SplitSymbol | UnionSymbol => paints.flowSymbol
+    case SplitSymbol => paints.flowSymbol
+    case UnionSymbol(active) => if active then paints.flowSymbol else paints.inactiveFlowSymbol
   }
 }
 
@@ -267,8 +269,9 @@ enum FlowShape {
         // The branches reach their columns a segment above the row's bottom.
         FlowShape.split(withFalse.changeFirstOpenPath(_ => toJoint.copy(status = FlowPathStatus.Finished)), decision, segment,
           half, extra, half + segment)
-          .addDecoration(FlowDecorationKind.UnionSymbol, joint)
-          .addDecoration(FlowDecorationKind.UpDownArrow(true, true), joint)
+          // The union lies on the deactivated column.
+          .addDecoration(FlowDecorationKind.UnionSymbol(false), joint)
+          .addDecoration(FlowDecorationKind.UpDownArrow(true, false), joint)
       case ElseIfUnion =>
         // The three columns' paths end in a union in the first column, from where the path before the decision goes on.
         val joint = flow.firstOpenPath.lastSegment.path.current.moveWithDimension(Dimension(0.0, extra / 2 + 2.5 * segment))
@@ -282,7 +285,7 @@ enum FlowShape {
           .changeFirstOpenPath(join(_, 2.5 * segment))
           .changeLastPaused(_.changeLastPath(_.moveToAbs(joint).verticalLineWithHeight(2.5 * segment + extra / 2))
             .copy(status = FlowPathStatus.Handled))
-          .addDecoration(FlowDecorationKind.UnionSymbol, joint)
+          .addDecoration(FlowDecorationKind.UnionSymbol(true), joint)
           .addDecoration(FlowDecorationKind.UpDownArrow(true, true), joint)
       case IfElseUnion =>
         def finish(path: FlowPath, toTheRight: Boolean) = {
@@ -297,7 +300,7 @@ enum FlowShape {
         afterFirst.changeFirstOpenPath(_ => second)
           .changeLastPaused(_.changeLastPath(_.moveToAbs(joined).lineToRel(Dimension(0.0, 2 * segment)).horizontalLineWithWidth(-half)
             .verticalLineWithHeight(2 * segment).verticalLineWithHeight(math.max(0.0, lineHeight - segment * 7))).copy(status = FlowPathStatus.Handled))
-          .addDecoration(FlowDecorationKind.UnionSymbol, center.moveWithDimension(Dimension(0.0, -segment)))
+          .addDecoration(FlowDecorationKind.UnionSymbol(true), center.moveWithDimension(Dimension(0.0, -segment)))
           .addDecoration(FlowDecorationKind.UpDownArrow(true, true), center.moveWithDimension(Dimension(0.0, -segment)))
       case RepetitionSplit =>
         val toUnion = flow.firstOpenPath.lastSegment.path.verticalLineWithHeight(extra / 2.0).verticalLineWithHeight(segment)
@@ -320,7 +323,7 @@ enum FlowShape {
           .startNewPath(FlowPath(FlowPathStatus.Handled, List(FlowSegment(accept, false, FlowStroke.ActiveTrue))))
           .addDecoration(FlowDecorationKind.SplitSymbol, center.moveWithDimension(Dimension(0.0, segment / 2.0)))
           .addDecoration(FlowDecorationKind.DataArrow(true), center.moveWithDimension(Dimension(half, 0.0)))
-          .addDecoration(FlowDecorationKind.UnionSymbol, union.moveWithDimension(Dimension(0.0, -segment / 2.0)))
+          .addDecoration(FlowDecorationKind.UnionSymbol(true), union.moveWithDimension(Dimension(0.0, -segment / 2.0)))
           .addDecoration(FlowDecorationKind.UpDownArrow(true, true), union.moveWithDimension(Dimension(0.0, -segment / 2.0)))
       case RepetitionUnion =>
         // The exit becomes active one segment down, where the body's path turns back and becomes inactive.
@@ -338,7 +341,7 @@ enum FlowShape {
           }
           .changeLastPaused(_.changeLastPath(_.moveToAbs(end).lineToRel(Dimension(0.0, 2 * segment)).verticalLineWithHeight(extra))
             .copy(status = FlowPathStatus.Handled))
-          .addDecoration(FlowDecorationKind.UnionSymbol, end)
+          .addDecoration(FlowDecorationKind.UnionSymbol(true), end)
     }
   }
 }

@@ -13,7 +13,8 @@ import scala.collection.mutable
 object FlowchartGutter {
   case class Node(line: Int, kind: String, depth: Int, label: String) derives upickle.default.ReadWriter
   case class Edge(from: Int, to: Int, kind: String = "next") derives upickle.default.ReadWriter
-  case class FlowLine(line: Int, kind: String) derives upickle.default.ReadWriter
+  /** A row of a flow plan; a `fixed` closing row lies on its structure's closing brace and stays there. */
+  case class FlowLine(line: Int, kind: String, fixed: Boolean = false) derives upickle.default.ReadWriter
   case class Chart(nodes: List[Node], edges: List[Edge], entries: List[Int],
                    flow: List[List[FlowLine]] = Nil) derives upickle.default.ReadWriter
   val empty: Chart = Chart(Nil, Nil, Nil)
@@ -93,16 +94,19 @@ object FlowchartGutter {
       item.kind match {
         case "decision" =>
           val branches = chain(item, "if")
-          // A chain with an else if ends in one union of its three columns (`endelseif`); it ends on its last row.
+          // A chain with an else if ends in one union of its three columns (`endelseif`).
           val end = if branches.exists(_.kind == "elseif") then "endelseif" else "endif"
-          branches ::: List(FlowLine(branches.last.line, end))
+          branches ::: List(closing(item, branches.last.line, end))
         case "loop" =>
           val body = rows(item.body)
-          FlowLine(item.line, "loop") :: body ::: List(FlowLine(body.lastOption.map(_.line).getOrElse(item.line), "endloop"))
+          FlowLine(item.line, "loop") :: body ::: List(closing(item, body.lastOption.map(_.line).getOrElse(item.line), "endloop"))
         case "function" | "class" => Nil
         case _ => List(FlowLine(item.line, item.kind))
       }
     }
+    // A structure ends on its closing brace where it has one, otherwise on its last row.
+    def closing(item: FlowStatement, last: Int, kind: String) =
+      item.endLine.filter(_ > last).fold(FlowLine(last, kind))(FlowLine(_, kind, fixed = true))
     // A decision's rows with those of the else ifs following it: the first else if (`elseif`) widens the decision to
     // three columns, later ones (`nextelseif`) split again in them. Only an else branch swaps the last paths.
     def chain(item: FlowStatement, kind: String): List[FlowLine] = {
@@ -123,8 +127,8 @@ object FlowchartGutter {
     def declarations(items: List[FlowStatement]): List[List[FlowLine]] = items.flatMap { item =>
       val own = if item.kind == "function" then {
         val bodyRows = rows(item.body)
-        val end = bodyRows.lastOption.map(_.line).orElse(item.body.lastOption.map(_.line)).getOrElse(item.line)
-        List(FlowLine(item.line, "start") :: bodyRows ::: List(FlowLine(end, "stop")))
+        val last = bodyRows.lastOption.map(_.line).orElse(item.body.lastOption.map(_.line)).getOrElse(item.line)
+        List(FlowLine(item.line, "start") :: bodyRows ::: List(closing(item, last, "stop")))
       } else Nil
       own ::: declarations(item.body) ::: declarations(item.otherwise)
     }

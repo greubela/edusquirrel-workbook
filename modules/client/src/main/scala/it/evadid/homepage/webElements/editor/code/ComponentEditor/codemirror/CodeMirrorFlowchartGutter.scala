@@ -39,7 +39,7 @@ object CodeMirrorFlowchartGutter {
       def free(line: Int) = (if line == 0 then hasHeader else line <= lineCount) &&
         !others.exists((from, to) => from <= line && line <= to)
       val trailing = Iterator.from(last + 1).takeWhile(free)
-        .take(plan.reverse.takeWhile(row => closing(row.kind)).size).map(FlowchartGutter.FlowLine(_, "after")).toList
+        .take(plan.reverse.takeWhile(row => closing(row.kind) && !row.fixed).size).map(FlowchartGutter.FlowLine(_, "after")).toList
       val gaps = plan.zipWithIndex.flatMap { (line, index) =>
         val next = plan.lift(index + 1).map(_.line).getOrElse(line.line)
         line :: ((line.line + 1) until next).map(FlowchartGutter.FlowLine(_, "gap")).toList
@@ -116,14 +116,14 @@ object CodeMirrorFlowchartGutter {
     Flowchart(slices.map((_, slice) => slice.x + slice.width).maxOption.getOrElse(1.0), rows, required)
   }
 
-  /** Each run of closing rows takes the source lines of the gap rows right after it, its last rows first; trailing
-    * lines after a graph (kind `after`) serve only this and are otherwise dropped.
+  /** Each run of closing rows not yet on their closing braces takes the source lines of the gap rows right after it, its
+    * last rows first; trailing lines after a graph (kind `after`) serve only this and are otherwise dropped.
     */
   private def settle(rows: List[FlowchartGutter.FlowLine]): List[FlowchartGutter.FlowLine] = rows match {
     case Nil => Nil
     case head :: tail if head.kind == "after" => settle(tail)
-    case head :: _ if closing(head.kind) =>
-      val (closings, afterClosings) = rows.span(row => closing(row.kind))
+    case head :: _ if closing(head.kind) && !head.fixed =>
+      val (closings, afterClosings) = rows.span(row => closing(row.kind) && !row.fixed)
       val (gaps, rest) = afterClosings.span(row => row.kind == "gap" || row.kind == "after")
       val moved = math.min(closings.size, gaps.size)
       val (staying, moving) = closings.splitAt(closings.size - moved)
